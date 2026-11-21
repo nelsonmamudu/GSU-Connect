@@ -459,6 +459,7 @@ interface ProfileRow {
   invited?: boolean;
   proof_method?: string;
   proof_detail?: string;
+  last_reminder_at?: string | null;
   id: string;
   full_name?: string | null;
   status?: string | null;
@@ -719,6 +720,7 @@ export function mapProfileRowToAppUser(
     role: dbRoleToAppRole(row.role),
     proofMethod: row.proof_method,
     proofDetail: row.proof_detail,
+    lastReminderAt: row.last_reminder_at ? toAppTimestamp(row.last_reminder_at) : null,
     invited: row.invited === true,
     requestedRole: (isStaff ? 'lecturer' : 'student') as RequestedRole,
     email,
@@ -1392,6 +1394,18 @@ export async function getPendingUserIdCardSignedUrl(
     isPdf: storagePath.toLowerCase().endsWith('.pdf'),
     fileName: proofFileName(storagePath),
   };
+}
+
+/**
+ * Send one reminder to a pending applicant who has not uploaded proof yet.
+ * Returns the new reminder timestamp. The database rate-limits to one every 20 hours.
+ */
+export async function nudgePendingUser(userId: string): Promise<string | null> {
+  const cleanId = (userId || '').trim();
+  if (!cleanId) throw new Error('That applicant could not be found.');
+  const {data,error}=await supabase.rpc('nudge_pending_signup',{target:cleanId});
+  if(error)throw new Error(error.message);
+  return typeof data === 'string' ? data : null;
 }
 
 function writeCachedOwnProfile(profile: AppUser): void {
@@ -4397,7 +4411,7 @@ export function subscribeToWorkspaceData(
   let chatDebounceTimer: number | null = null;
 
   const reviewQueue = () => supabase.from('entry_review_queue')
-    .select(`${PUBLIC_PROFILE_COLUMNS},invited,proof_method,proof_detail`)
+    .select(`${PUBLIC_PROFILE_COLUMNS},invited,proof_method,proof_detail,last_reminder_at`)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true });
 

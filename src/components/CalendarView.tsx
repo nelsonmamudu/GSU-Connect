@@ -343,7 +343,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search course code, hall/venue, department, or event title..."
+              placeholder="Search course code or venue"
               aria-label="Search calendar events"
               className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
             />

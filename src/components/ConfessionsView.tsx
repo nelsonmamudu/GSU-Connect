@@ -459,7 +459,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(['All', ...CONFESSION_CATEGORIES] as const).map((cat) => (
             <button
               key={cat}

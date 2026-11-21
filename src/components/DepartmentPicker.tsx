@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
-import { DepartmentItem } from '../types';
+import { DepartmentItem, formatFacultyLabel } from '../types';
 
 interface DepartmentPickerProps {
   departments: DepartmentItem[];
@@ -190,7 +190,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{dept.name}</p>
                       <p className="text-[11px] text-ink-muted truncate">
-                        Faculty of {dept.faculty}
+                        {formatFacultyLabel(dept.faculty)}
                       </p>
                     </div>
                     {isSelected && (

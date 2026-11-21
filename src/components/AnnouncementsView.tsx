@@ -120,6 +120,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (title.trim().length < 2 || body.trim().length < 2) {
+      setError('Add a headline and details before publishing.');
+      return;
+    }
     setSubmitting(true);
     try {
       await createAnnouncement(currentUser, title, body, audienceKind, resolvedAudienceValue, durationDays);

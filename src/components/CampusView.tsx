@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
-import { Clapperboard, Compass, Megaphone, MessageCircle, Users } from 'lucide-react';
+import { Clapperboard, Compass, Megaphone, MessageCircle } from 'lucide-react';
 import { MomentsStrip } from './MomentsStrip';
 
-type CampusSection = 'feed' | 'notices' | 'moments' | 'partners';
+type CampusSection = 'feed' | 'notices' | 'moments';
 
 interface CampusViewProps {
   currentUserId: string;
   noticeCount: number;
   feed: React.ReactNode;
   notices: React.ReactNode;
-  studyPartners: React.ReactNode;
 }
 
 export const CampusView: React.FC<CampusViewProps> = ({
@@ -17,7 +16,6 @@ export const CampusView: React.FC<CampusViewProps> = ({
   noticeCount,
   feed,
   notices,
-  studyPartners,
 }) => {
   const [section, setSection] = useState<CampusSection>('feed');
 
@@ -25,7 +23,6 @@ export const CampusView: React.FC<CampusViewProps> = ({
     { id: 'feed', label: 'Feed', icon: MessageCircle },
     { id: 'notices', label: 'Notices', icon: Megaphone, badge: noticeCount },
     { id: 'moments', label: 'Moments', icon: Clapperboard },
-    { id: 'partners', label: 'Study partners', icon: Users },
   ];
 
   return (
@@ -36,7 +33,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink">Campus</h1>
         </div>
         <p className="mt-1 text-xs text-ink-muted">
-          The feed, notices, moments and the people around you — everything outside the classroom.
+          The feed, notices and moments — everything outside the classroom.
         </p>
         <div role="tablist" aria-label="Campus sections" className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
           {tabs.map((tab) => {
@@ -73,7 +70,6 @@ export const CampusView: React.FC<CampusViewProps> = ({
           <MomentsStrip currentUserId={currentUserId} />
         </div>
       )}
-      {section === 'partners' && studyPartners}
     </div>
   );
 };

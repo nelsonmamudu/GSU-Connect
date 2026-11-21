@@ -329,8 +329,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               segment === 'study'
-                ? 'Search study partners by name, course code (e.g. CHM 201), or library spot...'
-                : 'Search by full name, matric number, or Staff ID...'
+                ? 'Search name, course or study spot'
+                : 'Search name, matric or staff ID'
             }
             className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15"
           />
@@ -347,7 +347,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1 p-1 bg-sunken rounded-2xl overflow-x-auto max-w-full">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-sunken rounded-2xl w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setSegment('all')}

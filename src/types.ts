@@ -154,6 +154,7 @@ export interface AppUser {
   invited?: boolean;
   proofMethod?: string;
   proofDetail?: string;
+  lastReminderAt?: Timestamp | null;
   uid: string;
   fullName: string;
   idNumber: string;
@@ -773,6 +774,14 @@ export function formatLevelLabel(level: string, isAlumni?: boolean): string {
 /**
  * Compact level/cohort badge text (e.g. "400L", "Staff", "Class of 2026", or "Alumni").
  */
+/** Display label for a faculty name. Stored names are bare ("Science") except
+ * for "College of Medical Sciences"; never produce "Faculty of Faculty/College". */
+export function formatFacultyLabel(faculty: string): string {
+  const name = (faculty || '').trim();
+  if (!name) return 'Faculty';
+  return /^(faculty|college|school) of\b/i.test(name) ? name : `Faculty of ${name}`;
+}
+
 export function formatCompactLevelLabel(level: string, isAlumni?: boolean): string {
   if (isAlumni) return 'Alumni';
   const v = (level || '').trim();

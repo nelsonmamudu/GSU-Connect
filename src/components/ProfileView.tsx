@@ -462,7 +462,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Identity Card */}
       <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <button
               type="button"
@@ -492,7 +492,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </h2>
                 <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
               </div>
-              <p className="text-sm font-mono text-ink-muted mt-0.5 break-all">
+              <p className="text-sm font-mono text-ink-muted mt-0.5 break-words">
                 {currentUser.idNumber}
               </p>
               {!canEditOwnName && (
@@ -508,7 +508,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 className="mt-1.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
               >
-                Change photo or avatar
+                Change photo
               </button>
             </div>
           </div>
@@ -521,7 +521,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="min-h-[40px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="min-h-[40px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-start cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Name</span>
@@ -740,9 +740,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     Not verified
                   </span>
                 </p>
-                <p className="text-[11px] text-ink-muted pt-0.5">
-                  Confirm the link we sent to this address — it stays unverified until you do.
-                </p>
+                {recoveryStatus !== null && (
+                  <p className="text-[11px] text-ink-muted pt-0.5">
+                    Confirm the link we sent to this address — it stays unverified until you do.
+                  </p>
+                )}
               </>
             ) : (
               <p className="text-xs font-medium text-ink-body dark:text-ink-soft">
