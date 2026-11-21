@@ -93,6 +93,9 @@ const LazyStudyHubView = React.lazy(() =>
 const LazyCampusHubView = React.lazy(() =>
   import('./components/WorkspaceHomeViews').then((m) => ({ default: m.CampusHubView }))
 );
+const LazyConfessionsView = React.lazy(() =>
+  import('./components/ConfessionsView').then((m) => ({ default: m.ConfessionsView }))
+);
 const LazyAnnouncementsView = React.lazy(() =>
   import('./components/AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
 );
@@ -214,7 +217,7 @@ function MainApp() {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [statuses, setStatuses] = useState<CampusStatus[]>([]);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
-  const [, setConfessions] = useState<CampusConfession[]>([]);
+  const [confessions, setConfessions] = useState<CampusConfession[]>([]);
   const [radarToast, setRadarToast] = useState<{
     chatId: string;
     chatName: string;
@@ -1353,15 +1356,12 @@ function MainApp() {
           )}
           {activeTab === 'campus' && (
             <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
-              <LazyCampusHubView
+              <LazyConfessionsView
                 currentUser={currentUser}
-                calendarEvents={calendarEvents}
-                announcements={announcements}
-                chats={chats}
-                unreadCounts={unreadCounts}
-                resources={resources}
-                statuses={statuses}
-                onNavigate={handleSelectTab}
+                confessions={confessions}
+                hasMore={paginationState.hasMoreConfessions}
+                loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                onLoadMore={() => handleLoadMore('hasMoreConfessions')}
               />
             </React.Suspense>
           )}

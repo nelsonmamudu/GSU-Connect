@@ -246,7 +246,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-ink">
-                GSU Confessions &amp; Gist
+                Campus
               </h2>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sunken text-[11px] font-semibold text-ink-body dark:text-ink-soft">
                 <EyeOff className="w-3 h-3" />
@@ -254,7 +254,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-ink-muted">
-              Share campus thoughts, lecture hall moments, or shoutouts. Your name and ID are not shown in the feed, but admins can identify the author.
+              Talk about campus without your name attached. Your name and matric number are never shown here, but moderators can still identify the author.
             </p>
           </div>
 
@@ -267,7 +267,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             className="min-h-[42px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>Post Anonymously</span>
+            <span>Post anonymously</span>
           </button>
         </div>
 

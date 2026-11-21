@@ -11,8 +11,8 @@
 export const LAUNCH_SCOPE = {
   marketplace: false,
   ridesErrands: false,
-  /** Anonymous posts/comments are a limited pilot and stay hidden until gated. */
-  anonymousFeed: false,
+  /** The anonymous campus feed is part of this release; comments stay gated. */
+  anonymousFeed: true,
   anonymousComments: false,
   /** One-to-one voice calls are a limited pilot and stay hidden until gated. */
   voiceCalls: false,
