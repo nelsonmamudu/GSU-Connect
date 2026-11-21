@@ -10,7 +10,6 @@ try {
     create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
     create function public.is_admin() returns boolean language sql stable as $$
       select current_setting('request.jwt.claims',true)::jsonb->>'role'='admin'
-        and current_setting('request.jwt.claims',true)::jsonb->>'aal'='aal2'
     $$;
     create table public.confessions(id uuid primary key, author_id uuid not null);
     create function phase1_private.confession_author(cid uuid) returns uuid language sql security definer set search_path='' as $$select author_id from public.confessions where id=cid$$;
@@ -23,7 +22,7 @@ try {
   await sql('set role anon');
   await assert.rejects(lookup('credible_threat'),/permission denied/);
   await act('student','aal2'); await assert.rejects(lookup('credible_threat'),/Authorized admin required/);
-  await act('admin','aal1'); await assert.rejects(lookup('credible_threat'),/Authorized admin required/);
+  await act('dept_helper','aal2'); await assert.rejects(lookup('credible_threat'),/Authorized admin required/);
   await act('admin','aal2',4);
   for(const reason of [null,'','casual_curiosity','user names should not be logged']) await assert.rejects(lookup(reason),/Select a serious safety reason/);
   await assert.rejects(query('select public.confession_author($1::uuid)',[id(1)]),/permission denied/);

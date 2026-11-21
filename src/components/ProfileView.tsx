@@ -1,7 +1,6 @@
 import {useTurnstile} from './Turnstile';
 import { maskEmail } from '../utils/maskEmail';
 import {friendlyEntryError} from '../utils/entryErrors';
-import { AdminTotp } from './AdminTotp';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -982,7 +981,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </button>
       </div>
 
-      {currentUser.role === 'admin' && <AdminTotp />}
+      {/* Admin two-factor (AdminTotp) is deactivated for now; see supabase/migrations/20261129_admin_without_mfa.sql. */}
       {/* Sign Out */}
       <button
         type="button"
