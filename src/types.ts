@@ -154,6 +154,7 @@ export interface AppUser {
   invited?: boolean;
   proofMethod?: string;
   proofDetail?: string;
+  lastReminderAt?: Timestamp | null;
   uid: string;
   fullName: string;
   idNumber: string;

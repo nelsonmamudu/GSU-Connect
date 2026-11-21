@@ -33,6 +33,7 @@ import {
   deleteDepartment,
   dismissReport,
   getPendingUserIdCardSignedUrl,
+  nudgePendingUser,
   resolveReportDeleteMessage,
   resolveReportSuspendUser,
   saveDepartment,
@@ -136,6 +137,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [pendingQuery, setPendingQuery] = useState('');
   const [pendingFilter, setPendingFilter] = useState<PendingFilter>('all');
   const [pendingSort, setPendingSort] = useState<PendingSort>('newest');
+  const [nudgeState, setNudgeState] = useState<Record<string, {status:'sending'|'sent'|'error'; at?: string; message?: string}>>({});
 
   // Settings (allowed email domain) state
   const [domainInput, setDomainInput] = useState(allowedEmailDomain);
@@ -478,6 +480,34 @@ export const AdminView: React.FC<AdminViewProps> = ({
       decisionLock.current = false;
       setBusyId(null);
     }
+  };
+
+  const handleNudge = async (user: AppUser) => {
+    if (nudgeState[user.uid]?.status === 'sending') return;
+    setNudgeState((prev) => ({...prev, [user.uid]: {status:'sending'}}));
+    try {
+      const at = await nudgePendingUser(user.uid);
+      setNudgeState((prev) => ({
+        ...prev,
+        [user.uid]: {status:'sent', at: at || new Date().toISOString()},
+      }));
+    } catch (err) {
+      setNudgeState((prev) => ({
+        ...prev,
+        [user.uid]: {status:'error', message: err instanceof Error ? err.message : 'Could not send the reminder.'},
+      }));
+    }
+  };
+
+  const reminderNote = (user: AppUser) => {
+    const local = nudgeState[user.uid];
+    if (local?.status === 'sending') return 'Sending reminder…';
+    if (local?.status === 'error') {
+      const msg = local.message || 'Could not send the reminder.';
+      return /[.!?]$/.test(msg) ? msg : `${msg}.`;
+    }
+    const at = local?.at || (user.lastReminderAt ? user.lastReminderAt.toISOString() : null);
+    return at ? `Reminder sent ${formatDateTime(at)}.` : 'No reminder sent yet.';
   };
 
   const handleOpenIdCardPreview = async (user: AppUser) => {
@@ -1118,13 +1148,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </div>
                     )}
 
-                    {user.proofMethod && (
-                      <p className="text-xs text-ink-body dark:text-ink-soft">
-                        <span className="font-semibold text-ink-muted">Evidence: </span>
-                        {user.proofMethod}{user.proofDetail && ` · ${user.proofDetail}`}
-                      </p>
-                    )}
-                    {(!user.proofMethod || ['Uploaded document','Staff ID photo'].includes(user.proofMethod)) && (
+                    <p className="text-xs text-ink-body dark:text-ink-soft">
+                      <span className="font-semibold text-ink-muted">Evidence: </span>
+                      {user.proofMethod
+                        ? <>{user.proofMethod}{user.proofDetail && ` · ${user.proofDetail}`}</>
+                        : 'No proof uploaded yet'}
+                    </p>
+                    {!!user.proofMethod && ['Uploaded document','Staff ID photo'].includes(user.proofMethod) && (
                       <Button
                         type="button"
                         variant="secondary"
@@ -1134,6 +1164,30 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         <Eye className="w-3.5 h-3.5" />
                         <span>View verification proof</span>
                       </Button>
+                    )}
+                    {!user.proofMethod && (
+                      <div className="rounded-2xl border border-dashed border-line dark:border-line/80 px-3.5 py-2.5 space-y-2">
+                        <p
+                          className={`text-[11px] ${
+                            nudgeState[user.uid]?.status === 'error' ? 'text-danger' : 'text-ink-muted'
+                          }`}
+                        >
+                          {reminderNote(user)}
+                          {' '}You can still approve if their details check out.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          full
+                          loading={nudgeState[user.uid]?.status === 'sending'}
+                          loadingLabel="Sending reminder…"
+                          disabled={busyId === user.uid || nudgeState[user.uid]?.status === 'sending'}
+                          onClick={() => void handleNudge(user)}
+                        >
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Send reminder</span>
+                        </Button>
+                      </div>
                     )}
 
                     {decisionMessage?.uid === user.uid && (
