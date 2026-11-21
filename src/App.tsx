@@ -1501,25 +1501,6 @@ function MainApp() {
                   />
                 </React.Suspense>
               }
-              studyPartners={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people...</div>}>
-                  <LazyPeopleView
-                    currentUser={currentUser}
-                    approvedUsers={approvedUsers}
-                    chats={chatsForView}
-                    nowMs={presenceNowMs}
-                    onlineUserIds={onlineUserIds}
-                    hasMore={paginationState.hasMoreApprovedUsers}
-                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                    initialSegment="study"
-                    onStartDm={(chatId) => {
-                      setActiveChatId(chatId);
-                      setActiveTab('chats');
-                    }}
-                  />
-                </React.Suspense>
-              }
             />
           )}
           {activeTab === 'chats' && (
@@ -1539,14 +1520,13 @@ function MainApp() {
                 departments={effectiveDepartments}
                 calendarEvents={calendarEvents}
                 announcements={myAnnouncements}
-                statuses={statuses}
                 starredMessages={starredMessages}
                 jumpToMessage={jumpToMessage}
                 onClearJumpToMessage={() => setJumpToMessage(null)}
                 activeChatId={activeChatId}
                 nowMs={presenceNowMs}
                 onSelectChat={setActiveChatId}
-                onBrowsePeople={() => setActiveTab('campus')}
+                onBrowsePeople={() => setActiveTab('courses')}
                 onOpenAnnouncements={(scope) => {
                   setAnnouncementFilterPreset({ scope, nonce: Date.now() });
                   setActiveChatId(null);
@@ -1823,7 +1803,7 @@ function MainApp() {
                     <p className="text-xs font-bold text-ink truncate">
                       {currentUser.fullName}
                     </p>
-                    <RoleBadge role={currentUser.role} />
+                    <RoleBadge role={currentUser.role} founder={isFounder} />
                   </div>
                   <p className="text-[11px] text-ink-muted truncate">
                     {currentUser.department} ·{' '}

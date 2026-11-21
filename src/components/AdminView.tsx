@@ -47,6 +47,7 @@ import {
   DepartmentItem,
   formatCompactLevelLabel,
   formatDateTime,
+  formatFacultyLabel,
   formatLevelLabel,
   GSU_FACULTIES,
   ModerationReport,
@@ -942,7 +943,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     type="search"
                     value={pendingQuery}
                     leadingIcon={Search}
-                    placeholder="Name, matric number, email or department"
+                    placeholder="Search sign-ups"
                     onChange={(e) => setPendingQuery(e.target.value)}
                   />
                 </Field>
@@ -1353,7 +1354,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="text"
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search users by name, ID, or department..."
+                placeholder="Search users"
                 className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {userSearch && (
@@ -1671,7 +1672,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="text"
                 value={groupSearch}
                 onChange={(e) => setGroupSearch(e.target.value)}
-                placeholder="Search groups by name, department, or level..."
+                placeholder="Search groups"
                 className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {groupSearch && (
@@ -1811,7 +1812,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="text"
                 value={deptSearch}
                 onChange={(e) => setDeptSearch(e.target.value)}
-                placeholder="Search departments or faculties..."
+                placeholder="Search departments"
                 className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {deptSearch && (
@@ -1890,7 +1891,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       {dept.name}
                     </p>
                     <p className="text-xs text-ink-muted truncate mt-0.5">
-                      Faculty of {dept.faculty}
+                      {formatFacultyLabel(dept.faculty)}
                     </p>
                   </div>
 
@@ -2388,7 +2389,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <span className="font-semibold text-ink">
                 {deleteDeptTarget.name}
               </span>{' '}
-              (Faculty of {deleteDeptTarget.faculty}) from the departments directory?
+              ({formatFacultyLabel(deleteDeptTarget.faculty)}) from the departments directory?
             </p>
 
             <div className="flex gap-2">

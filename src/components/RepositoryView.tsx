@@ -24,6 +24,7 @@ import {
   AppUser,
   DepartmentItem,
   formatFileSize,
+  formatFacultyLabel,
   formatShortTime,
   GSU_FACULTIES,
   MAX_RESOURCE_FILE_BYTES,
@@ -328,7 +329,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by course code (e.g., PHYS 401), title, department, or author..."
+            placeholder="Search course code or title"
             aria-label="Search academic resources"
             className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15"
           />
@@ -361,7 +362,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               <option value="All">All Faculties</option>
               {facultyOptions.map((fac) => (
                 <option key={fac} value={fac}>
-                  Faculty of {fac}
+                  {formatFacultyLabel(fac)}
                 </option>
               ))}
             </select>
@@ -589,7 +590,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   </div>
 
                   <p className="text-xs text-ink-muted truncate">
-                    {item.department} · Faculty of {item.faculty}
+                    {item.department} · {formatFacultyLabel(item.faculty)}
                   </p>
 
                   {item.description && (

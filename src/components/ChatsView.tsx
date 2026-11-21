@@ -41,7 +41,6 @@ import {
   Send,
   ShieldCheck,
   SmilePlus,
-  Sparkles,
   Square,
   Star,
   Timer,
@@ -92,7 +91,6 @@ import {
   Announcement,
   AppUser,
   CalendarEvent,
-  CampusStatus,
   canViewMemberIdNumber,
   ChatMember,
   ChatMessage,
@@ -103,6 +101,7 @@ import {
   DepartmentItem,
   formatAudioDuration,
   formatCompactLevelLabel,
+  formatFacultyLabel,
   formatFileSize,
   formatLevelLabel,
   formatShortTime,
@@ -124,7 +123,6 @@ import {
   ReportReason,
   ROLE_LABELS,
   StarredMessage,
-  STATUS_TTL_MS,
   TYPING_INDICATOR_WINDOW_MS,
 } from '../types';
 import { CreateGroupModal } from './CreateGroupModal';
@@ -136,10 +134,6 @@ import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
-
-const LazyStatusView = React.lazy(() =>
-  import('./StatusView').then((m) => ({ default: m.StatusView }))
-);
 
 function isDirectImageSrc(src: string): boolean {
   return (
@@ -198,7 +192,6 @@ interface ChatsViewProps {
   departments: DepartmentItem[];
   calendarEvents?: CalendarEvent[];
   announcements?: Announcement[];
-  statuses?: CampusStatus[];
   starredMessages?: StarredMessage[];
   jumpToMessage?: { chatId: string; messageId: string; nonce: number } | null;
   onClearJumpToMessage?: () => void;
@@ -220,7 +213,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   departments,
   calendarEvents = [],
   announcements = [],
-  statuses = [],
   starredMessages = [],
   jumpToMessage = null,
   onClearJumpToMessage,
@@ -232,7 +224,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onOpenAnnouncements,
   onStartVoiceCall,
 }) => {
-  const [sidebarMode, setSidebarMode] = useState<'chats' | 'updates'>('chats');
   const [collapsedCommunities, setCollapsedCommunities] = useState<Record<string, boolean>>({});
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
@@ -604,14 +595,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return { pinned, groups, dms };
   }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds]);
 
-  const unviewedStatusCount = useMemo(() => {
-    return statuses.filter((s) => {
-      if (s.authorId === currentUser.uid) return false;
-      if (s.createdAt && nowMs - s.createdAt.toMillis() > STATUS_TTL_MS) return false;
-      return !s.viewedBy?.[currentUser.uid];
-    }).length;
-  }, [statuses, currentUser.uid, nowMs]);
-
   const deptFacultyMap = useMemo(() => {
     const map = new Map<string, string>();
     departments.forEach((d) => map.set(d.name, d.faculty));
@@ -691,7 +674,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       sections.push({
         id: `community_dept_${deptName}`,
         title: `${deptName} Community`,
-        subtitle: `Faculty of ${faculty}`,
+        subtitle: formatFacultyLabel(faculty),
         announcementScope: isMyDept && onOpenAnnouncements ? 'department' : undefined,
         announcementLabel: isMyDept ? `${deptName} Announcements` : undefined,
         announcementPreview: isMyDept
@@ -2428,76 +2411,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   return (
     <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
-      {/* Left column: Chat list / Updates switcher (hidden on mobile when a chat is active) */}
+      {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
         className={`lg:col-span-4 flex flex-col gap-3 min-w-0 ${
           activeChat ? 'hidden lg:flex' : 'flex'
         }`}
       >
-        {/* Top Segmented Switcher: Chats | Updates */}
-        <div className="flex items-center gap-1 p-1 bg-sunken/75 dark:bg-sunken/90 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => setSidebarMode('chats')}
-            className={`flex-1 min-h-[40px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              sidebarMode === 'chats'
-                ? 'bg-white dark:bg-surface text-ink shadow-resting'
-                : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span>Chats</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSidebarMode('updates')}
-            className={`flex-1 min-h-[40px] px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              sidebarMode === 'updates'
-                ? 'bg-white dark:bg-surface text-ink shadow-resting'
-                : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Updates</span>
-            {unviewedStatusCount > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold font-mono flex items-center justify-center tabular-nums">
-                {unviewedStatusCount > 99 ? '99+' : unviewedStatusCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {sidebarMode === 'updates' ? (
-          <div className="flex-1 bg-surface rounded-3xl border border-line/80 dark:border-line overflow-hidden min-h-[420px]">
-            <React.Suspense
-              fallback={
-                <div className="py-12 text-center text-xs text-ink-muted">
-                  Loading updates...
-                </div>
-              }
-            >
-              <LazyStatusView
-                currentUser={currentUser}
-                statuses={statuses}
-                approvedUsers={approvedUsers}
-                nowMs={nowMs}
-                onReplyInDm={(dmId) => {
-                  setSidebarMode('chats');
-                  onSelectChat(dmId);
-                }}
-              />
-            </React.Suspense>
-          </div>
-        ) : (
-          <>
-            <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search name, dept, or matric/ID..."
+                  placeholder="Search chats"
                   aria-label="Search chats by name, department, or matric number"
                   className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line/80 dark:border-line bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/15"
                 />
@@ -2730,8 +2657,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </>
             )}
-          </>
-        )}
       </div>
 
       {/* Right column: Active conversation */}

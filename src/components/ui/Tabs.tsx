@@ -18,9 +18,9 @@ export interface TabsProps<T extends string> {
 }
 
 /**
- * Segmented control. The row scrolls instead of wrapping so a count change
- * never reflows the tabs, and counts are tabular so a changing number does not
- * make the label jitter.
+ * Segmented control. The row wraps on narrow screens so every section stays
+ * reachable without a hidden horizontal scroll. Counts are tabular so a
+ * changing number does not make the label jitter.
  */
 export function Tabs<T extends string>({
   tabs,
@@ -30,13 +30,11 @@ export function Tabs<T extends string>({
   className = '',
 }: TabsProps<T>) {
   return (
-    <div
-      className={`w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className}`}
-    >
+    <div className={`w-full ${className}`}>
       <div
         role="tablist"
         aria-label={label}
-        className="inline-flex flex-nowrap items-center gap-1 p-1 bg-sunken rounded-2xl min-w-max"
+        className="flex flex-wrap items-center gap-1 p-1 bg-sunken rounded-2xl"
       >
         {tabs.map((tab) => {
           const active = tab.key === value;

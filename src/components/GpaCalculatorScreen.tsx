@@ -264,7 +264,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
           className="min-h-[40px] px-3.5 rounded-xl bg-surface border border-line/80 dark:border-line hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-2 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Profile</span>
+          <span>Back to Academics</span>
         </button>
       </div>
 

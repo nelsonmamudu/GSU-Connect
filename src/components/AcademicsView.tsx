@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { updateOwnStudyProfile } from '../services/supabaseService';
-import { AppUser } from '../types';
+import { AppUser, formatCompactLevelLabel } from '../types';
 
 type AcademicsSection = 'overview' | 'courses' | 'gpa' | 'partners' | 'resources' | 'timetable';
 
@@ -59,8 +59,8 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   }, [currentUser.studyCourses, currentUser.studySpot]);
 
   const levelLabel = useMemo(
-    () => (currentUser.level ? `${currentUser.level} Level` : 'Your level'),
-    [currentUser.level]
+    () => formatCompactLevelLabel(currentUser.level || '', currentUser.is_alumni) || 'Your level',
+    [currentUser.level, currentUser.is_alumni]
   );
 
   const addCourse = () => {
@@ -121,7 +121,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
           <div
             role="tablist"
             aria-label="Academics sections"
-            className="flex gap-1.5 overflow-x-auto pb-1"
+            className="flex flex-wrap gap-1.5"
           >
             {SECTIONS.map((item) => (
               <button
@@ -145,21 +145,21 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
 
       {section === 'overview' && (
         <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-line/80 bg-surface p-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
               <BookOpen className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-2xl font-bold text-ink">{courses.length}</p>
-              <p className="text-xs text-ink-muted">Your saved courses</p>
+              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{courses.length}</p>
+              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Your saved courses</p>
             </div>
-            <div className="rounded-2xl border border-line/80 bg-surface p-4">
+            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
               <Library className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-2xl font-bold text-ink">{resourceCount}</p>
-              <p className="text-xs text-ink-muted">Past questions and notes</p>
+              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{resourceCount}</p>
+              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Past questions and notes</p>
             </div>
-            <div className="rounded-2xl border border-line/80 bg-surface p-4">
+            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
               <CalendarDays className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-2xl font-bold text-ink">{upcomingCount}</p>
-              <p className="text-xs text-ink-muted">Classes and deadlines ahead</p>
+              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{upcomingCount}</p>
+              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Classes and deadlines ahead</p>
             </div>
           </div>
 
