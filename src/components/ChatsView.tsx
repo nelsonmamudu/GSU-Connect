@@ -2685,7 +2685,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <div
         className={`relative lg:col-span-8 flex flex-col min-w-0 glass-card overflow-hidden ${
           activeChat
-            ? 'flex h-[calc(100dvh-3.5rem)] rounded-none border-0 sm:rounded-2xl sm:border lg:h-[calc(100dvh-6.5rem)]'
+            ? 'flex h-[100dvh] rounded-none border-0 sm:rounded-2xl sm:border lg:h-[calc(100dvh-6.5rem)]'
             : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
         }`}
       >
@@ -2702,7 +2702,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* Conversation Header */}
-            <div className="px-3 sm:px-5 py-3 border-b border-line flex items-center justify-between gap-2 glass-chrome">
+            <div className="px-3 pt-safe-3 sm:px-5 pb-3 border-b border-line flex items-center justify-between gap-2 glass-chrome">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
