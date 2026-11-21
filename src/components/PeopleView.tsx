@@ -320,7 +320,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       )}
 
-      <div className="bg-surface rounded-xl border border-line p-4 space-y-3">
+      <div className="glass-card p-4 space-y-3">
         <div className="relative">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -353,7 +353,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               onClick={() => setSegment('all')}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 segment === 'all'
-                  ? 'bg-white dark:bg-surface text-ink shadow-resting'
+                  ? 'glass-panel text-ink shadow-resting'
                   : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
               }`}
             >
@@ -364,7 +364,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               onClick={() => setSegment('dept')}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 segment === 'dept'
-                  ? 'bg-white dark:bg-surface text-ink shadow-resting'
+                  ? 'glass-panel text-ink shadow-resting'
                   : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
               }`}
             >
@@ -375,7 +375,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               onClick={() => setSegment('staff')}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 segment === 'staff'
-                  ? 'bg-white dark:bg-surface text-ink shadow-resting'
+                  ? 'glass-panel text-ink shadow-resting'
                   : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
               }`}
             >
@@ -508,7 +508,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           </form>
 
           {/* Study Match Filters */}
-          <div className="bg-surface rounded-xl border border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1 relative">
               <input
                 type="text"
@@ -549,7 +549,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       )}
 
       {filteredUsers.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2">
+        <div className="glass-card p-10 text-center space-y-2">
           <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-ink">
             {searchingRemote ? 'Searching campus directory...' : 'No matching members'}
@@ -577,7 +577,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className="bg-surface rounded-2xl border border-line p-4 flex flex-col gap-3"
+                className="glass-panel p-4 flex flex-col gap-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <button
@@ -725,7 +725,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               type="button"
               disabled={loadingMore}
               onClick={onLoadMore}
-              className="min-h-[40px] px-5 rounded-2xl border border-line bg-surface hover:bg-sunken text-xs font-semibold text-ink-soft cursor-pointer disabled:opacity-60"
+              className="min-h-[40px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken text-xs font-semibold text-ink-soft cursor-pointer disabled:opacity-60"
             >
               {loadingMore ? 'Loading more...' : 'Load more members'}
             </button>

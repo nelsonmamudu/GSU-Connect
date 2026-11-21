@@ -159,11 +159,7 @@ function Main() {
 
   if (screen === 'campus') {
     return (
-      <CampusView
-        currentUserId={user.uid}
-        feed={<Placeholder label="Campus feed" />}
-        updates={<Placeholder label="Student updates" />}
-      />
+      <CampusView currentUserId={user.uid} feed={<Placeholder label="Campus feed" />} />
     );
   }
 

@@ -2426,7 +2426,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats"
                   aria-label="Search chats by name, department, or matric number"
-                  className="w-full min-h-[44px] pl-10 pr-10 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20"
+                  className="w-full min-h-[44px] pl-10 pr-10 rounded-lg border border-line/80 glass-card text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20"
                 />
                 {searchQuery && (
                   <button
@@ -2445,7 +2445,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 onClick={() => setStarredModalOpen(true)}
                 aria-label={`Starred Messages (${starredMessages.length})`}
                 title="View Starred Messages"
-                className="min-h-[44px] px-3 rounded-lg border border-line bg-surface hover:border-warn text-ink-soft inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="min-h-[44px] px-3 rounded-lg border border-line/80 glass-card hover:border-warn text-ink-soft inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 <Star
                   className={`w-4 h-4 ${
@@ -2482,7 +2482,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             sortedChats.dms.length === 0 ? (
               <div
                 role="status"
-                className="bg-surface rounded-xl border border-line p-8 text-center space-y-2.5"
+                className="glass-card p-8 text-center space-y-2.5"
               >
                 <div className="w-11 h-11 rounded-2xl bg-sunken text-ink-muted flex items-center justify-center mx-auto">
                   <Search className="w-5 h-5" />
@@ -2532,7 +2532,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                     {sortedChats.groups.length === 0 &&
                     sortedChats.pinned.every((c) => c.type === 'dm') ? (
-                      <div className="bg-surface rounded-xl border border-line p-5 text-center space-y-2">
+                      <div className="glass-card p-5 text-center space-y-2">
                         <Users className="w-6 h-6 text-brand/50 mx-auto" />
                         <p className="text-sm font-medium text-ink-soft">
                           {groupsReady ? 'Loading university groups...' : 'Setting up your groups...'}
@@ -2593,7 +2593,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => onOpenAnnouncements(section.announcementScope!)}
-                                      className="w-full min-h-[54px] rounded-xl bg-surface border border-line/80 dark:border-line hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
+                                      className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
                                     >
                                       <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
                                         <Megaphone className="w-4 h-4" />
@@ -2636,7 +2636,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                     {sortedChats.dms.length === 0 &&
                     sortedChats.pinned.every((c) => c.type !== 'dm') ? (
-                      <div className="bg-surface rounded-xl border border-line p-5 text-center space-y-2">
+                      <div className="glass-card p-5 text-center space-y-2">
                         <MessageSquare className="w-6 h-6 text-ink-muted/60 mx-auto" />
                         <p className="text-sm font-medium text-ink-soft">No private chats yet</p>
                         <p className="text-xs text-ink-muted">
@@ -2661,7 +2661,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Right column: Active conversation */}
       <div
-        className={`relative lg:col-span-8 flex flex-col min-w-0 bg-surface rounded-xl border border-line overflow-hidden ${
+        className={`relative lg:col-span-8 flex flex-col min-w-0 glass-card overflow-hidden ${
           activeChat ? 'flex h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-6.5rem)]' : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
         }`}
       >
@@ -2678,7 +2678,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* Conversation Header */}
-            <div className="px-3 sm:px-5 py-3 border-b border-line flex items-center justify-between gap-2 bg-surface/95 backdrop-blur-sm">
+            <div className="px-3 sm:px-5 py-3 border-b border-line flex items-center justify-between gap-2 glass-chrome">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
@@ -2911,7 +2911,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }
                     }}
                     placeholder="Find keywords in this conversation..."
-                    className="w-full min-h-[38px] pl-8 pr-3 rounded-xl border border-line bg-surface dark:bg-sunken text-xs text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[38px] pl-8 pr-3 rounded-xl border border-line glass-field text-xs text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
                 {trimmedInChatQuery && (
@@ -3011,7 +3011,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-canvas"
+                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-canvas/50"
               >
               {loadingMessages ? (
                 <div className="py-12 text-center text-xs text-ink-muted">
@@ -3054,7 +3054,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             setLoadingOlderMessages(false);
                           }
                         }}
-                        className="min-h-[34px] px-4 rounded-full bg-surface border border-line hover:border-brand text-xs font-semibold text-ink-soft shadow-resting transition-colors cursor-pointer disabled:opacity-60"
+                        className="min-h-[34px] px-4 rounded-full glass-card hover:border-brand text-xs font-semibold text-ink-soft shadow-resting transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {loadingOlderMessages ? 'Loading older...' : 'Load older messages'}
                       </button>
@@ -3098,7 +3098,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               : ''
                           }`}
                         >
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-line/80 dark:border-line shadow-resting text-xs">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card shadow-resting text-xs">
                           {isMissedOrDeclined ? (
                             <PhoneMissed className="w-3.5 h-3.5 text-danger shrink-0" />
                           ) : (
@@ -3272,7 +3272,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               idx === 0 ? 'top-full mt-1.5' : '-top-12'
                             } ${
                               isMine ? 'right-0' : 'left-0'
-                            } bg-surface border border-line rounded-xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
+                            } glass-card rounded-xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
                           >
                             {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                               const selected = myReaction === emoji;
@@ -3348,8 +3348,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           }}
                                                     className={`rounded-xl px-3.5 py-2.5 select-text ${
                           isMine
-                            ? 'bg-brand text-on-brand rounded-br-[4px]'
-                            : 'bg-surface border border-line text-ink rounded-bl-[4px]'
+                            ? 'bg-brand text-on-brand rounded-br-[6px] shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                            : 'glass-card text-ink rounded-bl-[6px]'
                           }`}
                         >
                           <div className="flex items-center flex-wrap gap-1.5 mb-1">
@@ -3665,7 +3665,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                           className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                                             isMine
                                               ? 'bg-white/15 hover:bg-white/25 text-on-brand'
-                                              : 'bg-white dark:bg-sunken border border-line text-ink-soft hover:bg-sunken'
+                                              : 'glass-field border border-line text-ink-soft hover:bg-sunken'
                                           }`}
                                         >
                                           <Eye className="w-3.5 h-3.5" />
@@ -3690,7 +3690,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                         className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                                           isMine
                                             ? 'bg-white/15 hover:bg-white/25 text-on-brand'
-                                            : 'bg-white dark:bg-sunken border border-line text-ink-soft hover:bg-sunken'
+                                            : 'glass-field border border-line text-ink-soft hover:bg-sunken'
                                         }`}
                                       >
                                         <Download className="w-3.5 h-3.5" />
@@ -4057,7 +4057,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     <div
                                       data-msg-menu="true"
                                       role="menu"
-                                      className={`absolute z-30 bottom-full mb-1.5 w-44 rounded-2xl bg-white dark:bg-surface border border-line dark:border-line shadow-overlay py-1.5 text-ink dark:text-ink ${
+                                      className={`absolute z-30 bottom-full mb-1.5 w-44 rounded-2xl bg-white dark:glass-card dark:border-line shadow-overlay py-1.5 text-ink dark:text-ink ${
                                         isMine ? 'right-0' : 'left-0'
                                       }`}
                                     >
@@ -4179,7 +4179,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               } ${
                                 group.reactedByMe
                                   ? 'bg-brand-subtle dark:bg-brand-subtle/70 border-success-line dark:border-brand text-brand'
-                                  : 'bg-white dark:bg-sunken border-line/90 dark:border-line text-ink-soft hover:border-line'
+                                  : 'glass-field border-line/90 dark:border-line text-ink-soft hover:border-line'
                               }`}
                             >
                               <span className="leading-none">{group.emoji}</span>
@@ -4213,7 +4213,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               </button>
 
                               {isExpanded && (
-                                <div className="mt-1 max-w-xs rounded-xl bg-surface dark:bg-sunken border border-line/80 dark:border-line px-2.5 py-2 shadow-resting flex flex-wrap gap-1.5">
+                                <div className="mt-1 max-w-xs rounded-xl glass-field border border-line/80 dark:border-line px-2.5 py-2 shadow-resting flex flex-wrap gap-1.5">
                                   {msgReaders.map((reader) => (
                                     <span
                                       key={reader.uid}
@@ -4253,7 +4253,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   type="button"
                   onClick={jumpToBottom}
                   aria-label="Scroll to latest messages"
-                  className="absolute bottom-3 right-4 z-10 min-h-[38px] px-3 rounded-full bg-white/95 dark:bg-surface/95 border border-line shadow-overlay text-xs font-semibold text-ink hover:bg-sunken inline-flex items-center gap-1.5 cursor-pointer"
+                  className="absolute bottom-3 right-4 z-10 min-h-[38px] px-3 rounded-full glass-panel border border-line shadow-overlay text-xs font-semibold text-ink hover:bg-sunken inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />
                   <span>
@@ -4282,7 +4282,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             {!isDmBlocked && activeTypers.length > 0 && (
               <div
                 aria-live="polite"
-                className="px-4 py-1.5 bg-[#FAFBFB] dark:bg-canvas/60 border-t border-line/80 dark:border-line/70 flex items-center gap-2"
+                className="px-4 py-1.5 bg-surface/40 dark:bg-canvas/50 border-t border-line/80 dark:border-line/70 flex items-center gap-2"
               >
                 <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                   <span className="w-1.5 h-1.5 rounded-full bg-brand dark:bg-brand-subtle animate-typing [animation-delay:-0.45s]" />
@@ -4464,7 +4464,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </div>
             ) : recordingPhase === 'recording' ? (
-              <div className="p-2 sm:p-3 border-t border-line bg-surface flex items-center gap-1.5 w-full min-w-0">
+              <div className="p-2 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -4522,7 +4522,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
             ) : recordingPhase === 'preview' && recordedVoiceDraft ? (
-              <div className="p-2 sm:p-3 border-t border-line bg-surface flex items-center gap-1.5 w-full min-w-0">
+              <div className="p-2 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -4570,9 +4570,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ) : (
               <form
                 onSubmit={handleSend}
-                className="p-2.5 sm:p-3 border-t border-line bg-surface flex items-center gap-2 w-full min-w-0"
+                className="p-2.5 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-2 w-full min-w-0"
               >
-                <div className="flex-1 min-w-0 min-h-[46px] pl-4 pr-1.5 rounded-lg border border-line bg-sunken/60 focus-within:bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/20 flex items-center gap-1 transition-colors">
+                <div className="glass-field flex-1 min-w-0 min-h-[48px] pl-4 pr-1.5 rounded-full border border-line/80 focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/25 flex items-center gap-1 transition-colors">
                   <input
                     ref={composerInputRef}
                     type="text"
@@ -4647,8 +4647,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Report Message Modal */}
       {reportingMessage && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">Report Message</h3>
               <button
@@ -4680,7 +4680,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       className={`min-h-[40px] px-3 rounded-xl border text-xs font-medium text-left transition-colors cursor-pointer ${
                         reportReason === reason
                           ? 'bg-brand-subtle dark:bg-brand-subtle/60 border-brand text-brand'
-                          : 'bg-white dark:bg-sunken/70 border-line text-ink-body dark:text-ink-soft hover:border-line'
+                          : 'glass-field/70 border-line text-ink-body dark:text-ink-soft hover:border-line'
                       }`}
                     >
                       {reason}
@@ -4740,8 +4740,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Create Group Poll Modal */}
       {pollModalOpen && activeChat && activeChat.type !== 'dm' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-brand" />
@@ -4781,7 +4781,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   value={pollQuestion}
                   onChange={(e) => setPollQuestion(e.target.value)}
                   placeholder="e.g., Preferred time for CHM 201 revision?"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
 
@@ -4816,7 +4816,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         );
                       }}
                       placeholder={`Option ${idx + 1}`}
-                      className="flex-1 min-h-[42px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                      className="flex-1 min-h-[42px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                     />
                     {pollOptions.length > 2 && (
                       <button
@@ -4857,8 +4857,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Gallery Image Preview & Caption Modal */}
       {imageDraft && activeChat && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
+        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <ImageIcon className="w-5 h-5 text-info shrink-0" />
@@ -4903,7 +4903,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   value={mediaCaption}
                   onChange={(e) => setMediaCaption(e.target.value)}
                   placeholder="Add a caption (optional)..."
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
               )}
               <div className="flex items-center gap-2">
@@ -4945,8 +4945,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Document Preview & Caption Modal */}
       {docDraft && activeChat && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
+        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <FileText className="w-5 h-5 text-info shrink-0" />
@@ -4987,7 +4987,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 value={mediaCaption}
                 onChange={(e) => setMediaCaption(e.target.value)}
                 placeholder="Add a note about this file (optional)..."
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
               />
               <div className="flex gap-2">
                 <button
@@ -5013,8 +5013,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Share Event / Reminder Modal */}
       {eventModalOpen && activeChat && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
+        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CalendarDays className="w-5 h-5 text-warn" />
@@ -5075,7 +5075,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 value={eventTitle}
                 onChange={(e) => setEventTitle(e.target.value)}
                 placeholder="Event title (e.g., CHM 201 Tutorial)"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -5083,7 +5083,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   required
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
                 <input
                   type="text"
@@ -5092,7 +5092,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   value={eventTime}
                   onChange={(e) => setEventTime(e.target.value)}
                   placeholder="Time (e.g., 10:00 AM)"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
               <input
@@ -5102,7 +5102,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 value={eventVenue}
                 onChange={(e) => setEventVenue(e.target.value)}
                 placeholder="Venue (e.g., SLT Hall B, Tudun Wada)"
-                className="w-full min-h-[42px] px-3.5 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
               />
               <textarea
                 rows={2}
@@ -5110,7 +5110,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 value={eventNotes}
                 onChange={(e) => setEventNotes(e.target.value)}
                 placeholder="Optional reminder notes..."
-                className="w-full p-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
               />
               <div className="flex gap-2">
                 <button
@@ -5135,8 +5135,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Share Verified GSU Contact Modal */}
       {contactModalOpen && activeChat && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-5 space-y-3 shadow-overlay">
+        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-5 space-y-3 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Contact className="w-5 h-5 text-info" />
@@ -5220,9 +5220,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Delete message for everyone"
-          className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-canvas/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-sm bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-sm glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Trash2 className="w-5 h-5 text-danger" />
@@ -5305,11 +5305,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           aria-modal="true"
           aria-label="Group info and shared media hub"
           onClick={() => setGroupInfoOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/55 dark:bg-canvas/80 backdrop-blur-xs flex justify-end"
+          className="scrim flex justify-end"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full bg-surface border-l border-line shadow-overlay flex flex-col"
+            className="glass-chrome w-full max-w-md h-full border-l border-line/60 flex flex-col"
           >
             <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -5351,7 +5351,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onClick={() => setGroupInfoTab(tab.id)}
                   className={`min-h-[38px] px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                     groupInfoTab === tab.id
-                      ? 'bg-white dark:bg-sunken text-brand shadow-resting border border-line/70 dark:border-line'
+                      ? 'glass-field text-brand shadow-resting border border-line/70 dark:border-line'
                       : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
                   }`}
                 >
@@ -5429,7 +5429,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 handleMessageGroupMember(member.uid, member);
                               }}
                               aria-label={`Message ${member.fullName}`}
-                              className="min-w-[36px] min-h-[36px] rounded-xl bg-surface border border-line hover:border-brand text-brand flex items-center justify-center cursor-pointer shrink-0"
+                              className="min-w-[36px] min-h-[36px] rounded-xl glass-card hover:border-brand text-brand flex items-center justify-center cursor-pointer shrink-0"
                             >
                               <MessageSquare className="w-4 h-4" />
                             </button>
@@ -5564,7 +5564,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               }}
                               aria-label={`Preview ${docMsg.fileName || 'document'}`}
                               title="Preview file"
-                              className="w-9 h-9 rounded-xl bg-surface border border-line text-ink-soft hover:border-brand flex items-center justify-center shrink-0 cursor-pointer"
+                              className="w-9 h-9 rounded-xl glass-card text-ink-soft hover:border-brand flex items-center justify-center shrink-0 cursor-pointer"
                             >
                               <Eye className="w-4 h-4" />
                             </button>
@@ -5586,7 +5586,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             }}
                             aria-label={`Download ${docMsg.fileName || 'document'}`}
                             title="Download file"
-                            className="w-9 h-9 rounded-xl bg-surface border border-line text-ink-soft hover:border-brand flex items-center justify-center shrink-0 cursor-pointer"
+                            className="w-9 h-9 rounded-xl glass-card text-ink-soft hover:border-brand flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Download className="w-4 h-4" />
                           </button>
@@ -5804,11 +5804,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           aria-modal="true"
           aria-label="Broadcast live class radar and exam countdown"
           onClick={() => !radarSaving && setRadarModalOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -5882,7 +5882,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     value={radarCourseDraft}
                     onChange={(e) => setRadarCourseDraft(e.target.value)}
                     placeholder="e.g., CSC 301"
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
                 <div>
@@ -5899,7 +5899,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     value={radarVenueDraft}
                     onChange={(e) => setRadarVenueDraft(e.target.value)}
                     placeholder="e.g., Science Complex Twin Hall"
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>
@@ -5946,7 +5946,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   value={radarNoteDraft}
                   onChange={(e) => setRadarNoteDraft(e.target.value)}
                   placeholder="e.g., Dr. Bello just arrived — attendance sheet moving now"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface dark:bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
               </div>
 
@@ -5963,7 +5963,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         const d = new Date(Date.now() + 2 * 3_600_000);
                         setRadarExamAtDraft(toLocalDateTimeInputValue(d));
                       }}
-                      className="min-h-[26px] px-2 rounded-lg bg-surface border border-line text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
+                      className="min-h-[26px] px-2 rounded-lg glass-card text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
                     >
                       +2 Hours
                     </button>
@@ -5975,7 +5975,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         d.setHours(9, 0, 0, 0);
                         setRadarExamAtDraft(toLocalDateTimeInputValue(d));
                       }}
-                      className="min-h-[26px] px-2 rounded-lg bg-surface border border-line text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
+                      className="min-h-[26px] px-2 rounded-lg glass-card text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
                     >
                       Tomorrow 9 AM
                     </button>
@@ -5987,7 +5987,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         d.setHours(9, 0, 0, 0);
                         setRadarExamAtDraft(toLocalDateTimeInputValue(d));
                       }}
-                      className="min-h-[26px] px-2 rounded-lg bg-surface border border-line text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
+                      className="min-h-[26px] px-2 rounded-lg glass-card text-[10.5px] font-semibold text-ink-body dark:text-ink-soft hover:border-info cursor-pointer"
                     >
                       +7 Days
                     </button>
@@ -6001,14 +6001,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     onChange={(e) => setRadarExamTitleDraft(e.target.value)}
                     placeholder="e.g., CHM 201 Midterm Exam"
                     aria-label="Exam or test title"
-                    className="w-full min-h-[40px] px-3 rounded-xl border border-line bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink focus:outline-none focus:border-brand"
                   />
                   <input
                     type="datetime-local"
                     value={radarExamAtDraft}
                     onChange={(e) => setRadarExamAtDraft(e.target.value)}
                     aria-label="Exam date and time"
-                    className="w-full min-h-[40px] px-3 rounded-xl border border-line bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink focus:outline-none focus:border-brand"
                   />
                 </div>
               </div>

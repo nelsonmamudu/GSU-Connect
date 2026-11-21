@@ -136,8 +136,8 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay max-h-[92dvh] overflow-y-auto">
+    <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full sm:max-w-lg glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center">
@@ -188,7 +188,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     className={`min-h-[54px] p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       active
                         ? 'bg-brand-subtle dark:bg-brand-subtle/60 border-brand text-brand'
-                        : 'bg-white dark:bg-sunken/70 border-line text-ink-soft hover:border-line'
+                        : 'glass-field/70 border-line text-ink-soft hover:border-line'
                     }`}
                   >
                     <p className="text-xs font-bold">{opt.label}</p>
@@ -319,7 +319,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                           className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                             checked
                               ? 'bg-brand border-brand text-on-brand'
-                              : 'border-line bg-white dark:bg-sunken'
+                              : 'border-line glass-field'
                           }`}
                         >
                           {checked && <Check className="w-3.5 h-3.5" />}

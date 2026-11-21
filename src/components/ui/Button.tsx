@@ -12,7 +12,7 @@ export type ButtonVariant =
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-1.5 font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-1.5 font-semibold rounded-lg transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
 const sizes: Record<ButtonSize, string> = {
   sm: 'min-h-[38px] px-3 text-xs',
@@ -21,15 +21,19 @@ const sizes: Record<ButtonSize, string> = {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-brand hover:bg-brand-strong text-on-brand',
+  // A solid brand fill still gets a material edge: a light top bevel and a
+  // shadow tinted with the brand, so it sits above the glass instead of on it.
+  primary:
+    'bg-brand hover:bg-brand-strong text-on-brand shadow-[0_12px_28px_-14px_rgba(6,61,43,0.8),inset_0_1px_0_rgba(255,255,255,0.26)]',
   secondary:
-    'bg-brand-subtle border border-success-line text-brand hover:bg-success-bg',
+    'bg-brand-subtle/80 backdrop-blur-sm border border-success-line text-brand hover:bg-success-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-none',
   outline:
-    'border border-line bg-surface hover:bg-sunken text-ink-soft',
-  ghost: 'text-ink-muted hover:bg-sunken',
+    'glass-field border border-line/80 text-ink-soft hover:border-line-strong hover:text-ink',
+  ghost: 'text-ink-muted hover:bg-sunken/70 hover:text-ink',
   danger:
-    'border border-line bg-surface hover:bg-danger-bg hover:border-danger-line hover:text-danger text-ink-soft',
-  dangerSolid: 'bg-danger hover:bg-danger/90 text-danger-on',
+    'glass-field border border-line/80 hover:bg-danger-bg hover:border-danger-line hover:text-danger text-ink-soft',
+  dangerSolid:
+    'bg-danger hover:bg-danger/90 text-danger-on shadow-[0_12px_28px_-16px_rgba(179,38,30,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]',
 };
 
 /**

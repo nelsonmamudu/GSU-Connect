@@ -126,7 +126,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90dvh] bg-surface border border-line rounded-3xl shadow-overlay flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90dvh] glass-card rounded-3xl shadow-overlay flex flex-col overflow-hidden"
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -182,13 +182,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               <iframe
                 src={pdfObjectUrl}
                 title={file.fileName}
-                className="w-full h-[70dvh] rounded-xl bg-surface border border-line"
+                className="w-full h-[70dvh] rounded-xl glass-card"
               />
             ) : (
               <p className="text-xs text-ink-muted">Loading PDF preview...</p>
             )
           ) : kind === 'text' ? (
-            <pre className="w-full h-full max-h-[70dvh] overflow-auto p-4 rounded-2xl bg-surface border border-line text-xs font-mono text-ink dark:text-ink-soft whitespace-pre-wrap break-words leading-relaxed self-start">
+            <pre className="w-full h-full max-h-[70dvh] overflow-auto p-4 rounded-2xl glass-card text-xs font-mono text-ink dark:text-ink-soft whitespace-pre-wrap break-words leading-relaxed self-start">
               {textContent ?? 'Loading text preview...'}
             </pre>
           ) : (

@@ -461,7 +461,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Identity Card */}
-      <div className="bg-surface rounded-xl border border-line p-6 space-y-5">
+      <div className="glass-hero relative overflow-hidden p-6 space-y-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-brand/20 blur-3xl"
+        />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <button
@@ -521,7 +525,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="min-h-[40px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-start cursor-pointer"
+              className="glass-field min-h-[40px] px-3 rounded-xl border border-line/80 hover:border-line-strong text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-start cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Name</span>
@@ -542,7 +546,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   setNameInput(e.target.value);
                   setNameError(null);
                 }}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl glass-field border border-line/80 text-sm text-ink focus:outline-none focus:border-brand"
               />
               <div className="flex gap-2">
                 <button
@@ -625,7 +629,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Appearance / Theme Toggle */}
-      <div className="bg-surface rounded-xl border border-line p-5 flex items-center justify-between gap-4">
+      <div className="glass-card p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
             {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -670,7 +674,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <button
         type="button"
         onClick={() => setStarredOpen(true)}
-        className="w-full bg-surface rounded-xl border border-line hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
+        className="w-full glass-card hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-warn-bg dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
@@ -691,7 +695,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </button>
 
       {/* Security & Recovery */}
-      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-4">
+      <div className="glass-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-ink">
           <KeyRound className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Account Security</h3>
@@ -769,7 +773,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setRecoveryError(null);
                   }}
                   placeholder="yourname@example.com"
-                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-line bg-surface text-xs text-ink focus:outline-none focus:border-brand"
+                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink focus:outline-none focus:border-brand"
                 />
               <input
                 type="password"
@@ -782,7 +786,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 placeholder="Enter your current password to confirm"
                 aria-label="Current password"
-                className="w-full min-h-[40px] px-3 rounded-xl border border-line bg-surface text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                className="w-full min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
                 {recoveryCheck.widget}
                 <div className="flex gap-2">
@@ -853,7 +857,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Who Can See My Info */}
-      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-3">
+      <div className="glass-card p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
           <Eye className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Who Can See My Info</h3>
@@ -875,7 +879,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Account Access */}
-      <div className="bg-surface rounded-xl border border-line p-6 space-y-3">
+      <div className="glass-card p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
           <Shield className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Account Access</h3>
@@ -891,7 +895,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Support & Legal */}
-      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-2">
+      <div className="glass-card p-5 sm:p-6 space-y-2">
         <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
           <HelpCircle className="w-4 h-4 text-brand" />
           <span>Support &amp; Legal</span>
@@ -939,7 +943,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <button
         type="button"
         onClick={() => signOutUser('local').catch(e=>setLogoutError('Could not sign out. Please try again.'))}
-        className="w-full min-h-[48px] rounded-2xl bg-surface border border-line hover:bg-sunken hover:text-ink text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+        className="w-full min-h-[48px] rounded-2xl glass-card hover:bg-sunken hover:text-ink text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
       >
         <LogOut className="w-4 h-4" />
         <span>Sign out on this device</span>
@@ -951,7 +955,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           await updateUserLastSeen(currentUser.uid).catch(() => undefined);
           await signOutUser('global').catch(e=>setLogoutError('Could not sign out. Please try again.'));
         }}
-        className="w-full min-h-[48px] rounded-2xl bg-surface border border-line hover:bg-danger-bg/40 hover:border-danger/70 hover:text-danger text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+        className="w-full min-h-[48px] rounded-2xl glass-card hover:bg-danger-bg/40 hover:border-danger/70 hover:text-danger text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
       >
         <LogOut className="w-4 h-4" />
         <span>Sign out of all devices</span>
@@ -1004,11 +1008,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           aria-modal="true"
           aria-label="Edit profile picture and avatar"
           onClick={() => !avatarSaving && setAvatarModalOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-5 shadow-overlay"
+            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-5 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -1127,11 +1131,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           aria-modal="true"
           aria-label="Change Password"
           onClick={() => !savingPassword && setPasswordModalOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
@@ -1238,11 +1242,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           aria-modal="true"
           aria-label={legalModal === 'terms' ? 'Terms of Use' : 'Privacy Policy'}
           onClick={() => setLegalModal(null)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -1345,11 +1349,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           aria-modal="true"
           aria-label="Delete Account and Data"
           onClick={closeDeleteModal}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-danger">

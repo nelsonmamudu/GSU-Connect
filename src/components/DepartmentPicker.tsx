@@ -124,7 +124,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
       </button>
 
       {open && (
-        <div className="absolute z-40 left-0 right-0 mt-1 bg-surface rounded-2xl border border-line shadow-overlay overflow-hidden">
+        <div className="absolute z-40 left-0 right-0 mt-1 glass-panel shadow-overlay overflow-hidden">
           <div className="p-2 border-b border-line bg-sunken/60">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -134,7 +134,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search department or faculty..."
-                className="w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                className="w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line/80 glass-card text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
               {search && (
                 <button
@@ -239,7 +239,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
               onChange(e.target.value);
             }}
             placeholder={customPlaceholder}
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-brand bg-surface dark:bg-sunken text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15"
+            className="w-full min-h-[44px] px-3.5 rounded-xl border border-brand glass-field text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15"
           />
         </div>
       )}

@@ -170,6 +170,29 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* A faint vertical wash under everything. Glass needs something with
+     variation behind it or backdrop-filter has nothing to show. */
+  body {
+    background-image: linear-gradient(
+      168deg,
+      #f8faf7 0%,
+      #eef4ef 46%,
+      #f4f2ec 78%,
+      #f7f8f5 100%
+    );
+    background-attachment: fixed;
+  }
+
+  html.dark body {
+    background-image: linear-gradient(
+      168deg,
+      #08120f 0%,
+      #0a1713 42%,
+      #0d1411 76%,
+      #0a1512 100%
+    );
+  }
+
   html.dark, html.dark body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
@@ -467,3 +490,386 @@ html.dark {
   font-display: swap;
   src: url("/fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2");
 }
+
+/* ==========================================================================
+   Liquid glass & motion layer
+   --------------------------------------------------------------------------
+   The canvas gets a soft, slow aurora so translucent surfaces have real light
+   to refract. Every panel is the same four-part material (frost, translucency,
+   a lit rim, layered depth) so "a card" has exactly one look across the app.
+   Blur radii stay small on cards (12px) — many glass panels at 30px is what
+   drops frames on a mid-range Android — and only chrome gets the heavier 22px.
+   All of it is defeatable: reduced transparency goes solid, reduced motion
+   stops the drift and the press scale, and browsers without backdrop-filter
+   fall back to an opaque fill.
+   ========================================================================== */
+
+@theme {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@layer base {
+  :root {
+    --glass-fill: rgba(255, 255, 255, 0.44);
+    --glass-fill-strong: rgba(255, 255, 255, 0.68);
+    --glass-fill-weak: rgba(255, 255, 255, 0.32);
+    --glass-line: rgba(255, 255, 255, 0.9);
+    --glass-hairline: rgba(14, 26, 22, 0.07);
+    --glass-rim: rgba(11, 99, 67, 0.16);
+    --glass-top: rgba(255, 255, 255, 1);
+    --glass-bottom: rgba(14, 26, 22, 0.06);
+    --glass-shadow:
+      0 22px 48px -28px rgba(6, 61, 43, 0.55),
+      0 3px 10px -5px rgba(14, 26, 22, 0.18);
+    --glass-blur: 12px;
+    --glass-sat: 155%;
+
+    --ambient-a: rgba(31, 150, 107, 0.3);
+    --ambient-b: rgba(69, 177, 132, 0.24);
+    --ambient-c: rgba(180, 105, 14, 0.14);
+    --ambient-opacity: 0.95;
+  }
+
+  html.dark {
+    --glass-fill: rgba(19, 36, 31, 0.62);
+    --glass-fill-strong: rgba(23, 43, 37, 0.82);
+    --glass-fill-weak: rgba(16, 32, 27, 0.52);
+    --glass-line: rgba(255, 255, 255, 0.09);
+    --glass-hairline: rgba(0, 0, 0, 0.4);
+    --glass-rim: rgba(0, 0, 0, 0.45);
+    --glass-top: rgba(255, 255, 255, 0.11);
+    --glass-bottom: rgba(0, 0, 0, 0.24);
+    --glass-shadow:
+      0 22px 48px -26px rgba(0, 0, 0, 0.8),
+      0 2px 10px -4px rgba(0, 0, 0, 0.6);
+
+    --ambient-a: rgba(31, 150, 107, 0.24);
+    --ambient-b: rgba(69, 177, 132, 0.15);
+    --ambient-c: rgba(224, 164, 88, 0.1);
+    --ambient-opacity: 0.8;
+  }
+
+  /* Headings tighten as they grow; body stays at natural tracking. */
+  h1 { letter-spacing: -0.03em; }
+  h2 { letter-spacing: -0.022em; }
+  h3 { letter-spacing: -0.014em; }
+  h4 { letter-spacing: -0.008em; }
+
+  /* The app shell owns the aurora so no screen needs its own backdrop. */
+  .app-shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .app-shell::before {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--ambient-opacity);
+    background:
+      radial-gradient(38% 34% at 14% 4%, var(--ambient-a), transparent 68%),
+      radial-gradient(34% 30% at 88% 10%, var(--ambient-b), transparent 70%),
+      radial-gradient(32% 28% at 76% 54%, var(--ambient-b), transparent 72%),
+      radial-gradient(44% 40% at 72% 96%, var(--ambient-c), transparent 72%);
+    filter: blur(42px) saturate(120%);
+    animation: ambient-drift 64s var(--ease-out-quint) infinite alternate;
+    will-change: transform;
+  }
+
+  @keyframes ambient-drift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(2.5%, -2%, 0) scale(1.06); }
+  }
+
+  /* Press feedback lands on the press, not the release, and is the same
+     everywhere: a 3% squeeze. Colour changes stay on their own transitions. */
+  button,
+  [role="button"],
+  a {
+    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: var(--ease-out-quint);
+  }
+
+  button:not(:disabled):not([aria-disabled="true"]):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  a:active {
+    transform: scale(0.968);
+  }
+
+  /* Focus is calm but unmissable: a 2px brand ring with a 2px gap. */
+  :where(button, a, input, select, textarea, summary):focus-visible {
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 420px) {
+    :root { --glass-blur: 10px; }
+  }
+}
+
+@layer components {
+  /* ---- The material ---- */
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome {
+    position: relative;
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    border: 1px solid var(--glass-line);
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      var(--glass-shadow),
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -1px 0 var(--glass-bottom);
+  }
+
+  /* A lit rim: 1px ring that is bright at the top-left and dim at the
+     bottom-right, so the edge catches light like a real pane. */
+  .glass-card::before,
+  .glass-panel::before,
+  .glass-hero::before,
+  .glass-sheet::before,
+  .glass-chrome::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      var(--glass-top) 0%,
+      transparent 38%,
+      transparent 62%,
+      var(--glass-top) 100%
+    );
+    opacity: 0.72;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Faint dither kills the contour banding that heavy blur puts in gradients. */
+  .glass-card::after,
+  .glass-panel::after,
+  .glass-hero::after,
+  .glass-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .glass-card { border-radius: 14px; }
+  .glass-panel { border-radius: 18px; --glass-blur: 14px; }
+  .glass-hero { border-radius: 26px; --glass-blur: 18px; background: var(--glass-fill-strong); }
+  .glass-sheet { border-radius: 24px; --glass-blur: 22px; background: var(--glass-fill-strong); }
+
+  /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
+     and a hairline only where it meets content — never a hard divider. */
+  .glass-chrome {
+    --glass-blur: 22px;
+    --glass-sat: 180%;
+    background: var(--glass-fill-weak);
+    border-color: transparent;
+    box-shadow: inset 0 1px 0 var(--glass-top);
+  }
+
+  /* Interactive glass leans into the light rather than changing colour. */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-lift {
+      transition:
+        transform 320ms var(--ease-out-quint),
+        box-shadow 320ms var(--ease-out-quint),
+        background-color 320ms var(--ease-out-quint);
+    }
+    .glass-lift:hover {
+      transform: translateY(-2px);
+      background: var(--glass-fill-strong);
+      box-shadow:
+        0 26px 56px -30px rgba(6, 61, 43, 0.55),
+        0 4px 12px -4px rgba(14, 26, 22, 0.16),
+        inset 0 1px 0 var(--glass-top);
+    }
+  }
+
+  /* Fields read as recessed glass, not as cards. */
+  .glass-field {
+    background: var(--glass-fill-weak);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    box-shadow:
+      inset 0 1px 2px rgba(6, 61, 43, 0.08),
+      inset 0 -1px 0 var(--glass-top);
+  }
+
+  /* Scrims: dim enough to push the page back, blurred enough to keep where
+     you came from legible. Content floats on top; the sheet arrives. */
+  .scrim,
+  .scrim-soft {
+    background: rgba(8, 22, 17, 0.42);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    animation: scrim-in 200ms var(--ease-out-quint) both;
+  }
+  .scrim-soft { background: rgba(8, 22, 17, 0.3); }
+  html.dark .scrim { background: rgba(2, 8, 6, 0.62); }
+  html.dark .scrim-soft { background: rgba(2, 8, 6, 0.5); }
+
+  .sheet-rise {
+    animation: sheet-rise 280ms var(--ease-out-expo) both;
+  }
+
+  .page-enter {
+    animation: page-in 240ms var(--ease-out-quint) both;
+  }
+
+  /* A specular sweep for the one hero surface: one slow pass, hover-gated. */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-sheen { overflow: hidden; }
+    .glass-sheen::after {
+      content: "";
+      position: absolute;
+      inset: -40% -60%;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        100deg,
+        transparent 42%,
+        rgba(255, 255, 255, 0.28) 50%,
+        transparent 58%
+      );
+      transform: translate3d(-60%, 0, 0);
+      transition: transform 900ms var(--ease-out-quint);
+      opacity: 0.9;
+    }
+    .glass-sheen:hover::after { transform: translate3d(60%, 0, 0); }
+  }
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  @keyframes sheet-rise {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.99); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* ---- Fallbacks ---- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome,
+  .glass-field {
+    background: var(--color-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: var(--color-line) !important;
+  }
+  .glass-card::after,
+  .glass-panel::after,
+  .glass-hero::after,
+  .glass-sheet::after,
+  .glass-chrome::before { display: none; }
+  .scrim,
+  .scrim-soft {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(8, 22, 17, 0.72);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome {
+    background: var(--color-surface);
+    border-color: var(--color-line-strong) !important;
+  }
+  .glass-card::after,
+  .glass-panel::after,
+  .glass-hero::after,
+  .glass-sheet::after { display: none; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome {
+    background: var(--color-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before { animation: none; }
+  .page-enter,
+  .sheet-rise,
+  .scrim,
+  .scrim-soft { animation: none; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+  button:active,
+  [role="button"]:active,
+  a:active { transform: none; }
+  .glass-sheen::after { display: none; }
+}
+
+/* The mobile drawer slides in from the edge it belongs to. */
+@keyframes drawer-in {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.drawer-in { animation: drawer-in 260ms var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
+
+/* Decorative refraction: the background visibly bends through a thick lens.
+   Text never sits on this — it is the liquid-glass hero moment, nothing more. */
+.liquid-orb {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85), transparent 46%),
+    radial-gradient(circle at 62% 70%, rgba(31, 150, 107, 0.55), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(69, 177, 132, 0.35), transparent 72%);
+  filter: url(#liquid-glass) blur(2px) saturate(130%);
+}
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  .liquid-orb { filter: none; opacity: 0.35; }
+}
+
+/* Horizontal tab strips scroll, but a visible scrollbar inside a rounded glass
+   track reads as a browser default, not a design. Hide the bar, keep the swipe. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }

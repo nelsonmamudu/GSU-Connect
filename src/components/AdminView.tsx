@@ -965,7 +965,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {subTab === 'pending' && (
         <>
           {scopedPending.length > 0 && (
-            <div className="space-y-2.5 bg-surface rounded-3xl border border-line/80 dark:border-line p-4">
+            <div className="space-y-2.5 glass-hero p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Field label="Search pending sign-ups" htmlFor="pending-search" hideLabel className="flex-1">
                   <Input
@@ -1296,7 +1296,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 return (
                   <div
                     key={report.id}
-                    className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 space-y-3.5"
+                    className="glass-hero p-5 space-y-3.5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-0.5">
@@ -1401,7 +1401,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Users & Roles */}
       {subTab === 'users' && (
         <div className="space-y-3">
-          <div className="bg-surface rounded-2xl border border-line/80 dark:border-line p-3">
+          <div className="glass-panel p-3">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1478,7 +1478,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               return (
                 <div
                   key={user.uid}
-                  className="bg-surface rounded-2xl border border-line/80 dark:border-line p-4 flex flex-col gap-3"
+                  className="glass-panel p-4 flex flex-col gap-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -1719,7 +1719,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Groups Directory & Creation */}
       {subTab === 'groups' && (
         <div className="space-y-3">
-          <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="glass-hero p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1793,7 +1793,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 return (
                   <div
                     key={group.id}
-                    className="bg-surface rounded-2xl border border-line/80 dark:border-line p-4 flex items-center justify-between gap-3"
+                    className="glass-panel p-4 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-ink truncate">
@@ -1859,7 +1859,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Departments Directory (Admins only) */}
       {isAdmin && subTab === 'departments' && (
         <div className="space-y-3">
-          <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="glass-hero p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1938,7 +1938,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               {filteredDepartments.map((dept) => (
                 <div
                   key={dept.id}
-                  className="bg-surface rounded-2xl border border-line/80 dark:border-line p-4 flex items-center justify-between gap-3"
+                  className="glass-panel p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-ink truncate">
@@ -1979,7 +1979,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* Auth Domain Settings (Admins only) */}
       {isAdmin && subTab === 'settings' && (
-        <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-6 max-w-xl space-y-4">
+        <div className="glass-hero p-6 max-w-xl space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
               <Globe className="w-5 h-5" />
@@ -2039,8 +2039,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* Add / Edit Department Modal */}
       {deptModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {editingDept ? 'Edit Department' : 'Add Department'}
@@ -2155,9 +2155,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Reject sign-up request"
-          className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Reject Sign-up Request
@@ -2216,11 +2216,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {idCardModal && (
         <div
           onClick={() => setIdCardModal(null)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-center justify-center p-4"
+          className="scrim flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-surface border border-line/80 dark:border-line rounded-3xl p-5 space-y-4 shadow-overlay"
+            className="w-full max-w-lg glass-card rounded-3xl p-5 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
@@ -2280,9 +2280,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirm expire alumni account"
-          className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Expire Alumni Account
@@ -2338,9 +2338,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
               ? 'Confirm role change'
               : 'Confirm department change'
           }
-          className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {pendingUserChange.kind === 'role'
@@ -2420,9 +2420,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirm delete department"
-          className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Delete Department

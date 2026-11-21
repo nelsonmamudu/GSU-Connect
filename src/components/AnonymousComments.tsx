@@ -75,7 +75,7 @@ export function AnonymousComments({postId}:{postId:string}) {
         {row.status==='approved' && !row.mine && <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[36px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
           <label className="text-xs text-ink-muted" htmlFor={`report-${row.id}`}>Report comment</label>
-          <select id={`report-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as AnonymousReportReason | ''}))} className="min-h-[44px] rounded-lg border border-line bg-surface px-2 text-xs">
+          <select id={`report-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as AnonymousReportReason | ''}))} className="min-h-[44px] rounded-lg border border-line/80 glass-card px-2 text-xs">
             <option value="">Select reason</option><option value="harassment">Harassment</option><option value="doxxing">Personal information</option><option value="threat">Threat</option><option value="other">Other</option>
           </select>
           <button type="button" disabled={!reasons[row.id]||Boolean(reporting)} onClick={()=>void report(row.id)} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{reporting===row.id?'Sending…':'Send report'}</button>
@@ -86,7 +86,7 @@ export function AnonymousComments({postId}:{postId:string}) {
     {pilot==='allowed' && <form onSubmit={submit} className="space-y-2">
       {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="underline underline-offset-2">Cancel</button></p>}
       <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
-      <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line bg-surface p-2 text-sm" />
+      <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line/80 glass-card p-2 text-sm" />
       <p id={`comment-count-${postId}`} className="text-[11px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>
       <button disabled={busy||!text.trim()} type="submit" className="min-h-[44px] rounded-xl bg-brand px-4 text-xs font-semibold text-on-brand disabled:opacity-50">{busy?'Posting…':'Post comment'}</button>
     </form>}
@@ -119,7 +119,7 @@ export function AnonymousCommentReview() {
     catch(err){setError(err instanceof Error?err.message:'Could not look up author.');}
     finally{setBusy(null);}
   }
-  return <section aria-label="Comment moderation" className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+  return <section aria-label="Comment moderation" className="space-y-3 rounded-2xl border border-line/80 glass-card p-4">
     <h3 className="font-bold text-ink">Comment moderation</h3>
     <p className="text-xs text-ink-muted">Pending and reported comments, oldest first. Review up to 100 at a time; refresh after decisions.</p>
     <button type="button" disabled={loading} onClick={()=>void load()} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Refresh</button>
@@ -135,7 +135,7 @@ export function AnonymousCommentReview() {
         {row.status==='approved' && row.openReports>0 && <><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'remove')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Remove comment</button><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'dismiss_reports')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Dismiss reports</button></>}
       </div>
       <label htmlFor={`comment-safety-${row.id}`} className="mt-2 block text-xs text-ink-muted">Serious safety case (lookup is recorded)</label>
-      <div className="flex flex-wrap gap-2"><select id={`comment-safety-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as ConfessionSafetyReason | ''}))} className="min-h-[44px] rounded-lg border border-line bg-surface px-2 text-xs">{safetyOptions}</select>
+      <div className="flex flex-wrap gap-2"><select id={`comment-safety-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as ConfessionSafetyReason | ''}))} className="min-h-[44px] rounded-lg border border-line/80 glass-card px-2 text-xs">{safetyOptions}</select>
         <button disabled={Boolean(busy)||!reasons[row.id]} onClick={()=>void reveal(row.id)} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">Look up commenter</button></div>
       {Object.prototype.hasOwnProperty.call(authors,row.id) && <p className="mt-2 break-all text-xs">{authors[row.id] ? `Account reference: ${authors[row.id]}` : 'Author record is unavailable.'}</p>}
     </li>)}</ul>

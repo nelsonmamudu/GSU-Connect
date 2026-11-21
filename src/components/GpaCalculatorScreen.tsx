@@ -261,7 +261,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl bg-surface border border-line hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-2 cursor-pointer"
+          className="min-h-[40px] px-3.5 rounded-xl glass-card hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-2 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Academics</span>
@@ -270,7 +270,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
       <section
         aria-label="GSU 5.0 GPA and CGPA Calculator"
-        className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-5"
+        className="glass-card p-5 sm:p-6 space-y-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -531,7 +531,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                         }));
                       }}
                       placeholder="e.g. GST 101"
-                      className="col-span-12 sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-line bg-surface text-xs font-semibold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-12 sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand"
                     />
 
                     <select
@@ -546,7 +546,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           ),
                         }));
                       }}
-                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line bg-surface text-xs font-semibold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand"
                     >
                       {[1, 2, 3, 4, 5, 6].map((u) => (
                         <option key={u} value={u}>
@@ -567,7 +567,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           ),
                         }));
                       }}
-                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line bg-surface text-xs font-bold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line/80 glass-card text-xs font-bold text-ink focus:outline-none focus:border-brand"
                     >
                       {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
                         <option key={g} value={g}>
@@ -611,7 +611,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 Target CGPA after these units
               </h3>
             </div>
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface border border-line overflow-x-auto">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl glass-card overflow-x-auto">
               {[
                 { value: 4.5, label: 'First Class (4.50+)' },
                 { value: 3.5, label: '2:1 Upper (3.50+)' },
@@ -665,7 +665,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 onChange={(e) =>
                   setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
                 }
-                className={`w-full min-h-[38px] px-3 rounded-xl border bg-white dark:bg-surface text-xs font-semibold text-ink dark:text-ink tabular-nums focus:outline-none ${
+                className={`w-full min-h-[38px] px-3 rounded-xl border glass-panel text-xs font-semibold text-ink dark:text-ink tabular-nums focus:outline-none ${
                   gpaMetrics.upcomingUnitsInvalid
                     ? 'border-danger focus:border-danger'
                     : 'border-line focus:border-brand'
@@ -678,7 +678,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               )}
             </div>
 
-            <div className="flex-1 rounded-xl bg-surface border border-line px-3.5 py-2.5">
+            <div className="flex-1 rounded-xl glass-card px-3.5 py-2.5">
               {!gpaMetrics.hasUpcomingUnits ? (
                 <p className="text-xs text-ink-muted">
                   Enter your upcoming credit units to see the average GPA needed to hit {gpaState.targetCgpa.toFixed(2)}.

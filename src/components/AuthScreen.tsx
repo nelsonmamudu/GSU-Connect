@@ -827,7 +827,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   );
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
+    <div className="min-h-screen app-shell flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
+      {/* Decorative only: two slow refracting orbs give the glass card real
+          light to bend. No text ever sits on them. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="liquid-orb absolute -left-28 top-8 h-80 w-80 rounded-full opacity-60" />
+        <div className="liquid-orb absolute -right-24 bottom-4 h-96 w-96 rounded-full opacity-40" />
+      </div>
       <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left campus introduction panel */}
         <div className="lg:col-span-5 space-y-6 text-center lg:text-left">
@@ -888,7 +894,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         </div>
 
         {/* Right authentication card */}
-        <div className="lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none bg-surface rounded-xl border border-line p-4 sm:p-6">
+        <div className="glass-hero glass-sheen lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none p-4 sm:p-6">
           {mode !== 'forgot' ? (
             <>
               <ModeSwitch mode={mode === 'signup' ? 'signup' : 'login'} onChange={(next) => switchMode(next)} />
@@ -1183,8 +1189,8 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   };
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md mx-auto bg-surface rounded-xl border border-line p-5 sm:p-7">
+    <div className="min-h-screen app-shell flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md mx-auto glass-card p-5 sm:p-7">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-11 h-11 rounded-xl bg-brand text-on-brand flex items-center justify-center">
             <KeyRound className="w-5 h-5" />
