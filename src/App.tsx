@@ -102,6 +102,12 @@ const LazyAnnouncementsView = React.lazy(() =>
 const LazyPeopleView = React.lazy(() =>
   import('./components/PeopleView').then((m) => ({ default: m.PeopleView }))
 );
+const LazyGpaCalculatorScreen = React.lazy(() =>
+  import('./components/GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
+);
+import { AcademicsView } from './components/AcademicsView';
+import { CampusView } from './components/CampusView';
+import { isCurrentUserFounder } from './services/founder';
 
 const LazyStatusView = React.lazy(() =>
   import('./components/StatusView').then((m) => ({ default: m.StatusView }))
@@ -197,8 +203,10 @@ function MainApp() {
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
 
+  const [isFounder, setIsFounder] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>('chats');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
   const activeChatIdRef = useRef<string | null>(null);
 
   const [chats, setChats] = useState<ChatThread[]>([]);
@@ -400,6 +408,23 @@ function MainApp() {
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
+
+  // The founder is decided server-side by the owner account, never by profile data.
+  useEffect(() => {
+    let alive = true;
+    if (!uid || !isApproved) {
+      setIsFounder(false);
+      return;
+    }
+    isCurrentUserFounder()
+      .then((value) => {
+        if (alive) setIsFounder(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [uid, isApproved]);
 
   // 1b. Live allowed email domain (always readable) & departments directory (approved users only)
   useEffect(() => {
@@ -752,9 +777,31 @@ function MainApp() {
 
 
 
+  // Admins and the founder used to see every group in their chat list because
+  // they are not members of those groups. Keep the list to conversations they
+  // actually belong to; other groups stay reachable from the admin workspace.
+  const chatsForList = useMemo(() => {
+    if (!currentUser) return chats;
+    const seesEverything = currentUser.role === 'admin' || isFounder;
+    if (!seesEverything) return chats;
+    return chats.filter(
+      (chat) =>
+        chat.type === 'general' ||
+        chat.type === 'dm' ||
+        (chat.participantIds || []).includes(currentUser.uid)
+    );
+  }, [chats, currentUser, isFounder]);
+
+  const chatsForView = useMemo(() => {
+    const extras = chats.filter(
+      (chat) => externalChatIds.includes(chat.id) && !chatsForList.some((c) => c.id === chat.id)
+    );
+    return extras.length ? [...extras, ...chatsForList] : chatsForList;
+  }, [chats, chatsForList, externalChatIds]);
+
   const unreadCounts = useMemo(() => {
     const next: Record<string, number> = {};
-    for (const chat of chats) {
+    for (const chat of chatsForList) {
       if (activeTab === 'chats' && activeChatId === chat.id) {
         next[chat.id] = 0;
         continue;
@@ -764,7 +811,7 @@ function MainApp() {
       next[chat.id] = lastMsgMs > readMs ? rawUnreadCounts[chat.id] ?? 0 : 0;
     }
     return next;
-  }, [chats, activeTab, activeChatId, chatReadsMap, localReadFloorMap, rawUnreadCounts]);
+  }, [chatsForList, activeTab, activeChatId, chatReadsMap, localReadFloorMap, rawUnreadCounts]);
 
   const totalUnreadCount = useMemo(
     () => Object.values(unreadCounts).reduce((sum, n) => sum + n, 0),
@@ -782,8 +829,12 @@ function MainApp() {
     }).length;
   }, [isApproved, uid, statuses, presenceNowMs]);
 
+  // Admins and the founder get the full moderation workspace. Class reps and
+  // department helpers no longer see the campus queue or any campus moderation
+  // controls; they keep their sign-up approvals for their own department/level.
   const hasAdminTab =
     currentUser?.role === 'admin' ||
+    isFounder ||
     currentUser?.role === 'classRep' ||
     currentUser?.role === 'deptHelper';
 
@@ -793,7 +844,7 @@ function MainApp() {
   );
 
   const adminBadgeCount =
-    currentUser?.role === 'admin'
+    currentUser?.role === 'admin' || isFounder
       ? pendingUsers.length + openReportsCount
       : pendingUsers.length;
 
@@ -814,6 +865,25 @@ function MainApp() {
       durationYears: d.durationYears,
     }));
   }, [firestoreDepartments]);
+
+  // Every student sees four notice tiers: school, faculty, department and level.
+  const myAnnouncements = useMemo(() => {
+    if (!currentUser) return announcements;
+    const faculty = effectiveDepartments.find((d) => d.name === currentUser.department)?.faculty;
+    return announcements.filter((notice) => {
+      switch (notice.audienceKind) {
+        case 'faculty':
+          return Boolean(faculty) && notice.audienceValue === faculty;
+        case 'department':
+          return notice.audienceValue === currentUser.department;
+        case 'level':
+          return notice.audienceValue === currentUser.level;
+        case 'school':
+        default:
+          return true;
+      }
+    });
+  }, [announcements, currentUser, effectiveDepartments]);
 
   const handleVerifyAlumni = async () => {
     if (verifyingAlumni) return;
@@ -997,19 +1067,15 @@ function MainApp() {
     dot?: boolean;
   }[] = [
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'courses', label: 'Courses', icon: BookOpen },
+    { id: 'courses', label: 'Academics', icon: BookOpen },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Profile', icon: UserIcon },
-    { id: 'announcements', label: 'Announcements', icon: Megaphone, dot: hasUnreadAnnouncements },
-    { id: 'repository', label: 'Repository', icon: BookOpen },
-    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-    { id: 'people', label: 'People', icon: Users },
   ];
 
   if (hasAdminTab) {
     navItems.push({
       id: 'admin',
-      label: currentUser.role === 'admin' ? 'Admin' : 'Approvals',
+      label: isFounder ? 'Founder' : currentUser.role === 'admin' ? 'Admin' : 'Approvals',
       icon: Shield,
       badge: adminBadgeCount,
     });
@@ -1017,9 +1083,9 @@ function MainApp() {
 
   const primaryTabs: AppTab[] = ['chats', 'courses', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab
-    ? ['calendar', 'repository', 'announcements', 'people', 'admin']
-    : ['calendar', 'repository', 'announcements', 'people'];
+  // Calendar, repository, notices and people now live inside Academics and
+  // Campus. Only the moderation/founder workspace remains in the drawer.
+  const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab ? ['admin'] : [];
   const drawerHasAttention =
     unviewedStatusCount > 0 ||
     hasUnreadAnnouncements ||
@@ -1030,18 +1096,22 @@ function MainApp() {
   const pageTitles: Record<Exclude<AppTab, 'admin'>, string> = {
     today: 'Today',
     chats: 'Chats',
-    courses: 'Courses',
-    study: 'Courses',
+    courses: 'Academics',
+    study: 'Academics',
     campus: 'Campus',
     statuses: 'Student updates',
-    repository: 'Repository',
-    calendar: 'Calendar & Timetable',
-    announcements: 'Announcements',
-    people: 'People',
+    repository: 'Academics · Past questions',
+    calendar: 'Academics · Timetable',
+    announcements: 'Campus · Notices',
+    people: 'Campus · Study partners',
     profile: 'Profile',
   };
   const pageTitle = activeTab === 'admin'
-    ? currentUser.role === 'admin' ? 'Admin & Moderation' : 'Department Approvals'
+    ? isFounder
+      ? 'Founder workspace'
+      : currentUser.role === 'admin'
+        ? 'Admin & Moderation'
+        : 'Department Approvals'
     : pageTitles[activeTab];
 
   const hideMobileBottomBar = activeTab === 'chats' && activeChatId !== null;
@@ -1137,7 +1207,7 @@ function MainApp() {
           <button
             type="button"
             onClick={() => handleSelectTab('profile')}
-            title="Open Profile & GPA Calculator"
+            title="Open profile"
             className={`flex-1 min-w-0 p-1.5 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
               activeTab === 'profile'
                 ? 'bg-brand-subtle/90 dark:bg-brand-subtle/60'
@@ -1341,29 +1411,116 @@ function MainApp() {
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
           {activeTab === 'courses' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading study tools...</div>}>
-              <LazyStudyHubView
-                currentUser={currentUser}
-                calendarEvents={calendarEvents}
-                announcements={announcements}
-                chats={chats}
-                unreadCounts={unreadCounts}
-                resources={resources}
-                statuses={statuses}
-                onNavigate={handleSelectTab}
-              />
-            </React.Suspense>
+            <AcademicsView
+              currentUser={currentUser}
+              resourceCount={resources.length}
+              upcomingCount={calendarEvents.filter((event) => event.date >= new Date().toISOString().slice(0, 10)).length}
+              onProfileUpdated={refreshOwnProfile}
+              gpa={(onBack) => (
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading GPA calculator...</div>}>
+                  <LazyGpaCalculatorScreen
+                    userId={currentUser.uid}
+                    userName={currentUser.fullName}
+                    onBack={onBack}
+                  />
+                </React.Suspense>
+              )}
+              studyPartners={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people...</div>}>
+                  <LazyPeopleView
+                    currentUser={currentUser}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="study"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
+                  />
+                </React.Suspense>
+              }
+              repository={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading past questions...</div>}>
+                  <LazyRepositoryView
+                    currentUser={currentUser}
+                    resources={resources}
+                    departments={effectiveDepartments}
+                    hasMore={paginationState.hasMoreResources}
+                    loadingMore={loadingMoreKey === 'hasMoreResources'}
+                    onLoadMore={() => handleLoadMore('hasMoreResources')}
+                  />
+                </React.Suspense>
+              }
+              timetable={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading timetable...</div>}>
+                  <LazyCalendarView
+                    currentUser={currentUser}
+                    events={calendarEvents}
+                    departments={effectiveDepartments}
+                    hasMore={paginationState.hasMoreCalendarEvents}
+                    loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
+                    onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
+                  />
+                </React.Suspense>
+              }
+            />
           )}
           {activeTab === 'campus' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
-              <LazyConfessionsView
-                currentUser={currentUser}
-                confessions={confessions}
-                hasMore={paginationState.hasMoreConfessions}
-                loadingMore={loadingMoreKey === 'hasMoreConfessions'}
-                onLoadMore={() => handleLoadMore('hasMoreConfessions')}
-              />
-            </React.Suspense>
+            <CampusView
+              currentUserId={currentUser.uid}
+              noticeCount={myAnnouncements.length}
+              feed={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
+                  <LazyConfessionsView
+                    currentUser={currentUser}
+                    confessions={confessions}
+                    isFounder={isFounder}
+                    hasMore={paginationState.hasMoreConfessions}
+                    loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                    onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+                  />
+                </React.Suspense>
+              }
+              notices={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading notices...</div>}>
+                  <LazyAnnouncementsView
+                    currentUser={currentUser}
+                    announcements={myAnnouncements}
+                    departments={effectiveDepartments}
+                    initialScopeFilter={announcementFilterPreset?.scope}
+                    scopeFilterNonce={announcementFilterPreset?.nonce}
+                    hasMore={paginationState.hasMoreAnnouncements}
+                    loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
+                    onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
+                    isFounder={isFounder}
+                  />
+                </React.Suspense>
+              }
+              studyPartners={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people...</div>}>
+                  <LazyPeopleView
+                    currentUser={currentUser}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="study"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
+                  />
+                </React.Suspense>
+              }
+            />
           )}
           {activeTab === 'chats' && (
             <React.Suspense
@@ -1375,13 +1532,13 @@ function MainApp() {
             >
               <LazyChatsView
                 currentUser={currentUser}
-                chats={chats}
+                chats={chatsForView}
                 unreadCounts={unreadCounts}
                 approvedUsers={approvedUsers}
                 onlineUserIds={onlineUserIds}
                 departments={effectiveDepartments}
                 calendarEvents={calendarEvents}
-                announcements={announcements}
+                announcements={myAnnouncements}
                 statuses={statuses}
                 starredMessages={starredMessages}
                 jumpToMessage={jumpToMessage}
@@ -1389,11 +1546,11 @@ function MainApp() {
                 activeChatId={activeChatId}
                 nowMs={presenceNowMs}
                 onSelectChat={setActiveChatId}
-                onBrowsePeople={() => setActiveTab('people')}
+                onBrowsePeople={() => setActiveTab('campus')}
                 onOpenAnnouncements={(scope) => {
                   setAnnouncementFilterPreset({ scope, nonce: Date.now() });
                   setActiveChatId(null);
-                  setActiveTab('announcements');
+                  setActiveTab('campus');
                 }}
               />
             </React.Suspense>
@@ -1542,6 +1699,7 @@ function MainApp() {
             >
               <LazyAdminView
                 currentUser={currentUser}
+                isFounder={isFounder}
                 pendingUsers={pendingUsers}
                 allUsers={allUsers}
                 approvedUsers={approvedUsers}
@@ -1560,6 +1718,7 @@ function MainApp() {
                 }
                 onLoadMore={(k) => handleLoadMore(k)}
                 onOpenGroup={(chatId) => {
+                  setExternalChatIds((prev) => (prev.includes(chatId) ? prev : [...prev, chatId]));
                   setActiveChatId(chatId);
                   setActiveTab('chats');
                 }}

@@ -49,7 +49,6 @@ import {
   PRESET_AVATARS,
   StarredMessage,
 } from '../types';
-import { GpaCalculatorScreen } from './GpaCalculatorScreen';
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
@@ -130,7 +129,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onProfileUpdated,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
-  const [showGpaCalculator, setShowGpaCalculator] = useState(false);
   const [starredOpen, setStarredOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -454,16 +452,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   })();
 
-  if (showGpaCalculator) {
-    return (
-      <GpaCalculatorScreen
-        userId={currentUser.uid}
-        userName={currentUser.fullName}
-        onBack={() => setShowGpaCalculator(false)}
-      />
-    );
-  }
-
   const ndpaMailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     `NDPA Account & Data Deletion Request — ${currentUser.idNumber}`
   )}&body=${encodeURIComponent(
@@ -701,42 +689,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
         <ChevronRight className="w-5 h-5 text-ink-muted shrink-0" />
       </button>
-
-      {/* Dedicated GPA Calculator Launcher */}
-      <button
-        type="button"
-        onClick={() => setShowGpaCalculator(true)}
-        className="w-full bg-surface rounded-3xl border border-line/80 dark:border-line hover:border-success-line dark:hover:border-brand/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
-            <Calculator className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">
-              GPA Calculator
-            </p>
-            <p className="text-xs text-ink-muted">
-              GSU 5.0 GPA &amp; CGPA tracker · Saved on this device
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="w-5 h-5 text-ink-muted shrink-0" />
-      </button>
-
-      {/* Notifications are in-app only. Offer no preference that does nothing. */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 sm:p-6 space-y-3">
-        <div className="flex items-center gap-2.5">
-          <Bell className="w-4 h-4 text-brand shrink-0" />
-          <h3 className="text-sm font-bold text-ink">Notifications</h3>
-        </div>
-        <p className="text-xs text-ink-body dark:text-ink-soft leading-relaxed">
-          GSU Connect currently shows unread counts and new activity only while the app is open. It does not send push notifications, background alerts or sound alerts. There are no notification preferences to change yet.
-        </p>
-        <p className="text-[11px] text-ink-muted">
-          Do not rely on this app for urgent or time-critical messages.
-        </p>
-      </div>
 
       {/* Security & Recovery */}
       <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 sm:p-6 space-y-4">
@@ -981,7 +933,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </button>
       </div>
 
-      {/* Admin two-factor (AdminTotp) is deactivated for now; see supabase/migrations/20261129_admin_without_mfa.sql. */}
       {/* Sign Out */}
       <button
         type="button"

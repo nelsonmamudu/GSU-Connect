@@ -43,6 +43,8 @@ interface PeopleViewProps {
   onLoadMore?: () => void;
   onStartDm: (chatId: string) => void;
   onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
+  /** Campus opens straight on study partners. */
+  initialSegment?: 'all' | 'dept' | 'staff' | 'study';
 }
 
 function formatOfflineLastSeen(diffMs: number): string {
@@ -65,13 +67,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   onLoadMore,
   onStartDm,
   onStartVoiceCall,
+  initialSegment = 'all',
 }) => {
   const isAdmin = currentUser.role === 'admin';
   const founderUid = useFounderAccount();
   const [search, setSearch] = useState('');
   const [remoteSearchUsers, setRemoteSearchUsers] = useState<AppUser[] | null>(null);
   const [searchingRemote, setSearchingRemote] = useState(false);
-  const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>('all');
+  const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>(initialSegment);
   const [studyCourseFilter, setStudyCourseFilter] = useState('');
   const [studyLevelFilter, setStudyLevelFilter] = useState<string>('All');
 

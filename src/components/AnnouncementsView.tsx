@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Megaphone, Plus, Search, Trash2, X } from 'lucide-react';
 import { createAnnouncement, deleteAnnouncement } from '../services/supabaseService';
-import { Announcement, AppUser, DepartmentItem, formatDateTime } from '../types';
+import {
+  Announcement,
+  AnnouncementAudience,
+  ANNOUNCEMENT_AUDIENCE_LABELS,
+  AppUser,
+  DepartmentItem,
+  formatDateTime,
+  STUDENT_LEVELS,
+} from '../types';
 import { RoleBadge } from './RoleBadge';
 
 interface AnnouncementsViewProps {
@@ -13,6 +21,7 @@ interface AnnouncementsViewProps {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  isFounder?: boolean;
 }
 
 export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
@@ -24,8 +33,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  isFounder = false,
 }) => {
-  const [filter, setFilter] = useState<'all' | 'department'>(initialScopeFilter || 'all');
+  const [filter, setFilter] = useState<'all' | 'department' | 'level'>(initialScopeFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
 
@@ -37,9 +47,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [scope, setScope] = useState(
-    ['admin', 'lecturer'].includes(currentUser.role) ? 'All GSU' : currentUser.department
+  const isAdmin = currentUser.role === 'admin' || isFounder;
+  const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(
+    isAdmin || currentUser.role === 'lecturer' ? 'school' : currentUser.role === 'classRep' ? 'level' : 'department'
   );
+  const [audienceValue, setAudienceValue] = useState('');
   const [durationDays, setDurationDays] = useState<14 | 30 | 60>(14);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,18 +67,44 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, []);
 
-  const canPost = ['admin', 'classRep', 'deptHelper', 'lecturer'].includes(
-    currentUser.role
-  );
-  // Campus-wide notices are reserved for admins and lecturers; reps and helpers
-  // may only speak to their own department. The database enforces the same rule.
-  const canPostCampusWide =
-    currentUser.role === 'admin' || currentUser.role === 'lecturer';
+  const canPost = isAdmin || ['classRep', 'deptHelper', 'lecturer'].includes(currentUser.role);
+
+  // Who each role may address. The database trigger enforces the same rule.
+  const audienceOptions: AnnouncementAudience[] = isAdmin
+    ? ['school', 'faculty', 'department', 'level']
+    : currentUser.role === 'lecturer'
+      ? ['faculty', 'department', 'level']
+      : currentUser.role === 'classRep'
+        ? ['level']
+        : ['department'];
+
+  const resolvedAudienceValue =
+    audienceKind === 'school'
+      ? ''
+      : isAdmin
+        ? audienceValue
+        : audienceKind === 'level'
+          ? currentUser.level
+          : audienceKind === 'department'
+            ? currentUser.department
+            : departments.find((d) => d.name === currentUser.department)?.faculty || '';
+
+  const audienceValueChoices =
+    audienceKind === 'department'
+      ? departments.map((d) => d.name)
+      : audienceKind === 'level'
+        ? STUDENT_LEVELS
+        : audienceKind === 'faculty'
+          ? Array.from(new Set(departments.map((d) => d.faculty).filter(Boolean)))
+          : [];
 
   const filteredAnnouncements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return announcements.filter((a) => {
-      if (filter === 'department' && a.scope !== currentUser.department && a.scope !== 'All GSU') {
+      if (filter === 'department' && a.audienceKind !== 'school' && a.audienceValue !== currentUser.department) {
+        return false;
+      }
+      if (filter === 'level' && a.audienceKind !== 'school' && a.audienceValue !== currentUser.level) {
         return false;
       }
       if (!q) return true;
@@ -77,19 +115,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         a.scope.toLowerCase().includes(q)
       );
     });
-  }, [announcements, filter, searchQuery, currentUser.department]);
+  }, [announcements, filter, searchQuery, currentUser.department, currentUser.level]);
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      await createAnnouncement(currentUser, title, body, scope, durationDays);
+      await createAnnouncement(currentUser, title, body, audienceKind, resolvedAudienceValue, durationDays);
       setTitle('');
       setBody('');
-      setScope(
-        ['admin', 'lecturer'].includes(currentUser.role) ? 'All GSU' : currentUser.department
-      );
+      setAudienceValue('');
       setDurationDays(14);
       setComposerOpen(false);
     } catch (err) {
@@ -142,6 +178,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             }`}
           >
             All Notices
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilter('level')}
+            className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              filter === 'level'
+                ? 'bg-white dark:bg-surface text-ink shadow-resting'
+                : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
+            }`}
+          >
+            My level
           </button>
           <button
             type="button"
@@ -296,7 +343,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   <span className="font-semibold text-ink dark:text-ink-soft">{item.authorName}</span>
                   <RoleBadge role={item.authorRole} />
                   <span aria-hidden="true">·</span>
-                  <span>{item.scope}</span>
+                  <span>
+                    {item.audienceKind ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind] : item.scope}
+                    {item.audienceKind && item.audienceKind !== 'school' && item.audienceValue
+                      ? ` · ${item.audienceValue}`
+                      : ''}
+                  </span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">
                     {formatDateTime(item.createdAt)}
@@ -345,25 +397,49 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <form onSubmit={handlePublish} className="space-y-3.5">
               <div>
                 <label htmlFor="annScope" className="block text-xs font-semibold text-ink-soft mb-1.5">
-                  Audience
+                  Who is this for?
                 </label>
-                <select
-                  id="annScope"
-                  value={scope}
-                  onChange={(e) => setScope(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
-                >
-                  {canPostCampusWide && <option value="All GSU">All GSU</option>}
-                  <option value={currentUser.department}>{currentUser.department}</option>
-                  {currentUser.role === 'admin' &&
-                    departments
-                      .filter((d) => d.name !== currentUser.department)
-                      .map((dept) => (
-                        <option key={dept.id} value={dept.name}>
-                          {dept.name}
+                <div className="grid grid-cols-2 gap-2">
+                  {audienceOptions.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => {
+                        setAudienceKind(kind);
+                        setAudienceValue('');
+                      }}
+                      aria-pressed={audienceKind === kind}
+                      className={`min-h-[42px] rounded-xl border text-xs font-semibold ${
+                        audienceKind === kind
+                          ? 'bg-brand border-brand text-on-brand'
+                          : 'bg-sunken border-line text-ink-soft'
+                      }`}
+                    >
+                      {ANNOUNCEMENT_AUDIENCE_LABELS[kind]}
+                    </button>
+                  ))}
+                </div>
+                {audienceKind !== 'school' && (
+                  isAdmin ? (
+                    <select
+                      aria-label="Audience"
+                      value={audienceValue}
+                      onChange={(e) => setAudienceValue(e.target.value)}
+                      className="mt-2 w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink"
+                    >
+                      <option value="">Choose {audienceKind}...</option>
+                      {audienceValueChoices.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
                         </option>
                       ))}
-                </select>
+                    </select>
+                  ) : (
+                    <p className="mt-2 text-[11px] text-ink-muted">
+                      Goes to {resolvedAudienceValue || 'your own group'}.
+                    </p>
+                  )
+                )}
               </div>
 
               <div>

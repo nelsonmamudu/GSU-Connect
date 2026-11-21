@@ -91,6 +91,8 @@ interface AdminViewProps {
   loadingMore?: boolean;
   onLoadMore?: (key: 'hasMorePendingUsers' | 'hasMoreAllUsers' | 'hasMoreReports') => void;
   onOpenGroup?: (chatId: string) => void;
+  /** Founder has full admin rights plus protection from demotion. */
+  isFounder?: boolean;
 }
 
 type AdminSubTab = 'pending' | 'reports' | 'users' | 'groups' | 'departments' | 'settings';
@@ -120,8 +122,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
   loadingMore = false,
   onLoadMore,
   onOpenGroup,
+  isFounder = false,
 }) => {
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = currentUser.role === 'admin' || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
@@ -325,12 +328,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const adminTabs = useMemo<TabItem<AdminSubTab>[]>(() => {
     const items: TabItem<AdminSubTab>[] = [
       { key: 'pending', label: 'Pending Sign-ups', count: scopedPending.length },
-      { key: 'reports', label: 'Reports', count: openReportsCount },
-      { key: 'users', label: 'Roles & Users' },
-      { key: 'groups', label: 'Groups', count: allGroups.length },
     ];
+    // Class reps and department helpers only approve sign-ups in their own
+    // scope. Moderation, people, groups and settings are admin/founder work.
     if (isAdmin) {
       items.push(
+        { key: 'reports', label: 'Reports', count: openReportsCount },
+        { key: 'users', label: 'Roles & Users' },
+        { key: 'groups', label: 'Groups', count: allGroups.length },
         { key: 'departments', label: 'Departments', count: departments.length },
         { key: 'settings', label: 'Settings', icon: Settings }
       );
@@ -917,7 +922,6 @@ export const AdminView: React.FC<AdminViewProps> = ({
             className="w-full min-h-[44px] px-3.5 rounded-lg border border-line bg-sunken text-sm text-ink font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         )}
-        {isAdmin && <p className="text-xs">For admin reviews, verify your authenticator in Profile first.</p>}
         {cohortNotice && <p role="status">{cohortNotice}</p>}
         {!isAdmin && (
           <p className="text-xs text-ink-muted">

@@ -377,11 +377,23 @@ export interface StarredMessage {
   starredAt?: Timestamp | null;
 }
 
+export type AnnouncementAudience = 'school' | 'faculty' | 'department' | 'level';
+
+export const ANNOUNCEMENT_AUDIENCE_LABELS: Record<AnnouncementAudience, string> = {
+  school: 'School-wide',
+  faculty: 'My faculty',
+  department: 'My department',
+  level: 'My level',
+};
+
 export interface Announcement {
   id: string;
   title: string;
   body: string;
   scope: string;
+  /** Who the notice is addressed to. Every student sees all four tiers. */
+  audienceKind?: AnnouncementAudience;
+  audienceValue?: string | null;
   authorId: string;
   authorName: string;
   authorRole: Exclude<UserRole, 'student'>;
@@ -563,7 +575,7 @@ export type ConfessionCategory =
   | 'Off-Campus (Tumfure)'
   | 'Shoutout';
 
-export type ConfessionStatus = 'pending' | 'approved' | 'rejected';
+export type ConfessionStatus = 'pending' | 'approved' | 'rejected' | 'hidden' | 'removed';
 
 export interface CampusConfession {
   id: string;
@@ -576,9 +588,27 @@ export interface CampusConfession {
   postAs?: 'anonymous' | 'named';
   authorName?: string | null;
   moderatedBy?: string;
+  /** One optional picture attached to a write-up. */
+  mediaUrl?: string | null;
+  mediaType?: 'image' | null;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
+  /** Feed posts leave the feed after 7 days but stay on the author's profile. */
+  expiresAt?: Timestamp | null;
 }
+
+export interface Moment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  mediaUrl: string;
+  posterUrl?: string | null;
+  durationSeconds: number;
+  createdAt?: Timestamp | null;
+  expiresAt?: Timestamp | null;
+}
+
+export const MOMENT_MAX_SECONDS = 60;
 
 export const CONFESSION_CATEGORIES: ConfessionCategory[] = [
   'Confession',

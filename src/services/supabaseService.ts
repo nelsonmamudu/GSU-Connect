@@ -23,6 +23,7 @@ import {
   CalendarLevel,
   CallLogOutcome,
   CampusConfession,
+  AnnouncementAudience,
   CampusStatus,
   ChatMember,
   ChatMessage,
@@ -60,6 +61,7 @@ import {
   MAX_VOICE_NOTE_BYTES,
   MessageType,
   ModerationReport,
+  Moment,
   MyAccountStatus,
   normalizeEmailDomain,
   normalizeIdNumber,
@@ -98,7 +100,7 @@ export const PUBLIC_PROFILE_COLUMNS =
 const OWN_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
-const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at, post_as, author_name';
+const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at, post_as, author_name, media_url, media_type, expires_at';
 
 const USERS_PAGE_SIZE = 30;
 const PENDING_PAGE_SIZE = 50;
@@ -567,6 +569,8 @@ interface AnnouncementRow {
   title?: string | null;
   body?: string | null;
   scope?: string | null;
+  audience_kind?: string | null;
+  audience_value?: string | null;
   author_id?: string | null;
   author_name?: string | null;
   author_role?: string | null;
@@ -633,6 +637,9 @@ interface ConfessionRow {
   created_at?: string | null;
   post_as?: string | null;
   author_name?: string | null;
+  media_url?: string | null;
+  media_type?: string | null;
+  expires_at?: string | null;
 }
 
 interface CallRow {
@@ -1059,6 +1066,8 @@ function mapAnnouncementRow(
     title: row.title || 'Campus Notice',
     body: row.body || '',
     scope: row.scope || 'All GSU',
+    audienceKind: (row.audience_kind as Announcement['audienceKind']) || 'school',
+    audienceValue: row.audience_value ?? null,
     authorId: row.author_id || '',
     authorName: row.author_name || author?.fullName || 'GSU Moderator',
     authorRole: (resolvedRole === 'student' ? 'admin' : resolvedRole) as Exclude<
@@ -1180,8 +1189,11 @@ function mapConfessionRow(
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
     moderatedBy: meta?.moderatedBy,
+    mediaUrl: row.media_url ?? null,
+    mediaType: row.media_type === 'image' ? 'image' : null,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(meta?.updatedAt || row.created_at),
+    expiresAt: toAppTimestamp(row.expires_at),
   };
 }
 
@@ -2641,15 +2653,25 @@ export async function createAnnouncement(
   author: AppUser,
   rawTitle: string,
   rawBody: string,
-  rawScope: string,
+  audienceKind: AnnouncementAudience,
+  audienceValue: string,
   durationDays: 14 | 30 | 60 = 14
 ): Promise<void> {
   if (author.role === 'student') {
-    throw new Error('Only admins, class reps, dept helpers, and lecturers can post announcements.');
+    throw new Error('Only admins, class reps, dept helpers, and lecturers can post notices.');
   }
   const title = clampStr(rawTitle, 140);
   const body = clampStr(rawBody, 3000);
-  const scope = clampStr(rawScope, 80);
+  const value = audienceKind === 'school' ? '' : clampStr(audienceValue, 80);
+  if (audienceKind !== 'school' && !value) {
+    throw new Error('Choose who this notice is for.');
+  }
+  const scope =
+    audienceKind === 'school'
+      ? 'All GSU'
+      : audienceKind === 'level'
+        ? `${value} Level`
+        : value;
 
   if (title.length < 2 || body.length < 2) {
     throw new Error('Please enter both a title and message.');
@@ -2660,6 +2682,8 @@ export async function createAnnouncement(
     title,
     body,
     scope,
+    audience_kind: audienceKind,
+    audience_value: audienceKind === 'school' ? null : value,
     author_id: author.uid,
     author_name: clampStr(author.fullName, 100),
     author_role: appRoleToDbRole(author.role),
@@ -3913,14 +3937,16 @@ export async function createConfession(
   author: AppUser,
   category: ConfessionCategory,
   rawText: string,
-  postAs: 'anonymous' | 'named' = 'anonymous'
+  postAs: 'anonymous' | 'named' = 'anonymous',
+  mediaUrl?: string | null
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
   if (text.length < 4) {
     throw new Error('Confession or gist must be at least 4 characters.');
   }
 
-  const initialStatus: ConfessionStatus = 'pending';
+  // Campus posts appear immediately. Reports are what send a post to review.
+  const initialStatus: ConfessionStatus = 'approved';
   const nowIso = new Date().toISOString();
 
   const content = encodeEnvelope({
@@ -3940,10 +3966,107 @@ export async function createConfession(
     // a database constraint refuses a name on an anonymous row.
     post_as: postAs,
     author_name: postAs === 'named' ? clampStr(author.fullName, 80) : null,
+    media_url: mediaUrl || null,
+    media_type: mediaUrl ? 'image' : null,
+    expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');
   return initialStatus;
+}
+
+export async function uploadCampusMedia(file: File, kind: 'image' | 'video'): Promise<string> {
+  const ext = (file.name.split('.').pop() || (kind === 'video' ? 'webm' : 'jpg')).toLowerCase();
+  const path = `campus/${crypto.randomUUID()}.${ext}`;
+  await uploadToStorageBucket('chat-media', path, file, file.type || undefined);
+  return getPublicStorageUrl('chat-media', path);
+}
+
+export async function reportCampusPost(postId: string, reason: string): Promise<void> {
+  const { error } = await supabase.rpc('report_confession', {
+    p_post: postId,
+    p_reason: reason,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export interface CampusReportRow {
+  id: string;
+  postId: string;
+  postText: string;
+  postStatus: string;
+  reason: string;
+  reportCount: number;
+  createdAt?: string | null;
+}
+
+export async function fetchCampusReports(): Promise<CampusReportRow[]> {
+  const { data, error } = await supabase.rpc('list_confession_reports');
+  if (error) throw new Error(error.message);
+  const rows = Array.isArray(data) ? data : [];
+  return (rows as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id || ''),
+    postId: String(row.post_id || ''),
+    postText: (() => {
+      const { meta, plainText } = decodeEnvelope<ConfessionMetaEnvelope>(String(row.post_text || ''));
+      return meta?.text ?? plainText ?? '';
+    })(),
+    postStatus: String(row.post_status || ''),
+    reason: String(row.reason || 'other'),
+    reportCount: Number(row.report_count || 0),
+    createdAt: row.created_at ? String(row.created_at) : null,
+  }));
+}
+
+export async function reviewCampusPost(postId: string, decision: 'approve' | 'remove'): Promise<void> {
+  const { error } = await supabase.rpc('review_confession', {
+    p_post: postId,
+    p_decision: decision,
+  });
+  if (error) throw new Error(error.message);
+  emitTableSync('confessions');
+}
+
+export async function fetchMoments(limit = 30): Promise<Moment[]> {
+  const { data, error } = await supabase
+    .from('moments')
+    .select('id, author_id, media_url, poster_url, duration_seconds, created_at, expires_at')
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  const rows = Array.isArray(data) ? data : [];
+  const ids = Array.from(new Set(rows.map((r) => String((r as Record<string, unknown>).author_id || '')))).filter(Boolean);
+  const people = ids.length ? await resolveProfilesByIds(ids) : {};
+  return rows.map((r) => {
+    const row = r as Record<string, unknown>;
+    const authorId = String(row.author_id || '');
+    return {
+      id: String(row.id || ''),
+      authorId,
+      authorName: people[authorId]?.fullName || 'GSU Student',
+      mediaUrl: String(row.media_url || ''),
+      posterUrl: row.poster_url ? String(row.poster_url) : null,
+      durationSeconds: Number(row.duration_seconds || 0),
+      createdAt: toAppTimestamp(row.created_at as string | null),
+      expiresAt: toAppTimestamp(row.expires_at as string | null),
+    } satisfies Moment;
+  });
+}
+
+export async function createMoment(input: {
+  mediaUrl: string;
+  durationSeconds: number;
+  posterUrl?: string | null;
+}): Promise<void> {
+  const { error } = await supabase.from('moments').insert({
+    id: crypto.randomUUID(),
+    media_url: input.mediaUrl,
+    poster_url: input.posterUrl || null,
+    duration_seconds: Math.min(Math.max(Math.round(input.durationSeconds), 0), 60),
+    status: 'approved',
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function fetchMyConfessions(): Promise<CampusConfession[]> {
@@ -4449,9 +4572,13 @@ export function subscribeToWorkspaceData(
       const readMs = localReads[chat.id] ?? 0;
       const lastMs = chat.lastMessageAt?.toMillis() ?? 0;
 
-      if (dbUnread > 0) {
+      // A thread only counts as unread when it actually holds a message.
+      // Empty chats keep chats.last_message_at = now() at creation time, which
+      // used to surface a phantom "1 unread" on threads showing "No messages".
+      const hasRealMessage = Boolean((chat.lastMessageText || '').trim());
+      if (dbUnread > 0 && hasRealMessage) {
         unreadMap[chat.id] = dbUnread;
-      } else if (lastMs > readMs && chat.lastMessageSender !== currentUser.fullName) {
+      } else if (hasRealMessage && lastMs > readMs && chat.lastMessageSender !== currentUser.fullName) {
         unreadMap[chat.id] = 1;
       } else {
         unreadMap[chat.id] = 0;
@@ -4794,6 +4921,7 @@ export function subscribeToWorkspaceData(
     const { data, error } = await supabase
       .from('confessions')
       .select(PUBLIC_CONFESSION_COLUMNS)
+      .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(CONFESSIONS_PAGE_SIZE);
     if (!active) return;
