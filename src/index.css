@@ -168,6 +168,8 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
+    /* A stray sub-pixel of layout width otherwise earns a horizontal scrollbar. */
+    overflow-x: clip;
   }
 
   /* A faint vertical wash under everything. Glass needs something with
