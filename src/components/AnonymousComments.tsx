@@ -22,6 +22,7 @@ export function AnonymousComments({postId}:{postId:string}) {
   const [loading,setLoading]=useState(true);
   const [more,setMore]=useState(false);
   const [text,setText]=useState('');
+  const [replyTo,setReplyTo]=useState<{id:string;alias:string} | null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
@@ -45,7 +46,7 @@ export function AnonymousComments({postId}:{postId:string}) {
   async function submit(event:React.FormEvent) {
     event.preventDefault(); if(busy || !text.trim()) return;
     setBusy(true);setError('');setNotice('');
-    try {await submitAnonymousComment(postId,text);setText('');await load();setNotice('Comment posted.');}
+    try {await submitAnonymousComment(postId,text,replyTo?.id);setText('');setReplyTo(null);await load();setNotice('Comment posted.');}
     catch(err){setError(err instanceof Error?err.message:'Could not submit your comment.');}
     finally{setBusy(false);}
   }
@@ -68,9 +69,11 @@ export function AnonymousComments({postId}:{postId:string}) {
     <ul className="space-y-2">
       {rows.map(row=><li key={row.id} className="rounded-xl bg-sunken p-3 text-sm text-ink">
         <div className="flex justify-between gap-2"><span className="font-semibold">{row.alias || 'Anonymous'}</span><span className="text-xs text-ink-muted">{formatShortTime(row.createdAt)}</span></div>
+        {row.parentAlias && <p className="mt-0.5 text-[11px] text-ink-muted">Replying to {row.parentAlias}</p>}
         <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
         {row.status!=='approved' && <p className="mt-1 text-xs text-ink-muted">{row.status==='pending'?'Pending review — only you can see this.':'Not approved — only you can see this.'}</p>}
         {row.status==='approved' && <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[36px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
           <label className="text-xs text-ink-muted" htmlFor={`report-${row.id}`}>Report comment</label>
           <select id={`report-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as AnonymousReportReason | ''}))} className="min-h-[44px] rounded-lg border border-line bg-surface px-2 text-xs">
             <option value="">Select reason</option><option value="harassment">Harassment</option><option value="doxxing">Personal information</option><option value="threat">Threat</option><option value="other">Other</option>
@@ -81,6 +84,7 @@ export function AnonymousComments({postId}:{postId:string}) {
     </ul>
     {pilot==='allowed' && more && <button type="button" disabled={loading} onClick={()=>{const last=rows[rows.length-1];if(last) void load(true,{time:last.createdAt,id:last.id});}} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{loading?'Loading…':'Load older comments'}</button>}
     {pilot==='allowed' && <form onSubmit={submit} className="space-y-2">
+      {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="underline underline-offset-2">Cancel</button></p>}
       <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
       <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line bg-surface p-2 text-sm" />
       <p id={`comment-count-${postId}`} className="text-[11px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>

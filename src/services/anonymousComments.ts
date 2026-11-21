@@ -13,6 +13,9 @@ export interface AnonymousComment {
   createdAt: string;
   /** Stable per-post pseudonym such as "Anonymous 2". */
   alias?: string;
+  /** Set when this is a one-level reply. */
+  parentId?: string | null;
+  parentAlias?: string | null;
 }
 export interface AnonymousReviewComment extends AnonymousComment {
   postId: string;
@@ -25,6 +28,8 @@ function mapComment(row: Record<string, unknown>): AnonymousComment {
     id: String(row.id), body: String(row.body), status: row.status as AnonymousCommentStatus,
     createdAt: String(row.created_at),
     alias: row.alias ? String(row.alias) : undefined,
+    parentId: row.parent_id ? String(row.parent_id) : null,
+    parentAlias: row.parent_alias ? String(row.parent_alias) : null,
   };
 }
 
@@ -43,8 +48,8 @@ export async function listAnonymousComments(postId: string, before?: {time:strin
   return (Array.isArray(data) ? data : []).map(mapComment);
 }
 
-export async function submitAnonymousComment(postId:string, body:string): Promise<void> {
-  const {error}=await supabase.rpc('submit_anonymous_comment',{p_post:postId,p_body:body});
+export async function submitAnonymousComment(postId:string, body:string, parentId?:string | null): Promise<void> {
+  const {error}=await supabase.rpc('submit_anonymous_comment',{p_post:postId,p_body:body,p_parent:parentId ?? null});
   if(error) throw new Error('Could not submit your comment. Check its length or try again later.');
 }
 
