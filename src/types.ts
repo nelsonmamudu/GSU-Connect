@@ -386,6 +386,8 @@ export interface Announcement {
   authorName: string;
   authorRole: Exclude<UserRole, 'student'>;
   createdAt?: Timestamp | null;
+  /** Notices stop showing after this; the row is kept. */
+  expiresAt?: Timestamp | null;
 }
 
 export interface ModerationReport {

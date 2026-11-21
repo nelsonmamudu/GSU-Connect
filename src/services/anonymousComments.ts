@@ -72,3 +72,15 @@ export async function revealAnonymousCommentAuthor(commentId:string, reason:Conf
   if(error) throw new Error('Could not look up this author.');
   return typeof data==='string' ? data : null;
 }
+
+/** Approved comment totals for the given posts, keyed by post id. */
+export async function listCommentCounts(postIds: string[]): Promise<Record<string, number>> {
+  if (!postIds.length) return {};
+  const {data,error}=await supabase.rpc('confession_comment_counts',{p_posts:postIds});
+  if(error) return {};
+  const counts: Record<string, number>={};
+  for (const row of Array.isArray(data)?data:[]) {
+    counts[String((row as {post_id:string}).post_id)]=Number((row as {approved_count:number}).approved_count) || 0;
+  }
+  return counts;
+}

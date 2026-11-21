@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
+import {listCommentCounts} from '../services/anonymousComments';
 import {
   Check,
   Eye,
@@ -77,6 +78,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [revealReasons, setRevealReasons] = useState<Record<string, ConfessionSafetyReason | ''>>({});
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentReviewOpen, setCommentReviewOpen] = useState(false);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
 
   const loadMySubmissions = useCallback(async () => {
     setLoadingMine(true);
@@ -113,6 +115,19 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     [confessions]
   );
 
+  useEffect(() => {
+    const ids = approvedList.map((c) => c.id);
+    if (!ids.length) {
+      setCommentCounts({});
+      return;
+    }
+    let alive = true;
+    listCommentCounts(ids)
+      .then((counts) => { if (alive) setCommentCounts(counts); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [approvedList, commentsOpenId]);
+
   const pendingQueue = useMemo(
     () => (isModerator ? confessions.filter((c) => c.status === 'pending') : []),
     [confessions, isModerator]
@@ -137,7 +152,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     });
 
     if (sortBy === 'top' && viewMode === 'feed') {
-      return [...filtered].sort((a, b) => (b.upvoteCount || 0) - (a.upvoteCount || 0));
+      // Likes count, comments count more (they take effort), and fresher posts win ties.
+      const score = (c: CampusConfession) => (c.upvoteCount || 0) + 2 * (commentCounts[c.id] || 0);
+      return [...filtered].sort(
+        (a, b) =>
+          score(b) - score(a) ||
+          String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      );
     }
     return filtered;
   }, [
@@ -149,6 +170,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     categoryFilter,
     searchQuery,
     sortBy,
+    commentCounts,
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -357,7 +379,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                       : 'text-ink-body dark:text-ink-muted'
                   }`}
                 >
-                  Top Upvoted
+                  Top
                 </button>
               </div>
             )}
@@ -530,7 +552,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   )}
 
                   <div className="flex items-center gap-1.5">
-                    {post.status === 'approved' && <button type="button" aria-expanded={commentsOpenId === post.id} onClick={()=>setCommentsOpenId(current=>current===post.id?null:post.id)} className="min-h-[36px] rounded-xl border border-line px-3 text-xs font-semibold">{commentsOpenId === post.id ? 'Hide comments' : 'Comments'}</button>}
+                    {post.status === 'approved' && <button type="button" aria-expanded={commentsOpenId === post.id} onClick={()=>setCommentsOpenId(current=>current===post.id?null:post.id)} className="min-h-[36px] rounded-xl border border-line px-3 text-xs font-semibold">{commentsOpenId === post.id ? 'Hide comments' : commentCounts[post.id] ? `Comments (${commentCounts[post.id]})` : 'Comments'}</button>}
                     {isModerator && post.status === 'pending' && (
                       <>
                         <button

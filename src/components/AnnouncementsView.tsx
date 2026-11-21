@@ -38,6 +38,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [scope, setScope] = useState('All GSU');
+  const [durationDays, setDurationDays] = useState<14 | 30 | 60>(14);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -77,10 +78,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setError(null);
     setSubmitting(true);
     try {
-      await createAnnouncement(currentUser, title, body, scope);
+      await createAnnouncement(currentUser, title, body, scope, durationDays);
       setTitle('');
       setBody('');
       setScope('All GSU');
+      setDurationDays(14);
       setComposerOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to post announcement.');
@@ -291,6 +293,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   <span className="font-mono tabular-nums">
                     {formatDateTime(item.createdAt)}
                   </span>
+                  {item.expiresAt && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>Visible until {formatDateTime(item.expiresAt)}</span>
+                    </>
+                  )}
                 </div>
               </article>
             );
@@ -348,6 +356,23 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                         </option>
                       ))}
                 </select>
+              </div>
+
+              <div>
+                <label htmlFor="annDuration" className="block text-xs font-semibold text-ink-soft mb-1.5">
+                  Stays on the notice board for
+                </label>
+                <select
+                  id="annDuration"
+                  value={durationDays}
+                  onChange={(e) => setDurationDays(Number(e.target.value) as 14 | 30 | 60)}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                >
+                  <option value={14}>14 days (default)</option>
+                  <option value={30}>30 days</option>
+                  <option value={60}>60 days</option>
+                </select>
+                <p className="mt-1 text-[11px] text-ink-muted">It hides itself after this. Nothing is deleted.</p>
               </div>
 
               <div>

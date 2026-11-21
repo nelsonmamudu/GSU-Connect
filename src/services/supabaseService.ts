@@ -571,6 +571,7 @@ interface AnnouncementRow {
   author_name?: string | null;
   author_role?: string | null;
   created_at?: string | null;
+  expires_at?: string | null;
 }
 
 interface DepartmentRow {
@@ -1065,6 +1066,7 @@ function mapAnnouncementRow(
       'student'
     >,
     createdAt: toAppTimestamp(row.created_at),
+    expiresAt: toAppTimestamp(row.expires_at),
   };
 }
 
@@ -2639,7 +2641,8 @@ export async function createAnnouncement(
   author: AppUser,
   rawTitle: string,
   rawBody: string,
-  rawScope: string
+  rawScope: string,
+  durationDays: 14 | 30 | 60 = 14
 ): Promise<void> {
   if (author.role === 'student') {
     throw new Error('Only admins, class reps, dept helpers, and lecturers can post announcements.');
@@ -2661,6 +2664,7 @@ export async function createAnnouncement(
     author_name: clampStr(author.fullName, 100),
     author_role: appRoleToDbRole(author.role),
     created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + durationDays * 86400000).toISOString(),
   });
 
   if (error) throw new Error(error.message);
@@ -4646,6 +4650,7 @@ export function subscribeToWorkspaceData(
     const { data, error } = await supabase
       .from('announcements')
       .select('*')
+      .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false })
       .limit(ANNOUNCEMENTS_PAGE_SIZE);
     if (!active) return;
@@ -4978,6 +4983,7 @@ export function subscribeToWorkspaceData(
       const { data, error } = await supabase
         .from('announcements')
         .select('*')
+        .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
         .range(from, from + ANNOUNCEMENTS_PAGE_SIZE - 1);
       if (error) throw new Error(error.message);
