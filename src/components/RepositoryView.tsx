@@ -301,7 +301,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-4">
       {/* Header Banner */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-0.5">
           <h2 className="text-base sm:text-lg font-bold text-ink">
             Academic Resource Repository
@@ -322,7 +322,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 space-y-3">
+      <div className="bg-surface rounded-xl border border-line p-4 space-y-3">
         <div className="relative">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -437,7 +437,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <button
               type="button"
               onClick={toggleMyDeptLevel}
-              className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+              className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
                 isMyDeptLevelActive
                   ? 'bg-brand border-brand text-on-brand'
                   : 'bg-brand-subtle/80 dark:bg-brand-subtle/40 border-success-line text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/50'
@@ -455,7 +455,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               aria-label="Sort resources"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'newest' | 'downloads' | 'courseCode')}
-              className="min-h-[32px] px-2.5 rounded-lg border border-line bg-surface dark:bg-sunken text-[11px] font-semibold text-ink-soft focus:outline-none focus:border-brand"
+              className="min-h-[32px] px-2.5 rounded-lg border border-line bg-surface dark:bg-sunken text-[12px] font-semibold text-ink-soft focus:outline-none focus:border-brand"
             >
               <option value="newest">Sort: Newest</option>
               <option value="downloads">Sort: Most Downloaded</option>
@@ -489,7 +489,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
       {/* Resources List */}
       {filteredResources.length === 0 ? (
-        <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center space-y-2.5">
+        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2.5">
           <div className="w-12 h-12 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center mx-auto">
             <BookOpen className="w-6 h-6" />
           </div>
@@ -532,7 +532,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             return (
               <article
                 key={item.id}
-                className="bg-surface rounded-2xl border border-line/80 dark:border-line p-4 flex flex-col justify-between gap-3"
+                className="bg-surface rounded-2xl border border-line p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
@@ -562,14 +562,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                             type="button"
                             onClick={() => handleDelete(item)}
                             disabled={deletingId === item.id}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {deletingId === item.id ? 'Deleting...' : 'Confirm'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[32px] px-2 rounded-lg border border-line text-[11px] font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
+                            className="min-h-[32px] px-2 rounded-lg border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -601,7 +601,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line/70 px-3 py-2.5 flex items-center justify-between gap-2.5">
+                  <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line px-3 py-2.5 flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/70 text-brand flex items-center justify-center shrink-0">
                         <FileText className="w-4 h-4" />
@@ -610,7 +610,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                         <p className="text-xs font-semibold text-ink dark:text-ink-soft truncate">
                           {item.fileName}
                         </p>
-                        <p className="text-[11px] font-mono tabular-nums text-ink-muted">
+                        <p className="text-[12px] font-mono tabular-nums text-ink-muted">
                           {formatFileSize(item.fileSizeBytes)} · {item.downloadCount}{' '}
                           {item.downloadCount === 1 ? 'download' : 'downloads'}
                         </p>
@@ -642,7 +642,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted px-0.5">
+                  <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted px-0.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="truncate font-medium text-ink-soft">
                         {item.authorName}
@@ -676,7 +676,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       {/* Upload Material Modal */}
       {uploadOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Upload Academic Material
@@ -722,7 +722,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     </span>
                   </div>
                   {selectedFile && (
-                    <span className="text-[11px] font-mono text-ink-muted shrink-0">
+                    <span className="text-[12px] font-mono text-ink-muted shrink-0">
                       {formatFileSize(selectedFile.size)}
                     </span>
                   )}

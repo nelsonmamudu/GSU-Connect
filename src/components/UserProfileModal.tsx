@@ -209,7 +209,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl shadow-overlay"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl shadow-overlay"
       >
         {/* Top Bar */}
         <div className="sticky top-0 z-10 px-5 py-3.5 bg-white/95 dark:bg-surface/95 backdrop-blur-sm border-b border-line flex items-center justify-between">
@@ -235,7 +235,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 photoURL={targetUser.photoURL}
                 avatarId={targetUser.avatarId}
                 size="2xl"
-                roundedClass="rounded-3xl"
+                roundedClass="rounded-2xl"
                 fallbackClassName="bg-brand text-on-brand"
               />
               <span
@@ -253,7 +253,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </h3>
                 <RoleBadge role={roleValue} showStudent founder={showFounder} />
                 {statusValue === 'suspended' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-danger-line dark:bg-danger-bg/70 text-ink">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[12px] font-semibold bg-danger-line dark:bg-danger-bg/70 text-ink">
                     Suspended
                   </span>
                 )}
@@ -344,11 +344,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {/* Academic Details */}
-          <div className="rounded-2xl bg-sunken dark:bg-sunken/60 border border-line/70 dark:border-line divide-y divide-line/70">
+          <div className="rounded-2xl bg-sunken dark:bg-sunken/60 border border-line divide-y divide-line/70">
             <div className="px-4 py-3 flex items-center gap-3">
               <Building2 className="w-4 h-4 text-brand shrink-0" />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-ink-muted">
+                <p className="text-[12px] font-medium text-ink-muted">
                   {targetUser.accountType === 'staff' ? 'Department / Office' : 'Department'}
                 </p>
                 <p className="text-sm font-semibold text-ink truncate">
@@ -360,7 +360,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div className="px-4 py-3 flex items-center gap-3">
               <GraduationCap className="w-4 h-4 text-brand shrink-0" />
               <div className="min-w-0">
-                <p className="text-[11px] font-medium text-ink-muted">
+                <p className="text-[12px] font-medium text-ink-muted">
                   {targetUser.accountType === 'staff' ? 'Academic Standing' : 'Level'}
                 </p>
                 <p className="text-sm font-semibold text-ink">
@@ -377,7 +377,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="px-4 py-3 flex items-center gap-3">
                 <IdCard className="w-4 h-4 text-brand shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-ink-muted">
+                  <p className="text-[12px] font-medium text-ink-muted">
                     {targetUser.accountType === 'staff' ? 'Staff ID' : 'Matric Number'}
                   </p>
                   <p className="text-sm font-mono font-semibold text-ink truncate">
@@ -399,7 +399,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="space-y-1.5">
                 <label
                   htmlFor={`profile-role-${targetUser.uid}`}
-                  className="block text-[11px] font-medium text-ink-muted"
+                  className="block text-[12px] font-medium text-ink-muted"
                 >
                   Assigned Role
                 </label>

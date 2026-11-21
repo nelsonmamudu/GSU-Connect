@@ -401,6 +401,9 @@ export interface Announcement {
   createdAt?: Timestamp | null;
   /** Notices stop showing after this; the row is kept. */
   expiresAt?: Timestamp | null;
+  /** One optional attachment: a photo or a PDF. */
+  mediaUrl?: string | null;
+  mediaType?: 'image' | 'pdf' | null;
 }
 
 export interface ModerationReport {

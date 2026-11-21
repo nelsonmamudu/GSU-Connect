@@ -354,12 +354,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
       {commentReviewOpen && isAdmin && <AnonymousCommentReview />}
 
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5 space-y-4">
+      <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-ink">Campus feed</h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sunken text-[11px] font-semibold text-ink-body dark:text-ink-soft">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft">
                 <EyeOff className="w-3 h-3" />
                 <span>Your name or anonymous</span>
               </span>
@@ -418,7 +418,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSortBy('newest')}
-                className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold cursor-pointer ${
                   sortBy === 'newest' ? 'bg-white dark:bg-surface text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
                 }`}
               >
@@ -427,7 +427,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSortBy('top')}
-                className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold cursor-pointer ${
                   sortBy === 'top' ? 'bg-white dark:bg-surface text-brand shadow-resting' : 'text-ink-body dark:text-ink-muted'
                 }`}
               >
@@ -487,11 +487,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
 
       {(viewMode === 'mine' && loadingMine) || (viewMode === 'reported' && loadingReports) ? (
-        <div className="bg-surface rounded-3xl border border-line/80 p-10 text-center text-sm text-ink-muted">
+        <div className="bg-surface rounded-xl border border-line p-10 text-center text-sm text-ink-muted">
           Loading...
         </div>
       ) : visiblePosts.length === 0 ? (
-        <div className="bg-surface rounded-3xl border border-line/80 p-10 text-center space-y-2">
+        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2">
           <Flame className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-ink">
             {viewMode === 'reported'
@@ -520,7 +520,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               return (
                 <article
                   key={post.id}
-                  className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5 flex flex-col justify-between gap-4"
+                  className="bg-surface rounded-xl border border-line p-4 sm:p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -536,17 +536,17 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                           <p className="text-xs font-bold text-ink truncate">
                             {post.postAs === 'named' && post.authorName ? post.authorName : 'Anonymous GSU Student'}
                           </p>
-                          <p className="text-[11px] text-ink-muted">{formatShortTime(post.createdAt)}</p>
+                          <p className="text-[12px] text-ink-muted">{formatShortTime(post.createdAt)}</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <span className="px-2.5 py-1 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand text-[11px] font-semibold">
+                        <span className="px-2.5 py-1 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand text-[12px] font-semibold">
                           {post.category}
                         </span>
                         {(viewMode !== 'feed' || post.status !== 'approved') && (
                           <span
-                            className={`px-2 py-1 rounded-xl text-[11px] font-semibold capitalize ${
+                            className={`px-2 py-1 rounded-xl text-[12px] font-semibold capitalize ${
                               post.status === 'approved'
                                 ? 'bg-brand-subtle text-brand dark:bg-brand-subtle/80'
                                 : post.status === 'removed' || post.status === 'rejected'
@@ -589,7 +589,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                         <span>{upvoteCount}</span>
                       </button>
                     ) : (
-                      <span className="text-[11px] text-ink-muted inline-flex items-center gap-1">
+                      <span className="text-[12px] text-ink-muted inline-flex items-center gap-1">
                         <ShieldCheck className="w-3.5 h-3.5 text-warn" />
                         <span>
                           {post.status === 'hidden'
@@ -623,7 +623,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                             setReportReason(REPORT_REASONS[0]);
                             setReportTarget(post);
                           }}
-                          className="min-h-[36px] px-2.5 rounded-xl border border-line text-[11px] font-semibold text-ink-muted hover:text-danger inline-flex items-center gap-1 disabled:opacity-50"
+                          className="min-h-[36px] px-2.5 rounded-xl border border-line text-[12px] font-semibold text-ink-muted hover:text-danger inline-flex items-center gap-1 disabled:opacity-50"
                         >
                           <Flag className="w-3.5 h-3.5" />
                           {reportedIds[post.id] ? 'Reported' : 'Report'}
@@ -632,18 +632,18 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
                       {isAdmin && reportCount > 0 && (
                         <div className="inline-flex items-center gap-1">
-                          <span className="text-[11px] font-semibold text-warn">{reportCount} report{reportCount > 1 ? 's' : ''}</span>
+                          <span className="text-[12px] font-semibold text-warn">{reportCount} report{reportCount > 1 ? 's' : ''}</span>
                           <button
                             type="button"
                             onClick={() => handleReview(post.id, 'approve')}
-                            className="min-h-[34px] px-2.5 rounded-xl bg-brand text-on-brand text-[11px] font-semibold inline-flex items-center gap-1"
+                            className="min-h-[34px] px-2.5 rounded-xl bg-brand text-on-brand text-[12px] font-semibold inline-flex items-center gap-1"
                           >
                             <Check className="w-3 h-3" /> Restore
                           </button>
                           <button
                             type="button"
                             onClick={() => handleReview(post.id, 'remove')}
-                            className="min-h-[34px] px-2.5 rounded-xl border border-danger-line text-danger text-[11px] font-semibold"
+                            className="min-h-[34px] px-2.5 rounded-xl border border-danger-line text-danger text-[12px] font-semibold"
                           >
                             Remove
                           </button>
@@ -673,7 +673,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                             type="button"
                             disabled={!revealReasons[post.id] || revealingAuthorId === post.id}
                             onClick={() => handleRevealAuthor(post.id)}
-                            className="min-h-[32px] px-2.5 rounded-xl border border-line text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                            className="min-h-[32px] px-2.5 rounded-xl border border-line text-[12px] font-semibold inline-flex items-center gap-1 disabled:opacity-50"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             {revealingAuthorId === post.id ? 'Checking...' : authorChecked ? 'Look up again' : 'Look up author'}
@@ -716,7 +716,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   {post.status === 'approved' && commentsOpenId === post.id && <AnonymousComments postId={post.id} />}
 
                   {isAdmin && authorChecked && (
-                    <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line/80 px-3 py-2 text-[11px] text-ink-soft">
+                    <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line px-3 py-2 text-[12px] text-ink-soft">
                       {revealedAuthor ? (
                         <span>
                           <span className="font-semibold">Author (audit):</span>{' '}
@@ -757,7 +757,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line rounded-t-3xl sm:rounded-3xl p-5 space-y-4"
+            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 space-y-4"
           >
             <h3 className="text-base font-bold text-ink">Report this post</h3>
             <p className="text-xs text-ink-muted">
@@ -808,7 +808,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <form
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg bg-surface border border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay max-h-[92vh] overflow-y-auto"
+            className="w-full sm:max-w-lg bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -874,7 +874,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-ink-soft">Your message</label>
-                <span className="text-[11px] font-mono text-ink-muted tabular-nums">{text.length} / 800</span>
+                <span className="text-[12px] font-mono text-ink-muted tabular-nums">{text.length} / 800</span>
               </div>
               <textarea
                 required

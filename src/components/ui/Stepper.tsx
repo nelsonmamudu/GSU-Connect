@@ -34,12 +34,12 @@ export function Stepper({ steps, current, onSelect, label, className = '' }: Ste
                   }}
                   disabled={!done}
                   aria-current={active ? 'step' : undefined}
-                  className={`flex items-center gap-2 rounded-xl px-1.5 py-1 min-h-[44px] transition-colors ${focusRing} ${
+                  className={`flex items-center gap-2 rounded-lg px-1.5 py-1 min-h-[44px] transition-colors ${focusRing} ${
                     done ? 'cursor-pointer' : 'cursor-default'
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums border shrink-0 ${
+                    className={`w-[22px] h-[22px] rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums border shrink-0 ${
                       done
                         ? 'bg-brand border-brand text-on-brand'
                         : active
@@ -50,7 +50,7 @@ export function Stepper({ steps, current, onSelect, label, className = '' }: Ste
                     {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : i + 1}
                   </span>
                   <span
-                    className={`text-xs font-semibold whitespace-nowrap ${
+                    className={`text-[13px] font-semibold whitespace-nowrap ${
                       active
                         ? 'text-ink'
                         : done

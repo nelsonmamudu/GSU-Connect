@@ -177,7 +177,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
   };
 
   return (
-    <section className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5 space-y-3">
+    <section className="bg-surface rounded-xl border border-line p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-ink inline-flex items-center gap-2">
@@ -246,7 +246,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                   </span>
                 )}
               </span>
-              <span className="mt-1 block truncate text-[11px] font-semibold text-ink">
+              <span className="mt-1 block truncate text-[12px] font-semibold text-ink">
                 {moment.authorName.split(' ')[0]}
               </span>
             </button>

@@ -33,7 +33,7 @@ export function ProofDropzone({
   title,
   required,
   note,
-  chooseLabel = 'Choose File',
+  chooseLabel = 'Choose file',
   onCancel,
 }: ProofDropzoneProps) {
   const [dragOver, setDragOver] = useState(false);
@@ -99,14 +99,14 @@ export function ProofDropzone({
     >
       <div className="flex items-start gap-2">
         <IdCard className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-        <span className="text-xs font-semibold text-ink leading-snug">
-          {title}{' '}
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-ink leading-snug">{title}</p>
           {required !== undefined && (
-            <span className="font-normal text-ink-muted">
-              {required ? '(Required)' : '(Optional now — you can upload later)'}
-            </span>
+            <p className="text-[12px] text-ink-muted mt-0.5">
+              {required ? 'Required' : 'Optional now — you can add it later'}
+            </p>
           )}
-        </span>
+        </div>
       </div>
 
       <input
@@ -138,7 +138,7 @@ export function ProofDropzone({
             </div>
           )}
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-xs font-semibold text-ink break-all leading-snug">
+            <p className="text-[13px] font-semibold text-ink break-all leading-snug">
               {file.name} ({formatFileSize(file.size)})
             </p>
             <Button
@@ -154,14 +154,14 @@ export function ProofDropzone({
           </div>
         </div>
       ) : (
-        <div className={`flex flex-col items-center gap-1.5 rounded-xl border border-dashed px-3 py-4 text-center transition-colors ${
+        <div className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-5 text-center transition-colors ${
             dragOver
-              ? 'border-brand bg-brand-subtle/50 dark:bg-brand-subtle/20'
-              : 'border-line bg-white/60 dark:bg-surface/40'
+              ? 'border-brand bg-brand-subtle'
+              : 'border-line-strong bg-sunken/60'
           }`}>
           <Upload className="w-5 h-5 text-ink-muted" />
-          <p className="text-xs text-ink-muted leading-relaxed">
-            Drag &amp; drop a file here, paste it, or
+          <p className="text-[13px] text-ink-muted leading-relaxed">
+            Drag &amp; drop, paste, or pick a file
           </p>
           <Button
             type="button"
@@ -176,17 +176,17 @@ export function ProofDropzone({
           >
             {chooseLabel}
           </Button>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            {acceptHint}. Redact unrelated personal information.
+          <p className="text-[12px] text-ink-muted leading-relaxed">
+            {acceptHint}. Redact unrelated details.
           </p>
         </div>
       )}
 
       {note && (
-        <p className="text-xs text-ink-muted leading-relaxed">{note}</p>
+        <p className="text-[13px] text-ink-muted leading-relaxed">{note}</p>
       )}
       {error && (
-        <p id="proof-error" className="text-xs font-medium text-danger">
+        <p id="proof-error" className="text-[13px] font-medium text-danger">
           {error}
         </p>
       )}

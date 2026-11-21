@@ -486,7 +486,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
   return (
     <div className="h-full overflow-y-auto px-3 py-3 space-y-5">
       {/* My Status Card */}
-      <div className="bg-sunken dark:bg-sunken/60 border border-line/80 rounded-2xl p-3.5 space-y-3">
+      <div className="bg-sunken dark:bg-sunken/60 border border-line rounded-2xl p-3.5 space-y-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -541,7 +541,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
                 My Status
               </p>
               {myStatuses.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand">
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand">
                   <Eye className="w-3.5 h-3.5" />
                   {totalMyViews} {totalMyViews === 1 ? 'view' : 'views'}
                 </span>
@@ -592,10 +592,10 @@ export const StatusView: React.FC<StatusViewProps> = ({
       {/* Recent Updates (Unviewed) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+          <span className="text-[12px] font-semibold text-ink-muted">
             Recent updates
           </span>
-          <span className="text-[11px] font-mono text-ink-muted">
+          <span className="text-[12px] font-mono text-ink-muted">
             {recentGroups.length}
           </span>
         </div>
@@ -632,7 +632,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
                       <span className="text-sm font-semibold text-ink truncate">
                         {group.authorName}
                       </span>
-                      <span className="text-[11px] text-brand font-medium shrink-0">
+                      <span className="text-[12px] text-brand font-medium shrink-0">
                         {formatShortTime(latest.createdAt)}
                       </span>
                     </div>
@@ -652,10 +652,10 @@ export const StatusView: React.FC<StatusViewProps> = ({
       {viewedGroups.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between px-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <span className="text-[12px] font-semibold text-ink-muted">
               Viewed updates
             </span>
-            <span className="text-[11px] font-mono text-ink-muted">
+            <span className="text-[12px] font-mono text-ink-muted">
               {viewedGroups.length}
             </span>
           </div>
@@ -683,7 +683,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
                       <span className="text-sm font-medium text-ink-soft truncate">
                         {group.authorName}
                       </span>
-                      <span className="text-[11px] text-ink-muted shrink-0">
+                      <span className="text-[12px] text-ink-muted shrink-0">
                         {formatShortTime(latest.createdAt)}
                       </span>
                     </div>
@@ -720,7 +720,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-surface border border-line rounded-3xl p-5 shadow-overlay space-y-4"
+            className="w-full max-w-md bg-surface border border-line rounded-xl p-5 shadow-overlay space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -908,7 +908,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
                     </span>
                     <RoleBadge role={activeGroup.authorRole} />
                   </div>
-                  <p className="text-[11px] text-slate-300 truncate">
+                  <p className="text-[12px] text-slate-300 truncate">
                     {activeGroup.authorDepartment}
                     {activeGroup.authorLevel || userMap.get(activeGroup.authorId)?.is_alumni
                       ? ` · ${formatCompactLevelLabel(
@@ -1014,7 +1014,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
             >
               {activeSlide.type === 'text' ? (
                 <div
-                  className="w-full min-h-[320px] max-h-[75vh] rounded-3xl p-8 flex items-center justify-center text-center shadow-overlay"
+                  className="w-full min-h-[320px] max-h-[75vh] rounded-xl p-8 flex items-center justify-center text-center shadow-overlay"
                   style={{ backgroundColor: activeSlide.bgColor || STATUS_BG_COLORS[0].hex }}
                 >
                   <p className="text-xl sm:text-2xl font-bold leading-relaxed text-white whitespace-pre-wrap break-words">
@@ -1112,7 +1112,7 @@ export const StatusView: React.FC<StatusViewProps> = ({
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold truncate">{viewer.fullName}</p>
-                          <p className="text-[11px] text-ink-muted truncate">
+                          <p className="text-[12px] text-ink-muted truncate">
                             {viewer.department}
                             {viewer.level || viewer.is_alumni
                               ? ` · ${formatCompactLevelLabel(viewer.level, viewer.is_alumni)}`
