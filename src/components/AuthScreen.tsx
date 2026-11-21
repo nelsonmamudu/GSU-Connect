@@ -915,7 +915,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                     ) : (
                       <>
                         {error && <Alert variant="error">{error}</Alert>}
-                        {challenge.widget}
+                        <div className="-mx-2">{challenge.widget}</div>
                         <Button type="submit" size="lg" full loading={submitting} loadingLabel="Creating account…">
                           Submit Registration
                         </Button>
@@ -981,7 +981,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
 
                     {error && <Alert variant="error">{error}</Alert>}
 
-                    {challenge.widget}
+                    <div className="-mx-2">{challenge.widget}</div>
                     <Button type="submit" size="lg" full loading={submitting} loadingLabel="Signing in…">
                       Sign In
                     </Button>
@@ -1062,7 +1062,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
 
                   {error && <Alert variant="error">{error}</Alert>}
 
-                  {challenge.widget}
+                  <div className="-mx-2">{challenge.widget}</div>
                   <Button type="submit" size="lg" full loading={submitting} loadingLabel="Sending…">
                     Send Reset Link
                   </Button>
