@@ -825,7 +825,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   );
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center px-3 py-8 sm:px-6 lg:px-8">
       <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left campus introduction panel */}
         <div className="lg:col-span-5 space-y-5 text-center lg:text-left px-2">
@@ -873,7 +873,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         </div>
 
         {/* Right authentication card */}
-        <div className="lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting p-6 sm:p-8">
+        <div className="lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting p-4 sm:p-8">
           {mode !== 'forgot' ? (
             <>
               <ModeSwitch mode={mode === 'signup' ? 'signup' : 'login'} onChange={(next) => switchMode(next)} />
