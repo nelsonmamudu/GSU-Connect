@@ -45,7 +45,7 @@ export function AnonymousComments({postId}:{postId:string}) {
   async function submit(event:React.FormEvent) {
     event.preventDefault(); if(busy || !text.trim()) return;
     setBusy(true);setError('');setNotice('');
-    try {await submitAnonymousComment(postId,text);setText('');await load();setNotice('Comment submitted for review. Only you can see it while it is pending.');}
+    try {await submitAnonymousComment(postId,text);setText('');await load();setNotice('Comment posted.');}
     catch(err){setError(err instanceof Error?err.message:'Could not submit your comment.');}
     finally{setBusy(false);}
   }
@@ -58,16 +58,16 @@ export function AnonymousComments({postId}:{postId:string}) {
   }
   return <section className="space-y-3 border-t border-line pt-3" aria-label="Anonymous comments">
     <h4 className="text-sm font-bold text-ink">Comments</h4>
-    <p className="text-xs text-ink-muted">Your name and photo are not shown here. Admins can identify authors; what you write may identify you.</p>
+    <p className="text-xs text-ink-muted">Your name and photo are never shown. Everyone else sees only a pseudonym like “Anonymous 2”, and that pseudonym is different under each post. Moderators can identify authors.</p>
     {pilot==='checking' && <p className="text-xs text-ink-muted">Checking comment access…</p>}
-    {pilot==='denied' && <p className="text-xs text-ink-muted">Comments are limited to invited pilot participants while this feature is being reviewed.</p>}
+    {pilot==='denied' && <p className="text-xs text-ink-muted">Comments are open to approved students.</p>}
     {error && <p role="alert" className="text-xs text-danger">{error}</p>}
     {notice && <p role="status" aria-live="polite" className="text-xs text-brand">{notice}</p>}
     {pilot==='allowed' && loading && rows.length===0 && <p className="text-xs text-ink-muted">Loading comments…</p>}
     {pilot==='allowed' && !loading && rows.length===0 && !error && <p className="text-xs text-ink-muted">No comments yet. Start the conversation.</p>}
     <ul className="space-y-2">
       {rows.map(row=><li key={row.id} className="rounded-xl bg-sunken p-3 text-sm text-ink">
-        <div className="flex justify-between gap-2"><span className="font-semibold">Anonymous</span><span className="text-xs text-ink-muted">{formatShortTime(row.createdAt)}</span></div>
+        <div className="flex justify-between gap-2"><span className="font-semibold">{row.alias || 'Anonymous'}</span><span className="text-xs text-ink-muted">{formatShortTime(row.createdAt)}</span></div>
         <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
         {row.status!=='approved' && <p className="mt-1 text-xs text-ink-muted">{row.status==='pending'?'Pending review — only you can see this.':'Not approved — only you can see this.'}</p>}
         {row.status==='approved' && <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -81,10 +81,10 @@ export function AnonymousComments({postId}:{postId:string}) {
     </ul>
     {pilot==='allowed' && more && <button type="button" disabled={loading} onClick={()=>{const last=rows[rows.length-1];if(last) void load(true,{time:last.createdAt,id:last.id});}} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{loading?'Loading…':'Load older comments'}</button>}
     {pilot==='allowed' && <form onSubmit={submit} className="space-y-2">
-      <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add an anonymous comment</label>
+      <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
       <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line bg-surface p-2 text-sm" />
-      <p id={`comment-count-${postId}`} className="text-[11px] text-ink-muted">{text.length}/500 characters. Comments wait for review before others see them.</p>
-      <button disabled={busy||!text.trim()} type="submit" className="min-h-[44px] rounded-xl bg-brand px-4 text-xs font-semibold text-on-brand disabled:opacity-50">{busy?'Submitting…':'Submit for review'}</button>
+      <p id={`comment-count-${postId}`} className="text-[11px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>
+      <button disabled={busy||!text.trim()} type="submit" className="min-h-[44px] rounded-xl bg-brand px-4 text-xs font-semibold text-on-brand disabled:opacity-50">{busy?'Posting…':'Post comment'}</button>
     </form>}
   </section>;
 }

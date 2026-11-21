@@ -1,4 +1,4 @@
-// The backing SQL is currently a reviewed-rollout draft, not deployed.
+// Backed by public.submit_/list_/report_/review_anonymous_comment* in the database.
 // These functions are not an authorization boundary; every RPC must enforce it.
 import {supabase} from '../lib/supabase';
 import type {ConfessionSafetyReason} from './supabaseService';
@@ -11,6 +11,8 @@ export interface AnonymousComment {
   body: string;
   status: AnonymousCommentStatus;
   createdAt: string;
+  /** Stable per-post pseudonym such as "Anonymous 2". */
+  alias?: string;
 }
 export interface AnonymousReviewComment extends AnonymousComment {
   postId: string;
@@ -22,6 +24,7 @@ function mapComment(row: Record<string, unknown>): AnonymousComment {
   return {
     id: String(row.id), body: String(row.body), status: row.status as AnonymousCommentStatus,
     createdAt: String(row.created_at),
+    alias: row.alias ? String(row.alias) : undefined,
   };
 }
 
