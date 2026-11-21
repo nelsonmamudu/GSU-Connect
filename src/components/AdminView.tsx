@@ -2220,7 +2220,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg glass-card rounded-3xl p-5 space-y-4 shadow-overlay"
+            className="w-full max-w-lg glass-sheet rounded-3xl p-5 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">

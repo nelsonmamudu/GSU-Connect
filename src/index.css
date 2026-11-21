@@ -745,7 +745,10 @@ html.dark {
   }
 
   .page-enter {
-    animation: page-in 240ms var(--ease-out-quint) both;
+    /* `backwards`, not `both`: a filled-forward transform would leave the page
+       element as the containing block for fixed overlays, so sheets opened from
+       inside it would size themselves to the page instead of the viewport. */
+    animation: page-in 240ms var(--ease-out-quint) backwards;
   }
 
   /* A specular sweep for the one hero surface: one slow pass, hover-gated. */
@@ -772,7 +775,7 @@ html.dark {
 
   @keyframes page-in {
     from { opacity: 0; transform: translate3d(0, 6px, 0); }
-    to { opacity: 1; transform: translate3d(0, 0, 0); }
+    to { opacity: 1; transform: none; }
   }
 
   @keyframes sheet-rise {
