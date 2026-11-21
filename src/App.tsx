@@ -1258,13 +1258,15 @@ function MainApp() {
               aria-expanded={mobileDrawerOpen}
               className="md:hidden relative min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
             >
-              <Menu className="w-5 h-5" />
-              {drawerHasAttention && (
-                <span
-                  aria-label="New campus updates or moderation items"
-                  className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-brand ring-2 ring-white dark:ring-surface"
-                />
-              )}
+              <span className="relative inline-flex">
+                <Menu className="w-5 h-5" />
+                {drawerHasAttention && (
+                  <span
+                    aria-label="New campus updates or moderation items"
+                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-brand ring-2 ring-white dark:ring-surface"
+                  />
+                )}
+              </span>
             </button>
             <div className="md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
               <GraduationCap className="w-4 h-4" />
@@ -1400,8 +1402,10 @@ function MainApp() {
 
         <main
           key={activeTab}
-          className={`page-enter flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 ${
-            hideMobileBottomBar ? 'pb-3 lg:pb-6' : 'pb-24 md:pb-6'
+          className={`page-enter flex-1 max-w-6xl w-full mx-auto ${
+            hideMobileBottomBar
+              ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
+              : 'px-3 sm:px-6 py-4 pb-24 md:pb-6'
           }`}
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
@@ -1662,7 +1666,7 @@ function MainApp() {
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="glass-chrome md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-line/60 pb-safe grid grid-cols-5 h-16 px-0.5"
+          className="glass-chrome md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-line/60 pb-safe grid grid-cols-5 min-h-[4rem] px-0.5"
         >
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;

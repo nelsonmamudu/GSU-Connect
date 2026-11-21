@@ -244,6 +244,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   } | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Threads that loaded with zero messages. `chats.last_message` can outlive the
+  // message it described (a removed message leaves the preview behind), so once
+  // a thread is known to be empty the list stops advertising a phantom preview
+  // and unread badge for it.
+  const [emptyThreadIds, setEmptyThreadIds] = useState<Set<string>>(() => new Set());
   const [hasMoreOlderMessages, setHasMoreOlderMessages] = useState(false);
   const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [resolvedPeersMap, setResolvedPeersMap] = useState<Record<string, AppUser>>({});
@@ -785,6 +790,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       onMessages: (list) => {
         setPendingMessageIds(new Set());
         setMessages(list);
+        setEmptyThreadIds((prev) => {
+          const has = prev.has(activeChatId);
+          if (list.length === 0 && !has) {
+            const next = new Set(prev);
+            next.add(activeChatId);
+            return next;
+          }
+          if (list.length > 0 && has) {
+            const next = new Set(prev);
+            next.delete(activeChatId);
+            return next;
+          }
+          return prev;
+        });
         setLoadingMessages(false);
       },
       onReadReceipts: (receipts) => {
@@ -2263,7 +2282,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
     const isGroup = chat.type !== 'dm';
-    const unread = unreadCounts[chat.id] || 0;
+    const knownEmpty = emptyThreadIds.has(chat.id);
+    const unread = knownEmpty ? 0 : unreadCounts[chat.id] || 0;
     const peerOnline = peer ? isMemberOnline(peer) : false;
 
     return (
@@ -2377,7 +2397,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               >
                 {chat.type === 'dm' && peer && isBlockedBetweenUsers(currentUser, peer)
                   ? 'Conversation blocked'
-                  : chat.lastMessageText || 'No messages yet'}
+                  : knownEmpty
+                    ? 'No messages yet'
+                    : chat.lastMessageText || 'No messages yet'}
               </p>
               {unread > 0 && (
                 <span
@@ -2662,7 +2684,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Right column: Active conversation */}
       <div
         className={`relative lg:col-span-8 flex flex-col min-w-0 glass-card overflow-hidden ${
-          activeChat ? 'flex h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-6.5rem)]' : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
+          activeChat
+            ? 'flex h-[calc(100dvh-3.5rem)] rounded-none border-0 sm:rounded-2xl sm:border lg:h-[calc(100dvh-6.5rem)]'
+            : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
         }`}
       >
         {!activeChat ? (
@@ -2785,7 +2809,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   }}
                   aria-label="Search messages in this chat"
                   title="Search in conversation"
-                  className={`min-w-[38px] min-h-[38px] rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`hidden sm:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
                     inChatSearchOpen
                       ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
                       : 'text-ink-muted hover:bg-sunken hover:text-ink-soft'
@@ -2853,7 +2877,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   disabled={pinningChatId === activeChat.id}
                   aria-label={pinnedChatSet.has(activeChat.id) ? 'Unpin chat' : 'Pin chat'}
                   title={pinnedChatSet.has(activeChat.id) ? 'Unpin chat' : 'Pin chat'}
-                  className={`min-w-[38px] min-h-[38px] rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  className={`hidden sm:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
                     pinnedChatSet.has(activeChat.id)
                       ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
                       : 'text-ink-muted hover:bg-sunken hover:text-ink-soft'
@@ -2878,12 +2902,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     {iBlockedDm ? (
                       <>
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Unblock</span>
+                        <span className="hidden sm:inline">Unblock</span>
                       </>
                     ) : (
                       <>
                         <Ban className="w-4 h-4" />
-                        <span>Block</span>
+                        <span className="hidden sm:inline">Block</span>
                       </>
                     )}
                   </button>
@@ -4464,7 +4488,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </div>
             ) : recordingPhase === 'recording' ? (
-              <div className="p-2 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
+              <div className="p-2 pb-safe sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -4522,7 +4546,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
             ) : recordingPhase === 'preview' && recordedVoiceDraft ? (
-              <div className="p-2 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
+              <div className="p-2 pb-safe sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-1.5 w-full min-w-0">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -4570,7 +4594,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ) : (
               <form
                 onSubmit={handleSend}
-                className="p-2.5 sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-2 w-full min-w-0"
+                className="p-2.5 pb-safe sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-2 w-full min-w-0"
               >
                 <div className="glass-field flex-1 min-w-0 min-h-[48px] pl-4 pr-1.5 rounded-full border border-line/80 focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/25 flex items-center gap-1 transition-colors">
                   <input

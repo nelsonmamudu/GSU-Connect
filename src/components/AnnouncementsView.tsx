@@ -475,11 +475,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       )}
 
       {composerOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="max-h-[92vh] w-full space-y-4 overflow-y-auto rounded-t-2xl border border-line/80 glass-card p-5 sm:max-w-lg sm:rounded-2xl">
+        <div
+          className="scrim flex items-end justify-center sm:items-center sm:p-4"
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="notice-composer-title"
+            className="glass-sheet sheet-rise max-h-[86dvh] w-full space-y-4 overflow-y-auto rounded-t-2xl p-5 pb-safe sm:max-w-lg sm:rounded-2xl sm:p-6"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-ink">New notice</h2>
+                <h2 id="notice-composer-title" className="text-base font-semibold text-ink">New notice</h2>
                 <p className="text-[13px] text-ink-muted">
                   One photo or PDF can go with it.
                 </p>
