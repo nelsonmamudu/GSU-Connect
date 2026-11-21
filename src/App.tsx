@@ -1246,7 +1246,7 @@ function MainApp() {
       <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
         {/* Compact Sticky Mobile & Page Header */}
         <header
-          className={`glass-chrome sticky top-0 z-20 h-14 border-b border-line/60 px-3 sm:px-6 flex items-center justify-between gap-2 ${
+          className={`glass-chrome sticky top-0 z-20 min-h-14 pt-safe border-b border-line/60 px-3 sm:px-6 flex items-center justify-between gap-2 ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -1725,7 +1725,7 @@ function MainApp() {
             onClick={(e) => e.stopPropagation()}
             className="glass-sheet drawer-in w-[82vw] max-w-[320px] h-full rounded-none border-y-0 border-l-0 border-r border-line/60 flex flex-col justify-between"
           >
-            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 pt-safe space-y-5">
               {/* Drawer Top Brand & Close */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">

@@ -284,6 +284,15 @@ html.dark {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Header rows that keep their own breathing room under a notch. */
+.pt-safe-3 {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
 /*
  * Elevation. Three tiers, defined once: cards and chips rest, popovers lift,
  * sheets and modals float. Components read `shadow-resting` / `shadow-raised` /
