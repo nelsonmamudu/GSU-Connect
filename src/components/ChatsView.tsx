@@ -2269,12 +2269,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return (
       <div
         key={chat.id}
-        className={`w-full min-h-[68px] rounded-2xl transition-colors flex items-center gap-1 pr-2 border ${
+        className={`w-full min-h-[68px] rounded-xl transition-colors flex items-center gap-1 pr-2 border ${
           isSelected
-            ? 'bg-brand-subtle/90 dark:bg-brand-subtle/50 border-success-line dark:border-success-line/80'
+            ? 'bg-brand-subtle border-brand'
             : unread > 0
-              ? 'bg-white dark:bg-surface border-success-line/80 dark:border-success-line/70 hover:border-success-line dark:hover:border-brand'
-              : 'bg-white dark:bg-surface border-line/80 dark:border-line hover:border-line'
+              ? 'bg-surface border-line-strong hover:border-brand'
+              : 'bg-surface border-line hover:border-line-strong'
         }`}
       >
         <button
@@ -2339,7 +2339,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </div>
               <span
-                className={`text-[11px] tabular-nums font-mono shrink-0 ${
+                className={`text-[12px] tabular-nums font-mono shrink-0 ${
                   unread > 0
                     ? 'text-brand font-semibold'
                     : 'text-ink-muted'
@@ -2350,7 +2350,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </div>
 
             {(peer?.department || (peer?.idNumber && canViewMemberIdNumber(currentUser, peer.uid)) || chat.department) && (
-              <p className="text-[11px] text-ink-muted truncate mt-0.5">
+              <p className="text-[12px] text-ink-muted truncate mt-0.5">
                 {peer ? (
                   <>
                     <span>{peer.department}</span>
@@ -2426,7 +2426,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats"
                   aria-label="Search chats by name, department, or matric number"
-                  className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line/80 dark:border-line bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/15"
+                  className="w-full min-h-[44px] pl-10 pr-10 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20"
                 />
                 {searchQuery && (
                   <button
@@ -2445,7 +2445,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 onClick={() => setStarredModalOpen(true)}
                 aria-label={`Starred Messages (${starredMessages.length})`}
                 title="View Starred Messages"
-                className="min-h-[44px] px-3 rounded-2xl border border-line/80 dark:border-line bg-surface hover:border-warn hover:border-warn text-ink-soft inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="min-h-[44px] px-3 rounded-lg border border-line bg-surface hover:border-warn text-ink-soft inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 <Star
                   className={`w-4 h-4 ${
@@ -2482,7 +2482,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             sortedChats.dms.length === 0 ? (
               <div
                 role="status"
-                className="bg-surface rounded-2xl border border-line/80 dark:border-line p-8 text-center space-y-2.5"
+                className="bg-surface rounded-xl border border-line p-8 text-center space-y-2.5"
               >
                 <div className="w-11 h-11 rounded-2xl bg-sunken text-ink-muted flex items-center justify-center mx-auto">
                   <Search className="w-5 h-5" />
@@ -2532,7 +2532,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                     {sortedChats.groups.length === 0 &&
                     sortedChats.pinned.every((c) => c.type === 'dm') ? (
-                      <div className="bg-surface rounded-2xl border border-line/80 dark:border-line p-5 text-center space-y-2">
+                      <div className="bg-surface rounded-xl border border-line p-5 text-center space-y-2">
                         <Users className="w-6 h-6 text-brand/50 mx-auto" />
                         <p className="text-sm font-medium text-ink-soft">
                           {groupsReady ? 'Loading university groups...' : 'Setting up your groups...'}
@@ -2552,7 +2552,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           return (
                             <div
                               key={section.id}
-                              className="rounded-2xl border border-line/75 dark:border-line bg-sunken/70 dark:bg-surface/50 p-2 space-y-2"
+                              className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2"
                             >
                               <button
                                 type="button"
@@ -2636,8 +2636,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                     {sortedChats.dms.length === 0 &&
                     sortedChats.pinned.every((c) => c.type !== 'dm') ? (
-                      <div className="bg-surface rounded-2xl border border-line/80 dark:border-line p-5 text-center space-y-2">
-                        <MessageSquare className="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto" />
+                      <div className="bg-surface rounded-xl border border-line p-5 text-center space-y-2">
+                        <MessageSquare className="w-6 h-6 text-ink-muted/60 mx-auto" />
                         <p className="text-sm font-medium text-ink-soft">No private chats yet</p>
                         <p className="text-xs text-ink-muted">
                           Search approved students or staff in the People tab to start a 1-to-1 chat.
@@ -2661,13 +2661,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Right column: Active conversation */}
       <div
-        className={`relative lg:col-span-8 flex flex-col min-w-0 bg-white dark:bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting overflow-hidden ${
+        className={`relative lg:col-span-8 flex flex-col min-w-0 bg-surface rounded-xl border border-line overflow-hidden ${
           activeChat ? 'flex h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-6.5rem)]' : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
         }`}
       >
         {!activeChat ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center mb-3">
+            <div className="w-14 h-14 rounded-xl bg-brand-subtle text-brand flex items-center justify-center mb-3">
               <MessageSquare className="w-7 h-7" />
             </div>
             <h3 className="text-base font-bold text-ink">Select a conversation</h3>
@@ -2678,7 +2678,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* Conversation Header */}
-            <div className="px-3 sm:px-5 py-3 border-b border-line flex items-center justify-between gap-2 bg-white/95 dark:bg-surface/95 backdrop-blur-sm">
+            <div className="px-3 sm:px-5 py-3 border-b border-line flex items-center justify-between gap-2 bg-surface/95 backdrop-blur-sm">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
@@ -3011,7 +3011,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-[#FAFBFB] dark:bg-canvas/60"
+                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-canvas"
               >
               {loadingMessages ? (
                 <div className="py-12 text-center text-xs text-ink-muted">
@@ -3272,7 +3272,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               idx === 0 ? 'top-full mt-1.5' : '-top-12'
                             } ${
                               isMine ? 'right-0' : 'left-0'
-                            } bg-white dark:bg-sunken border border-line dark:border-line rounded-2xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
+                            } bg-surface border border-line rounded-xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
                           >
                             {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                               const selected = myReaction === emoji;
@@ -3346,10 +3346,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             swipeStartRef.current = null;
                             setSwipeOffset(null);
                           }}
-                          className={`rounded-2xl px-3.5 py-2.5 shadow-resting select-text ${
-                            isMine
-                              ? 'bg-brand text-on-brand rounded-br-md'
-                              : 'bg-white dark:bg-sunken border border-line/80 dark:border-line text-ink rounded-bl-md'
+                                                    className={`rounded-xl px-3.5 py-2.5 select-text ${
+                          isMine
+                            ? 'bg-brand text-on-brand rounded-br-[4px]'
+                            : 'bg-surface border border-line text-ink rounded-bl-[4px]'
                           }`}
                         >
                           <div className="flex items-center flex-wrap gap-1.5 mb-1">
@@ -4572,7 +4572,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 onSubmit={handleSend}
                 className="p-2.5 sm:p-3 border-t border-line bg-surface flex items-center gap-2 w-full min-w-0"
               >
-                <div className="flex-1 min-w-0 min-h-[46px] pl-4 pr-1.5 rounded-full border border-line bg-sunken/80 dark:bg-sunken/90 focus-within:bg-white dark:focus-within:bg-sunken focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/15 flex items-center gap-1 transition-colors">
+                <div className="flex-1 min-w-0 min-h-[46px] pl-4 pr-1.5 rounded-lg border border-line bg-sunken/60 focus-within:bg-surface focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/20 flex items-center gap-1 transition-colors">
                   <input
                     ref={composerInputRef}
                     type="text"
@@ -4611,7 +4611,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     disabled={savingEdit || !draft.trim()}
                     aria-label="Save edited message"
                     title="Save edited message"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-brand hover:bg-brand-strong active:scale-95 disabled:opacity-50 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-resting"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-brand hover:bg-brand-strong active:scale-95 disabled:opacity-50 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
                   >
                     <Check className="w-5 h-5" />
                   </button>
@@ -4620,7 +4620,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     type="submit"
                     aria-label="Send message"
                     title="Send message"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-brand hover:bg-brand-strong active:scale-95 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-resting"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-brand hover:bg-brand-strong active:scale-95 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
                   >
                     <Send className="w-4 h-4 translate-x-[0.5px]" />
                   </button>
@@ -4634,7 +4634,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     disabled={sendingVoice}
                     aria-label="Record voice note"
                     title="Record voice note"
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-brand hover:bg-brand-strong active:scale-95 disabled:opacity-40 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0 shadow-resting"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-brand hover:bg-brand-strong active:scale-95 disabled:opacity-40 text-on-brand inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
                   >
                     <Mic className="w-5 h-5" />
                   </button>
@@ -5049,7 +5049,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <p className="text-xs font-bold text-ink truncate">
                         {ev.title}
                       </p>
-                      <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                      <p className="text-[12px] text-ink-muted truncate mt-0.5">
                         {ev.date} · {ev.startTime} · {ev.venue}
                       </p>
                     </button>
@@ -5402,7 +5402,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               </span>
                               <RoleBadge role={member.role} showStudent={false} />
                             </div>
-                            <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                            <p className="text-[12px] text-ink-muted truncate mt-0.5">
                               {member.department} ·{' '}
                               {formatCompactLevelLabel(
                                 member.level,
@@ -5536,7 +5536,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             <p className="text-xs font-bold text-ink truncate">
                               {docMsg.fileName || 'Document'}
                             </p>
-                            <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                            <p className="text-[12px] text-ink-muted truncate mt-0.5">
                               {formatFileSize(docMsg.fileSizeBytes || 0)} ·{' '}
                               {docMsg.senderId === currentUser.uid ? 'You' : docMsg.senderName} ·{' '}
                               {formatShortTime(docMsg.createdAt)}

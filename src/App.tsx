@@ -1068,6 +1068,7 @@ function MainApp() {
   }[] = [
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
     { id: 'courses', label: 'Academics', icon: BookOpen },
+    { id: 'announcements', label: 'Notices', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Profile', icon: UserIcon },
   ];
@@ -1081,7 +1082,7 @@ function MainApp() {
     });
   }
 
-  const primaryTabs: AppTab[] = ['chats', 'courses', 'campus', 'profile'];
+  const primaryTabs: AppTab[] = ['chats', 'courses', 'announcements', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
   // Calendar, repository, notices and people now live inside Academics and
   // Campus. Only the moderation/founder workspace remains in the drawer.
@@ -1102,7 +1103,7 @@ function MainApp() {
     statuses: 'Student updates',
     repository: 'Academics · Past questions',
     calendar: 'Academics · Timetable',
-    announcements: 'Campus · Notices',
+    announcements: 'Notices',
     people: 'Campus · Study partners',
     profile: 'Profile',
   };
@@ -1132,7 +1133,7 @@ function MainApp() {
   return (
     <div className="min-h-screen bg-canvas flex flex-col md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-surface border-r border-line/80 dark:border-line p-4 justify-between z-30">
+      <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-surface border-r border-line p-4 justify-between z-30">
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-2 pt-1">
             <div className="w-10 h-10 rounded-2xl bg-brand text-on-brand flex items-center justify-center shrink-0">
@@ -1144,7 +1145,6 @@ function MainApp() {
           </div>
 
           <nav aria-label="Primary navigation" className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted">Workspace</p>
           {primaryTabs.map((tabId) => {
             const item = navItems.find((navItem) => navItem.id === tabId)!;
               const Icon = item.icon;
@@ -1154,10 +1154,10 @@ function MainApp() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectTab(item.id)}
-                  className={`w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3.5 rounded-lg flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
-                      : 'text-ink-body dark:text-ink-soft hover:bg-sunken dark:hover:bg-sunken/80 hover:text-ink'
+                      ? 'bg-brand-subtle text-brand'
+                      : 'text-ink-body hover:bg-sunken hover:text-ink'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -1191,8 +1191,8 @@ function MainApp() {
                 <button
                   type="button"
                   onClick={() => handleSelectTab('admin')}
-                  className={`mt-4 w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand' : 'text-ink-body dark:text-ink-soft hover:bg-sunken dark:hover:bg-sunken/80'
+                  className={`mt-4 w-full min-h-[44px] px-3.5 rounded-lg flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
+                    isActive ? 'bg-brand-subtle text-brand' : 'text-ink-body hover:bg-sunken'
                   }`}
                 >
                   <span className="flex items-center gap-3"><Icon className="w-5 h-5 text-ink-muted" /><span>{item.label}</span></span>
@@ -1203,7 +1203,7 @@ function MainApp() {
           </nav>
         </div>
 
-        <div className="bg-sunken dark:bg-sunken/70 rounded-2xl p-2 border border-line flex items-center gap-1.5">
+        <div className="bg-sunken rounded-xl p-2 border border-line flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => handleSelectTab('profile')}
@@ -1252,7 +1252,7 @@ function MainApp() {
       <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
         {/* Compact Sticky Mobile & Page Header */}
         <header
-          className={`sticky top-0 z-20 h-14 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-b border-line/70 dark:border-line px-3 sm:px-6 flex items-center justify-between gap-2 ${
+          className={`sticky top-0 z-20 h-14 bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 flex items-center justify-between gap-2 ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -1473,7 +1473,6 @@ function MainApp() {
           {activeTab === 'campus' && (
             <CampusView
               currentUserId={currentUser.uid}
-              noticeCount={myAnnouncements.length}
               feed={
                 <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
                   <LazyConfessionsView
@@ -1486,18 +1485,22 @@ function MainApp() {
                   />
                 </React.Suspense>
               }
-              notices={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading notices...</div>}>
-                  <LazyAnnouncementsView
+              updates={
+                <React.Suspense
+                  fallback={<div className="p-8 text-[13px] text-ink-muted">Loading student updates…</div>}
+                >
+                  <LazyStatusView
                     currentUser={currentUser}
-                    announcements={myAnnouncements}
-                    departments={effectiveDepartments}
-                    initialScopeFilter={announcementFilterPreset?.scope}
-                    scopeFilterNonce={announcementFilterPreset?.nonce}
-                    hasMore={paginationState.hasMoreAnnouncements}
-                    loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
-                    onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
-                    isFounder={isFounder}
+                    statuses={statuses}
+                    approvedUsers={approvedUsers}
+                    nowMs={presenceNowMs}
+                    hasMore={paginationState.hasMoreStatuses}
+                    loadingMore={loadingMoreKey === 'hasMoreStatuses'}
+                    onLoadMore={() => handleLoadMore('hasMoreStatuses')}
+                    onReplyInDm={(dmId) => {
+                      setActiveChatId(dmId);
+                      setActiveTab('chats');
+                    }}
                   />
                 </React.Suspense>
               }
@@ -1530,7 +1533,7 @@ function MainApp() {
                 onOpenAnnouncements={(scope) => {
                   setAnnouncementFilterPreset({ scope, nonce: Date.now() });
                   setActiveChatId(null);
-                  setActiveTab('campus');
+                  setActiveTab('announcements');
                 }}
               />
             </React.Suspense>
@@ -1602,21 +1605,18 @@ function MainApp() {
 
           {activeTab === 'announcements' && (
             <React.Suspense
-              fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading announcements...
-                </div>
-              }
+              fallback={<div className="p-8 text-[13px] text-ink-muted">Loading notices…</div>}
             >
               <LazyAnnouncementsView
                 currentUser={currentUser}
-                announcements={announcements}
+                announcements={myAnnouncements}
                 departments={effectiveDepartments}
                 initialScopeFilter={announcementFilterPreset?.scope}
                 scopeFilterNonce={announcementFilterPreset?.nonce}
                 hasMore={paginationState.hasMoreAnnouncements}
                 loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
                 onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
+                isFounder={isFounder}
               />
             </React.Suspense>
           )}
@@ -1708,11 +1708,11 @@ function MainApp() {
         </main>
       </div>
 
-      {/* Fixed Mobile Bottom Tab Bar — Chats · Courses · Campus · Profile */}
+      {/* Fixed Mobile Bottom Tab Bar — Chats · Academics · Notices · Campus · Profile */}
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-t border-line/80 dark:border-line pb-safe grid grid-cols-4 h-16 px-1"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-safe grid grid-cols-5 h-16 px-0.5"
         >
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;
@@ -1745,7 +1745,7 @@ function MainApp() {
                     </span>
                   )}
                 </div>
-                <span className="text-[9.5px] min-[400px]:text-[10px] font-semibold tracking-tight leading-none mt-1 whitespace-nowrap truncate max-w-full">
+                <span className="text-[12px] font-semibold leading-none mt-1 whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
               </button>

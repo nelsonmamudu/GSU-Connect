@@ -73,22 +73,22 @@ function TimelineRow({
   hint?: string;
 }) {
   return (
-    <li className="flex items-start gap-2.5">
+    <li className="flex items-start gap-3 py-2.5">
       <span
         aria-hidden="true"
-        className={`mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+        className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
           done
             ? 'bg-brand text-on-brand'
             : current
               ? 'border-2 border-brand'
-              : 'border-2 border-line'
+              : 'border border-line-strong'
         }`}
       >
         {done && <CheckCircle2 className="w-3 h-3" />}
       </span>
       <div className="min-w-0">
         <p
-          className={`text-xs font-semibold ${
+          className={`text-[13px] font-semibold ${
             done || current
               ? 'text-ink'
               : 'text-ink-muted'
@@ -97,7 +97,7 @@ function TimelineRow({
           {label}
         </p>
         {hint && (
-          <p className="text-xs text-ink-muted leading-relaxed">{hint}</p>
+          <p className="text-[13px] text-ink-muted leading-relaxed mt-0.5">{hint}</p>
         )}
       </div>
     </li>
@@ -509,21 +509,29 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting p-6 sm:p-8 text-center space-y-5">
-        <Icon className={`w-8 h-8 mx-auto ${iconTone}`} />
-
-        <div className="space-y-2">
-          <h1 className="text-xl font-bold text-ink">{title}</h1>
-          <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">{description}</p>
+      <div className="w-full max-w-lg bg-surface rounded-xl border border-line p-5 sm:p-7 space-y-5">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+              isSuspended || isRejected ? 'bg-danger-bg' : 'bg-warn-bg'
+            }`}
+          >
+            <Icon className={`w-5 h-5 ${iconTone}`} />
+          </span>
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink">{title}</h1>
+            <p className="text-[13px] text-ink-body leading-relaxed">{description}</p>
+          </div>
         </div>
 
         {isPending && !isLecturerRequest && hasIdCard === false && (
-          <p role="status" className="rounded-xl bg-warn-bg p-3 font-semibold text-warn">Upload proof to enter the review queue.</p>
+          <p role="status" className="rounded-lg border border-warn-line bg-warn-bg p-3 text-[13px] font-semibold text-warn">Upload proof to enter the review queue.</p>
         )}
         {isPending && (
-          <div className="border-t border-line/70 dark:border-line pt-4 text-left space-y-3">
-            <p className="text-xs font-bold text-ink">What happens next</p>
-            <ol className="space-y-2">
+          <div className="border-t border-line pt-4 space-y-3">
+            <p className="text-[13px] font-semibold text-ink">What happens next</p>
+            <ol className="divide-y divide-line border-y border-line">
               <TimelineRow done label="Account created" />
               <TimelineRow
                 done={Boolean(hasIdCard)}
@@ -538,7 +546,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                 hint={isLecturerRequest ? 'An admin will review your staff submission.' : 'An authorized reviewer will check your submission.'}
               />
             </ol>
-            <p className="text-xs text-ink-muted leading-relaxed">
+            <p className="text-[13px] text-ink-muted leading-relaxed">
               Review timing depends on admin availability, so there is no fixed
               deadline. This page updates automatically once a decision is made —
               or tap “Check status” to look again.
@@ -550,7 +558,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           <Button type="button" variant="outline" onClick={()=>void check(true)} loading={checking} loadingLabel="Checking…">
             Check status
           </Button>
-          <p role="status" className="text-xs text-ink-muted text-center">{checkMessage}</p>
+          <p role="status" className="text-[13px] text-ink-muted text-center">{checkMessage}</p>
         </div>
         {(isRejected || isSuspended) && (
           <div className="space-y-2.5 text-left">
@@ -560,7 +568,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                 <span className="block">{user.rejectionReason}</span>
               </Alert>
             )}
-            <p className="text-xs text-ink-body dark:text-ink-soft text-center leading-relaxed">
+            <p className="text-[13px] text-ink-body text-center leading-relaxed">
               Think this is a mistake? Contact support at{' '}
               <a
                 href="mailto:GSUConnect0@gmail.com"
@@ -576,9 +584,9 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           {method && <p>Evidence received: {method}. Final admin review is required.</p>}
           <StaffProofAction path={staffPath} state={vouchState} onUpdate={()=>void check()}/></>}
         {!isSuspended && authUser && (!isLecturerRequest || staffPath==='id' || staffPath==='document') && (
-          <section aria-label="Verification proof" className="border-t border-line/70 dark:border-line pt-4 text-left space-y-2">
+          <section aria-label="Verification proof" className="border-t border-line pt-4 space-y-2">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex items-start gap-2.5 min-w-0">
+              {attachedFileName && <div className="flex items-start gap-2.5 min-w-0">
                 <IdCard className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1">
                   {attachedFileName ? (
@@ -601,26 +609,16 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                       ) : proofPreviewLoading ? (
                         <p className="mt-1 text-xs text-ink-muted">Loading preview…</p>
                       ) : null}
-                      <p className="text-xs font-semibold text-ink leading-snug break-all">
+                      <p className="text-[13px] font-semibold text-ink leading-snug break-all">
                         {attachedFileName}
                       </p>
-                      <p className="text-xs text-ink-muted leading-relaxed">
+                      <p className="text-[13px] text-ink-muted leading-relaxed">
                         {needsReplacement ? 'Upload a replacement to resubmit' : 'Attached for reviewer verification'}
                       </p>
                     </>
-                  ) : (
-                    <>
-                      <p className="text-xs font-semibold text-ink leading-snug">
-                        {user.accountType === 'staff'
-                          ? staffProof : studentProof}
-                      </p>
-                      <p className="text-xs text-ink-muted leading-relaxed">
-                        {isLecturerRequest && staffPath === 'id' ? 'JPEG, PNG or WebP' : 'JPEG, PNG, WebP or PDF'} · photos resized under 1 MB{(!isLecturerRequest || staffPath !== 'id') && ' · PDFs up to 3 MB'}
-                      </p>
-                    </>
-                  )}
+                  ) : null}
                 </div>
-              </div>
+              </div>}
               {!showPickers && (submitFailed ? (
                 <Button type="button" loading={uploadingIdCard} onClick={() => void submitOnly()}>
                   Retry submission
@@ -666,9 +664,9 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           </Alert>
         )}
 
-        <div className="border-t border-line/70 dark:border-line pt-4 text-left space-y-2.5 text-sm">
+        <div className="border-t border-line pt-4 space-y-2.5 text-[13px]">
           <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">Full Name</span>
+            <span className="text-ink-muted">Full name</span>
             <span className="font-semibold text-ink text-right">
               {toTitleCase(user.fullName)}
             </span>
@@ -680,7 +678,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             <span className="font-mono font-medium text-ink text-right">{user.idNumber}</span>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">Requested Role</span>
+            <span className="text-ink-muted">Requested role</span>
             <span className="font-semibold text-ink text-right">
               {isLecturerRequest ? 'Lecturer / Staff' : 'Student'}
             </span>
@@ -764,7 +762,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
 
           {user.email && (
             <div className="flex justify-between gap-3">
-              <span className="text-ink-muted">GSU Email</span>
+              <span className="text-ink-muted">GSU email</span>
               <span className="font-mono text-xs text-ink text-right break-all">
                 {user.email}
               </span>
@@ -772,20 +770,22 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
-              <span className="text-ink-muted">Recovery Email</span>
-              {!editingRecovery && (
-                <span className="overflow-x-auto whitespace-nowrap text-sm font-medium text-ink">
-                  {loadingRecovery ? 'Loading...' : recoveryEmail || 'Not set'}
-                </span>
-              )}
-              {!editingRecovery && authUser && !loadingRecovery && (
-                <Button type="button" variant="ghost" size="sm" onClick={handleOpenEditRecovery}
-                  className="justify-self-start text-brand hover:bg-transparent px-2">
-                  <Edit3 className="w-3 h-3" />
-                  <span>Edit details</span>
-                </Button>
-              )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-ink-muted shrink-0">Recovery email</span>
+              <div className="flex items-center gap-1 min-w-0">
+                {!editingRecovery && (
+                  <span className="truncate text-[13px] font-medium text-ink">
+                    {loadingRecovery ? 'Loading…' : recoveryEmail || 'Not set'}
+                  </span>
+                )}
+                {!editingRecovery && authUser && !loadingRecovery && (
+                  <Button type="button" variant="ghost" size="sm" onClick={handleOpenEditRecovery}
+                    className="text-brand hover:bg-transparent px-2 whitespace-nowrap shrink-0">
+                    <Edit3 className="w-3 h-3" />
+                    <span>Edit</span>
+                  </Button>
+                )}
+              </div>
             </div>
             {editingRecovery && (
               <form onSubmit={handleSaveRecovery} className="space-y-2 pt-0.5">
@@ -825,7 +825,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                 </div>
               </form>
             )}
-            <p className="text-xs text-ink-muted">
+            <p className="text-[13px] text-ink-muted">
               Password reset links are sent here. You’ll be asked to verify this inbox after approval.
             </p>
           </div>
@@ -848,8 +848,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             await signOutUser();
           }}
         >
-          <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
+          <span>Sign out</span>
         </Button>
       </div>
     </div>

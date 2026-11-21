@@ -577,6 +577,8 @@ interface AnnouncementRow {
   author_role?: string | null;
   created_at?: string | null;
   expires_at?: string | null;
+  media_url?: string | null;
+  media_type?: string | null;
 }
 
 interface DepartmentRow {
@@ -1078,6 +1080,8 @@ function mapAnnouncementRow(
     >,
     createdAt: toAppTimestamp(row.created_at),
     expiresAt: toAppTimestamp(row.expires_at),
+    mediaUrl: row.media_url ?? null,
+    mediaType: row.media_type === 'image' || row.media_type === 'pdf' ? row.media_type : null,
   };
 }
 
@@ -2669,7 +2673,8 @@ export async function createAnnouncement(
   rawBody: string,
   audienceKind: AnnouncementAudience,
   audienceValue: string,
-  durationDays: 14 | 30 | 60 = 14
+  durationDays: 14 | 30 | 60 = 14,
+  attachment?: { url: string; type: 'image' | 'pdf' } | null
 ): Promise<void> {
   if (author.role === 'student') {
     throw new Error('Only admins, class reps, dept helpers, and lecturers can post notices.');
@@ -2703,10 +2708,35 @@ export async function createAnnouncement(
     author_role: appRoleToDbRole(author.role),
     created_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + durationDays * 86400000).toISOString(),
+    media_url: attachment?.url ?? null,
+    media_type: attachment?.type ?? null,
   });
 
   if (error) throw new Error(error.message);
   emitTableSync('announcements');
+}
+
+/**
+ * One photo or PDF per notice. Files live under the author's own folder so the
+ * storage policy (folder = author) accepts the upload without a new bucket.
+ */
+export async function uploadNoticeAttachment(
+  file: File,
+  authorId: string
+): Promise<{ url: string; type: 'image' | 'pdf' }> {
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const isAllowedImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+  if (!isPdf && !isAllowedImage) {
+    throw new Error('Choose a JPEG, PNG or WebP photo, or a PDF.');
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error('Keep the attachment under 8 MB.');
+  }
+  const rawExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ext = isPdf ? 'pdf' : rawExt || 'jpg';
+  const path = `${authorId}/notices/${crypto.randomUUID()}.${ext}`;
+  await uploadToStorageBucket('chat-media', path, file, file.type || undefined);
+  return { url: getPublicStorageUrl('chat-media', path), type: isPdf ? 'pdf' : 'image' };
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {

@@ -320,7 +320,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       )}
 
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 space-y-3">
+      <div className="bg-surface rounded-xl border border-line p-4 space-y-3">
         <div className="relative">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -411,7 +411,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         <div className="space-y-3">
           <form
             onSubmit={handleSaveStudyProfile}
-            className="bg-surface rounded-3xl border border-success-line/80 dark:border-success-line/60 p-4 sm:p-5 space-y-3.5"
+            className="bg-surface rounded-xl border border-success-line/80 dark:border-success-line/60 p-4 sm:p-5 space-y-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -508,7 +508,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           </form>
 
           {/* Study Match Filters */}
-          <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="bg-surface rounded-xl border border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex-1 relative">
               <input
                 type="text"
@@ -549,7 +549,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       )}
 
       {filteredUsers.length === 0 ? (
-        <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center space-y-2">
+        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2">
           <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-ink">
             {searchingRemote ? 'Searching campus directory...' : 'No matching members'}
@@ -577,7 +577,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className="bg-surface rounded-2xl border border-line/80 dark:border-line p-4 flex flex-col gap-3"
+                className="bg-surface rounded-2xl border border-line p-4 flex flex-col gap-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <button
@@ -696,7 +696,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       return (
                         <span
                           key={course}
-                          className={`px-2 py-0.5 rounded-lg text-[11px] font-bold ${
+                          className={`px-2 py-0.5 rounded-lg text-[12px] font-bold ${
                             isShared
                               ? 'bg-brand text-on-brand'
                               : 'bg-sunken text-ink-soft'
@@ -707,7 +707,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       );
                     })}
                     {person.studySpot && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warn-bg dark:bg-warn-bg/50 text-warn text-[11px] font-semibold">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warn-bg dark:bg-warn-bg/50 text-warn text-[12px] font-semibold">
                         <MapPin className="w-3 h-3" />
                         <span>{person.studySpot}</span>
                       </span>

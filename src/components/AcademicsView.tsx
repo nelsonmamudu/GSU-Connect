@@ -1,16 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  BookOpen,
-  CalendarDays,
-  Calculator,
-  GraduationCap,
-  Library,
-  Plus,
-  Users,
-  X,
-} from 'lucide-react';
+import { BookOpen, CalendarDays, ChevronRight, Library, Plus, X } from 'lucide-react';
 import { updateOwnStudyProfile } from '../services/supabaseService';
 import { AppUser, formatCompactLevelLabel } from '../types';
+import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
 
 type AcademicsSection = 'overview' | 'courses' | 'gpa' | 'partners' | 'resources' | 'timetable';
 
@@ -28,9 +20,9 @@ interface AcademicsViewProps {
 
 const SECTIONS: { id: AcademicsSection; label: string }[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'courses', label: 'My courses' },
+  { id: 'courses', label: 'Courses' },
   { id: 'gpa', label: 'GPA' },
-  { id: 'partners', label: 'Study partners' },
+  { id: 'partners', label: 'Partners' },
   { id: 'resources', label: 'Past questions' },
   { id: 'timetable', label: 'Timetable' },
 ];
@@ -88,169 +80,187 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
 
   const courseChips = (
     <div className="flex flex-wrap gap-1.5">
-      {courses.length === 0 && <span className="text-xs text-ink-muted">No courses added yet.</span>}
+      {courses.length === 0 && (
+        <span className="text-[13px] text-ink-muted">No courses saved yet.</span>
+      )}
       {courses.map((course) => (
         <span
           key={course}
-          className="inline-flex items-center gap-1 rounded-xl bg-brand-subtle px-2.5 py-1.5 text-[11px] font-bold text-brand"
+          className="inline-flex items-center gap-1 rounded border border-line bg-sunken px-2 py-1 font-mono text-[12px] font-semibold text-ink-soft"
         >
           {course}
           <button
             type="button"
             onClick={() => setCourses((prev) => prev.filter((c) => c !== course))}
             aria-label={`Remove ${course}`}
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-ink-muted hover:text-danger"
           >
-            <X className="w-3 h-3" />
+            <X className="h-3 w-3" />
           </button>
         </span>
       ))}
     </div>
   );
 
+  const quickLinks: { id: AcademicsSection; title: string; detail: string }[] = [
+    { id: 'gpa', title: 'GPA calculator', detail: 'Semester GPA and CGPA target' },
+    { id: 'partners', title: 'Study partners', detail: 'Classmates on the same courses' },
+    { id: 'resources', title: 'Past questions', detail: 'Shared notes and past papers' },
+    { id: 'timetable', title: 'Timetable', detail: 'Classes, tests and deadlines' },
+  ];
+
   return (
-    <div className="space-y-4">
-      <header className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand/70">Academics</p>
-        <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink">
-          {currentUser.department || 'Your department'} · {levelLabel}
-        </h1>
-        <p className="mt-1 text-xs text-ink-muted">
-          Courses, GPA, study partners, past questions and your timetable — all in one place.
-        </p>
-        <div className="mt-3">
-          <div
-            role="tablist"
-            aria-label="Academics sections"
-            className="flex flex-wrap gap-1.5"
-          >
-            {SECTIONS.map((item) => (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+            {currentUser.department || 'Your department'}
+          </h1>
+          <p className="text-[13px] text-ink-muted">
+            {levelLabel} · {courses.length === 1 ? '1 course' : `${courses.length} courses`} saved
+          </p>
+        </div>
+        <div
+          role="tablist"
+          aria-label="Academics sections"
+          className="flex max-w-full overflow-x-auto rounded-lg border border-line bg-sunken p-0.5"
+        >
+          {SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              role="tab"
+              aria-selected={section === item.id}
+              type="button"
+              onClick={() => setSection(item.id)}
+              className={`min-h-[40px] shrink-0 rounded-md px-3 text-[13px] font-semibold transition-colors cursor-pointer ${
+                section === item.id
+                  ? 'bg-surface text-ink'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {section === 'overview' && (
+        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="grid grid-cols-3 divide-x divide-line">
+            {[
+              { icon: BookOpen, value: courses.length, label: 'Courses saved' },
+              { icon: Library, value: resourceCount, label: 'Past questions' },
+              { icon: CalendarDays, value: upcomingCount, label: 'Coming up' },
+            ].map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div key={stat.label} className="p-4">
+                  <Icon className="h-4 w-4 text-brand" />
+                  <p className="mt-2 font-display text-xl font-bold tabular-nums text-ink">
+                    {stat.value}
+                  </p>
+                  <p className="text-[12px] leading-snug text-ink-muted">{stat.label}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid divide-y divide-line border-t border-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            {quickLinks.map((link) => (
               <button
-                key={item.id}
-                role="tab"
-                aria-selected={section === item.id}
+                key={link.id}
                 type="button"
-                onClick={() => setSection(item.id)}
-                className={`min-h-[36px] shrink-0 rounded-xl px-3 text-xs font-semibold transition-colors ${
-                  section === item.id
-                    ? 'bg-brand text-on-brand'
-                    : 'bg-sunken text-ink-body hover:text-ink dark:bg-sunken/70'
-                }`}
+                onClick={() => setSection(link.id)}
+                className="flex min-h-[60px] items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-sunken cursor-pointer"
               >
-                {item.label}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{link.title}</span>
+                  <span className="block text-[12px] text-ink-muted">{link.detail}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
               </button>
             ))}
           </div>
-        </div>
-      </header>
 
-      {section === 'overview' && (
-        <div className="space-y-3">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
-              <BookOpen className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{courses.length}</p>
-              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Your saved courses</p>
+          <div className="space-y-2 border-t border-line p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] font-semibold text-ink-soft">Your courses</p>
+              <button
+                type="button"
+                onClick={() => setSection('courses')}
+                className="text-[13px] font-semibold text-brand hover:underline cursor-pointer"
+              >
+                Edit
+              </button>
             </div>
-            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
-              <Library className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{resourceCount}</p>
-              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Past questions and notes</p>
-            </div>
-            <div className="rounded-2xl border border-line/80 bg-surface p-3 sm:p-4">
-              <CalendarDays className="w-4 h-4 text-brand" />
-              <p className="mt-2 font-display text-xl sm:text-2xl font-bold text-ink">{upcomingCount}</p>
-              <p className="text-[11px] sm:text-xs text-ink-muted leading-snug">Classes and deadlines ahead</p>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setSection('gpa')}
-              className="rounded-2xl border border-line/80 bg-surface p-4 text-left hover:border-success-line"
-            >
-              <Calculator className="w-4 h-4 text-brand" />
-              <p className="mt-2 text-sm font-bold text-ink">GPA calculator</p>
-              <p className="text-xs text-ink-muted">Work out your semester GPA and CGPA target.</p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection('partners')}
-              className="rounded-2xl border border-line/80 bg-surface p-4 text-left hover:border-success-line"
-            >
-              <Users className="w-4 h-4 text-brand" />
-              <p className="mt-2 text-sm font-bold text-ink">Find a study partner</p>
-              <p className="text-xs text-ink-muted">Match with classmates taking the same courses.</p>
-            </button>
-          </div>
-
-          <div className="rounded-2xl border border-line/80 bg-surface p-4 space-y-2">
-            <p className="text-sm font-bold text-ink">Your courses</p>
             {courseChips}
-            <button
-              type="button"
-              onClick={() => setSection('courses')}
-              className="text-xs font-semibold text-brand"
-            >
-              Edit courses
-            </button>
           </div>
         </div>
       )}
 
       {section === 'courses' && (
-        <div className="rounded-3xl border border-line/80 bg-surface p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-ink">My courses</h2>
-              <p className="text-xs text-ink-muted">Add up to 8 course codes so study partners can find you.</p>
-            </div>
-            <GraduationCap className="w-5 h-5 text-brand" />
+        <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">My courses</h2>
+            <p className={hintClass}>Up to 8 course codes. Study partners are matched on these.</p>
           </div>
+
           {courseChips}
-          <div className="flex gap-2">
-            <input
-              value={newCourse}
-              onChange={(e) => setNewCourse(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addCourse();
-                }
-              }}
-              maxLength={20}
-              placeholder="e.g. CSC 201"
-              className="min-h-[42px] flex-1 rounded-xl border border-line bg-sunken px-3 text-sm text-ink"
-            />
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex-1">
+              <label htmlFor="acad-course" className={labelClass}>
+                Add a course code
+              </label>
+              <input
+                id="acad-course"
+                value={newCourse}
+                onChange={(e) => setNewCourse(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addCourse();
+                  }
+                }}
+                maxLength={20}
+                placeholder="e.g. CSC 201"
+                className={`${inputClass} ${inputTone(false)}`}
+              />
+            </div>
             <button
               type="button"
               onClick={addCourse}
-              className="min-h-[42px] px-3 rounded-xl bg-brand text-on-brand text-xs font-semibold inline-flex items-center gap-1"
+              disabled={courses.length >= 8}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 self-end rounded-lg border border-line px-4 text-[13px] font-semibold text-ink-soft hover:bg-sunken disabled:opacity-50 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Add
+              <Plus className="h-4 w-4" /> Add course
             </button>
           </div>
+
           <div>
-            <label className="block text-xs font-semibold text-ink-soft mb-1">
+            <label htmlFor="acad-spot" className={labelClass}>
               Usual study spot (optional)
             </label>
             <input
+              id="acad-spot"
               value={spot}
               onChange={(e) => setSpot(e.target.value)}
               maxLength={80}
               placeholder="e.g. Library, 2nd floor"
-              className="w-full min-h-[42px] rounded-xl border border-line bg-sunken px-3 text-sm text-ink"
+              className={`${inputClass} ${inputTone(false)}`}
             />
           </div>
-          {note && <p className="text-xs font-semibold text-brand">{note}</p>}
-          {error && <p className="text-xs text-danger">{error}</p>}
+
+          {note && <p className="text-[13px] font-semibold text-brand">{note}</p>}
+          {error && <p className="text-[13px] font-medium text-danger">{error}</p>}
+
           <button
             type="button"
             disabled={saving}
             onClick={saveCourses}
-            className="min-h-[42px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold disabled:opacity-60"
+            className="min-h-[44px] rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60 cursor-pointer"
           >
-            {saving ? 'Saving...' : 'Save courses'}
+            {saving ? 'Saving…' : 'Save courses'}
           </button>
         </div>
       )}

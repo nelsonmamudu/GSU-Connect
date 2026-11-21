@@ -461,7 +461,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Identity Card */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-6 space-y-5">
+      <div className="bg-surface rounded-xl border border-line p-6 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <button
@@ -471,14 +471,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setAvatarModalOpen(true);
               }}
               aria-label="Change profile picture or avatar"
-              className="relative shrink-0 group cursor-pointer rounded-3xl focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="relative shrink-0 group cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-focus/40"
             >
               <UserAvatar
                 name={currentUser.fullName}
                 photoURL={currentUser.photoURL}
                 avatarId={currentUser.avatarId}
                 size="xl"
-                roundedClass="rounded-3xl"
+                roundedClass="rounded-2xl"
                 fallbackClassName="bg-brand text-on-brand"
               />
               <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 dark:bg-brand text-on-brand border-2 border-white dark:border-line flex items-center justify-center shadow-resting group-hover:scale-105 transition-transform">
@@ -496,7 +496,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {currentUser.idNumber}
               </p>
               {!canEditOwnName && (
-                <p className="text-[11px] text-ink-muted mt-1">
+                <p className="text-[12px] text-ink-muted mt-1">
                   Contact an admin to change your name.
                 </p>
               )}
@@ -583,20 +583,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {/* Department & Level Grid (Role omitted as shown by header badge) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line">
           <div className="bg-sunken dark:bg-sunken/70 rounded-2xl p-3.5">
-            <p className="text-[11px] font-medium text-ink-muted">Department</p>
+            <p className="text-[12px] font-medium text-ink-muted">Department</p>
             <p className="text-sm font-semibold text-ink mt-0.5">
               {currentUser.department}
             </p>
-            <p className="text-[11px] text-ink-muted mt-1">
+            <p className="text-[12px] text-ink-muted mt-1">
               Contact an admin to change your department.
             </p>
           </div>
           <div className="bg-sunken dark:bg-sunken/70 rounded-2xl p-3.5">
-            <p className="text-[11px] font-medium text-ink-muted">Level</p>
+            <p className="text-[12px] font-medium text-ink-muted">Level</p>
             <p className="text-sm font-semibold text-ink mt-0.5 tabular-nums">
               {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
             </p>
-            <p className="text-[11px] text-ink-muted mt-1">
+            <p className="text-[12px] text-ink-muted mt-1">
               To change your level, contact an admin. Level changes require document verification.
             </p>
           </div>
@@ -604,7 +604,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         {(currentUser.studyCourses?.length || currentUser.studySpot) && (
           <div className="rounded-2xl bg-brand-subtle/70 dark:bg-brand-subtle/35 border border-success-line/70 dark:border-success-line/60 p-3.5 space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
+            <p className="text-[12px] font-semibold text-brand flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
               <span>Study Partner Profile</span>
             </p>
@@ -625,7 +625,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Appearance / Theme Toggle */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 flex items-center justify-between gap-4">
+      <div className="bg-surface rounded-xl border border-line p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
             {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -670,7 +670,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <button
         type="button"
         onClick={() => setStarredOpen(true)}
-        className="w-full bg-surface rounded-3xl border border-line/80 dark:border-line hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
+        className="w-full bg-surface rounded-xl border border-line hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-warn-bg dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
@@ -691,7 +691,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </button>
 
       {/* Security & Recovery */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 sm:p-6 space-y-4">
+      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-ink">
           <KeyRound className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Account Security</h3>
@@ -700,7 +700,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {/* Recovery Email */}
         <div className="rounded-2xl bg-sunken dark:bg-sunken/70 p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-ink-muted">
+            <span className="text-[12px] font-semibold text-ink-muted">
               Recovery Email
             </span>
             {!editingRecovery && (
@@ -741,7 +741,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </span>
                 </p>
                 {recoveryStatus !== null && (
-                  <p className="text-[11px] text-ink-muted pt-0.5">
+                  <p className="text-[12px] text-ink-muted pt-0.5">
                     Confirm the link we sent to this address — it stays unverified until you do.
                   </p>
                 )}
@@ -752,7 +752,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </p>
             )}
             {pendingRecovery && (
-              <p className="text-[11px] font-medium text-warn pt-1">
+              <p className="text-[12px] font-medium text-warn pt-1">
                 Pending confirmation: {maskEmail(pendingRecovery)} — open the link we sent there. Your current recovery email stays active until then.
               </p>
             )}
@@ -809,13 +809,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
               {reauthRequiredRecovery && (
                 <div role="alert" className="rounded-xl border border-warn bg-warn-bg dark:bg-warn-bg/30 p-2 space-y-2">
-                  <p className="text-[11px] font-medium text-warn dark:text-warn-line">
+                  <p className="text-[12px] font-medium text-warn dark:text-warn-line">
                     For your security, sign in again before changing your verified recovery address — the current session is too old to make this change.
                   </p>
                   <button
                     type="button"
                     onClick={() => { void signOutUser('local'); }}
-                    className="min-h-[36px] px-3 rounded-lg bg-warn text-warn-on text-[11px] font-semibold"
+                    className="min-h-[36px] px-3 rounded-lg bg-warn text-warn-on text-[12px] font-semibold"
                   >
                     Sign in again
                   </button>
@@ -844,7 +844,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <p className="text-xs font-bold text-ink">
               Change Password
             </p>
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-[12px] text-ink-muted">
               Update your GSU Connect sign-in password
             </p>
           </div>
@@ -853,7 +853,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Who Can See My Info */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 sm:p-6 space-y-3">
+      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
           <Eye className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Who Can See My Info</h3>
@@ -875,7 +875,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Account Access */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-6 space-y-3">
+      <div className="bg-surface rounded-xl border border-line p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
           <Shield className="w-4 h-4 text-brand" />
           <h3 className="text-sm font-bold">Account Access</h3>
@@ -891,7 +891,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* Support & Legal */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-5 sm:p-6 space-y-2">
+      <div className="bg-surface rounded-xl border border-line p-5 sm:p-6 space-y-2">
         <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
           <HelpCircle className="w-4 h-4 text-brand" />
           <span>Support &amp; Legal</span>
@@ -958,13 +958,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </button>
 
       {/* Delete My Account & Data (NDPA) */}
-      <div className="rounded-3xl border border-danger-line/80 dark:border-danger/60 bg-danger-bg/40 dark:bg-danger-bg/20 p-5 space-y-2.5">
+      <div className="rounded-xl border border-danger-line/80 dark:border-danger/60 bg-danger-bg/40 dark:bg-danger-bg/20 p-5 space-y-2.5">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <p className="text-xs font-bold text-danger">
               Delete My Account &amp; Data
             </p>
-            <p className="text-[11px] text-danger/80 dark:text-danger/80 mt-0.5">
+            <p className="text-[12px] text-danger/80 dark:text-danger/80 mt-0.5">
               Permanently erase your GSU Connect account and personal data under the Nigeria Data Protection Act (NDPA).
             </p>
           </div>
@@ -1008,7 +1008,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-5 shadow-overlay"
+            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-5 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -1036,7 +1036,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 photoURL={currentUser.photoURL}
                 avatarId={currentUser.avatarId}
                 size="2xl"
-                roundedClass="rounded-3xl"
+                roundedClass="rounded-2xl"
                 fallbackClassName="bg-brand text-on-brand"
               />
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1095,7 +1095,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       className={`relative rounded-2xl p-2 flex flex-col items-center gap-1.5 border transition-all cursor-pointer disabled:opacity-60 ${
                         selected
                           ? 'border-brand bg-brand-subtle/70 dark:bg-brand-subtle/50 ring-2 ring-success/30'
-                          : 'border-line/80 dark:border-line hover:border-line bg-sunken/60 dark:bg-sunken/40'
+                          : 'border-line hover:border-line bg-sunken/60 dark:bg-sunken/40'
                       }`}
                     >
                       <div
@@ -1131,7 +1131,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
@@ -1242,14 +1242,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-ink">
                   {legalModal === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
                 </h3>
-                <p className="text-[11px] text-ink-muted mt-0.5">
+                <p className="text-[12px] text-ink-muted mt-0.5">
                   Last updated: November 17, 2026
                 </p>
               </div>
@@ -1349,7 +1349,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-danger">

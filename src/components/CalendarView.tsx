@@ -264,7 +264,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       {/* Header Banner */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-0.5">
           <h2 className="text-base sm:text-lg font-bold text-ink">
             Campus Calendar & Exam Timetable
@@ -287,7 +287,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       </div>
 
       {/* Filters & Color Legend */}
-      <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-4 space-y-3">
+      <div className="bg-surface rounded-xl border border-line p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="inline-flex p-1 rounded-2xl bg-sunken self-start">
             <button
@@ -380,7 +380,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Clean Color Key */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[11px] text-ink-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[12px] text-ink-muted">
           {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
             <span key={key} className="inline-flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${EVENT_TYPE_STYLES[key].dot}`} />
@@ -405,7 +405,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Chronological Timetable List */}
       {groupedDates.length === 0 ? (
-        <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center space-y-2.5">
+        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2.5">
           <div className="w-12 h-12 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center mx-auto">
             <CalendarDays className="w-6 h-6" />
           </div>
@@ -430,7 +430,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     <span>{formatCalendarDateHeading(dateKey)}</span>
                     {relTag && (
                       <span
-                        className={`text-[11px] normal-case ${
+                        className={`text-[12px] normal-case ${
                           relTag === 'Today'
                             ? 'font-bold text-brand'
                             : relTag === 'Tomorrow'
@@ -444,7 +444,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </span>
                     )}
                   </h3>
-                  <span className="text-[11px] font-mono text-ink-muted">
+                  <span className="text-[12px] font-mono text-ink-muted">
                     {dayEvents.length} {dayEvents.length === 1 ? 'entry' : 'entries'}
                   </span>
                 </div>
@@ -523,14 +523,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                       type="button"
                                       onClick={() => handleDelete(ev)}
                                       disabled={busyId === ev.id}
-                                      className="min-h-[32px] px-2 rounded-lg bg-danger hover:bg-danger text-danger-on text-[11px] font-semibold cursor-pointer"
+                                      className="min-h-[32px] px-2 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
                                     >
                                       {busyId === ev.id ? '...' : 'Confirm'}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="min-h-[32px] px-2 rounded-lg bg-white/80 dark:bg-sunken text-[11px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                                      className="min-h-[32px] px-2 rounded-lg bg-white/80 dark:bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -577,7 +577,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                          <div className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                             <span>Posted by {ev.authorName}</span>
                             <RoleBadge role={ev.authorRole} />
                           </div>
@@ -608,7 +608,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Create / Edit Entry Modal */}
       {modalOpen && canManage && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 dark:bg-canvas/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface border border-transparent dark:border-line rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {editingEvent ? 'Update Timetable Entry' : 'New Timetable / Event Entry'}

@@ -17,7 +17,7 @@ export function PreSignupLegal() {
 
   return (
     <>
-      <nav aria-label="Policies and support before signup" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+      <nav aria-label="Policies and support before signup" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
         <button type="button" onClick={() => setOpenPolicy('terms')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
           Terms of Use
         </button>
@@ -41,16 +41,16 @@ export function PreSignupLegal() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pre-signup-policy-title"
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="pre-signup-policy-title" className="text-base font-bold text-ink">
+                <h2 id="pre-signup-policy-title" className="font-display text-[18px] font-bold text-ink">
                   {openPolicy === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
                 </h2>
                 <p className="text-[11px] text-ink-muted mt-1">Last updated: November 21, 2026</p>
               </div>
-              <button type="button" onClick={() => setOpenPolicy(null)} aria-label="Close policy" className="min-w-[44px] min-h-[44px] rounded-xl text-ink-muted hover:bg-sunken cursor-pointer">
+              <button type="button" onClick={() => setOpenPolicy(null)} aria-label="Close policy" className="min-w-[44px] min-h-[44px] rounded-lg text-ink-muted hover:bg-sunken cursor-pointer">
                 Close
               </button>
             </div>
@@ -74,7 +74,7 @@ export function PreSignupLegal() {
             )}
 
             <div className="flex justify-end border-t border-line pt-3">
-              <button type="button" onClick={() => setOpenPolicy(null)} className="min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer">Done</button>
+              <button type="button" onClick={() => setOpenPolicy(null)} className="min-h-[44px] px-4 rounded-lg bg-brand text-on-brand text-[13px] font-semibold cursor-pointer">Done</button>
             </div>
           </section>
         </div>

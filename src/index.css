@@ -3,80 +3,85 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Two ramps, both warm.
+ * Pine & Emerald.
  *
- * Neutrals are a warm grey with a faint olive bias so they sit next to the
- * emerald instead of fighting it. The numbering keeps Tailwind's convention
- * (50 = lightest, 950 = darkest) and the app already picks the right step per
- * theme, so the same ramp serves both modes: light surfaces are the low steps
- * and dark surfaces the high ones.
+ * The palette is the one signed off in the direction boards: a green-black ink
+ * on a cool paper canvas, one emerald brand, and a single amber accent kept for
+ * notices that need attention. Both themes are first-class, so the role tokens
+ * below are written twice — light in @theme, dark under html.dark — and nothing
+ * in a component needs a `dark:` class to follow the theme.
  *
- * Brand is a deeper, more saturated emerald than the previous palette. The
- * steps were chosen so the pairs the app actually uses clear 4.5:1 for text and
- * 3:1 for large text and icons.
+ * Every pair the app actually renders clears 4.5:1 for body text and 3:1 for
+ * large text and icons. Muted text is the tightest light-mode pair at 5.05:1;
+ * the amber accent is deliberately large-text only (3.93:1 on canvas).
  */
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Warm neutrals */
-  --color-slate-50: #f8f7f4;
-  --color-slate-100: #f2f0ea;
-  --color-slate-200: #e6e3da;
-  --color-slate-300: #d8d4c9;
-  --color-slate-400: #b3afa4;
-  --color-slate-500: #6f6a62;
-  --color-slate-600: #57534b;
-  --color-slate-700: #44403a;
-  --color-slate-800: #2a2721;
-  --color-slate-900: #1d1b17;
-  --color-slate-950: #141310;
+  /* Neutrals: a cool grey with a green bias, so they sit with the emerald. */
+  --color-slate-50: #f6f7f4;
+  --color-slate-100: #eef1ec;
+  --color-slate-200: #e0e5df;
+  --color-slate-300: #cbd3cc;
+  --color-slate-400: #a8b3ac;
+  --color-slate-500: #7d8a83;
+  --color-slate-600: #5f6d67;
+  --color-slate-700: #4a5852;
+  --color-slate-800: #33423d;
+  --color-slate-900: #1d2b26;
+  --color-slate-950: #0e1a16;
 
-  /* Richer emerald */
-  --color-emerald-50: #edf7f2;
-  --color-emerald-100: #d6ede1;
-  --color-emerald-200: #b0dcc6;
-  --color-emerald-300: #7fc4a4;
-  --color-emerald-400: #4fa582;
-  --color-emerald-500: #2e8a6b;
-  --color-emerald-600: #1f7457;
-  --color-emerald-700: #146048;
-  --color-emerald-800: #0b4f3c;
-  --color-emerald-900: #08402f;
-  --color-emerald-950: #04241a;
+  /* Pine & Emerald ramp */
+  --color-emerald-50: #e8f4ee;
+  --color-emerald-100: #cfeade;
+  --color-emerald-200: #a9dbc5;
+  --color-emerald-300: #78c7a5;
+  --color-emerald-400: #45b184;
+  --color-emerald-500: #1f966b;
+  --color-emerald-600: #0f7a52;
+  --color-emerald-700: #0b6343;
+  --color-emerald-800: #084e36;
+  --color-emerald-900: #063d2b;
+  --color-emerald-950: #04150e;
 
   /*
    * Role tokens. Components should read these, not a ramp step: dark mode is a
    * swap of the block below, never a second set of `dark:` classes.
    */
-  --color-canvas: #f7f6f3;
+  --color-canvas: #f6f7f4;
   --color-surface: #ffffff;
-  --color-sunken: #f2f0ea;
-  --color-line: #e6e3da;
-  --color-line-strong: #d8d4c9;
-  --color-ink: #1d1b17;
-  --color-ink-soft: #44403a;
-  --color-ink-body: #57534b;
-  --color-ink-muted: #6f6a62;
-  --color-brand: #0b4f3c;
-  --color-brand-strong: #08402f;
-  --color-brand-subtle: #eaf6f0;
+  --color-sunken: #eef1ec;
+  --color-line: #dde2db;
+  --color-line-strong: #c6d0c7;
+  --color-ink: #0e1a16;
+  --color-ink-soft: #33423d;
+  --color-ink-body: #3b4a44;
+  --color-ink-muted: #5f6d67;
+  --color-brand: #0f7a52;
+  --color-brand-strong: #0b6343;
+  --color-brand-subtle: #e8f4ee;
   --color-on-brand: #ffffff;
-  --color-focus: #0b4f3c;
+  --color-focus: #0f7a52;
 
-  --color-success: #0b4f3c;
-  --color-success-bg: #eaf6f0;
-  --color-success-line: #c4e2d2;
-  --color-warn: #8a4b0b;
-  --color-warn-bg: #fcf3e2;
-  --color-warn-line: #efddb8;
-  --color-danger: #b42318;
-  --color-danger-bg: #fdecea;
-  --color-danger-line: #f3c6c2;
-  --color-info: #1d4ed8;
-  --color-info-bg: #eef3fe;
-  --color-info-line: #cfdcfb;
+  /* Amber is the one accent: pinned notices, moved classes, deadlines. */
+  --color-accent: #b4690e;
+  --color-accent-subtle: #fbf1e2;
+  --color-accent-line: #ebd8bc;
+
+  --color-success: #0f7a52;
+  --color-success-bg: #e8f4ee;
+  --color-success-line: #c6e4d5;
+  --color-warn: #8a5308;
+  --color-warn-bg: #fbf1e2;
+  --color-warn-line: #edd9b0;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fcecea;
+  --color-danger-line: #f2c7c3;
+  --color-info: #175e8a;
+  --color-info-bg: #e9f2f8;
+  --color-info-line: #c9dfec;
 
   /*
    * Text on a solid state fill. `bg-danger` swaps with the theme like every
@@ -84,10 +89,10 @@
    * in dark mode. These are the matching opposites: pale tints on the light
    * fills, deep tints on the dark ones. Each pair clears 4.5:1 on its own fill.
    */
-  --color-danger-on: #fdecea;
-  --color-warn-on: #fcf3e2;
-  --color-success-on: #eaf6f0;
-  --color-info-on: #eef3fe;
+  --color-danger-on: #fcecea;
+  --color-warn-on: #fbf1e2;
+  --color-success-on: #e8f4ee;
+  --color-info-on: #e9f2f8;
 
   /*
    * Browser surfaces. Selection, caret and scrollbars ship in browser defaults
@@ -95,10 +100,10 @@
    * assembled. Both swap with the theme rather than carrying `dark:` classes.
    */
   --color-selection: #b0dcc6;
-  --color-selection-ink: #08402f;
-  --color-caret: #0b4f3c;
-  --color-scrollbar-thumb: #d8d4c9;
-  --color-scrollbar-thumb-hover: #b3afa4;
+  --color-selection-ink: #0b3f2c;
+  --color-caret: #0f7a52;
+  --color-scrollbar-thumb: #d3dad3;
+  --color-scrollbar-thumb-hover: #b6c1b8;
 }
 
 @theme inline {
@@ -120,38 +125,42 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #141310;
-    --color-surface: #1d1b17;
-    --color-sunken: #2a2721;
-    --color-line: #35312a;
-    --color-line-strong: #4a463f;
-    --color-ink: #f5f4f1;
-    --color-ink-soft: #d8d4c9;
-    --color-ink-body: #e6e3da;
-    --color-ink-muted: #b3afa4;
-    --color-brand: #4fa582;
-    --color-brand-strong: #7fc4a4;
-    --color-brand-subtle: #12291f;
-    --color-on-brand: #0e1a14;
-    --color-focus: #4fa582;
+    --color-canvas: #0a1512;
+    --color-surface: #10201b;
+    --color-sunken: #0b1714;
+    --color-line: #22342e;
+    --color-line-strong: #33463f;
+    --color-ink: #eaf2ee;
+    --color-ink-soft: #c6d3cd;
+    --color-ink-body: #b9c8c2;
+    --color-ink-muted: #8a9a94;
+    --color-brand: #3fd08a;
+    --color-brand-strong: #6fe0a9;
+    --color-brand-subtle: #102a21;
+    --color-on-brand: #04150e;
+    --color-focus: #3fd08a;
+
+    --color-accent: #e0a458;
+    --color-accent-subtle: #2a1e0c;
+    --color-accent-line: #4a3517;
 
     --color-success: #6fd3ac;
-    --color-success-bg: #12291f;
+    --color-success-bg: #0f2a20;
     --color-success-line: #2a4a3b;
-    --color-warn: #f0b45a;
+    --color-warn: #e0a458;
     --color-warn-bg: #2a1e0c;
     --color-warn-line: #4a3517;
-    --color-danger: #f97066;
+    --color-danger: #f2b8b5;
     --color-danger-bg: #2c1412;
     --color-danger-line: #4e2521;
-    --color-info: #8fb0f5;
-    --color-info-bg: #131e33;
-    --color-info-line: #2a3a5c;
+    --color-info: #9ec9e8;
+    --color-info-bg: #10212b;
+    --color-info-line: #2c4451;
 
     --color-danger-on: #2c1412;
     --color-warn-on: #2a1e0c;
     --color-success-on: #04241a;
-    --color-info-on: #131e33;
+    --color-info-on: #10212b;
   }
 
   html, body {
@@ -242,10 +251,10 @@
 
 html.dark {
   --color-selection: #146048;
-  --color-selection-ink: #eaf6f0;
-  --color-caret: #7fc4a4;
-  --color-scrollbar-thumb: #35312a;
-  --color-scrollbar-thumb-hover: #4a463f;
+  --color-selection-ink: #e8f4ee;
+  --color-caret: #6fe0a9;
+  --color-scrollbar-thumb: #22342e;
+  --color-scrollbar-thumb-hover: #33463f;
 }
 
 .pb-safe {

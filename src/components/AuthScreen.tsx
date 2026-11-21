@@ -102,23 +102,25 @@ function ModeSwitch({
   onChange: (mode: 'login' | 'signup') => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 p-1 bg-sunken rounded-2xl mb-6">
+    <div
+      role="group"
+      aria-label="Sign in or create an account"
+      className="grid grid-cols-2 gap-1 p-1 mb-6 bg-sunken border border-line rounded-lg"
+    >
       {(['login', 'signup'] as const).map((key) => (
-        <Button
+        <button
           key={key}
           type="button"
-          variant="ghost"
-          size="lg"
           aria-pressed={mode === key}
           onClick={() => onChange(key)}
-          className={
+          className={`min-h-[44px] rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
             mode === key
-              ? 'bg-white dark:bg-surface text-ink shadow-resting'
-              : 'text-ink-body dark:text-ink-muted hover:text-ink dark:hover:text-ink-soft'
-          }
+              ? 'bg-surface text-ink border-line'
+              : 'border-transparent text-ink-muted hover:text-ink'
+          }`}
         >
-          {key === 'login' ? 'Sign In' : 'Create Account'}
-        </Button>
+          {key === 'login' ? 'Sign in' : 'Create account'}
+        </button>
       ))}
     </div>
   );
@@ -553,15 +555,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   const stepperSteps = SIGNUP_STEPS.map((s) => ({ key: s.value, label: s.label }));
 
   const renderProofSection = () => (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-ink">{stepHeading?.heading}</h3>
-        <p className="text-xs text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
+        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
+        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
       </div>
 
       <div>
-        <span className="block text-xs font-semibold text-ink-soft mb-1.5">I am a:</span>
-        <div className="grid grid-cols-2 gap-2">
+        <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">I am a</span>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Account type">
           {(['student', 'staff'] as const).map((type) => (
             <Button
               key={type}
@@ -576,8 +578,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               }}
               className={
                 accountType === type
-                  ? 'bg-brand-subtle dark:bg-brand-subtle/60 border-brand text-brand'
-                  : 'bg-white dark:bg-sunken/70'
+                  ? 'bg-brand-subtle border-brand text-brand'
+                  : 'bg-surface'
               }
             >
               {type === 'student' ? 'Student' : 'Lecturer or Staff'}
@@ -630,10 +632,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   );
 
   const renderDetailsSection = () => (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-ink">{stepHeading?.heading}</h3>
-        <p className="text-xs text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
+        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
+        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
       </div>
 
       <Field label="Full Name" htmlFor="fullName" error={fieldErrors.fullName}>
@@ -706,11 +708,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               aria-describedby={fieldErrors.level ? 'level-error' : undefined}
               className="outline-none"
             >
-              <legend className="text-xs font-semibold mb-2">Student level</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <legend className="text-[13px] font-semibold mb-2">Student level</legend>
+              <div className="grid grid-cols-2 gap-2">
                 {[...availableLevels, 'graduate' as const].map(value => (
-                  <label key={value} className={`flex items-center gap-2 rounded-xl border px-2 py-2 text-sm ${value==='graduate'?'col-span-full':''} ${level===value?'border-brand':'border-line'}`}>
-                    <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} />
+                  <label key={value} className={`flex min-h-[44px] items-center gap-2.5 rounded-lg border px-3 py-2 text-sm cursor-pointer ${value==='graduate'?'col-span-full':''} ${level===value?'border-brand bg-brand-subtle':'border-line'}`}>
+                    <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} className="accent-brand w-4 h-4 shrink-0" />
                     {value==='graduate' ? `Graduate — ${graduationLevelLabel()} only` : `${value} Level`}
                   </label>
                 ))}
@@ -729,10 +731,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   );
 
   const renderAccountSection = () => (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
-        <h3 className="text-base font-bold text-ink">{stepHeading?.heading}</h3>
-        <p className="text-xs text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
+        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
+        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
       </div>
 
       <Field
@@ -825,58 +827,77 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   );
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col justify-center px-3 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
       <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
         {/* Left campus introduction panel */}
-        <div className="lg:col-span-5 space-y-5 text-center lg:text-left px-2">
+        <div className="lg:col-span-5 space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-brand text-on-brand flex items-center justify-center shadow-resting">
-              <GraduationCap className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-brand text-on-brand flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
             </div>
             <div className="text-left">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink">
                 GSU Connect
               </h1>
-              <p className="text-sm text-brand font-medium">
+              <p className="text-[13px] text-ink-muted">
                 Gombe State University
               </p>
             </div>
           </div>
 
-          <p className="text-ink-body dark:text-ink-soft text-base leading-relaxed max-w-md mx-auto lg:mx-0">
-            Connect with your classmates and find relevant notices and study materials at GSU.
-          </p>
-          <p className="text-xs text-ink-muted max-w-md mx-auto lg:mx-0">
-            An independent, student-built app. It is not an official GSU service and is not endorsed by the university.
-          </p>
-
-          <div className="hidden lg:grid grid-cols-1 gap-3 pt-2 text-sm text-ink-body dark:text-ink-soft">
-            <div className="flex items-start gap-3 bg-white/80 dark:bg-surface/90 border border-line/80 dark:border-line rounded-2xl p-3.5">
-              <UserCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-ink">Department &amp; Level Groups</p>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Automatically placed into GSU General and your department cohort upon approval.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 bg-white/80 dark:bg-surface/90 border border-line/80 dark:border-line rounded-2xl p-3.5">
-              <ShieldCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-ink">Verified Campus Access</p>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Staff accounts are reviewed by an admin. Student accounts are reviewed by an authorized reviewer in their department or by an admin.
-                </p>
-              </div>
-            </div>
+          <div className="space-y-2">
+            <h2 className="font-display text-[28px] sm:text-[32px] leading-[1.15] font-bold tracking-tight text-ink">
+              Your verified GSU community.
+            </h2>
+            <p className="text-[15px] leading-relaxed text-ink-body max-w-sm mx-auto lg:mx-0">
+              Class conversations, trusted notices and study materials, in one place.
+            </p>
           </div>
+
+          <div className="hidden lg:block border-t border-line text-left">
+            {[
+              {
+                icon: ShieldCheck,
+                title: 'Checked before you join',
+                detail: 'Every student and staff account is reviewed against a GSU ID.',
+              },
+              {
+                icon: UserCheck,
+                title: 'Your department, your cohort',
+                detail: 'You land in the groups that match your department and level.',
+              },
+              {
+                icon: CheckCircle2,
+                title: 'Notices you can trust',
+                detail: 'Announcements come from verified staff and class reps.',
+              },
+            ].map(({ icon: Icon, title, detail }) => (
+              <div key={title} className="flex items-start gap-3 border-b border-line py-3.5">
+                <Icon className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-ink">{title}</p>
+                  <p className="text-[13px] leading-relaxed text-ink-muted mt-0.5">{detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-[12px] leading-relaxed text-ink-muted max-w-sm mx-auto lg:mx-0">
+            Independent and student-built. Not an official GSU service and not endorsed by the university.
+          </p>
         </div>
 
         {/* Right authentication card */}
-        <div className="lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting p-4 sm:p-8">
+        <div className="lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none bg-surface rounded-xl border border-line p-4 sm:p-6">
           {mode !== 'forgot' ? (
             <>
               <ModeSwitch mode={mode === 'signup' ? 'signup' : 'login'} onChange={(next) => switchMode(next)} />
+
+              {mode === 'login' && (
+                <p className="text-[13px] text-ink-muted mb-5">
+                  Sign in with your matric number or staff ID.
+                </p>
+              )}
 
               {mode === 'signup' && (
                 <Stepper
@@ -891,9 +912,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 {mode === 'signup' && (
                   <>
-                    <Alert variant="success">
-                      Staff accounts are reviewed by an admin. Student accounts are reviewed by an authorized reviewer in their department or by an admin.
-                    </Alert>
+                    <p className="text-[13px] leading-relaxed text-ink-muted border-l-2 border-brand-subtle pl-3">
+                      A reviewer checks every account before it can post. Student accounts are checked in your department; staff accounts by an admin.
+                    </p>
 
                     {step === 1 && renderProofSection()}
                     {step === 2 && renderDetailsSection()}
@@ -917,7 +938,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         {error && <Alert variant="error">{error}</Alert>}
                         <div className="-mx-2">{challenge.widget}</div>
                         <Button type="submit" size="lg" full loading={submitting} loadingLabel="Creating account…">
-                          Submit Registration
+                          Submit for review
                         </Button>
                       </>
                     )}
@@ -983,7 +1004,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
 
                     <div className="-mx-2">{challenge.widget}</div>
                     <Button type="submit" size="lg" full loading={submitting} loadingLabel="Signing in…">
-                      Sign In
+                      Sign in
                     </Button>
 
                     {mode === 'login' && (
@@ -991,7 +1012,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         <button
                           type="button"
                           onClick={() => switchMode('forgot')}
-                          className="text-xs font-semibold text-brand hover:underline cursor-pointer inline-flex items-center gap-1.5"
+                          className="text-sm font-semibold text-brand hover:underline cursor-pointer inline-flex items-center gap-1.5 min-h-[44px] px-2"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
                           Forgot your password?
@@ -1008,23 +1029,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-semibold text-ink-body hover:text-brand cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to Sign In
+                Back to sign in
               </button>
 
               <div>
-                <h2 className="text-lg font-bold text-ink">
+                <h2 className="font-display text-[20px] font-bold tracking-tight text-ink">
                   Reset your password
                 </h2>
-                <p className="text-sm text-ink-muted mt-1 leading-relaxed">
+                <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">
                   Enter an account identifier below, not the inbox where you receive reset links.
                 </p>
               </div>
 
               {forgotSent ? (
-                <div className="rounded-2xl bg-brand-subtle dark:bg-brand-subtle/50 border border-success-line dark:border-success-line/70 px-4 py-4 flex items-start gap-3">
+                <div className="rounded-xl bg-brand-subtle border border-success-line px-4 py-4 flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                   <div className="text-sm text-brand leading-relaxed">
                     <p className="font-semibold">Check your inbox</p>
@@ -1064,7 +1085,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
 
                   <div className="-mx-2">{challenge.widget}</div>
                   <Button type="submit" size="lg" full loading={submitting} loadingLabel="Sending…">
-                    Send Reset Link
+                    Send reset link
                   </Button>
                 </form>
               )}
@@ -1163,16 +1184,16 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md mx-auto bg-surface rounded-3xl border border-line/80 dark:border-line shadow-resting p-6 sm:p-8">
+      <div className="w-full max-w-md mx-auto bg-surface rounded-xl border border-line p-5 sm:p-7">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-brand text-on-brand flex items-center justify-center shadow-resting">
-            <KeyRound className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-xl bg-brand text-on-brand flex items-center justify-center">
+            <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-ink">
-              Set a New Password
+            <h1 className="font-display text-[22px] font-bold tracking-tight text-ink">
+              Set a new password
             </h1>
-            <p className="text-sm text-brand font-medium">
+            <p className="text-[13px] text-ink-muted">
               GSU Connect
             </p>
           </div>

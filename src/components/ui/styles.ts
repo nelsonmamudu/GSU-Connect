@@ -37,16 +37,16 @@ export const controlClass =
   'min-h-[44px] px-3.5 rounded-lg border bg-surface text-base font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
 
 export const labelClass =
-  'block text-xs font-semibold text-ink-soft mb-1.5';
+  'block text-[13px] font-semibold text-ink-soft mb-1.5';
 
 // 12px, not 11px: the corpus floors caption text at 12px (§10.4.3) and the
 // Impeccable `undersized-ui-text` rule fails anything under 12px for content
 // and under 11px for functional text — and it explicitly refuses to accept a
 // token as an excuse ("adding 8px to the ramp launders the token").
 export const hintClass =
-  'mt-1.5 text-xs text-ink-muted leading-relaxed';
+  'mt-1.5 text-[13px] text-ink-muted leading-relaxed';
 
-export const errorTextClass = 'mt-1.5 text-xs font-medium text-danger';
+export const errorTextClass = 'mt-1.5 text-[13px] font-medium text-danger';
 
 // One three-step elevation scale instead of a free-for-all of shadow sizes:
 // cards and inline panels rest, menus and popovers lift, modals float. The
