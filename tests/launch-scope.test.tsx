@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CampusHubView, TodayView, StudyHubView } from '../src/components/WorkspaceHomeViews';
+import { PreSignupLegal } from '../src/components/PreSignupLegal';
 import type { AppUser } from '../src/types';
 
 const props = {
@@ -68,6 +69,26 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
   assert.match(service, /if \(LAUNCH_SCOPE\.ridesErrands\) void refreshRideErrands\(\)/);
   assert.match(service, /if \(LAUNCH_SCOPE\.anonymousFeed\) void refreshConfessions\(\)/);
   assert.match(service, /if \(LAUNCH_SCOPE\.voiceCalls\) \{\s*void refreshIncomingCalls\(\)/);
+});
+
+test('terms, privacy and support are reachable before signup', () => {
+  const markup = renderToStaticMarkup(<PreSignupLegal />);
+  assert.match(markup, /Policies and support before signup/);
+  assert.match(markup, /Terms of Use/);
+  assert.match(markup, /Privacy Policy/);
+  assert.match(markup, /Contact support/);
+  assert.match(markup, /mailto:GSUConnect0@gmail.com/);
+  const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  assert.match(auth, /<PreSignupLegal \/>/);
+});
+
+test('pre-signup privacy copy explains independent operation and data handling', () => {
+  const policy = readFileSync(new URL('../src/components/PreSignupLegal.tsx', import.meta.url), 'utf8');
+  assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
+  assert.match(policy, /not end-to-end encrypted/);
+  assert.match(policy, /scheduled for deletion within 24 hours/);
+  assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
+  assert.match(policy, /at least 16 years old/);
 });
 
 test('GPA calculator clearly labels estimates as unofficial', () => {

@@ -1,0 +1,84 @@
+import React, { useEffect, useState } from 'react';
+
+const SUPPORT_EMAIL = 'GSUConnect0@gmail.com';
+type Policy = 'terms' | 'privacy';
+
+export function PreSignupLegal() {
+  const [openPolicy, setOpenPolicy] = useState<Policy | null>(null);
+
+  useEffect(() => {
+    if (!openPolicy) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenPolicy(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openPolicy]);
+
+  return (
+    <>
+      <nav aria-label="Policies and support before signup" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+        <button type="button" onClick={() => setOpenPolicy('terms')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
+          Terms of Use
+        </button>
+        <button type="button" onClick={() => setOpenPolicy('privacy')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
+          Privacy Policy
+        </button>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="min-h-[40px] px-2 inline-flex items-center font-semibold text-brand underline underline-offset-2">
+          Contact support
+        </a>
+      </nav>
+
+      {openPolicy && (
+        <div
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpenPolicy(null);
+          }}
+          className="fixed inset-0 z-[60] bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pre-signup-policy-title"
+            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line/80 dark:border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 shadow-overlay"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="pre-signup-policy-title" className="text-base font-bold text-ink">
+                  {openPolicy === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
+                </h2>
+                <p className="text-[11px] text-ink-muted mt-1">Last updated: November 21, 2026</p>
+              </div>
+              <button type="button" onClick={() => setOpenPolicy(null)} aria-label="Close policy" className="min-w-[44px] min-h-[44px] rounded-xl text-ink-muted hover:bg-sunken cursor-pointer">
+                Close
+              </button>
+            </div>
+
+            {openPolicy === 'terms' ? (
+              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
+                <p><strong className="text-ink">Who runs this app:</strong> GSU Connect is independently operated and student-built. It has no official relationship with, and is not operated or endorsed by, Gombe State University. Notices are not official university communications unless a verified source is shown.</p>
+                <p><strong className="text-ink">Eligibility:</strong> Use is for current or former Gombe State University students, graduates and staff who are at least 16 years old and complete the applicable account review.</p>
+                <p><strong className="text-ink">Account and conduct:</strong> Provide accurate account and verification information. Impersonation, falsified documents, harassment, spam, scams, hate speech and unauthorized sharing of private information are not allowed. Reported content may be reviewed by authorized app moderators, and violations may lead to account restrictions.</p>
+                <p><strong className="text-ink">Availability:</strong> This independent service is provided without a promise of uninterrupted access. Do not rely on it for urgent or time-critical messages.</p>
+                <p>Questions or support: <a className="font-semibold text-brand underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
+                <p><strong className="text-ink">Operator and purpose:</strong> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
+                <p><strong className="text-ink">Information:</strong> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files.</p>
+                <p><strong className="text-ink">Access and security:</strong> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorized administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorized reviewers according to the app's access controls.</p>
+                <p><strong className="text-ink">Retention:</strong> Verification documents are scheduled for deletion within 24 hours after approval; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
+                <p><strong className="text-ink">Your requests:</strong> You may request access to, correction of, or deletion of personal information through Profile or by emailing <a className="font-semibold text-brand underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. The app is not a substitute for qualified legal advice about your rights.</p>
+              </div>
+            )}
+
+            <div className="flex justify-end border-t border-line pt-3">
+              <button type="button" onClick={() => setOpenPolicy(null)} className="min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer">Done</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}

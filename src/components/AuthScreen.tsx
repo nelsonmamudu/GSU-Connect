@@ -47,6 +47,7 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
+import { PreSignupLegal } from './PreSignupLegal';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 type LevelSelection = AcademicLevel | 'graduate' | '';
@@ -1070,6 +1071,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
             </div>
           )}
         </div>
+      </div>
+      <div className="w-full max-w-4xl mx-auto px-2">
+        <PreSignupLegal />
       </div>
     </div>
   );

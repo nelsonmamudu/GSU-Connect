@@ -35,6 +35,17 @@ test('Sign In submits a six-character password to Auth without browser validatio
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText('Connect with your classmates and find relevant notices and study materials at GSU.').waitFor({state:'visible'});
+  await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('button', {name:'Terms of Use'}).click();
+  const termsDialog = page.getByRole('dialog', {name:'GSU Connect Terms of Use'});
+  await termsDialog.getByText(/no official relationship with/i).waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await termsDialog.waitFor({state:'detached'});
+  await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('button', {name:'Privacy Policy'}).click();
+  const privacyDialog = page.getByRole('dialog', {name:'GSU Connect Privacy Policy'});
+  await privacyDialog.getByText(/not end-to-end encrypted/i).waitFor({state:'visible'});
+  assert.equal(await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('link', {name:'Contact support'}).getAttribute('href'), 'mailto:GSUConnect0@gmail.com');
+  await privacyDialog.getByRole('button', {name:'Done'}).click();
+  await privacyDialog.waitFor({state:'detached'});
   const pw = page.locator('#password');
   await page.getByLabel('Matric number or staff ID').fill('08031234567');
   await pw.fill('123456');
