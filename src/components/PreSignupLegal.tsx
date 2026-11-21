@@ -41,7 +41,7 @@ export function PreSignupLegal() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pre-signup-policy-title"
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto glass-card rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="glass-sheet sheet-rise w-full max-h-[86dvh] overflow-y-auto rounded-t-2xl p-5 pb-safe sm:max-w-lg sm:rounded-2xl sm:p-6 space-y-4"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -56,7 +56,7 @@ export function PreSignupLegal() {
             </div>
 
             {openPolicy === 'terms' ? (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
+              <div className="space-y-3 text-[13.5px] text-ink-body dark:text-ink-soft leading-relaxed">
                 <p><strong className="text-ink">Who runs this app:</strong> GSU Connect is independently operated and student-built. It has no official relationship with, and is not operated or endorsed by, Gombe State University. Notices are not official university communications unless a verified source is shown.</p>
                 <p><strong className="text-ink">Eligibility:</strong> Use is for current or former Gombe State University students, graduates and staff who are at least 16 years old and complete the applicable account review.</p>
                 <p><strong className="text-ink">Account and conduct:</strong> Provide accurate account and verification information. Impersonation, falsified documents, harassment, spam, scams, hate speech and unauthorized sharing of private information are not allowed. Reported content may be reviewed by authorized app moderators, and violations may lead to account restrictions.</p>
@@ -64,7 +64,7 @@ export function PreSignupLegal() {
                 <p>Questions or support: <a className="font-semibold text-brand underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
               </div>
             ) : (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
+              <div className="space-y-3 text-[13.5px] text-ink-body dark:text-ink-soft leading-relaxed">
                 <p><strong className="text-ink">Operator and purpose:</strong> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
                 <p><strong className="text-ink">Information:</strong> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files.</p>
                 <p><strong className="text-ink">Access and security:</strong> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorized administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorized reviewers according to the app's access controls.</p>
@@ -74,7 +74,7 @@ export function PreSignupLegal() {
             )}
 
             <div className="flex justify-end border-t border-line pt-3">
-              <button type="button" onClick={() => setOpenPolicy(null)} className="min-h-[44px] px-4 rounded-lg bg-brand text-on-brand text-[13px] font-semibold cursor-pointer">Done</button>
+              <button type="button" onClick={() => setOpenPolicy(null)} className="min-h-[44px] px-5 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-[13px] font-semibold shadow-[0_10px_24px_-14px_rgba(6,61,43,0.8)] cursor-pointer">Done</button>
             </div>
           </section>
         </div>
