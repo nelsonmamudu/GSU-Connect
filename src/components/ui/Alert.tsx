@@ -4,10 +4,10 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 export type AlertVariant = 'error' | 'success' | 'info' | 'warn';
 
 const tones: Record<AlertVariant, string> = {
-  error: 'bg-danger-bg border-danger-line text-danger',
-  success: 'bg-success-bg border-success-line text-success',
-  info: 'bg-info-bg border-info-line text-info',
-  warn: 'bg-warn-bg border-warn-line text-warn',
+  error: 'bg-danger-bg/85 border-danger-line text-danger',
+  success: 'bg-success-bg/85 border-success-line text-success',
+  info: 'bg-info-bg/85 border-info-line text-info',
+  warn: 'bg-warn-bg/85 border-warn-line text-warn',
 };
 
 // Colour is never the only signal: every tone carries an icon as well.
@@ -41,7 +41,7 @@ export function Alert({
   return (
     <div
       role={resolvedRole}
-      className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-left flex items-start gap-2 border ${tones[variant]} ${className}`}
+      className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-left flex items-start gap-2 border backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:shadow-none ${tones[variant]} ${className}`}
     >
       <Icon className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
       <span className="flex-1 min-w-0">{children}</span>

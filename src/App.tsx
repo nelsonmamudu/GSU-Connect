@@ -2,6 +2,7 @@ import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   BookOpen,
@@ -109,9 +110,6 @@ import { AcademicsView } from './components/AcademicsView';
 import { CampusView } from './components/CampusView';
 import { isCurrentUserFounder } from './services/founder';
 
-const LazyStatusView = React.lazy(() =>
-  import('./components/StatusView').then((m) => ({ default: m.StatusView }))
-);
 const LazyRepositoryView = React.lazy(() =>
   import('./components/RepositoryView').then((m) => ({ default: m.RepositoryView }))
 );
@@ -172,8 +170,8 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-surface rounded-3xl border border-line p-6 text-center space-y-3">
+        <div className="min-h-screen app-shell flex items-center justify-center p-4">
+          <div className="max-w-md w-full glass-hero p-6 text-center space-y-3">
             <h1 className="text-lg font-bold text-ink">Something went wrong</h1>
             <p className="text-xs text-ink-body dark:text-ink-soft break-words">{this.state.message}</p>
             <button
@@ -914,7 +912,7 @@ function MainApp() {
     return (
       <React.Suspense
         fallback={
-          <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+          <div className="min-h-screen app-shell flex items-center justify-center p-6">
             <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading...</p>
           </div>
         }
@@ -926,8 +924,8 @@ function MainApp() {
 
   if (accountExpiredGate) {
     return (
-      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-surface rounded-3xl border border-line/80 dark:border-line p-7 sm:p-8 space-y-6 text-center shadow-resting">
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-6 text-center shadow-resting">
           <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-danger-bg dark:bg-danger-bg/60 text-danger">
             <AlertTriangle className="w-8 h-8" />
           </div>
@@ -972,7 +970,7 @@ function MainApp() {
     (authUser && currentUser && accountStatusCheckedUid !== authUser.id)
   ) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+      <div className="min-h-screen app-shell flex items-center justify-center p-6">
         <div className="flex flex-col items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-brand text-on-brand flex items-center justify-center">
             <GraduationCap className="w-6 h-6" />
@@ -985,8 +983,8 @@ function MainApp() {
 
   if (authUser && !currentUser && !isOnline) {
     return (
-      <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md bg-surface rounded-3xl border border-line/80 dark:border-line p-7 sm:p-8 space-y-5 text-center shadow-resting">
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
           <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg dark:bg-warn-bg/60 text-warn">
             <WifiOff className="w-8 h-8" />
           </div>
@@ -1025,7 +1023,7 @@ function MainApp() {
     return (
       <React.Suspense
         fallback={
-          <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+          <div className="min-h-screen app-shell flex items-center justify-center p-6">
             <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading GSU Connect...</p>
           </div>
         }
@@ -1040,7 +1038,7 @@ function MainApp() {
       <>
         <React.Suspense
           fallback={
-            <div className="min-h-screen bg-canvas flex items-center justify-center p-6">
+            <div className="min-h-screen app-shell flex items-center justify-center p-6">
               <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading status...</p>
             </div>
           }
@@ -1131,9 +1129,9 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col md:flex-row">
+    <div className="min-h-screen app-shell flex flex-col md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
-      <aside className="hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 bg-surface border-r border-line p-4 justify-between z-30">
+      <aside className="glass-chrome hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-2 pt-1">
             <div className="w-10 h-10 rounded-2xl bg-brand text-on-brand flex items-center justify-center shrink-0">
@@ -1153,14 +1151,21 @@ function MainApp() {
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleSelectTab(item.id)}
-                  className={`w-full min-h-[44px] px-3.5 rounded-lg flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-brand-subtle text-brand'
-                      : 'text-ink-body hover:bg-sunken hover:text-ink'
+                  className={`relative w-full min-h-[44px] px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer ${
+                    isActive ? 'text-brand' : 'text-ink-body hover:text-ink'
                   }`}
                 >
-                  <span className="flex items-center gap-3">
+                  {isActive && (
+                    <motion.span
+                      layoutId="rail-active"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
+                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-3">
                     <Icon
                       className={`w-5 h-5 ${
                         isActive ? 'text-brand' : 'text-ink-muted'
@@ -1190,12 +1195,21 @@ function MainApp() {
               return (
                 <button
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleSelectTab('admin')}
-                  className={`mt-4 w-full min-h-[44px] px-3.5 rounded-lg flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive ? 'bg-brand-subtle text-brand' : 'text-ink-body hover:bg-sunken'
+                  className={`relative mt-4 w-full min-h-[44px] px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer ${
+                    isActive ? 'text-brand' : 'text-ink-body hover:text-ink'
                   }`}
                 >
-                  <span className="flex items-center gap-3"><Icon className="w-5 h-5 text-ink-muted" /><span>{item.label}</span></span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="rail-active"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 dark:bg-brand-subtle/55"
+                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-3"><Icon className="w-5 h-5 text-ink-muted" /><span>{item.label}</span></span>
                   {item.badge ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono font-bold flex items-center justify-center">{item.badge > 99 ? '99+' : item.badge}</span> : null}
                 </button>
               );
@@ -1203,7 +1217,7 @@ function MainApp() {
           </nav>
         </div>
 
-        <div className="bg-sunken rounded-xl p-2 border border-line flex items-center gap-1.5">
+        <div className="glass-field rounded-2xl p-2 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => handleSelectTab('profile')}
@@ -1252,7 +1266,7 @@ function MainApp() {
       <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
         {/* Compact Sticky Mobile & Page Header */}
         <header
-          className={`sticky top-0 z-20 h-14 bg-surface/95 backdrop-blur-md border-b border-line px-3 sm:px-6 flex items-center justify-between gap-2 ${
+          className={`glass-chrome sticky top-0 z-20 h-14 border-b border-line/60 px-3 sm:px-6 flex items-center justify-between gap-2 ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -1405,7 +1419,8 @@ function MainApp() {
         )}
 
         <main
-          className={`flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 ${
+          key={activeTab}
+          className={`page-enter flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 ${
             hideMobileBottomBar ? 'pb-3 lg:pb-6' : 'pb-24 md:pb-6'
           }`}
         >
@@ -1485,31 +1500,12 @@ function MainApp() {
                   />
                 </React.Suspense>
               }
-              updates={
-                <React.Suspense
-                  fallback={<div className="p-8 text-[13px] text-ink-muted">Loading student updates…</div>}
-                >
-                  <LazyStatusView
-                    currentUser={currentUser}
-                    statuses={statuses}
-                    approvedUsers={approvedUsers}
-                    nowMs={presenceNowMs}
-                    hasMore={paginationState.hasMoreStatuses}
-                    loadingMore={loadingMoreKey === 'hasMoreStatuses'}
-                    onLoadMore={() => handleLoadMore('hasMoreStatuses')}
-                    onReplyInDm={(dmId) => {
-                      setActiveChatId(dmId);
-                      setActiveTab('chats');
-                    }}
-                  />
-                </React.Suspense>
-              }
             />
           )}
           {activeTab === 'chats' && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading chats...
                 </div>
               }
@@ -1539,36 +1535,10 @@ function MainApp() {
             </React.Suspense>
           )}
 
-          {activeTab === 'statuses' && (
-            <div className="bg-surface rounded-3xl border border-line/80 dark:border-line overflow-hidden min-h-[540px]">
-              <React.Suspense
-                fallback={
-                  <div className="p-10 text-center text-xs font-medium text-ink-muted">
-                    Loading statuses...
-                  </div>
-                }
-              >
-                <LazyStatusView
-                  currentUser={currentUser}
-                  statuses={statuses}
-                  approvedUsers={approvedUsers}
-                  nowMs={presenceNowMs}
-                  hasMore={paginationState.hasMoreStatuses}
-                  loadingMore={loadingMoreKey === 'hasMoreStatuses'}
-                  onLoadMore={() => handleLoadMore('hasMoreStatuses')}
-                  onReplyInDm={(dmId) => {
-                    setActiveChatId(dmId);
-                    setActiveTab('chats');
-                  }}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
           {activeTab === 'repository' && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading repository...
                 </div>
               }
@@ -1587,7 +1557,7 @@ function MainApp() {
           {activeTab === 'calendar' && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading calendar...
                 </div>
               }
@@ -1624,7 +1594,7 @@ function MainApp() {
           {activeTab === 'people' && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading people...
                 </div>
               }
@@ -1649,7 +1619,7 @@ function MainApp() {
           {activeTab === 'profile' && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading profile...
                 </div>
               }
@@ -1672,7 +1642,7 @@ function MainApp() {
           {activeTab === 'admin' && hasAdminTab && (
             <React.Suspense
               fallback={
-                <div className="bg-surface rounded-3xl border border-line/80 dark:border-line p-10 text-center text-xs font-medium text-ink-muted">
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading admin panel...
                 </div>
               }
@@ -1712,7 +1682,7 @@ function MainApp() {
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-safe grid grid-cols-5 h-16 px-0.5"
+          className="glass-chrome md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-line/60 pb-safe grid grid-cols-5 h-16 px-0.5"
         >
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;
@@ -1732,22 +1702,26 @@ function MainApp() {
                 }`}
               >
                 {isActive && (
-                  <span
+                  <motion.span
+                    layoutId="tab-active"
                     aria-hidden="true"
-                    className="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-brand dark:bg-brand-subtle"
+                    className="absolute inset-x-1.5 top-1.5 bottom-1.5 rounded-2xl bg-brand-subtle/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(11,99,67,0.07)] dark:bg-brand-subtle/45 dark:shadow-none"
+                    transition={{ type: 'spring', bounce: 0, duration: 0.34 }}
                   />
                 )}
-                <div className="relative">
-                  <Icon className="w-[20px] h-[20px]" />
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums">
-                      {item.badge > 99 ? '99+' : item.badge}
-                    </span>
-                  )}
+                <div className="relative z-10 flex flex-col items-center">
+                  <div className="relative">
+                    <Icon className="w-[20px] h-[20px]" />
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums">
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[12px] font-semibold leading-none mt-1 whitespace-nowrap truncate max-w-full">
+                    {item.label}
+                  </span>
                 </div>
-                <span className="text-[12px] font-semibold leading-none mt-1 whitespace-nowrap truncate max-w-full">
-                  {item.label}
-                </span>
               </button>
             );
           })}
@@ -1758,14 +1732,14 @@ function MainApp() {
       {mobileDrawerOpen && !hideMobileBottomBar && (
         <div
           onClick={() => setMobileDrawerOpen(false)}
-          className="md:hidden fixed inset-0 z-50 bg-slate-900/50 dark:bg-canvas/75 backdrop-blur-xs flex justify-start"
+          className="md:hidden scrim-soft flex justify-start"
           role="dialog"
           aria-modal="true"
           aria-label="Campus navigation menu"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-[82vw] max-w-[320px] h-full bg-surface border-r border-line flex flex-col justify-between shadow-overlay"
+            className="glass-sheet drawer-in w-[82vw] max-w-[320px] h-full rounded-none border-y-0 border-l-0 border-r border-line/60 flex flex-col justify-between"
           >
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               {/* Drawer Top Brand & Close */}

@@ -177,7 +177,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
   };
 
   return (
-    <section className="bg-surface rounded-xl border border-line p-4 sm:p-5 space-y-3">
+    <section className="glass-panel p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-bold text-ink inline-flex items-center gap-2">
@@ -227,9 +227,9 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
               key={moment.id}
               type="button"
               onClick={() => setActive(moment)}
-              className="w-24 shrink-0 text-left group"
+              className="group w-24 shrink-0 text-left"
             >
-              <span className="relative block h-36 w-24 overflow-hidden rounded-2xl border border-line bg-slate-900">
+              <span className="relative block h-36 w-24 overflow-hidden rounded-2xl border border-white/40 bg-slate-900 shadow-[0_14px_30px_-18px_rgba(6,61,43,0.8)] transition-transform duration-300 ease-out-quint group-hover:-translate-y-1 group-active:scale-95">
                 <video
                   src={`${moment.mediaUrl}#t=0.2`}
                   muted
@@ -260,9 +260,9 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           aria-modal="true"
           aria-label="Moment"
           onClick={() => setActive(null)}
-          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
+          className="scrim fixed inset-0 z-50 flex items-center justify-center p-4"
         >
-          <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-sm">
+                      <div onClick={(e) => e.stopPropagation()} className="page-enter relative w-full max-w-sm">
             <button
               type="button"
               onClick={() => setActive(null)}

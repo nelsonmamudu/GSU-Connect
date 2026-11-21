@@ -25,7 +25,7 @@ export const focusRing =
 // Inputs stay at 16px: anything smaller makes iOS Safari zoom the whole page
 // when the field is focused.
 export const inputClass =
-  'w-full min-h-[44px] px-3.5 rounded-lg border bg-sunken text-ink placeholder:text-ink-muted text-base focus:outline-none focus:bg-surface disabled:opacity-60 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+  'w-full min-h-[44px] px-3.5 rounded-lg border glass-field text-ink placeholder:text-ink-muted text-base focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 export function inputTone(invalid?: boolean): string {
   return invalid
@@ -34,7 +34,7 @@ export function inputTone(invalid?: boolean): string {
 }
 
 export const controlClass =
-  'min-h-[44px] px-3.5 rounded-lg border bg-surface text-base font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+  'min-h-[44px] px-3.5 rounded-lg border glass-field text-base font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
 
 export const labelClass =
   'block text-[13px] font-semibold text-ink-soft mb-1.5';

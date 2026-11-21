@@ -205,14 +205,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       aria-modal="true"
       aria-label={`${targetUser.fullName} profile`}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-2xl shadow-overlay"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay"
       >
         {/* Top Bar */}
-        <div className="sticky top-0 z-10 px-5 py-3.5 bg-white/95 dark:bg-surface/95 backdrop-blur-sm border-b border-line flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-3.5 bg-white/95 dark:glass-chrome border-b border-line flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink">
             Contact Info
           </h2>
@@ -408,7 +408,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   value={roleValue}
                   disabled={adminBusy}
                   onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-surface text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                 >
                   {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
                     <option key={roleKey} value={roleKey}>

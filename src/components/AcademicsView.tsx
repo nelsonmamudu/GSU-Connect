@@ -123,7 +123,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
         <div
           role="tablist"
           aria-label="Academics sections"
-          className="flex max-w-full overflow-x-auto rounded-lg border border-line bg-sunken p-0.5"
+          className="flex max-w-full overflow-x-auto no-scrollbar glass-field gap-1 rounded-full p-1"
         >
           {SECTIONS.map((item) => (
             <button
@@ -132,20 +132,24 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
               aria-selected={section === item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`min-h-[40px] shrink-0 rounded-md px-3 text-[13px] font-semibold transition-colors cursor-pointer ${
-                section === item.id
-                  ? 'bg-surface text-ink'
-                  : 'text-ink-muted hover:text-ink'
+              className={`relative min-h-[40px] shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors cursor-pointer ${
+                section === item.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              {item.label}
+              {section === item.id && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-surface/85 shadow-resting"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </button>
           ))}
         </div>
       </div>
 
       {section === 'overview' && (
-        <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="overflow-hidden rounded-xl border border-line/80 glass-card">
           <div className="grid grid-cols-3 divide-x divide-line">
             {[
               { icon: BookOpen, value: courses.length, label: 'Courses saved' },
@@ -199,7 +203,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
       )}
 
       {section === 'courses' && (
-        <div className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <div className="space-y-4 rounded-xl border border-line/80 glass-card p-4 sm:p-5">
           <div>
             <h2 className="text-sm font-semibold text-ink">My courses</h2>
             <p className={hintClass}>Up to 8 course codes. Study partners are matched on these.</p>

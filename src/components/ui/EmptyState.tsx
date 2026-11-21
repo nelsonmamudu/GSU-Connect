@@ -1,5 +1,4 @@
 import React from 'react';
-import { elevation } from './styles';
 
 export interface EmptyStateProps {
   icon?: React.ComponentType<{ className?: string }>;
@@ -12,10 +11,12 @@ export interface EmptyStateProps {
 
 export function EmptyState({ icon: Icon, title, body, className = '', children }: EmptyStateProps) {
   return (
-    <div
-      className={`bg-surface rounded-2xl border border-line ${elevation.resting} p-6 sm:p-8 text-center space-y-2 ${className}`}
-    >
-      {Icon && <Icon className="w-8 h-8 text-brand/70 mx-auto" />}
+    <div className={`glass-panel p-6 text-center space-y-2 sm:p-8 ${className}`}>
+      {Icon && (
+        <span className="mx-auto mb-1 grid h-14 w-14 place-items-center rounded-2xl bg-brand-subtle/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-none">
+          <Icon className="w-7 h-7 text-brand" />
+        </span>
+      )}
       <h3 className="text-base font-bold text-ink">{title}</h3>
       {body && (
         <p className="text-sm text-ink-muted leading-relaxed max-w-[46ch] mx-auto">

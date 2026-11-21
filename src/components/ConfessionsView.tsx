@@ -335,7 +335,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             type="button"
             onClick={() => setCommentReviewOpen((open) => !open)}
             aria-expanded={commentReviewOpen}
-            className="min-h-[40px] rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-ink"
+            className="min-h-[40px] rounded-xl border border-line/80 glass-card px-4 text-xs font-semibold text-ink"
           >
             {commentReviewOpen ? 'Close comment moderation' : 'Comment moderation'}
           </button>
@@ -354,7 +354,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
       {commentReviewOpen && isAdmin && <AnonymousCommentReview />}
 
-      <div className="bg-surface rounded-xl border border-line p-4 sm:p-5 space-y-4">
+      <div className="glass-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -398,7 +398,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               type="button"
               onClick={() => setViewMode('feed')}
               className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                viewMode === 'feed' ? 'bg-white dark:bg-surface text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
+                viewMode === 'feed' ? 'glass-panel text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
               }`}
             >
               Feed ({approvedList.length})
@@ -407,7 +407,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               type="button"
               onClick={() => setViewMode('mine')}
               className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold cursor-pointer ${
-                viewMode === 'mine' ? 'bg-white dark:bg-surface text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
+                viewMode === 'mine' ? 'glass-panel text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
               }`}
             >
               My posts ({mySubmissions.length})
@@ -419,7 +419,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => setSortBy('newest')}
                 className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold cursor-pointer ${
-                  sortBy === 'newest' ? 'bg-white dark:bg-surface text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
+                  sortBy === 'newest' ? 'glass-panel text-ink shadow-resting' : 'text-ink-body dark:text-ink-muted'
                 }`}
               >
                 Newest
@@ -428,7 +428,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => setSortBy('top')}
                 className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold cursor-pointer ${
-                  sortBy === 'top' ? 'bg-white dark:bg-surface text-brand shadow-resting' : 'text-ink-body dark:text-ink-muted'
+                  sortBy === 'top' ? 'glass-panel text-brand shadow-resting' : 'text-ink-body dark:text-ink-muted'
                 }`}
               >
                 Top
@@ -487,11 +487,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
 
       {(viewMode === 'mine' && loadingMine) || (viewMode === 'reported' && loadingReports) ? (
-        <div className="bg-surface rounded-xl border border-line p-10 text-center text-sm text-ink-muted">
+        <div className="glass-card p-10 text-center text-sm text-ink-muted">
           Loading...
         </div>
       ) : visiblePosts.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-line p-10 text-center space-y-2">
+        <div className="glass-card p-10 text-center space-y-2">
           <Flame className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-ink">
             {viewMode === 'reported'
@@ -520,7 +520,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               return (
                 <article
                   key={post.id}
-                  className="bg-surface rounded-xl border border-line p-4 sm:p-5 flex flex-col justify-between gap-4"
+                  className="glass-card p-4 sm:p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -661,7 +661,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                                 [post.id]: event.target.value as ConfessionSafetyReason | '',
                               }))
                             }
-                            className="min-h-[32px] rounded-xl border border-line bg-surface px-2 text-xs text-ink"
+                            className="min-h-[32px] rounded-xl border border-line/80 glass-card px-2 text-xs text-ink"
                           >
                             <option value="">Safety reason</option>
                             <option value="credible_threat">Credible threat</option>
@@ -738,7 +738,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="min-h-[40px] px-5 rounded-2xl border border-line bg-surface text-xs font-semibold text-ink-soft disabled:opacity-60"
+                className="min-h-[40px] px-5 rounded-2xl border border-line/80 glass-card text-xs font-semibold text-ink-soft disabled:opacity-60"
               >
                 {loadingMore ? 'Loading more...' : 'Load older posts'}
               </button>
@@ -753,11 +753,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           aria-modal="true"
           aria-label="Report post"
           onClick={() => !reporting && setReportTarget(null)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 space-y-4"
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 space-y-4"
           >
             <h3 className="text-base font-bold text-ink">Report this post</h3>
             <p className="text-xs text-ink-muted">
@@ -803,12 +803,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           aria-modal="true"
           aria-label="New campus post"
           onClick={() => !submitting && setCreateOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <form
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg bg-surface border border-line rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay max-h-[92vh] overflow-y-auto"
+            className="w-full sm:max-w-lg glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <div>

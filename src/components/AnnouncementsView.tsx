@@ -246,7 +246,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         <div
           role="tablist"
           aria-label="Notice filters"
-          className="flex max-w-full self-start overflow-x-auto rounded-lg border border-line bg-sunken p-0.5"
+          className="flex max-w-full self-start overflow-x-auto no-scrollbar glass-field gap-1 rounded-full p-1"
         >
           {filterOptions.map((option) => (
             <button
@@ -255,13 +255,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               aria-selected={filter === option.id}
               type="button"
               onClick={() => setFilter(option.id)}
-              className={`min-h-[40px] shrink-0 truncate rounded-md px-3 text-[13px] font-semibold transition-colors cursor-pointer ${
-                filter === option.id
-                  ? 'bg-surface text-ink'
-                  : 'text-ink-muted hover:text-ink'
+              className={`relative min-h-[40px] shrink-0 truncate rounded-full px-3.5 text-[13px] font-semibold transition-colors cursor-pointer ${
+                filter === option.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              {option.label}
+              {filter === option.id && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-surface/85 shadow-resting"
+                />
+              )}
+              <span className="relative z-10">{option.label}</span>
             </button>
           ))}
         </div>
@@ -320,7 +324,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       )}
 
       {filteredAnnouncements.length === 0 ? (
-        <div className="rounded-xl border border-line bg-surface px-6 py-12 text-center">
+        <div className="rounded-xl border border-line/80 glass-card px-6 py-12 text-center">
           <Megaphone className="mx-auto h-6 w-6 text-ink-muted" />
           <h2 className="mt-3 text-sm font-semibold text-ink">
             {searchQuery.trim() ? 'No notices match that search' : 'No notices yet'}
@@ -346,7 +350,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             return (
               <article
                 key={item.id}
-                className="flex flex-col rounded-xl border border-line bg-surface"
+                className="flex flex-col rounded-xl border border-line/80 glass-card"
               >
                 <div className="space-y-2.5 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -463,7 +467,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className="min-h-[44px] rounded-lg border border-line bg-surface px-5 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-sunken disabled:opacity-60 cursor-pointer"
+            className="min-h-[44px] rounded-lg border border-line/80 glass-card px-5 text-[13px] font-semibold text-ink-soft transition-colors hover:bg-sunken disabled:opacity-60 cursor-pointer"
           >
             {loadingMore ? 'Loading…' : 'Load older notices'}
           </button>
@@ -472,7 +476,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
       {composerOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-xs sm:items-center sm:p-4">
-          <div className="max-h-[92vh] w-full space-y-4 overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 sm:max-w-lg sm:rounded-2xl">
+          <div className="max-h-[92vh] w-full space-y-4 overflow-y-auto rounded-t-2xl border border-line/80 glass-card p-5 sm:max-w-lg sm:rounded-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-ink">New notice</h2>
@@ -583,7 +587,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                         className="h-12 w-12 rounded border border-line object-cover"
                       />
                     ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded border border-line bg-surface text-brand">
+                      <span className="flex h-12 w-12 items-center justify-center rounded border border-line/80 glass-card text-brand">
                         <FileText className="h-5 w-5" />
                       </span>
                     )}

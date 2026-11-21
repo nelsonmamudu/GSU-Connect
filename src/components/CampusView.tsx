@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
-import { Clapperboard, MessageCircle, Radio } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Clapperboard, MessageCircle } from 'lucide-react';
 import { MomentsStrip } from './MomentsStrip';
 
-type CampusSection = 'feed' | 'updates' | 'moments';
+type CampusSection = 'feed' | 'moments';
 
 interface CampusViewProps {
   currentUserId: string;
   feed: React.ReactNode;
-  updates: React.ReactNode;
 }
 
 /**
- * Campus is the student side of the app: the feed, student updates and moments.
- * Notices moved to their own tab, so this screen has no header of its own — the
- * page header already says Campus, and the tab strip is the first thing to use.
+ * Campus is the student side of the app: the feed and moments.
+ *
+ * Student updates used to live here as a third tab, but a status update and a
+ * moment are the same idea in two containers — a short-lived post from someone
+ * on campus. Moments is the home for that now, so Campus has two sections and
+ * the segmented control stays honest about it.
  */
-export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed, updates }) => {
+export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed }) => {
   const [section, setSection] = useState<CampusSection>('feed');
 
   const tabs: {
@@ -23,8 +26,7 @@ export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed, upd
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'feed', label: 'Feed', icon: MessageCircle },
-    { id: 'updates', label: 'Student updates', icon: Radio },
+    { id: 'feed', label: 'Campus feed', icon: MessageCircle },
     { id: 'moments', label: 'Moments', icon: Clapperboard },
   ];
 
@@ -33,7 +35,7 @@ export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed, upd
       <div
         role="tablist"
         aria-label="Campus sections"
-        className="inline-flex max-w-full self-start overflow-x-auto rounded-lg border border-line bg-sunken p-0.5"
+        className="glass-card inline-flex max-w-full self-start gap-1 rounded-full p-1"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -45,12 +47,20 @@ export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed, upd
               aria-selected={active}
               type="button"
               onClick={() => setSection(tab.id)}
-              className={`min-h-[40px] shrink-0 rounded-md px-3 text-[13px] font-semibold transition-colors cursor-pointer ${
-                active ? 'bg-surface text-ink' : 'text-ink-muted hover:text-ink'
+              className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
+                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <Icon className="h-3.5 w-3.5" />
+              {active && (
+                <motion.span
+                  layoutId="campus-segment"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-surface/90 shadow-resting"
+                  transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                <Icon className={`h-3.5 w-3.5 ${active ? 'text-brand' : ''}`} />
                 {tab.label}
               </span>
             </button>
@@ -58,9 +68,10 @@ export const CampusView: React.FC<CampusViewProps> = ({ currentUserId, feed, upd
         })}
       </div>
 
-      {section === 'feed' && feed}
-      {section === 'updates' && updates}
-      {section === 'moments' && <MomentsStrip currentUserId={currentUserId} />}
+      <div key={section} className="page-enter">
+        {section === 'feed' && feed}
+        {section === 'moments' && <MomentsStrip currentUserId={currentUserId} />}
+      </div>
     </div>
   );
 };

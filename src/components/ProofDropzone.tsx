@@ -132,7 +132,7 @@ export function ProofDropzone({
               className="h-24 w-24 rounded-xl border border-line object-cover shrink-0"
             />
           ) : (
-            <div className="h-24 w-24 rounded-xl border border-line bg-surface flex flex-col items-center justify-center gap-1 shrink-0">
+            <div className="h-24 w-24 rounded-xl border border-line/80 glass-card flex flex-col items-center justify-center gap-1 shrink-0">
               <IdCard className="w-6 h-6 text-ink-muted" />
               <span className="text-xs font-semibold text-ink-muted">PDF</span>
             </div>

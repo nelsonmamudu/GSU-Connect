@@ -35,13 +35,13 @@ export function PreSignupLegal() {
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpenPolicy(null);
           }}
-          className="fixed inset-0 z-[60] bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="scrim fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="pre-signup-policy-title"
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto bg-surface border border-line rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto glass-card rounded-t-2xl sm:rounded-xl p-5 sm:p-6 space-y-4 shadow-overlay"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
