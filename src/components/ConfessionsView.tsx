@@ -279,7 +279,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-ink-muted">
-              Talk about campus without your name attached. Your name and matric number are never shown here, but moderators can still identify the author.
+              Say it with your name on it, or post it anonymously. Anonymous posts never show your name, matric number or photo to anyone — moderators can still identify the author if a post breaks the rules.
             </p>
           </div>
 

@@ -37,7 +37,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [scope, setScope] = useState('All GSU');
+  const [scope, setScope] = useState(
+    ['admin', 'lecturer'].includes(currentUser.role) ? 'All GSU' : currentUser.department
+  );
   const [durationDays, setDurationDays] = useState<14 | 30 | 60>(14);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +58,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const canPost = ['admin', 'classRep', 'deptHelper', 'lecturer'].includes(
     currentUser.role
   );
+  // Campus-wide notices are reserved for admins and lecturers; reps and helpers
+  // may only speak to their own department. The database enforces the same rule.
+  const canPostCampusWide =
+    currentUser.role === 'admin' || currentUser.role === 'lecturer';
 
   const filteredAnnouncements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -81,7 +87,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       await createAnnouncement(currentUser, title, body, scope, durationDays);
       setTitle('');
       setBody('');
-      setScope('All GSU');
+      setScope(
+        ['admin', 'lecturer'].includes(currentUser.role) ? 'All GSU' : currentUser.department
+      );
       setDurationDays(14);
       setComposerOpen(false);
     } catch (err) {
@@ -345,7 +353,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   onChange={(e) => setScope(e.target.value)}
                   className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                 >
-                  <option value="All GSU">All GSU</option>
+                  {canPostCampusWide && <option value="All GSU">All GSU</option>}
                   <option value={currentUser.department}>{currentUser.department}</option>
                   {currentUser.role === 'admin' &&
                     departments

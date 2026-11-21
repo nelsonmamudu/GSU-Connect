@@ -16,6 +16,8 @@ export interface AnonymousComment {
   /** Set when this is a one-level reply. */
   parentId?: string | null;
   parentAlias?: string | null;
+  /** True when the signed-in account wrote this comment. */
+  mine?: boolean;
 }
 export interface AnonymousReviewComment extends AnonymousComment {
   postId: string;
@@ -30,6 +32,7 @@ function mapComment(row: Record<string, unknown>): AnonymousComment {
     alias: row.alias ? String(row.alias) : undefined,
     parentId: row.parent_id ? String(row.parent_id) : null,
     parentAlias: row.parent_alias ? String(row.parent_alias) : null,
+    mine: row.mine === true,
   };
 }
 
