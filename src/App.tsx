@@ -52,7 +52,6 @@ import {
   AppUser,
   CalendarEvent,
   CampusConfession,
-  CampusStatus,
   ChatThread,
   DEFAULT_ALLOWED_EMAIL_DOMAIN,
   DEFAULT_GSU_DEPARTMENTS,
@@ -65,7 +64,6 @@ import {
   RideErrandPost,
   slugify,
   StarredMessage,
-  STATUS_TTL_MS,
 } from './types';
 import { RoleBadge } from './components/RoleBadge';
 import { UserAvatar } from './components/UserAvatar';
@@ -143,7 +141,6 @@ type AppTab =
   | 'chats'
   | 'study'
   | 'campus'
-  | 'statuses'
   | 'repository'
   | 'calendar'
   | 'announcements'
@@ -221,7 +218,6 @@ function MainApp() {
   const [resources, setResources] = useState<AcademicResource[]>([]);
   const [, setMarketplaceListings] = useState<MarketplaceListing[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-  const [statuses, setStatuses] = useState<CampusStatus[]>([]);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
   const [confessions, setConfessions] = useState<CampusConfession[]>([]);
   const [radarToast, setRadarToast] = useState<{
@@ -540,7 +536,6 @@ function MainApp() {
       setResources([]);
       setMarketplaceListings([]);
       setCalendarEvents([]);
-      setStatuses([]);
       setRideErrands([]);
       setConfessions([]);
       setRadarToast(null);
@@ -579,7 +574,8 @@ function MainApp() {
         onResources: setResources,
         onMarketplace: setMarketplaceListings,
         onCalendarEvents: setCalendarEvents,
-        onStatuses: setStatuses,
+        // Student updates became Moments; nothing renders this lane now.
+        onStatuses: () => undefined,
         onRideErrands: setRideErrands,
         onConfessions: setConfessions,
         onStarredMessages: setStarredMessages,
@@ -815,17 +811,6 @@ function MainApp() {
     () => Object.values(unreadCounts).reduce((sum, n) => sum + n, 0),
     [unreadCounts]
   );
-
-  const unviewedStatusCount = useMemo(() => {
-    if (!isApproved || !uid) return 0;
-    const cutoff = presenceNowMs - STATUS_TTL_MS;
-    return statuses.filter((s) => {
-      if (s.authorId === uid) return false;
-      const ms = s.createdAt?.toMillis() ?? presenceNowMs;
-      if (ms < cutoff) return false;
-      return !s.viewedBy?.[uid];
-    }).length;
-  }, [isApproved, uid, statuses, presenceNowMs]);
 
   // Admins and the founder get the full moderation workspace. Class reps and
   // department helpers no longer see the campus queue or any campus moderation
@@ -1085,12 +1070,8 @@ function MainApp() {
   // Calendar, repository, notices and people now live inside Academics and
   // Campus. Only the moderation/founder workspace remains in the drawer.
   const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab ? ['admin'] : [];
-  const drawerHasAttention =
-    unviewedStatusCount > 0 ||
-    hasUnreadAnnouncements ||
-    adminBadgeCount > 0;
-  const drawerAttentionCount =
-    unviewedStatusCount + adminBadgeCount;
+  const drawerHasAttention = hasUnreadAnnouncements || adminBadgeCount > 0;
+  const drawerAttentionCount = adminBadgeCount;
 
   const pageTitles: Record<Exclude<AppTab, 'admin'>, string> = {
     today: 'Today',
@@ -1098,7 +1079,6 @@ function MainApp() {
     courses: 'Academics',
     study: 'Academics',
     campus: 'Campus',
-    statuses: 'Student updates',
     repository: 'Academics · Past questions',
     calendar: 'Academics · Timetable',
     announcements: 'Notices',
