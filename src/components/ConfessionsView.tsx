@@ -58,6 +58,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<ConfessionCategory>('Confession');
   const [text, setText] = useState('');
+  const [postAs, setPostAs] = useState<'anonymous' | 'named'>('anonymous');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -156,11 +157,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     setFormError(null);
     setSubmitting(true);
     try {
-      await createConfession(currentUser, category, text);
+      await createConfession(currentUser, category, text, postAs);
       setCreateOpen(false);
       setText('');
       setSubmitSuccessNote(
-        'Submitted anonymously! Your post is pending review by a campus moderator before it appears in the feed.'
+        postAs === 'named'
+          ? 'Submitted with your name. It is pending review by a campus moderator before it appears in the feed.'
+          : 'Submitted anonymously! Your post is pending review by a campus moderator before it appears in the feed.'
       );
       if (successTimerRef.current) window.clearTimeout(successTimerRef.current);
       successTimerRef.current = window.setTimeout(() => setSubmitSuccessNote(null), 5000);
@@ -250,7 +253,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               </h2>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sunken text-[11px] font-semibold text-ink-body dark:text-ink-soft">
                 <EyeOff className="w-3 h-3" />
-                <span>Anonymous</span>
+                <span>Post as yourself or anonymously</span>
               </span>
             </div>
             <p className="text-xs text-ink-muted">
@@ -459,11 +462,15 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="w-8 h-8 rounded-xl bg-sunken text-ink-body dark:text-ink-soft flex items-center justify-center shrink-0">
-                        <EyeOff className="w-4 h-4" />
+                        {post.postAs === 'named' && post.authorName ? (
+                          <span className="text-xs font-bold">{post.authorName.trim().charAt(0).toUpperCase()}</span>
+                        ) : (
+                          <EyeOff className="w-4 h-4" />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-ink truncate">
-                          Anonymous GSU Student
+                          {post.postAs === 'named' && post.authorName ? post.authorName : 'Anonymous GSU Student'}
                         </p>
                         <p className="text-[11px] text-ink-muted">
                           {formatShortTime(post.createdAt)}
@@ -650,7 +657,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Post Anonymously"
+          aria-label="New campus post"
           onClick={() => !submitting && setCreateOpen(false)}
           className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-canvas/80 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
@@ -662,10 +669,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-ink">
-                  Post Anonymously
+                  New post
                 </h3>
                 <p className="text-xs text-ink-muted">
-                  Your name and ID are not shown in the feed. Admins can identify you. What you write may also reveal who you are.
+                  Post with your name or anonymously — your choice, per post. Moderators can always identify the author.
                 </p>
               </div>
               <button
@@ -676,6 +683,38 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               >
                 <X className="w-5 h-5" />
               </button>
+            </div>
+
+            <div>
+              <span className="block text-xs font-semibold text-ink-soft mb-1.5">
+                Show this as
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPostAs('named')}
+                  aria-pressed={postAs === 'named'}
+                  className={`min-h-[44px] rounded-2xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                    postAs === 'named'
+                      ? 'bg-brand border-brand text-on-brand'
+                      : 'bg-sunken border-line text-ink-soft'
+                  }`}
+                >
+                  {currentUser.fullName.split(' ')[0]} ({currentUser.level ? `${currentUser.level}L` : 'you'})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPostAs('anonymous')}
+                  aria-pressed={postAs === 'anonymous'}
+                  className={`min-h-[44px] rounded-2xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                    postAs === 'anonymous'
+                      ? 'bg-brand border-brand text-on-brand'
+                      : 'bg-sunken border-line text-ink-soft'
+                  }`}
+                >
+                  Anonymous
+                </button>
+              </div>
             </div>
 
             <div>
@@ -745,7 +784,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 disabled={submitting}
                 className="min-h-[42px] px-5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
               >
-                {submitting ? 'Submitting...' : 'Submit Anonymously'}
+                {submitting ? 'Submitting...' : postAs === 'named' ? 'Post with my name' : 'Post anonymously'}
               </button>
             </div>
           </form>

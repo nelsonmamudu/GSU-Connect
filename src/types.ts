@@ -570,6 +570,9 @@ export interface CampusConfession {
   status: ConfessionStatus;
   upvoteCount: number;
   upvotedByMe: boolean;
+  /** How the author chose to appear on this post. */
+  postAs?: 'anonymous' | 'named';
+  authorName?: string | null;
   moderatedBy?: string;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;

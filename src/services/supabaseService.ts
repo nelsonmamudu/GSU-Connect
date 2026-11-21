@@ -98,7 +98,7 @@ export const PUBLIC_PROFILE_COLUMNS =
 const OWN_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
-const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at';
+const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at, post_as, author_name';
 
 const USERS_PAGE_SIZE = 30;
 const PENDING_PAGE_SIZE = 50;
@@ -630,6 +630,8 @@ interface ConfessionRow {
   content?: string | null;
   status?: string | null;
   created_at?: string | null;
+  post_as?: string | null;
+  author_name?: string | null;
 }
 
 interface CallRow {
@@ -1171,6 +1173,8 @@ function mapConfessionRow(
     category: meta?.category || 'Confession',
     text: meta?.text ?? plainText ?? '',
     status: ((row.status as ConfessionStatus) || 'pending'),
+    postAs: row.post_as === 'named' ? 'named' : 'anonymous',
+    authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
     moderatedBy: meta?.moderatedBy,
@@ -3904,7 +3908,8 @@ export async function deleteRideErrand(postId: string): Promise<void> {
 export async function createConfession(
   author: AppUser,
   category: ConfessionCategory,
-  rawText: string
+  rawText: string,
+  postAs: 'anonymous' | 'named' = 'anonymous'
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
   if (text.length < 4) {
@@ -3927,6 +3932,10 @@ export async function createConfession(
     content,
     status: initialStatus,
     created_at: nowIso,
+    // The name is stored only for a named post; anonymous rows keep it NULL and
+    // a database constraint refuses a name on an anonymous row.
+    post_as: postAs,
+    author_name: postAs === 'named' ? clampStr(author.fullName, 80) : null,
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');
