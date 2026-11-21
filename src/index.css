@@ -724,6 +724,11 @@ html.dark {
      you came from legible. Content floats on top; the sheet arrives. */
   .scrim,
   .scrim-soft {
+    /* These classes replaced a long `fixed inset-0 z-50 bg-…` string, so the
+       positioning has to live here or an overlay renders in the page flow. */
+    position: fixed;
+    inset: 0;
+    z-index: 50;
     background: rgba(8, 22, 17, 0.42);
     -webkit-backdrop-filter: blur(16px) saturate(120%);
     backdrop-filter: blur(16px) saturate(120%);
