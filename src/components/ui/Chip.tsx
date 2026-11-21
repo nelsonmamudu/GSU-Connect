@@ -53,7 +53,7 @@ export interface ChipRowProps {
 /** One scrolling row of chips with an edge fade, instead of a wrapping grid. */
 export function ChipRow({ label, className = '', children }: ChipRowProps) {
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative min-w-0 ${className}`}>
       <div
         role="group"
         aria-label={label}

@@ -2324,13 +2324,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 roundedClass="rounded-2xl"
                 fallbackClassName="bg-sunken text-ink-soft"
               />
-              {peer && (
+              {peer && peerOnline && (
                 <span
-                  title={peerOnline ? 'Online' : 'Offline'}
-                  aria-label={peerOnline ? 'Online' : 'Offline'}
-                  className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-slate-900 ${
-                    peerOnline ? 'bg-brand' : 'bg-sunken'
-                  }`}
+                  title="Online"
+                  aria-label="Online"
+                  className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900"
                 />
               )}
             </div>
@@ -2737,13 +2735,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           roundedClass="rounded-2xl"
                           fallbackClassName="bg-sunken text-ink-soft"
                         />
-                        <span
-                          title={peerOnline ? 'Online' : 'Offline'}
-                          aria-label={peerOnline ? 'Online' : 'Offline'}
-                          className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-slate-900 ${
-                            peerOnline ? 'bg-brand' : 'bg-sunken'
-                          }`}
-                        />
+                        {peerOnline && (
+                          <span
+                            title="Online"
+                            aria-label="Online"
+                            className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-brand ring-2 ring-white dark:ring-slate-900"
+                          />
+                        )}
                       </div>
                     );
                   })()}
