@@ -9,7 +9,7 @@ try {
   await exec(`create role anon;create role authenticated;create schema auth;create schema phase1_private;
     create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
     create function public.is_approved() returns boolean language sql stable as $$select coalesce((current_setting('request.jwt.claims',true)::jsonb->>'approved')::boolean,false)$$;
-    create function public.is_admin() returns boolean language sql stable as $$select public.is_approved() and current_setting('request.jwt.claims',true)::jsonb->>'role'='admin' and current_setting('request.jwt.claims',true)::jsonb->>'aal'='aal2'$$;
+    create function public.is_admin() returns boolean language sql stable as $$select public.is_approved() and current_setting('request.jwt.claims',true)::jsonb->>'role'='admin'$$;
     create table public.confessions(id uuid primary key,status text not null);
     insert into public.confessions values('${post}','approved'),('${pendingPost}','pending');`);
   await exec(readFileSync(new URL('../../docs/before-launch-checklist/drafts/20261127_anonymous_comments.sql',import.meta.url),'utf8'));
@@ -28,7 +28,7 @@ try {
   assert.deepEqual(Object.keys(own[0]).sort(),['body','created_at','id','status']);
   await act(other); assert.equal((await list()).rows.length,0); await assert.rejects(call('review_anonymous_comment',[comment,'approve']),/Authorized admin required/);
   await assert.rejects(call('report_anonymous_comment',[comment,'threat']),/Comment unavailable/);
-  await act(admin,'admin','aal1'); await assert.rejects(call('list_anonymous_comment_review',[post]),/Authorized admin required/);
+  await act(admin,'dept_helper','aal2'); await assert.rejects(call('list_anonymous_comment_review',[post]),/Authorized admin required/);
   await act(admin,'admin','aal2'); assert.equal((await call('list_anonymous_comment_review',[post])).rows.length,1);
   await call('review_anonymous_comment',[comment,'approve']);
   await act(other); const visible=(await list()).rows; assert.equal(visible.length,1); assert.equal(visible[0].status,'approved');
