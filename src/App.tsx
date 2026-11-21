@@ -132,6 +132,7 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
 
 type AppTab =
   | 'today'
+  | 'courses'
   | 'chats'
   | 'study'
   | 'campus'
@@ -193,7 +194,7 @@ function MainApp() {
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AppTab>('today');
+  const [activeTab, setActiveTab] = useState<AppTab>('chats');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const activeChatIdRef = useRef<string | null>(null);
 
@@ -992,12 +993,10 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
-    { id: 'today', label: 'Today', icon: House },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'study', label: 'Study', icon: BookOpen },
+    { id: 'courses', label: 'Courses', icon: BookOpen },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Profile', icon: UserIcon },
-    { id: 'statuses', label: 'Student updates', icon: Sparkles, badge: unviewedStatusCount },
     { id: 'announcements', label: 'Announcements', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'repository', label: 'Repository', icon: BookOpen },
     { id: 'calendar', label: 'Calendar', icon: CalendarDays },
@@ -1013,11 +1012,11 @@ function MainApp() {
     });
   }
 
-  const primaryTabs: AppTab[] = ['today', 'chats', 'study', 'campus', 'profile'];
+  const primaryTabs: AppTab[] = ['chats', 'courses', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
   const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab
-    ? ['calendar', 'repository', 'announcements', 'statuses', 'people', 'admin']
-    : ['calendar', 'repository', 'announcements', 'statuses', 'people'];
+    ? ['calendar', 'repository', 'announcements', 'people', 'admin']
+    : ['calendar', 'repository', 'announcements', 'people'];
   const drawerHasAttention =
     unviewedStatusCount > 0 ||
     hasUnreadAnnouncements ||
@@ -1028,7 +1027,8 @@ function MainApp() {
   const pageTitles: Record<Exclude<AppTab, 'admin'>, string> = {
     today: 'Today',
     chats: 'Chats',
-    study: 'Study',
+    courses: 'Courses',
+    study: 'Courses',
     campus: 'Campus',
     statuses: 'Student updates',
     repository: 'Repository',
@@ -1045,8 +1045,15 @@ function MainApp() {
 
   const handleSelectTab = (tabId: AppTab) => {
     setMobileDrawerOpen(false);
-    setActiveTab(tabId);
-    if (tabId !== 'chats') setActiveChatId(null);
+    // Destinations that no longer exist are folded into the four live tabs so
+    // older in-app links can never land on a blank screen.
+    const tabAliases: Partial<Record<AppTab, AppTab>> = {
+      today: 'chats',
+      study: 'courses',
+    };
+    const target = tabAliases[tabId] ?? tabId;
+    setActiveTab(target);
+    if (target !== 'chats') setActiveChatId(null);
   };
 
   return (
@@ -1330,21 +1337,7 @@ function MainApp() {
           }`}
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
-          {activeTab === 'today' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading your campus overview...</div>}>
-              <LazyTodayView
-                currentUser={currentUser}
-                calendarEvents={calendarEvents}
-                announcements={announcements}
-                chats={chats}
-                unreadCounts={unreadCounts}
-                resources={resources}
-                statuses={statuses}
-                onNavigate={handleSelectTab}
-              />
-            </React.Suspense>
-          )}
-          {activeTab === 'study' && (
+          {activeTab === 'courses' && (
             <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading study tools...</div>}>
               <LazyStudyHubView
                 currentUser={currentUser}
@@ -1359,7 +1352,7 @@ function MainApp() {
             </React.Suspense>
           )}
           {activeTab === 'campus' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus hub...</div>}>
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
               <LazyCampusHubView
                 currentUser={currentUser}
                 calendarEvents={calendarEvents}
@@ -1576,11 +1569,11 @@ function MainApp() {
         </main>
       </div>
 
-      {/* Fixed Mobile Bottom Tab Bar — Streamlined 6 Core Tabs */}
+      {/* Fixed Mobile Bottom Tab Bar — Chats · Courses · Campus · Profile */}
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-t border-line/80 dark:border-line pb-safe grid grid-cols-5 h-16 px-1"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-surface/95 backdrop-blur-md border-t border-line/80 dark:border-line pb-safe grid grid-cols-4 h-16 px-1"
         >
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;
