@@ -29,8 +29,26 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
   const [attempt,retry] = useState(0);
   const [status,setStatus] = useState<'loading'|'ready'|'slow'|'error'>('loading');
   const [verified,setVerified] = useState(false);
+
+  // Cloudflare's widget keeps a fixed width and spills out of a narrow phone
+  // card, so measure it and scale it down to whatever room the card has.
+  const fit = () => {
+    const el = host.current;
+    if (!el) return;
+    const box = el.querySelector('iframe');
+    if (!box) return;
+    const width = box.offsetWidth || 300;
+    const height = box.offsetHeight || 0;
+    const scale = el.clientWidth > 0 ? Math.min(1, el.clientWidth / width) : 1;
+    box.style.transformOrigin = 'top left';
+    box.style.transform = scale < 1 ? `scale(${scale})` : 'none';
+    el.style.height = height ? `${Math.round(height * scale)}px` : '0px';
+  };
+
   useEffect(() => {
     let active = true, id: string | undefined;
+    const timers: number[] = [];
+    const schedule = () => { [0, 250, 900, 2500, 5000].forEach(delay => timers.push(window.setTimeout(fit, delay))); };
     const slow = window.setTimeout(()=>{if(active) setStatus(s=>s==='loading'?'slow':s);},12000);
     const fail = () => { if(active){onToken('');setVerified(false);setStatus('error');} };
     setStatus('loading');
@@ -39,12 +57,15 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
       if (!active || !host.current) return;
       id = api.render(host.current, {sitekey:siteKey, size:'flexible', appearance:'interaction-only',
         theme:document.documentElement.classList.contains('dark')?'dark':'auto',
-        callback:(token:string)=>{if(active){onToken(token);setVerified(true);setStatus('ready');}},
-        'expired-callback':()=>{if(active){onToken('');setVerified(false);}}, 'error-callback':fail, 'timeout-callback':fail,
+        callback:(token:string)=>{if(active){onToken(token);setVerified(true);setStatus('ready');}fit();},
+        'expired-callback':()=>{if(active){onToken('');setVerified(false);}fit();}, 'error-callback':()=>{fail();fit();}, 'timeout-callback':fail,
       });
       setStatus(s=>s==='error'?s:'ready');
+      schedule();
     }).catch(fail);
-    return ()=>{active=false; clearTimeout(slow); onToken(''); if(id!==undefined)window.turnstile?.remove(id);};
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    return ()=>{active=false; timers.forEach(clearTimeout); clearTimeout(slow); window.removeEventListener('resize', fit); window.removeEventListener('orientationchange', fit); onToken(''); if(id!==undefined)window.turnstile?.remove(id);};
   },[onToken,attempt]);
 
   const message = verified
@@ -70,7 +91,7 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
       </div>
     </div>
     {/* Stays mounted but collapses when Cloudflare decides no tap is needed. */}
-    <div ref={host} className="mt-2" />
+    <div ref={host} className="mt-2 w-full overflow-hidden" />
   </div>;
 }
 
