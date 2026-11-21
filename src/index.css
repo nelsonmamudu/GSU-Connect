@@ -513,7 +513,9 @@ html.dark {
 @layer base {
   :root {
     --glass-fill: rgba(255, 255, 255, 0.44);
-    --glass-fill-strong: rgba(255, 255, 255, 0.68);
+    /* Sheets and heroes carry body text, so their material is heavier: a modal
+       you can read the page through is a modal that fails at being a modal. */
+    --glass-fill-strong: rgba(255, 255, 255, 0.92);
     --glass-fill-weak: rgba(255, 255, 255, 0.32);
     --glass-line: rgba(255, 255, 255, 0.9);
     --glass-hairline: rgba(14, 26, 22, 0.07);
@@ -534,7 +536,7 @@ html.dark {
 
   html.dark {
     --glass-fill: rgba(19, 36, 31, 0.62);
-    --glass-fill-strong: rgba(23, 43, 37, 0.82);
+    --glass-fill-strong: rgba(24, 44, 38, 0.94);
     --glass-fill-weak: rgba(16, 32, 27, 0.52);
     --glass-line: rgba(255, 255, 255, 0.09);
     --glass-hairline: rgba(0, 0, 0, 0.4);
@@ -679,7 +681,7 @@ html.dark {
 
   .glass-card { border-radius: 14px; }
   .glass-panel { border-radius: 18px; --glass-blur: 14px; }
-  .glass-hero { border-radius: 26px; --glass-blur: 18px; background: var(--glass-fill-strong); }
+  .glass-hero { border-radius: 26px; --glass-blur: 18px; }
   .glass-sheet { border-radius: 24px; --glass-blur: 22px; background: var(--glass-fill-strong); }
 
   /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
