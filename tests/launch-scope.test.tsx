@@ -77,7 +77,7 @@ test('terms, privacy and support are reachable before signup', () => {
   assert.match(markup, /Terms of Use/);
   assert.match(markup, /Privacy Policy/);
   assert.match(markup, /Contact support/);
-  assert.match(markup, /mailto:GSUConnect0@gmail.com/);
+  assert.match(markup, /mailto:support@gsuconnect.com/);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(auth, /<PreSignupLegal \/>/);
 });

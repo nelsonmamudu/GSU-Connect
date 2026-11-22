@@ -6,7 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#047857',
   server: {
-    url: 'https://gsu-connect.vercel.app',
+    // New APKs require the custom domain DNS, HTTPS and Turnstile setup to be complete.
+    url: 'https://gsuconnect.com',
     cleartext: false,
   },
   plugins: {

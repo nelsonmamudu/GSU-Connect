@@ -65,7 +65,7 @@ interface ProfileViewProps {
   onProfileUpdated?: () => void;
 }
 
-const SUPPORT_EMAIL = 'GSUConnect0@gmail.com';
+const SUPPORT_EMAIL = 'support@gsuconnect.com';
 
 function toTitleCaseName(raw: string): string {
   return raw

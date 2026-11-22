@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const SUPPORT_EMAIL = 'GSUConnect0@gmail.com';
+const SUPPORT_EMAIL = 'support@gsuconnect.com';
 type Policy = 'terms' | 'privacy';
 
 export function PreSignupLegal() {
