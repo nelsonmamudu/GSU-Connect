@@ -1119,7 +1119,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </div>
                     </div>
 
-                    {!isLecturerReq && <><p className="text-sm font-medium">Student requested {user.level}</p>{cohortPicker(user)}</>}
+                    {!isLecturerReq && <><p className="text-sm font-medium">Student requested {formatLevelLabel(user.level, user.is_alumni)}</p>{cohortPicker(user)}</>}
                     {isAdmin && (
                       <div className="flex items-center justify-between gap-3 bg-sunken dark:bg-sunken/70 rounded-2xl px-3.5 py-2 border border-line dark:border-line/80">
                         <label

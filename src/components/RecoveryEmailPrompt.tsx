@@ -116,7 +116,7 @@ export function RecoveryEmailPrompt() {
     setBusy(true); setMessage('');
     try {
       if (!resendTarget) { setMessage('Enter the inbox to verify with “Add one now”.'); setBusy(false); return; }
-      const token = resendCheck.consume();
+      const token = await resendCheck.consume();
       const { error } = await supabase.functions.invoke('recovery-email', {
         body: { action: 'send', email: resendTarget, captchaToken: token },
       });
@@ -143,7 +143,7 @@ export function RecoveryEmailPrompt() {
     if (!password) { setMessage('Please enter your current password.'); return; }
     setBusy(true); setMessage('');
     try {
-      await requestRecoveryEmailVerification(clean, password, changeCheck.consume());
+      await requestRecoveryEmailVerification(clean, password, await changeCheck.consume());
       sent(maskEmail(clean));
     } catch (err) {
       if (isReauthRequired(err)) { setReauthRequired(true); setMessage(''); }

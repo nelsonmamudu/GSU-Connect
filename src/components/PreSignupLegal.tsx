@@ -48,7 +48,7 @@ export function PreSignupLegal() {
                 <h2 id="pre-signup-policy-title" className="font-display text-[18px] font-bold text-ink">
                   {openPolicy === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
                 </h2>
-                <p className="text-[11px] text-ink-muted mt-1">Last updated: November 21, 2026</p>
+                <p className="text-[11px] text-ink-muted mt-1">Last updated: November 22, 2026</p>
               </div>
               <button type="button" onClick={() => setOpenPolicy(null)} aria-label="Close policy" className="min-w-[44px] min-h-[44px] rounded-lg text-ink-muted hover:bg-sunken cursor-pointer">
                 Close
@@ -68,6 +68,7 @@ export function PreSignupLegal() {
                 <p><strong className="text-ink">Operator and purpose:</strong> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
                 <p><strong className="text-ink">Information:</strong> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files.</p>
                 <p><strong className="text-ink">Access and security:</strong> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorized administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorized reviewers according to the app's access controls.</p>
+                <p><strong className="text-ink">Security checks:</strong> Sign-in, sign-up and password resets are protected by Cloudflare Turnstile, which runs a silent browser check and processes limited data to tell people from automated traffic. Cloudflare's Turnstile Privacy Addendum (<a className="font-semibold text-brand underline" href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">cloudflare.com/turnstile-privacy-policy</a>) applies to that check.</p>
                 <p><strong className="text-ink">Retention:</strong> Verification documents are scheduled for deletion within 24 hours after approval; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
                 <p><strong className="text-ink">Your requests:</strong> You may request access to, correction of, or deletion of personal information through Profile or by emailing <a className="font-semibold text-brand underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. The app is not a substitute for qualified legal advice about your rights.</p>
               </div>

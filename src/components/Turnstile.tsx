@@ -65,14 +65,44 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
 }
 
 export const challengeNeeded = 'The security check didn’t finish. Please try again.';
+/** How long a submit will wait for the silent check before giving up. */
+const tokenWaitMs = 12000;
+
 export function useTurnstile(scope: string) {
   const token = useRef('');
   const [attempt,reset] = useState(0);
-  const onToken = useCallback((value:string)=>{token.current=value;},[]);
+  const waiters = useRef<Array<() => void>>([]);
+  const onToken = useCallback((value:string)=>{
+    token.current = value;
+    if (!value) return;
+    const pending = waiters.current;
+    waiters.current = [];
+    pending.forEach((resolve)=>resolve());
+  },[]);
   return {
     widget:siteKey ? <Challenge key={`${scope}-${attempt}`} onToken={onToken}/> : null,
-    consume() {
+    /**
+     * Resolves with a fresh token. Pressing the button in the first moment after
+     * the form mounts used to fail the submit because the silent check had not
+     * returned yet; now the submit waits for it (invisible mode issues the token
+     * without any interaction) and only gives up after `tokenWaitMs`.
+     */
+    async consume(): Promise<string | undefined> {
       if (!siteKey) return undefined;
+      if (!token.current) {
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            waiters.current = waiters.current.filter((w) => w !== done);
+            resolve();
+          };
+          const timer = window.setTimeout(done, tokenWaitMs);
+          waiters.current.push(done);
+        });
+      }
       if (!token.current) throw new Error(challengeNeeded);
       const value = token.current;
       token.current=''; reset(n=>n+1); // A submitted token is single-use, even on failure.

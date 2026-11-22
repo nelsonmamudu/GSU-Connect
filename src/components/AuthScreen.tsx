@@ -504,9 +504,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
 
     try {
       if (mode === 'login') {
-        await signInUser(idNumber, password, challenge.consume());
+        await signInUser(idNumber, password, await challenge.consume());
       } else if (mode === 'forgot') {
-        await requestPasswordReset(forgotIdentifier, challenge.consume());
+        await requestPasswordReset(forgotIdentifier, await challenge.consume());
         setForgotSent(true);
       } else {
         if(accountType==='staff' && ['id','document'].includes(staffPath) && !idCardFile)throw new Error('Attach your selected proof of staff status, or choose email or vouching.');
@@ -536,7 +536,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               : (level as AcademicLevel);
 
         await signUpUser({
-          captchaToken:challenge.consume(),
+          captchaToken: await challenge.consume(),
           fullName,
           idNumber,
           accountType,

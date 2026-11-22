@@ -50,21 +50,18 @@ export interface ChipRowProps {
   children: React.ReactNode;
 }
 
-/** One scrolling row of chips with an edge fade, instead of a wrapping grid. */
+/**
+ * Filter chips that wrap onto extra lines when the row is too narrow. A sideways
+ * scroller used to hide the last filters on a phone with no sign they existed.
+ */
 export function ChipRow({ label, className = '', children }: ChipRowProps) {
   return (
-    <div className={`relative min-w-0 ${className}`}>
-      <div
-        role="group"
-        aria-label={label}
-        className="flex flex-nowrap gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {children}
-      </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-surface to-transparent"
-      />
+    <div
+      role="group"
+      aria-label={label}
+      className={`flex min-w-0 flex-wrap gap-1.5 py-0.5 ${className}`}
+    >
+      {children}
     </div>
   );
 }

@@ -273,7 +273,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setRecoveryError(null);
     setSavingRecovery(true);
     try {
-      await requestRecoveryEmailVerification(cleaned, recoveryPassword, recoveryCheck.consume());
+      await requestRecoveryEmailVerification(cleaned, recoveryPassword, await recoveryCheck.consume());
       setPendingRecovery(cleaned);
       setEditingRecovery(false);
       setRecoveryPassword('');
@@ -308,7 +308,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
     setSavingPassword(true);
     try {
-      await changeOwnPassword(currentPasswordInput, newPasswordInput,passwordCheck.consume());
+      await changeOwnPassword(currentPasswordInput, newPasswordInput,await passwordCheck.consume());
       setPasswordModalOpen(false);
       setCurrentPasswordInput('');
       setNewPasswordInput('');
@@ -343,7 +343,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setDeleteError(null);
     setDeletingAccount(true);
     try {
-      const outcome = await requestOwnAccountDeletion(deletePasswordInput,deleteCheck.consume());
+      const outcome = await requestOwnAccountDeletion(deletePasswordInput,await deleteCheck.consume());
       if (outcome === 'deleted') {
         clearUserDeviceData();
         setDeleteModalOpen(false);

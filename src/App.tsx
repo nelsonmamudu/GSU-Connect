@@ -1763,9 +1763,12 @@ function MainApp() {
                     </p>
                     <RoleBadge role={currentUser.role} founder={isFounder} />
                   </div>
-                  <p className="text-[11px] text-ink-muted truncate">
-                    {currentUser.department} ·{' '}
-                    {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+                  <p className="text-[11px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
+                    <span className="truncate">{currentUser.department}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">
+                      {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+                    </span>
                   </p>
                   <p className="text-[11px] font-mono text-ink-muted truncate">
                     {currentUser.idNumber}

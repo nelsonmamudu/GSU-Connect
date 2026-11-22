@@ -384,7 +384,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     setSavingRecovery(true);
     setRecoveryError(null);
     try {
-      await updateRecoveryEmail(clean, recoveryPassword, recoveryCheck.consume());
+      await updateRecoveryEmail(clean, recoveryPassword, await recoveryCheck.consume());
       setRecoveryEmail(clean);
       setEditingRecovery(false); setRecoveryPassword('');
       setFeedback({
