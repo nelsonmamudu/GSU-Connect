@@ -12,6 +12,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <!-- Liquid Glass engine. Its stylesheet is imported by src/main.tsx after the
+         app's own CSS so it wins the cascade; the engine itself is deferred. -->
+    <script src="/liquid-glass.js" defer></script>
   </head>
   <body
     class="bg-canvas text-ink antialiased selection:bg-brand-subtle selection:text-brand"

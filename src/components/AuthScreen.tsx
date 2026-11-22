@@ -629,8 +629,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         <div
           role="group"
           aria-labelledby="account-type-label"
-          className="grid grid-cols-2 gap-1 rounded-2xl border border-line/70 bg-sunken/50 p-1 backdrop-blur-md"
+          className="lg relative grid grid-cols-2 gap-1 rounded-2xl p-1"
         >
+          <span
+            aria-hidden="true"
+            className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
+              accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
+            }`}
+          />
           {(['student', 'staff'] as const).map((type) => (
             <button
               key={type}
@@ -641,10 +647,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                 setError(null);
                 touchField('proof');
               }}
-              className={`min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
-                accountType === type
-                  ? 'bg-surface text-ink shadow-[0_6px_16px_-12px_rgba(6,61,43,0.7),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none'
-                  : 'text-ink-muted hover:text-ink'
+              className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
+                accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {type === 'student' ? 'Student' : 'Lecturer or Staff'}
@@ -931,7 +935,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
             type="button"
             onClick={goBack}
             aria-label={mode === 'signup' && step > 1 ? 'Back a step' : 'Back to welcome'}
-            className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="lg -ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -976,15 +980,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               </p>
             </div>
             <div className="mt-6 space-y-2.5">
-              <Button size="lg" full onClick={() => switchMode('signup')} className="min-h-[52px] rounded-2xl text-[15px]">
+              <Button
+                variant="glass"
+                size="lg"
+                full
+                onClick={() => switchMode('signup')}
+                className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
+              >
                 Create account
               </Button>
               <Button
-                variant="outline"
+                variant="glass"
                 size="lg"
                 full
                 onClick={() => switchMode('login')}
-                className="min-h-[52px] rounded-2xl text-[15px]"
+                className="lg min-h-[52px] rounded-2xl text-[15px] text-ink-soft"
               >
                 Sign in
               </Button>
@@ -1134,13 +1144,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               )}
             </div>
 
-            <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
+            <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
               {errorAlert}
 
               {mode === 'login' && (
                 <>
                   <div className="-mx-1">{challenge.widget}</div>
-                  <Button type="submit" size="lg" full loading={submitting} loadingLabel="Signing in…" className="min-h-[52px] rounded-2xl text-[15px]">
+                  <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Signing in…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                     Sign in
                   </Button>
                   <p className="pt-0.5 text-center text-[12.5px] text-ink-muted">
@@ -1172,7 +1182,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                   {step === 3 && (
                     <>
                       <div className="-mx-1">{challenge.widget}</div>
-                      <Button type="submit" size="lg" full loading={submitting} loadingLabel="Submitting…" className="min-h-[52px] rounded-2xl text-[15px]">
+                      <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Submitting…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                         Submit for review
                       </Button>
                       <p className="text-center text-[10.5px] leading-relaxed text-ink-muted">
@@ -1181,7 +1191,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                     </>
                   )}
                   {step === 2 && (
-                    <Button type="button" size="lg" full onClick={handleContinue} className="min-h-[52px] rounded-2xl text-[15px]">
+                    <Button type="button" variant="glass" size="lg" full onClick={handleContinue} className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                       Continue
                     </Button>
                   )}
@@ -1191,9 +1201,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         type="button"
                         size="lg"
                         full
-                        variant={accountType === 'student' && !idCardFile ? 'outline' : 'primary'}
+                        variant="glass"
                         onClick={handleContinue}
-                        className="min-h-[52px] rounded-2xl text-[15px]"
+                        className={`lg min-h-[52px] rounded-2xl text-[15px] ${
+                          accountType === 'student' && !idCardFile ? 'text-ink-soft' : 'lg-prim'
+                        }`}
                       >
                         {accountType === 'student' && !idCardFile ? 'Skip for now' : 'Continue'}
                       </Button>

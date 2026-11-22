@@ -1246,10 +1246,19 @@ function MainApp() {
       <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
         {/* Compact Sticky Mobile & Page Header */}
         <header
-          className={`glass-chrome sticky top-0 z-20 min-h-14 pt-safe border-b border-line/60 px-3 sm:px-6 flex items-center justify-between gap-2 ${
+          className={`sticky top-0 z-20 pt-safe ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
+          } ${
+            activeTab === 'chats'
+              ? 'px-3 py-2'
+              : 'min-h-14 px-3 sm:px-6 border-b border-line/60 glass-chrome'
           }`}
         >
+          <div
+            className={`flex-1 flex items-center justify-between gap-2 ${
+              activeTab === 'chats' ? 'lg min-h-14 rounded-[28px] px-3' : 'min-w-0'
+            }`}
+          >
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -1280,6 +1289,7 @@ function MainApp() {
             <span className="text-xs text-ink-muted font-mono truncate hidden sm:inline">
               {currentUser.idNumber}
             </span>
+          </div>
           </div>
         </header>
 
@@ -1666,7 +1676,7 @@ function MainApp() {
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="glass-chrome md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-line/60 pb-safe grid grid-cols-5 min-h-[4rem] px-0.5"
+          className="lg md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe grid grid-cols-5 min-h-[4rem] px-0.5"
         >
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;

@@ -137,7 +137,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
   return (
     <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay max-h-[92dvh] overflow-y-auto">
+      <div className="w-full sm:max-w-lg lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center">

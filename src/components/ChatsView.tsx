@@ -288,6 +288,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [reportBanner, setReportBanner] = useState<string | null>(null);
   const [blockingBusy, setBlockingBusy] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [recordingPhase, setRecordingPhase] = useState<'idle' | 'recording' | 'preview'>('idle');
   const [recordingSec, setRecordingSec] = useState(0);
@@ -2429,6 +2430,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     );
   };
 
+  const canPostNotice =
+    currentUser.role === 'admin' ||
+    currentUser.role === 'classRep' ||
+    currentUser.role === 'deptHelper' ||
+    currentUser.role === 'lecturer';
+
   return (
     <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
@@ -2700,7 +2707,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* Conversation Header */}
-            <div className="px-3 pt-safe-3 sm:px-5 pb-3 border-b border-line flex items-center justify-between gap-2 glass-chrome">
+            <div className="px-3 pt-safe-3 sm:px-5 pb-3 lg flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
@@ -4592,7 +4599,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ) : (
               <form
                 onSubmit={handleSend}
-                className="p-2.5 pb-safe sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-2 w-full min-w-0"
+                className="p-2.5 pb-safe sm:p-3 lg flex items-center gap-2 w-full min-w-0"
               >
                 <div className="glass-pill flex-1 min-w-0 min-h-[48px] pl-4 pr-1.5 rounded-full border border-line/80 focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/25 flex items-center gap-1 transition-colors">
                   <input
@@ -4743,6 +4750,110 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Compose FAB — Chats list, phones only, above the tab bar */}
+      {!activeChat && (
+        <button
+          type="button"
+          onClick={() => setNewChatOpen(true)}
+          aria-label="New chat"
+          data-lg-amp="12"
+          data-lg-bevel="24"
+          className="lg lg-prim md:hidden fixed right-4 z-30 w-[58px] h-[58px] rounded-full flex items-center justify-center cursor-pointer"
+          style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom) + 1rem)' }}
+        >
+          <Plus className="w-7 h-7" strokeWidth={2.5} />
+        </button>
+      )}
+
+      {/* New chat sheet */}
+      {newChatOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="New chat"
+          onClick={() => setNewChatOpen(false)}
+          className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 space-y-1.5"
+          >
+            <div className="flex items-center justify-between pb-1">
+              <h3 className="text-base font-bold text-ink">New chat</h3>
+              <button
+                type="button"
+                onClick={() => setNewChatOpen(false)}
+                aria-label="Close new chat sheet"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {currentUser.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewChatOpen(false);
+                  setCreateGroupOpen(true);
+                }}
+                className="w-full min-h-[60px] px-2.5 rounded-xl flex items-center gap-3 text-left hover:bg-sunken/70 dark:hover:bg-sunken transition-colors cursor-pointer"
+              >
+                <span className="w-10 h-10 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-ink">New group</span>
+                  <span className="block text-[11px] text-ink-muted">
+                    Create a community for a faculty, department or set
+                  </span>
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setNewChatOpen(false);
+                onBrowsePeople();
+              }}
+              className="w-full min-h-[60px] px-2.5 rounded-xl flex items-center gap-3 text-left hover:bg-sunken/70 dark:hover:bg-sunken transition-colors cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
+                <Search className="w-5 h-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-ink">Find people</span>
+                <span className="block text-[11px] text-ink-muted">
+                  Search classmates and staff, then message them
+                </span>
+              </span>
+            </button>
+
+            {canPostNotice && onOpenAnnouncements && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNewChatOpen(false);
+                  onOpenAnnouncements('all');
+                }}
+                className="w-full min-h-[60px] px-2.5 rounded-xl flex items-center gap-3 text-left hover:bg-sunken/70 dark:hover:bg-sunken transition-colors cursor-pointer"
+              >
+                <span className="w-10 h-10 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
+                  <Megaphone className="w-5 h-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-ink">Post a notice</span>
+                  <span className="block text-[11px] text-ink-muted">
+                    Class reps, helpers and staff
+                  </span>
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -7,7 +7,8 @@ export type ButtonVariant =
   | 'outline'
   | 'ghost'
   | 'danger'
-  | 'dangerSolid';
+  | 'dangerSolid'
+  | 'glass';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
@@ -34,6 +35,8 @@ const variants: Record<ButtonVariant, string> = {
     'glass-field border border-line/80 hover:bg-danger-bg hover:border-danger-line hover:text-danger text-ink-soft',
   dangerSolid:
     'bg-danger hover:bg-danger/90 text-danger-on shadow-[0_12px_28px_-16px_rgba(179,38,30,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]',
+  // No paint of its own: the element carries the Liquid Glass classes instead.
+  glass: '',
 };
 
 /**

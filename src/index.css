@@ -1056,3 +1056,32 @@ html.dark {
    track reads as a browser default, not a design. Hide the bar, keep the swipe. */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Liquid Glass (public/liquid-glass.css) reads --lg-* from :root. The app has a
+   manual theme and its own green, so the palette is set here rather than in the
+   supplied file. `html:root` outranks the file's own `:root` and its
+   prefers-color-scheme block, which does not follow the in-app theme toggle. */
+html:root {
+  --lg-tint: 255, 255, 255;
+  --lg-alpha: .18;
+  --lg-p1: rgba(15, 122, 82, .94);
+  --lg-p2: rgba(11, 99, 67, .92);
+  --lg-prim-ink: #ffffff;
+  --lg-solid: 255, 255, 255;
+}
+
+html.dark:root {
+  --lg-tint: 255, 255, 255;
+  --lg-alpha: .10;
+  --lg-p1: rgba(63, 208, 138, .88);
+  --lg-p2: rgba(31, 150, 107, .82);
+  --lg-prim-ink: #04150e;
+  --lg-solid: 14, 32, 24;
+}
+
+/* Sheets follow the in-app theme, not the OS setting. They sit over a dimmed
+   scrim, so they need to be dense enough that what is behind does not read as a
+   smear through the list (the app's SVG tier refracts but does not blur). */
+html:root .lg.lg-sheet { --lg-tint: 252, 253, 252; --lg-alpha: .92; }
+html.dark:root .lg.lg-sheet { --lg-tint: 12, 28, 21; --lg-alpha: .9; }
+
