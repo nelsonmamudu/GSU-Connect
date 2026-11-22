@@ -4,10 +4,9 @@ import {supabase} from '../lib/supabase';
 export const staffPaths = {email:'GSU staff email', document:'Employment document', id:'Staff ID photo', vouch:'Colleague vouch'} as const;
 export type StaffPath=keyof typeof staffPaths;
 export function StaffPathPicker({value,onChange}:{value:StaffPath;onChange:(p:StaffPath)=>void}) {
- return <fieldset className="min-w-0 space-y-2 text-left"><legend className="font-semibold">Proof of Staff Status</legend>
- <p className="text-xs">One verified method is required for admin review. Do not upload payslips.</p>
- <select aria-label="Staff verification method" className="w-full min-w-0 min-h-[44px] rounded-lg p-2 border text-sm" value={value} onChange={e=>onChange(e.target.value as StaffPath)}>{Object.entries(staffPaths).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>
- <p className="text-xs">{value==='id'?'Upload a clear staff ID photo (3 MB maximum).':value==='document'?'Upload an appointment letter or course allocation sheet showing your name and department (3 MB maximum). Redact unrelated information.':value==='email'?'Confirm a link sent to your @gsu.edu.ng inbox after sign-in. This does not change your recovery email.':'After sign-in, ask a verified staff member in your department to confirm your affiliation.'}</p></fieldset>;
+ return <fieldset className="min-w-0 space-y-2 text-left"><legend className="mb-1.5 block text-[13px] font-semibold text-ink-soft">How you’ll prove staff status</legend>
+ <select aria-label="Staff verification method" className="w-full min-w-0 min-h-[44px] rounded-xl border border-line px-3 glass-field text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer" value={value} onChange={e=>onChange(e.target.value as StaffPath)}>{Object.entries(staffPaths).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>
+ <p className="text-[12px] leading-relaxed text-ink-muted">{value==='id'?'Upload a clear staff ID photo (3 MB maximum).':value==='document'?'Upload an appointment letter or course allocation sheet showing your name and department (3 MB maximum). Redact unrelated information.':value==='email'?'Confirm a link sent to your @gsu.edu.ng inbox after sign-in. This does not change your recovery email.':'After sign-in, ask a verified staff member in your department to confirm your affiliation.'}</p></fieldset>;
 }
 export function StaffProofAction({path,onUpdate,state}:{path:StaffPath;onUpdate:()=>void;state:string}){
  const [email,setEmail]=useState(''),[choices,setChoices]=useState<{id:string;full_name:string}[]>([]),[w,setW]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);

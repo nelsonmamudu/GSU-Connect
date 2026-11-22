@@ -14,21 +14,22 @@ import { Alert } from './ui/Alert';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
-import { Stepper } from './ui/Stepper';
 import { errorTextClass } from './ui/styles';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
+  BadgeCheck,
   CheckCircle2,
+  ChevronLeft,
   Eye,
   EyeOff,
+  FileText,
   GraduationCap,
   KeyRound,
   Lock,
   Mail,
+  MessageSquare,
   Phone,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import {
   fetchEntryConfig,
@@ -49,7 +50,7 @@ import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
 import { PreSignupLegal } from './PreSignupLegal';
 
-type AuthMode = 'login' | 'signup' | 'forgot';
+type AuthMode = 'welcome' | 'login' | 'signup' | 'forgot';
 type LevelSelection = AcademicLevel | 'graduate' | '';
 type SignupStep = 1 | 2 | 3;
 type FieldName =
@@ -65,11 +66,14 @@ type FieldName =
   | 'forgotIdentifier';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-const SIGNUP_STEPS: { value: SignupStep; label: string; heading: string; hint: string }[] = [
-  { value: 1, label: 'Proof', heading: 'Start with your ID', hint: 'Upload a photo or PDF — we’ll fill in what we can.' },
-  { value: 2, label: 'Details', heading: 'Your details', hint: 'Check the details we read and fill in anything missing.' },
-  { value: 3, label: 'Account', heading: 'Your account', hint: 'This is how you’ll sign in and recover your account.' },
+const SIGNUP_STEPS: { value: SignupStep; label: string }[] = [
+  { value: 1, label: 'Proof' },
+  { value: 2, label: 'Details' },
+  { value: 3, label: 'Account' },
 ];
+
+const STUDENT_DOCUMENTS = ['Registration form', 'Acknowledgement slip', 'Portal screenshot'];
+const STAFF_DOCUMENTS = ['Appointment letter', 'Staff ID photo', 'GSU staff email'];
 
 const FIELD_ELEMENT_ID: Record<FieldName, string> = {
   fullName: 'fullName',
@@ -94,40 +98,81 @@ interface AuthScreenProps {
   departments: DepartmentItem[];
 }
 
-function ModeSwitch({
-  mode,
-  onChange,
-}: {
-  mode: 'login' | 'signup';
-  onChange: (mode: 'login' | 'signup') => void;
-}) {
+/** Three thin bars: one glance tells you how much is left, nothing to tap. */
+function StepProgress({ step }: { step: SignupStep }) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
+        Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
+      </p>
+      <div className="mt-2 flex gap-1.5" aria-hidden="true">
+        {SIGNUP_STEPS.map((s) => (
+          <span
+            key={s.value}
+            className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${
+              s.value <= step ? 'bg-brand' : 'bg-ink/10'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The product, shown before anyone is asked for a password. */
+function WelcomeStack() {
   return (
     <div
-      role="group"
-      aria-label="Sign in or create an account"
-      className="grid grid-cols-2 gap-1 p-1 mb-6 bg-sunken border border-line rounded-lg"
+      aria-hidden="true"
+      className="relative mx-auto mb-5 h-[268px] w-full max-w-[352px] select-none sm:h-[292px]"
     >
-      {(['login', 'signup'] as const).map((key) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={mode === key}
-          onClick={() => onChange(key)}
-          className={`min-h-[44px] rounded-lg border text-sm font-semibold transition-colors cursor-pointer ${
-            mode === key
-              ? 'bg-surface text-ink border-line'
-              : 'border-transparent text-ink-muted hover:text-ink'
-          }`}
-        >
-          {key === 'login' ? 'Sign in' : 'Create account'}
-        </button>
-      ))}
+      <div className="auth-float-a absolute left-0 top-0 w-[82%]">
+        <div className="auth-stack-card p-3.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+            <BadgeCheck className="h-3.5 w-3.5" /> Official notice
+          </p>
+          <p className="mt-1.5 font-display text-[15.5px] font-bold leading-snug text-ink">
+            Exam timetable is out
+          </p>
+          <p className="text-[12px] text-ink-muted">Faculty of Science</p>
+        </div>
+      </div>
+
+      <div className="auth-float-b absolute right-0 top-[88px] w-[88%]">
+        <div className="auth-stack-card p-3.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
+            <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
+          </p>
+          <div className="mt-2 space-y-1.5">
+            <p className="w-fit max-w-[92%] rounded-2xl rounded-tl-md bg-sunken/70 px-3 py-1.5 text-[12.5px] leading-snug text-ink-body">
+              Anyone have the past questions?
+            </p>
+            <p className="ml-auto w-fit max-w-[92%] rounded-2xl rounded-br-md bg-brand px-3 py-1.5 text-[12.5px] leading-snug text-on-brand">
+              Just posted them
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="auth-float-c absolute bottom-0 left-[3%] w-[70%]">
+        <div className="auth-stack-card flex items-center gap-3 p-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-subtle/80 text-brand ring-1 ring-brand/15">
+            <FileText className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-ink">Past questions</p>
+            <p className="text-[11.5px] text-ink-muted">PDF · Repository</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
-  const [mode, setMode] = useState<AuthMode>(new URLSearchParams(location.search).has('invite')?'signup':'login');
+  const [mode, setMode] = useState<AuthMode>(() =>
+    new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
+  );
   const [step, setStep] = useState<SignupStep>(1);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
@@ -163,6 +208,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   }, [mode]);
   useEffect(() => {
     if (mode === 'signup') trackFunnel('signup_step_reached', { step });
+  }, [mode, step]);
+  // A new screen is a new job: put the eye at the top, not halfway down the last one.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [mode, step]);
   useEffect(() => {
     let active = true;
@@ -551,39 +600,55 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     setStep((prev) => (prev === 1 ? 2 : 3));
   };
 
-  const stepHeading = SIGNUP_STEPS.find((s) => s.value === step);
-  const stepperSteps = SIGNUP_STEPS.map((s) => ({ key: s.value, label: s.label }));
+  const goBack = () => {
+    if (mode === 'forgot') {
+      switchMode('login');
+      return;
+    }
+    if (mode === 'signup' && step > 1) {
+      setStep((prev) => (prev === 3 ? 2 : 1));
+      setError(null);
+      return;
+    }
+    switchMode('welcome');
+  };
+
+  const requiredProof =
+    accountType === 'staff' && (staffPath === 'id' || staffPath === 'document');
+  const stepHeading =
+    step === 1
+      ? { title: 'Verify you’re at GSU', line: 'A reviewer in your department checks every account before it can post.' }
+      : step === 2
+        ? { title: 'Check your details', line: 'We filled in what we could read from your document. Fix anything that’s off.' }
+        : { title: 'Secure your account', line: 'You’ll sign in with your matric number. We’ll use your email for password resets.' };
 
   const renderProofSection = () => (
     <div className="space-y-5">
       <div>
-        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
-        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
-      </div>
-
-      <div>
-        <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">I am a</span>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Account type">
+        <span className="sr-only" id="account-type-label">Account type</span>
+        <div
+          role="group"
+          aria-labelledby="account-type-label"
+          className="grid grid-cols-2 gap-1 rounded-2xl border border-line/70 bg-sunken/50 p-1 backdrop-blur-md"
+        >
           {(['student', 'staff'] as const).map((type) => (
-            <Button
+            <button
               key={type}
               type="button"
-              variant="outline"
-              size="lg"
               aria-pressed={accountType === type}
               onClick={() => {
                 setAccountType(type);
                 setError(null);
                 touchField('proof');
               }}
-              className={
+              className={`min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
                 accountType === type
-                  ? 'bg-brand-subtle border-brand text-brand'
-                  : 'bg-surface'
-              }
+                  ? 'bg-surface text-ink shadow-[0_6px_16px_-12px_rgba(6,61,43,0.7),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-none'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
             >
               {type === 'student' ? 'Student' : 'Lecturer or Staff'}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
@@ -597,8 +662,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         <StaffPathPicker value={staffPath} onChange={v=>{setStaffPath(v);setIdCardFile(null);scan.current?.abort();setOcrHint('');touchField('proof');}}/>
       )}
 
+      <div>
+        <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
+          {accountType === 'student' ? 'Proof of student status' : 'Proof of staff status'}
+        </p>
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {(accountType === 'student' ? STUDENT_DOCUMENTS : STAFF_DOCUMENTS).map((label) => (
+            <li
+              key={label}
+              className="rounded-full border border-line/70 bg-surface/45 px-2.5 py-1 text-[11.5px] font-medium text-ink-body backdrop-blur-md"
+            >
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+
       {(accountType==='student' || staffPath==='id' || staffPath==='document') ? (
         <ProofDropzone
+          variant="hero"
           file={idCardFile}
           onFile={(file) => {
             if (!file) {
@@ -613,31 +695,31 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           error={fieldErrors.proof}
           title={accountType === 'staff' ? staffProof : studentProof}
           required={accountType === 'staff'}
-          note={ocrHint || 'Only you and authorized reviewers can access your proof.'}
+          note={ocrHint}
         />
       ) : (
-        <div className="border-t border-line/70 dark:border-line pt-4 text-left space-y-1">
+        <div className="rounded-2xl border border-line/70 bg-surface/40 p-4 text-left backdrop-blur-md">
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-            <p className="text-xs font-semibold text-ink">Verify after sign-in</p>
+            <p className="text-[13px] font-semibold text-ink">Verify after sign-in</p>
           </div>
-          <p className="text-xs text-ink-muted leading-relaxed">
+          <p className="mt-1 pl-6 text-[12.5px] leading-relaxed text-ink-muted">
             {staffPath === 'email'
               ? 'We’ll email a confirmation link to your @gsu.edu.ng inbox after you create your account.'
               : 'After sign-in, ask a verified staff member in your department to confirm your affiliation.'}
           </p>
         </div>
       )}
+
+      <p className="flex items-start gap-2 text-[12px] leading-relaxed text-ink-muted">
+        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        Only you and authorized reviewers can see your proof.
+      </p>
     </div>
   );
 
   const renderDetailsSection = () => (
-    <div className="space-y-5">
-      <div>
-        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
-        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
-      </div>
-
+    <div className="space-y-4">
       <Field label="Full Name" htmlFor="fullName" error={fieldErrors.fullName}>
         <Input
           id="fullName"
@@ -675,73 +757,82 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         />
       </Field>
 
-      <div className="grid grid-cols-1 gap-3">
-        <Field
-          label={accountType === 'staff' ? 'Department or Office' : 'Department'}
-          htmlFor="department-picker"
-          error={fieldErrors.department}
-        >
-          <DepartmentPicker
-            id="department-picker"
-            departments={departments}
-            value={department}
-            onChange={(v) => { setDepartment(v); touchField('department'); }}
-            customOptionLabel={
-              accountType === 'staff'
-                ? 'Other (Type department or office)'
-                : 'Other (Type your department)'
-            }
-            customPlaceholder={
-              accountType === 'staff'
-                ? 'e.g. Registry, Bursary, ICT Directorate'
-                : 'Enter your department name (e.g. Environmental Management)'
-            }
-          />
-        </Field>
+      <Field
+        label={accountType === 'staff' ? 'Department or Office' : 'Department'}
+        htmlFor="department-picker"
+        error={fieldErrors.department}
+      >
+        <DepartmentPicker
+          id="department-picker"
+          departments={departments}
+          value={department}
+          onChange={(v) => { setDepartment(v); touchField('department'); }}
+          customOptionLabel={
+            accountType === 'staff'
+              ? 'Other (Type department or office)'
+              : 'Other (Type your department)'
+          }
+          customPlaceholder={
+            accountType === 'staff'
+              ? 'e.g. Registry, Bursary, ICT Directorate'
+              : 'Enter your department name (e.g. Environmental Management)'
+          }
+        />
+      </Field>
 
-        {accountType === 'student' && (
-          <div>
-            <fieldset
-              id="student-level-group"
-              tabIndex={-1}
-              aria-invalid={Boolean(fieldErrors.level)}
-              aria-describedby={fieldErrors.level ? 'level-error' : undefined}
-              className="outline-none"
-            >
-              <legend className="text-[13px] font-semibold mb-2">Student level</legend>
-              <div className="grid grid-cols-2 gap-2">
-                {[...availableLevels, 'graduate' as const].map(value => (
-                  <label key={value} className={`flex min-h-[44px] items-center gap-2.5 rounded-lg border px-3 py-2 text-sm cursor-pointer ${value==='graduate'?'col-span-full':''} ${level===value?'border-brand bg-brand-subtle':'border-line'}`}>
-                    <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} className="accent-brand w-4 h-4 shrink-0" />
-                    {value==='graduate' ? `Graduate — ${graduationLevelLabel()} only` : `${value} Level`}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {fieldErrors.level && (
-              <p id="level-error" className={errorTextClass}>{fieldErrors.level}</p>
-            )}
-            <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
-              Select your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the level on an older document.
-            </p>
-          </div>
-        )}
-      </div>
+      {accountType === 'student' && (
+        <div>
+          <fieldset
+            id="student-level-group"
+            tabIndex={-1}
+            aria-invalid={Boolean(fieldErrors.level)}
+            aria-describedby={fieldErrors.level ? 'level-error' : undefined}
+            className="outline-none"
+          >
+            <legend className="mb-2 text-[13px] font-semibold text-ink-soft">Level this session</legend>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[...availableLevels, 'graduate' as const].map(value => (
+                <label
+                  key={value}
+                  className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13.5px] font-semibold transition-colors ${
+                    level===value
+                      ? 'border-brand bg-brand text-on-brand shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9)]'
+                      : 'glass-field border-line/70 text-ink-soft hover:border-line-strong'
+                  }`}
+                >
+                  <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} className="sr-only" />
+                  {value==='graduate' ? (
+                    <>
+                      <span>Graduate</span>
+                      <span className={`text-[10px] font-medium ${level===value?'text-on-brand/80':'text-ink-muted'}`}>
+                        {graduationLevelLabel()}
+                      </span>
+                    </>
+                  ) : (
+                    <span>{value}</span>
+                  )}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {fieldErrors.level && (
+            <p id="level-error" className={errorTextClass}>{fieldErrors.level}</p>
+          )}
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Pick your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
+          </p>
+        </div>
+      )}
     </div>
   );
 
   const renderAccountSection = () => (
-    <div className="space-y-5">
-      <div>
-        <h3 className="font-display text-[17px] font-bold tracking-tight text-ink">{stepHeading?.heading}</h3>
-        <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">{stepHeading?.hint}</p>
-      </div>
-
+    <div className="space-y-4">
       <Field
         label="Recovery email"
         htmlFor="email"
         error={fieldErrors.email}
-        hint="Reset links go to this inbox. Use your matric number or staff ID to sign in."
+        hint="Reset links go to this inbox. You sign in with your matric number."
       >
         <Input
           id="email"
@@ -752,7 +843,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           leadingIcon={Mail}
           onChange={(e) => setEmail(e.target.value)}
           onBlur={() => touchField('email')}
-          placeholder="e.g. yourname@gmail.com"
+          placeholder="you@gmail.com"
         />
       </Field>
 
@@ -761,7 +852,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         optional
         htmlFor="phone"
         error={fieldErrors.phone}
-        hint="You can use this number to request a password reset."
       >
         <Input
           id="phone"
@@ -772,16 +862,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           leadingIcon={Phone}
           onChange={(e) => setPhone(e.target.value)}
           onBlur={() => touchField('phone')}
-          placeholder="e.g. 0803 123 4567"
+          placeholder="0803 123 4567"
         />
       </Field>
 
-      <Field
-        label="Password"
-        htmlFor="password"
-        error={fieldErrors.password}
-        hint="Use at least 8 characters with a mix of cases, numbers and symbols."
-      >
+      <Field label="Password" htmlFor="password" error={fieldErrors.password}>
         <Input
           id="password"
           type={showPassword ? 'text' : 'password'}
@@ -791,7 +876,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           leadingIcon={Lock}
           onChange={(e) => setPassword(e.target.value)}
           onBlur={() => touchField('password')}
-          placeholder="Enter your password"
+          placeholder="At least 8 characters"
           trailing={
             <button
               type="button"
@@ -826,144 +911,107 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     </div>
   );
 
+  const header = (
+    <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 pt-safe">
+      {mode === 'welcome' ? (
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.28)]">
+            <GraduationCap className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-display text-[17px] font-extrabold leading-tight tracking-tight text-ink">
+              GSU Connect
+            </p>
+            <p className="text-[11px] text-ink-muted">Gombe State University</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label={mode === 'signup' && step > 1 ? 'Back a step' : 'Back to welcome'}
+            className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <span className="text-[11px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
+            GSU Connect
+          </span>
+        </>
+      )}
+    </header>
+  );
+
+  const footerNote = (
+    <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
+      <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+      Protected silently by Cloudflare
+    </p>
+  );
+
+  const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
+
   return (
-    <div className="min-h-screen app-shell flex flex-col justify-center px-4 py-10 sm:px-6 lg:px-8">
-      {/* Decorative only: two slow refracting orbs give the glass card real
-          light to bend. No text ever sits on them. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-28 top-8 h-80 w-80 rounded-full opacity-60" />
-        <div className="liquid-orb absolute -right-24 bottom-4 h-96 w-96 rounded-full opacity-40" />
+    <div className="app-shell relative min-h-[100dvh] overflow-x-clip">
+      {/* Decorative only: slow refracting orbs give the glass real light to bend. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
+        <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
+        <div className="liquid-orb absolute -bottom-28 left-1/4 h-80 w-80 rounded-full opacity-40" />
       </div>
-      <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-        {/* Left campus introduction panel */}
-        <div className="lg:col-span-5 space-y-6 text-center lg:text-left">
-          <div className="inline-flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-brand text-on-brand flex items-center justify-center">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div className="text-left">
-              <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink">
-                GSU Connect
+
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-5 sm:px-6">
+        {header}
+
+        {mode === 'welcome' ? (
+          <div className="flex flex-1 flex-col justify-center py-4">
+            <WelcomeStack />
+            <div className="auth-rise">
+              <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
+                Your verified<br />GSU community.
               </h1>
-              <p className="text-[13px] text-ink-muted">
-                Gombe State University
+              <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
+                Class conversations, trusted notices and study materials, in one place.
               </p>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="font-display text-[28px] sm:text-[32px] leading-[1.15] font-bold tracking-tight text-ink">
-              Your verified GSU community.
-            </h2>
-            <p className="text-[15px] leading-relaxed text-ink-body max-w-sm mx-auto lg:mx-0">
-              Class conversations, trusted notices and study materials, in one place.
+            <div className="mt-6 space-y-2.5">
+              <Button size="lg" full onClick={() => switchMode('signup')} className="min-h-[52px] rounded-2xl text-[15px]">
+                Create account
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                full
+                onClick={() => switchMode('login')}
+                className="min-h-[52px] rounded-2xl text-[15px]"
+              >
+                Sign in
+              </Button>
+            </div>
+            <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
+              Independent and student-built. Not an official GSU service.
             </p>
+            <PreSignupLegal />
           </div>
-
-          <div className="hidden lg:block border-t border-line text-left">
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'Checked before you join',
-                detail: 'Every student and staff account is reviewed against a GSU ID.',
-              },
-              {
-                icon: UserCheck,
-                title: 'Your department, your cohort',
-                detail: 'You land in the groups that match your department and level.',
-              },
-              {
-                icon: CheckCircle2,
-                title: 'Notices you can trust',
-                detail: 'Announcements come from verified staff and class reps.',
-              },
-            ].map(({ icon: Icon, title, detail }) => (
-              <div key={title} className="flex items-start gap-3 border-b border-line py-3.5">
-                <Icon className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-ink">{title}</p>
-                  <p className="text-[13px] leading-relaxed text-ink-muted mt-0.5">{detail}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <p className="text-[12px] leading-relaxed text-ink-muted max-w-sm mx-auto lg:mx-0">
-            Independent and student-built. Not an official GSU service and not endorsed by the university.
-          </p>
-        </div>
-
-        {/* Right authentication card */}
-        <div className="glass-hero glass-sheen lg:col-span-7 w-full max-w-md mx-auto lg:max-w-none p-4 sm:p-6">
-          {mode !== 'forgot' ? (
-            <>
-              <ModeSwitch mode={mode === 'signup' ? 'signup' : 'login'} onChange={(next) => switchMode(next)} />
-
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
+            <div className="flex flex-1 flex-col justify-center py-4">
               {mode === 'login' && (
-                <p className="text-[13px] text-ink-muted mb-5">
-                  Sign in with your matric number or staff ID.
-                </p>
-              )}
-
-              {mode === 'signup' && (
-                <Stepper
-                  steps={stepperSteps}
-                  current={step}
-                  label="Signup progress"
-                  className="mb-6"
-                  onSelect={(key) => setStep(key as SignupStep)}
-                />
-              )}
-
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                {mode === 'signup' && (
-                  <>
-                    <p className="text-[13px] leading-relaxed text-ink-muted border-l-2 border-brand-subtle pl-3">
-                      A reviewer checks every account before it can post. Student accounts are checked in your department; staff accounts by an admin.
+                <div className="auth-rise space-y-5">
+                  <div>
+                    <h1 className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[36px]">
+                      Welcome back
+                    </h1>
+                    <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                      Sign in with your matric number or staff ID.
                     </p>
-
-                    {step === 1 && renderProofSection()}
-                    {step === 2 && renderDetailsSection()}
-                    {step === 3 && renderAccountSection()}
-                  </>
-                )}
-
-                {mode === 'signup' ? (
-                  <div className="flex items-center gap-2.5 pt-1">
-                    {step > 1 && (
-                      <Button type="button" variant="outline" size="lg" onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}>
-                        Back
-                      </Button>
-                    )}
-                    {step < 3 ? (
-                      <Button type="button" size="lg" full onClick={handleContinue}>
-                        Continue
-                      </Button>
-                    ) : (
-                      <>
-                        {error && <Alert variant="error">{error}</Alert>}
-                        <div className="-mx-2">{challenge.widget}</div>
-                        <Button type="submit" size="lg" full loading={submitting} loadingLabel="Creating account…">
-                          Submit for review
-                        </Button>
-                      </>
-                    )}
                   </div>
-                ) : (
-                  <>
-                    {mode==='login' && signupNotice && (
-                      <Alert variant="success">{signupNotice}</Alert>
-                    )}
-                    <Field
-                      label="Matric number or staff ID"
-                      htmlFor="idNumber"
-                      error={fieldErrors.idNumber}
-                      hint={
-                        mode === 'login'
-                          ? 'Your registered phone number is for password recovery, not sign-in.'
-                          : undefined
-                      }
-                    >
+
+                  {signupNotice && <Alert variant="success">{signupNotice}</Alert>}
+
+                  <div className="space-y-3">
+                    <Field label="Matric number or staff ID" htmlFor="idNumber" error={fieldErrors.idNumber}>
                       <Input
                         id="idNumber"
                         type="text"
@@ -1006,101 +1054,162 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                       />
                     </Field>
 
-                    {error && <Alert variant="error">{error}</Alert>}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[13px] font-semibold text-brand hover:underline cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      Forgot your password?
+                    </button>
+                  </div>
+                  {footerNote}
+                </div>
+              )}
 
-                    <div className="-mx-2">{challenge.widget}</div>
-                    <Button type="submit" size="lg" full loading={submitting} loadingLabel="Signing in…">
-                      Sign in
-                    </Button>
-
-                    {mode === 'login' && (
-                      <div className="text-center pt-1">
-                        <button
-                          type="button"
-                          onClick={() => switchMode('forgot')}
-                          className="text-sm font-semibold text-brand hover:underline cursor-pointer inline-flex items-center gap-1.5 min-h-[44px] px-2"
-                        >
-                          <KeyRound className="w-3.5 h-3.5" />
-                          Forgot your password?
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </form>
-            </>
-          ) : (
-            /* Forgot password form */
-            <div className="space-y-5">
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-[13px] font-semibold text-ink-body hover:text-brand cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to sign in
-              </button>
-
-              <div>
-                <h2 className="font-display text-[20px] font-bold tracking-tight text-ink">
-                  Reset your password
-                </h2>
-                <p className="text-[13px] text-ink-muted mt-1 leading-relaxed">
-                  Enter an account identifier below, not the inbox where you receive reset links.
-                </p>
-              </div>
-
-              {forgotSent ? (
-                <div className="rounded-xl bg-brand-subtle border border-success-line px-4 py-4 flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-brand shrink-0 mt-0.5" />
-                  <div className="text-sm text-brand leading-relaxed">
-                    <p className="font-semibold">Check your inbox</p>
-                    <p className="text-xs mt-1">
-                      If an account exists for that ID, a password reset link has been sent
-                      to the recovery email on file. The link expires in 1 hour. Check your spam
-                      folder if you do not see it.
+              {mode === 'forgot' && (
+                <div className="auth-rise space-y-5">
+                  <div>
+                    <h1 className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                      Reset your password
+                    </h1>
+                    <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                      Enter your matric number, staff ID or registered phone number. We’ll send a link to your recovery email.
                     </p>
                   </div>
+
+                  {forgotSent ? (
+                    <div className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md">
+                      <p className="flex items-center gap-2 text-[14px] font-semibold text-success">
+                        <CheckCircle2 className="h-4 w-4" /> Check your inbox
+                      </p>
+                      <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-body">
+                        If an account exists for that ID, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                      </p>
+                    </div>
+                  ) : (
+                    <Field
+                      label="Matric number, staff ID or phone number"
+                      htmlFor="forgotIdentifier"
+                      error={fieldErrors.forgotIdentifier}
+                    >
+                      <Input
+                        id="forgotIdentifier"
+                        type="text"
+                        minLength={3}
+                        maxLength={120}
+                        value={forgotIdentifier}
+                        autoCapitalize="none"
+                        autoComplete="username"
+                        className="font-mono"
+                        onChange={(e) => setForgotIdentifier(entryIdentifier(e.target.value))}
+                        onBlur={(e) => {
+                          setForgotIdentifier(entryIdentifier(e.target.value, false, true));
+                          touchField('forgotIdentifier');
+                        }}
+                        placeholder="e.g. UG21/CS/1001"
+                      />
+                    </Field>
+                  )}
+                  {footerNote}
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
-                  <Field
-                    label="Matric number, staff ID or registered phone number"
-                    htmlFor="forgotIdentifier"
-                    error={fieldErrors.forgotIdentifier}
-                  >
-                    <Input
-                      id="forgotIdentifier"
-                      type="text"
-                      minLength={3}
-                      maxLength={120}
-                      value={forgotIdentifier}
-                      autoCapitalize="none"
-                      autoComplete="username"
-                      className="font-mono"
-                      onChange={(e) => setForgotIdentifier(entryIdentifier(e.target.value))}
-                      onBlur={(e) => {
-                        setForgotIdentifier(entryIdentifier(e.target.value, false, true));
-                        touchField('forgotIdentifier');
-                      }}
-                      placeholder="e.g. UG21/CS/1001"
-                    />
-                  </Field>
+              )}
 
-                  {error && <Alert variant="error">{error}</Alert>}
+              {mode === 'signup' && (
+                <div className="auth-rise space-y-5">
+                  <StepProgress step={step} />
+                  <div>
+                    <h1 className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                      {stepHeading.title}
+                    </h1>
+                    <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                      {stepHeading.line}
+                    </p>
+                  </div>
 
-                  <div className="-mx-2">{challenge.widget}</div>
-                  <Button type="submit" size="lg" full loading={submitting} loadingLabel="Sending…">
-                    Send reset link
-                  </Button>
-                </form>
+                  {step === 1 && renderProofSection()}
+                  {step === 2 && renderDetailsSection()}
+                  {step === 3 && renderAccountSection()}
+                </div>
               )}
             </div>
-          )}
-        </div>
-      </div>
-      <div className="w-full max-w-4xl mx-auto px-2">
-        <PreSignupLegal />
+
+            <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
+              {errorAlert}
+
+              {mode === 'login' && (
+                <>
+                  <div className="-mx-1">{challenge.widget}</div>
+                  <Button type="submit" size="lg" full loading={submitting} loadingLabel="Signing in…" className="min-h-[52px] rounded-2xl text-[15px]">
+                    Sign in
+                  </Button>
+                  <p className="pt-0.5 text-center text-[12.5px] text-ink-muted">
+                    New to GSU Connect?{' '}
+                    <button type="button" onClick={() => switchMode('signup')} className="min-h-[44px] font-semibold text-brand hover:underline cursor-pointer">
+                      Create account
+                    </button>
+                  </p>
+                </>
+              )}
+
+              {mode === 'forgot' && !forgotSent && (
+                <>
+                  <div className="-mx-1">{challenge.widget}</div>
+                  <Button type="submit" size="lg" full loading={submitting} loadingLabel="Sending…" className="min-h-[52px] rounded-2xl text-[15px]">
+                    Send reset link
+                  </Button>
+                </>
+              )}
+
+              {mode === 'forgot' && forgotSent && (
+                <Button type="button" size="lg" full onClick={() => switchMode('login')} className="min-h-[52px] rounded-2xl text-[15px]">
+                  Back to sign in
+                </Button>
+              )}
+
+              {mode === 'signup' && (
+                <>
+                  {step === 3 && (
+                    <>
+                      <div className="-mx-1">{challenge.widget}</div>
+                      <Button type="submit" size="lg" full loading={submitting} loadingLabel="Submitting…" className="min-h-[52px] rounded-2xl text-[15px]">
+                        Submit for review
+                      </Button>
+                      <p className="text-center text-[10.5px] leading-relaxed text-ink-muted">
+                        By continuing you agree to the Terms of Use and Privacy Policy.
+                      </p>
+                    </>
+                  )}
+                  {step === 2 && (
+                    <Button type="button" size="lg" full onClick={handleContinue} className="min-h-[52px] rounded-2xl text-[15px]">
+                      Continue
+                    </Button>
+                  )}
+                  {step === 1 && (
+                    <>
+                      <Button
+                        type="button"
+                        size="lg"
+                        full
+                        variant={accountType === 'student' && !idCardFile ? 'outline' : 'primary'}
+                        onClick={handleContinue}
+                        className="min-h-[52px] rounded-2xl text-[15px]"
+                      >
+                        {accountType === 'student' && !idCardFile ? 'Skip for now' : 'Continue'}
+                      </Button>
+                      <p className="text-center text-[12.5px] text-ink-muted">
+                        Already have an account?{' '}
+                        <button type="button" onClick={() => switchMode('login')} className="min-h-[44px] font-semibold text-brand hover:underline cursor-pointer">
+                          Sign in
+                        </button>
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
@@ -1189,72 +1298,76 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   };
 
   return (
-    <div className="min-h-screen app-shell flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md mx-auto glass-card p-5 sm:p-7">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-11 h-11 rounded-xl bg-brand text-on-brand flex items-center justify-center">
-            <KeyRound className="w-5 h-5" />
+    <div className="app-shell relative min-h-[100dvh] overflow-x-clip">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
+        <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
+      </div>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-5 pt-safe sm:px-6">
+        <div className="flex flex-1 flex-col justify-center py-8">
+          <div className="mb-6 flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-[14px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9)]">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+                Set a new password
+              </h1>
+              <p className="text-[12px] text-ink-muted">GSU Connect</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-display text-[22px] font-bold tracking-tight text-ink">
-              Set a new password
-            </h1>
-            <p className="text-[13px] text-ink-muted">
-              GSU Connect
-            </p>
-          </div>
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <Field label="New Password" htmlFor="newPassword" error={fieldErrors.password}>
+              <Input
+                id="newPassword"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={minPasswordLength}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onBlur={() => touch('password')}
+                placeholder="Minimum 8 characters"
+                leadingIcon={Lock}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
+              />
+            </Field>
+            <PasswordStrengthMeter value={password} />
+
+            <Field
+              label="Confirm New Password"
+              htmlFor="confirmPassword"
+              error={fieldErrors.confirmPassword}
+            >
+              <Input
+                id="confirmPassword"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={minPasswordLength}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onBlur={() => touch('confirmPassword')}
+                placeholder="Repeat your new password"
+                leadingIcon={Lock}
+              />
+            </Field>
+
+            {error && <Alert variant="error">{error}</Alert>}
+
+            <Button type="submit" size="lg" full loading={submitting} loadingLabel="Updating…" className="min-h-[52px] rounded-2xl text-[15px]">
+              Update Password
+            </Button>
+          </form>
         </div>
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <Field label="New Password" htmlFor="newPassword" error={fieldErrors.password}>
-            <Input
-              id="newPassword"
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={minPasswordLength}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onBlur={() => touch('password')}
-              placeholder="Minimum 8 characters"
-              leadingIcon={Lock}
-              trailing={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              }
-            />
-          </Field>
-          <PasswordStrengthMeter value={password} />
-
-          <Field
-            label="Confirm New Password"
-            htmlFor="confirmPassword"
-            error={fieldErrors.confirmPassword}
-          >
-            <Input
-              id="confirmPassword"
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={minPasswordLength}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              onBlur={() => touch('confirmPassword')}
-              placeholder="Repeat your new password"
-              leadingIcon={Lock}
-            />
-          </Field>
-
-          {error && <Alert variant="error">{error}</Alert>}
-
-          <Button type="submit" size="lg" full loading={submitting} loadingLabel="Updating…">
-            Update Password
-          </Button>
-        </form>
       </div>
     </div>
   );
