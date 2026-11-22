@@ -35,8 +35,10 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const isAdmin = currentUser.role === 'admin';
+  const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
   const [name, setName] = useState('');
-  const [scopeType, setScopeType] = useState<CustomGroupScope>('all');
+  const [scopeType, setScopeType] = useState<CustomGroupScope>(isAdmin ? 'all' : 'invited');
   const [department, setDepartment] = useState(
     currentUser.department || departments[0]?.name || 'Computer Science'
   );
@@ -177,8 +179,14 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             <span className="block text-xs font-semibold text-ink-soft mb-1.5">
               Who should be in this group?
             </span>
+            {!isAdmin && (
+              <p className="mb-2 text-[12px] leading-snug text-ink-muted">
+                Groups you create are private. Invite the people you want, and share the
+                invite link with anyone else.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-2">
-              {SCOPE_OPTIONS.map((opt) => {
+              {scopeOptions.map((opt) => {
                 const active = scopeType === opt.id;
                 return (
                   <button

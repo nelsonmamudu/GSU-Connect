@@ -67,9 +67,9 @@ type FieldName =
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 const SIGNUP_STEPS: { value: SignupStep; label: string }[] = [
-  { value: 1, label: 'Proof' },
-  { value: 2, label: 'Details' },
-  { value: 3, label: 'Account' },
+  { value: 1, label: 'Details' },
+  { value: 2, label: 'Account' },
+  { value: 3, label: 'Proof' },
 ];
 
 const STUDENT_DOCUMENTS = ['Registration form', 'Acknowledgement slip', 'Portal screenshot'];
@@ -493,7 +493,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         ? validateLogin()
         : mode === 'forgot'
           ? validateForgot()
-          : { ...validateProof(), ...validateIdentity(), ...validateAccount() };
+          : { ...validateIdentity(), ...validateAccount(), ...(idCardFile ? validateProof() : {}) };
     if (Object.keys(next).length > 0) {
       applyErrors(next);
       return;
@@ -509,7 +509,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
         await requestPasswordReset(forgotIdentifier, await challenge.consume());
         setForgotSent(true);
       } else {
-        if(accountType==='staff' && ['id','document'].includes(staffPath) && !idCardFile)throw new Error('Attach your selected proof of staff status, or choose email or vouching.');
         if (!department.trim()) {
           throw new Error(
             accountType === 'staff'
@@ -591,7 +590,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   };
 
   const handleContinue = () => {
-    const next = step === 1 ? validateProof() : validateIdentity();
+    const next = step === 1 ? validateIdentity() : validateAccount();
     if (Object.keys(next).length > 0) {
       applyErrors(next);
       return;
@@ -617,10 +616,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     accountType === 'staff' && (staffPath === 'id' || staffPath === 'document');
   const stepHeading =
     step === 1
-      ? { title: 'Verify you’re at GSU', line: 'A reviewer in your department checks every account before it can post.' }
+      ? { title: 'Tell us who you are', line: 'Your name, matric number, department and level. A reviewer in your department checks every account.' }
       : step === 2
-        ? { title: 'Check your details', line: 'We filled in what we could read from your document. Fix anything that’s off.' }
-        : { title: 'Secure your account', line: 'You’ll sign in with your matric number. We’ll use your email for password resets.' };
+        ? { title: 'Secure your account', line: 'You’ll sign in with your matric number. We’ll use your email for password resets.' }
+        : { title: 'Add your proof', line: 'This is the last step, and you can skip it. A reviewer needs it to approve you, and you can add it later from your status screen.' };
 
   const renderProofSection = () => (
     <div className="space-y-5">
@@ -1137,9 +1136,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                     </p>
                   </div>
 
-                  {step === 1 && renderProofSection()}
-                  {step === 2 && renderDetailsSection()}
-                  {step === 3 && renderAccountSection()}
+                  {step === 1 && renderDetailsSection()}
+                  {step === 2 && renderAccountSection()}
+                  {step === 3 && renderProofSection()}
                 </div>
               )}
             </div>
@@ -1182,8 +1181,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                   {step === 3 && (
                     <>
                       <div className="-mx-1">{challenge.widget}</div>
-                      <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Submitting…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
-                        Submit for review
+                      <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
+                        {idCardFile ? 'Create my account' : 'Create account and add proof later'}
                       </Button>
                       <p className="text-center text-[10.5px] leading-relaxed text-ink-muted">
                         By continuing you agree to the Terms of Use and Privacy Policy.
@@ -1203,11 +1202,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         full
                         variant="glass"
                         onClick={handleContinue}
-                        className={`lg min-h-[52px] rounded-2xl text-[15px] ${
-                          accountType === 'student' && !idCardFile ? 'text-ink-soft' : 'lg-prim'
-                        }`}
+                        className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
                       >
-                        {accountType === 'student' && !idCardFile ? 'Skip for now' : 'Continue'}
+                        Continue
                       </Button>
                       <p className="text-center text-[12.5px] text-ink-muted">
                         Already have an account?{' '}

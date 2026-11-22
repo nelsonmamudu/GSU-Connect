@@ -466,8 +466,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-brand/20 blur-3xl"
         />
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-4 min-w-0 flex-1">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex flex-col items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -475,23 +475,23 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setAvatarModalOpen(true);
               }}
               aria-label="Change profile picture or avatar"
-              className="relative shrink-0 group cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="relative shrink-0 group cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-focus/40"
             >
               <UserAvatar
                 name={currentUser.fullName}
                 photoURL={currentUser.photoURL}
                 avatarId={currentUser.avatarId}
                 size="xl"
-                roundedClass="rounded-2xl"
+                roundedClass="rounded-full"
                 fallbackClassName="bg-brand text-on-brand"
               />
               <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 dark:bg-brand text-on-brand border-2 border-white dark:border-line flex items-center justify-center shadow-resting group-hover:scale-105 transition-transform">
                 <Camera className="w-3.5 h-3.5" />
               </span>
             </button>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start gap-2 flex-wrap">
-                <h2 className="text-lg font-bold text-ink leading-snug line-clamp-2 break-words">
+            <div className="min-w-0">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <h2 className="text-xl font-bold text-ink leading-snug line-clamp-2 break-words">
                   {currentUser.fullName}
                 </h2>
                 <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
@@ -525,7 +525,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="glass-field min-h-[40px] px-3 rounded-xl border border-line/80 hover:border-line-strong text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-start cursor-pointer"
+              className="glass-field min-h-[40px] px-3 rounded-xl border border-line/80 hover:border-line-strong text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-center cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Edit Name</span>
@@ -585,8 +585,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         {/* Department & Level Grid (Role omitted as shown by header badge) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line">
-          <div className="bg-sunken dark:bg-sunken/70 rounded-2xl p-3.5">
+        <div className="divide-y divide-line border-t border-line pt-1">
+          <div className="py-3">
             <p className="text-[12px] font-medium text-ink-muted">Department</p>
             <p className="text-sm font-semibold text-ink mt-0.5">
               {currentUser.department}
@@ -595,7 +595,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               Contact an admin to change your department.
             </p>
           </div>
-          <div className="bg-sunken dark:bg-sunken/70 rounded-2xl p-3.5">
+          <div className="py-3">
             <p className="text-[12px] font-medium text-ink-muted">Level</p>
             <p className="text-sm font-semibold text-ink mt-0.5 tabular-nums">
               {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
@@ -628,6 +628,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
       </div>
 
+      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Settings</h2>
       {/* Appearance / Theme Toggle */}
       <div className="glass-card p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
@@ -694,6 +695,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <ChevronRight className="w-5 h-5 text-ink-muted shrink-0" />
       </button>
 
+      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Account</h2>
       {/* Security & Recovery */}
       <div className="glass-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-ink">
@@ -856,6 +858,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </button>
       </div>
 
+      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Privacy</h2>
       {/* Who Can See My Info */}
       <div className="glass-card p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
@@ -894,6 +897,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ul>
       </div>
 
+      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Support</h2>
       {/* Support & Legal */}
       <div className="glass-card p-5 sm:p-6 space-y-2">
         <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">

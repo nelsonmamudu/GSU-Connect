@@ -2635,16 +2635,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <h2 className="text-xs font-semibold text-ink-muted tracking-wide">
                         Faculty & Dept Communities
                       </h2>
-                      {currentUser.role === 'admin' && (
-                        <button
-                          type="button"
-                          onClick={() => setCreateGroupOpen(true)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand min-h-[36px] px-2 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>New Group</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setCreateGroupOpen(true)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand min-h-[36px] px-2 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>New Group</span>
+                      </button>
                     </div>
                     {sortedChats.groups.length === 0 &&
                     sortedChats.pinned.every((c) => c.type === 'dm') ? (
@@ -4883,7 +4881,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </button>
             </div>
 
-            {currentUser.role === 'admin' && (
+            {(
               <button
                 type="button"
                 onClick={() => {
@@ -4947,7 +4945,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         </div>
       )}
 
-      {createGroupOpen && currentUser.role === 'admin' && (
+      {createGroupOpen && (
         <CreateGroupModal
           currentUser={currentUser}
           departments={departments}
