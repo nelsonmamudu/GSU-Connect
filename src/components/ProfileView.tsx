@@ -653,7 +653,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
             isDark
               ? 'bg-brand border-brand'
-              : 'bg-sunken border-line'
+              : 'glass-toggle border-line'
           }`}
         >
           <span

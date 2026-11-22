@@ -1670,7 +1670,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-60 ${
                             user.is_exempt
                               ? 'bg-brand border-brand'
-                              : 'bg-sunken border-line'
+                              : 'glass-toggle border-line'
                           }`}
                         >
                           <span

@@ -126,7 +126,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90dvh] glass-card rounded-3xl shadow-overlay flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90dvh] glass-sheet rounded-3xl shadow-overlay flex flex-col overflow-hidden"
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

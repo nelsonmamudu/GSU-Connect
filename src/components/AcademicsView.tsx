@@ -123,7 +123,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
         <div
           role="tablist"
           aria-label="Academics sections"
-          className="flex max-w-full overflow-x-auto no-scrollbar glass-field gap-1 rounded-full p-1"
+          className="flex max-w-full overflow-x-auto no-scrollbar glass-pill gap-1 rounded-full p-1"
         >
           {SECTIONS.map((item) => (
             <button

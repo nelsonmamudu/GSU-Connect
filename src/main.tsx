@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { GlassOptics } from './components/GlassOptics.tsx';
 import './index.css';
 import { App as CapacitorApp } from '@capacitor/app';
 
@@ -16,4 +17,9 @@ try {
   // Ignore in non-Capacitor environments (e.g., desktop browser during dev).
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <>
+    <GlassOptics />
+    <App />
+  </>,
+);

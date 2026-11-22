@@ -35,7 +35,7 @@ export function Chip({
       className={`min-h-[40px] px-3 rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors cursor-pointer ${focusRing} ${
         active
           ? 'bg-brand border-brand text-on-brand shadow-[0_8px_18px_-12px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.24)]'
-          : 'glass-field border-line/80 text-ink-soft hover:border-line-strong hover:text-ink'
+          : 'glass-chip border-line/80 text-ink-soft hover:border-line-strong hover:text-ink'
       } ${className}`}
     >
       <span>{children}</span>

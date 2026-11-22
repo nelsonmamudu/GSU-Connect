@@ -3294,7 +3294,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               idx === 0 ? 'top-full mt-1.5' : '-top-12'
                             } ${
                               isMine ? 'right-0' : 'left-0'
-                            } glass-card rounded-xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
+                            } glass-pop rounded-xl shadow-overlay px-1.5 py-1 flex items-center gap-0.5`}
                           >
                             {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                               const selected = myReaction === emoji;
@@ -4079,7 +4079,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     <div
                                       data-msg-menu="true"
                                       role="menu"
-                                      className={`absolute z-30 bottom-full mb-1.5 w-44 rounded-2xl bg-white dark:glass-card dark:border-line shadow-overlay py-1.5 text-ink dark:text-ink ${
+                                      className={`absolute z-30 bottom-full mb-1.5 w-44 rounded-2xl glass-pop shadow-overlay py-1.5 text-ink dark:text-ink ${
                                         isMine ? 'right-0' : 'left-0'
                                       }`}
                                     >
@@ -4275,7 +4275,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   type="button"
                   onClick={jumpToBottom}
                   aria-label="Scroll to latest messages"
-                  className="absolute bottom-3 right-4 z-10 min-h-[38px] px-3 rounded-full glass-panel border border-line shadow-overlay text-xs font-semibold text-ink hover:bg-sunken inline-flex items-center gap-1.5 cursor-pointer"
+                  className="absolute bottom-3 right-4 z-10 min-h-[38px] px-3 rounded-full glass-pill border border-line shadow-overlay text-xs font-semibold text-ink hover:bg-sunken inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />
                   <span>
@@ -4594,7 +4594,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 onSubmit={handleSend}
                 className="p-2.5 pb-safe sm:p-3 border-t border-line/60 glass-chrome flex items-center gap-2 w-full min-w-0"
               >
-                <div className="glass-field flex-1 min-w-0 min-h-[48px] pl-4 pr-1.5 rounded-full border border-line/80 focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/25 flex items-center gap-1 transition-colors">
+                <div className="glass-pill flex-1 min-w-0 min-h-[48px] pl-4 pr-1.5 rounded-full border border-line/80 focus-within:border-brand focus-within:ring-2 focus-within:ring-focus/25 flex items-center gap-1 transition-colors">
                   <input
                     ref={composerInputRef}
                     type="text"

@@ -246,7 +246,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         <div
           role="tablist"
           aria-label="Notice filters"
-          className="flex max-w-full self-start overflow-x-auto no-scrollbar glass-field gap-1 rounded-full p-1"
+          className="flex max-w-full self-start overflow-x-auto no-scrollbar glass-pill gap-1 rounded-full p-1"
         >
           {filterOptions.map((option) => (
             <button
