@@ -533,25 +533,28 @@ html.dark {
        the pane, not from paint on the pane. Text still sits on ink tokens that
        clear 4.5:1 against the lightest ambient wash. */
     /* A light tint only, never a white wash: the colour a pane shows comes
-       from the page bending through it, not from paint on the pane. */
-    --glass-fill: rgba(255, 255, 255, 0.44);
+       from the page bending through it, not from paint on the pane. Kept near
+       a fifth opaque so the aurora behind it is still doing the colouring. */
+    --glass-fill: rgba(255, 255, 255, 0.28);
     /* Nav bars carry labels over whatever scrolls under them, so their frost
        sits heavier than a pill's. */
-    --glass-chrome-fill: rgba(255, 255, 255, 0.7);
+    --glass-chrome-fill: rgba(255, 255, 255, 0.66);
     /* Sheets and heroes carry body text, so their material is heavier: a modal
        you can read the page through is a modal that fails at being a modal. */
-    --glass-fill-strong: rgba(255, 255, 255, 0.9);
-    --glass-fill-weak: rgba(255, 255, 255, 0.3);
-    --glass-line: rgba(255, 255, 255, 0.78);
+    --glass-fill-strong: rgba(255, 255, 255, 0.82);
+    --glass-fill-weak: rgba(255, 255, 255, 0.18);
+    --glass-line: rgba(255, 255, 255, 0.72);
     --glass-hairline: rgba(14, 26, 22, 0.07);
     --glass-rim: rgba(11, 99, 67, 0.16);
-    --glass-top: rgba(255, 255, 255, 1);
+    --glass-top: rgba(255, 255, 255, 0.98);
+    --glass-top-soft: rgba(255, 255, 255, 0.42);
     --glass-bottom: rgba(14, 26, 22, 0.06);
+    --glass-lip: rgba(8, 45, 30, 0.22);
     --glass-shadow:
-      0 22px 48px -28px rgba(6, 61, 43, 0.55),
-      0 3px 10px -5px rgba(14, 26, 22, 0.18);
+      0 18px 42px -26px rgba(6, 61, 43, 0.52),
+      0 3px 10px -6px rgba(14, 26, 22, 0.2);
     --glass-blur: 14px;
-    --glass-sat: 175%;
+    --glass-sat: 170%;
 
     --ambient-a: rgba(31, 150, 107, 0.3);
     --ambient-b: rgba(69, 177, 132, 0.24);
@@ -560,18 +563,20 @@ html.dark {
   }
 
   html.dark {
-    --glass-fill: rgba(19, 36, 31, 0.48);
-    --glass-fill-strong: rgba(20, 38, 33, 0.9);
-    --glass-fill-weak: rgba(16, 32, 27, 0.38);
-    --glass-chrome-fill: rgba(12, 24, 20, 0.62);
-    --glass-line: rgba(255, 255, 255, 0.085);
+    --glass-fill: rgba(15, 32, 26, 0.24);
+    --glass-fill-strong: rgba(14, 30, 25, 0.8);
+    --glass-fill-weak: rgba(15, 32, 26, 0.16);
+    --glass-chrome-fill: rgba(9, 22, 18, 0.68);
+    --glass-line: rgba(255, 255, 255, 0.1);
     --glass-hairline: rgba(0, 0, 0, 0.4);
     --glass-rim: rgba(0, 0, 0, 0.45);
-    --glass-top: rgba(255, 255, 255, 0.11);
+    --glass-top: rgba(255, 255, 255, 0.2);
+    --glass-top-soft: rgba(255, 255, 255, 0.07);
     --glass-bottom: rgba(0, 0, 0, 0.24);
+    --glass-lip: rgba(0, 0, 0, 0.5);
     --glass-shadow:
-      0 22px 48px -26px rgba(0, 0, 0, 0.8),
-      0 2px 10px -4px rgba(0, 0, 0, 0.6);
+      0 18px 44px -26px rgba(0, 0, 0, 0.8),
+      0 2px 10px -5px rgba(0, 0, 0, 0.55);
 
     --ambient-a: rgba(31, 150, 107, 0.24);
     --ambient-b: rgba(69, 177, 132, 0.15);
@@ -682,33 +687,28 @@ html.dark {
     box-shadow:
       0 0 0 1px var(--glass-hairline),
       var(--glass-shadow),
-      /* The specular: a bright top edge and a soft shadow under the bottom
-         lip, the two things that make a pane read as a solid physical sheet. */
+      /* The specular: one crisp highlight along the top bevel and a soft
+         shadow gathering under the bottom lip, the two cues that make a pane
+         read as a solid physical sheet rather than a tinted rectangle. */
       inset 0 1px 0 var(--glass-top),
-      inset 0 -12px 22px -18px var(--glass-bottom),
+      inset 0 -10px 14px -8px var(--glass-lip),
       inset 0 -1px 0 var(--glass-hairline);
   }
 
-  html[data-lens="on"] .glass-sheet {
-    -webkit-backdrop-filter: url(#gsu-lens-sheet) blur(6px) saturate(var(--glass-sat));
-    backdrop-filter: url(#gsu-lens-sheet) blur(6px) saturate(var(--glass-sat));
-  }
-  html[data-lens="on"] .glass-hero {
-    -webkit-backdrop-filter: url(#gsu-lens-sheet) blur(8px) saturate(var(--glass-sat));
-    backdrop-filter: url(#gsu-lens-sheet) blur(8px) saturate(var(--glass-sat));
-  }
-  html[data-lens="on"] .glass-chrome {
-    -webkit-backdrop-filter: url(#gsu-lens-bar) blur(8px) saturate(var(--glass-sat));
-    backdrop-filter: url(#gsu-lens-bar) blur(8px) saturate(var(--glass-sat));
-  }
-  html[data-lens="on"] .glass-pop {
-    -webkit-backdrop-filter: url(#gsu-lens-sheet) blur(5px) saturate(var(--glass-sat));
-    backdrop-filter: url(#gsu-lens-sheet) blur(5px) saturate(var(--glass-sat));
-  }
-  html[data-lens="on"] .glass-pill,
-  html[data-lens="on"] .glass-toggle {
-    -webkit-backdrop-filter: url(#gsu-lens-pill) blur(4px) saturate(var(--glass-sat));
-    backdrop-filter: url(#gsu-lens-pill) blur(4px) saturate(var(--glass-sat));
+  /* GlassOptics measures each pane and sets --lens-url to a filter cut to its
+     own width, height, corner radius and bevel. When the pool is full the var
+     is unset and this falls back to the plain frost, never to nothing. */
+  html[data-lens="on"] :is(
+    .glass-sheet,
+    .glass-hero,
+    .glass-chrome,
+    .glass-pop,
+    .glass-pill,
+    .glass-toggle,
+    .auth-stack-card
+  ) {
+    -webkit-backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
+    backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
   }
 
   /* A lit rim: 1px ring that is bright at the top-left and dim at the
@@ -718,21 +718,24 @@ html.dark {
   .glass-chrome::before,
   .glass-pop::before,
   .glass-pill::before,
-  .glass-toggle::before {
+  .glass-toggle::before,
+  .auth-stack-card::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 0;
     border-radius: inherit;
     padding: 1px;
+    /* Lit straight down the top bevel, gone across the middle, a faint bounce
+       off the bottom lip — a rim that reads as thickness, not a border. */
     background: linear-gradient(
-      145deg,
+      180deg,
       var(--glass-top) 0%,
-      transparent 38%,
-      transparent 62%,
-      var(--glass-top) 100%
+      transparent 40%,
+      transparent 60%,
+      var(--glass-top-soft) 100%
     );
-    opacity: 0.72;
+    opacity: 0.9;
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -760,17 +763,17 @@ html.dark {
 
   .glass-card { border-radius: 14px; }
   .glass-panel { border-radius: 18px; }
-  .glass-hero { border-radius: 28px; --glass-blur: 24px; }
-  .glass-sheet { border-radius: 24px; --glass-blur: 22px; background: var(--glass-fill-strong); }
-  .glass-pop { border-radius: 16px; --glass-blur: 16px; }
-  .glass-pill { --glass-blur: 12px; }
-  .glass-toggle { --glass-blur: 10px; }
+  .glass-hero { border-radius: 28px; --glass-blur: 16px; }
+  .glass-sheet { border-radius: 24px; --glass-blur: 12px; background: var(--glass-fill-strong); }
+  .glass-pop { border-radius: 16px; --glass-blur: 10px; }
+  .glass-pill { --glass-blur: 8px; }
+  .glass-toggle { --glass-blur: 8px; }
 
   /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
      and a hairline only where it meets content — never a hard divider. */
   .glass-chrome {
-    --glass-blur: 18px;
-    --glass-sat: 178%;
+    --glass-blur: 14px;
+    --glass-sat: 172%;
     background: var(--glass-chrome-fill);
     border-color: transparent;
     /* A venetian edge: lit along the top, shadowed under the lip. */
@@ -783,14 +786,9 @@ html.dark {
   /* Chips sit at content level and there can be a dozen on a screen: they get
      the frost and the specular rim, never a displacement map each. */
   .glass-chip {
-    --glass-blur: 10px;
-    --glass-sat: 170%;
+    --glass-blur: 8px;
+    --glass-sat: 168%;
     background: var(--glass-fill-weak);
-  }
-
-  html[data-lens="on"] .auth-stack-card {
-    -webkit-backdrop-filter: url(#gsu-lens-sheet) blur(6px) saturate(180%);
-    backdrop-filter: url(#gsu-lens-sheet) blur(6px) saturate(180%);
   }
 
   /* Interactive glass leans into the light rather than changing colour. */
@@ -887,16 +885,16 @@ html.dark {
     border-radius: 18px;
     border: 1px solid var(--glass-line);
     background:
-      linear-gradient(148deg, var(--glass-top) 0%, transparent 46%),
+      linear-gradient(160deg, var(--glass-top-soft) 0%, transparent 44%),
       var(--glass-fill-weak);
-    -webkit-backdrop-filter: blur(20px) saturate(190%);
-    backdrop-filter: blur(20px) saturate(190%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
     box-shadow:
       0 0 0 1px var(--glass-hairline),
       0 20px 44px -24px rgba(6, 61, 43, 0.6),
       0 4px 12px -8px rgba(14, 26, 22, 0.28),
       inset 0 1px 0 var(--glass-top),
-      inset 0 -1px 0 var(--glass-bottom);
+      inset 0 -10px 14px -8px var(--glass-lip);
   }
   html.dark .auth-stack-card {
     box-shadow:
