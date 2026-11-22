@@ -18,6 +18,8 @@ interface ProofDropzoneProps {
   note?: string;
   chooseLabel?: string;
   onCancel?: () => void;
+  /** `hero` turns the picker into the one big card on the signup proof step. */
+  variant?: 'default' | 'hero';
 }
 
 /**
@@ -35,6 +37,7 @@ export function ProofDropzone({
   note,
   chooseLabel = 'Choose file',
   onCancel,
+  variant = 'default',
 }: ProofDropzoneProps) {
   const [dragOver, setDragOver] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -97,17 +100,19 @@ export function ProofDropzone({
       onPaste={handlePaste}
       className="space-y-3 text-left"
     >
-      <div className="flex items-start gap-2">
-        <IdCard className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-ink leading-snug">{title}</p>
-          {required !== undefined && (
-            <p className="text-[12px] text-ink-muted mt-0.5">
-              {required ? 'Required' : 'Optional now — you can add it later'}
-            </p>
-          )}
+      {variant !== 'hero' && (
+        <div className="flex items-start gap-2">
+          <IdCard className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold text-ink leading-snug">{title}</p>
+            {required !== undefined && (
+              <p className="text-[12px] text-ink-muted mt-0.5">
+                {required ? 'Required' : 'Optional now — you can add it later'}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <input
         ref={(node) => {
@@ -152,6 +157,35 @@ export function ProofDropzone({
               <span>Remove</span>
             </Button>
           </div>
+        </div>
+      ) : variant === 'hero' ? (
+        /* One card, one target: the whole panel is the file input, so a thumb
+           does not have to find a small button inside it. */
+        <div className={`rounded-2xl border border-dashed transition-colors ${
+            dragOver
+              ? 'border-brand bg-brand-subtle/70'
+              : 'border-line-strong/80 bg-surface/25'
+          }`}>
+          <button
+            type="button"
+            id="proof-upload"
+            onClick={pick}
+            disabled={disabled}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'proof-error' : undefined}
+            className="flex min-h-[196px] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl px-4 py-8 text-center transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-subtle/80 text-brand ring-1 ring-brand/20">
+              <Upload className="h-5 w-5" />
+            </span>
+            <span className="space-y-1">
+              <span className="block text-[15px] font-semibold text-ink">Choose photo or PDF</span>
+              <span className="block text-[12px] text-ink-muted">{acceptHint}</span>
+            </span>
+            <span className="text-[11.5px] leading-relaxed text-ink-muted">
+              Tap to browse, or drop a file here. Redact unrelated details.
+            </span>
+          </button>
         </div>
       ) : (
         <div className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-5 text-center transition-colors ${

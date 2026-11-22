@@ -17,7 +17,7 @@ export function PreSignupLegal() {
 
   return (
     <>
-      <nav aria-label="Policies and support before signup" className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
+      <nav aria-label="Policies and support before signup" className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px]">
         <button type="button" onClick={() => setOpenPolicy('terms')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
           Terms of Use
         </button>

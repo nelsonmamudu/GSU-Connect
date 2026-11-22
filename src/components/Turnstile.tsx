@@ -24,8 +24,11 @@ function loadApi(): Promise<WidgetApi> {
 }
 
 /**
- * The stock Cloudflare widget, nothing wrapped around it. It stays visible
- * instead of only appearing on interaction, so it reads as part of the form.
+ * Turnstile, worn quietly. `interaction-only` keeps the widget out of the form
+ * until Cloudflare actually needs a person to act, so the screen shows no grey
+ * "Verifying…" box and no badge competing with the primary button. If the
+ * script cannot load, or the check errors, the only thing that appears is one
+ * line of plain text with a retry — never a widget frame.
  */
 function Challenge({onToken}: {onToken:(value:string)=>void}) {
   const host = useRef<HTMLDivElement>(null);
@@ -37,10 +40,12 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
     setStatus('loading');
     loadApi().then(api=>{
       if (!active || !host.current) return;
-      // The widget has a 300px minimum; compact keeps it from spilling in tight cards.
+      // The widget has a 300px minimum; flexible keeps it from spilling in tight cards.
       const size = host.current.clientWidth >= 300 ? 'flexible' : 'compact';
       id = api.render(host.current, {sitekey:siteKey, size,
+        appearance:'interaction-only',
         theme:document.documentElement.classList.contains('dark')?'dark':'light',
+        language:'en',
         callback:(token:string)=>{if(active){onToken(token);setStatus('ready');}},
         'expired-callback':()=>{if(active) onToken('');},
         'error-callback':fail, 'timeout-callback':fail,
@@ -50,16 +55,16 @@ function Challenge({onToken}: {onToken:(value:string)=>void}) {
     return ()=>{active=false; onToken(''); if(id!==undefined)window.turnstile?.remove(id);};
   },[onToken,attempt]);
 
-  return <div className="w-full">
+  return <div className="turnstile-host w-full">
     <div ref={host} className="w-full" />
-    {status==='error' && <p role="status" className="mt-1 text-[11px] leading-snug text-ink-muted">
-      Couldn’t load the check. Check your connection, then{' '}
+    {status==='error' && <p role="status" className="mt-1 text-[12px] leading-snug text-ink-muted">
+      Couldn’t finish the quick security check. Check your connection, then{' '}
       <button type="button" className="font-semibold text-brand underline cursor-pointer" onClick={()=>retry(n=>n+1)}>try again</button>.
     </p>}
   </div>;
 }
 
-export const challengeNeeded = 'Please complete the security check, then try again.';
+export const challengeNeeded = 'The security check didn’t finish. Please try again.';
 export function useTurnstile(scope: string) {
   const token = useRef('');
   const [attempt,reset] = useState(0);

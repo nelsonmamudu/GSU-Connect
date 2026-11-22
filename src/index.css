@@ -286,6 +286,12 @@ html.dark {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* A floor, not just the inset: a pinned action needs 12px of air under it on
+   every phone, not only on the ones with a home indicator. */
+.pb-safe-3 {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
@@ -523,12 +529,15 @@ html.dark {
 
 @layer base {
   :root {
-    --glass-fill: rgba(255, 255, 255, 0.44);
+    /* Thinner fill, more refraction: the colour comes from the aurora behind
+       the pane, not from paint on the pane. Text still sits on ink tokens that
+       clear 4.5:1 against the lightest ambient wash. */
+    --glass-fill: rgba(255, 255, 255, 0.34);
     /* Sheets and heroes carry body text, so their material is heavier: a modal
        you can read the page through is a modal that fails at being a modal. */
-    --glass-fill-strong: rgba(255, 255, 255, 0.92);
-    --glass-fill-weak: rgba(255, 255, 255, 0.32);
-    --glass-line: rgba(255, 255, 255, 0.9);
+    --glass-fill-strong: rgba(255, 255, 255, 0.9);
+    --glass-fill-weak: rgba(255, 255, 255, 0.22);
+    --glass-line: rgba(255, 255, 255, 0.78);
     --glass-hairline: rgba(14, 26, 22, 0.07);
     --glass-rim: rgba(11, 99, 67, 0.16);
     --glass-top: rgba(255, 255, 255, 1);
@@ -536,8 +545,8 @@ html.dark {
     --glass-shadow:
       0 22px 48px -28px rgba(6, 61, 43, 0.55),
       0 3px 10px -5px rgba(14, 26, 22, 0.18);
-    --glass-blur: 12px;
-    --glass-sat: 155%;
+    --glass-blur: 14px;
+    --glass-sat: 175%;
 
     --ambient-a: rgba(31, 150, 107, 0.3);
     --ambient-b: rgba(69, 177, 132, 0.24);
@@ -546,10 +555,10 @@ html.dark {
   }
 
   html.dark {
-    --glass-fill: rgba(19, 36, 31, 0.62);
-    --glass-fill-strong: rgba(24, 44, 38, 0.94);
-    --glass-fill-weak: rgba(16, 32, 27, 0.52);
-    --glass-line: rgba(255, 255, 255, 0.09);
+    --glass-fill: rgba(19, 36, 31, 0.5);
+    --glass-fill-strong: rgba(20, 38, 33, 0.9);
+    --glass-fill-weak: rgba(16, 32, 27, 0.38);
+    --glass-line: rgba(255, 255, 255, 0.085);
     --glass-hairline: rgba(0, 0, 0, 0.4);
     --glass-rim: rgba(0, 0, 0, 0.45);
     --glass-top: rgba(255, 255, 255, 0.11);
@@ -691,8 +700,8 @@ html.dark {
   }
 
   .glass-card { border-radius: 14px; }
-  .glass-panel { border-radius: 18px; --glass-blur: 14px; }
-  .glass-hero { border-radius: 26px; --glass-blur: 18px; }
+  .glass-panel { border-radius: 18px; --glass-blur: 18px; }
+  .glass-hero { border-radius: 28px; --glass-blur: 24px; }
   .glass-sheet { border-radius: 24px; --glass-blur: 22px; background: var(--glass-fill-strong); }
 
   /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
@@ -726,8 +735,8 @@ html.dark {
   /* Fields read as recessed glass, not as cards. */
   .glass-field {
     background: var(--glass-fill-weak);
-    -webkit-backdrop-filter: blur(10px) saturate(140%);
-    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
     box-shadow:
       inset 0 1px 2px rgba(6, 61, 43, 0.08),
       inset 0 -1px 0 var(--glass-top);
@@ -789,6 +798,63 @@ html.dark {
     to { opacity: 1; transform: none; }
   }
 
+  /* The welcome stack: three panes of real glass at slightly different depths.
+     The fill is thinner than a card so the orbs move visibly behind them, and
+     the inner light is what makes them read as layered material, not stickers. */
+  .auth-stack-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--glass-line);
+    background:
+      linear-gradient(148deg, var(--glass-top) 0%, transparent 46%),
+      var(--glass-fill-weak);
+    -webkit-backdrop-filter: blur(20px) saturate(190%);
+    backdrop-filter: blur(20px) saturate(190%);
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      0 20px 44px -24px rgba(6, 61, 43, 0.6),
+      0 4px 12px -8px rgba(14, 26, 22, 0.28),
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -1px 0 var(--glass-bottom);
+  }
+  html.dark .auth-stack-card {
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      0 24px 48px -24px rgba(0, 0, 0, 0.9),
+      0 4px 12px -8px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -1px 0 var(--glass-bottom);
+  }
+
+  .auth-rise { animation: auth-rise 420ms var(--ease-out-expo) backwards; }
+
+  @keyframes auth-rise {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .auth-float-a { transform: rotate(-3.2deg); animation: auth-drift-a 8s var(--ease-out-quint) infinite alternate; }
+  .auth-float-b { transform: rotate(2.4deg); animation: auth-drift-b 9.5s var(--ease-out-quint) infinite alternate; }
+  .auth-float-c { transform: rotate(-1.4deg); animation: auth-drift-c 7.2s var(--ease-out-quint) infinite alternate; }
+
+  @keyframes auth-drift-a {
+    from { transform: rotate(-3.2deg) translate3d(0, 0, 0); }
+    to { transform: rotate(-2.4deg) translate3d(0, -7px, 0); }
+  }
+  @keyframes auth-drift-b {
+    from { transform: rotate(2.4deg) translate3d(0, 0, 0); }
+    to { transform: rotate(1.6deg) translate3d(0, 6px, 0); }
+  }
+  @keyframes auth-drift-c {
+    from { transform: rotate(-1.4deg) translate3d(0, 0, 0); }
+    to { transform: rotate(-2deg) translate3d(0, -5px, 0); }
+  }
+
+  /* Turnstile mounts here. With `interaction-only` Cloudflare renders nothing
+     until it needs a tap, so the slot must not reserve a grey box. */
+  .turnstile-host { min-height: 0; }
+
   @keyframes sheet-rise {
     from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.99); }
     to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -808,7 +874,8 @@ html.dark {
   .glass-hero,
   .glass-sheet,
   .glass-chrome,
-  .glass-field {
+  .glass-field,
+  .auth-stack-card {
     background: var(--color-surface) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -855,9 +922,13 @@ html.dark {
 @media (prefers-reduced-motion: reduce) {
   .app-shell::before { animation: none; }
   .page-enter,
+  .auth-rise,
   .sheet-rise,
   .scrim,
   .scrim-soft { animation: none; }
+  .auth-float-a,
+  .auth-float-b,
+  .auth-float-c { animation: none; }
   *,
   *::before,
   *::after {
