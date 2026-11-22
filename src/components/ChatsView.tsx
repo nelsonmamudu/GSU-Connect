@@ -290,6 +290,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  /* One list holds communities, class groups and DMs; the chips let a student
+     narrow it to the kind of conversation they came for. Counts on the chips
+     are the same unread counts the rows use, so the two never disagree. */
+  const [listFilter, setListFilter] = useState<'all' | 'unread' | 'groups' | 'dms'>('all');
   const [recordingPhase, setRecordingPhase] = useState<'idle' | 'recording' | 'preview'>('idle');
   const [recordingSec, setRecordingSec] = useState(0);
   const [recordedVoiceDraft, setRecordedVoiceDraft] = useState<{
@@ -531,6 +535,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       : `${peer.department} · ${levelLabel}`;
   };
 
+  const totalUnread = useMemo(
+    () => Object.values(unreadCounts).reduce((sum, n) => sum + (n || 0), 0),
+    [unreadCounts]
+  );
+
   const pinnedChatIds = currentUser.pinnedChatIds || [];
   const pinnedChatSet = useMemo(() => new Set(pinnedChatIds), [pinnedChatIds]);
   const starredIdSet = useMemo(
@@ -576,15 +585,22 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       );
     };
 
+    const matchesFilter = (c: ChatThread) => {
+      if (listFilter === 'dms') return c.type === 'dm';
+      if (listFilter === 'groups') return c.type !== 'dm';
+      if (listFilter === 'unread') return (unreadCounts[c.id] || 0) > 0;
+      return true;
+    };
+
     const pinned = chats
-      .filter((c) => pinnedChatSet.has(c.id) && matchesSearch(c))
+      .filter((c) => matchesFilter(c) && pinnedChatSet.has(c.id) && matchesSearch(c))
       .sort((a, b) => pinnedChatIds.indexOf(a.id) - pinnedChatIds.indexOf(b.id));
 
     const groups = chats.filter(
-      (c) => c.type !== 'dm' && !pinnedChatSet.has(c.id) && matchesSearch(c)
+      (c) => matchesFilter(c) && c.type !== 'dm' && !pinnedChatSet.has(c.id) && matchesSearch(c)
     );
     const dms = chats.filter(
-      (c) => c.type === 'dm' && !pinnedChatSet.has(c.id) && matchesSearch(c)
+      (c) => matchesFilter(c) && c.type === 'dm' && !pinnedChatSet.has(c.id) && matchesSearch(c)
     );
     const orderRank = (type: ChatThread['type']) =>
       type === 'general' ? 0 : type === 'department' ? 1 : 2;
@@ -599,7 +615,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return tb - ta;
     });
     return { pinned, groups, dms };
-  }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds]);
+  }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds, listFilter, unreadCounts]);
 
   const deptFacultyMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -2430,6 +2446,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     );
   };
 
+  const filterChips: {
+    id: 'all' | 'unread' | 'groups' | 'dms';
+    label: string;
+    count?: number;
+  }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'unread', label: 'Unread', count: totalUnread },
+    { id: 'groups', label: 'Groups' },
+    { id: 'dms', label: 'DMs' },
+  ];
+
   const canPostNotice =
     currentUser.role === 'admin' ||
     currentUser.role === 'classRep' ||
@@ -2489,6 +2516,41 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </button>
             </div>
 
+            <div
+              role="tablist"
+              aria-label="Filter conversations"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-0.5 px-0.5"
+            >
+              {filterChips.map((chip) => {
+                const active = listFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    role="tab"
+                    aria-selected={active}
+                    type="button"
+                    onClick={() => setListFilter(chip.id)}
+                    className={`min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-brand text-on-brand border-brand'
+                        : 'bg-surface/80 text-ink-body border-line hover:border-line-strong'
+                    }`}
+                  >
+                    {chip.label}
+                    {chip.count ? (
+                      <span
+                        className={`min-w-[18px] px-1 rounded-full text-[10px] font-bold font-mono tabular-nums ${
+                          active ? 'bg-white/25 text-on-brand' : 'bg-brand-subtle text-brand'
+                        }`}
+                      >
+                        {chip.count > 99 ? '99+' : chip.count}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
             {chatPinNotice && (
               <div className="rounded-xl bg-warn-bg dark:bg-warn-bg/50 border border-warn-line dark:border-warn/70 px-3 py-2 text-xs text-warn dark:text-warn-line flex items-center justify-between gap-2">
                 <span>{chatPinNotice}</span>
@@ -2503,7 +2565,34 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             )}
 
-            {trimmedSearch &&
+            {!trimmedSearch &&
+            listFilter !== 'all' &&
+            sortedChats.pinned.length === 0 &&
+            sortedChats.groups.length === 0 &&
+            sortedChats.dms.length === 0 ? (
+              <div role="status" className="glass-card p-8 text-center space-y-2.5">
+                <div className="w-11 h-11 rounded-2xl bg-sunken text-ink-muted flex items-center justify-center mx-auto">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-bold text-ink">
+                  {listFilter === 'unread' ? 'Nothing unread' : listFilter === 'dms' ? 'No direct messages yet' : 'No groups yet'}
+                </h3>
+                <p className="text-xs text-ink-muted max-w-xs mx-auto leading-relaxed">
+                  {listFilter === 'unread'
+                    ? 'You are all caught up. New messages will show here.'
+                    : listFilter === 'dms'
+                      ? 'Start a conversation from Find people, or from a group member list.'
+                      : 'Groups you join will appear here. Ask your class rep for the link.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setListFilter('all')}
+                  className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-sunken text-ink-soft text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Show all chats
+                </button>
+              </div>
+            ) : trimmedSearch &&
             sortedChats.pinned.length === 0 &&
             sortedChats.groups.length === 0 &&
             sortedChats.dms.length === 0 ? (

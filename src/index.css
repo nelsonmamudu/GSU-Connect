@@ -556,9 +556,11 @@ html.dark {
     --glass-blur: 14px;
     --glass-sat: 170%;
 
-    --ambient-a: rgba(31, 150, 107, 0.3);
-    --ambient-b: rgba(69, 177, 132, 0.24);
-    --ambient-c: rgba(180, 105, 14, 0.14);
+    /* Strong enough that the floating chrome has something to bend: a lens
+       over a flat field reads as flat plastic, however correct the maths. */
+    --ambient-a: rgba(31, 150, 107, 0.4);
+    --ambient-b: rgba(69, 177, 132, 0.32);
+    --ambient-c: rgba(180, 105, 14, 0.18);
     --ambient-opacity: 0.95;
   }
 
@@ -578,9 +580,9 @@ html.dark {
       0 18px 44px -26px rgba(0, 0, 0, 0.8),
       0 2px 10px -5px rgba(0, 0, 0, 0.55);
 
-    --ambient-a: rgba(31, 150, 107, 0.24);
-    --ambient-b: rgba(69, 177, 132, 0.15);
-    --ambient-c: rgba(224, 164, 88, 0.1);
+    --ambient-a: rgba(31, 150, 107, 0.3);
+    --ambient-b: rgba(69, 177, 132, 0.2);
+    --ambient-c: rgba(224, 164, 88, 0.12);
     --ambient-opacity: 0.8;
   }
 

@@ -179,12 +179,12 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
   return (
     <section className="glass-panel p-4 sm:p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-sm font-bold text-ink inline-flex items-center gap-2">
             <Clapperboard className="w-4 h-4 text-brand" />
-            Moments
+            Stories
           </h2>
-          <p className="text-xs text-ink-muted">60-second videos from campus. They disappear after 24 hours.</p>
+          <p className="text-xs text-ink-muted">From campus, gone in 24 hours.</p>
         </div>
         <input
           ref={inputRef}
@@ -217,7 +217,14 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
       )}
 
       {loading ? (
-        <p className="text-xs text-ink-muted">Loading moments...</p>
+        <div className="flex gap-3" aria-hidden="true">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="w-24 shrink-0 space-y-2">
+              <div className="h-36 w-24 animate-pulse rounded-2xl bg-sunken" />
+              <div className="h-2.5 w-12 animate-pulse rounded-full bg-sunken" />
+            </div>
+          ))}
+        </div>
       ) : moments.length === 0 ? (
         <p className="text-xs text-ink-muted">No moments right now. Be the first to post one.</p>
       ) : (
@@ -229,7 +236,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
               onClick={() => setActive(moment)}
               className="group w-24 shrink-0 text-left"
             >
-              <span className="relative block h-36 w-24 overflow-hidden rounded-2xl border border-white/40 bg-slate-900 shadow-[0_14px_30px_-18px_rgba(6,61,43,0.8)] transition-transform duration-300 ease-out-quint group-hover:-translate-y-1 group-active:scale-95">
+              <span className="relative block h-36 w-24 overflow-hidden rounded-2xl ring-2 ring-brand/60 ring-offset-2 ring-offset-surface bg-slate-900 shadow-[0_14px_30px_-18px_rgba(6,61,43,0.8)] transition-transform duration-300 ease-out-quint group-hover:-translate-y-1 group-active:scale-95">
                 <video
                   src={`${moment.mediaUrl}#t=0.2`}
                   muted
