@@ -1805,13 +1805,31 @@ export async function createAdminGroup(
     allApprovedUsers?: AppUser[];
   }
 ): Promise<string> {
-  if (adminUser.role !== 'admin') {
-    throw new Error('Only admins can create custom groups.');
+  if (adminUser.status !== 'approved') {
+    throw new Error('Your account needs to be approved before you can create a group.');
+  }
+  if (adminUser.role !== 'admin' && input.scopeType !== 'invited') {
+    throw new Error(
+      'Section-wide groups are provisioned for you. Create a private group and invite people instead.'
+    );
   }
 
   const name = clampStr(input.name, 120);
   if (name.length < 2) {
     throw new Error('Group name must be at least 2 characters.');
+  }
+
+  // One owner, one name: re-opening the create sheet with the same name should
+  // land you back in the group you already made instead of a second copy.
+  if (input.scopeType === 'invited') {
+    const { data: existing } = await supabase
+      .from('chats')
+      .select('id')
+      .eq('created_by', adminUser.uid)
+      .eq('group_type', 'custom')
+      .ilike('name', name)
+      .limit(1);
+    if (existing && existing.length > 0) return existing[0].id as string;
   }
 
   let department = '';

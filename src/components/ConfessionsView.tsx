@@ -87,7 +87,6 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 }) => {
   const isAdmin = currentUser.role === 'admin' || isFounder;
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
-  const [categoryFilter, setCategoryFilter] = useState<ConfessionCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
 
@@ -186,7 +185,6 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
     const q = searchQuery.trim().toLowerCase();
     const filtered = base.filter((c) => {
-      if (categoryFilter !== 'All' && c.category !== categoryFilter) return false;
       if (!q) return true;
       return c.text.toLowerCase().includes(q) || c.category.toLowerCase().includes(q);
     });
@@ -200,7 +198,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       );
     }
     return filtered;
-  }, [viewMode, mySubmissions, approvedList, categoryFilter, searchQuery, sortBy, commentCounts, reports]);
+  }, [viewMode, mySubmissions, approvedList, searchQuery, sortBy, commentCounts, reports]);
 
   const resetComposer = () => {
     setText('');
@@ -355,33 +353,30 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       {commentReviewOpen && isAdmin && <AnonymousCommentReview />}
 
       <div className="glass-card p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-ink">Campus feed</h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft">
-                <EyeOff className="w-3 h-3" />
-                <span>Your name or anonymous</span>
-              </span>
-            </div>
-            <p className="text-xs text-ink-muted">
-              Everyone posts and it appears straight away. Posts stay on your profile, and leave this feed after 7 days.
-              Report anything that breaks the rules and a moderator will review it.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              resetComposer();
-              setCreateOpen(true);
-            }}
-            className="min-h-[42px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
-          >
+        <button
+          type="button"
+          onClick={() => {
+            resetComposer();
+            setCreateOpen(true);
+          }}
+          className="w-full flex items-center gap-3 rounded-2xl border border-line/80 bg-sunken/60 dark:bg-sunken/70 p-2.5 text-left hover:border-brand/50 transition-colors cursor-pointer"
+        >
+          <span className="w-10 h-10 rounded-full bg-brand/15 text-brand flex items-center justify-center text-sm font-bold shrink-0">
+            {currentUser.fullName.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink-soft">
+              What’s happening on campus?
+            </span>
+            <span className="block text-[12px] text-ink-muted">
+              Post as yourself or anonymously · photo optional
+            </span>
+          </span>
+          <span className="min-h-[36px] px-3.5 rounded-xl bg-brand text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 shrink-0">
             <Plus className="w-4 h-4" />
-            <span>New post</span>
-          </button>
-        </div>
+            <span>Post</span>
+          </span>
+        </button>
 
         {bannerNote && (
           <div className="rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 border border-success-line px-3.5 py-2.5 text-xs text-brand flex items-center justify-between gap-2">
@@ -459,22 +454,6 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['All', ...CONFESSION_CATEGORIES] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`min-h-[32px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
-                categoryFilter === cat
-                  ? 'bg-brand border-brand text-on-brand'
-                  : 'bg-sunken dark:bg-sunken/70 border-line text-ink-body dark:text-ink-soft hover:border-brand/60'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
       </div>
 
       {bannerError && (
@@ -508,7 +487,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="mx-auto w-full max-w-[680px] space-y-3.5">
             {visiblePosts.map((post) => {
               const upvoteCount = post.upvoteCount || 0;
               const hasUpvoted = Boolean(post.upvotedByMe);
@@ -520,12 +499,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               return (
                 <article
                   key={post.id}
-                  className="glass-card p-4 sm:p-5 flex flex-col justify-between gap-4"
+                  className="glass-card p-4 sm:p-5 space-y-3"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-sunken text-ink-body dark:text-ink-soft flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-sunken text-ink-body dark:text-ink-soft flex items-center justify-center shrink-0">
                           {post.postAs === 'named' && post.authorName ? (
                             <span className="text-xs font-bold">{post.authorName.trim().charAt(0).toUpperCase()}</span>
                           ) : (
@@ -573,7 +552,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-line flex flex-wrap items-center gap-1.5">
                     {post.status === 'approved' ? (
                       <button
                         type="button"
@@ -599,7 +578,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                       </span>
                     )}
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="ml-auto flex items-center gap-1.5">
                       {post.status === 'approved' && (
                         <button
                           type="button"
