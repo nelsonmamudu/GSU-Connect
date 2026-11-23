@@ -53,6 +53,7 @@ import {
   MAX_AVATAR_BYTES,
   MAX_CHAT_DOCUMENT_BYTES,
   MAX_CHAT_IMAGE_BYTES,
+  MAX_GROUP_MEMBERS,
   MAX_MARKETPLACE_IMAGE_BYTES,
   MAX_MESSAGE_CONTENT_LENGTH,
   MAX_PINNED_CHATS,
@@ -1831,6 +1832,18 @@ export async function createAdminGroup(
   const name = clampStr(input.name, 120);
   if (name.length < 2) {
     throw new Error('Group name must be at least 2 characters.');
+  }
+
+  // An invite-only group holds the creator plus up to 255 invited people.
+  if (input.scopeType === 'invited') {
+    const seats = (input.invitedUsers || []).filter(
+      (u) => u.status === 'approved' && u.uid !== adminUser.uid
+    ).length;
+    if (seats > MAX_GROUP_MEMBERS - 1) {
+      throw new Error(
+        `A group holds up to ${MAX_GROUP_MEMBERS} members, including you. Remove ${seats - (MAX_GROUP_MEMBERS - 1)} before creating it.`
+      );
+    }
   }
 
   // One owner, one name: re-opening the create sheet with the same name should
@@ -5748,7 +5761,7 @@ export function subscribeToGroupMembers(
       .from('chat_members')
       .select('*')
       .eq('chat_id', chatId)
-      .limit(150);
+      .limit(MAX_GROUP_MEMBERS);
     if (!active || !Array.isArray(data)) return;
 
     const rows = data as ChatMemberRow[];

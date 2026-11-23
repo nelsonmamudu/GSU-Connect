@@ -6,6 +6,7 @@ import {
   AppUser,
   canViewMemberIdNumber,
   CustomGroupScope,
+  MAX_GROUP_MEMBERS,
   DepartmentItem,
   formatCompactLevelLabel,
   STUDENT_LEVELS,
@@ -95,6 +96,13 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   }, [combinedUsers, currentUser.uid, memberSearch]);
 
   const toggleMember = (uid: string) => {
+    if (!selectedUids.includes(uid) && selectedUids.length >= MAX_GROUP_MEMBERS - 1) {
+      setError(
+        `A group holds up to ${MAX_GROUP_MEMBERS} members, including you. Deselect someone first.`
+      );
+      return;
+    }
+    setError(null);
     setSelectedUids((prev) =>
       prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
     );

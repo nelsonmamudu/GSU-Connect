@@ -1056,6 +1056,7 @@ export const MAX_ID_CARD_BYTES = 3 * 1024 * 1024;
 export const MAX_CHAT_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_MESSAGE_CONTENT_LENGTH = 2000;
 export const MAX_PINNED_CHATS = 3;
+export const MAX_GROUP_MEMBERS = 256;
 export const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
 export const DELETED_MESSAGE_PLACEHOLDER = 'This message was deleted';
 
