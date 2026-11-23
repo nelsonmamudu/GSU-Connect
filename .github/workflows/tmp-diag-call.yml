@@ -1,0 +1,30 @@
+name: tmp-diag-call
+# Temporary. Calls the diagnostic route on the preview deployment and posts the
+# JSON it returns. Deleted with its commit afterwards.
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-diag-call.yml'
+permissions:
+  contents: write
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set +e +o pipefail
+          TARGET="https://gsu-connect-g5cyzuhfr-nelsongmamudu-4506.vercel.app/api/media/diag"
+          OUT=$(mktemp)
+          trap 'gh api -X POST "repos/$REPO/commits/$SHA/comments" -f body="$(cat "$OUT")" >/dev/null 2>&1 || true' EXIT
+          printf '### diag result\n\n' >>"$OUT"
+          BODY=$(mktemp)
+          CODE=$(curl -sS -o "$BODY" -w '%{http_code}' -m 60 -X POST "$TARGET" 2>/dev/null)
+          printf 'status: `%s`\n\n' "$CODE" >>"$OUT"
+          printf '```json\n%s\n```\n' "$(head -c 6000 "$BODY")" >>"$OUT"
