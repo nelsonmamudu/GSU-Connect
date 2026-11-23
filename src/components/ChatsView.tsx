@@ -525,7 +525,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       if (chat.accessKey?.startsWith('dept:')) {
         return `${chat.department} · All levels`;
       }
-      return 'Campus-wide group';
+      if (chat.accessKey === 'all') return 'Campus-wide group';
+      return 'Group';
     }
     const peer = getDmPeer(chat);
     if (!peer) return 'Direct message';
@@ -2865,7 +2866,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           <span aria-hidden="true">·</span>
                           <span className="truncate">{getChatSubtitle(activeChat)}</span>
                         </>
-                      ) : activeChat.accessKey !== 'invited' ? (
+                      ) : activeChat.accessKey === 'all' || activeChat.accessKey?.startsWith('dept') ? (
                         <>
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${

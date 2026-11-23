@@ -75,6 +75,7 @@ import {
   RideErrandPost,
   RideErrandStatus,
   RideErrandType,
+  sanitizeChatPreviewText,
   slugify,
   StarredMessage,
   STATUS_BG_COLORS,
@@ -807,7 +808,7 @@ function mapChatRowToChatThread(
     accessKey: meta?.accessKey || '',
     createdBy: row.created_by || undefined,
     participantIds,
-    lastMessageText,
+    lastMessageText: sanitizeChatPreviewText(lastMessageText),
     lastMessageSender,
     lastMessageAt: toAppTimestamp(row.last_message_at || row.created_at),
     createdAt: toAppTimestamp(row.created_at),
@@ -4667,7 +4668,7 @@ export function subscribeToWorkspaceData(
       const nextMeta: ChatMetaEnvelope = {
         ...(existingChatMeta || {}),
         __gsu: 1,
-        lastMessageText: clampStr(previewText, 180),
+        lastMessageText: clampStr(sanitizeChatPreviewText(previewText), 180),
         lastMessageSender: clampStr(senderName, 60),
         updatedAt: nowIso,
       };

@@ -40,7 +40,7 @@ const EMPTY_GPA_STATE: StoredGpaState = {
   upcomingUnits: '',
 };
 
-const VALID_TARGETS = [4.5, 3.5, 2.5];
+const VALID_TARGETS = [4.5, 3.5, 2.4];
 
 function isLegacySeededDemo(parsed: Partial<StoredGpaState>): boolean {
   if (!Array.isArray(parsed.courses) || parsed.courses.length !== 4) return false;
@@ -65,7 +65,7 @@ function getGsuStanding(gpa: number): { label: string; toneClass: string } {
       toneClass: 'bg-success-line text-success dark:bg-success-bg/80',
     };
   }
-  if (gpa >= 2.5) {
+  if (gpa >= 2.4) {
     return {
       label: 'Second Class Lower (2:2)',
       toneClass: 'bg-warn-line text-warn dark:bg-warn-bg/80',
@@ -615,7 +615,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               {[
                 { value: 4.5, label: 'First Class (4.50+)' },
                 { value: 3.5, label: '2:1 Upper (3.50+)' },
-                { value: 2.5, label: '2:2 Lower (2.50+)' },
+                { value: 2.4, label: '2:2 Lower (2.40+)' },
               ].map((opt) => (
                 <button
                   key={opt.value}
