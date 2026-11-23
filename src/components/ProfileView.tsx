@@ -10,6 +10,7 @@ import {
   Camera,
   Check,
   ChevronRight,
+  Download,
   Edit3,
   Eye,
   FileText,
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 import {
   changeOwnPassword,
+  fetchMyDataExport,
   fetchMyRecoveryStatus,
   fetchOwnRecoveryEmail,
   requestOwnAccountDeletion,
@@ -179,6 +181,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [logoutError,setLogoutError] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteManualRequired, setDeleteManualRequired] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   const closeDeleteModal = () => {
     if (deletingAccount) return;
@@ -326,6 +330,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       localStorage.removeItem(`gsu_gpa_calc_${currentUser.uid}`);
     } catch {
       // Ignore storage access errors
+    }
+  };
+
+  const handleDownloadMyData = async () => {
+    if (exportingData) return;
+    setExportingData(true);
+    setExportNotice(null);
+    try {
+      const data = await fetchMyDataExport(currentUser);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeId = (currentUser.idNumber || 'account').replace(/[^A-Za-z0-9]+/g, '-');
+      link.href = url;
+      link.download = `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setExportNotice(
+        `Downloaded: ${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials.`
+      );
+    } catch (err) {
+      setExportNotice(
+        err instanceof Error ? `Could not prepare your data: ${err.message}` : 'Could not prepare your data.'
+      );
+    } finally {
+      setExportingData(false);
     }
   };
 
@@ -969,6 +1001,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <LogOut className="w-4 h-4" />
         <span>Sign out of all devices</span>
       </button>
+
+      {/* Download My Data */}
+      <div className="glass-card p-5 space-y-2.5">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <p className="text-xs font-bold text-ink">Download My Data</p>
+            <p className="text-[12px] text-ink-muted mt-0.5">
+              Get a copy of your account details, the notices you posted, the materials you uploaded
+              and the messages you sent. Photos, voice notes and files are not included.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadMyData}
+            disabled={exportingData}
+            className="min-h-[38px] px-3.5 rounded-xl border border-line text-ink-soft hover:bg-sunken disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{exportingData ? 'Preparing…' : 'Download'}</span>
+          </button>
+        </div>
+        {exportNotice && (
+          <p role="status" className="text-[12px] text-ink-soft">
+            {exportNotice}
+          </p>
+        )}
+      </div>
 
       {/* Delete My Account & Data (NDPA) */}
       <div className="rounded-xl border border-danger-line/80 dark:border-danger/60 bg-danger-bg/40 dark:bg-danger-bg/20 p-5 space-y-2.5">

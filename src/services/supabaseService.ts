@@ -1,4 +1,5 @@
 import {proofFileName} from '../utils/proof';
+import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -1682,6 +1683,115 @@ export async function requestOwnAccountDeletion(
     return 'manual_required';
   }
   throw new Error(msg || 'Could not process account deletion request.');
+}
+
+/**
+ * Collects the caller's own account details, notices, materials and sent chat
+ * messages for the "Download my data" file. Media files are not embedded;
+ * notice and material attachments appear as storage links.
+ */
+export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExport> {
+  const uid = currentUser.uid;
+  const [profileRes, noticesRes, materialsRes, messagesRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('full_name, role, status, matric_no, staff_id, department, level, email, phone, grad_year, is_alumni, created_at')
+      .eq('id', uid)
+      .maybeSingle(),
+    supabase
+      .from('announcements')
+      .select('title, body, audience_kind, audience_value, status, created_at, decided_by_name, decided_at, decline_reason')
+      .eq('author_id', uid)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('resources')
+      .select('title, course_code, department, level, file_type, downloads, created_at, file_url')
+      .eq('uploaded_by', uid)
+      .order('created_at', { ascending: false })
+      .limit(500),
+    supabase
+      .from('messages')
+      .select('chat_id, content, media_type, file_name, created_at, is_deleted')
+      .eq('sender_id', uid)
+      .eq('is_deleted', false)
+      .order('created_at', { ascending: false })
+      .limit(2000),
+  ]);
+
+  const failed = [profileRes.error, noticesRes.error, materialsRes.error, messagesRes.error].find(
+    (err) => Boolean(err)
+  );
+  if (failed) throw new Error(failed.message || 'Could not prepare your data.');
+
+  const profile = (profileRes.data || null) as Record<string, unknown> | null;
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+  const num = (value: unknown): number => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const messageRows = (messagesRes.data || []) as Array<Record<string, unknown>>;
+  const chatIds = Array.from(
+    new Set(messageRows.map((row) => text(row.chat_id)).filter(Boolean))
+  );
+  const chatNames = new Map<string, string>();
+  if (chatIds.length > 0) {
+    const { data: chatRows } = await supabase
+      .from('chats')
+      .select('id, name')
+      .in('id', chatIds.slice(0, 1000));
+    (chatRows || []).forEach((row: Record<string, unknown>) => {
+      const id = text(row.id);
+      if (id) chatNames.set(id, text(row.name) || 'Chat');
+    });
+  }
+
+  return buildMyDataExport({
+    account: {
+      name: text(profile?.full_name) || currentUser.fullName,
+      role: text(profile?.role) || currentUser.role,
+      status: text(profile?.status) || currentUser.status,
+      studentId: text(profile?.matric_no) || currentUser.idNumber,
+      staffId: text(profile?.staff_id),
+      department: text(profile?.department) || currentUser.department,
+      level: text(profile?.level) || currentUser.level,
+      email: text(profile?.email),
+      phone: text(profile?.phone),
+      graduationYear: profile?.grad_year == null ? null : num(profile.grad_year),
+      alumni: Boolean(profile?.is_alumni),
+      joinedAt: text(profile?.created_at),
+    },
+    notices: ((noticesRes.data || []) as Array<Record<string, unknown>>).map((row) => ({
+      title: text(row.title),
+      body: text(row.body),
+      audience: [text(row.audience_kind), text(row.audience_value)].filter(Boolean).join(' · '),
+      status: text(row.status),
+      postedAt: text(row.created_at),
+      decidedBy: text(row.decided_by_name),
+      decidedAt: text(row.decided_at),
+      declineReason: text(row.decline_reason),
+    })),
+    materials: ((materialsRes.data || []) as Array<Record<string, unknown>>).map((row) => ({
+      title: text(row.title),
+      courseCode: text(row.course_code),
+      department: text(row.department),
+      level: text(row.level),
+      fileType: text(row.file_type),
+      downloads: num(row.downloads),
+      uploadedAt: text(row.created_at),
+      fileUrl: text(row.file_url),
+    })),
+    messages: messageRows.map((row) => ({
+      chat: chatNames.get(text(row.chat_id)) || 'Chat',
+      sentAt: text(row.created_at),
+      text: readMessageText(
+        text(row.content),
+        text(row.media_type) || null,
+        text(row.file_name) || null
+      ),
+    })),
+  });
 }
 
 export async function updateOwnStudyProfile(
