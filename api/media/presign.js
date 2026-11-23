@@ -85,12 +85,35 @@ function resolveKey(bucket, path, filename) {
 }
 
 /**
+ * The project `url` and `anonKey` must always come from the same pair.
+ *
+ * Two Supabase projects are configured on this deployment: the one the browser
+ * app signs users into (`VITE_*`, baked into the bundle) and a second one the
+ * Vercel Supabase integration provisions server-side as `SUPABASE_URL` /
+ * `SUPABASE_ANON_KEY`. Mixing names across those pairs validated real users'
+ * tokens against the wrong project, so every upload came back 401. The `VITE_*`
+ * pair wins because that is where the browser's sessions are minted; the
+ * unprefixed pair is only a fallback for deployments without the `VITE_` vars.
+ */
+function resolveAuthConfig() {
+  const pairs = [
+    ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'],
+    ['SUPABASE_URL', 'SUPABASE_ANON_KEY'],
+  ];
+  for (const [urlName, keyName] of pairs) {
+    const url = (process.env[urlName] || '').trim().replace(/\/+$/, '');
+    const anonKey = (process.env[keyName] || '').trim();
+    if (url && anonKey) return { supabaseUrl: url, anonKey };
+  }
+  return { supabaseUrl: '', anonKey: '' };
+}
+
+/**
  * Requires a signed-in user. Without this, the public endpoint would let anyone
  * on the internet write objects into the bucket that the CDN then serves.
  */
 async function verifySession(req) {
-  const supabaseUrl = envValue('SUPABASE_URL', envValue('VITE_SUPABASE_URL', '')).replace(/\/+$/, '');
-  const anonKey = envValue('SUPABASE_ANON_KEY', envValue('VITE_SUPABASE_ANON_KEY', ''));
+  const { supabaseUrl, anonKey } = resolveAuthConfig();
   if (!supabaseUrl || !anonKey) return { ok: false, status: 503, error: 'Uploads are not configured' };
 
   const header = req.headers?.authorization || req.headers?.Authorization || '';
@@ -101,7 +124,19 @@ async function verifySession(req) {
     const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) return { ok: false, status: 401, error: 'Sign in to upload files' };
+    if (!response.ok) {
+      // Which project rejected the token, and its code: enough to spot a
+      // config pointing at the wrong project without logging the token, the
+      // anon key or any upstream message.
+      console.error(
+        JSON.stringify({
+          stage: 'verify-session',
+          project: supabaseUrl.replace(/^https?:\/\//, '').split('.')[0],
+          status: response.status,
+        })
+      );
+      return { ok: false, status: 401, error: 'Sign in to upload files' };
+    }
     const user = await response.json().catch(() => null);
     if (!user || typeof user.id !== 'string') {
       return { ok: false, status: 401, error: 'Sign in to upload files' };
