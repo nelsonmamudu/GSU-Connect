@@ -1,0 +1,98 @@
+name: tmp-presign-probe
+# Temporary diagnostic. Deleted together with its branch after it reports.
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-presign-probe.yml'
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe presign against production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          OUT=$(mktemp)
+          exec 3>&1
+          finish() {
+            gh api -X POST "repos/$REPO/commits/$SHA/comments" \
+              -f body="$(cat "$OUT")" >/dev/null 2>&1 || true
+          }
+          trap finish EXIT
+
+          say() { printf '%s\n' "$*" >>"$OUT"; }
+          code() { curl -sS -o /dev/null -w '%{http_code}' -m 25 "$@"; }
+
+          say "### presign probe (codes only, no secrets)"
+          say ''
+
+          # The public client bundle carries the project URL and anon key the
+          # browser uses. Reading them here avoids hardcoding anything in git.
+          INDEX=$(curl -sS -m 25 https://gsuconnect.com/ || true)
+          ASSET=$(grep -o '/assets/index-[A-Za-z0-9._-]*\.js' <<<"$INDEX" | head -1)
+          JS=$(curl -sS -m 40 "https://gsuconnect.com${ASSET}" || true)
+          SB_URL=$(grep -o 'https://[a-z0-9]\{20\}\.supabase\.co' <<<"$JS" | head -1)
+          ANON=$(grep -o 'eyJ[A-Za-z0-9_-]\{10,\}\.[A-Za-z0-9_-]\{10,\}\.[A-Za-z0-9_-]\{10,\}' <<<"$JS" | head -1)
+          say "- bundle asset: \`${ASSET:-none}\`"
+          say "- supabase host from bundle: \`${SB_URL:-none}\` (len ${#SB_URL})"
+          say "- anon key found in bundle: $([ -n "$ANON" ] && echo yes || echo no) (len ${#ANON})"
+          say ''
+
+          # --- throwaway user -------------------------------------------------
+          EMAIL="arena-probe-$(date +%s)@probe.invalid"
+          PASS="Pr0be-$(openssl rand -hex 12)!"
+          SIGNUP=$(curl -sS -m 25 -X POST "$SB_URL/auth/v1/signup" \
+            -H "apikey: $ANON" -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" || true)
+          TOKEN=$(jq -r '.access_token // empty' <<<"$SIGNUP")
+          REFRESH=$(jq -r '.refresh_token // empty' <<<"$SIGNUP")
+          say "**signup** -> token: $([ -n "$TOKEN" ] && echo issued || echo none), error_code: \`$(jq -r '.error_code // .msg // "none"' <<<"$SIGNUP" | head -c 60)\`"
+          say ''
+
+          BODY='{"filename":"probe.png","contentType":"image/png","bucket":"avatars","path":"probe/probe.png"}'
+
+          # --- the four interesting calls -------------------------------------
+          say "| call | status |"
+          say "| --- | --- |"
+          if [ -n "$TOKEN" ]; then
+            say "| \`GET \$SB_URL/auth/v1/user\` (same token) | $(code "$SB_URL/auth/v1/user" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN") |"
+            say "| \`POST gsuconnect.com/api/media/presign\` | $(code -X POST https://gsuconnect.com/api/media/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
+            say "| \`POST gsu-connect.vercel.app/api/media/presign\` | $(code -X POST https://gsu-connect.vercel.app/api/media/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
+          else
+            say "| presign (no token issued) | skipped |"
+          fi
+          say "| \`POST presign\` with bogus token | $(code -X POST https://gsuconnect.com/api/media/presign -H 'Authorization: Bearer not-a-real-token' -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| \`POST presign\` with no auth header | $(code -X POST https://gsuconnect.com/api/media/presign -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| \`GET presign\` (method check) | $(code https://gsuconnect.com/api/media/presign) |"
+          say ''
+
+          # --- body of the authenticated presign response ----------------------
+          if [ -n "$TOKEN" ]; then
+            RAW=$(curl -sS -m 25 -X POST https://gsuconnect.com/api/media/presign \
+              -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+              -d "$BODY" || true)
+            say "authenticated presign body: \`$(head -c 300 <<<"$RAW")\`"
+            say ''
+
+            # --- freshly refreshed token, in case the first one was stale -----
+            if [ -n "$REFRESH" ]; then
+              NEW=$(curl -sS -m 25 -X POST "$SB_URL/auth/v1/token?grant_type=refresh_token" \
+                -H "apikey: $ANON" -H 'Content-Type: application/json' \
+                -d "{\"refresh_token\":\"$REFRESH\"}" || true)
+              TOKEN2=$(jq -r '.access_token // empty' <<<"$NEW")
+              say "refresh -> token: $([ -n "$TOKEN2" ] && echo issued || echo none)"
+              if [ -n "$TOKEN2" ]; then
+                say "| \`POST presign\` with refreshed token | $(code -X POST https://gsuconnect.com/api/media/presign -H "Authorization: Bearer $TOKEN2" -H 'Content-Type: application/json' -d "$BODY") |"
+              fi
+              say ''
+            fi
+            say "probe user: \`$EMAIL\`"
+          fi
