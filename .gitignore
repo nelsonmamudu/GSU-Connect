@@ -10,3 +10,8 @@ coverage/
 *.jks
 __pycache__/
 *.pyc
+
+# Cloudflare Worker for gsu-connect-media (local secrets)
+cloudflare/media-worker/.dev.vars
+cloudflare/media-worker/node_modules/
+cloudflare/media-worker/.wrangler/

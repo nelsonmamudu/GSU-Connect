@@ -1,0 +1,24 @@
+[
+  {
+    "corsRuleName": "gsuConnectBrowserUploads",
+    "allowedOrigins": [
+      "https://gsuconnect.com",
+      "https://gsu-connect.vercel.app",
+      "http://localhost:3000"
+    ],
+    "allowedHeaders": [
+      "content-type"
+    ],
+    "allowedOperations": [
+      "s3_put",
+      "s3_head",
+      "s3_get"
+    ],
+    "exposeHeaders": [
+      "ETag",
+      "x-amz-request-id",
+      "x-amz-id-2"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

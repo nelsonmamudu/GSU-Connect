@@ -1,0 +1,42 @@
+# Cloudflare Worker: media.gsuconnect.com -> private Backblaze B2 bucket
+#
+# Deploy from this directory:
+#   npm install
+#   npx wrangler secret put B2_APPLICATION_KEY   # paste the app key when prompted
+#   npx wrangler deploy
+#
+# The custom domain (media.gsuconnect.com) is declared below; because
+# gsuconnect.com is already on Cloudflare, `wrangler deploy` creates the DNS
+# record and certificate for it. Do not create the record by hand as well.
+name = "gsu-media"
+main = "index.js"
+compatibility_date = "2024-11-01"
+
+workers_dev = false
+
+routes = [
+  { pattern = "media.gsuconnect.com", custom_domain = true }
+]
+
+[vars]
+# Key ID is not a secret; the application KEY must be a Worker secret.
+B2_APPLICATION_KEY_ID = "REPLACE_WITH_B2_KEY_ID"
+# S3 endpoint host only - no scheme, no bucket name.
+B2_ENDPOINT = "s3.us-west-004.backblazeb2.com"
+B2_REGION = "us-west-004"
+# Serve this one bucket for every path, so the bucket name never appears in URLs.
+BUCKET_NAME = "gsu-connect-media"
+ALLOW_LIST_BUCKET = "false"
+RCLONE_DOWNLOAD = "false"
+# 0 disables the edge cache. 86400 = one day at the edge for repeat views.
+CACHE_TTL_SECONDS = "86400"
+# Headers that may be signed into the upstream request (lowercase). Keep
+# content-type and range; the rest are dropped.
+ALLOWED_HEADERS = [
+  "content-type",
+  "range",
+  "if-none-match",
+]
+
+[observability]
+enabled = true
