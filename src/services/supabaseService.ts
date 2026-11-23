@@ -511,6 +511,7 @@ interface ChatMemberRow {
   user_id: string;
   chat_id: string;
   is_pinned?: boolean | null;
+  muted?: boolean | null;
   joined_at?: string | null;
   unread_count?: number | null;
 }
@@ -2276,6 +2277,50 @@ export async function togglePinChatForUser(
   emitTableSync('chat_members', uid);
   emitTableSync('profiles', uid);
   return nextPinned;
+}
+
+export async function fetchMyMutedChatIds(uid: string): Promise<string[]> {
+  if (!uid) return [];
+  const { data, error } = await supabase
+    .from('chat_members')
+    .select('chat_id')
+    .eq('user_id', uid)
+    .eq('muted', true);
+  if (error) throw new Error(error.message);
+  return ((data || []) as Array<Record<string, unknown>>)
+    .map((row) => String(row.chat_id || ''))
+    .filter(Boolean);
+}
+
+export async function setChatMuted(
+  uid: string,
+  chatId: string,
+  muted: boolean
+): Promise<void> {
+  if (!uid || !chatId) return;
+  const { data: updatedRows, error } = await supabase
+    .from('chat_members')
+    .update({ muted })
+    .eq('user_id', uid)
+    .eq('chat_id', chatId)
+    .select('chat_id');
+  if (error) throw new Error(error.message);
+
+  if (!updatedRows || updatedRows.length === 0) {
+    const { error: insErr } = await supabase.from('chat_members').upsert(
+      {
+        user_id: uid,
+        chat_id: chatId,
+        muted,
+        unread_count: 0,
+        joined_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,chat_id' }
+    );
+    if (insErr) throw new Error(insErr.message);
+  }
+
+  emitTableSync('chat_members', uid);
 }
 
 // ============================================================
@@ -4903,6 +4948,7 @@ export function subscribeToWorkspaceData(
       } else {
         unreadMap[chat.id] = 0;
       }
+      if (memberRow?.muted) unreadMap[chat.id] = 0;
     }
     handlers.onUnreadCounts(unreadMap, localReads);
   };
