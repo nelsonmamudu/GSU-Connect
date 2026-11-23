@@ -17,39 +17,18 @@ import {
   GSU_GRADE_POINTS,
   GsuGradeLetter,
 } from '../types';
+import {
+  EMPTY_GPA_STATE,
+  isGpaStateEmpty,
+  normalizeGpaState,
+  type StoredGpaState,
+} from '../utils/gpaState';
+import { fetchMyGpaState, saveMyGpaState } from '../services/supabaseService';
 
 interface GpaCalculatorScreenProps {
   userId: string;
   userName: string;
   onBack: () => void;
-}
-
-interface StoredGpaState {
-  courses: GpaCourseEntry[];
-  priorUnits: string;
-  priorCgpa: string;
-  targetCgpa: number;
-  upcomingUnits: string;
-}
-
-const EMPTY_GPA_STATE: StoredGpaState = {
-  courses: [],
-  priorUnits: '',
-  priorCgpa: '',
-  targetCgpa: 4.5,
-  upcomingUnits: '',
-};
-
-const VALID_TARGETS = [4.5, 3.5, 2.4];
-
-function isLegacySeededDemo(parsed: Partial<StoredGpaState>): boolean {
-  if (!Array.isArray(parsed.courses) || parsed.courses.length !== 4) return false;
-  const sig = parsed.courses.map((c) => `${c.id}:${c.code}:${c.units}:${c.grade}`).join('|');
-  return (
-    sig === 'c1:GST 101:2:A|c2:Course 2:3:B|c3:Course 3:3:A|c4:Course 4:2:B' &&
-    (parsed.priorUnits === '0' || parsed.priorUnits === '') &&
-    (parsed.priorCgpa === '0' || parsed.priorCgpa === '')
-  );
 }
 
 function getGsuStanding(gpa: number): { label: string; toneClass: string } {
@@ -117,26 +96,43 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   const [gpaState, setGpaState] = useState<StoredGpaState>(() => {
     try {
       const raw = localStorage.getItem(gpaStorageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<StoredGpaState>;
-        if (!isLegacySeededDemo(parsed)) {
-          return {
-            courses: Array.isArray(parsed.courses) ? parsed.courses : [],
-            priorUnits: typeof parsed.priorUnits === 'string' && parsed.priorUnits !== '0' ? parsed.priorUnits : '',
-            priorCgpa: typeof parsed.priorCgpa === 'string' && parsed.priorCgpa !== '0' ? parsed.priorCgpa : '',
-            targetCgpa:
-              typeof parsed.targetCgpa === 'number' && VALID_TARGETS.includes(parsed.targetCgpa)
-                ? parsed.targetCgpa
-                : 4.5,
-            upcomingUnits: typeof parsed.upcomingUnits === 'string' ? parsed.upcomingUnits : '',
-          };
-        }
-      }
+      if (raw) return normalizeGpaState(JSON.parse(raw));
     } catch {
       // Ignore storage access errors
     }
     return EMPTY_GPA_STATE;
   });
+  const initialGpaStateRef = useRef(gpaState);
+  const gpaHydratedRef = useRef(false);
+  const [gpaSync, setGpaSync] = useState<'loading' | 'account' | 'device' | 'error'>('loading');
+
+  // The account copy wins when it exists; otherwise the entries already on this
+  // device are pushed up once so nothing is lost when sync first turns on.
+  useEffect(() => {
+    let active = true;
+    fetchMyGpaState(userId)
+      .then((accountState) => {
+        if (!active) return;
+        if (accountState) {
+          setGpaState(accountState);
+          setGpaSync('account');
+        } else if (!isGpaStateEmpty(initialGpaStateRef.current)) {
+          saveMyGpaState(userId, initialGpaStateRef.current).catch(() => undefined);
+          setGpaSync('account');
+        } else {
+          setGpaSync('device');
+        }
+        gpaHydratedRef.current = true;
+      })
+      .catch(() => {
+        if (!active) return;
+        gpaHydratedRef.current = true;
+        setGpaSync('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     try {
@@ -144,7 +140,14 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
     } catch {
       // Ignore storage quota errors
     }
-  }, [gpaStorageKey, gpaState]);
+    if (!gpaHydratedRef.current) return;
+    const timer = window.setTimeout(() => {
+      saveMyGpaState(userId, gpaState)
+        .then(() => setGpaSync('account'))
+        .catch(() => setGpaSync('error'));
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [gpaStorageKey, gpaState, userId]);
 
   const gpaMetrics = useMemo(() => {
     let semUnits = 0;
@@ -283,6 +286,15 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               </h2>
               <p className="text-xs text-ink-muted">
                 A=5 · B=4 · C=3 · D=2 · E=1 · F=0
+              </p>
+              <p className="text-[11px] text-ink-muted" role="status">
+                {gpaSync === 'loading'
+                  ? 'Loading your saved GPA…'
+                  : gpaSync === 'account'
+                    ? 'Saved to your account'
+                    : gpaSync === 'error'
+                      ? 'Saved on this device — account sync failed'
+                      : 'Saved on this device'}
               </p>
             </div>
           </div>

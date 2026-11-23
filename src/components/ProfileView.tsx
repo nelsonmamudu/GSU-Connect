@@ -1377,7 +1377,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </p>
                 <p>
                   <strong className="text-ink">Cloud Storage &amp; Visibility:</strong>{' '}
-                  Account data, messages, and shared files are stored in Supabase. Chats are access-controlled, not end-to-end encrypted; authorized administrative moderation is possible. Phone numbers and recovery emails are kept private, and student IDs are visible only to the applicant and authorized reviewers. Staff applications and their proof are restricted to the applicant and admins. A colleague asked to vouch sees the applicant’s name and department, not the application or its files. GPA calculator entries are stored locally on your device.
+                  Account data, messages, and shared files are stored in Supabase. Chats are access-controlled, not end-to-end encrypted; authorized administrative moderation is possible. Phone numbers and recovery emails are kept private, and student IDs are visible only to the applicant and authorized reviewers. Staff applications and their proof are restricted to the applicant and admins. A colleague asked to vouch sees the applicant’s name and department, not the application or its files. GPA calculator entries are saved to your account and can be read only by you.
                 </p>
                 <p>
                   <strong className="text-ink">Data Retention:</strong>{' '}

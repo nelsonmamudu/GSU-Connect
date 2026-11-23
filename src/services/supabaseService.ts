@@ -1,5 +1,6 @@
 import {proofFileName} from '../utils/proof';
 import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
+import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -1792,6 +1793,43 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
       ),
     })),
   });
+}
+
+export async function fetchMyGpaState(userId: string): Promise<StoredGpaState | null> {
+  if (!userId) return null;
+  const { data, error } = await supabase
+    .from('gpa_states')
+    .select('courses, prior_units, prior_cgpa, target_cgpa, upcoming_units')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
+  const row = data as Record<string, unknown>;
+  return normalizeGpaState({
+    courses: row.courses,
+    priorUnits: row.prior_units,
+    priorCgpa: row.prior_cgpa,
+    targetCgpa: Number(row.target_cgpa),
+    upcomingUnits: row.upcoming_units,
+  });
+}
+
+export async function saveMyGpaState(userId: string, state: StoredGpaState): Promise<void> {
+  if (!userId) return;
+  const { error } = await supabase.from('gpa_states').upsert(
+    {
+      user_id: userId,
+      courses: state.courses,
+      prior_units: state.priorUnits,
+      prior_cgpa: state.priorCgpa,
+      target_cgpa: state.targetCgpa,
+      upcoming_units: state.upcomingUnits,
+      saved_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' }
+  );
+  if (error) throw new Error(error.message);
 }
 
 export async function updateOwnStudyProfile(
