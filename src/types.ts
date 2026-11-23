@@ -404,6 +404,12 @@ export interface Announcement {
   /** One optional attachment: a photo or a PDF. */
   mediaUrl?: string | null;
   mediaType?: 'image' | 'pdf' | null;
+  /** Notices above a poster's direct scope wait for a reviewer. */
+  status?: 'pending' | 'approved' | 'declined';
+  decidedByName?: string | null;
+  decidedByRole?: string | null;
+  decidedAt?: Timestamp | null;
+  declineReason?: string | null;
 }
 
 export interface ModerationReport {

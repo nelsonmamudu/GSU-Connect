@@ -580,6 +580,11 @@ interface AnnouncementRow {
   expires_at?: string | null;
   media_url?: string | null;
   media_type?: string | null;
+  status?: string | null;
+  decided_by_name?: string | null;
+  decided_by_role?: string | null;
+  decided_at?: string | null;
+  decline_reason?: string | null;
 }
 
 interface DepartmentRow {
@@ -1083,6 +1088,14 @@ function mapAnnouncementRow(
     expiresAt: toAppTimestamp(row.expires_at),
     mediaUrl: row.media_url ?? null,
     mediaType: row.media_type === 'image' || row.media_type === 'pdf' ? row.media_type : null,
+    status:
+      row.status === 'pending' || row.status === 'declined' || row.status === 'approved'
+        ? row.status
+        : 'approved',
+    decidedByName: row.decided_by_name ?? null,
+    decidedByRole: row.decided_by_role ?? null,
+    decidedAt: toAppTimestamp(row.decided_at),
+    declineReason: row.decline_reason ?? null,
   };
 }
 
@@ -2694,7 +2707,7 @@ export async function createAnnouncement(
   audienceValue: string,
   durationDays: 14 | 30 | 60 = 14,
   attachment?: { url: string; type: 'image' | 'pdf' } | null
-): Promise<void> {
+): Promise<'approved' | 'pending'> {
   if (author.role === 'student') {
     throw new Error('Only admins, class reps, dept helpers, and lecturers can post notices.');
   }
@@ -2715,7 +2728,7 @@ export async function createAnnouncement(
     throw new Error('Please enter both a title and message.');
   }
 
-  const { error } = await supabase.from('announcements').insert({
+  const { data, error } = await supabase.from('announcements').insert({
     id: crypto.randomUUID(),
     title,
     body,
@@ -2729,8 +2742,26 @@ export async function createAnnouncement(
     expires_at: new Date(Date.now() + durationDays * 86400000).toISOString(),
     media_url: attachment?.url ?? null,
     media_type: attachment?.type ?? null,
-  });
+  }
+  ).select('status').single();
 
+  if (error) throw new Error(error.message);
+  emitTableSync('announcements');
+  const inserted = data as { status?: string } | null;
+  return inserted?.status === 'pending' ? 'pending' : 'approved';
+}
+
+/** Reviewers approve or decline a notice that is waiting in their scope. */
+export async function reviewAnnouncement(
+  announcementId: string,
+  decision: 'approve' | 'decline',
+  note?: string | null
+): Promise<void> {
+  const { error } = await supabase.rpc('review_announcement', {
+    p_id: announcementId,
+    p_decision: decision,
+    p_note: note?.trim() || null,
+  });
   if (error) throw new Error(error.message);
   emitTableSync('announcements');
 }
