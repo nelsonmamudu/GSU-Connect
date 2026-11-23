@@ -39,6 +39,9 @@ jobs:
           done
           SB=$(printf '%s' "$JS" | grep -o 'https://[a-z0-9]\{15,\}\.supabase\.co' | head -1)
           ANON=$(printf '%s' "$JS" | grep -oE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' | head -1)
+          say "- index bytes: ${#INDEX}, entry: \`${ASSET:-none}\`, js bytes: ${#JS}"
+          say "- chunk refs: $(printf '%s' "$JS" | grep -oE '(\\./)?[A-Za-z0-9._/-]*assets/[A-Za-z0-9._-]+\\.js' | sort -u | wc -l)"
+          say "- supabase.co hits: $(printf '%s' "$JS" | grep -o 'supabase\\.co' | wc -l)"
           say "- browser project: \`$(printf '%s' "$SB" | sed 's|https://||; s|\.supabase\.co||')\`"
           if [ -z "$SB" ] || [ -z "$ANON" ]; then say "could not read client config"; exit 0; fi
 
