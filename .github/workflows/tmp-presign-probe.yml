@@ -51,6 +51,9 @@ jobs:
           say "- bundle bytes: ${#JS}"
           SB_URL=$(printf '%s' "$JS" | grep -o 'https://[a-z0-9]\{15,\}\.supabase\.co' | head -1)
           ANON=$(printf '%s' "$JS" | grep -oE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' | head -1)
+          say "- supabase.co occurrence count: $(printf '%s' "$JS" | grep -o 'supabase\.co' | wc -l)"
+          say "- 'eyJ' occurrence count: $(printf '%s' "$JS" | grep -o 'eyJ' | wc -l)"
+          say "- chunk urls seen: $(printf '%s' "$JS" | grep -oE '/?assets/[A-Za-z0-9._-]+\.js' | sort -u | wc -l)"
           say "- supabase host: \`${SB_URL:-none}\`"
           say "- anon key present in bundle: $([ -n "$ANON" ] && echo yes || echo no), length ${#ANON}"
           say ''
