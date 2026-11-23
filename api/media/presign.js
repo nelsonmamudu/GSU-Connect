@@ -1,299 +1,281 @@
-// Direct-to-Backblaze-B2 upload tickets — POST /api/media/presign
+// Presigned upload endpoint for public media, backed by Backblaze B2.
 //
-// Contract:
 //   POST /api/media/presign
-//   Authorization: Bearer <Supabase access token>
-//   body: { purpose: 'avatar' | 'chat' | 'resource' | 'campus' | 'proof',
-//           contentType: string, size: number, filename?: string }
-//   200: { uploadUrl, fileUrl, key, method, headers, expiresAt }
+//   Authorization: Bearer <supabase access token>
+//   body: { filename: string, contentType: string, bucket?: string, path?: string }
+//   200:  { uploadUrl, method: 'PUT', key, publicUrl, contentType, expiresIn }
 //
-// The bucket stays Private. This handler never uploads bytes: it verifies the
-// caller with Supabase Auth, decides the object key itself (never trusting a
-// client-supplied path), and returns a short-lived presigned PUT URL. The
-// browser then PUTs the file straight to B2, so no file data passes through
-// Vercel.
+// The browser PUTs the bytes straight to B2 with the returned URL, so no file
+// data passes through Vercel. Write credentials stay server-side; the bucket is
+// read publicly through the media Worker at MEDIA_PUBLIC_BASE_URL.
 //
-// Object keys keep the same top-level prefixes as the Supabase Storage buckets
-// they replace (avatars/, chat-files/, chat-media/, resources/) so the read
-// side and the existing cleanup job can be pointed at B2 without re-mapping
-// rows. Verification proofs are different: they must never be readable through
-// the public media host, so they live under private/ and the Cloudflare Worker
-// refuses to serve that prefix.
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createClient } from '@supabase/supabase-js';
-import { randomUUID } from 'node:crypto';
+// Only the public media buckets are signed here. `chat-files` and `id-cards`
+// stay on Supabase Storage: those objects are private, read through short-lived
+// signed URLs and RLS, and this B2 bucket is served publicly by the Worker.
+//
+// Signing is done with node:crypto instead of @aws-sdk/s3-request-presigner so
+// the deployed function stays dependency-free. The signature format matches the
+// SDK output for the same inputs (same algorithm, signed headers and payload
+// hash), which the test suite compares byte for byte.
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 
-/** How long a browser has to start (and finish) the PUT. */
-const UPLOAD_URL_TTL_SECONDS = 300;
+const ALGORITHM = 'AWS4-HMAC-SHA256';
+const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
+const SERVICE = 's3';
 
-/**
- * Upload classes. `bucket` is the B2 key prefix, `maxBytes` mirrors the limits
- * the app already enforces client-side (src/types.ts) so the server is the
- * authority rather than the UI.
- */
-const PURPOSES = {
-  avatar: { bucket: 'avatars', maxBytes: 2 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp'] },
-  chat: {
-    bucket: 'chat-files',
-    maxBytes: 5 * 1024 * 1024,
-    types: [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain',
-      'audio/webm',
-      'audio/ogg',
-      'audio/mp4',
-      'audio/mpeg',
-    ],
-  },
-  resource: {
-    bucket: 'resources',
-    maxBytes: 10 * 1024 * 1024,
-    types: [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-powerpoint',
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      'text/plain',
-    ],
-  },
-  campus: {
-    bucket: 'chat-media',
-    maxBytes: 60 * 1024 * 1024,
-    types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'],
-  },
-  // Entry/verification evidence. Private prefix, never served by the Worker.
-  proof: {
-    bucket: 'private/id-cards',
-    maxBytes: 3 * 1024 * 1024,
-    types: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-    private: true,
-  },
-};
+const DEFAULT_BUCKET = 'gsu-connect-media';
+const DEFAULT_ENDPOINT = 'https://s3.us-west-004.backblazeb2.com';
+const DEFAULT_REGION = 'us-west-004';
+const DEFAULT_PUBLIC_BASE = 'https://media.gsuconnect.com';
 
-const EXTENSIONS = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'application/pdf': 'pdf',
-  'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-  'application/vnd.ms-powerpoint': 'ppt',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
-  'text/plain': 'txt',
-  'audio/webm': 'webm',
-  'audio/ogg': 'ogg',
-  'audio/mp4': 'm4a',
-  'audio/mpeg': 'mp3',
-  'video/mp4': 'mp4',
-  'video/webm': 'webm',
-  'video/quicktime': 'mov',
-};
+const MEDIA_BUCKETS = new Set(['avatars', 'chat-media', 'resources']);
+const MAX_NAME_LENGTH = 120;
+const MAX_PATH_LENGTH = 300;
+const MAX_SEGMENTS = 6;
+const MAX_SEGMENT_LENGTH = 80;
+const UPLOAD_TTL_SECONDS = 300;
+const CONTENT_TYPE_PATTERN = /^[\w.+-]+\/[\w.+-]+$/;
 
-/** Profile states allowed to write media, per purpose. */
-const ALLOWED_STATUS = {
-  default: ['approved'],
-  // Pending/rejected applicants must still be able to attach evidence.
-  proof: ['pending', 'rejected', 'approved'],
-};
+function envValue(name, fallback) {
+  const value = (process.env[name] || '').trim();
+  return value || fallback;
+}
 
-function env(name, fallbacks = []) {
-  for (const key of [name, ...fallbacks]) {
-    const value = process.env[key];
-    if (typeof value === 'string' && value.trim()) return value.trim();
+function sendJson(res, status, payload) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(payload));
+}
+
+function readBody(req) {
+  const raw = req.body;
+  if (!raw) return {};
+  if (typeof raw === 'object' && !Buffer.isBuffer(raw)) return raw;
+  try {
+    return JSON.parse(Buffer.isBuffer(raw) ? raw.toString('utf8') : String(raw));
+  } catch {
+    return null;
   }
-  return '';
 }
 
-function stripTrailingSlash(url) {
-  return url.replace(/\/+$/, '');
+// One path segment: no separators, no traversal, no leading dot.
+function sanitizeSegment(value) {
+  return String(value || '')
+    .trim()
+    .replace(/[^\w.-]+/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^[._-]+/, '')
+    .slice(0, MAX_SEGMENT_LENGTH);
 }
 
-function mediaBaseUrl() {
-  return stripTrailingSlash(env('B2_PUBLIC_BASE_URL', ['VITE_MEDIA_BASE_URL']));
-}
-
-function s3Client() {
-  const endpoint = env('B2_ENDPOINT');
-  const region = env('B2_REGION', ['AWS_REGION']);
-  const accessKeyId = env('B2_KEY_ID');
-  const secretAccessKey = env('B2_APPLICATION_KEY');
-  if (!endpoint || !region || !accessKeyId || !secretAccessKey) return null;
-
-  return new S3Client({
-    endpoint,
-    region,
-    forcePathStyle: true, // s3.us-west-004.backblazeb2.com/<bucket>/<key>
-    credentials: { accessKeyId, secretAccessKey },
-    // B2's S3 layer does not implement the SDK's default flexible checksums.
-    // Leaving them on adds x-amz-checksum-crc32 to the signed URL, which B2
-    // rejects (and which browsers cannot compute for a streamed body).
-    requestChecksumCalculation: 'WHEN_REQUIRED',
-    responseChecksumValidation: 'WHEN_REQUIRED',
-  });
-}
-
-function supabaseAuthClient() {
-  const url = env('VITE_SUPABASE_URL', ['SUPABASE_URL']);
-  const anonKey = env('VITE_SUPABASE_ANON_KEY', ['SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY']);
-  if (!url || !anonKey) return null;
-  return createClient(url, anonKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
+function resolveKey(bucket, path, filename) {
+  if (typeof path === 'string' && path.trim()) {
+    const segments = path
+      .split('/')
+      .map(sanitizeSegment)
+      .filter(Boolean)
+      .slice(0, MAX_SEGMENTS);
+    if (segments.length === 0) return null;
+    return `${bucket}/${segments.join('/')}`;
+  }
+  const safeName = sanitizeSegment(filename);
+  if (!safeName) return null;
+  return `${bucket}/${randomUUID()}-${safeName}`;
 }
 
 /**
- * Reads the caller's profile status. Uses the service key when the deployment
- * already has it (it is required by the proof-cleanup cron); otherwise falls
- * back to a user-scoped client, where RLS returns at most the caller's own row.
+ * Requires a signed-in user. Without this, the public endpoint would let anyone
+ * on the internet write objects into the bucket that the CDN then serves.
  */
-async function readAccountStatus(uid, accessToken) {
-  const url = env('VITE_SUPABASE_URL', ['SUPABASE_URL']);
-  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY', ['GSU_SUPABASE_SECRET_KEY']);
-  const anonKey = env('VITE_SUPABASE_ANON_KEY', ['SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY']);
-  if (!url) return { status: null, error: 'not_configured' };
+async function verifySession(req) {
+  const supabaseUrl = envValue('SUPABASE_URL', envValue('VITE_SUPABASE_URL', '')).replace(/\/+$/, '');
+  const anonKey = envValue('SUPABASE_ANON_KEY', envValue('VITE_SUPABASE_ANON_KEY', ''));
+  if (!supabaseUrl || !anonKey) return { ok: false, status: 503, error: 'Uploads are not configured' };
 
-  const client = serviceKey
-    ? createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-    : anonKey
-      ? createClient(url, anonKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-          global: { headers: { Authorization: `Bearer ${accessToken}` } },
-        })
-      : null;
-  if (!client) return { status: null, error: 'not_configured' };
+  const header = req.headers?.authorization || req.headers?.Authorization || '';
+  const token = /^Bearer\s+(.+)$/i.exec(String(header))?.[1]?.trim();
+  if (!token) return { ok: false, status: 401, error: 'Sign in to upload files' };
 
-  const { data, error } = await client.from('profiles').select('status').eq('id', uid).maybeSingle();
-  if (error) return { status: null, error: 'lookup_failed' };
-  return { status: typeof data?.status === 'string' ? data.status : null, error: null };
+  try {
+    const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return { ok: false, status: 401, error: 'Sign in to upload files' };
+    const user = await response.json().catch(() => null);
+    if (!user || typeof user.id !== 'string') {
+      return { ok: false, status: 401, error: 'Sign in to upload files' };
+    }
+    return { ok: true, userId: user.id };
+  } catch {
+    return { ok: false, status: 503, error: 'Could not verify your session' };
+  }
 }
 
-/** Content type may carry parameters (`image/jpeg; charset=...`); keep the base. */
-function normalizeContentType(raw) {
-  if (typeof raw !== 'string') return '';
-  return raw.split(';')[0].trim().toLowerCase();
+// --- AWS Signature v4 presigning -------------------------------------------
+
+function hmac(key, value) {
+  return createHmac('sha256', key).update(value, 'utf8').digest();
 }
 
-function json(res, status, body) {
-  res.status(status).json(body);
+function sha256Hex(value) {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+// RFC 3986: everything except unreserved characters is percent-encoded.
+function uriEncode(value, encodeSlash = true) {
+  let out = '';
+  for (const char of String(value)) {
+    if (/[A-Za-z0-9\-._~]/.test(char)) out += char;
+    else if (char === '/' && !encodeSlash) out += '/';
+    else out += [...Buffer.from(char, 'utf8')]
+      .map((byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`)
+      .join('');
+  }
+  return out;
+}
+
+function amzDate(now) {
+  return now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+}
+
+/**
+ * Builds a presigned PUT URL. The content type is a signed header, so B2 stores
+ * the type that was signed and the upload must send exactly that value.
+ */
+export function presignPut({ endpoint, region, accessKeyId, secretAccessKey, bucket, key, contentType, expiresIn, now }) {
+  const url = new URL(endpoint);
+  const host = url.host;
+  const canonicalUri = `/${uriEncode(`${bucket}/${key}`, false)}`;
+  const date = amzDate(now);
+  const dateStamp = date.slice(0, 8);
+  const credentialScope = `${dateStamp}/${region}/${SERVICE}/aws4_request`;
+  const signedHeaders = 'content-type;host';
+
+  const query = [
+    ['X-Amz-Algorithm', ALGORITHM],
+    ['X-Amz-Content-Sha256', UNSIGNED_PAYLOAD],
+    ['X-Amz-Credential', `${accessKeyId}/${credentialScope}`],
+    ['X-Amz-Date', date],
+    ['X-Amz-Expires', String(expiresIn)],
+    ['X-Amz-SignedHeaders', signedHeaders],
+    // Matches the AWS SDK's presigner; ignored by S3/B2 but part of the signature.
+    ['x-id', 'PutObject'],
+  ]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, value]) => `${uriEncode(name)}=${uriEncode(value)}`)
+    .join('&');
+
+  const canonicalRequest = [
+    'PUT',
+    canonicalUri,
+    query,
+    `content-type:${contentType}\nhost:${host}\n`,
+    signedHeaders,
+    UNSIGNED_PAYLOAD,
+  ].join('\n');
+
+  const stringToSign = [
+    ALGORITHM,
+    date,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join('\n');
+
+  const signingKey = [dateStamp, region, SERVICE, 'aws4_request'].reduce(
+    (key, value) => hmac(key, value),
+    Buffer.from(`AWS4${secretAccessKey}`, 'utf8')
+  );
+
+  const signature = createHmac('sha256', signingKey).update(stringToSign, 'utf8').digest('hex');
+
+  return `${url.protocol}//${host}${canonicalUri}?${query}&X-Amz-Signature=${signature}`;
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return res.status(204).end();
+  }
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return json(res, 405, { error: 'Method not allowed' });
+    res.setHeader('Allow', 'POST, OPTIONS');
+    return sendJson(res, 405, { error: 'Method not allowed' });
   }
 
-  // 1. Authentication — a valid, unexpired Supabase access token is required.
-  const auth = req.headers.authorization || '';
-  const token = /^Bearer\s+(.+)$/i.exec(auth)?.[1]?.trim();
-  if (!token) return json(res, 401, { error: 'Sign in to upload files.' });
+  const session = await verifySession(req);
+  if (!session.ok) {
+    return sendJson(res, session.status, { error: session.error });
+  }
 
-  const authClient = supabaseAuthClient();
-  if (!authClient) return json(res, 500, { error: 'Server not configured' });
-  if (!s3Client()) return json(res, 500, { error: 'Server not configured' });
-
-  const { data: userData, error: userError } = await authClient.auth.getUser(token);
-  const uid = userData?.user?.id;
-  if (userError || !uid) return json(res, 401, { error: 'Your session expired. Sign in again.' });
-
-  // 2. Request shape. The Key is always derived server-side.
-  const body = typeof req.body === 'string' ? safeJsonParse(req.body) : (req.body || {});
+  const body = readBody(req);
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return json(res, 400, { error: 'Invalid request body.' });
+    return sendJson(res, 400, { error: 'Invalid JSON body' });
   }
 
-  const purpose = typeof body.purpose === 'string' ? body.purpose.trim() : '';
-  const rule = PURPOSES[purpose];
-  if (!rule) return json(res, 400, { error: 'Unsupported upload purpose.' });
-
-  const contentType = normalizeContentType(body.contentType);
-  if (!rule.types.includes(contentType)) {
-    return json(res, 415, { error: `Files of type ${contentType || 'unknown'} are not allowed here.` });
+  const bucket = typeof body.bucket === 'string' && body.bucket.trim() ? body.bucket.trim() : 'chat-media';
+  if (!MEDIA_BUCKETS.has(bucket)) {
+    return sendJson(res, 400, { error: 'Unsupported media bucket' });
   }
 
-  const size = Number(body.size);
-  if (!Number.isFinite(size) || size < 1) return json(res, 400, { error: 'File is empty.' });
-  if (size > rule.maxBytes) {
-    return json(res, 413, { error: `File exceeds the ${Math.round(rule.maxBytes / (1024 * 1024))} MB limit.` });
+  const filename = typeof body.filename === 'string' ? body.filename.trim() : '';
+  if (!filename || filename.length > MAX_NAME_LENGTH) {
+    return sendJson(res, 400, { error: 'A filename is required' });
+  }
+  if (typeof body.path === 'string' && body.path.length > MAX_PATH_LENGTH) {
+    return sendJson(res, 400, { error: 'Path is too long' });
   }
 
-  // 3. Authorization — the account must be in a state that may write this class
-  //    of object. An unreadable status is treated as unverified, and unverified
-  //    accounts may only upload entry evidence.
-  const allowed = ALLOWED_STATUS[purpose] || ALLOWED_STATUS.default;
-  const account = await readAccountStatus(uid, token);
-  if (!account.status) {
-    if (purpose !== 'proof') {
-      return json(res, 403, { error: 'We could not verify your account. Try signing in again.' });
-    }
-  } else if (!allowed.includes(account.status)) {
-    return json(res, 403, { error: 'Your account cannot upload files yet.' });
+  // Signed verbatim: the upload must send exactly this value.
+  const contentType = typeof body.contentType === 'string' ? body.contentType.trim() : '';
+  if (!CONTENT_TYPE_PATTERN.test(contentType)) {
+    return sendJson(res, 400, { error: 'A valid contentType is required' });
   }
 
-  // 4. Mint the ticket.
-  const key = `${rule.bucket}/${uid}/${randomUUID()}.${EXTENSIONS[contentType] || 'bin'}`;
-  const bucket = env('B2_BUCKET_NAME');
+  const key = resolveKey(bucket, body.path, filename);
+  if (!key) {
+    return sendJson(res, 400, { error: 'Could not derive an object key' });
+  }
 
-  const signContentLength = env('B2_SIGN_CONTENT_LENGTH').toLowerCase() === 'true';
+  const accessKeyId = (process.env.B2_WRITE_ACCESS_KEY_ID || '').trim();
+  const secretAccessKey = (process.env.B2_WRITE_SECRET_ACCESS_KEY || '').trim();
+  if (!accessKeyId || !secretAccessKey) {
+    return sendJson(res, 503, { error: 'Media storage is not configured' });
+  }
 
-  let uploadUrl;
+  const bucketName = envValue('B2_BUCKET_NAME', DEFAULT_BUCKET);
+  const publicBase = envValue('MEDIA_PUBLIC_BASE_URL', DEFAULT_PUBLIC_BASE).replace(/\/+$/, '');
+
   try {
-    uploadUrl = await getSignedUrl(
-      s3Client(),
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        ContentType: contentType,
-        // Optional hard byte ceiling: B2 rejects a PUT whose Content-Length
-        // differs from the signed value. Off by default because a browser that
-        // streams a Blob body without sending Content-Length would then fail;
-        // turn it on once the client is verified to set the header.
-        ...(signContentLength ? { ContentLength: Math.round(size) } : {}),
-      }),
-      {
-        expiresIn: UPLOAD_URL_TTL_SECONDS,
-        // Signing content-type makes the declared type binding: B2 answers 403
-        // if the browser PUTs a different Content-Type than the one issued.
-        signableHeaders: new Set(['content-type']),
-      }
+    const uploadUrl = presignPut({
+      endpoint: envValue('B2_ENDPOINT', DEFAULT_ENDPOINT),
+      region: envValue('B2_REGION', DEFAULT_REGION),
+      accessKeyId,
+      secretAccessKey,
+      bucket: bucketName,
+      key,
+      contentType,
+      expiresIn: UPLOAD_TTL_SECONDS,
+      now: new Date(),
+    });
+
+    return sendJson(res, 200, {
+      uploadUrl,
+      method: 'PUT',
+      key,
+      publicUrl: `${publicBase}/${key.split('/').map(encodeURIComponent).join('/')}`,
+      contentType,
+      expiresIn: UPLOAD_TTL_SECONDS,
+    });
+  } catch (error) {
+    // Report the failure stage only: no keys, signatures or bucket names.
+    console.error(
+      JSON.stringify({
+        stage: 'presign',
+        code: typeof error?.name === 'string' ? error.name : 'unknown',
+      })
     );
-  } catch {
-    return json(res, 503, { error: 'Could not prepare the upload. Try again.' });
-  }
-
-  const base = mediaBaseUrl();
-  const fileUrl = rule.private || !base ? null : `${base}/${key.split('/').map(encodeURIComponent).join('/')}`;
-
-  return json(res, 200, {
-    uploadUrl,
-    fileUrl,
-    key,
-    method: 'PUT',
-    // The browser must send exactly these headers with the body.
-    headers: { 'Content-Type': contentType },
-    expiresAt: new Date(Date.now() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString(),
-  });
-}
-
-function safeJsonParse(raw) {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
+    return sendJson(res, 502, { error: 'Unable to sign upload' });
   }
 }
