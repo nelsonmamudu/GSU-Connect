@@ -1,0 +1,27 @@
+name: tmp-verify
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-verify.yml'
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          OUT=$(mktemp)
+          trap 'gh api -X POST "repos/$REPO/commits/$SHA/comments" -f body="$(cat "$OUT")" >/dev/null 2>&1 || true' EXIT
+          echo "### merged-code verification" >"$OUT"
+          echo "" >>"$OUT"
+          BODY=$(mktemp)
+          CODE=$(curl -sS -o "$BODY" -w '%{http_code}' -m 90 -X POST "https://gsu-connect-git-arena-be498905-gsu-connect-nelsongmamudu-4506.vercel.app/api/media/verify" 2>/dev/null)
+          echo "status: \`$CODE\`" >>"$OUT"
+          echo "" >>"$OUT"
+          printf '```json\n%s\n```\n' "$(head -c 4000 "$BODY")" >>"$OUT"
