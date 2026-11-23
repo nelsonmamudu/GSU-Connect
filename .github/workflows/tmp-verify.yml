@@ -20,7 +20,7 @@ jobs:
           trap 'gh api -X POST "repos/$REPO/commits/$SHA/comments" -f body="$(cat "$OUT")" >/dev/null 2>&1 || true' EXIT
           echo "### merged-code verification" >"$OUT"
           echo "" >>"$OUT"
-          TARGET="https://gsu-connect-git-arena-be498905-gsu-connect-nelsongmamudu-4506.vercel.app/api/media/verify"
+          TARGET="https://gsu-connect-gthom9vgr-nelsongmamudu-4506.vercel.app/api/media/verify"
           # The branch alias can trail the newest build by a few seconds.
           for i in $(seq 1 10); do 
             C=$(curl -sS -o /dev/null -w "%{http_code}" -m 20 -X POST "$TARGET" 2>/dev/null)
