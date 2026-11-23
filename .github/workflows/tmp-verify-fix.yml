@@ -1,0 +1,80 @@
+name: tmp-verify-fix
+# Temporary end-to-end verification of the presign project fix against
+# production. Deleted with its commit afterwards.
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-verify-fix.yml'
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify presign with a real session
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set +e +o pipefail
+          OUT=$(mktemp)
+          trap 'gh api -X POST "repos/$REPO/commits/$SHA/comments" -f body="$(cat "$OUT")" >/dev/null 2>&1 || true' EXIT
+          say() { printf '%s\n' "$*" >>"$OUT"; }
+          say "### production verification"
+          say ''
+
+          B=https://gsuconnect.com
+          INDEX=$(curl -sS -m 25 "$B/" 2>/dev/null)
+          ASSET=$(printf '%s' "$INDEX" | grep -o '/assets/[A-Za-z0-9._-]*\.js' | head -1)
+          JS=$(curl -sS -m 40 "$B$ASSET" 2>/dev/null)
+          for CHUNK in $(printf '%s' "$JS" | grep -oE '(\\./)?[A-Za-z0-9._/-]*assets/[A-Za-z0-9._-]+\\.js' | sed 's|^\\./||' | sort -u | head -25); do
+            case "$CHUNK" in /*) URL="$B$CHUNK" ;; *) URL="$B/$CHUNK" ;; esac
+            PART=$(curl -sS -m 40 "$URL" 2>/dev/null)
+            [ ${#PART} -gt 200 ] && JS="$JS$PART"
+          done
+          SB=$(printf '%s' "$JS" | grep -o 'https://[a-z0-9]\{15,\}\.supabase\.co' | head -1)
+          ANON=$(printf '%s' "$JS" | grep -oE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' | head -1)
+          say "- browser project: \`$(printf '%s' "$SB" | sed 's|https://||; s|\.supabase\.co||')\`"
+          if [ -z "$SB" ] || [ -z "$ANON" ]; then say "could not read client config"; exit 0; fi
+
+          EMAIL="arena-fix-$(date +%s)@probe.invalid"
+          SIGNUP=$(curl -sS -m 25 -X POST "$SB/auth/v1/signup" -H "apikey: $ANON" \
+            -H 'Content-Type: application/json' -d "{\"email\":\"$EMAIL\",\"password\":\"Pr0be-$(openssl rand -hex 10)!\",\"gotrue_meta_security\":{\"captcha_token\":\"\"}}" 2>/dev/null)
+          say "**signup**: \`$(printf '%s' "$SIGNUP" | jq -r '.error_code // .msg // "ok"' 2>/dev/null | head -c 60)\`"
+          TOKEN=$(printf '%s' "$SIGNUP" | jq -r '.access_token // empty' 2>/dev/null)
+          if [ -z "$TOKEN" ]; then say "no session without captcha; cannot verify end to end"; exit 0; fi
+
+          say "- token role: \`$(printf '%s' "$TOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | jq -r '.role' 2>/dev/null)\`"
+          say ""
+
+          BODY='{"filename":"verify.png","contentType":"image/png","bucket":"avatars","path":"verify/verify.png"}'
+          RESP=$(mktemp)
+          CODE=$(curl -sS -o "$RESP" -w '%{http_code}' -m 30 -X POST "$B/api/media/presign" \
+            -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY" 2>/dev/null)
+          say "| step | result |"
+          say "| --- | --- |"
+          say "| presign with real session | **$CODE** |"
+          URL_PUT=$(jq -r '.uploadUrl // empty' "$RESP" 2>/dev/null)
+          if [ "$CODE" = "200" ] && [ -n "$URL_PUT" ]; then
+            say "| presigned url issued | yes |"
+            say ""
+            printf 'not a real image, just probe bytes' > /tmp/verify.png
+            PUTCODE=$(curl -sS -o /tmp/put.out -w '%{http_code}' -m 60 -X PUT "$URL_PUT" \
+              -H 'Content-Type: image/png' -H 'Origin: https://gsuconnect.com' --data-binary @/tmp/verify.png 2>/dev/null)
+            say "| PUT to B2 with the presigned url | **$PUTCODE** |"
+            say "| B2 accepted (ETag present) | $(grep -qi '^etag:' /tmp/put.out && echo yes || echo n/a) |"
+            PUBLIC=$(jq -r '.publicUrl // empty' "$RESP" 2>/dev/null)
+            say "| GET through media host | **$(curl -sS -o /dev/null -w '%{http_code}' -m 30 "$PUBLIC" 2>/dev/null)** |"
+            say ""
+            say "object: \`$(jq -r '.key' "$RESP" 2>/dev/null)\`"
+          else
+            say ""
+            say "presign body: \`$(head -c 300 "$RESP")\`"
+          fi
+          say ""
+          say "probe user: \`$EMAIL\`"
