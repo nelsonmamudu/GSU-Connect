@@ -16,7 +16,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe /api/media/presign
+      - name: Probe the presign endpoint
         env:
           BASE_URL: https://gsuconnect.com
           GH_TOKEN: ${{ github.token }}
@@ -24,41 +24,28 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -u
-          out=/tmp/report.txt
-          : > "$out"
+          report=/tmp/report.txt
+          : > "$report"
           fail=0
           probe() {
             method="$1"; path="$2"; expect="$3"
             if [ "$method" = "GET" ]; then
               code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 "$BASE_URL$path" || echo 000)
-              allow=""
             else
-              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 -X "$method" \
-                -H 'Content-Type: application/json' \
-                -d '{"filename":"probe.jpg","contentType":"image/jpeg"}' "$BASE_URL$path" || echo 000)
-              allow=""
+              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 -X "$method" -H 'Content-Type: application/json' -d '{"filename":"probe.jpg","contentType":"image/jpeg"}' "$BASE_URL$path" || echo 000)
             fi
             allow=$(curl -sS -D - -o /dev/null --max-time 30 "$BASE_URL$path" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="allow"{print $2}')
             body=$(head -c 200 /tmp/body | tr '\n' ' ')
             verdict=PASS
             case " $expect " in *" $code "*) ;; *) verdict=FAIL; fail=1 ;; esac
-            printf '%s %s %s -> %s (expected %s) allow=[%s] body=%s\n' "$verdict" "$method" "$path" "$code" "$expect" "$allow" "$body" >> "$out"
+            printf '%s %s %s -> %s (expected %s) allow=[%s] body=%s\n' "$verdict" "$method" "$path" "$code" "$expect" "$allow" "$body" >> "$report"
           }
           probe GET /api/media/presign "405 401 403"
           probe POST /api/media/presign "401 403 503"
           probe GET /api/media/not-a-route "404"
           probe GET /api/proof-cleanup "401"
-          site=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$BASE_URL/")
-          printf 'INFO site / -> %s\n' "$site" >> "$out"
-          cat "$out"
-          python3 - "$out" <<'PY' > /tmp/payload.json
-import json, sys
-body = open(sys.argv[1]).read()
-print(json.dumps({"body": "```\n" + body + "```"}))
-PY
-          curl -sS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/commits/$SHA/comments" \
-            --data @/tmp/payload.json > /dev/null
+          printf 'INFO GET / -> %s\n' "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$BASE_URL/")" >> "$report"
+          cat "$report"
+          jq -Rs '{body: ("```\n" + . + "```")}' < "$report" > /tmp/payload.json
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/commits/$SHA/comments" --data @/tmp/payload.json > /dev/null
           exit $fail
