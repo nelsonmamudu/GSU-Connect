@@ -43,7 +43,7 @@ test('Sign In submits a six-character password to Auth without browser validatio
   await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('button', {name:'Privacy Policy'}).click();
   const privacyDialog = page.getByRole('dialog', {name:'GSU Connect Privacy Policy'});
   await privacyDialog.getByText(/not end-to-end encrypted/i).waitFor({state:'visible'});
-  assert.equal(await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('link', {name:'Contact support'}).getAttribute('href'), 'mailto:GSUConnect0@gmail.com');
+  assert.equal(await page.getByRole('navigation', {name:'Policies and support before signup'}).getByRole('link', {name:'Contact support'}).getAttribute('href'), 'mailto:support@gsuconnect.com');
   await privacyDialog.getByRole('button', {name:'Done'}).click();
   await privacyDialog.waitFor({state:'detached'});
   const pw = page.locator('#password');

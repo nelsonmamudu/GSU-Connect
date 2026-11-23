@@ -929,11 +929,11 @@ function MainApp() {
               If you still need Alumni access or mentor exemption, please contact GSU Connect support:
             </p>
             <a
-              href="mailto:GSUConnect0@gmail.com"
+              href="mailto:support@gsuconnect.com"
               className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
-              <span>GSUConnect0@gmail.com</span>
+              <span>support@gsuconnect.com</span>
             </a>
           </div>
 

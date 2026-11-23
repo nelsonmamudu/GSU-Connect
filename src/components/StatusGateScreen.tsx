@@ -575,10 +575,10 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             <p className="text-[13px] text-ink-body text-center leading-relaxed">
               Think this is a mistake? Contact support at{' '}
               <a
-                href="mailto:GSUConnect0@gmail.com"
+                href="mailto:support@gsuconnect.com"
                 className="font-semibold text-brand hover:underline"
               >
-                GSUConnect0@gmail.com
+                support@gsuconnect.com
               </a>
             </p>
           </div>
