@@ -90,12 +90,27 @@ export default async function verify(req, res) {
   const browserAnon = (env.VITE_SUPABASE_ANON_KEY || '').trim();
   const otherUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
   const otherAnon = (env.SUPABASE_ANON_KEY || '').trim();
-  const serviceKey =
-    (env.SUPABASE_SERVICE_ROLE_KEY || '').trim() ||
-    (env.SUPABASE_SECRET_KEY || '').trim() ||
-    (env.GSU_SUPABASE_SECRET_KEY || '').trim();
+  // Which of the service-ish keys the deployment has actually works against the
+  // browser project decides whether a real session can be minted at all.
+  const candidates = [
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'SUPABASE_SECRET_KEY',
+    'GSU_SUPABASE_SECRET_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+  ].map((name) => [name, (env[name] || '').trim()]).filter(([, value]) => value);
+
+  const keyReport = {};
+  let serviceKey = '';
+  for (const [name, value] of candidates) {
+    const probe = await call(`${browserUrl}/auth/v1/admin/users?per_page=1`, {
+      headers: { apikey: value, Authorization: `Bearer ${value}` },
+    });
+    keyReport[name] = probe.status;
+    if (!serviceKey && probe.status === 200) serviceKey = value;
+  }
 
   const report = {
+    keyReport,
     config: {
       browserProject: refOf(browserUrl),
       otherProject: refOf(otherUrl),
