@@ -122,6 +122,25 @@ export default async function verify(req, res) {
     steps: {},
   };
 
+  if (serviceKey) {
+    // Exercise the real handler with whatever token this deployment can mint.
+    const sourceUrl = refOf(browserUrl) ? browserUrl : otherUrl;
+    const sourceAnon = refOf(browserUrl) ? browserAnon : otherAnon;
+    const minted = await makeUser(sourceUrl, serviceKey, sourceAnon);
+    report.steps.mintedIn = refOf(sourceUrl);
+    report.steps.minted = Boolean(minted.token);
+    if (minted.token) {
+      const viaHandler = await presignWith(minted.token);
+      report.steps.handlerWithMintedSession = { status: viaHandler.statusCode, body: viaHandler.body };
+    }
+    if (minted.id) {
+      await call(`${sourceUrl}/auth/v1/admin/users/${minted.id}`, {
+        method: 'DELETE',
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+      });
+    }
+  }
+
   if (!serviceKey || !browserUrl) {
     report.steps.error = 'missing service key or browser url';
   } else {

@@ -37,6 +37,13 @@ function mockRes() {
   };
 }
 
+
+// A key is only an anon key if its `ref` claim matches the project in the URL.
+function anonKeyFor(ref, role = 'anon') {
+  const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: 'supabase', ref, role })}.signature`;
+}
+
 const AUTH_VARS = [
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_ANON_KEY',
@@ -264,6 +271,44 @@ test('reports 503 when the B2 write keys are missing', async () => {
   try {
     const res = await call({ body: UPLOAD });
     assert.equal(res.statusCode, 503);
+  } finally {
+    stub.restore();
+  }
+});
+
+// The mirror of the production bug, in the other direction: a url from one
+// project paired with a key minted for another can never validate a session, so
+// it must be reported as a deployment fault rather than "session expired".
+test('treats a key from another project as a configuration fault, not an expired session', async () => {
+  configure({
+    VITE_SUPABASE_URL: 'https://browser.supabase.co',
+    VITE_SUPABASE_ANON_KEY: anonKeyFor('someotherproject123'),
+    SUPABASE_URL: undefined,
+    SUPABASE_ANON_KEY: undefined,
+  });
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 503, 'a wrong-project key is a server fault');
+    assert.equal(
+      stub.calls.filter((c) => c.url.includes('/auth/v1/user')).length,
+      0,
+      'no pointless round trip to a project that cannot accept the key'
+    );
+  } finally {
+    stub.restore();
+  }
+});
+
+test('accepts a matching project/key pair', async () => {
+  configure({
+    VITE_SUPABASE_URL: 'https://browser.supabase.co',
+    VITE_SUPABASE_ANON_KEY: anonKeyFor('browser'),
+  });
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 200);
   } finally {
     stub.restore();
   }
