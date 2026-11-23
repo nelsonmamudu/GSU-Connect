@@ -23,7 +23,7 @@ const SECTIONS: { id: AcademicsSection; label: string }[] = [
   { id: 'courses', label: 'Courses' },
   { id: 'gpa', label: 'GPA' },
   { id: 'partners', label: 'Partners' },
-  { id: 'resources', label: 'Past questions' },
+  { id: 'resources', label: 'Materials' },
   { id: 'timetable', label: 'Timetable' },
 ];
 
@@ -105,7 +105,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   const quickLinks: { id: AcademicsSection; title: string; detail: string }[] = [
     { id: 'gpa', title: 'GPA calculator', detail: 'Semester GPA and CGPA target' },
     { id: 'partners', title: 'Study partners', detail: 'Classmates on the same courses' },
-    { id: 'resources', title: 'Past questions', detail: 'Shared notes and past papers' },
+    { id: 'resources', title: 'Materials', detail: 'Shared notes and past papers' },
     { id: 'timetable', title: 'Timetable', detail: 'Classes, tests and deadlines' },
   ];
 
@@ -153,7 +153,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
           <div className="grid grid-cols-3 divide-x divide-line">
             {[
               { icon: BookOpen, value: courses.length, label: 'Courses saved' },
-              { icon: Library, value: resourceCount, label: 'Past questions' },
+              { icon: Library, value: resourceCount, label: 'Materials' },
               { icon: CalendarDays, value: upcomingCount, label: 'Coming up' },
             ].map((stat) => {
               const Icon = stat.icon;
