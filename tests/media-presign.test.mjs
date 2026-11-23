@@ -1,26 +1,26 @@
 // POST /api/media/presign — contract tests.
 //
-// The handler is exercised against a stubbed Supabase Auth/PostgREST surface, so
-// these assertions cover the decisions that matter and never touch B2:
-// who may upload, which key is issued, and what the client receives.
+// The handler is exercised against a stubbed Supabase Auth surface, so these
+// assertions cover the decisions that matter and never touch B2: who may
+// upload, which key is issued, what the client receives, and — the regression
+// that caused every production upload to fail with "session expired" — which
+// Supabase project the token is validated against.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler from '../api/media/presign.js';
 
 const SERVICE_KEY = 'fixture-service-role';
 
-function stubFetch({ userId = 'user-1', status = 'approved', authFails = false } = {}) {
+function stubFetch({ userId = 'user-1', authFails = false } = {}) {
   const calls = [];
   const prior = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
-    calls.push({ url, method: init.method });
+    const headers = init.headers || {};
+    calls.push({ url, method: init.method, apikey: headers.apikey, authorization: headers.Authorization });
     if (url.includes('/auth/v1/user')) {
       if (authFails) return Response.json({ message: 'invalid token' }, { status: 401 });
       return Response.json({ id: userId, aud: 'authenticated' });
-    }
-    if (url.includes('/rest/v1/profiles')) {
-      return Response.json(status === null ? null : { status });
     }
     throw new Error(`Unexpected request: ${url}`);
   };
@@ -29,174 +29,241 @@ function stubFetch({ userId = 'user-1', status = 'approved', authFails = false }
 
 function mockRes() {
   return {
+    statusCode: 0,
     headers: {},
     setHeader(name, value) { this.headers[name] = value; },
-    status(code) { this.code = code; return this; },
-    json(body) { this.body = body; return this; },
+    status(code) { this.statusCode = code; return this; },
+    end(text) { this.body = text ? JSON.parse(text) : null; return this; },
   };
 }
 
+const AUTH_VARS = [
+  'VITE_SUPABASE_URL',
+  'VITE_SUPABASE_ANON_KEY',
+  'SUPABASE_URL',
+  'SUPABASE_ANON_KEY',
+];
+
 function configure(overrides = {}) {
-  process.env.VITE_SUPABASE_URL = 'https://fixture.supabase.test';
-  process.env.VITE_SUPABASE_ANON_KEY = 'fixture-anon';
-  process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE_KEY;
+  for (const name of AUTH_VARS) delete process.env[name];
+  process.env.VITE_SUPABASE_URL = 'https://browser.supabase.test';
+  process.env.VITE_SUPABASE_ANON_KEY = 'browser-anon';
+  process.env.B2_WRITE_ACCESS_KEY_ID = 'fixture-key-id';
+  process.env.B2_WRITE_SECRET_ACCESS_KEY = 'fixture-application-key';
   process.env.B2_ENDPOINT = 'https://s3.us-west-004.backblazeb2.com';
   process.env.B2_REGION = 'us-west-004';
-  process.env.B2_KEY_ID = 'fixture-key-id';
-  process.env.B2_APPLICATION_KEY = 'fixture-application-key';
   process.env.B2_BUCKET_NAME = 'gsu-connect-media';
-  process.env.B2_PUBLIC_BASE_URL = 'https://media.gsuconnect.com/';
+  process.env.MEDIA_PUBLIC_BASE_URL = 'https://media.gsuconnect.com/';
   for (const [key, value] of Object.entries(overrides)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
 }
 
-function call({ method = 'POST', token = 'valid-token', body } = {}) {
+async function call({ method = 'POST', token = 'valid-token', body } = {}) {
   const res = mockRes();
   const req = { method, headers: token ? { authorization: `Bearer ${token}` } : {}, body };
-  return handler(req, res).then(() => res);
+  await handler(req, res);
+  return res;
 }
+
+const UPLOAD = { filename: 'me.png', contentType: 'image/png', bucket: 'avatars', path: 'me/me.png' };
+
+test('answers the CORS preflight', async () => {
+  configure();
+  const res = await call({ method: 'OPTIONS' });
+  assert.equal(res.statusCode, 204);
+  assert.equal(res.headers.Allow, 'POST, OPTIONS');
+});
 
 test('rejects non-POST requests', async () => {
   configure();
   const res = await call({ method: 'GET', body: {} });
-  assert.equal(res.code, 405);
-  assert.equal(res.headers.Allow, 'POST');
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.Allow, 'POST, OPTIONS');
 });
 
 test('requires a bearer token', async () => {
   configure();
-  const res = await call({ token: '', body: { purpose: 'avatar', contentType: 'image/jpeg', size: 1000 } });
-  assert.equal(res.code, 401);
+  const res = await call({ token: '', body: UPLOAD });
+  assert.equal(res.statusCode, 401);
 });
 
 test('rejects a token Supabase does not accept', async () => {
   configure();
   const stub = stubFetch({ authFails: true });
   try {
-    const res = await call({ body: { purpose: 'avatar', contentType: 'image/jpeg', size: 1000 } });
-    assert.equal(res.code, 401);
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 401);
   } finally {
     stub.restore();
   }
 });
 
-test('issues a presigned PUT scoped to the caller and purpose', async () => {
-  configure();
-  const stub = stubFetch({ userId: 'abc-123', status: 'approved' });
+// The production regression: the unprefixed pair is provisioned by the Vercel
+// Supabase integration and points at a different project than the browser app,
+// so preferring it rejected every real session.
+test('validates the token against the project the browser signs users into', async () => {
+  configure({
+    SUPABASE_URL: 'https://integration.supabase.test',
+    SUPABASE_ANON_KEY: 'integration-anon',
+  });
+  const stub = stubFetch();
   try {
-    const res = await call({
-      body: { purpose: 'avatar', contentType: 'image/jpeg; charset=binary', size: 1024, filename: '../../etc/passwd.jpg' },
-    });
-    assert.equal(res.code, 200);
-
-    const { uploadUrl, fileUrl, key } = res.body;
-    assert.match(key, /^avatars\/abc-123\/[0-9a-f-]{36}\.jpg$/);
-    assert.equal(
-      new URL(uploadUrl).hostname,
-      's3.us-west-004.backblazeb2.com',
-      'upload URL must point straight at B2'
-    );
-    assert.ok(new URL(uploadUrl).pathname.endsWith(`/gsu-connect-media/${key}`));
-    assert.equal(fileUrl, `https://media.gsuconnect.com/${key}`);
-    assert.deepEqual(res.body.headers, { 'Content-Type': 'image/jpeg' });
-    assert.equal(res.body.method, 'PUT');
-    assert.ok(Date.parse(res.body.expiresAt) > Date.now());
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 200);
+    const auth = stub.calls.find((c) => c.url.includes('/auth/v1/user'));
+    assert.equal(auth.url, 'https://browser.supabase.test/auth/v1/user');
+    assert.equal(auth.apikey, 'browser-anon');
   } finally {
     stub.restore();
   }
 });
 
-test('signs content-type so the browser cannot swap the declared type', async () => {
+test('never pairs one project url with the other project key', async () => {
+  configure({
+    VITE_SUPABASE_ANON_KEY: undefined,
+    SUPABASE_URL: 'https://integration.supabase.test',
+    SUPABASE_ANON_KEY: 'integration-anon',
+  });
+  const stub = stubFetch();
+  try {
+    await call({ body: UPLOAD });
+    const auth = stub.calls.find((c) => c.url.includes('/auth/v1/user'));
+    assert.equal(auth.url, 'https://integration.supabase.test/auth/v1/user');
+    assert.equal(auth.apikey, 'integration-anon');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('falls back to the unprefixed pair when the VITE pair is absent', async () => {
+  configure({
+    VITE_SUPABASE_URL: undefined,
+    VITE_SUPABASE_ANON_KEY: undefined,
+    SUPABASE_URL: 'https://integration.supabase.test',
+    SUPABASE_ANON_KEY: 'integration-anon',
+  });
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 200);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('reports 503 when no complete Supabase pair is configured', async () => {
+  configure({ VITE_SUPABASE_URL: undefined, VITE_SUPABASE_ANON_KEY: undefined });
+  const res = await call({ body: UPLOAD });
+  assert.equal(res.statusCode, 503);
+});
+
+test('issues a presigned PUT the browser can send straight to B2', async () => {
+  configure();
+  const stub = stubFetch({ userId: 'abc-123' });
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 200);
+
+    const { uploadUrl, method, key, publicUrl, contentType, expiresIn } = res.body;
+    assert.equal(method, 'PUT');
+    assert.equal(key, 'avatars/me/me.png');
+    assert.equal(contentType, 'image/png');
+    assert.equal(expiresIn, 300);
+
+    const url = new URL(uploadUrl);
+    assert.equal(url.hostname, 's3.us-west-004.backblazeb2.com', 'upload URL must point at B2');
+    assert.equal(url.pathname, '/gsu-connect-media/avatars/me/me.png');
+    assert.equal(url.searchParams.get('X-Amz-Algorithm'), 'AWS4-HMAC-SHA256');
+    assert.equal(url.searchParams.get('X-Amz-SignedHeaders'), 'content-type;host');
+    assert.equal(url.searchParams.get('X-Amz-Content-Sha256'), 'UNSIGNED-PAYLOAD');
+    assert.match(url.searchParams.get('X-Amz-Signature') || '', /^[0-9a-f]{64}$/);
+
+    assert.equal(publicUrl, 'https://media.gsuconnect.com/avatars/me/me.png');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('signs a different signature for a different content type', async () => {
   configure();
   const stub = stubFetch();
   try {
-    const res = await call({ body: { purpose: 'chat', contentType: 'application/pdf', size: 2048 } });
-    assert.equal(res.code, 200);
-    const signed = new URL(res.body.uploadUrl).searchParams.get('X-Amz-SignedHeaders');
-    assert.match(signed, /content-type/);
+    const png = await call({ body: UPLOAD });
+    const jpeg = await call({ body: { ...UPLOAD, contentType: 'image/jpeg' } });
+    const sig = (res) => new URL(res.body.uploadUrl).searchParams.get('X-Amz-Signature');
+    assert.notEqual(sig(png), sig(jpeg), 'content type is a signed header');
   } finally {
     stub.restore();
   }
 });
 
-test('never signs the SDK default CRC32 checksum that B2 rejects', async () => {
+test('rejects an unsupported bucket', async () => {
   configure();
   const stub = stubFetch();
   try {
-    const res = await call({ body: { purpose: 'resource', contentType: 'application/pdf', size: 2048 } });
-    const params = new URL(res.body.uploadUrl).searchParams;
-    assert.equal(params.get('x-amz-sdk-checksum-algorithm'), null);
-    assert.equal(params.get('x-amz-checksum-crc32'), null);
+    const res = await call({ body: { ...UPLOAD, bucket: 'id-cards' } });
+    assert.equal(res.statusCode, 400);
   } finally {
     stub.restore();
   }
 });
 
-test('pending applicants may attach evidence but not post media', async () => {
-  configure();
-  let stub = stubFetch({ status: 'pending' });
-  try {
-    const proof = await call({ body: { purpose: 'proof', contentType: 'image/png', size: 4096 } });
-    assert.equal(proof.code, 200);
-    assert.match(proof.body.key, /^private\/id-cards\/user-1\/[0-9a-f-]{36}\.png$/);
-    // Proofs must not be addressable through the public media host.
-    assert.equal(proof.body.fileUrl, null);
-
-    const avatar = await call({ body: { purpose: 'avatar', contentType: 'image/png', size: 4096 } });
-    assert.equal(avatar.code, 403);
-  } finally {
-    stub.restore();
-  }
-});
-
-test('a rejected or suspended account cannot upload media', async () => {
-  configure();
-  const stub = stubFetch({ status: 'suspended' });
-  try {
-    const res = await call({ body: { purpose: 'campus', contentType: 'video/mp4', size: 4096 } });
-    assert.equal(res.code, 403);
-  } finally {
-    stub.restore();
-  }
-});
-
-test('an unreadable profile fails closed for media uploads', async () => {
-  configure();
-  const stub = stubFetch({ status: null });
-  try {
-    const avatar = await call({ body: { purpose: 'avatar', contentType: 'image/png', size: 4096 } });
-    assert.equal(avatar.code, 403);
-  } finally {
-    stub.restore();
-  }
-});
-
-test('refuses types and sizes outside the purpose', async () => {
+test('rejects a missing or oversized filename', async () => {
   configure();
   const stub = stubFetch();
   try {
-    const badType = await call({ body: { purpose: 'avatar', contentType: 'application/x-msdownload', size: 4096 } });
-    assert.equal(badType.code, 415);
-
-    const tooBig = await call({ body: { purpose: 'avatar', contentType: 'image/jpeg', size: 5 * 1024 * 1024 } });
-    assert.equal(tooBig.code, 413);
-
-    const badPurpose = await call({ body: { purpose: 'shell', contentType: 'image/jpeg', size: 4096 } });
-    assert.equal(badPurpose.code, 400);
+    assert.equal((await call({ body: { ...UPLOAD, filename: '' } })).statusCode, 400);
+    assert.equal((await call({ body: { ...UPLOAD, filename: 'a'.repeat(121) } })).statusCode, 400);
   } finally {
     stub.restore();
   }
 });
 
-test('treats an unconfigured deployment as a server error, not a 200', async () => {
-  configure({ B2_APPLICATION_KEY: undefined });
+test('rejects an invalid content type', async () => {
+  configure();
   const stub = stubFetch();
   try {
-    const res = await call({ body: { purpose: 'avatar', contentType: 'image/jpeg', size: 1000 } });
-    assert.equal(res.code, 500);
-    assert.equal(res.body.error, 'Server not configured');
+    const res = await call({ body: { ...UPLOAD, contentType: 'not a mime' } });
+    assert.equal(res.statusCode, 400);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('sanitises the path so it cannot escape the bucket prefix', async () => {
+  configure();
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: { ...UPLOAD, path: '../../etc/../secrets/./passwd.png' } });
+    assert.equal(res.statusCode, 200);
+    assert.ok(res.body.key.startsWith('avatars/'), res.body.key);
+    assert.ok(!res.body.key.includes('..'), res.body.key);
+    assert.ok(!new URL(res.body.uploadUrl).pathname.includes('..'), 'no traversal in the signed path');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('generates a random key when no path is given', async () => {
+  configure();
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: { filename: 'me.png', contentType: 'image/png', bucket: 'avatars' } });
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body.key, /^avatars\/[0-9a-f-]{36}-me\.png$/);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('reports 503 when the B2 write keys are missing', async () => {
+  configure({ B2_WRITE_ACCESS_KEY_ID: undefined, B2_WRITE_SECRET_ACCESS_KEY: undefined });
+  const stub = stubFetch();
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 503);
   } finally {
     stub.restore();
   }
