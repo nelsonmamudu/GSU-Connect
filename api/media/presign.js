@@ -103,9 +103,30 @@ function resolveAuthConfig() {
   for (const [urlName, keyName] of pairs) {
     const url = (process.env[urlName] || '').trim().replace(/\/+$/, '');
     const anonKey = (process.env[keyName] || '').trim();
-    if (url && anonKey) return { supabaseUrl: url, anonKey };
+    if (url && anonKey) return { supabaseUrl: url, anonKey, names: `${urlName}/${keyName}` };
   }
-  return { supabaseUrl: '', anonKey: '' };
+  return { supabaseUrl: '', anonKey: '', names: null };
+}
+
+const projectRefOf = (url) => {
+  try {
+    return /^([a-z0-9-]+)\.supabase\.co$/.exec(new URL(url).hostname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+
+// Diagnostic only: an unverified claim is not evidence of anything, but a `ref`
+// that disagrees with the URL it is paired with means the environment is wrong.
+function anonKeyRef(anonKey) {
+  const payload = /^[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(anonKey)?.[1];
+  if (!payload) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return typeof claims?.ref === 'string' ? claims.ref : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -113,8 +134,18 @@ function resolveAuthConfig() {
  * on the internet write objects into the bucket that the CDN then serves.
  */
 async function verifySession(req) {
-  const { supabaseUrl, anonKey } = resolveAuthConfig();
+  const { supabaseUrl, anonKey, names } = resolveAuthConfig();
   if (!supabaseUrl || !anonKey) return { ok: false, status: 503, error: 'Uploads are not configured' };
+
+  // A key minted for another project can never validate this project's users.
+  // Reporting it as an expired session would hide a deployment mistake behind a
+  // message that tells the user to do something they cannot do.
+  const urlRef = projectRefOf(supabaseUrl);
+  const keyRef = anonKeyRef(anonKey);
+  if (urlRef && keyRef && urlRef !== keyRef) {
+    console.error(JSON.stringify({ stage: 'verify-session', reason: 'config_mismatch', pair: names, project: urlRef }));
+    return { ok: false, status: 503, error: 'Uploads are not configured' };
+  }
 
   const header = req.headers?.authorization || req.headers?.Authorization || '';
   const token = /^Bearer\s+(.+)$/i.exec(String(header))?.[1]?.trim();
