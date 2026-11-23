@@ -27,6 +27,7 @@ import {
   CampusConfession,
   AnnouncementAudience,
   CampusStatus,
+  ChatInvite,
   ChatMember,
   ChatMessage,
   ChatReadReceipt,
@@ -1931,6 +1932,69 @@ export async function adminExpireUser(userId: string): Promise<void> {
 // Groups, DMs & Memberships (Issues #1, #3, #8)
 // ============================================================
 
+export async function invitePeopleToGroup(
+  chatId: string,
+  inviterUid: string,
+  userIds: string[]
+): Promise<void> {
+  if (!chatId || !inviterUid || userIds.length === 0) return;
+  const rows = userIds.map((userId) => ({
+    chat_id: chatId,
+    user_id: userId,
+    invited_by: inviterUid,
+    status: 'pending',
+    created_at: new Date().toISOString(),
+    responded_at: null,
+  }));
+  const { error } = await supabase
+    .from('chat_invites')
+    .upsert(rows, { onConflict: 'chat_id,user_id' });
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchMyChatInvites(uid: string): Promise<ChatInvite[]> {
+  if (!uid) return [];
+  const { data, error } = await supabase.rpc('my_chat_invites');
+  if (error) throw new Error(error.message);
+
+  return ((data || []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id || ''),
+    chatId: String(row.chat_id || ''),
+    chatName: String(row.chat_name || '') || 'Group',
+    inviterName: String(row.inviter_name || ''),
+    createdAt: row.created_at ? toAppTimestamp(String(row.created_at)) : null,
+  }));
+}
+
+export async function respondToChatInvite(
+  inviteId: string,
+  accept: boolean
+): Promise<string | null> {
+  if (!inviteId) throw new Error('That invitation is no longer available.');
+  const { data, error } = await supabase.rpc(
+    accept ? 'accept_chat_invite' : 'decline_chat_invite',
+    { p_invite: inviteId }
+  );
+  if (error) throw new Error(error.message);
+  if (!accept) return null;
+  return typeof data === 'string' ? data : null;
+}
+
+export function subscribeToMyChatInvites(uid: string, onChange: () => void): () => void {
+  if (!uid) return () => undefined;
+  const channel = supabase
+    .channel(`invites:${uid}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'chat_invites', filter: `user_id=eq.${uid}` },
+      () => onChange()
+    )
+    .subscribe();
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
 async function ensureChatMemberRow(chatId: string, userId: string): Promise<boolean> {
   const { data: existing } = await supabase
     .from('chat_members')
@@ -2064,10 +2128,11 @@ export async function createAdminGroup(
   await ensureChatMemberRow(chatId, adminUser.uid);
 
   if (input.scopeType === 'invited') {
-    for (const u of input.invitedUsers || []) {
-      if (u.status === 'approved' && u.uid !== adminUser.uid) {
-        await ensureChatMemberRow(chatId, u.uid);
-      }
+    const inviteeIds = (input.invitedUsers || [])
+      .filter((u) => u.status === 'approved' && u.uid !== adminUser.uid)
+      .map((u) => u.uid);
+    if (inviteeIds.length > 0) {
+      await invitePeopleToGroup(chatId, adminUser.uid, inviteeIds);
     }
   } else if (input.allApprovedUsers && input.allApprovedUsers.length > 0) {
     const matching = input.allApprovedUsers.filter((u) => {

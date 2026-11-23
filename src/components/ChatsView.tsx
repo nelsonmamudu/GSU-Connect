@@ -80,6 +80,9 @@ import {
   toggleBlockUser,
   toggleMessageReaction,
   togglePinChatForUser,
+  fetchMyChatInvites,
+  respondToChatInvite,
+  subscribeToMyChatInvites,
   unpinMessageInGroup,
   unstarMessageForUser,
   updateChatLiveRadar,
@@ -92,6 +95,7 @@ import {
   AppUser,
   CalendarEvent,
   canViewMemberIdNumber,
+  ChatInvite,
   ChatMember,
   ChatMessage,
   ChatReadReceipt,
@@ -288,6 +292,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [reportBanner, setReportBanner] = useState<string | null>(null);
   const [blockingBusy, setBlockingBusy] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [chatInvites, setChatInvites] = useState<ChatInvite[]>([]);
+  const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   /* One list holds communities, class groups and DMs; the chips let a student
@@ -2447,6 +2454,40 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     );
   };
 
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      fetchMyChatInvites(currentUser.uid)
+        .then((rows) => {
+          if (active) setChatInvites(rows);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const unsubscribe = subscribeToMyChatInvites(currentUser.uid, load);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [currentUser.uid]);
+
+  const handleInviteResponse = async (invite: ChatInvite, accept: boolean) => {
+    if (inviteBusyId) return;
+    setInviteBusyId(invite.id);
+    setInviteError(null);
+    try {
+      const chatId = await respondToChatInvite(invite.id, accept);
+      setChatInvites((prev) => prev.filter((row) => row.id !== invite.id));
+      if (accept && chatId) onSelectChat(chatId);
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : 'Could not respond to that invitation.'
+      );
+    } finally {
+      setInviteBusyId(null);
+    }
+  };
+
   const filterChips: {
     id: 'all' | 'unread' | 'groups' | 'dms';
     label: string;
@@ -2551,6 +2592,52 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 );
               })}
             </div>
+
+            {chatInvites.length > 0 && (
+              <div className="glass-card p-3 space-y-2">
+                <p className="text-xs font-bold text-ink">Group invitations</p>
+                {chatInvites.map((invite) => (
+                  <div
+                    key={invite.id}
+                    className="rounded-xl bg-sunken/70 dark:bg-sunken/60 p-2.5 space-y-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink truncate">
+                        {invite.chatName}
+                      </p>
+                      <p className="text-[11px] text-ink-muted truncate">
+                        {invite.inviterName
+                          ? `${invite.inviterName} invited you to this group`
+                          : 'You were invited to this group'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleInviteResponse(invite, true)}
+                        disabled={inviteBusyId === invite.id}
+                        className="flex-1 min-h-[36px] rounded-lg bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleInviteResponse(invite, false)}
+                        disabled={inviteBusyId === invite.id}
+                        className="flex-1 min-h-[36px] rounded-lg border border-line text-ink-soft hover:bg-sunken disabled:opacity-60 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {inviteError && (
+                  <p role="alert" className="text-[11px] text-danger">
+                    {inviteError}
+                  </p>
+                )}
+              </div>
+            )}
 
             {chatPinNotice && (
               <div className="rounded-xl bg-warn-bg dark:bg-warn-bg/50 border border-warn-line dark:border-warn/70 px-3 py-2 text-xs text-warn dark:text-warn-line flex items-center justify-between gap-2">

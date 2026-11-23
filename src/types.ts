@@ -1049,6 +1049,14 @@ export function formatNaira(amount: number): string {
   return `₦${safe.toLocaleString('en-NG')}`;
 }
 
+export interface ChatInvite {
+  id: string;
+  chatId: string;
+  chatName: string;
+  inviterName: string;
+  createdAt?: Timestamp | null;
+}
+
 export const MAX_CHAT_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_MARKETPLACE_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;

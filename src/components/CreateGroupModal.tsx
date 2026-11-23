@@ -277,6 +277,10 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                 )}
               </div>
 
+              <p className="text-[12px] leading-snug text-ink-muted">
+                They will get an invitation they can accept or decline.
+              </p>
+
               <div className="relative">
                 <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
