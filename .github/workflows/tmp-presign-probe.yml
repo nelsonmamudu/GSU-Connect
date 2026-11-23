@@ -14,14 +14,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Probe presign against production
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          set -uo pipefail
+          set +e +o pipefail
           OUT=$(mktemp)
-          exec 3>&1
           finish() {
             gh api -X POST "repos/$REPO/commits/$SHA/comments" \
               -f body="$(cat "$OUT")" >/dev/null 2>&1 || true
@@ -29,70 +29,66 @@ jobs:
           trap finish EXIT
 
           say() { printf '%s\n' "$*" >>"$OUT"; }
-          code() { curl -sS -o /dev/null -w '%{http_code}' -m 25 "$@"; }
+          code() { curl -sS -o /dev/null -w '%{http_code}' -m 25 "$@" 2>/dev/null; say_ok=1; }
 
           say "### presign probe (codes only, no secrets)"
           say ''
 
-          # The public client bundle carries the project URL and anon key the
-          # browser uses. Reading them here avoids hardcoding anything in git.
-          INDEX=$(curl -sS -m 25 https://gsuconnect.com/ || true)
-          ASSET=$(grep -o '/assets/index-[A-Za-z0-9._-]*\.js' <<<"$INDEX" | head -1)
-          JS=$(curl -sS -m 40 "https://gsuconnect.com${ASSET}" || true)
-          SB_URL=$(grep -o 'https://[a-z0-9]\{20\}\.supabase\.co' <<<"$JS" | head -1)
-          ANON=$(grep -o 'eyJ[A-Za-z0-9_-]\{10,\}\.[A-Za-z0-9_-]\{10,\}\.[A-Za-z0-9_-]\{10,\}' <<<"$JS" | head -1)
+          INDEX=$(curl -sS -m 25 https://gsuconnect.com/ 2>/dev/null)
+          say "- site fetch bytes: ${#INDEX}"
+          ASSET=$(printf '%s' "$INDEX" | grep -o '/assets/[A-Za-z0-9._-]*\.js' | head -1)
           say "- bundle asset: \`${ASSET:-none}\`"
-          say "- supabase host from bundle: \`${SB_URL:-none}\` (len ${#SB_URL})"
-          say "- anon key found in bundle: $([ -n "$ANON" ] && echo yes || echo no) (len ${#ANON})"
+          JS=""
+          if [ -n "$ASSET" ]; then
+            JS=$(curl -sS -m 40 "https://gsuconnect.com$ASSET" 2>/dev/null)
+          fi
+          say "- bundle bytes: ${#JS}"
+          SB_URL=$(printf '%s' "$JS" | grep -o 'https://[a-z0-9]\{15,\}\.supabase\.co' | head -1)
+          ANON=$(printf '%s' "$JS" | grep -oE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' | head -1)
+          say "- supabase host: \`${SB_URL:-none}\`"
+          say "- anon key present in bundle: $([ -n "$ANON" ] && echo yes || echo no), length ${#ANON}"
           say ''
 
-          # --- throwaway user -------------------------------------------------
+          if [ -z "$SB_URL" ] || [ -z "$ANON" ]; then
+            say "Could not derive client config from the bundle; stopping."
+            exit 0
+          fi
+
           EMAIL="arena-probe-$(date +%s)@probe.invalid"
           PASS="Pr0be-$(openssl rand -hex 12)!"
           SIGNUP=$(curl -sS -m 25 -X POST "$SB_URL/auth/v1/signup" \
             -H "apikey: $ANON" -H 'Content-Type: application/json' \
-            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" || true)
-          TOKEN=$(jq -r '.access_token // empty' <<<"$SIGNUP")
-          REFRESH=$(jq -r '.refresh_token // empty' <<<"$SIGNUP")
-          say "**signup** -> token: $([ -n "$TOKEN" ] && echo issued || echo none), error_code: \`$(jq -r '.error_code // .msg // "none"' <<<"$SIGNUP" | head -c 60)\`"
+            -d "{\"email\":\"$EMAIL\",\"password\":\"$PASS\"}" 2>/dev/null)
+          TOKEN=$(printf '%s' "$SIGNUP" | jq -r '.access_token // empty' 2>/dev/null)
+          REFRESH=$(printf '%s' "$SIGNUP" | jq -r '.refresh_token // empty' 2>/dev/null)
+          say "**signup** -> token issued: $([ -n "$TOKEN" ] && echo yes || echo no); note: \`$(printf '%s' "$SIGNUP" | jq -r '.error_code // .msg // .message // "none"' 2>/dev/null | head -c 80)\`"
           say ''
 
           BODY='{"filename":"probe.png","contentType":"image/png","bucket":"avatars","path":"probe/probe.png"}'
+          PB=https://gsuconnect.com/api/media/presign
 
-          # --- the four interesting calls -------------------------------------
           say "| call | status |"
           say "| --- | --- |"
-          if [ -n "$TOKEN" ]; then
-            say "| \`GET \$SB_URL/auth/v1/user\` (same token) | $(code "$SB_URL/auth/v1/user" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN") |"
-            say "| \`POST gsuconnect.com/api/media/presign\` | $(code -X POST https://gsuconnect.com/api/media/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
-            say "| \`POST gsu-connect.vercel.app/api/media/presign\` | $(code -X POST https://gsu-connect.vercel.app/api/media/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
-          else
-            say "| presign (no token issued) | skipped |"
-          fi
-          say "| \`POST presign\` with bogus token | $(code -X POST https://gsuconnect.com/api/media/presign -H 'Authorization: Bearer not-a-real-token' -H 'Content-Type: application/json' -d "$BODY") |"
-          say "| \`POST presign\` with no auth header | $(code -X POST https://gsuconnect.com/api/media/presign -H 'Content-Type: application/json' -d "$BODY") |"
-          say "| \`GET presign\` (method check) | $(code https://gsuconnect.com/api/media/presign) |"
+          say "| GET auth/v1/user with issued token | $(code "$SB_URL/auth/v1/user" -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN") |"
+          say "| POST presign, gsuconnect.com, issued token | $(code -X POST $PB -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| POST presign, vercel.app, issued token | $(code -X POST https://gsu-connect.vercel.app/api/media/presign -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| POST presign, bogus token | $(code -X POST $PB -H 'Authorization: Bearer not-a-real-token' -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| POST presign, no auth header | $(code -X POST $PB -H 'Content-Type: application/json' -d "$BODY") |"
+          say "| GET presign | $(code $PB) |"
+          say ""
+
+          RAW=$(curl -sS -m 25 -X POST $PB -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$BODY" 2>/dev/null)
+          say "body with issued token: \`$(printf '%s' "$RAW" | head -c 300)\`"
           say ''
 
-          # --- body of the authenticated presign response ----------------------
-          if [ -n "$TOKEN" ]; then
-            RAW=$(curl -sS -m 25 -X POST https://gsuconnect.com/api/media/presign \
-              -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-              -d "$BODY" || true)
-            say "authenticated presign body: \`$(head -c 300 <<<"$RAW")\`"
+          if [ -n "$REFRESH" ]; then
+            NEW=$(curl -sS -m 25 -X POST "$SB_URL/auth/v1/token?grant_type=refresh_token" \
+              -H "apikey: $ANON" -H 'Content-Type: application/json' \
+              -d "{\"refresh_token\":\"$REFRESH\"}" 2>/dev/null)
+            TOKEN2=$(printf '%s' "$NEW" | jq -r '.access_token // empty' 2>/dev/null)
+            say "refresh -> token issued: $([ -n "$TOKEN2" ] && echo yes || echo no)"
+            say "| POST presign with refreshed token | $(code -X POST $PB -H "Authorization: Bearer $TOKEN2" -H 'Content-Type: application/json' -d "$BODY") |"
             say ''
-
-            # --- freshly refreshed token, in case the first one was stale -----
-            if [ -n "$REFRESH" ]; then
-              NEW=$(curl -sS -m 25 -X POST "$SB_URL/auth/v1/token?grant_type=refresh_token" \
-                -H "apikey: $ANON" -H 'Content-Type: application/json' \
-                -d "{\"refresh_token\":\"$REFRESH\"}" || true)
-              TOKEN2=$(jq -r '.access_token // empty' <<<"$NEW")
-              say "refresh -> token: $([ -n "$TOKEN2" ] && echo issued || echo none)"
-              if [ -n "$TOKEN2" ]; then
-                say "| \`POST presign\` with refreshed token | $(code -X POST https://gsuconnect.com/api/media/presign -H "Authorization: Bearer $TOKEN2" -H 'Content-Type: application/json' -d "$BODY") |"
-              fi
-              say ''
-            fi
-            say "probe user: \`$EMAIL\`"
           fi
+
+          say "probe user: \`$EMAIL\`"
