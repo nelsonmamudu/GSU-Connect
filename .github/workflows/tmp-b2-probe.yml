@@ -9,7 +9,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe B2 CORS and PUT with real signature
+      - name: Matrix probe
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
@@ -18,36 +18,31 @@ jobs:
           set -u
           R=/tmp/report.txt
           : > "$R"
-          say() { printf '%s\n' "$*" >> "$R"; }
-          ENDPOINT=https://s3.us-west-004.backblazeb2.com
-          BUCKET=gsu-connect-media
-          KEY="avatars/probe-runner/$(date +%s).txt"
-          say "== 1. OPTIONS preflight (no credentials needed)"
-          curl -sS -D /tmp/opt.h -o /tmp/opt.b -X OPTIONS "$ENDPOINT/$BUCKET/$KEY" \
-            -H 'Origin: https://gsuconnect.com' \
-            -H 'Access-Control-Request-Method: PUT' \
-            -H 'Access-Control-Request-Headers: content-type' --max-time 30
-          say "status: $(head -1 /tmp/opt.h | tr -d '\r')"
-          tr -d '\r' < /tmp/opt.h | grep -Ei '^(access-control|allow|content-type)' >> "$R" || say "(no access-control headers)"
-          say "body: $(head -c 200 /tmp/opt.b)"
-          say ""
-          say "== 2. Same preflight with sec-fetch-mode + Authorization-like headers"
-          curl -sS -D /tmp/opt2.h -o /dev/null -X OPTIONS "$ENDPOINT/$BUCKET/$KEY" \
-            -H 'Origin: https://gsuconnect.com' \
-            -H 'Access-Control-Request-Method: PUT' \
-            -H 'Access-Control-Request-Headers: content-type' \
-            -H 'Access-Control-Request-Private-Network: true' --max-time 30
-          tr -d '\r' < /tmp/opt2.h | grep -Ei '^(HTTP|access-control)' >> "$R" || true
-          say ""
-          say "== 3. Unsigned PUT (what an unsigned/expired URL behaves like)"
-          curl -sS -o /tmp/p.b -w 'PUT status: %{http_code}\n' -X PUT "$ENDPOINT/$BUCKET/$KEY" \
-            -H 'Content-Type: text/plain' --data 'probe' --max-time 30 >> "$R" 2>&1 || true
-          say "body: $(head -c 300 /tmp/p.b 2>/dev/null)"
-          say ""
-          say "== 4. POST presign on production (anonymous) to confirm route"
-          curl -sS -o /tmp/pre.b -w 'presign status: %{http_code}\n' -X POST https://gsuconnect.com/api/media/presign \
-            -H 'Content-Type: application/json' -d '{"filename":"p.jpg","contentType":"image/jpeg"}' --max-time 30 >> "$R" 2>&1 || true
-          say "body: $(head -c 300 /tmp/pre.b 2>/dev/null)"
+          E=https://s3.us-west-004.backblazeb2.com/gsu-connect-media/probe.txt
+          for origin in https://gsuconnect.com https://gsu-connect.vercel.app http://localhost:3000 https://localhost capacitor://localhost; do
+            for hdrs in content-type; do
+              code=$(curl -sS -o /tmp/b -D /tmp/h -w '%{http_code}' -X OPTIONS "$E" \
+                -H "Origin: $origin" -H 'Access-Control-Request-Method: PUT' \
+                -H "Access-Control-Request-Headers: $hdrs" --max-time 25 || echo 000)
+              acao=$(tr -d '\r' < /tmp/h | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')
+              acam=$(tr -d '\r' < /tmp/h | awk -F': ' 'tolower($1)=="access-control-allow-methods"{print $2}')
+              acah=$(tr -d '\r' < /tmp/h | awk -F': ' 'tolower($1)=="access-control-allow-headers"{print $2}')
+              printf 'B2 preflight origin=%-32s -> %s ACAO=[%s] methods=[%s] headers=[%s]\n' "$origin" "$code" "$acao" "$acam" "$acah" >> "$R"
+            done
+          done
+          echo "" >> "$R"
+          echo "== preflight with NO Access-Control-Request-Headers" >> "$R"
+          code=$(curl -sS -o /dev/null -D /tmp/h -w '%{http_code}' -X OPTIONS "$E" -H 'Origin: https://gsuconnect.com' -H 'Access-Control-Request-Method: PUT' --max-time 25 || echo 000)
+          echo "-> $code ACAO=[$(tr -d '\r' < /tmp/h | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')]" >> "$R"
+          echo "" >> "$R"
+          echo "== Vercel presign OPTIONS (capacitor WebView preflight)" >> "$R"
+          curl -sS -o /dev/null -D /tmp/h2 -w 'OPTIONS /api/media/presign -> %{http_code}\n' -X OPTIONS https://gsuconnect.com/api/media/presign \
+            -H 'Origin: capacitor://localhost' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization,content-type' --max-time 25 >> "$R" || true
+          tr -d '\r' < /tmp/h2 | grep -Ei '^(access-control|allow|vary)' >> "$R" || echo "(no access-control headers)" >> "$R"
+          echo "" >> "$R"
+          echo "== simple GET cross-origin on media host" >> "$R"
+          curl -sS -o /dev/null -D /tmp/h3 -w 'GET media -> %{http_code}\n' https://media.gsuconnect.com/avatars/nobody/x.jpg -H 'Origin: https://gsuconnect.com' --max-time 25 >> "$R" || true
+          tr -d '\r' < /tmp/h3 | grep -Ei '^(access-control|server|cf-cache)' >> "$R" || true
           cat "$R"
           jq -Rs '{body: ("```\n" + . + "```")}' < "$R" > /tmp/payload.json
           curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
