@@ -1079,7 +1079,7 @@ function MainApp() {
     courses: 'Academics',
     study: 'Academics',
     campus: 'Campus',
-    repository: 'Academics · Past questions',
+    repository: 'Academics · Materials',
     calendar: 'Academics · Timetable',
     announcements: 'Notices',
     people: 'Campus · Study partners',

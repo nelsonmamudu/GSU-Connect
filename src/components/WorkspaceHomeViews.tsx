@@ -298,7 +298,7 @@ export function StudyHubView({ currentUser, calendarEvents, resources, onNavigat
         <p className="mt-3 text-sm leading-6 text-ink-body dark:text-ink-soft">Course materials and your timetable, organized for {currentUser.department || 'your department'}.</p>
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
-        <CountCard icon={BookOpen} label="Repository materials" value={String(resources.length)} hint="Past questions, notes, and guides" />
+        <CountCard icon={BookOpen} label="Repository materials" value={String(resources.length)} hint="Materials, notes, and guides" />
         <CountCard icon={CalendarDays} label="Upcoming schedule" value={String(upcomingCount)} hint="Classes, exams, and deadlines" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

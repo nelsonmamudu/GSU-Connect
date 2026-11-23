@@ -269,7 +269,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const handleRevealAuthor = async (postId: string) => {
     const reason = revealReasons[postId];
-    if (!isAdmin || revealingAuthorId || !reason) return;
+    if (!isFounder || revealingAuthorId || !reason) return;
     setBannerError(null);
     setRevealingAuthorId(postId);
     try {
@@ -542,6 +542,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap break-words">
                       {post.text}
                     </p>
+
+                    {post.postAs !== 'named' && (
+                      <p className="text-[11.5px] text-ink-muted">
+                        Anonymous to students. The founder can identify you if you break safety rules.
+                      </p>
+                    )}
                     {post.mediaUrl && (
                       <img
                         src={post.mediaUrl}
@@ -629,7 +635,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                         </div>
                       )}
 
-                      {isAdmin && (
+                      {isFounder && (
                         <div className="flex flex-col gap-1">
                           <select
                             aria-label="Serious safety reason"

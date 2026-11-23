@@ -160,7 +160,7 @@ function WelcomeStack() {
             <FileText className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-ink">Past questions</p>
+            <p className="truncate text-[13px] font-semibold text-ink">Materials</p>
             <p className="text-[11.5px] text-ink-muted">PDF · Repository</p>
           </div>
         </div>
@@ -1071,6 +1071,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                       <KeyRound className="w-3.5 h-3.5" />
                       Forgot your password?
                     </button>
+                    <p className="text-[12.5px] text-ink-muted">Staff? Use your staff ID.</p>
                   </div>
                   {footerNote}
                 </div>
