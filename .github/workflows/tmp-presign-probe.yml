@@ -44,10 +44,14 @@ jobs:
           fi
           # Config lives in a chunk imported by the entry, so scan every asset
           # the entry references, not just the entry itself.
-          for CHUNK in $(printf '%s' "$JS" | grep -oE '/?assets/[A-Za-z0-9._-]+\.js' | sort -u | head -20); do
-            case "$CHUNK" in /*) URL="https://gsuconnect.com$CHUNK" ;; *) URL="https://gsuconnect.com/assets/${CHUNK##*/}" ;; esac
-            JS="$JS$(curl -sS -m 40 "$URL" 2>/dev/null)"
+          CHUNKS=$(printf '%s' "$JS" | grep -oE '(\./)?[A-Za-z0-9._/-]*assets/[A-Za-z0-9._-]+\.js' | sed 's|^\./||' | sort -u | head -25)
+          OK=0
+          for CHUNK in $CHUNKS; do
+            case "$CHUNK" in /*) URL="https://gsuconnect.com$CHUNK" ;; *) URL="https://gsuconnect.com/$CHUNK" ;; esac
+            PART=$(curl -sS -m 40 "$URL" 2>/dev/null)
+            if [ ${#PART} -gt 200 ]; then OK=$((OK+1)); JS="$JS$PART"; fi
           done
+          say "- chunks fetched ok: $OK of $(printf '%s\n' $CHUNKS | wc -l)"
           say "- bundle bytes: ${#JS}"
           SB_URL=$(printf '%s' "$JS" | grep -o 'https://[a-z0-9]\{15,\}\.supabase\.co' | head -1)
           ANON=$(printf '%s' "$JS" | grep -oE 'eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}' | head -1)
