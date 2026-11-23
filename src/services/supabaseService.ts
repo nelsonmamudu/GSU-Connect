@@ -4868,6 +4868,8 @@ export function subscribeToWorkspaceData(
   };
 
   const refreshAnnouncements = async () => {
+    // A pending request nobody decided within 7 days expires; authors see why.
+    await supabase.rpc('expire_stale_notices');
     const { data, error } = await supabase
       .from('announcements')
       .select('*')
