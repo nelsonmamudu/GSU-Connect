@@ -21,7 +21,7 @@ jobs:
           echo "### merged-code verification" >"$OUT"
           echo "" >>"$OUT"
           BODY=$(mktemp)
-          CODE=$(curl -sS -o "$BODY" -w '%{http_code}' -m 90 -X POST "https://gsu-connect-git-arena-be498905-gsu-connect-nelsongmamudu-4506.vercel.app/api/media/verify" 2>/dev/null)
+          CODE=$(curl -sS -o "$BODY" -w '%{http_code}' -m 90 -X POST "https://gsu-connect-3aahj9f9a-nelsongmamudu-4506.vercel.app/api/media/verify" 2>/dev/null)
           echo "status: \`$CODE\`" >>"$OUT"
           echo "" >>"$OUT"
           printf '```json\n%s\n```\n' "$(head -c 4000 "$BODY")" >>"$OUT"
