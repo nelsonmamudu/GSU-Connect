@@ -1,0 +1,54 @@
+name: Temp B2 CORS probe
+on:
+  push:
+    branches: [arena/be498905-gsu-connect]
+    paths: ['.github/workflows/tmp-b2-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe B2 CORS and PUT with real signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          R=/tmp/report.txt
+          : > "$R"
+          say() { printf '%s\n' "$*" >> "$R"; }
+          ENDPOINT=https://s3.us-west-004.backblazeb2.com
+          BUCKET=gsu-connect-media
+          KEY="avatars/probe-runner/$(date +%s).txt"
+          say "== 1. OPTIONS preflight (no credentials needed)"
+          curl -sS -D /tmp/opt.h -o /tmp/opt.b -X OPTIONS "$ENDPOINT/$BUCKET/$KEY" \
+            -H 'Origin: https://gsuconnect.com' \
+            -H 'Access-Control-Request-Method: PUT' \
+            -H 'Access-Control-Request-Headers: content-type' --max-time 30
+          say "status: $(head -1 /tmp/opt.h | tr -d '\r')"
+          tr -d '\r' < /tmp/opt.h | grep -Ei '^(access-control|allow|content-type)' >> "$R" || say "(no access-control headers)"
+          say "body: $(head -c 200 /tmp/opt.b)"
+          say ""
+          say "== 2. Same preflight with sec-fetch-mode + Authorization-like headers"
+          curl -sS -D /tmp/opt2.h -o /dev/null -X OPTIONS "$ENDPOINT/$BUCKET/$KEY" \
+            -H 'Origin: https://gsuconnect.com' \
+            -H 'Access-Control-Request-Method: PUT' \
+            -H 'Access-Control-Request-Headers: content-type' \
+            -H 'Access-Control-Request-Private-Network: true' --max-time 30
+          tr -d '\r' < /tmp/opt2.h | grep -Ei '^(HTTP|access-control)' >> "$R" || true
+          say ""
+          say "== 3. Unsigned PUT (what an unsigned/expired URL behaves like)"
+          curl -sS -o /tmp/p.b -w 'PUT status: %{http_code}\n' -X PUT "$ENDPOINT/$BUCKET/$KEY" \
+            -H 'Content-Type: text/plain' --data 'probe' --max-time 30 >> "$R" 2>&1 || true
+          say "body: $(head -c 300 /tmp/p.b 2>/dev/null)"
+          say ""
+          say "== 4. POST presign on production (anonymous) to confirm route"
+          curl -sS -o /tmp/pre.b -w 'presign status: %{http_code}\n' -X POST https://gsuconnect.com/api/media/presign \
+            -H 'Content-Type: application/json' -d '{"filename":"p.jpg","contentType":"image/jpeg"}' --max-time 30 >> "$R" 2>&1 || true
+          say "body: $(head -c 300 /tmp/pre.b 2>/dev/null)"
+          cat "$R"
+          jq -Rs '{body: ("```\n" + . + "```")}' < "$R" > /tmp/payload.json
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/commits/$SHA/comments" --data @/tmp/payload.json > /dev/null
