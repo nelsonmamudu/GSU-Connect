@@ -3,6 +3,7 @@
     "corsRuleName": "gsuConnectBrowserUploads",
     "allowedOrigins": [
       "https://gsuconnect.com",
+      "https://www.gsuconnect.com",
       "https://gsu-connect.vercel.app",
       "http://localhost:3000"
     ],
