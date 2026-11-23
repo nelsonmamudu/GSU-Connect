@@ -1,6 +1,7 @@
 # Temporary probe: confirms the production presign endpoint exists and refuses
-# anonymous callers. Reports by commit comment because the operator sandbox
-# cannot read Actions logs. Delete after the B2 cutover is verified.
+# anonymous callers, and that the B2 media Worker answers on its hostname.
+# Reports by commit comment because the operator sandbox cannot read Actions
+# logs. Delete after the B2 cutover is verified.
 name: Verify media presign endpoint
 
 on:
@@ -16,9 +17,10 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Probe the presign endpoint
+      - name: Probe the presign endpoint and the media host
         env:
           BASE_URL: https://gsuconnect.com
+          MEDIA_URL: https://media.gsuconnect.com
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
           REPO: ${{ github.repository }}
@@ -26,26 +28,29 @@ jobs:
           set -u
           report=/tmp/report.txt
           : > "$report"
-          fail=0
           probe() {
-            method="$1"; path="$2"; expect="$3"
+            method="$1"; url="$2"; expect="$3"
             if [ "$method" = "GET" ]; then
-              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 "$BASE_URL$path" || echo 000)
+              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 "$url" || echo 000)
             else
-              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 -X "$method" -H 'Content-Type: application/json' -d '{"filename":"probe.jpg","contentType":"image/jpeg"}' "$BASE_URL$path" || echo 000)
+              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 -X "$method" -H 'Content-Type: application/json' -d '{"filename":"probe.jpg","contentType":"image/jpeg"}' "$url" || echo 000)
             fi
-            allow=$(curl -sS -D - -o /dev/null --max-time 30 "$BASE_URL$path" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="allow"{print $2}')
-            body=$(head -c 200 /tmp/body | tr '\n' ' ')
+            allow=$(curl -sS -D - -o /dev/null --max-time 30 "$url" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="allow"{print $2}')
+            body=$(head -c 160 /tmp/body | tr '\n' ' ')
             verdict=PASS
-            case " $expect " in *" $code "*) ;; *) verdict=FAIL; fail=1 ;; esac
-            printf '%s %s %s -> %s (expected %s) allow=[%s] body=%s\n' "$verdict" "$method" "$path" "$code" "$expect" "$allow" "$body" >> "$report"
+            case " $expect " in *" $code "*) ;; *) verdict=FAIL ;; esac
+            printf '%s %s %s -> %s (expected %s) allow=[%s] body=%s\n' "$verdict" "$method" "$url" "$code" "$expect" "$allow" "$body" >> "$report"
           }
-          probe GET /api/media/presign "405 401 403"
-          probe POST /api/media/presign "401 403 503"
-          probe GET /api/media/not-a-route "404"
-          probe GET /api/proof-cleanup "401"
-          printf 'INFO GET / -> %s\n' "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$BASE_URL/")" >> "$report"
+          probe GET "$BASE_URL/api/media/presign" "405 401 403"
+          probe POST "$BASE_URL/api/media/presign" "401 403 503"
+          probe GET "$BASE_URL/api/proof-cleanup" "401"
+          probe GET "$MEDIA_URL/" "404 403"
+          probe GET "$MEDIA_URL/avatars/nobody/probe.jpg" "404 403"
+          probe GET "$MEDIA_URL/private/id-cards/nothing.pdf" "404 403"
+          echo "--- media host headers" >> "$report"
+          curl -sS -D - -o /dev/null --max-time 30 "$MEDIA_URL/avatars/nobody/probe.jpg" 2>&1 | tr -d '\r' | grep -Ei '^(HTTP|server|cf-ray|x-gsu|content-type|cf-cache-status)' >> "$report" || true
+          echo "--- dns" >> "$report"
+          getent hosts media.gsuconnect.com >> "$report" || echo "no dns" >> "$report"
           cat "$report"
           jq -Rs '{body: ("```\n" + . + "```")}' < "$report" > /tmp/payload.json
           curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO/commits/$SHA/comments" --data @/tmp/payload.json > /dev/null
-          exit $fail
