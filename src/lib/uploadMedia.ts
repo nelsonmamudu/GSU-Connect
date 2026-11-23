@@ -12,6 +12,15 @@
 // Signing is per-user, so the presign request carries the current Supabase
 // access token. The token provider is registered once in lib/supabase.ts.
 
+import {
+  UPLOAD_BAD_RESPONSE,
+  UPLOAD_NETWORK_BLOCKED,
+  UPLOAD_NOT_CONFIGURED,
+  UPLOAD_REJECTED_BY_STORAGE,
+  UPLOAD_SESSION_EXPIRED,
+  UploadError,
+} from './uploadErrors';
+
 export type MediaBucket = 'avatars' | 'chat-media' | 'resources';
 
 export interface UploadMediaOptions {
@@ -106,6 +115,11 @@ async function presignUpload(
     headers,
     body: JSON.stringify({ filename, contentType, bucket, path }),
     signal,
+  }).catch((error: unknown) => {
+    // fetch() only rejects when the request never produced a response:
+    // offline, DNS, or blocked before it left the browser.
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new UploadError(UPLOAD_NETWORK_BLOCKED);
   });
 
   let payload: { uploadUrl?: unknown; key?: unknown; publicUrl?: unknown; error?: unknown } = {};
@@ -116,11 +130,18 @@ async function presignUpload(
   }
 
   if (!response.ok) {
-    const detail = typeof payload.error === 'string' ? payload.error : '';
-    throw new Error(detail || `Could not start the upload (${response.status}).`);
+    // The endpoint's own `error` string is intentionally not surfaced: the app
+    // shows a fixed, audit-safe message per failure class instead.
+    if (response.status === 401 || response.status === 403) {
+      throw new UploadError(UPLOAD_SESSION_EXPIRED, response.status);
+    }
+    if (response.status === 503) {
+      throw new UploadError(UPLOAD_NOT_CONFIGURED, 503);
+    }
+    throw new UploadError(UPLOAD_NOT_CONFIGURED, response.status);
   }
   if (typeof payload.uploadUrl !== 'string' || !payload.uploadUrl) {
-    throw new Error('Upload link was not returned.');
+    throw new UploadError(UPLOAD_BAD_RESPONSE);
   }
 
   const key = typeof payload.key === 'string' && payload.key ? payload.key : mediaObjectKey(bucket, path);
@@ -155,11 +176,17 @@ export async function uploadMediaBlob(blob: Blob, options: UploadMediaOptions): 
     headers: { 'Content-Type': contentType },
     body: blob,
     signal: options.signal,
+  }).catch((error: unknown) => {
+    // Same distinction as presign, and the one that matters for diagnosis: a
+    // CORS-rejected preflight lands here with no status at all, whereas nothing
+    // reached storage. A rejected signature or missing bucket permission comes
+    // back as a real 403 below.
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new UploadError(UPLOAD_NETWORK_BLOCKED);
   });
 
   if (!upload.ok) {
-    const status = upload.status ? ` (${upload.status})` : '';
-    throw new Error(`Upload to media storage failed${status}. Please try again.`);
+    throw new UploadError(UPLOAD_REJECTED_BY_STORAGE);
   }
 
   return { key, url: publicUrl };

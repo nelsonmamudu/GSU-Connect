@@ -11,6 +11,7 @@
     "lint": "tsc --noEmit",
     "test:phase1": "node supabase/tests/phase1-access.mjs",
     "test:media": "node --test tests/media-presign.test.mjs",
+    "test:upload-errors": "tsx --test tests/upload-errors.test.mjs",
     "test:admin-access": "node supabase/tests/admin-without-mfa.mjs",
     "test:fixture-access": "node tests/100-fixture-access.mjs",
     "test:launch-scope": "tsx --test tests/launch-scope.test.tsx",
