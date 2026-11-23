@@ -27,8 +27,22 @@
           "value": "camera=(self), microphone=(self), geolocation=()"
         }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
+  "functions": {
+    "api/media/presign.js": {
+      "maxDuration": 10
+    }
+  },
   "crons": [
     {
       "path": "/api/proof-cleanup",

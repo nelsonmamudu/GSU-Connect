@@ -10,6 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:phase1": "node supabase/tests/phase1-access.mjs",
+    "test:media": "node --test tests/media-presign.test.mjs",
+    "test:upload-errors": "tsx --test tests/upload-errors.test.mjs",
     "test:admin-access": "node supabase/tests/admin-without-mfa.mjs",
     "test:fixture-access": "node tests/100-fixture-access.mjs",
     "test:launch-scope": "tsx --test tests/launch-scope.test.tsx",
@@ -24,6 +26,8 @@
     "capture:auth": "node scripts/capture-auth-shots.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1175.0",
+    "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.2",
     "@supabase/supabase-js": "^2.119.0",
