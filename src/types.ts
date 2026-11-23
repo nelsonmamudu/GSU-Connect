@@ -1082,9 +1082,9 @@ export const PRESET_AVATARS: PresetAvatarOption[] = [
   { id: 'violet-tech', label: 'Computing', gradientClass: 'from-violet-600 to-purple-700', iconKey: 'cpu' },
   { id: 'forest-campus', label: 'Explorer', gradientClass: 'from-green-600 to-emerald-700', iconKey: 'compass' },
   { id: 'sunset-arts', label: 'Arts & Humanities', gradientClass: 'from-pink-500 to-amber-500', iconKey: 'sparkles' },
-  { id: 'slate-executive', label: 'Executive', gradientClass: 'from-slate-700 to-slate-900', iconKey: 'shield', adminOnly: true },
+  { id: 'slate-executive', label: 'Midnight', gradientClass: 'from-slate-700 to-slate-900', iconKey: 'shield', adminOnly: true },
   { id: 'teal-medical', label: 'Health Sciences', gradientClass: 'from-teal-500 to-emerald-600', iconKey: 'heart-pulse' },
-  { id: 'cobalt-law', label: 'Law & Senate', gradientClass: 'from-blue-600 to-indigo-800', iconKey: 'scale' },
+  { id: 'cobalt-law', label: 'Cobalt', gradientClass: 'from-blue-600 to-indigo-800', iconKey: 'scale' },
   { id: 'ochre-engineering', label: 'Innovation', gradientClass: 'from-yellow-500 to-amber-700', iconKey: 'zap' },
 ];
 
@@ -1105,6 +1105,15 @@ export function getFileTypeBadge(fileName: string, mimeType?: string): string {
   return 'FILE';
 }
 
+const FILENAME_ONLY_PHOTO_RE = /^photo:\s*\S+\.(jpe?g|png|webp|gif|heic|bmp|avif)$/i;
+
+/** Chat previews show a label, never a raw camera filename. */
+export function sanitizeChatPreviewText(text: string): string {
+  const clean = (text || '').trim();
+  if (!clean) return clean;
+  return FILENAME_ONLY_PHOTO_RE.test(clean) ? 'Photo' : clean;
+}
+
 export function getMessageSnippet(msg: ChatMessage): string {
   if (msg.deletedAt) return DELETED_MESSAGE_PLACEHOLDER;
   const kind = msg.messageType || 'text';
@@ -1119,8 +1128,8 @@ export function getMessageSnippet(msg: ChatMessage): string {
     return msg.pollQuestion ? `Poll: ${msg.pollQuestion}` : msg.text;
   }
   if (kind === 'image') {
-    if (msg.text && msg.text !== `Photo: ${msg.fileName}`) return `Photo: ${msg.text}`;
-    return msg.fileName ? `Photo: ${msg.fileName}` : 'Photo';
+    const caption = msg.text && msg.text !== `Photo: ${msg.fileName}` ? msg.text.trim() : '';
+    return caption ? `Photo: ${caption}` : 'Photo';
   }
   if (kind === 'document') {
     return msg.fileName ? `Document: ${msg.fileName}` : msg.text;
