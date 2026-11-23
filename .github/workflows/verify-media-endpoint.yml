@@ -1,0 +1,47 @@
+# Temporary probe: confirms the production presign endpoint exists and refuses
+# anonymous callers. Dispatch-only; delete after the B2 cutover is verified.
+name: Verify media presign endpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Origin to probe
+        required: false
+        default: https://gsuconnect.com
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe /api/media/presign
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -u
+          fail=0
+          probe() {
+            local method="$1" path="$2" expect="$3"
+            local code
+            if [ "$method" = "GET" ]; then
+              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 "$BASE_URL$path" || echo 000)
+            else
+              code=$(curl -sS -o /tmp/body -w '%{http_code}' --max-time 30 -X "$method" \
+                -H 'Content-Type: application/json' -d '{"filename":"probe.jpg","contentType":"image/jpeg"}' \
+                "$BASE_URL$path" || echo 000)
+            fi
+            echo "== $method $path -> $code (expected $expect)"
+            echo "   allow: $(curl -sS -D - -o /dev/null --max-time 30 "$BASE_URL$path" 2>/dev/null | tr -d '\r' | awk -F': ' 'tolower($1)=="allow"{print $2}')"
+            echo "   body: $(head -c 200 /tmp/body)"
+            case " $expect " in
+              *" $code "*) ;;
+              *) echo "   FAIL"; fail=1 ;;
+            esac
+          }
+          probe GET /api/media/presign "405 401 403"
+          probe POST /api/media/presign "401 403 503"
+          probe GET /api/media/not-a-route "404"
+          probe GET /api/proof-cleanup "401"
+          echo "--- site"
+          curl -sS -o /dev/null -w 'gsuconnect.com/ -> %{http_code}\n' --max-time 30 "$BASE_URL/"
+          exit $fail
