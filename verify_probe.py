@@ -20,8 +20,13 @@ def say(line=""):
     OUT.flush()
 
 
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+
 def request(url, method="GET", headers=None, data=None, timeout=40):
-    req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
+    merged = {"User-Agent": UA, "Accept": "*/*"}
+    merged.update(headers or {})
+    req = urllib.request.Request(url, data=data, method=method, headers=merged)
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=CTX) as response:
             return response.status, dict(response.headers), response.read()
