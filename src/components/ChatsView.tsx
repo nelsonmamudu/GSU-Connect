@@ -17,6 +17,8 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Bell,
+  BellOff,
   Flag,
   GraduationCap,
   Image as ImageIcon,
@@ -81,7 +83,9 @@ import {
   toggleMessageReaction,
   togglePinChatForUser,
   fetchMyChatInvites,
+  fetchMyMutedChatIds,
   respondToChatInvite,
+  setChatMuted,
   subscribeToMyChatInvites,
   unpinMessageInGroup,
   unstarMessageForUser,
@@ -293,6 +297,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [blockingBusy, setBlockingBusy] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [chatInvites, setChatInvites] = useState<ChatInvite[]>([]);
+  const [mutedChatIds, setMutedChatIds] = useState<Set<string>>(() => new Set());
+  const [mutingChatId, setMutingChatId] = useState<string | null>(null);
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
@@ -2381,6 +2387,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </span>
                 )}
               </div>
+              {mutedChatIds.has(chat.id) && (
+                <BellOff
+                  className="w-3.5 h-3.5 text-ink-muted shrink-0"
+                  aria-label="Muted"
+                />
+              )}
               <span
                 className={`text-[12px] tabular-nums font-mono shrink-0 ${
                   unread > 0
@@ -2470,6 +2482,45 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       unsubscribe();
     };
   }, [currentUser.uid]);
+
+  useEffect(() => {
+    let active = true;
+    fetchMyMutedChatIds(currentUser.uid)
+      .then((ids) => {
+        if (active) setMutedChatIds(new Set(ids));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [currentUser.uid]);
+
+  const handleToggleMuteChat = async (chatId: string) => {
+    if (mutingChatId) return;
+    const nextMuted = !mutedChatIds.has(chatId);
+    setMutingChatId(chatId);
+    setMutedChatIds((prev) => {
+      const next = new Set(prev);
+      if (nextMuted) next.add(chatId);
+      else next.delete(chatId);
+      return next;
+    });
+    try {
+      await setChatMuted(currentUser.uid, chatId, nextMuted);
+    } catch (err) {
+      setMutedChatIds((prev) => {
+        const next = new Set(prev);
+        if (nextMuted) next.delete(chatId);
+        else next.add(chatId);
+        return next;
+      });
+      setSendError(
+        err instanceof Error ? err.message : 'Could not change mute for this chat.'
+      );
+    } finally {
+      setMutingChatId(null);
+    }
+  };
 
   const handleInviteResponse = async (invite: ChatInvite, accept: boolean) => {
     if (inviteBusyId) return;
@@ -3050,6 +3101,32 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     <Info className="w-4 h-4" />
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleMuteChat(activeChat.id)}
+                  disabled={mutingChatId === activeChat.id}
+                  aria-label={
+                    mutedChatIds.has(activeChat.id) ? 'Unmute this chat' : 'Mute this chat'
+                  }
+                  aria-pressed={mutedChatIds.has(activeChat.id)}
+                  title={
+                    mutedChatIds.has(activeChat.id)
+                      ? 'Muted — unread badges are hidden'
+                      : 'Mute this chat (hides its unread badges)'
+                  }
+                  className={`inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer disabled:opacity-50 ${
+                    mutedChatIds.has(activeChat.id)
+                      ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
+                      : 'text-ink-muted hover:bg-sunken hover:text-ink-soft'
+                  }`}
+                >
+                  {mutedChatIds.has(activeChat.id) ? (
+                    <BellOff className="w-4 h-4" />
+                  ) : (
+                    <Bell className="w-4 h-4" />
+                  )}
+                </button>
 
                 <button
                   type="button"
