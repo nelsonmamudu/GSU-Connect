@@ -432,15 +432,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           'Post campus-wide and department announcements',
         ];
       case 'classRep':
+        return [
+          `Approve or reject pending sign-ups in ${currentUser.department}`,
+          'Post notices to your level, or ask a reviewer for anything wider',
+          'Participate in GSU General, cohort group, and DMs',
+        ];
       case 'deptHelper':
         return [
           `Approve or reject pending sign-ups in ${currentUser.department}`,
-          'Post announcements to GSU or your department',
+          'Post notices to your department or its levels, or ask a reviewer for faculty and school-wide',
           'Participate in GSU General, cohort group, and DMs',
         ];
       case 'lecturer':
         return [
-          'Post announcements to GSU or your department',
+          'Post notices to your faculty, department or level, or ask an admin for school-wide',
           'Participate in GSU General, Staff group, and DMs',
         ];
       default:
