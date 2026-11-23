@@ -3,12 +3,10 @@
 name: Verify media presign endpoint
 
 on:
+  push:
+    branches: [arena/be498905-gsu-connect]
+    paths: ['.github/workflows/verify-media-endpoint.yml']
   workflow_dispatch:
-    inputs:
-      base_url:
-        description: Origin to probe
-        required: false
-        default: https://gsuconnect.com
 
 jobs:
   probe:
@@ -16,7 +14,7 @@ jobs:
     steps:
       - name: Probe /api/media/presign
         env:
-          BASE_URL: ${{ inputs.base_url }}
+          BASE_URL: https://gsuconnect.com
         run: |
           set -u
           fail=0
