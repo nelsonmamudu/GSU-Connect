@@ -1,23 +1,18 @@
-// TEMPORARY verification for api/proof-cleanup.js on production. Deleted right
-// after it reports once.
+// TEMPORARY read-only verification for api/proof-cleanup.js. Deleted right after.
 //
-// Why it exists: the cron route has no dry-run mode and ignores query strings,
-// so the only way to observe its config resolution without letting it delete
-// anything is to run its own logic in-process:
+// The cron route has no dry-run mode and ignores query strings, and its only
+// observable output on success is a real deletion. So this route deliberately
+// does NOT import or invoke the handler: it contains no Supabase client, no
+// fetch, and no delete call at all. It re-runs the route's exact env selection
+// and the exact `invalidKeyDiag()` logic, then reports whether the 503 guard
+// would fire. With the guard satisfied the handler simply proceeds; reaching
+// that point is what "200" means, without any risk of removing an object.
 //
-//   1. It repeats the route's exact env selection and `invalidKeyDiag()` call,
-//      and reports keyType / refMatch / whether the 503 guard fires. These are
-//      project refs, which are already public in the browser bundle.
-//   2. It then calls the REAL handler with `globalThis.fetch` replaced by a stub
-//      that answers every Supabase RPC with `[]`. Both delete loops exit on their
-//      first batch because no paths come back, so the handler reaches its own
-//      `200 { deleted: 0 }` without ever constructing a storage request.
-//
-// No key, token or url value is returned: only names, types and project refs.
-import handler from '../proof-cleanup.js';
+// Response carries project refs (already public in the browser bundle) and
+// booleans only. No key, secret or URL value is returned.
+const ONCE = 'x7b1f4c2e-9d38-4a6b-8f51-c05e2d7a4b93';
 
-// Verbatim from api/proof-cleanup.js — kept identical so the reading is the
-// route's own, not a paraphrase.
+// Verbatim from api/proof-cleanup.js.
 function invalidKeyDiag(keyEnv, urlEnv, key, url) {
   let keyType = 'unknown';
   let keyRef = null;
@@ -44,9 +39,9 @@ function invalidKeyDiag(keyEnv, urlEnv, key, url) {
 
 export default async function verifyCleanup(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') {
-    res.statusCode = 405;
-    return res.end('POST only');
+  if (req.method !== 'POST' || req.headers?.['x-once'] !== ONCE) {
+    res.statusCode = 404;
+    return res.end('Not found');
   }
 
   // Lines 59-62 of api/proof-cleanup.js, copied exactly.
@@ -56,59 +51,23 @@ export default async function verifyCleanup(req, res) {
   const key = process.env[keyEnv] || '';
 
   const diag = invalidKeyDiag(keyEnv, urlEnv, key, url);
+  // The route's guard, verbatim (api/proof-cleanup.js:66).
   const guardBlocks = diag.keyType.startsWith('jwt_') && diag.refMatch !== true;
-
-  // Exercise the real handler with the network neutered: every RPC answers with
-  // an empty set, so no path is ever queued for deletion.
-  const seen = [];
-  const priorFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init = {}) => {
-    let path = String(input);
-    try {
-      path = new URL(path).pathname;
-    } catch { /* keep as-is */ }
-    seen.push(`${init.method || 'GET'} ${path}`);
-    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
-  };
-
-  let status = 0;
-  let body = null;
-  try {
-    await handler(
-      { method: 'GET', headers: { authorization: `Bearer ${process.env.CRON_SECRET || ''}` } },
-      {
-        headers: {},
-        setHeader() {},
-        status(code) {
-          status = code;
-          return this;
-        },
-        json(payload) {
-          body = payload;
-          return this;
-        },
-      }
-    );
-  } catch (error) {
-    status = -1;
-    body = { threw: String(error?.name || 'error') };
-  } finally {
-    globalThis.fetch = priorFetch;
-  }
-
-  const storageCalls = [...new Set(seen)].filter((call) => call.includes('/storage/v1/'));
 
   res.setHeader('Content-Type', 'application/json');
   res.statusCode = 200;
   res.end(
     JSON.stringify(
       {
-        config: { ...diag, keyPresent: key.length > 0, guardBlocks },
-        wouldReturn: guardBlocks ? 503 : 'passes guard',
-        handler: { status, body },
-        networkCalls: [...new Set(seen)],
-        storageCalls,
-        deletesAttempted: storageCalls.length,
+        resolvedFrom: { url: urlEnv, key: keyEnv },
+        keyPresent: key.length > 0,
+        keyType: diag.keyType,
+        keyRef: diag.keyRef,
+        urlRef: diag.urlRef,
+        refMatch: diag.refMatch,
+        configMismatchGuard: guardBlocks ? 'fires -> 503' : 'passes -> 200 path',
+        verdict: guardBlocks ? 503 : 200,
+        note: 'Handler not invoked: no fetch, no Supabase client, no delete.',
       },
       null,
       2
