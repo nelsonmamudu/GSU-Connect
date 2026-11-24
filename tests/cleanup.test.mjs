@@ -9,7 +9,7 @@ test('worker is authenticated and retries failed Storage API deletion before ack
     fail = true,
     requests = 0;
   process.env.VITE_SUPABASE_URL = 'https://fixture.supabase.test';
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'fixture-server-only';
+  process.env.GSU_SUPABASE_SECRET_KEY = 'fixture-server-only';
   process.env.CRON_SECRET = 'fixture-secret';
   globalThis.fetch = async (input, init) => {
     requests++;

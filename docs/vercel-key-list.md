@@ -36,15 +36,27 @@ Which of `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRE
 
 | name | read by this codebase? | detail |
 | --- | --- | --- |
-| `SUPABASE_SERVICE_ROLE_KEY` | **only as a fallback, and only in places Vercel does not run** | `api/proof-cleanup.js:81` reads it **if** `GSU_SUPABASE_SECRET_KEY` is unset — so it is a live fallback for a Vercel function. Elsewhere it appears in `scripts/proof-cleanup-e2e.mjs:18` (local test) and in three edge functions (`password-reset`, `recovery-email`, `staff-email`) where Supabase injects it itself. |
+| `SUPABASE_SERVICE_ROLE_KEY` | **no longer, as of 2026-11-23** | `api/proof-cleanup.js` used to read it as a fallback when `GSU_SUPABASE_SECRET_KEY` was unset. That fallback is gone: the route now reads `GSU_SUPABASE_SECRET_KEY` by name and nothing else. Remaining textual hits are `scripts/proof-cleanup-e2e.mjs:18` (local test script, not shipped) and three edge functions (`password-reset`, `recovery-email`, `staff-email`) where Supabase injects it into its own runtime. |
 | `SUPABASE_SECRET_KEY` | **no** | Zero hits. The three textual matches are the substring inside `GSU_SUPABASE_SECRET_KEY`, which is a different name. |
 | `SUPABASE_JWT_SECRET` | **no** | Zero hits anywhere. |
 | `API_KEY` | **no** | Zero hits as a whole variable name. The near-miss is `BREVO_API_KEY`, which nothing in `src/`, `api/` or `scripts/` reads either. |
 | `POSTGRES_*` | **no** | Zero hits in `src/`, `api/`, `scripts/`, `supabase/`. The only matches are inside the git-ignored `dist/` build output. |
 
-So: of the five, the code reads **one** — `SUPABASE_SERVICE_ROLE_KEY` — and even
-that is a second-choice branch for a Vercel function that prefers
-`GSU_SUPABASE_SECRET_KEY`.
+So: of the five, **none is read by the Vercel code any more.** The one that was —
+`SUPABASE_SERVICE_ROLE_KEY`, as a fallback — was removed on 2026-11-23, which is
+what makes disconnecting the Supabase integration safe for
+`/api/proof-cleanup`.
+
+That was a deliberate removal, not an observation. While the fallback existed,
+deleting the integration would have made the route fall through to a variable the
+integration was no longer supplying — failing closed, but for a confusing reason,
+and any *other* environment that still had the integration's key would have kept
+working by accident. Now a missing `GSU_SUPABASE_SECRET_KEY` is unambiguously a
+configuration error, reported as `Server not configured`.
+
+Regression guard: `tests/deployment-guard.test.ts` asserts that
+`process.env.SUPABASE_SERVICE_ROLE_KEY` does not appear in `api/proof-cleanup.js`
+at all.
 
 `SUPABASE_PUBLISHABLE_KEY` deserves a separate mention: the Vercel/Supabase
 integration created it with the `integration-store-secret` hint, and **nothing in
@@ -65,3 +77,67 @@ removes the only place it exists.
 
 `GSU_SUPABASE_SECRET_KEY` is a **hand-made** variable, not one the integration
 creates, so it is unaffected either way.
+## Secret-type variables, by name and target only
+
+"No values", as asked. Types are Vercel's own: `sensitive` (write-only, never
+readable back) and `encrypted` (readable, used for config that happens to be
+secret-shaped).
+
+### Hand-made, visible to `list_env_vars`
+
+| # | key | type | targets |
+| --- | --- | --- | --- |
+| 1 | `GSU_SUPABASE_SECRET_KEY` | sensitive | `production` |
+| 2 | `CRON_SECRET` | sensitive | `production` |
+| 3 | `B2_WRITE_ACCESS_KEY_ID` | sensitive | `production` |
+| 4 | `B2_WRITE_SECRET_ACCESS_KEY` | sensitive | `production` |
+| 5 | `B2_KEY_ID` | sensitive | `production` |
+| 6 | `B2_APPLICATION_KEY` | sensitive | `production` |
+| 7 | `B2_ENDPOINT` | encrypted | `production` |
+| 8 | `B2_REGION` | encrypted | `production` |
+| 9 | `B2_BUCKET_NAME` | encrypted | `production` |
+| 10 | `B2_PUBLIC_BASE_URL` | encrypted | `production` |
+| 11 | `MEDIA_PUBLIC_BASE_URL` | encrypted | `production`, `preview`, `development` |
+| 12 | `VITE_MEDIA_BASE_URL` | encrypted | `production`, `preview`, `development` |
+| 13 | `API_KEY` | encrypted | `production`, `preview`, `development` |
+
+### Injected by the Supabase integration — NOT in `list_env_vars`
+
+These are the important ones. They do not appear in the variable API at all, so
+they cannot be re-targeted or deleted as rows. On the deployed preview
+`dpl_HBaCVdHy3UB7UxPKAEUaFyCFHMQ8` these were all present in the runtime:
+
+| # | key | injected by | reached preview? |
+| --- | --- | --- | --- |
+| 14 | `SUPABASE_SECRET_KEY` | integration `icfg_khkxuUyOuV8Xy5xcmLIYUThy` | **yes** |
+| 15 | `SUPABASE_JWT_SECRET` | same | **yes** |
+| 16 | `SUPABASE_SERVICE_ROLE_KEY` | same | **yes** |
+| 17 | `POSTGRES_PASSWORD` | same | **yes** |
+| 18 | `POSTGRES_URL` | same | **yes** |
+| 19 | `POSTGRES_URL_NON_POOLING` | same | **yes** |
+| 20 | `POSTGRES_PRISMA_URL` | same | **yes** |
+| 21 | `POSTGRES_HOST` | same | **yes** |
+| 22 | `POSTGRES_USER` | same | **yes** |
+| 23 | `SUPABASE_URL` | same | **yes** |
+| 24 | `SUPABASE_ANON_KEY` | same | **yes** |
+| 25 | `SUPABASE_PUBLISHABLE_KEY` | same | **yes** |
+| 26 | `POSTGRES_DATABASE` | same | **yes** |
+| 27 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | same | **yes** |
+
+### What this means for fixing targets in the dashboard
+
+Rows **1–12** are ordinary rows: open each, remove `preview` and `development`,
+keep `production`. Row **13** (`API_KEY`) has no reader in the repo — delete it
+rather than re-target it.
+
+Rows **14–27** cannot be fixed by editing targets. They come from the integration,
+so the only switch is **disconnecting the Supabase integration** from the project.
+That is now safe for `/api/proof-cleanup` (see the removal above), and nothing in
+the repo reads any of them. Two things to expect when you do it:
+
+- `POSTGRES_URL_NON_POOLING` disappears with it. Nothing reads it today, but it is
+  the only copy of the non-pooled connection string in Vercel.
+- `SUPABASE_SERVICE_ROLE_KEY` is still used by three Supabase **edge functions**
+  (`password-reset`, `recovery-email`, `staff-email`), which run inside Supabase and
+  get the key injected there. Disconnecting the Vercel integration does not affect
+  them.

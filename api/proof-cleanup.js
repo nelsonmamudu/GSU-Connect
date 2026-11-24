@@ -78,7 +78,13 @@ export default async function handler(req, res) {
 
   const urlEnv = process.env.VITE_SUPABASE_URL ? 'VITE_SUPABASE_URL' : 'SUPABASE_URL';
   const url = process.env[urlEnv];
-  const keyEnv = process.env.GSU_SUPABASE_SECRET_KEY ? 'GSU_SUPABASE_SECRET_KEY' : 'SUPABASE_SERVICE_ROLE_KEY';
+  // One credential, read by name. There is no fallback to the Supabase
+  // integration's SUPABASE_SERVICE_ROLE_KEY: that variable is injected into every
+  // environment by the integration, including previews, so honouring it here would
+  // silently restore a bypass route the moment the integration is disconnected and
+  // the hand-made key is missing. Missing GSU_SUPABASE_SECRET_KEY is a
+  // configuration error, not a reason to look elsewhere.
+  const keyEnv = 'GSU_SUPABASE_SECRET_KEY';
   const key = process.env[keyEnv];
   if (!url || !key) return res.status(500).json({ error: 'Server not configured' });
 

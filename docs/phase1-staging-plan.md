@@ -82,6 +82,67 @@ database is empty of users and profiles. One orphan object
 (`id-cards/a15e0000-…-000000000005/proof.jpg`) remains in the bucket because
 Supabase blocks direct `storage.objects` deletes; remove it from the dashboard.
 
+### Decision taken 2026-11-23: column narrowing only
+
+**Adopt the column narrowing. Do not adopt `security_invoker`.** `20261212` ships
+section 1 (the narrowed `public_profiles`) and section 2 (the anon revokes and
+their drift assertions), and both are applied on staging. The `ALTER VIEW ... SET
+(security_invoker = true)` half is rejected on the evidence above, and both views
+keep production's owner-rights behaviour.
+
+Rejected rather than deferred-as-cheap: making either view work under invoker
+rights needs a new `SECURITY DEFINER` helper for the referral lookup *and* a
+directory-specific read policy on `profiles` that is narrower than the raw table.
+That is a change to the access model, not a hardening toggle.
+
+**Post-launch task — "directory access redesign".** Not in Phase 1, not before
+launch. Scope, in the order it has to happen:
+
+1. Write a `profiles` read policy scoped to "approved account reading another
+   approved account's public fields", distinct from the owner row and the admin
+   clause. Without it, invoker rights collapse the directory 4 → 1.
+2. Replace the inline `phase1_private.entry_referrals` subquery in
+   `entry_review_queue` with a `SECURITY DEFINER` function, so invoker rights do
+   not demand a privilege `authenticated` is deliberately denied.
+3. Re-run `supabase/tests/view-invoker.mjs` and repeat the staging measurement
+   (4 rows baseline, then flip invoker and re-count) before changing either view.
+4. Only then consider `security_invoker = true`.
+
+Until step 4, the security property is unchanged from production: these views run
+as their owner, so **the grant on the view is the whole access boundary**. That is
+why section 2's `revoke ... from anon` and its `has_table_privilege` assertions
+matter — they are the only thing keeping anon out, and they now fail loudly on
+drift instead of silently.
+
+### Outstanding before anything reaches production
+
+**Grants: 92/32 versus 93/29 is unresolved.** The applied staging counts (92
+authenticated, 32 anon) come from parsing `10_grants.sql`'s name lists. The file's
+own prose, and the export notes, claim 93/29. One of the two is wrong and the file
+disagrees with itself. **Do not apply grants to production from the file until
+this is settled.** The resolution is a read-only `proacl` comparison:
+
+```sql
+-- run against production and staging when production is reachable again
+select n.nspname as schema,
+       p.proname,
+       pg_get_function_identity_arguments(p.oid) as args,
+       coalesce(array_to_string(p.proacl, ' '), '(default: owner only)') as acl
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname in ('public', 'phase1_private')
+order by 1, 2, 3;
+```
+
+Diff the two outputs by `(schema, proname, args)`. The delta answers three things
+at once: which of 92/93 is right, whether production carries grants the export
+missed, and whether `PUBLIC` still holds `EXECUTE` anywhere (staging had to
+`revoke ... from public` because Supabase grants it by default, which is invisible
+if you only check `anon` and `authenticated`).
+
+**Nothing is applied to production until the operator says so, and a backup comes
+first.**
+
 ---
 
 ## 0. Which project, and what I need to see it

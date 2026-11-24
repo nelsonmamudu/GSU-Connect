@@ -71,8 +71,21 @@ test('the cleanup route refuses to delete outside production', () => {
   const remove = source.indexOf("storage.from('id-cards').remove");
   assert.ok(guard > 0, 'cleanup must call the guard');
   assert.ok(guard < remove, 'the guard must run before anything is deleted');
-  // And before the service-role key is selected.
-  assert.ok(guard < source.indexOf('GSU_SUPABASE_SECRET_KEY ?'), 'the guard must precede the key lookup');
+  // And before the secret key is read.
+  assert.ok(guard < source.indexOf("keyEnv = 'GSU_SUPABASE_SECRET_KEY'"), 'the guard must precede the key lookup');
+});
+
+test('cleanup reads only GSU_SUPABASE_SECRET_KEY, never the integration key', () => {
+  const source = readFileSync(new URL('../api/proof-cleanup.js', import.meta.url), 'utf8');
+  // The Supabase integration injects SUPABASE_SERVICE_ROLE_KEY into every
+  // environment including previews. Honouring it as a fallback would restore a
+  // credential path the dashboard cannot switch off, so the name must not appear.
+  assert.equal(
+    source.includes('process.env.SUPABASE_SERVICE_ROLE_KEY'),
+    false,
+    'proof-cleanup must not read the integration-injected service-role key'
+  );
+  assert.match(source, /const keyEnv = 'GSU_SUPABASE_SECRET_KEY';/);
 });
 
 test('a preview request to the real presign handler mints nothing', async (t) => {
