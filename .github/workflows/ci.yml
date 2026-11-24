@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck (app and edge functions)
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      # The supabase/*.mjs suites talk to a live project and need service keys,
+      # so they are not run here. Local unit suites that need no secrets:
+      - name: Unit tests that need no secrets
+        run: |
+          npm run test:media
+          npm run test:storage-flag
+          npm run test:cors
+          npm run test:deploy-guard
