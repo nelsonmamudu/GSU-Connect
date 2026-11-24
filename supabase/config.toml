@@ -17,7 +17,9 @@ max_rows = 1000
 [db]
 port = 54322
 shadow_port = 54320
-major_version = 15
+# Production runs PostgreSQL 17.11; staging must match it, or the migrations are
+# being tested against a different engine than the one they will run on.
+major_version = 17
 
 [studio]
 enabled = false
