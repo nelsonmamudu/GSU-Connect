@@ -3,6 +3,7 @@ import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/
 import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import {
   signUpUser as authSignUpUser,
@@ -274,6 +275,28 @@ function getPublicStorageUrl(
   return data.publicUrl;
 }
 
+/**
+ * Where campus broadcast media (status photos, moment videos, notice
+ * attachments) is written, and what goes on the row afterwards.
+ *
+ * Flag off: the public `chat-media` bucket, and the row stores the public URL -
+ * unchanged behaviour.
+ * Flag on: the private `chat-files` bucket, and the row stores the object path.
+ * Reads go through campusMediaUrlForDisplay(), which signs it.
+ */
+async function storeCampusMedia(
+  path: string,
+  file: Blob | File,
+  contentType: string | undefined
+): Promise<{ bucket: 'chat-media' | 'chat-files'; stored: string }> {
+  if (!PRIVATE_CAMPUS_MEDIA) {
+    await uploadToStorageBucket('chat-media', path, file, contentType);
+    return { bucket: 'chat-media', stored: getPublicStorageUrl('chat-media', path) };
+  }
+  await uploadToStorageBucket('chat-files', path, file, contentType);
+  return { bucket: 'chat-files', stored: path };
+}
+
 
 function extractPublicUrlObjectPath(
   publicUrl: string | null | undefined,
@@ -339,6 +362,36 @@ export async function downloadChatDocument(pathOrUrl: string, fileName: string):
 
 export async function getSignedIdCardUrl(idCardPath: string): Promise<string> {
   return signPrivateObject('id-cards', idCardPath);
+}
+
+/**
+ * Resolve a stored campus-broadcast value into something the browser can load.
+ *
+ * With the flag off this is identity: the row holds a public `chat-media` URL
+ * and the browser fetches it directly, exactly as before.
+ *
+ * With the flag on both shapes must keep working mid-switch:
+ *   - rows written since the flip hold an object path in `chat-files`, signed
+ *     here for two minutes;
+ *   - rows written before it still hold a public `chat-media` URL, which stays
+ *     readable by URL, so the stored value is returned rather than failing a
+ *     signature that has nothing to sign.
+ * That is what lets the flag be switched on without backfilling old media.
+ */
+export async function campusMediaUrlForDisplay(
+  stored: string | null | undefined
+): Promise<string> {
+  const value = (stored || '').trim();
+  if (!value || !PRIVATE_CAMPUS_MEDIA) return value;
+  // Legacy public URL or inline data: nothing to sign.
+  if (/^https?:\/\//i.test(value) || value.startsWith('data:')) return value;
+  try {
+    return await signPrivateObject('chat-files', value);
+  } catch (err) {
+    // A failed signature must not blank the media for every viewer.
+    console.warn('Campus media signing failed:', err instanceof Error ? err.message : err);
+    return '';
+  }
 }
 
 export { uploadIdCardFile };
@@ -3056,8 +3109,8 @@ export async function uploadNoticeAttachment(
   const rawExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
   const ext = isPdf ? 'pdf' : rawExt || 'jpg';
   const path = `${authorId}/notices/${crypto.randomUUID()}.${ext}`;
-  await uploadToStorageBucket('chat-media', path, file, file.type || undefined);
-  return { url: getPublicStorageUrl('chat-media', path), type: isPdf ? 'pdf' : 'image' };
+  const stored = await storeCampusMedia(path, file, file.type || undefined);
+  return { url: stored.stored, type: isPdf ? 'pdf' : 'image' };
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {
@@ -3781,13 +3834,12 @@ export async function createCampusStatus(
     }
     const ext = input.imageFile.type === 'image/png' ? 'png' : 'jpg';
     const path = `${author.uid}/${crypto.randomUUID()}_status.${ext}`;
-    await uploadToStorageBucket(
-      'chat-media',
+    const storedMedia = await storeCampusMedia(
       path,
       input.imageFile,
       input.imageFile.type || 'image/jpeg'
     );
-    mediaUrl = getPublicStorageUrl('chat-media', path);
+    mediaUrl = storedMedia.stored;
     content = clampStr(input.text || '', 250);
   }
 
@@ -3835,13 +3887,19 @@ export async function deleteCampusStatus(statusId: string): Promise<void> {
     .select('media_url')
     .eq('id', statusId)
     .maybeSingle();
-  const objectPath = extractPublicUrlObjectPath(
-    (existing as { media_url?: string | null } | null)?.media_url,
-    'chat-media'
-  );
+  // The bytes live in chat-media for rows written with the flag off and in
+  // chat-files for rows written with it on. Resolve both so a delete always
+  // takes the object with it, and never leaves a public copy behind.
+  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
+  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
+  const privatePath =
+    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
+      ? storedMedia
+      : null;
   const { error } = await supabase.from('statuses').delete().eq('id', statusId);
   if (error) throw new Error(error.message);
-  await removeStorageObjectBestEffort('chat-media', objectPath);
+  await removeStorageObjectBestEffort('chat-media', publicPath);
+  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('statuses');
 }
 
@@ -4343,8 +4401,8 @@ export async function createConfession(
 export async function uploadCampusMedia(file: File, kind: 'image' | 'video'): Promise<string> {
   const ext = (file.name.split('.').pop() || (kind === 'video' ? 'webm' : 'jpg')).toLowerCase();
   const path = `campus/${crypto.randomUUID()}.${ext}`;
-  await uploadToStorageBucket('chat-media', path, file, file.type || undefined);
-  return getPublicStorageUrl('chat-media', path);
+  const stored = await storeCampusMedia(path, file, file.type || undefined);
+  return stored.stored;
 }
 
 export async function reportCampusPost(postId: string, reason: string): Promise<void> {

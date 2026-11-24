@@ -1,9 +1,44 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Clapperboard, Plus, X } from 'lucide-react';
-import { createMoment, fetchMoments, uploadCampusMedia } from '../services/supabaseService';
+import {
+  campusMediaUrlForDisplay,
+  createMoment,
+  fetchMoments,
+  uploadCampusMedia,
+} from '../services/supabaseService';
 import { formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
+
+/**
+ * Playable URLs for the current moments.
+ *
+ * `moment.mediaUrl` holds a public URL when storage hardening is off and an
+ * object path when it is on; this maps each one to something a <video> tag can
+ * load, and caches the result so the list is not re-signed on every render.
+ */
+function useMomentSources(moments: Moment[]): Record<string, string> {
+  const [sources, setSources] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const missing = moments.filter((m) => !(m.id in sources));
+    if (missing.length === 0) return;
+    void Promise.all(
+      missing.map(async (m) => [m.id, await campusMediaUrlForDisplay(m.mediaUrl)] as const)
+    ).then((entries) => {
+      if (cancelled) return;
+      setSources((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of entries) next[id] = url;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [moments, sources]);
+  return sources;
+}
 
 function readVideoDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -117,6 +152,7 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
 
 export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserId }) => {
   const [moments, setMoments] = useState<Moment[]>([]);
+  const sources = useMomentSources(moments);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -238,7 +274,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
             >
               <span className="relative block h-36 w-24 overflow-hidden rounded-2xl ring-2 ring-brand/60 ring-offset-2 ring-offset-surface bg-slate-900 shadow-[0_14px_30px_-18px_rgba(6,61,43,0.8)] transition-transform duration-300 ease-out-quint group-hover:-translate-y-1 group-active:scale-95">
                 <video
-                  src={`${moment.mediaUrl}#t=0.2`}
+                  src={sources[moment.id] ? `${sources[moment.id]}#t=0.2` : undefined}
                   muted
                   playsInline
                   preload="metadata"
@@ -279,7 +315,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
               <X className="w-6 h-6" />
             </button>
             <video
-              src={active.mediaUrl}
+              src={sources[active.id] || undefined}
               controls
               autoPlay
               playsInline
