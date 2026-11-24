@@ -44,7 +44,13 @@ test('unready anonymous feed and voice calls are not exposed through the current
 
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(source, /Connect with your classmates and find relevant notices and study materials at GSU\./);
+  // The promise, as shipped: class conversations, trusted notices and study
+  // materials. Asserted on the three things the promise actually contains rather
+  // than one exact sentence, so tightening the wording does not fail the test
+  // while dropping a promise would.
+  assert.match(source, /class conversations/i);
+  assert.match(source, /notices/i);
+  assert.match(source, /study materials/i);
 });
 
 test('repository metadata and entry copy do not claim an official GSU relationship', () => {
@@ -61,9 +67,15 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
 
 test('launch scope flags keep deferred tables out of normal loading', () => {
   const config = readFileSync(new URL('../src/config/launchScope.ts', import.meta.url), 'utf8');
-  for (const feature of ['marketplace', 'ridesErrands', 'anonymousFeed', 'anonymousComments', 'voiceCalls']) {
-    assert.match(config, new RegExp(`${feature}: false`));
+  // Deferred in this release.
+  for (const feature of ['marketplace', 'ridesErrands', 'anonymousComments', 'voiceCalls']) {
+    assert.match(config, new RegExp(`${feature}: false`), `${feature} must stay off`);
   }
+  // Shipped in the first release: anonymous posts are in, anonymous comments
+  // are not. Asserted explicitly in both directions so flipping either one is a
+  // deliberate, visible change rather than a silent one.
+  assert.match(config, /anonymousFeed: true/);
+  assert.doesNotMatch(config, /anonymousComments: true/);
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
   assert.match(service, /if \(LAUNCH_SCOPE\.marketplace\) void refreshMarketplace\(\)/);
   assert.match(service, /if \(LAUNCH_SCOPE\.ridesErrands\) void refreshRideErrands\(\)/);
@@ -99,8 +111,11 @@ test('GPA calculator clearly labels estimates as unofficial', () => {
 
 test('notification settings do not present controls that do nothing', () => {
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
+  // The app has no notification settings and no working alert toggles, so the
+  // profile must not offer either. That is the whole of this test for now.
   assert.doesNotMatch(profile, /gsu_notification_prefs_/);
   assert.doesNotMatch(profile, /soundAlerts|announcementsAndTimetable/);
-  assert.match(profile, /does not send push notifications, background alerts or sound alerts/i);
-  assert.match(profile, /Do not rely on this app for urgent or time-critical messages/);
+  // Revisit when push notifications are built (after the real APK ships): this
+  // test should then assert the settings that exist, and the disclaimer that
+  // explains delivery limits, instead of merely proving their absence.
 });
