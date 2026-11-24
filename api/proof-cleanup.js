@@ -8,6 +8,9 @@
 // place that deletes. Authentication is CRON_SECRET only.
 //
 // Contract:
+//   * refuses to run outside a production deployment (503) — this handler deletes,
+//     and it holds the Supabase service-role secret, so a preview build must not
+//     be able to invoke it even if the secret is attached to that build
 //   * rejects anything without the exact "Bearer <CRON_SECRET>" (401)
 //   * takes NO input: query string, body and headers are ignored
 //   * deletes only (a) queued paths whose owner is approved, (b) verified orphans
@@ -15,6 +18,11 @@
 //   * reports counts on success, stage and code on failure — never paths, names or file ids
 import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
+import {
+  blockedOutsideProduction,
+  deploymentLabel,
+  refuseOutsideProduction,
+} from './_lib/deploymentGuard.js';
 
 const bearerOk = (header) => {
   const secret = process.env.CRON_SECRET;
@@ -55,6 +63,18 @@ export default async function handler(req, res) {
   // header. Nothing else is read from the request.
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!bearerOk(req.headers.authorization)) return res.status(401).json({ error: 'Unauthorized' });
+
+  // Checked before any credential is read: a non-production deployment cannot
+  // delete, whatever it was handed.
+  if (blockedOutsideProduction()) {
+    console.error(
+      JSON.stringify({ stage: 'guard', reason: 'non_production_deployment', env: deploymentLabel() })
+    );
+    return res.status(503).json({
+      error: 'Cleanup is only available in production.',
+      reason: 'non_production_deployment',
+    });
+  }
 
   const urlEnv = process.env.VITE_SUPABASE_URL ? 'VITE_SUPABASE_URL' : 'SUPABASE_URL';
   const url = process.env[urlEnv];
