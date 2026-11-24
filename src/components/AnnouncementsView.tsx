@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  campusMediaUrlForDisplay,
   createAnnouncement,
   deleteAnnouncement,
   reviewAnnouncement,
@@ -70,6 +71,28 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const isAdmin = currentUser.role === 'admin' || isFounder;
+  // Notice attachments live in a private bucket once storage hardening is on,
+  // so each one is resolved to a loadable URL and cached by announcement id.
+  const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const missing = announcements.filter((a) => a.mediaUrl && !(a.id in attachmentUrls));
+    if (missing.length === 0) return;
+    void Promise.all(
+      missing.map(async (a) => [a.id, await campusMediaUrlForDisplay(a.mediaUrl)] as const)
+    ).then((entries) => {
+      if (cancelled) return;
+      setAttachmentUrls((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of entries) next[id] = url;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [announcements, attachmentUrls]);
+
   const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(
     isAdmin || currentUser.role === 'lecturer'
       ? 'school'
@@ -488,7 +511,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
                   {item.mediaUrl && item.mediaType === 'image' && (
                     <img
-                      src={item.mediaUrl}
+                      src={attachmentUrls[item.id]}
                       alt={`Attachment on ${item.title}`}
                       loading="lazy"
                       className="max-h-64 w-full rounded-lg border border-line object-cover"
@@ -496,7 +519,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   )}
                   {item.mediaUrl && item.mediaType === 'pdf' && (
                     <a
-                      href={item.mediaUrl}
+                      href={attachmentUrls[item.id]}
                       target="_blank"
                       rel="noreferrer"
                       className="flex min-h-[44px] items-center gap-2 rounded-lg border border-line bg-sunken px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:border-line-strong"
