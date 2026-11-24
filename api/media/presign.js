@@ -13,11 +13,20 @@
 // stay on Supabase Storage: those objects are private, read through short-lived
 // signed URLs and RLS, and this B2 bucket is served publicly by the Worker.
 //
+// Production only. Signing uploads requires the B2 write credentials, which must
+// not be usable from a preview build; see ../_lib/deploymentGuard.js. A preview
+// deployment answers 503 instead of minting a live write URL.
+//
 // Signing is done with node:crypto instead of @aws-sdk/s3-request-presigner so
 // the deployed function stays dependency-free. The signature format matches the
 // SDK output for the same inputs (same algorithm, signed headers and payload
 // hash), which the test suite compares byte for byte.
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import {
+  blockedOutsideProduction,
+  deploymentLabel,
+  refuseOutsideProduction,
+} from '../_lib/deploymentGuard.js';
 
 const ALGORITHM = 'AWS4-HMAC-SHA256';
 const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
@@ -273,6 +282,17 @@ export default async function handler(req, res) {
   const session = await verifySession(req);
   if (!session.ok) {
     return sendJson(res, session.status, { error: session.error });
+  }
+
+  // Refuse before touching any credential, so a preview cannot sign even if the
+  // write keys are still attached to it.
+  if (blockedOutsideProduction()) {
+    console.error(
+      JSON.stringify({ stage: 'presign', reason: 'non_production_deployment', env: deploymentLabel() })
+    );
+    // The route's sendJson takes (res, status, payload); the guard does not
+    // know about res, so adapt it here.
+    return refuseOutsideProduction((status, payload) => sendJson(res, status, payload));
   }
 
   const body = readBody(req);
