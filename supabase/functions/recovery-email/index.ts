@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { recoveryEmailHandler } from './handler.ts';
+import { parseAllowedOrigins, withCorsPolicy } from '../_shared/cors.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const server = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -23,8 +24,7 @@ const brevo = async (
   return response.ok;
 };
 
-Deno.serve(
-  recoveryEmailHandler({
+const handler = recoveryEmailHandler({
     turnstileSecret: () => Deno.env.get('TURNSTILE_SECRET_KEY'),
     async identify(jwt: string) {
       const caller = createClient(
@@ -56,5 +56,10 @@ Deno.serve(
         'Your GSU Connect recovery email changed',
         'The recovery email on your GSU Connect account was just changed to a different inbox. If this was not you, sign in with your matric number or staff ID, replace the recovery email immediately, and contact support.'
       ),
+});
+
+Deno.serve(
+  withCorsPolicy(handler, {
+    allowedOrigins: () => parseAllowedOrigins(Deno.env.get('ALLOWED_APP_ORIGINS')),
   })
 );

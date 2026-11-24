@@ -4,7 +4,9 @@
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "module": "ESNext",
-    "types": ["vite/client"],
+    "types": [
+      "vite/client"
+    ],
     "lib": [
       "ES2022",
       "DOM",
@@ -24,5 +26,14 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "public", "android", "supabase/functions"]
+  "exclude": [
+    "dist",
+    "public",
+    "android",
+    "supabase/functions",
+    "tests/entry.test.ts",
+    "tests/password-reset.test.mjs",
+    "tests/recovery-email.test.mjs",
+    "tests/staff-email.test.ts"
+  ]
 }

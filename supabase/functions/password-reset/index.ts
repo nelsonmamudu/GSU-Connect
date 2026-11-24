@@ -16,8 +16,10 @@ import {resetOrigin} from './redirect.ts';
 //   BREVO_SENDER_EMAIL  — a sender address verified in Brevo
 //   ALLOWED_APP_ORIGINS — comma-separated exact HTTPS origins (no wildcards or paths)
 //   APP_URL             — the deployed app URL (used as the reset redirect)
+//   ALLOWED_APP_ORIGINS — also the CORS allowlist; see ../_shared/cors.ts
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { parseAllowedOrigins, withCorsPolicy } from '../_shared/cors.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -133,11 +135,7 @@ async function waitResponseFloor(startedAt: number): Promise<void> {
   }
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
-
+const handler = async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') {
     return json({ error: 'Method not allowed.' }, 405);
   }
@@ -361,4 +359,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     await waitResponseFloor(startedAt);
     return genericSuccess();
   }
-});
+};
+
+Deno.serve(
+  withCorsPolicy(handler, {
+    allowedOrigins: () => parseAllowedOrigins(Deno.env.get('ALLOWED_APP_ORIGINS')),
+  })
+);
