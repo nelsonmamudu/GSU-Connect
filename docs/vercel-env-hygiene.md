@@ -91,6 +91,32 @@ still attached to `preview` + `development` where they were; narrowing them was
 outside the two variables this round changed. Until that is done, a preview build
 can still read those credentials even though it now points at staging.
 
+### Confirmed by the preview build's environment, and worse than Part 1 said
+
+`dpl_HBaCVdHy3UB7UxPKAEUaFyCFHMQ8` (preview, commit `5940d4d`) reports the
+variables that were actually present in its runtime. This is measured from a
+preview deployment, not inferred from the dashboard:
+
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` resolved to the **staging**
+  values — the split worked, and the build succeeded against them.
+- The Supabase integration's `contentHint: integration-store-secret` variables
+  **are** on preview: `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`,
+  `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+  `POSTGRES_PASSWORD`, `POSTGRES_URL`, `POSTGRES_HOST`, `POSTGRES_USER`,
+  `POSTGRES_PRISMA_URL`, plus `NEXT_PUBLIC_SUPABASE_*`.
+- `SUPABASE_SECRET_KEY` and `SUPABASE_JWT_SECRET` **do not appear in
+  `list_env_vars` at all.** They are injected by the integration and are invisible
+  to the variable API — so Part 1's list, built from `list_env_vars`, was
+  incomplete by construction. Removing them means removing the integration, not
+  editing rows.
+- `GSU_SUPABASE_SECRET_KEY`, `B2_WRITE_*`, `CRON_SECRET` and the other hand-made
+  secrets were **not** present on this preview, so those were already off
+  `preview` — Part 1's advice on them appears to have been carried out.
+
+Net: a preview of an unmerged branch can read a credential that bypasses RLS on
+the **production** database, and a JWT signing secret. That is the highest-value
+remaining item, and it is not fixable from the variable API.
+
 ## Part 2 — the guard in code (done here)
 
 `api/_lib/deploymentGuard.js`, used by both routes:
