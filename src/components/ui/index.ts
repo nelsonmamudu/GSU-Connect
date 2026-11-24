@@ -18,7 +18,5 @@ export { Select } from './Select';
 export type { SelectProps } from './Select';
 export { Spinner } from './Spinner';
 export type { SpinnerProps } from './Spinner';
-export { Stepper } from './Stepper';
-export type { StepperProps, StepperStep } from './Stepper';
 export { Tabs } from './Tabs';
 export type { TabItem, TabsProps } from './Tabs';

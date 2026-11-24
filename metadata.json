@@ -1,6 +1,5 @@
 {
   "name": "GSU Connect",
-  "description": "The official student messenger for Gombe State University.",
-  "requestFramePermissions": ["microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "An independent, student-built community for Gombe State University students. Not affiliated with or endorsed by GSU.",
+  "requestFramePermissions": ["microphone"]
 }

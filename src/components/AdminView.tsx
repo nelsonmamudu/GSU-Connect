@@ -85,7 +85,7 @@ interface AdminViewProps {
   allGroups: ChatThread[];
   reports: ModerationReport[];
   departments: DepartmentItem[];
-  isFirestoreDepartmentsSeeded: boolean;
+  isDepartmentDirectorySeeded: boolean;
   allowedEmailDomain?: string;
   hasMorePendingUsers?: boolean;
   hasMoreAllUsers?: boolean;
@@ -116,7 +116,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   allGroups,
   reports,
   departments,
-  isFirestoreDepartmentsSeeded,
+  isDepartmentDirectorySeeded,
   allowedEmailDomain = DEFAULT_ALLOWED_EMAIL_DOMAIN,
   hasMorePendingUsers = false,
   hasMoreAllUsers = false,
@@ -1949,7 +1949,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     </p>
                   </div>
 
-                  {isFirestoreDepartmentsSeeded && (
+                  {isDepartmentDirectorySeeded && (
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"

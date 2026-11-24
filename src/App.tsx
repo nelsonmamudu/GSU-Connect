@@ -1,6 +1,7 @@
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -82,15 +83,6 @@ const LazyStatusGateScreen = React.lazy(() =>
 );
 const LazyChatsView = React.lazy(() =>
   import('./components/ChatsView').then((m) => ({ default: m.ChatsView }))
-);
-const LazyTodayView = React.lazy(() =>
-  import('./components/WorkspaceHomeViews').then((m) => ({ default: m.TodayView }))
-);
-const LazyStudyHubView = React.lazy(() =>
-  import('./components/WorkspaceHomeViews').then((m) => ({ default: m.StudyHubView }))
-);
-const LazyCampusHubView = React.lazy(() =>
-  import('./components/WorkspaceHomeViews').then((m) => ({ default: m.CampusHubView }))
 );
 const LazyConfessionsView = React.lazy(() =>
   import('./components/ConfessionsView').then((m) => ({ default: m.ConfessionsView }))
@@ -237,7 +229,7 @@ function MainApp() {
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
   const [reports, setReports] = useState<ModerationReport[]>([]);
-  const [firestoreDepartments, setFirestoreDepartments] = useState<DepartmentItem[]>([]);
+  const [departmentDirectory, setDepartmentDirectory] = useState<DepartmentItem[]>([]);
   const [departmentsLoaded, setDepartmentsLoaded] = useState(false);
   const [allowedEmailDomain, setAllowedEmailDomain] = useState<string>(
     DEFAULT_ALLOWED_EMAIL_DOMAIN
@@ -424,7 +416,7 @@ function MainApp() {
   useEffect(() => {
     const unsub = subscribeToPublicDirectory(Boolean(isApproved), {
       onDepartments: (items) => {
-        setFirestoreDepartments(items);
+        setDepartmentDirectory(items);
         setDepartmentsLoaded(Boolean(isApproved));
       },
       onAllowedDomain: (domain, exists) => {
@@ -508,13 +500,13 @@ function MainApp() {
       isApproved &&
       userRole === 'admin' &&
       departmentsLoaded &&
-      firestoreDepartments.length === 0
+      departmentDirectory.length === 0
     ) {
       seedDefaultDepartmentsIfEmpty().catch((err) => {
         console.error('Failed auto-seeding departments:', err);
       });
     }
-  }, [isApproved, userRole, departmentsLoaded, firestoreDepartments.length]);
+  }, [isApproved, userRole, departmentsLoaded, departmentDirectory.length]);
 
   useEffect(() => {
     if (isApproved && userRole === 'admin' && authConfigLoaded && !authConfigExists) {
@@ -840,14 +832,14 @@ function MainApp() {
 
 
   const effectiveDepartments: DepartmentItem[] = useMemo(() => {
-    if (firestoreDepartments.length > 0) return firestoreDepartments;
+    if (departmentDirectory.length > 0) return departmentDirectory;
     return DEFAULT_GSU_DEPARTMENTS.map((d) => ({
       id: slugify(d.name),
       name: d.name,
       faculty: d.faculty,
       durationYears: d.durationYears,
     }));
-  }, [firestoreDepartments]);
+  }, [departmentDirectory]);
 
   // Every student sees four notice tiers: school, faculty, department and level.
   const myAnnouncements = useMemo(() => {
@@ -929,11 +921,11 @@ function MainApp() {
               If you still need Alumni access or mentor exemption, please contact GSU Connect support:
             </p>
             <a
-              href="mailto:support@gsuconnect.com"
+              href={SUPPORT_MAILTO}
               className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
-              <span>support@gsuconnect.com</span>
+              <span>{SUPPORT_EMAIL}</span>
             </a>
           </div>
 
@@ -1650,7 +1642,7 @@ function MainApp() {
                 allGroups={adminAllGroups}
                 reports={reports}
                 departments={effectiveDepartments}
-                isFirestoreDepartmentsSeeded={firestoreDepartments.length > 0}
+                isDepartmentDirectorySeeded={departmentDirectory.length > 0}
                 allowedEmailDomain={allowedEmailDomain}
                 hasMorePendingUsers={paginationState.hasMorePendingUsers}
                 hasMoreAllUsers={paginationState.hasMoreAllUsers}
