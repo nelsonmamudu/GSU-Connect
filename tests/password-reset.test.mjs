@@ -33,5 +33,7 @@ test('missing and bogus Turnstile tokens return after the floor without spending
   assert.equal(fetch.mock.callCount(),1);
   assert.deepEqual(rpcCalls,[]);
   assert.deepEqual(lookups,[]);
-  assert.deepEqual(envReads,['TURNSTILE_SECRET_KEY','TURNSTILE_SECRET_KEY']);
+  // One allowlist read per request for CORS at the boundary, then the Turnstile
+  // secret from the handler itself. Nothing else is touched before the decision.
+  assert.deepEqual(envReads,['ALLOWED_APP_ORIGINS','TURNSTILE_SECRET_KEY','ALLOWED_APP_ORIGINS','TURNSTILE_SECRET_KEY']);
 });
