@@ -1,22 +1,93 @@
 # Phase 1 — staging build plan
 
-Status: **prepared, not started.** Nothing here has been executed. No Supabase
-project has been created or reused, and production remains read-only.
+Status: **built.** Staging is up and matches the exported baseline, with all
+thirteen `2026120x` migrations applied. Production remains read-only.
 
 Phase 0's nine steps are merged to `main`, but steps 3–6 are **not applied to
 production** (verified: the migration ledger's newest entry predates them, and the
-objects they create are absent). They are files, and their only test so far is an
-in-memory SQL harness. Phase 1 exists to test them against a real database before
-they touch production.
+objects they create are absent). Phase 1 exists to test them against a real
+database before they touch production.
+
+### Build log — 2026-11-23
+
+Project `rdtlgmxlvhpxfhnadfoq` (`supabase-fuchsia-dog`, us-east-1, PG 17.12.0).
+
+**Baseline replay.** `01` through `14` applied in order, each verified by count:
+
+| check | expected | staging |
+| --- | --- | --- |
+| public / `phase1_private` tables | 27 / 21 | 27 / 21 |
+| public table columns | 243 | 243 |
+| constraints (public / private) | 85 / 55 | 85 / 55 |
+| indexes (public / private) | 59 / 37 | 59 / 37 |
+| policies | 110 | 110 |
+| functions (public / private) | 123 / 52 | 123 / 52 |
+| views | 3 | 3 |
+| storage buckets / policies | 5 / 23 | 5 / 23 |
+| realtime publication members | 12 | 12 |
+| cron jobs | 1 | 1 |
+| grants: anon / authenticated execute | 32 / 92 | 32 / 92 |
+
+The RLS enable on all 27 public tables is present. `10_grants.sql` could not be
+replayed as text — its function-grant sections are bare name lists, not
+statements — so the grants were rebuilt from the file's parsed lists. Those lists
+give **92 authenticated / 32 anon**, while the file's prose says 93/29; the lists
+are what was applied.
+
+**Migration ledger.** Seeded with production's 37 rows through
+`20261121214301`, then extended as each `2026120x` file was applied. Now 50 rows,
+newest `20261213`.
+
+**What was actually unapplied.** The ledger's absence of `2026120x` rows does not
+mean those objects are missing: the baseline export already contains the objects
+from `20261201`–`20261211`. Checked object by object against the live database
+before applying anything.
+
+- `20261201`–`20261209`, `20261211`: objects already present. Ledger rows added;
+  `20261211`'s twelfth gate policy (`chat_invites`) was missing and was applied.
+- `20261210`: publication membership was exported but **`replica identity full`
+  was not** — both tables came up `relreplident = 'd'`. Applied the two `alter
+  table ... replica identity full` statements and the two table comments.
+- `20261212`, `20261213`: genuinely absent. Applied in full.
+
+### Step 5 verdict — the `security_invoker` problem is real
+
+Tested on staging with five synthetic accounts and a pending applicant whose
+proof object exists in `id-cards`. Baseline (`security_invoker` off):
+`public_profiles` returns **4 rows** to an approved student.
+
+With `security_invoker = true` on `public_profiles`: **4 → 1**. The caller's RLS on
+`public.profiles` (`id = auth.uid()` plus the admin clause) now applies, so the
+member directory collapses to the caller's own row. Confirmed by measurement, not
+by reading the policy.
+
+With `security_invoker = true` on `entry_review_queue`: **`42501: permission denied
+for table entry_referrals`**. `authenticated` holds no privilege on
+`phase1_private.entry_referrals` (`relacl = {postgres=arwdDxtm/postgres}`), and
+invoker rights check the caller against every table the view names. Isolated by
+turning invoker on for that view alone with `public_profiles` left owner-rights:
+the queue then returned its row normally, which confirms the permission check is
+the blocker and not the data.
+
+Both views were reverted to `security_invoker = false` (production's behaviour)
+and the 4-row directory was re-confirmed afterwards. Neither should be adopted
+without the design work `20261212` describes: a `SECURITY DEFINER` helper for the
+referral lookup, and a directory-specific read policy on `profiles`.
+
+**Auth.** `site_url` and the redirect allow-list point at preview URLs only; no
+localhost and no production domain.
+
+**Data.** Synthetic only — five invented accounts, deleted after the test. The
+database is empty of users and profiles. One orphan object
+(`id-cards/a15e0000-…-000000000005/proof.jpg`) remains in the bucket because
+Supabase blocks direct `storage.objects` deletes; remove it from the dashboard.
 
 ---
 
 ## 0. Which project, and what I need to see it
 
-My current Supabase connection sees **one organisation** (`GSU Connect`) and **one
-project** (`wctkyqydjoepgmlhfsiw`, production). A project in a different
-organisation is invisible to me until that organisation is reachable by the same
-connection.
+Resolved: staging is `rdtlgmxlvhpxfhnadfoq`, reachable through the connected
+Supabase app. The text below is kept for the record.
 
 **What I need from you — either one:**
 

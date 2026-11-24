@@ -60,15 +60,22 @@ deployment will not work at all** — `src/lib/supabase.ts` throws at startup wh
 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are missing. The approved plan
 also asks for a preview build to keep working afterwards.
 
-Those two requirements are only compatible if previews get their **own**
-credentials, i.e. a staging Supabase project and staging bucket — which is Phase
-1's job, not this step's.
+**Resolved 2026-11-23.** Staging now exists (`rdtlgmxlvhpxfhnadfoq`, built in
+Phase 1), so previews can get their own project instead of borrowing production's.
+The change is two **new** environment variables scoped to `preview` and
+`development` only — `VITE_SUPABASE_URL` pointing at the staging project and
+`VITE_SUPABASE_ANON_KEY` holding its publishable key. The production rows are not
+touched, and no service-role or secret key is added for staging anywhere.
 
-So the recommended sequence is: keep the public `VITE_*` variables on `preview`
-as they are today, strip only the **secret** variables now, and give previews
-their own project/bucket when Phase 1 creates staging. Until then a preview can
-sign in to production but cannot write to the media bucket, cannot use the
-service-role key, and cannot invoke the cron route.
+`update_env_var` cannot hold different values per target, which is why these are
+new rows rather than edits to the existing production ones. Vercel resolves the
+target-scoped row for a preview build and the production row for a production
+build.
+
+The ordering rule that made this safe still holds: the secret variables
+(`B2_WRITE_*`, `GSU_SUPABASE_SECRET_KEY`, `CRON_SECRET`, and the rest) must be off
+`preview` **before** a preview can reach staging, so a preview of an unmerged
+branch never carries a credential that can write to live storage or bypass RLS.
 
 ## Part 2 — the guard in code (done here)
 
