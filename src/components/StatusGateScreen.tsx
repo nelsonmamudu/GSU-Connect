@@ -5,6 +5,7 @@ import {StaffPathPicker,StaffProofAction,staffPaths,type StaffPath} from './Staf
 import {noFileMessage, prepareReviewProof} from '../utils/prepareReviewProof';
 import {studentProof,staffProof,proofFileName} from '../utils/proof';
 import {takeEntryIssue} from '../services/entryFeedback';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../lib/constants';
 import { mapProfileRowToAppUser } from '../services/supabaseService';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -575,10 +576,10 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             <p className="text-[13px] text-ink-body text-center leading-relaxed">
               Think this is a mistake? Contact support at{' '}
               <a
-                href="mailto:support@gsuconnect.com"
+                href={SUPPORT_MAILTO}
                 className="font-semibold text-brand hover:underline"
               >
-                support@gsuconnect.com
+                {SUPPORT_EMAIL}
               </a>
             </p>
           </div>

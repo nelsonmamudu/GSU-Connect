@@ -1,5 +1,6 @@
 import {useTurnstile} from './Turnstile';
 import { maskEmail } from '../utils/maskEmail';
+import { SUPPORT_EMAIL } from '../lib/constants';
 import {friendlyEntryError} from '../utils/entryErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -67,7 +68,6 @@ interface ProfileViewProps {
   onProfileUpdated?: () => void;
 }
 
-const SUPPORT_EMAIL = 'support@gsuconnect.com';
 
 function toTitleCaseName(raw: string): string {
   return raw
