@@ -60,15 +60,62 @@ deployment will not work at all** — `src/lib/supabase.ts` throws at startup wh
 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are missing. The approved plan
 also asks for a preview build to keep working afterwards.
 
-Those two requirements are only compatible if previews get their **own**
-credentials, i.e. a staging Supabase project and staging bucket — which is Phase
-1's job, not this step's.
+**Applied 2026-11-23.** Staging now exists (`rdtlgmxlvhpxfhnadfoq`, built in
+Phase 1), so previews get their own project instead of borrowing production's.
 
-So the recommended sequence is: keep the public `VITE_*` variables on `preview`
-as they are today, strip only the **secret** variables now, and give previews
-their own project/bucket when Phase 1 creates staging. Until then a preview can
-sign in to production but cannot write to the media bucket, cannot use the
-service-role key, and cannot invoke the cron route.
+| row | key | value | target |
+| --- | --- | --- | --- |
+| `vZ0vFPE5O8fK1Cl3` | `VITE_SUPABASE_URL` | production project (**unchanged value**) | `production` |
+| `hOQa63AR5t79qDBy` | `VITE_SUPABASE_ANON_KEY` | production anon JWT (**unchanged value**) | `production` |
+| `GOnixrkPK0q17hAi` | `VITE_SUPABASE_URL` | `https://rdtlgmxlvhpxfhnadfoq.supabase.co` | `preview`, `development` |
+| `iF0e80QEoQIq7f2N` | `VITE_SUPABASE_ANON_KEY` | staging anon JWT | `preview`, `development` |
+
+`update_env_var` cannot hold different values per target, which is why this is two
+new rows rather than an edit. Order matters: Vercel rejects a new row whose key
+already targets the same environment, so the existing rows had to lose `preview`
+and `development` **first**, then the staging rows were created. Removing a target
+from a row keeps its value — both production values were read back afterwards and
+are unchanged.
+
+Only the public anon JWT is copied to the preview scope. **No staging service-role
+or secret key is in Vercel under any name**, and the connector's `create_secrets`
+was not used.
+
+The ordering rule that made this safe still holds: the secret variables
+(`B2_WRITE_*`, `GSU_SUPABASE_SECRET_KEY`, `CRON_SECRET`, and the rest) must be off
+`preview` **before** a preview can reach staging, so a preview of an unmerged
+branch never carries a credential that can write to live storage or bypass RLS.
+
+**Not done — needs the dashboard.** The secret variables listed in Part 1 are
+still attached to `preview` + `development` where they were; narrowing them was
+outside the two variables this round changed. Until that is done, a preview build
+can still read those credentials even though it now points at staging.
+
+### Confirmed by the preview build's environment, and worse than Part 1 said
+
+`dpl_HBaCVdHy3UB7UxPKAEUaFyCFHMQ8` (preview, commit `5940d4d`) reports the
+variables that were actually present in its runtime. This is measured from a
+preview deployment, not inferred from the dashboard:
+
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` resolved to the **staging**
+  values — the split worked, and the build succeeded against them.
+- The Supabase integration's `contentHint: integration-store-secret` variables
+  **are** on preview: `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`,
+  `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+  `POSTGRES_PASSWORD`, `POSTGRES_URL`, `POSTGRES_HOST`, `POSTGRES_USER`,
+  `POSTGRES_PRISMA_URL`, plus `NEXT_PUBLIC_SUPABASE_*`.
+- `SUPABASE_SECRET_KEY` and `SUPABASE_JWT_SECRET` **do not appear in
+  `list_env_vars` at all.** They are injected by the integration and are invisible
+  to the variable API — so Part 1's list, built from `list_env_vars`, was
+  incomplete by construction. Removing them means removing the integration, not
+  editing rows.
+- `GSU_SUPABASE_SECRET_KEY`, `B2_WRITE_*`, `CRON_SECRET` and the other hand-made
+  secrets were **not** present on this preview, so those were already off
+  `preview` — Part 1's advice on them appears to have been carried out.
+
+Net: a preview of an unmerged branch can read a credential that bypasses RLS on
+the **production** database, and a JWT signing secret. That is the highest-value
+remaining item, and it is not fixable from the variable API.
 
 ## Part 2 — the guard in code (done here)
 

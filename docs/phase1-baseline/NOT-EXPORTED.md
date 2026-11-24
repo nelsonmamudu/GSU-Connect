@@ -50,8 +50,11 @@ versus the repository, recorded here so Phase 1 does not rediscover them.
    permissive policy. That is what the unapplied
    `20261211_workspace_gate_coverage.sql` closes, and it is defence in depth
    rather than an urgent hole.
-2. **The migration ledger stops at 20261121214301.** The twelve repository
-   migrations dated 2026120x and later are unapplied.
+2. **The migration ledger stops at 20261121214301.** Of the thirteen repository
+   migrations dated 2026120x and later, eleven have their objects present in the
+   export anyway; only `20261212` and `20261213` are genuinely absent, and only
+   `20261210`'s `replica identity full` was lost in the export. See
+   `docs/phase1-staging-plan.md` for the object-by-object check.
 3. **Two id card guard implementations exist.** The repository has
    `guard_id_card_path` and `guard_id_card_path_insert`; production instead uses
    `phase1_private.validate_proof_link`. Phase 1 must pick one.
