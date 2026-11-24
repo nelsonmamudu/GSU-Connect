@@ -15,3 +15,9 @@ __pycache__/
 cloudflare/media-worker/.dev.vars
 cloudflare/media-worker/node_modules/
 cloudflare/media-worker/.wrangler/
+
+# Generated QA screenshot output (scripts/capture-auth-shots.mjs, scripts/make-shot-pdf.mjs).
+# Never commit these: they are bulky and were previously tracked by mistake.
+qa-screenshots/
+GSU-Connect-*-screenshots.pdf
+GSU-Connect-*-screenshots.zip

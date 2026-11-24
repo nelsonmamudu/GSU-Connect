@@ -1,4 +1,5 @@
 // Local React component + real client, intercepted Storage/PostgREST requests only.
+import {mkdir} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {chromium} from 'playwright-core';
@@ -68,6 +69,7 @@ test('mobile proof card states and transitions', async t => {
     }
     if(process.env.PROOF_SCREENSHOTS && state!=='pending-empty') {
       await card.evaluate(el=>el.scrollIntoView({block:'center'}));
+      await mkdir('qa-screenshots',{recursive:true});
       await page.screenshot({path:`qa-screenshots/batch2d-${state}.png`});
     }
     if(status==='pending' && attached===true) {
