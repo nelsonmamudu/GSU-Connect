@@ -1,4 +1,5 @@
 // Uses a clearly labelled widget stand-in and local HTTP mocks, not live credentials.
+import {mkdir} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -29,7 +30,7 @@ test('mobile entry challenges retry, renew consumed tokens and submit to the cor
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');
   await page.getByRole('button',{name:'try again',exact:true}).click();
   const widget=page.locator('[data-testwidget]');
-  const capture=async name=>{await widget.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=390),true);await widget.scrollIntoViewIfNeeded();if(process.env.TURNSTILE_SCREENSHOTS)await page.screenshot({path:`qa-screenshots/batch3c-${name}.png`});};
+  const capture=async name=>{if(process.env.TURNSTILE_SCREENSHOTS)await mkdir('qa-screenshots',{recursive:true});await widget.waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=390),true);await widget.scrollIntoViewIfNeeded();if(process.env.TURNSTILE_SCREENSHOTS)await page.screenshot({path:`qa-screenshots/batch3c-${name}.png`});};
   await capture('signin');
   const first=await widget.getAttribute('data-testwidget');
   await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/incorrect/i}).waitFor();
@@ -47,7 +48,7 @@ test('mobile entry challenges retry, renew consumed tokens and submit to the cor
   await page.locator('#password').fill('fixture-password');
   await page.locator('#confirmPassword').fill('fixture-password');
   await widget.waitFor(); await widget.scrollIntoViewIfNeeded();
-  if(process.env.TURNSTILE_SCREENSHOTS) await page.screenshot({path:'qa-screenshots/batch3c-signup.png'});
+  if(process.env.TURNSTILE_SCREENSHOTS){await mkdir('qa-screenshots',{recursive:true});await page.screenshot({path:'qa-screenshots/batch3c-signup.png'});}
   const signup=await widget.getAttribute('data-testwidget'); await page.locator('form button[type=submit]').click();
   await page.getByRole('alert').waitFor(); assert.equal(calls.find(c=>c.path==='/auth/v1/signup').data.gotrue_meta_security.captcha_token,'test-token-'+signup);
   await page.getByRole('button',{name:'Sign In',exact:true}).first().click();await page.getByRole('button',{name:/Forgot your password/}).click();

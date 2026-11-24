@@ -982,7 +982,7 @@ both because the fragment composites over `bg-brand`, not over `surface`.
   `StaffPathPicker` / `StaffProofAction` use one-off class strings
   (`w-full min-h-[44px] rounded-lg p-2 border text-sm`, `min-h-[44px] font-semibold`) rather
   than `ui/Select`, `ui/Button` and `inputClass`. It is the one control in
-  `qa-screenshots/signup-02-proof-staff-paths.png` that visibly does not match the design
+  the `signup-02-proof-staff-paths` capture (`npm run capture:auth`) that visibly does not match the design
   system. Found while capturing the Auth screenshots; the earlier unstyled-markup sweep
   looked for `onClick` on non-interactive elements and so missed it.
 

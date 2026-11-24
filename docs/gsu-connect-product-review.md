@@ -6,7 +6,7 @@
 
 ## 1. What I reviewed — and what I could not verify
 
-I reviewed the project’s mobile entry and account-status screenshots, the React/Capacitor app shell, component layouts, user-facing copy and relevant service code. The screenshots are of real components but use fixture data and simulated network responses, as described in `qa-screenshots/README.md`. I visually inspected sign-in, dark mode, student proof, account creation, pending and rejected states. I assessed the signed-in screens and their behavior from source code, **not** from a complete interactive session with real student accounts.
+I reviewed the project’s mobile entry and account-status screenshots, the React/Capacitor app shell, component layouts, user-facing copy and relevant service code. The screenshots are of real components but use fixture data and simulated network responses. The generated set is not committed (see `.gitignore`); run `npm run capture:auth` to reproduce it. I visually inspected sign-in, dark mode, student proof, account creation, pending and rejected states. I assessed the signed-in screens and their behavior from source code, **not** from a complete interactive session with real student accounts.
 
 I did **not** test a production account, real university records, a real approval queue, live notifications, calls, payments, mobile hardware, screen readers, poor networks, or store releases. I cannot confirm live backend configuration, actual data access, legal compliance, adoption, feature reliability, or device-specific bugs from the repository alone. Recommendations below are product judgments; code observations are not a security audit.
 
@@ -271,7 +271,7 @@ There is real care in this project. The entry screens are not amateurish, and th
 
 ### Evidence map
 
-- Entry visuals and fixture limitations: `qa-screenshots/README.md` and the `auth-`, `signup-` and `status-` images.
+- Entry visuals and fixture limitations: the generated `auth-`, `signup-` and `status-` images from `npm run capture:auth`.
 - Navigation, offline states, workspace subscriptions and pagination: `src/App.tsx`.
 - Home/hub composition and computed counts: `src/components/WorkspaceHomeViews.tsx`.
 - Event/resource query ordering and paging: `src/services/supabaseService.ts`.
