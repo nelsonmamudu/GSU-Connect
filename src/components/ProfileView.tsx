@@ -66,6 +66,8 @@ interface ProfileViewProps {
   onToggleTheme: () => void;
   onJumpToMessage?: (chatId: string, messageId: string) => void;
   onProfileUpdated?: () => void;
+  /** Shown for approvers and class reps; opens the scoped verification panel. */
+  onOpenAdminPanel?: () => void;
 }
 
 
@@ -129,6 +131,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onToggleTheme,
   onJumpToMessage,
   onProfileUpdated,
+  onOpenAdminPanel,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [starredOpen, setStarredOpen] = useState(false);
@@ -497,6 +500,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
+      {onOpenAdminPanel && (
+        <button
+          type="button"
+          onClick={onOpenAdminPanel}
+          className="flex w-full min-h-[48px] items-center justify-between gap-3 rounded-xl border border-line/80 glass-card px-4 text-left transition-colors hover:bg-sunken cursor-pointer"
+        >
+          <span className="flex items-center gap-2.5">
+            <Shield className="h-4 w-4 text-brand" />
+            <span className="text-[13px] font-semibold text-ink">
+              Verification &amp; Admin Panel
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-ink-muted" />
+        </button>
+      )}
       {/* Identity Card */}
       <div className="glass-hero relative overflow-hidden p-6 space-y-5">
         <div

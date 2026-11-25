@@ -72,6 +72,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
+import { usePermissions } from './config/permissions';
 
 const LazyAuthScreen = React.lazy(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
@@ -129,17 +130,21 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
 };
 
 type AppTab =
+  // The five primary tabs.
+  | 'chats'
+  | 'announcements'
+  | 'campus'
+  | 'academics'
+  | 'profile'
+  // Internal overlay, reached from Profile, never a primary tab.
+  | 'admin'
+  // Backwards-compatible aliases.
   | 'today'
   | 'courses'
-  | 'chats'
   | 'study'
-  | 'campus'
-  | 'repository'
   | 'calendar'
-  | 'announcements'
-  | 'people'
-  | 'profile'
-  | 'admin';
+  | 'repository'
+  | 'people';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -195,8 +200,10 @@ function MainApp() {
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
+  const permissions = usePermissions(currentUser);
 
   const [isFounder, setIsFounder] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>('chats');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
@@ -842,14 +849,10 @@ function MainApp() {
     [unreadCounts]
   );
 
-  // Admins and the founder get the full moderation workspace. Class reps and
-  // department helpers no longer see the campus queue or any campus moderation
-  // controls; they keep their sign-up approvals for their own department/level.
+  // The permission matrix is the single source of truth for the verification
+  // panel. Class reps reach it too, but only for level-scoped student checks.
   const hasAdminTab =
-    currentUser?.role === 'admin' ||
-    isFounder ||
-    currentUser?.role === 'classRep' ||
-    currentUser?.role === 'deptHelper';
+    permissions.canAccessAdminPanel || permissions.canAccessVerificationQueue || isFounder;
 
   const openReportsCount = useMemo(
     () => reports.filter((r) => r.status === 'open').length,
@@ -862,10 +865,8 @@ function MainApp() {
       : pendingUsers.length;
 
   useEffect(() => {
-    if (!hasAdminTab && activeTab === 'admin') {
-      setActiveTab('chats');
-    }
-  }, [hasAdminTab, activeTab]);
+    if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
+  }, [hasAdminTab, adminPanelOpen]);
 
 
 
@@ -1164,58 +1165,61 @@ function MainApp() {
     dot?: boolean;
   }[] = [
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'courses', label: 'Academics', icon: BookOpen },
-    { id: 'announcements', label: 'Notices', icon: Megaphone, dot: hasUnreadAnnouncements },
+    {
+      id: 'announcements',
+      label: 'Notice Board',
+      icon: Megaphone,
+      dot: hasUnreadAnnouncements,
+    },
     { id: 'campus', label: 'Campus', icon: Compass },
+    { id: 'academics', label: 'Academics', icon: BookOpen },
     { id: 'profile', label: 'Profile', icon: UserIcon },
   ];
 
-  if (hasAdminTab) {
-    navItems.push({
-      id: 'admin',
-      label: isFounder ? 'Founder' : currentUser.role === 'admin' ? 'Admin' : 'Approvals',
-      icon: Shield,
-      badge: adminBadgeCount,
-    });
-  }
-
-  const primaryTabs: AppTab[] = ['chats', 'courses', 'announcements', 'campus', 'profile'];
+  // Exactly five primary destinations. Admin/verification is an overlay opened
+  // from Profile, so it never appears as a sixth navigation tab.
+  const primaryTabs: AppTab[] = ['chats', 'announcements', 'campus', 'academics', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  // Calendar, repository, notices and people now live inside Academics and
-  // Campus. Only the moderation/founder workspace remains in the drawer.
-  const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab ? ['admin'] : [];
-  const drawerHasAttention = hasUnreadAnnouncements || adminBadgeCount > 0;
-  const drawerAttentionCount = adminBadgeCount;
+  const mobileDrawerSecondaryTabs: AppTab[] = [];
+  const drawerHasAttention = hasUnreadAnnouncements;
+  const drawerAttentionCount = 0;
 
-  const pageTitles: Record<Exclude<AppTab, 'admin'>, string> = {
-    today: 'Today',
+  const pageTitles: Record<AppTab, string> = {
     chats: 'Chats',
+    announcements: 'Notice Board',
+    campus: 'Campus',
+    academics: 'Academics',
+    profile: 'Profile',
+    admin: 'Verification & Admin',
+    today: 'Chats',
     courses: 'Academics',
     study: 'Academics',
-    campus: 'Campus',
-    repository: 'Academics · Materials',
     calendar: 'Academics · Timetable',
-    announcements: 'Notices',
-    people: 'Campus · Study partners',
-    profile: 'Profile',
+    repository: 'Academics · Materials',
+    people: 'Campus · Directory',
   };
-  const pageTitle = activeTab === 'admin'
-    ? isFounder
-      ? 'Founder workspace'
-      : currentUser.role === 'admin'
-        ? 'Admin & Moderation'
-        : 'Department Approvals'
+  const pageTitle = adminPanelOpen
+    ? permissions.canAccessVerificationQueue && !permissions.canAccessAdminPanel
+      ? 'Verification panel'
+      : isFounder
+        ? 'Founder workspace'
+        : 'Verification & Admin Panel'
     : pageTitles[activeTab];
 
   const hideMobileBottomBar = activeTab === 'chats' && activeChatId !== null;
 
   const handleSelectTab = (tabId: AppTab) => {
     setMobileDrawerOpen(false);
-    // Destinations that no longer exist are folded into the four live tabs so
-    // older in-app links can never land on a blank screen.
+    setAdminPanelOpen(false);
+    // Older in-app links fold into the five live destinations.
     const tabAliases: Partial<Record<AppTab, AppTab>> = {
       today: 'chats',
-      study: 'courses',
+      courses: 'academics',
+      study: 'academics',
+      calendar: 'academics',
+      repository: 'academics',
+      people: 'campus',
+      admin: 'profile',
     };
     const target = tabAliases[tabId] ?? tabId;
     setActiveTab(target);
@@ -1282,32 +1286,6 @@ function MainApp() {
                 </button>
               );
             })}
-            {hasAdminTab && (() => {
-              const item = navItems.find((navItem) => navItem.id === 'admin')!;
-              const Icon = item.icon;
-              const isActive = activeTab === 'admin';
-              return (
-                <button
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectTab('admin')}
-                  className={`relative mt-4 w-full min-h-[44px] px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer ${
-                    isActive ? 'text-brand' : 'text-ink-body hover:text-ink'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="rail-active"
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 dark:bg-brand-subtle/55"
-                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-3"><Icon className="w-5 h-5 text-ink-muted" /><span>{item.label}</span></span>
-                  {item.badge ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono font-bold flex items-center justify-center">{item.badge > 99 ? '99+' : item.badge}</span> : null}
-                </button>
-              );
-            })()}
           </nav>
         </div>
 
@@ -1533,7 +1511,7 @@ function MainApp() {
           }`}
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
-          {activeTab === 'courses' && (
+          {activeTab === 'academics' && (
             <AcademicsView
               currentUser={currentUser}
               resourceCount={resources.length}
@@ -1608,6 +1586,25 @@ function MainApp() {
                   />
                 </React.Suspense>
               }
+              directory={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
+                  <LazyPeopleView
+                    currentUser={currentUser}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="all"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
+                  />
+                </React.Suspense>
+              }
             />
           )}
           {activeTab === 'chats' && (
@@ -1633,7 +1630,7 @@ function MainApp() {
                 activeChatId={activeChatId}
                 nowMs={presenceNowMs}
                 onSelectChat={setActiveChatId}
-                onBrowsePeople={() => setActiveTab('courses')}
+                onBrowsePeople={() => setActiveTab('campus')}
                 onOpenAnnouncements={(scope) => {
                   setAnnouncementFilterPreset({ scope, nonce: Date.now() });
                   setActiveChatId(null);
@@ -1743,12 +1740,21 @@ function MainApp() {
                   setJumpToMessage({ chatId, messageId, nonce: Date.now() });
                 }}
                 onProfileUpdated={refreshOwnProfile}
+                onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
               />
             </React.Suspense>
           )}
 
-          {activeTab === 'admin' && hasAdminTab && (
-            <React.Suspense
+          {adminPanelOpen && hasAdminTab && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setAdminPanelOpen(false)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+              >
+                ← Back to Profile
+              </button>
+              <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading admin panel...
@@ -1781,7 +1787,8 @@ function MainApp() {
                   setActiveTab('chats');
                 }}
               />
-            </React.Suspense>
+              </React.Suspense>
+            </div>
           )}
         </main>
       </div>

@@ -77,6 +77,7 @@ import {
   RequestedRole,
   ResourceCategory,
   ResourceLevel,
+  ScopeTier,
   RideErrandPost,
   RideErrandStatus,
   RideErrandType,
@@ -526,8 +527,10 @@ interface ProfileRow {
   phone?: string | null;
   matric_no?: string | null;
   staff_id?: string | null;
+  faculty?: string | null;
   department?: string | null;
   level?: string | null;
+  grad_year?: number | null;
   photo_url?: string | null;
   avatar_id?: string | null;
   id_card_path?: string | null;
@@ -595,6 +598,14 @@ interface ResourceRow {
   downloads?: number | null;
   file_url?: string | null;
   created_at?: string | null;
+  scope_tier?: string | null;
+  target_faculty?: string | null;
+  target_department?: string | null;
+  target_level?: string | null;
+  approval_status?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string | null;
 }
 
 interface MarketplaceRow {
@@ -639,6 +650,14 @@ interface AnnouncementRow {
   media_url?: string | null;
   media_type?: string | null;
   status?: string | null;
+  scope_tier?: string | null;
+  target_faculty?: string | null;
+  target_department?: string | null;
+  target_level?: string | null;
+  approval_status?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string | null;
   decided_by_name?: string | null;
   decided_by_role?: string | null;
   decided_at?: string | null;
@@ -781,8 +800,10 @@ export function mapProfileRowToAppUser(
     idNumber,
     idNumberNormalized: normalizeIdNumber(idNumber),
     accountType,
+    faculty: row.faculty || null,
     department: row.department || 'General',
     level: ((row.level as AcademicLevel) || (isStaff ? 'Staff' : '100')),
+    grad_year: row.grad_year ?? null,
     role: dbRoleToAppRole(row.role),
     proofMethod: row.proof_method,
     proofDetail: row.proof_detail,
@@ -1012,8 +1033,9 @@ interface ResourceMetaEnvelope {
   authorRole?: string;
 }
 
-function mapResourceRow(row: ResourceRow): AcademicResource {
+function mapResourceRow(row: ResourceRow, userMap?: Map<string, AppUser>): AcademicResource {
   const { meta, plainText } = decodeEnvelope<ResourceMetaEnvelope>(row.title);
+  const reviewer = row.reviewed_by ? userMap?.get(row.reviewed_by) : undefined;
   return {
     id: row.id,
     title: meta?.title || plainText || 'Academic Resource',
@@ -1033,6 +1055,19 @@ function mapResourceRow(row: ResourceRow): AcademicResource {
     authorRole: dbRoleToAppRole(meta?.authorRole),
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),
+    scopeTier: (row.scope_tier as AcademicResource['scopeTier']) || 'department',
+    targetFaculty: row.target_faculty ?? null,
+    targetDepartment: row.target_department ?? null,
+    targetLevel: row.target_level ?? null,
+    approvalStatus:
+      row.approval_status === 'pending' || row.approval_status === 'rejected'
+        ? row.approval_status
+        : 'approved',
+    reviewedBy: row.reviewed_by ?? null,
+    reviewedByName: reviewer?.fullName ?? null,
+    reviewedByRole: reviewer?.role ?? null,
+    reviewedAt: toAppTimestamp(row.reviewed_at),
+    rejectionReason: row.rejection_reason ?? null,
   };
 }
 
@@ -1128,7 +1163,12 @@ function mapAnnouncementRow(
   userMap: Map<string, AppUser>
 ): Announcement {
   const author = row.author_id ? userMap.get(row.author_id) : undefined;
+  const reviewer = row.reviewed_by ? userMap.get(row.reviewed_by) : undefined;
   const resolvedRole = dbRoleToAppRole(row.author_role || author?.role || 'admin');
+  const approvalStatus: Announcement['approvalStatus'] =
+    row.approval_status === 'pending' || row.approval_status === 'rejected'
+      ? row.approval_status
+      : 'approved';
   return {
     id: row.id,
     title: row.title || 'Campus Notice',
@@ -1136,24 +1176,33 @@ function mapAnnouncementRow(
     scope: row.scope || 'All GSU',
     audienceKind: (row.audience_kind as Announcement['audienceKind']) || 'school',
     audienceValue: row.audience_value ?? null,
+    scopeTier: (row.scope_tier as Announcement['scopeTier']) || 'department',
+    targetFaculty: row.target_faculty ?? null,
+    targetDepartment: row.target_department ?? null,
+    targetLevel: row.target_level ?? null,
     authorId: row.author_id || '',
     authorName: row.author_name || author?.fullName || 'GSU Moderator',
-    authorRole: (resolvedRole === 'student' ? 'admin' : resolvedRole) as Exclude<
-      UserRole,
-      'student'
-    >,
+    authorRole: resolvedRole,
     createdAt: toAppTimestamp(row.created_at),
     expiresAt: toAppTimestamp(row.expires_at),
     mediaUrl: row.media_url ?? null,
     mediaType: row.media_type === 'image' || row.media_type === 'pdf' ? row.media_type : null,
     status:
-      row.status === 'pending' || row.status === 'declined' || row.status === 'approved'
-        ? row.status
-        : 'approved',
-    decidedByName: row.decided_by_name ?? null,
-    decidedByRole: row.decided_by_role ?? null,
-    decidedAt: toAppTimestamp(row.decided_at),
-    declineReason: row.decline_reason ?? null,
+      approvalStatus === 'rejected'
+        ? 'declined'
+        : approvalStatus === 'pending'
+          ? 'pending'
+          : 'approved',
+    approvalStatus,
+    reviewedBy: row.reviewed_by ?? null,
+    reviewedByName: reviewer?.fullName ?? row.decided_by_name ?? null,
+    reviewedByRole: reviewer?.role ?? row.decided_by_role ?? null,
+    reviewedAt: toAppTimestamp(row.reviewed_at ?? row.decided_at),
+    rejectionReason: row.rejection_reason ?? row.decline_reason ?? null,
+    decidedByName: row.decided_by_name ?? reviewer?.fullName ?? null,
+    decidedByRole: row.decided_by_role ?? reviewer?.role ?? null,
+    decidedAt: toAppTimestamp(row.decided_at ?? row.reviewed_at),
+    declineReason: row.decline_reason ?? row.rejection_reason ?? null,
   };
 }
 
@@ -3030,23 +3079,34 @@ export async function createAnnouncement(
   audienceKind: AnnouncementAudience,
   audienceValue: string,
   durationDays: 14 | 30 | 60 = 14,
-  attachment?: { url: string; type: 'image' | 'pdf' } | null
-): Promise<'approved' | 'pending'> {
-  if (author.role === 'student') {
-    throw new Error('Only admins, class reps, dept helpers, and lecturers can post notices.');
+  attachment?: { url: string; type: 'image' | 'pdf' } | null,
+  scopeInput?: {
+    tier: ScopeTier;
+    faculty?: string | null;
+    department?: string | null;
+    level?: string | null;
   }
+): Promise<'approved' | 'pending'> {
   const title = clampStr(rawTitle, 140);
   const body = clampStr(rawBody, 3000);
-  const value = audienceKind === 'school' ? '' : clampStr(audienceValue, 80);
-  if (audienceKind !== 'school' && !value) {
+  const tier: ScopeTier = scopeInput?.tier ||
+    (audienceKind === 'school'
+      ? 'global'
+      : audienceKind === 'faculty'
+        ? 'faculty'
+        : audienceKind === 'level'
+          ? 'level'
+          : 'department');
+  const value = tier === 'global' ? '' : clampStr(audienceValue, 80);
+  if (tier !== 'global' && !value && !scopeInput?.faculty && !scopeInput?.department && !scopeInput?.level) {
     throw new Error('Choose who this notice is for.');
   }
   const scope =
-    audienceKind === 'school'
+    tier === 'global'
       ? 'All GSU'
-      : audienceKind === 'level'
-        ? `${value} Level`
-        : value;
+      : tier === 'level'
+        ? `${scopeInput?.level || value} Level`
+        : scopeInput?.department || scopeInput?.faculty || value;
 
   if (title.length < 2 || body.length < 2) {
     throw new Error('Please enter both a title and message.');
@@ -3058,7 +3118,12 @@ export async function createAnnouncement(
     body,
     scope,
     audience_kind: audienceKind,
-    audience_value: audienceKind === 'school' ? null : value,
+    audience_value: tier === 'global' ? null : value || null,
+    scope_tier: tier,
+    target_faculty: scopeInput?.faculty ?? (tier === 'faculty' ? value || null : null),
+    target_department:
+      scopeInput?.department ?? (tier === 'department' || tier === 'level' ? value || null : null),
+    target_level: scopeInput?.level ?? (tier === 'level' ? value || null : null),
     author_id: author.uid,
     author_name: clampStr(author.fullName, 100),
     author_role: appRoleToDbRole(author.role),
@@ -3067,27 +3132,45 @@ export async function createAnnouncement(
     media_url: attachment?.url ?? null,
     media_type: attachment?.type ?? null,
   }
-  ).select('status').single();
+  ).select('approval_status,status').single();
 
   if (error) throw new Error(error.message);
   emitTableSync('announcements');
-  const inserted = data as { status?: string } | null;
-  return inserted?.status === 'pending' ? 'pending' : 'approved';
+  const inserted = data as { approval_status?: string; status?: string } | null;
+  return inserted?.approval_status === 'pending' || inserted?.status === 'pending'
+    ? 'pending'
+    : 'approved';
 }
 
-/** Reviewers approve or decline a notice that is waiting in their scope. */
+/** One review path for notices and materials, backed by public.review_scoped_item. */
+export async function reviewScopedItem(
+  kind: 'announcement' | 'resource',
+  itemId: string,
+  decision: 'approve' | 'reject',
+  note?: string | null
+): Promise<void> {
+  const { error } = await supabase.rpc('review_scoped_item', {
+    p_kind: kind,
+    p_id: itemId,
+    p_decision: decision,
+    p_note: note?.trim() || null,
+  });
+  if (error) throw new Error(error.message);
+  emitTableSync(kind === 'announcement' ? 'announcements' : 'resources');
+}
+
+/** Reviewers approve or reject a notice that is waiting in their scope. */
 export async function reviewAnnouncement(
   announcementId: string,
   decision: 'approve' | 'decline',
   note?: string | null
 ): Promise<void> {
-  const { error } = await supabase.rpc('review_announcement', {
-    p_id: announcementId,
-    p_decision: decision,
-    p_note: note?.trim() || null,
-  });
-  if (error) throw new Error(error.message);
-  emitTableSync('announcements');
+  await reviewScopedItem(
+    'announcement',
+    announcementId,
+    decision === 'approve' ? 'approve' : 'reject',
+    note
+  );
 }
 
 /**
@@ -3430,12 +3513,14 @@ export interface CreateResourceInput {
   level: ResourceLevel;
   courseCode: string;
   file: File;
+  /** Defaults to department; the trigger decides instant vs queued. */
+  scopeTier?: ScopeTier;
 }
 
 export async function createAcademicResource(
   author: AppUser,
   input: CreateResourceInput
-): Promise<void> {
+): Promise<'approved' | 'pending'> {
   const title = clampStr(input.title, 140);
   const description = clampStr(input.description, 400);
   const faculty = clampStr(input.faculty, 80);
@@ -3479,7 +3564,8 @@ export async function createAcademicResource(
     authorRole: appRoleToDbRole(author.role),
   });
 
-  const { error } = await supabase.from('resources').insert({
+  const scopeTier: ScopeTier = input.scopeTier || 'department';
+  const { data, error } = await supabase.from('resources').insert({
     id: crypto.randomUUID(),
     title: encodedTitle,
     department,
@@ -3490,9 +3576,15 @@ export async function createAcademicResource(
     file_type: mimeType,
     uploaded_by: author.uid,
     created_at: new Date().toISOString(),
-  });
+    scope_tier: scopeTier,
+    target_faculty: faculty,
+    target_department: department,
+    target_level: input.level === 'General' ? null : input.level,
+  }).select('approval_status').single();
   if (error) throw new Error(error.message);
   emitTableSync('resources');
+  const inserted = data as { approval_status?: string } | null;
+  return inserted?.approval_status === 'pending' ? 'pending' : 'approved';
 }
 
 export async function incrementResourceDownload(resourceId: string): Promise<void> {
@@ -5263,8 +5355,14 @@ export function subscribeToWorkspaceData(
     if (Array.isArray(data)) {
       currentResourceRows = data as ResourceRow[];
       paginationState.hasMoreResources = data.length === RESOURCES_PAGE_SIZE;
-      handlers.onResources(currentResourceRows.map(mapResourceRow));
+      handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)));
       emitPagination();
+      const reviewerIds = currentResourceRows.map((r) => r.reviewed_by || '').filter(Boolean);
+      if (reviewerIds.length > 0) {
+        void ensureProfilesLoaded(reviewerIds).then(
+          (changed) => changed && handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)))
+        );
+      }
     }
   };
 
@@ -5580,7 +5678,7 @@ export function subscribeToWorkspaceData(
       const rows = data as ResourceRow[];
       currentResourceRows = mergeById(currentResourceRows, rows);
       paginationState.hasMoreResources = rows.length === RESOURCES_PAGE_SIZE;
-      handlers.onResources(currentResourceRows.map(mapResourceRow));
+      handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)));
       emitPagination();
       return;
     }

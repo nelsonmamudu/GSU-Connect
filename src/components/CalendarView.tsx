@@ -27,6 +27,7 @@ import {
   DepartmentItem,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { usePermissions } from '../config/permissions';
 
 interface CalendarViewProps {
   currentUser: AppUser;
@@ -105,7 +106,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   loadingMore = false,
   onLoadMore,
 }) => {
-  const canManage = ['admin', 'classRep', 'deptHelper', 'lecturer'].includes(currentUser.role);
+  const canManage = usePermissions(currentUser).canEditTimetable;
   const isAdmin = currentUser.role === 'admin';
 
   const [scopeTab, setScopeTab] = useState<'all' | 'mine' | 'exams'>('all');

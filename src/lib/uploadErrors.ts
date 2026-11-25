@@ -17,7 +17,7 @@ export const UPLOAD_SESSION_EXPIRED =
 
 /** The presign call reached the server but it could not issue an upload link. */
 export const UPLOAD_NOT_CONFIGURED =
-  'Uploads are not available right now. Please try again later.';
+  'Media uploads are temporarily disabled until storage is connected';
 
 /**
  * The browser put the file straight to storage and storage refused it. In
