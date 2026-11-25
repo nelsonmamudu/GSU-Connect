@@ -6,6 +6,7 @@ import './index.css';
 // utilities share one class of specificity, so document order decides.
 import './liquid-glass.css';
 import { App as CapacitorApp } from '@capacitor/app';
+import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 
 // Handle Android hardware back button: harmless in browser (no-op if plugin unavailable).
 try {
@@ -16,6 +17,11 @@ try {
       CapacitorApp.exitApp();
     }
   });
+
+  // A gsuconnect:// link in an email reaches the app here instead of Chrome.
+  CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+    void handleNativeAuthLink(url).catch(() => undefined);
+  });
 } catch {
   // Ignore in non-Capacitor environments (e.g., desktop browser during dev).
 }
@@ -24,5 +30,5 @@ createRoot(document.getElementById('root')!).render(
   <>
     <GlassOptics />
     <App />
-  </>,
+  </>
 );
