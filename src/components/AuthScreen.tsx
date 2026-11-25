@@ -48,7 +48,15 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { PreSignupLegal } from './PreSignupLegal';
+import { PreSignupLegal, PolicySheet, type Policy } from './PreSignupLegal';
+import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
+import {
+  clearSignupDraft,
+  prefillResetIdentifier,
+  readSignupDraft,
+  rememberResetIdentifier,
+  writeSignupDraft,
+} from '../utils/signupDraft';
 
 type AuthMode = 'welcome' | 'login' | 'signup' | 'forgot';
 type LevelSelection = AcademicLevel | 'graduate' | '';
@@ -96,6 +104,10 @@ function entryIdentifier(value: string, idOnly = false, finished = false) {
 
 interface AuthScreenProps {
   departments: DepartmentItem[];
+  /** Copy shown on the sign-in screen, e.g. after a password change. */
+  notice?: string;
+  /** Open straight on Forgot password (used by the expired-link screen). */
+  startInForgot?: boolean;
 }
 
 /** Three thin bars: one glance tells you how much is left, nothing to tap. */
@@ -169,7 +181,7 @@ function WelcomeStack() {
   );
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, startInForgot }) => {
   const [mode, setMode] = useState<AuthMode>(() =>
     new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
   );
@@ -203,12 +215,74 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     setIdCardFile(null);
     return () => scan.current?.abort();
   }, [accountType, mode]);
+  // Entry point decided by the shell: a completed password change lands on
+  // sign-in with a notice; an expired reset link lands on Forgot password.
+  useEffect(() => {
+    if (startInForgot) {
+      setMode('forgot');
+      setForgotIdentifier(prefillResetIdentifier());
+    } else if (notice) {
+      setMode('login');
+      setSignupNotice(notice);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     trackFunnel('auth_view', { mode });
   }, [mode]);
   useEffect(() => {
     if (mode === 'signup') trackFunnel('signup_step_reached', { step });
   }, [mode, step]);
+
+  // Change 6: restore steps 1-2 after a reload. Password, confirmation and the
+  // ID photo are never written to storage, so a draft cannot leak credentials.
+  useEffect(() => {
+    const draft = readSignupDraft();
+    if (!draft) return;
+    if (draft.fullName) setFullName(draft.fullName);
+    if (draft.idNumber) setIdNumber(draft.idNumber);
+    if (draft.department) setDepartment(draft.department);
+    if (draft.level) setLevel(draft.level as LevelSelection);
+    if (draft.email) setEmail(draft.email);
+    if (draft.phone) setPhone(draft.phone);
+    if (draft.accountType === 'staff') setAccountType('staff');
+    setStep(draft.step === 2 ? 2 : 1);
+    setMode('signup');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'signup') return;
+    if (!fullName && !idNumber && !department && !email && !phone) return;
+    writeSignupDraft({
+      step: step === 3 ? 2 : step,
+      fullName,
+      idNumber,
+      department,
+      level: level as string,
+      email,
+      phone,
+      accountType,
+    });
+  }, [mode, step, fullName, idNumber, department, level, email, phone, accountType]);
+
+  // The policy version the person is accepting, from the single server setting.
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'policy_version')
+      .maybeSingle()
+      .then(({ data }) => {
+        const value = (data as { value?: unknown } | null)?.value;
+        if (active && typeof value === 'string' && value.trim()) setPolicyVersion(value.trim());
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   // A new screen is a new job: put the eye at the top, not halfway down the last one.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -230,6 +304,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  // Change 2: both are required before Create account. No date of birth is asked.
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [consentError, setConsentError] = useState('');
+  const [policyOpen, setPolicyOpen] = useState<Policy | null>(null);
+  const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
+  // Amendment I: the missing-proof message waits for Create account to be tapped.
+  const [showMissingProof, setShowMissingProof] = useState(false);
 
   // The graduate class year is server configuration; the session label is a
   // display hint. `entry_config` answers both. Before that migration exists we
@@ -360,14 +442,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     },
     password: () => {
       if (mode !== 'signup') return password ? undefined : 'Enter your password.';
-      return password.length < minPasswordLength
-        ? 'Password must be at least 8 characters.'
-        : undefined;
+      // One rule set, shared with the strength meter and the service layer.
+      return passwordError(password, { name: fullName, idNumber, email, phone }) || undefined;
     },
     confirmPassword: () =>
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     proof: () =>
-      accountType === 'staff' && (staffPath === 'id' || staffPath === 'document') && !idCardFile
+      showMissingProof &&
+      accountType === 'staff' &&
+      (staffPath === 'id' || staffPath === 'document') &&
+      !idCardFile
         ? 'Attach your selected proof of staff status, or choose email or vouching.'
         : undefined,
     forgotIdentifier: () =>
@@ -488,6 +572,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     if (submittingRef.current) return;
     setError(null);
 
+    // Steps 1 and 2 advance the wizard, so Enter and Continue do the same thing.
+    if (mode === 'signup' && step < 3) {
+      handleContinue();
+      return;
+    }
+    if (mode === 'signup' && (!ageConfirmed || !termsAccepted)) {
+      setConsentError(CONSENT_REQUIRED_MESSAGE);
+      return;
+    }
+    setConsentError('');
+
+    // Amendment I: the "attach proof" note appears only now, on a real attempt
+    // with the attach option chosen and nothing attached. It does not block the
+    // account: the page promises proof can be added later, so it never does.
+    if (
+      mode === 'signup' &&
+      accountType === 'staff' &&
+      (staffPath === 'id' || staffPath === 'document') &&
+      !idCardFile
+    ) {
+      setShowMissingProof(true);
+    }
+
     const next =
       mode === 'login'
         ? validateLogin()
@@ -506,6 +613,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
       if (mode === 'login') {
         await signInUser(idNumber, password, await challenge.consume());
       } else if (mode === 'forgot') {
+        rememberResetIdentifier(forgotIdentifier);
         await requestPasswordReset(forgotIdentifier, await challenge.consume());
         setForgotSent(true);
       } else {
@@ -544,6 +652,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           password,
           recoveryEmail: email,
           phone,
+          ageConfirmed,
+          termsAccepted,
+          policyVersion,
           idCardFile,
           staffPath: accountType==='staff'?staffPath:undefined,
           inviteToken: accountType==='student' && department===inviteDept ? inviteToken : undefined,
@@ -554,6 +665,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               }
             : {}),
         });
+        clearSignupDraft();
         trackFunnel('signup_submitted', {
           accountType,
           staffPath,
@@ -575,6 +687,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
+      // Tokens are single-use: every outcome gets a freshly rendered widget.
+      try { challenge.reset(); } catch { /* widget not mounted */ }
     }
   };
 
@@ -750,6 +864,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           value={idNumber}
           autoCapitalize="characters"
           autoComplete="username"
+          inputMode="text"
+          enterKeyHint="next"
           className="font-mono"
           onChange={(e) => setIdNumber(entryIdentifier(e.target.value, true))}
           onBlur={(e) => {
@@ -843,6 +959,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           maxLength={120}
           value={email}
           autoComplete="email"
+          inputMode="email"
+          enterKeyHint="next"
           leadingIcon={Mail}
           onChange={(e) => setEmail(e.target.value)}
           onBlur={() => touchField('email')}
@@ -1029,6 +1147,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         value={idNumber}
                         autoCapitalize="none"
                         autoComplete="username"
+                        inputMode="text"
+                        enterKeyHint="next"
                         className="font-mono"
                         onChange={(e) => setIdNumber(entryIdentifier(e.target.value, false))}
                         onBlur={(e) => {
@@ -1111,6 +1231,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                         value={forgotIdentifier}
                         autoCapitalize="none"
                         autoComplete="username"
+                        inputMode="text"
+                        enterKeyHint="next"
                         className="font-mono"
                         onChange={(e) => setForgotIdentifier(entryIdentifier(e.target.value))}
                         onBlur={(e) => {
@@ -1165,9 +1287,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
               {mode === 'forgot' && !forgotSent && (
                 <>
                   <div className="-mx-1">{challenge.widget}</div>
-                  <Button type="submit" size="lg" full loading={submitting} loadingLabel="Sending…" className="min-h-[52px] rounded-2xl text-[15px]">
+                  <Button
+                    type="submit"
+                    size="lg"
+                    full
+                    loading={submitting}
+                    loadingLabel="Sending…"
+                    disabled={challenge.required && !challenge.ready}
+                    className="min-h-[52px] rounded-2xl text-[15px]"
+                  >
                     Send reset link
                   </Button>
+                  {challenge.required && !challenge.ready && (
+                    <p role="status" className="text-center text-[11.5px] leading-snug text-ink-muted">
+                      Waiting for the security check. If it does not finish, refresh and try again.
+                    </p>
+                  )}
                 </>
               )}
 
@@ -1185,24 +1320,56 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
                       <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                         {idCardFile ? 'Create my account' : 'Create account and add proof later'}
                       </Button>
-                      <p className="text-center text-[10.5px] leading-relaxed text-ink-muted">
-                        By continuing you agree to the Terms of Use and Privacy Policy.
-                      </p>
+                      <div className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md">
+                        <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                            checked={ageConfirmed}
+                            onChange={(e) => {
+                              setAgeConfirmed(e.target.checked);
+                              if (e.target.checked) setConsentError('');
+                            }}
+                          />
+                          <span>I am 18 or older</span>
+                        </label>
+                        <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                            checked={termsAccepted}
+                            onChange={(e) => {
+                              setTermsAccepted(e.target.checked);
+                              if (e.target.checked) setConsentError('');
+                            }}
+                          />
+                          <span>
+                            I agree to the{' '}
+                            <button type="button" onClick={() => setPolicyOpen('terms')} className="font-semibold text-brand underline underline-offset-2 cursor-pointer">
+                              Terms of Use
+                            </button>{' '}
+                            and{' '}
+                            <button type="button" onClick={() => setPolicyOpen('privacy')} className="font-semibold text-brand underline underline-offset-2 cursor-pointer">
+                              Privacy Policy
+                            </button>
+                          </span>
+                        </label>
+                        {consentError && <p className={errorTextClass}>{consentError}</p>}
+                      </div>
                     </>
                   )}
                   {step === 2 && (
-                    <Button type="button" variant="glass" size="lg" full onClick={handleContinue} className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
+                    <Button type="submit" variant="glass" size="lg" full className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                       Continue
                     </Button>
                   )}
                   {step === 1 && (
                     <>
                       <Button
-                        type="button"
+                        type="submit"
                         size="lg"
                         full
                         variant="glass"
-                        onClick={handleContinue}
                         className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
                       >
                         Continue
@@ -1221,6 +1388,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments }) => {
           </form>
         )}
       </div>
+
+      <PolicySheet policy={policyOpen} onClose={() => setPolicyOpen(null)} />
     </div>
   );
 };

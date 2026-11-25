@@ -30,6 +30,39 @@ export interface SignUpInput {
   inviteToken?: string;
   isGraduate?: boolean;
   graduationClassYear?: number;
+  /** Required: the person ticked "I am 18 or older". */
+  ageConfirmed?: boolean;
+  /** Required: the person accepted the Terms of Use and Privacy Policy. */
+  termsAccepted?: boolean;
+  /** Version of the policy pair they accepted, from app_settings.policy_version. */
+  policyVersion?: string;
+}
+
+/** Copy shown while the server-side consent check is not yet enforced. */
+export const CONSENT_REQUIRED_MESSAGE =
+  'Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.';
+
+/** Used only if app_settings.policy_version could not be fetched. */
+export const SIGNUP_POLICY_FALLBACK_VERSION = '2026-11-22';
+
+/**
+ * Maps an auth-server sign-up failure to app copy. Duplicate phone or recovery
+ * email must not reveal that the value belongs to an existing account, so those
+ * two share one neutral sentence; a duplicate matric/staff ID keeps its plain
+ * message because the person needs to know to sign in instead (rate limited).
+ */
+function signUpErrorMessage(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (/already registered|already exists|duplicate/.test(lower)) {
+    if (/matric|staff|id number|id_number/.test(lower)) {
+      return 'An account with this Matric Number / Staff ID already exists. Try signing in instead.';
+    }
+    return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  if (/phone|email/.test(lower) && /(taken|in use|used|exists)/.test(lower)) {
+    return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  return '';
 }
 
 export type SupabaseAuthUser = User;
@@ -94,8 +127,7 @@ function clearClientThrottle(bucket: string): void {
   }
 }
 
-export function clearCachedWorkspaceStorage(): void {
-  try {
+export function clearCachedWorkspaceStorage(): void {  try {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
@@ -301,8 +333,18 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (department.length < 2) {
     throw new Error('Department or office must be at least 2 characters.');
   }
-  const weakPassword = passwordError(input.password);
+  const weakPassword = passwordError(input.password, {
+    name: fullName,
+    idNumber,
+    email: cleanRecoveryEmail,
+    phone: cleanPhone,
+  });
   if (weakPassword) throw new Error(weakPassword);
+  if (input.ageConfirmed !== true || input.termsAccepted !== true) {
+    throw new Error(CONSENT_REQUIRED_MESSAGE);
+  }
+  const policyVersion =
+    (input.policyVersion || '').trim() || SIGNUP_POLICY_FALLBACK_VERSION;
   if (
     cleanRecoveryEmail.length < 5 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanRecoveryEmail)
@@ -318,9 +360,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     }
   }
   if(input.accountType==='staff') {
+    // Proof is optional for every account type: step 3 promises it can be skipped
+    // and added later from the status screen, so a missing file never blocks
+    // account creation (it only changes what the pending screen asks for).
     if(!input.staffPath || !['id','document','vouch','email'].includes(input.staffPath))throw new Error('Choose a staff verification method.');
-    if((input.staffPath==='id'||input.staffPath==='document') && !input.idCardFile)throw new Error('Attach proof of staff status or choose email or vouching.');
-    if(input.staffPath==='id' && !input.idCardFile?.type.startsWith('image/'))throw new Error('Choose a staff ID photo.');
+    if(input.staffPath==='id' && input.idCardFile && !input.idCardFile.type.startsWith('image/'))throw new Error('Choose a staff ID photo.');
   }
   if (input.idCardFile && input.idCardFile.size > MAX_ID_CARD_BYTES) {
     throw new Error('Verification file exceeds the 3 MB limit. Please pick a smaller image.');
@@ -354,6 +398,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     ...(input.inviteToken && input.accountType === 'student' ? {entry_invite: input.inviteToken} : {}),
     recovery_email: cleanRecoveryEmail,
     phone: cleanPhone || null,
+    // Written to phase1_private.signup_consent by handle_new_user(). Sent now so
+    // the account carries the flags even before the enforcement migration runs.
+    age_confirmed: true,
+    terms_accepted: true,
+    policy_version: policyVersion,
   };
 
   if (isGraduate && graduationClassYear !== undefined) {
@@ -372,7 +421,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   });
 
   if (signUpError) {
-    throw new Error(signUpError.message);
+    throw new Error(signUpErrorMessage(signUpError.message) || signUpError.message);
   }
   const authUser = signUpData.user;
   if (!authUser) {
@@ -486,8 +535,14 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
   });
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
+    const code = await functionsErrorCode(error);
+    // The function checks Turnstile before it looks at any account, so this is
+    // the only thing a failed security check can return.
+    if (code === 'captcha_failed') {
+      throw new Error('Security check failed, refresh and try again.');
+    }
     if (status === 429) {
-      throw new Error('Too many password reset requests. Please wait a few minutes and try again.');
+      throw new Error('Too many attempts. Try again in a few minutes.');
     }
     throw new Error('Could not send the reset email. Please check your connection and try again.');
   }
@@ -586,8 +641,68 @@ export async function functionsErrorCode(error: unknown): Promise<string | undef
   return undefined;
 }
 
+/**
+ * Clears everything this device holds about a signed-in identity: the Supabase
+ * session key, cached profile/status rows, the sign-up draft and the cached
+ * workspace lists. Non-auth preferences (theme, read receipts) are left alone.
+ * Called on sign-out and whenever a session refresh fails, so a half-dead
+ * session can never re-enter the app.
+ */
+export function clearAuthLocalState(): void {
+  const authKey = /^sb-.*-auth-token/;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        authKey.test(k) ||
+        k.startsWith('gsu_cached_profile_') ||
+        k.startsWith('gsu_cached_chats_') ||
+        k === 'gsu_signup_draft_v1' ||
+        k === 'gsu_throttle_login' ||
+        k === 'gsu_throttle_signup_check' ||
+        k === 'gsu_throttle_password_reset'
+      ) {
+        keys.push(k);
+      }
+    }
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {
+    // ignore
+  }
+  try {
+    for (const k of ['gsu_signup_draft_v1', 'gsu_forgot_identifier', 'gsu_signup_recovery']) {
+      sessionStorage.removeItem(k);
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Ends a completed password reset the way amendment C asks: revoke the other
+ * devices first (that needs the current token), then sign this device out and
+ * drop every local trace. The caller then shows the sign-in screen.
+ */
+export async function completePasswordChange(): Promise<void> {
+  try {
+    await supabase.auth.signOut({ scope: 'others' });
+  } catch {
+    // Revoking other devices is best effort; the password has already changed.
+  }
+  clearAuthLocalState();
+  try {
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch {
+    // ignore: local keys were already cleared above
+  }
+}
+
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
   clearCachedWorkspaceStorage();
+  clearAuthLocalState();
   const { error } = await supabase.auth.signOut({ scope });
   if (error) {
     throw new Error(error.message);

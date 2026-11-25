@@ -71,16 +71,22 @@ const tokenWaitMs = 12000;
 export function useTurnstile(scope: string) {
   const token = useRef('');
   const [attempt,reset] = useState(0);
+  const [ready,setReady] = useState(false);
   const waiters = useRef<Array<() => void>>([]);
   const onToken = useCallback((value:string)=>{
     token.current = value;
     if (!value) return;
+    setReady(true);
     const pending = waiters.current;
     waiters.current = [];
     pending.forEach((resolve)=>resolve());
   },[]);
   return {
     widget:siteKey ? <Challenge key={`${scope}-${attempt}`} onToken={onToken}/> : null,
+    /** True when this deployment has a Turnstile site key configured. */
+    required: Boolean(siteKey),
+    /** True once the widget has issued a token that has not been used yet. */
+    ready,
     /**
      * Resolves with a fresh token. Pressing the button in the first moment after
      * the form mounts used to fail the submit because the silent check had not
@@ -107,6 +113,13 @@ export function useTurnstile(scope: string) {
       const value = token.current;
       token.current=''; reset(n=>n+1); // A submitted token is single-use, even on failure.
       return value;
+    },
+    /** Render a brand-new widget. Called after every outcome, so the next
+     *  attempt never reuses a consumed token. */
+    reset(): void {
+      token.current = '';
+      setReady(false);
+      reset(n=>n+1);
     },
   };
 }
