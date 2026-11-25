@@ -28,6 +28,12 @@ import {
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
+import {
+  canReviewScopedItem,
+  getScopedPublishMode,
+  ScopeTier,
+  usePermissions,
+} from '../config/permissions';
 
 interface AnnouncementsViewProps {
   currentUser: AppUser;
@@ -39,6 +45,18 @@ interface AnnouncementsViewProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   isFounder?: boolean;
+}
+
+function tierOfAudience(
+  audience?: AnnouncementAudience | string | null,
+  fallback?: ScopeTier | null
+): ScopeTier {
+  if (fallback === 'global' || fallback === 'faculty' || fallback === 'department' || fallback === 'level') {
+    return fallback;
+  }
+  if (audience === 'school') return 'global';
+  if (audience === 'faculty' || audience === 'department' || audience === 'level') return audience;
+  return 'department';
 }
 
 /**
@@ -56,9 +74,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onLoadMore,
   isFounder = false,
 }) => {
-  const [filter, setFilter] = useState<'all' | 'department' | 'level' | 'review'>(
-    initialScopeFilter || 'all'
-  );
+  const [filter, setFilter] = useState<
+    'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review'
+  >(initialScopeFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
 
@@ -70,7 +88,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const isAdmin = currentUser.role === 'admin' || isFounder;
+  const permissions = usePermissions(currentUser);
+  const isAdmin = permissions.canAccessAdminPanel || isFounder;
   // Notice attachments live in a private bucket once storage hardening is on,
   // so each one is resolved to a loadable URL and cached by announcement id.
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
@@ -94,11 +113,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   }, [announcements, attachmentUrls]);
 
   const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(
-    isAdmin || currentUser.role === 'lecturer'
-      ? 'school'
-      : currentUser.role === 'classRep'
-        ? 'level'
-        : 'department'
+    currentUser.role === 'admin' ? 'school' : 'department'
   );
   const [audienceValue, setAudienceValue] = useState('');
   const [durationDays, setDurationDays] = useState<14 | 30 | 60>(14);
@@ -121,48 +136,36 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, []);
 
-  const canPost = isAdmin || ['classRep', 'deptHelper', 'lecturer'].includes(currentUser.role);
+  // Every verified account may submit at any tier; the shared permission
+  // helper decides instant publish vs approval queue exactly like the trigger.
+  const canPost = true;
+  const audienceOptions: AnnouncementAudience[] = [
+    'school',
+    'faculty',
+    'department',
+    'level',
+  ];
+  const composerTier = tierOfAudience(audienceKind);
+  const publishMode = getScopedPublishMode(currentUser, composerTier);
+  const needsReview = publishMode === 'queue';
 
-  // Who each role may address. The database trigger enforces the same rule and
-  // anything above a role's own scope becomes a request for review.
-  const audienceOptions: AnnouncementAudience[] = isAdmin
-    ? ['school', 'faculty', 'department', 'level']
-    : currentUser.role === 'lecturer'
-      ? ['school', 'faculty', 'department', 'level']
-      : currentUser.role === 'classRep'
-        ? ['level', 'department', 'faculty', 'school']
-        : ['level', 'department', 'faculty', 'school'];
-
-  const needsReview =
-    !isAdmin &&
-    (currentUser.role === 'classRep'
-      ? audienceKind !== 'level'
-      : currentUser.role === 'deptHelper'
-        ? audienceKind === 'faculty' || audienceKind === 'school'
-        : false);
-
-  const canReviewNotice = (item: Announcement) => {
-    if (item.status !== 'pending') return false;
-    if (isAdmin || currentUser.role === 'lecturer') return true;
-    if (currentUser.role === 'deptHelper') {
-      return item.audienceKind === 'department' || item.audienceKind === 'level';
-    }
-    if (currentUser.role === 'classRep') {
-      return item.audienceKind === 'level' && item.audienceValue === currentUser.level;
-    }
-    return false;
+  const scopedItemFor = (item: Announcement) => {
+    const tier = tierOfAudience(item.audienceKind, item.scopeTier);
+    return {
+      scopeTier: tier,
+      targetFaculty: item.targetFaculty || (tier === 'faculty' ? item.audienceValue : null),
+      targetDepartment:
+        item.targetDepartment ||
+        (tier === 'department' || tier === 'level' ? item.audienceValue : null),
+      targetLevel: item.targetLevel || (tier === 'level' ? item.audienceValue : null),
+    };
   };
 
-  const resolvedAudienceValue =
-    audienceKind === 'school'
-      ? ''
-      : isAdmin
-        ? audienceValue
-        : audienceKind === 'level'
-          ? currentUser.level
-          : audienceKind === 'department'
-            ? currentUser.department
-            : departments.find((d) => d.name === currentUser.department)?.faculty || '';
+  const canReviewNotice = (item: Announcement) =>
+    (item.approvalStatus === 'pending' || item.status === 'pending') &&
+    canReviewScopedItem(currentUser, scopedItemFor(item));
+
+  const resolvedAudienceValue = audienceKind === 'school' ? '' : audienceValue.trim();
 
   const audienceValueChoices =
     audienceKind === 'department'
@@ -173,31 +176,34 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           ? Array.from(new Set(departments.map((d) => d.faculty).filter(Boolean)))
           : [];
 
+  const isPendingNotice = (a: Announcement) =>
+    a.approvalStatus === 'pending' || a.status === 'pending';
+  const isRejectedNotice = (a: Announcement) =>
+    a.approvalStatus === 'rejected' || a.status === 'declined';
+
   const reviewQueue = useMemo(
-    () => announcements.filter((a) => a.status === 'pending' && canReviewNotice(a)),
-    // canReviewNotice depends on the same fields listed here.
+    () => announcements.filter((a) => isPendingNotice(a) && canReviewNotice(a)),
+    // canReviewNotice depends on the same profile fields listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [announcements, currentUser.role, currentUser.level, isAdmin]
+    [announcements, currentUser.role, currentUser.level, currentUser.department, currentUser.faculty]
   );
 
   const filteredAnnouncements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    // Someone else's pending notice is not a notice yet; declined ones stay with the author.
+    // Pending/rejected notices are visible only to their author or a reviewer.
     const visible = announcements.filter((a) => {
-      if (a.status === 'pending') return a.authorId === currentUser.uid || canReviewNotice(a);
-      if (a.status === 'declined') return a.authorId === currentUser.uid;
+      if (isPendingNotice(a) || isRejectedNotice(a)) {
+        return a.authorId === currentUser.uid || canReviewNotice(a);
+      }
       return true;
     });
     return visible.filter((a) => {
-      if (filter === 'review') return a.status === 'pending' && canReviewNotice(a);
+      if (filter === 'review') return isPendingNotice(a) && canReviewNotice(a);
+      if (filter === 'mine') return a.authorId === currentUser.uid;
       if (
-        filter === 'department' &&
-        a.audienceKind !== 'school' &&
-        a.audienceValue !== currentUser.department
+        (filter === 'global' || filter === 'faculty' || filter === 'department' || filter === 'level') &&
+        tierOfAudience(a.audienceKind, a.scopeTier) !== filter
       ) {
-        return false;
-      }
-      if (filter === 'level' && a.audienceKind !== 'school' && a.audienceValue !== currentUser.level) {
         return false;
       }
       if (!q) return true;
@@ -208,7 +214,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         a.scope.toLowerCase().includes(q)
       );
     });
-  }, [announcements, filter, searchQuery, currentUser.department, currentUser.level, currentUser.uid]);
+  }, [announcements, filter, searchQuery, currentUser.uid]);
 
   const resetComposer = () => {
     setTitle('');
@@ -234,6 +240,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     }
     setSubmitting(true);
     try {
+      const ownFaculty =
+        departments.find((d) => d.name === currentUser.department)?.faculty ||
+        currentUser.faculty ||
+        '';
       const outcome = await createAnnouncement(
         currentUser,
         title,
@@ -241,7 +251,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         audienceKind,
         resolvedAudienceValue,
         durationDays,
-        attachment
+        attachment,
+        {
+          tier: composerTier,
+          faculty: composerTier === 'faculty' ? resolvedAudienceValue || ownFaculty : ownFaculty,
+          department:
+            composerTier === 'department' || composerTier === 'level'
+              ? resolvedAudienceValue || currentUser.department
+              : currentUser.department,
+          level:
+            composerTier === 'level'
+              ? resolvedAudienceValue || currentUser.level
+              : currentUser.level,
+        }
       );
       setBoardNote(
         outcome === 'pending'
@@ -317,17 +339,18 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     }
   };
 
-  const filterOptions: { id: 'all' | 'level' | 'department' | 'review'; label: string }[] = [
-    { id: 'all', label: 'All notices' },
-    { id: 'level', label: 'My level' },
-    { id: 'department', label: 'My department' },
-    ...(canPost
-      ? [
-          {
-            id: 'review' as const,
-            label: reviewQueue.length ? `Review (${reviewQueue.length})` : 'Review',
-          },
-        ]
+  const filterOptions: {
+    id: 'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review';
+    label: string;
+  }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'global', label: 'University' },
+    { id: 'faculty', label: 'Faculty' },
+    { id: 'department', label: 'Dept' },
+    { id: 'level', label: 'Level' },
+    { id: 'mine', label: 'My Submissions' },
+    ...(reviewQueue.length > 0
+      ? [{ id: 'review' as const, label: `Pending Notices (${reviewQueue.length})` }]
       : []),
   ];
 
@@ -431,6 +454,62 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
       )}
 
+      {reviewQueue.length > 0 && (
+        <section
+          aria-label="Pending Notices review queue"
+          className="space-y-2 rounded-xl border border-line/80 glass-card p-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold text-ink">
+              Pending Notices ({reviewQueue.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setFilter('review')}
+              className="text-[12px] font-semibold text-brand hover:underline cursor-pointer"
+            >
+              View queue
+            </button>
+          </div>
+          {reviewQueue.slice(0, 3).map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sunken/50 px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-ink">{item.title}</p>
+                <p className="text-[12px] text-ink-muted">
+                  {item.authorName} ·{' '}
+                  {ANNOUNCEMENT_AUDIENCE_LABELS[
+                    (tierOfAudience(item.audienceKind, item.scopeTier) === 'global'
+                      ? 'school'
+                      : tierOfAudience(item.audienceKind, item.scopeTier)) as AnnouncementAudience
+                  ]}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(reviewingId)}
+                  onClick={() => handleReview(item, 'approve')}
+                  className="min-h-[36px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(reviewingId)}
+                  onClick={() => handleReview(item, 'decline')}
+                  className="min-h-[36px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
       {filteredAnnouncements.length === 0 ? (
         <div className="rounded-xl border border-line/80 glass-card px-6 py-12 text-center">
           <Megaphone className="mx-auto h-6 w-6 text-ink-muted" />
@@ -477,21 +556,23 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <span className="font-mono tabular-nums text-ink-muted">
                       {formatDateTime(item.createdAt)}
                     </span>
-                    {item.status === 'pending' && (
+                    {isPendingNotice(item) && (
                       <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
                         Pending review
                       </span>
                     )}
-                    {item.status === 'declined' && (
+                    {isRejectedNotice(item) && (
                       <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
-                        Declined
+                        Rejected
                       </span>
                     )}
-                    {item.status === 'approved' && item.decidedByName && (
-                      <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
-                        Approved by {item.decidedByName}
-                      </span>
-                    )}
+                    {(item.approvalStatus === 'approved' || item.status === 'approved') &&
+                      (item.reviewedByName || item.decidedByName) && (
+                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
+                          Approved by {item.reviewedByName || item.decidedByName} ·{' '}
+                          {item.reviewedByRole || item.decidedByRole || 'Reviewer'}
+                        </span>
+                      )}
                   </div>
 
                   <h2 className="text-[15px] font-semibold leading-snug text-ink">{item.title}</h2>
@@ -499,13 +580,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     {item.body}
                   </p>
 
-                  {item.status === 'declined' && item.declineReason && (
+                  {isRejectedNotice(item) && (item.rejectionReason || item.declineReason) && (
                     <p className="rounded-lg border border-danger-line bg-danger-bg px-2.5 py-2 text-[13px] text-danger">
-                      Declined: {item.declineReason}
+                      Rejected: {item.rejectionReason || item.declineReason}
                     </p>
                   )}
 
-                  {item.status === 'pending' && !canReviewNotice(item) && (
+                  {isPendingNotice(item) && !canReviewNotice(item) && (
                     <p className={hintClass}>Waiting for a reviewer in your department or level.</p>
                   )}
 
@@ -716,9 +797,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   ) : (
                     <p className={hintClass}>Goes to {resolvedAudienceValue || 'your own group'}.</p>
                   ))}
-                {needsReview && (
+                {needsReview ? (
                   <p className="mt-1.5 text-[13px] font-medium text-warn">
-                    This is above your own scope, so a reviewer must approve it first.
+                    Approval queue — this is above your own scope, so a reviewer must approve it first.
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-[13px] font-medium text-brand">
+                    Instant publish — your role covers this tier.
                   </p>
                 )}
               </div>

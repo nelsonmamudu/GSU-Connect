@@ -327,7 +327,9 @@ export default async function handler(req, res) {
   const accessKeyId = (process.env.B2_WRITE_ACCESS_KEY_ID || '').trim();
   const secretAccessKey = (process.env.B2_WRITE_SECRET_ACCESS_KEY || '').trim();
   if (!accessKeyId || !secretAccessKey) {
-    return sendJson(res, 503, { error: 'Media storage is not configured' });
+    return sendJson(res, 503, {
+      error: 'Media uploads are temporarily disabled until storage is connected',
+    });
   }
 
   const bucketName = envValue('B2_BUCKET_NAME', DEFAULT_BUCKET);

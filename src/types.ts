@@ -68,7 +68,18 @@ export function toMillis(
 }
 
 export type UserRole = 'admin' | 'classRep' | 'deptHelper' | 'lecturer' | 'student';
-export type DbUserRole = 'student' | 'staff' | 'lecturer' | 'class_rep' | 'dept_helper' | 'admin';
+export type DbUserRole =
+  | 'founder'
+  | 'faculty_admin'
+  | 'lecturer'
+  | 'dept_admin'
+  | 'class_rep'
+  | 'student'
+  | 'alumni'
+  // Legacy values still accepted from older rows and test fixtures.
+  | 'staff'
+  | 'dept_helper'
+  | 'admin';
 export type RequestedRole = 'student' | 'lecturer';
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type AccountLifecycleStatus = 'active' | 'alumni' | 'verify_pending' | 'expired' | 'no_profile';
@@ -103,18 +114,22 @@ export type ReportReason =
 
 export function dbRoleToAppRole(role?: string | null): UserRole {
   switch ((role || '').trim()) {
+    case 'founder':
+    case 'faculty_admin':
     case 'admin':
       return 'admin';
-    case 'class_rep':
-    case 'classRep':
-      return 'classRep';
+    case 'dept_admin':
     case 'dept_helper':
     case 'deptHelper':
       return 'deptHelper';
+    case 'class_rep':
+    case 'classRep':
+      return 'classRep';
     case 'staff':
     case 'lecturer':
       return 'lecturer';
     case 'student':
+    case 'alumni':
     default:
       return 'student';
   }
@@ -123,11 +138,11 @@ export function dbRoleToAppRole(role?: string | null): UserRole {
 export function appRoleToDbRole(role: UserRole): DbUserRole {
   switch (role) {
     case 'admin':
-      return 'admin';
+      return 'faculty_admin';
     case 'classRep':
       return 'class_rep';
     case 'deptHelper':
-      return 'dept_helper';
+      return 'dept_admin';
     case 'lecturer':
       return 'lecturer';
     case 'student':
@@ -160,8 +175,10 @@ export interface AppUser {
   idNumber: string;
   idNumberNormalized: string;
   accountType: AccountType;
+  faculty?: string | null;
   department: string;
   level: AcademicLevel;
+  grad_year?: number | null;
   role: UserRole;
   requestedRole?: RequestedRole;
   email?: string;
@@ -395,9 +412,14 @@ export interface Announcement {
   /** Who the notice is addressed to. Every student sees all four tiers. */
   audienceKind?: AnnouncementAudience;
   audienceValue?: string | null;
+  /** Shared scope columns, identical to AcademicResource. */
+  scopeTier?: ScopeTier;
+  targetFaculty?: string | null;
+  targetDepartment?: string | null;
+  targetLevel?: string | null;
   authorId: string;
   authorName: string;
-  authorRole: Exclude<UserRole, 'student'>;
+  authorRole: UserRole;
   createdAt?: Timestamp | null;
   /** Notices stop showing after this; the row is kept. */
   expiresAt?: Timestamp | null;
@@ -406,11 +428,20 @@ export interface Announcement {
   mediaType?: 'image' | 'pdf' | null;
   /** Notices above a poster's direct scope wait for a reviewer. */
   status?: 'pending' | 'approved' | 'declined';
+  approvalStatus?: ScopedApprovalStatus;
+  reviewedBy?: string | null;
+  reviewedByName?: string | null;
+  reviewedByRole?: string | null;
+  reviewedAt?: Timestamp | null;
+  rejectionReason?: string | null;
   decidedByName?: string | null;
   decidedByRole?: string | null;
   decidedAt?: Timestamp | null;
   declineReason?: string | null;
 }
+
+export type ScopeTier = 'global' | 'faculty' | 'department' | 'level';
+export type ScopedApprovalStatus = 'approved' | 'pending' | 'rejected';
 
 export interface ModerationReport {
   id: string;
@@ -467,6 +498,17 @@ export interface AcademicResource {
   authorRole: UserRole;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
+  /** Exact same scope + review fields as announcements. */
+  scopeTier?: ScopeTier;
+  targetFaculty?: string | null;
+  targetDepartment?: string | null;
+  targetLevel?: string | null;
+  approvalStatus?: ScopedApprovalStatus;
+  reviewedBy?: string | null;
+  reviewedByName?: string | null;
+  reviewedByRole?: string | null;
+  reviewedAt?: Timestamp | null;
+  rejectionReason?: string | null;
 }
 
 export type MarketplaceCategory =

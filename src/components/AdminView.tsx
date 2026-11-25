@@ -1,5 +1,6 @@
 import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/entryRules';
 import { supabase } from '../lib/supabase';
+import { usePermissions } from '../config/permissions';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -126,7 +127,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onOpenGroup,
   isFounder = false,
 }) => {
-  const isAdmin = currentUser.role === 'admin' || isFounder;
+  const isAdmin = usePermissions(currentUser).canAccessAdminPanel || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
@@ -284,10 +285,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const scopedPending = useMemo(() => {
     const visiblePending = pendingUsers.filter((u) => !committedDecisionIds.has(u.uid));
     if (isAdmin) return visiblePending;
-    // Class reps & dept helpers can only view and approve students in their own department
+    // Class reps see only pending student accounts in their own department
+    // and level. Dept helpers remain department-scoped.
+    const sameDept = (u: AppUser) =>
+      u.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase();
+    if (currentUser.role === 'classRep') {
+      return visiblePending.filter(
+        (u) =>
+          sameDept(u) &&
+          u.accountType === 'student' &&
+          !u.is_alumni &&
+          u.level.trim().toLowerCase() === currentUser.level.trim().toLowerCase() &&
+          (!u.requestedRole || u.requestedRole === 'student')
+      );
+    }
     return visiblePending.filter(
       (u) =>
-        u.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase() &&
+        sameDept(u) &&
         u.accountType === 'student' &&
         (!u.requestedRole || u.requestedRole === 'student')
     );

@@ -20,7 +20,6 @@ import {
 } from '../services/supabaseService';
 import {
   AppUser,
-  canViewMemberIdNumber,
   ChatThread,
   formatLevelLabel,
   isUserOnline,
@@ -42,6 +41,8 @@ interface UserProfileModalProps {
   onClose: () => void;
   onMessage: (target: AppUser) => Promise<void> | void;
   onVoiceCall?: (target: AppUser) => Promise<void> | void;
+  /** Directory views keep this false so matric/staff IDs are never exposed. */
+  showPrivateId?: boolean;
 }
 
 function formatLastSeen(diffMs: number): string {
@@ -62,6 +63,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onClose,
   onMessage,
   onVoiceCall,
+  showPrivateId = false,
 }) => {
   const isSelf = targetUser.uid === currentUser.uid;
   const isAdmin = currentUser.role === 'admin';
@@ -373,7 +375,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
             </div>
 
-            {canViewMemberIdNumber(currentUser, targetUser.uid) && targetUser.idNumber && (
+            {showPrivateId && isSelf && targetUser.idNumber && (
               <div className="px-4 py-3 flex items-center gap-3">
                 <IdCard className="w-4 h-4 text-brand shrink-0" />
                 <div className="min-w-0">

@@ -49,7 +49,7 @@ const allowed = new Set(['The security check didn’t finish. Please try again.'
   "Storage rejected the upload. Please try again, and contact support if it keeps failing.",
   "The upload could not reach storage. Check your connection and try again.",
   "Upload failed. Please try again.",
-  "Uploads are not available right now. Please try again later.",
+  "Media uploads are temporarily disabled until storage is connected",
   "Your session expired. Sign in again to upload this file.",
   "Verification file exceeds the 3 MB limit. Please choose a smaller file.",
   "Verification file exceeds the 3 MB limit. Please pick a smaller image.",
