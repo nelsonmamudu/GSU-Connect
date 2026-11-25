@@ -1,0 +1,5 @@
+Contact: mailto:security@mail.gsuconnect.com
+Expires: 2027-06-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://gsuconnect.com/.well-known/security.txt
+Policy: https://gsuconnect.com/privacy

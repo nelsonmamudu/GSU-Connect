@@ -1,5 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "www.gsuconnect.com" }],
+      "destination": "https://gsuconnect.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "gsu-connect.vercel.app" }],
+      "destination": "https://gsuconnect.com/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/delete-account",

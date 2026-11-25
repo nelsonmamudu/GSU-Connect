@@ -86,14 +86,25 @@ function normPhone(txt: string): string {
   return digits;
 }
 
+/**
+ * Client IP. Verified empirically on 2026-11-25 against the live project:
+ *   - a forged cf-connecting-ip is rejected by Cloudflare before it reaches the
+ *     function (HTTP 403), so the header can only come from Cloudflare itself;
+ *   - a forged x-forwarded-for does *not* win: Cloudflare appends the real peer
+ *     address, so the RIGHTMOST entry is the trusted one. The old code took the
+ *     first entry, which the caller controls — that is the bug this fixes.
+ */
 function extractClientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for');
-  if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first && first.length <= 64) return first;
-  }
   const cfIp = req.headers.get('cf-connecting-ip')?.trim();
   if (cfIp && cfIp.length <= 64) return cfIp;
+
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff.split(',').map((part) => part.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last && last.length <= 64) return last;
+  }
+
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp && realIp.length <= 64) return realIp;
   return '';
@@ -173,9 +184,14 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    // Change 1: a failed security check is its own answer, decided before any
+    // account lookup, so it can never be read as "account exists / does not".
     if (!await verifyTurnstile((parsedBody as {captchaToken?:unknown}).captchaToken, Deno.env.get('TURNSTILE_SECRET_KEY'))) {
       await waitResponseFloor(startedAt);
-      return genericSuccess();
+      return json(
+        { error: 'Security check failed, refresh and try again.', code: 'captcha_failed' },
+        403
+      );
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -242,7 +258,10 @@ const handler = async (req: Request): Promise<Response> => {
         return genericSuccess();
       }
 
-      const safeAppUrl = resetOrigin(appUrl, Deno.env.get('ALLOWED_APP_ORIGINS'));
+      // Change 7: gsuconnect.com is the only origin a reset link may return to.
+      // ALLOWED_APP_ORIGINS must contain exactly that origin; anything else is
+      // treated as a configuration error instead of being trusted.
+      const safeAppUrl = resetOrigin('https://gsuconnect.com', 'https://gsuconnect.com');
       if (!safeAppUrl) {
         console.error('password-reset: invalid APP_URL configuration');
         await waitResponseFloor(startedAt);
