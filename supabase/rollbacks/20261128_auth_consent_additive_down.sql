@@ -1,5 +1,5 @@
--- 20261126_auth_consent_additive_down.sql
--- Rollback for supabase/migrations/20261126_auth_consent_additive.sql.
+-- 20261128_auth_consent_additive_down.sql
+-- Rollback for supabase/migrations/20261128_auth_consent_additive.sql.
 -- Drops only what that migration created. No user data exists in these objects
 -- until the separate enforcement migration starts writing rows.
 

@@ -1,9 +1,9 @@
--- 20261126_auth_consent_additive.sql
+-- 20261128_auth_consent_additive.sql
 --
 -- ADDITIVE ONLY. Nothing here changes the behaviour of an existing statement.
 -- The enforcement half of this change (handle_new_user rejecting a sign-up that
 -- is missing either consent flag) ships separately, only after the app build
--- that sends the flags is live — see 20261128_signup_consent_enforce.sql.
+-- that sends the flags is live — see 20261129_signup_consent_enforce.sql.
 --
 -- What this adds:
 --   1. public.app_settings.policy_version  — the single place the policy version
@@ -12,7 +12,7 @@
 --   2. phase1_private.signup_consent       — age + terms acceptance per account,
 --      no client grant, written by handle_new_user at enforcement time.
 --
--- Rollback: supabase/rollbacks/20261126_auth_consent_additive_down.sql
+-- Rollback: supabase/rollbacks/20261128_auth_consent_additive_down.sql
 --   (drops the table and the setting row; no user data is touched, and no
 --   backfilled consent rows exist to lose.)
 
