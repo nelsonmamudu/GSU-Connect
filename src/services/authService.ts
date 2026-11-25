@@ -170,6 +170,20 @@ export async function uploadIdCardFile(uid: string, file: File, kind?:'email'|'i
 }
 
 /**
+ * Raised by the database rate limiter (phase1_private.hit_rate_limit).
+ * It must never be shown as "account not found" or "ID available".
+ */
+export const RATE_LIMIT_MESSAGE =
+  'Too many attempts. Please wait a minute and try again.';
+
+function isRateLimitedError(
+  error: { message?: string | null; code?: string | null } | null | undefined
+): boolean {
+  if (!error) return false;
+  return /RATE_LIMITED/i.test(error.message || '');
+}
+
+/**
  * Resolves a Matric Number, Staff ID or email via the
  * `resolve_login` RPC (returns only the minimal internal auth email).
  */
@@ -199,15 +213,24 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     return trimmed.toLowerCase();
   }
 
+  let resolved: string | null = null;
+  let rpcError: { message?: string | null; code?: string | null } | null = null;
   try {
     const { data, error } = await supabase.rpc('resolve_login', {
       identifier: trimmed,
     });
-    if (!error && typeof data === 'string' && data.includes('@')) {
-      return data.trim().toLowerCase();
-    }
+    resolved = typeof data === 'string' ? data : null;
+    rpcError = error;
   } catch {
     // Fall back below if RPC does not return a mapped email
+  }
+
+  // Throttled lookups surface as themselves, not as an unknown account.
+  if (isRateLimitedError(rpcError)) {
+    throw new Error(RATE_LIMIT_MESSAGE);
+  }
+  if (resolved && resolved.includes('@')) {
+    return resolved.trim().toLowerCase();
   }
 
   return idToInternalEmail(trimmed);
@@ -244,10 +267,15 @@ export async function checkIdentifierExists(
         lookup_type: lookupType,
         value: clean,
       });
+      // A throttled check must never be reported as "ID available".
+      if (isRateLimitedError(error)) {
+        throw new Error(RATE_LIMIT_MESSAGE);
+      }
       if (!error && typeof data === 'boolean') {
         if (!data) return true;
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message === RATE_LIMIT_MESSAGE) throw err;
       // Try next lookup type
     }
   }
