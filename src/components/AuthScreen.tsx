@@ -70,7 +70,6 @@ type FieldName =
   | 'phone'
   | 'password'
   | 'confirmPassword'
-  | 'proof'
   | 'forgotIdentifier';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
@@ -92,7 +91,6 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
   phone: 'phone',
   password: 'password',
   confirmPassword: 'confirmPassword',
-  proof: 'proof-upload',
   forgotIdentifier: 'forgotIdentifier',
 };
 
@@ -310,8 +308,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [consentError, setConsentError] = useState('');
   const [policyOpen, setPolicyOpen] = useState<Policy | null>(null);
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
-  // Amendment I: the missing-proof message waits for Create account to be tapped.
-  const [showMissingProof, setShowMissingProof] = useState(false);
 
   // The graduate class year is server configuration; the session label is a
   // display hint. `entry_config` answers both. Before that migration exists we
@@ -447,13 +443,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     },
     confirmPassword: () =>
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
-    proof: () =>
-      showMissingProof &&
-      accountType === 'staff' &&
-      (staffPath === 'id' || staffPath === 'document') &&
-      !idCardFile
-        ? 'Attach your selected proof of staff status, or choose email or vouching.'
-        : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
         ? 'Enter your Matric Number, Staff ID or registered phone number.'
@@ -469,7 +458,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     return next;
   };
 
-  const validateProof = (): FieldErrors => collectErrors(['proof']);
   const validateIdentity = (): FieldErrors =>
     collectErrors(['fullName', 'idNumber', 'department', 'level']);
   const validateAccount = (): FieldErrors =>
@@ -524,7 +512,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       return;
     }
     setError(null);
-    touchField('proof');
     setIdCardFile(file);
     trackFunnel('signup_proof_selected', {
       bytes: file.size,
@@ -583,24 +570,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     }
     setConsentError('');
 
-    // Amendment I: the "attach proof" note appears only now, on a real attempt
-    // with the attach option chosen and nothing attached. It does not block the
-    // account: the page promises proof can be added later, so it never does.
-    if (
-      mode === 'signup' &&
-      accountType === 'staff' &&
-      (staffPath === 'id' || staffPath === 'document') &&
-      !idCardFile
-    ) {
-      setShowMissingProof(true);
-    }
-
     const next =
       mode === 'login'
         ? validateLogin()
         : mode === 'forgot'
           ? validateForgot()
-          : { ...validateIdentity(), ...validateAccount(), ...(idCardFile ? validateProof() : {}) };
+          : { ...validateIdentity(), ...validateAccount() };
     if (Object.keys(next).length > 0) {
       applyErrors(next);
       return;
@@ -758,7 +733,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               onClick={() => {
                 setAccountType(type);
                 setError(null);
-                touchField('proof');
               }}
               className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
                 accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
@@ -776,7 +750,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         </Alert>
       )}
       {accountType==='staff' && (
-        <StaffPathPicker value={staffPath} onChange={v=>{setStaffPath(v);setIdCardFile(null);scan.current?.abort();setOcrHint('');touchField('proof');}}/>
+        <StaffPathPicker value={staffPath} onChange={v=>{setStaffPath(v);setIdCardFile(null);scan.current?.abort();setOcrHint('');}}/>
       )}
 
       <div>
@@ -809,7 +783,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             void handleProofFile(file);
           }}
           accept={accountType==='staff' && staffPath==='id' ? proofTypes.filter(t=>t.startsWith('image/')) : proofTypes}
-          error={fieldErrors.proof}
           title={accountType === 'staff' ? staffProof : studentProof}
           required={accountType === 'staff'}
           note={ocrHint}

@@ -1118,7 +1118,7 @@ function MainApp() {
   // else (suspended, inactive, no_profile, a failed refresh) lands here.
   if (
     currentUser.status === 'approved' &&
-    (!accountStatus || !['active', 'alumni', 'verify_pending'].includes(accountStatus.status))
+    !['active', 'alumni', 'verify_pending'].includes(accountStatus?.status ?? '')
   ) {
     return (
       <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">

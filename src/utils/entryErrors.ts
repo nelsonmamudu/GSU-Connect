@@ -20,6 +20,16 @@ const allowed = new Set(['Please complete the security check, then try again.',
   "PDF exceeds the 3 MB limit. Choose a smaller PDF.",
   "Password is incorrect.",
   "Password must be at least 8 characters.",
+  "Password must include at least one letter.",
+  "Password must include at least one number.",
+  "That password is too common. Choose something less guessable.",
+  "Password cannot be your name.",
+  "Password cannot be your ID number.",
+  "Password cannot be your phone number.",
+  "Password cannot be your email address.",
+  "Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.",
+  "We couldn't complete registration with those details. Check your entries or contact support.",
+  "Security check failed, refresh and try again.",
   "Photo is too large",
   "Please enter a valid Matric Number, Staff ID or registered phone number.",
   "Please enter a valid email address.",
@@ -89,7 +99,7 @@ export function formatAuthError(err: unknown): string {
     return 'Please wait before trying again.';
   }
   if (lower.includes('rate limit') || lower.includes('too many')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+    return 'Too many attempts. Try again in a few minutes.';
   }
   if (
     lower.includes('failed to fetch') ||

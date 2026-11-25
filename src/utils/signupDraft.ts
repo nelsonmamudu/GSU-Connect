@@ -8,6 +8,7 @@
 // device does not keep the last person's ID number for the next one.
 
 export const SIGNUP_DRAFT_KEY = 'gsu_signup_draft_v1';
+export const RESET_IDENTIFIER_KEY = 'gsu_forgot_identifier';
 
 export interface SignupDraft {
   step?: 1 | 2;
@@ -27,8 +28,8 @@ export function readSignupDraft(): SignupDraft | null {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const draft = parsed as SignupDraft;
-    // Never restore the step number: a reload always starts at the first step
-    // the person still needs, which the caller decides from the fields present.
+    // Step 3 is never restored: consent and the proof choice are not stored, so a
+    // reload returns to step 2 and the person re-confirms before creating.
     return {
       fullName: typeof draft.fullName === 'string' ? draft.fullName : '',
       idNumber: typeof draft.idNumber === 'string' ? draft.idNumber : '',
@@ -81,7 +82,7 @@ export function prefillResetIdentifier(): string {
   const draft = readSignupDraft();
   if (draft?.idNumber) return draft.idNumber;
   try {
-    return sessionStorage.getItem('gsu_forgot_identifier') || '';
+    return sessionStorage.getItem(RESET_IDENTIFIER_KEY) || '';
   } catch {
     return '';
   }
@@ -90,7 +91,7 @@ export function prefillResetIdentifier(): string {
 export function rememberResetIdentifier(identifier: string): void {
   try {
     const clean = identifier.trim();
-    if (clean) sessionStorage.setItem('gsu_forgot_identifier', clean);
+    if (clean) sessionStorage.setItem(RESET_IDENTIFIER_KEY, clean);
   } catch {
     // ignore
   }

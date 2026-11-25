@@ -1,6 +1,7 @@
 import {ClientCooldownError} from '../utils/entryErrors';
 import {passwordError, validateGraduate} from '../utils/entryRules';
-import { proofTypes } from '../utils/proof';
+import {proofTypes} from '../utils/proof';
+import {RESET_IDENTIFIER_KEY, SIGNUP_DRAFT_KEY} from '../utils/signupDraft';
 import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
@@ -205,8 +206,7 @@ export async function uploadIdCardFile(uid: string, file: File, kind?:'email'|'i
  * Raised by the database rate limiter (phase1_private.hit_rate_limit).
  * It must never be shown as "account not found" or "ID available".
  */
-export const RATE_LIMIT_MESSAGE =
-  'Too many attempts. Please wait a minute and try again.';
+export const RATE_LIMIT_MESSAGE = 'Too many attempts. Try again in a few minutes.';
 
 function isRateLimitedError(
   error: { message?: string | null; code?: string | null } | null | undefined
@@ -542,7 +542,7 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
       throw new Error('Security check failed, refresh and try again.');
     }
     if (status === 429) {
-      throw new Error('Too many attempts. Try again in a few minutes.');
+      throw new Error(RATE_LIMIT_MESSAGE);
     }
     throw new Error('Could not send the reset email. Please check your connection and try again.');
   }
@@ -659,7 +659,7 @@ export function clearAuthLocalState(): void {
         authKey.test(k) ||
         k.startsWith('gsu_cached_profile_') ||
         k.startsWith('gsu_cached_chats_') ||
-        k === 'gsu_signup_draft_v1' ||
+        k === SIGNUP_DRAFT_KEY ||
         k === 'gsu_throttle_login' ||
         k === 'gsu_throttle_signup_check' ||
         k === 'gsu_throttle_password_reset'
@@ -672,7 +672,7 @@ export function clearAuthLocalState(): void {
     // ignore
   }
   try {
-    for (const k of ['gsu_signup_draft_v1', 'gsu_forgot_identifier', 'gsu_signup_recovery']) {
+    for (const k of [SIGNUP_DRAFT_KEY, RESET_IDENTIFIER_KEY, 'gsu_signup_recovery']) {
       sessionStorage.removeItem(k);
       localStorage.removeItem(k);
     }
@@ -688,15 +688,15 @@ export function clearAuthLocalState(): void {
  */
 export async function completePasswordChange(): Promise<void> {
   try {
+    // Must happen first: a local sign-out drops the token this call needs.
     await supabase.auth.signOut({ scope: 'others' });
   } catch {
-    // Revoking other devices is best effort; the password has already changed.
+    // Best effort; the password has already changed either way.
   }
-  clearAuthLocalState();
   try {
-    await supabase.auth.signOut({ scope: 'local' });
+    await signOutUser('local');
   } catch {
-    // ignore: local keys were already cleared above
+    // ignore: local keys are cleared inside signOutUser
   }
 }
 

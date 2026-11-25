@@ -114,11 +114,6 @@ export function passwordStrength(value: string): PasswordStrength {
   return { score: clamped, label: labels[clamped] };
 }
 
-/** True when the meter's "Too weak" and the rule set are telling the same story. */
-export function passwordBlocked(value: string, identity?: PasswordIdentity): boolean {
-  return passwordError(value, identity) !== '';
-}
-
 export function graduateError(year: number = getGraduationClassYear()) {
   return `Graduate is only for the ${graduationLevelLabel(year)}. Otherwise, choose your current numeric level.`;
 }
