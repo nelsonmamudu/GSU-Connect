@@ -1,5 +1,6 @@
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
+import {completePasswordChange} from './services/authService';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -182,6 +183,11 @@ function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
+  /** Set after a password change so the sign-in screen can say so. */
+  const [authNotice, setAuthNotice] = useState('');
+  /** True when the URL says the reset link expired or was already used. */
+  const [resetLinkExpired, setResetLinkExpired] = useState(false);
+  const [offerForgot, setOfferForgot] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userLoading, setUserLoading] = useState(true);
   const [accountStatus, setAccountStatus] = useState<MyAccountStatus | null>(null);
@@ -348,6 +354,38 @@ function MainApp() {
     });
     return () => unsub();
   }, []);
+
+  // Change 11: a used or expired recovery link arrives with error_code=otp_expired
+  // in the query or hash. Show real copy instead of a blank screen, and strip the
+  // parameters so a refresh does not replay the error.
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const code = query.get('error_code') || hash.get('error_code') || '';
+    const description = query.get('error_description') || hash.get('error_description') || '';
+    const isExpired =
+      code === 'otp_expired' ||
+      /expired|already been used|invalid/i.test(description.replace(/\+/g, ' '));
+    if (isExpired) {
+      setResetLinkExpired(true);
+      try {
+        history.replaceState(null, '', location.pathname);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const finishPasswordReset = () => {
+    void completePasswordChange().finally(() => {
+      setPasswordRecovery(false);
+      setCurrentUser(null);
+      setAuthUser(null);
+      setAccountStatus(null);
+      setAccountStatusCheckedUid(null);
+      setAuthNotice('Password changed, please sign in.');
+    });
+  };
 
   // 2a. Account lifecycle check (expired / verify_pending / alumni / active) after sign-in & profile load
   useEffect(() => {
@@ -885,6 +923,43 @@ function MainApp() {
     }
   };
 
+  if (resetLinkExpired) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-ink">This link has expired</h1>
+            <p className="text-sm text-ink-body leading-relaxed">
+              Reset links can only be used once and expire after an hour. Request a new one and it will
+              arrive in the same inbox.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setResetLinkExpired(false);
+                setOfferForgot(true);
+              }}
+              className="w-full min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Request a new link
+            </button>
+            <a
+              href={SUPPORT_MAILTO}
+              className="inline-flex min-h-[44px] items-center justify-center text-[12.5px] font-semibold text-brand underline"
+            >
+              Contact {SUPPORT_EMAIL}
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (passwordRecovery) {
     return (
       <React.Suspense
@@ -894,7 +969,7 @@ function MainApp() {
           </div>
         }
       >
-        <LazySetPasswordScreen onComplete={() => setPasswordRecovery(false)} />
+        <LazySetPasswordScreen onComplete={finishPasswordReset} />
       </React.Suspense>
     );
   }
@@ -1005,7 +1080,11 @@ function MainApp() {
           </div>
         }
       >
-        <LazyAuthScreen departments={effectiveDepartments} />
+        <LazyAuthScreen
+          departments={effectiveDepartments}
+          notice={authNotice || undefined}
+          startInForgot={offerForgot}
+        />
       </React.Suspense>
     );
   }
@@ -1031,6 +1110,49 @@ function MainApp() {
         {/* The status gate already has an inline recovery-email editor; the
             floating verification prompt only appears once the account is approved. */}
       </>
+    );
+  }
+
+  // Amendment A: an account whose server status we do not recognise never reaches
+  // the app shell. pending / rejected already have their own gate above; anything
+  // else (suspended, inactive, no_profile, a failed refresh) lands here.
+  if (
+    currentUser.status === 'approved' &&
+    (!accountStatus || !['active', 'alumni', 'verify_pending'].includes(accountStatus.status))
+  ) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-ink">Account not available</h1>
+            <p className="text-sm text-ink-body leading-relaxed">
+              We&apos;re signed in, but this account is not in a state the app can open. Contact
+              support and we will sort it out.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <a
+              href={SUPPORT_MAILTO}
+              className="flex w-full min-h-[46px] items-center justify-center rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors"
+            >
+              Contact {SUPPORT_EMAIL}
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                void signOutUser().catch(() => undefined);
+                setCurrentUser(null);
+              }}
+              className="w-full min-h-[46px] rounded-2xl border border-line hover:bg-sunken text-ink-soft text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
