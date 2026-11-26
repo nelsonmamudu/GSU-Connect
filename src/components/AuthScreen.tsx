@@ -28,8 +28,10 @@ import {
   Lock,
   Mail,
   MessageSquare,
+  Moon,
   Phone,
   ShieldCheck,
+  Sun,
 } from 'lucide-react';
 import {
   fetchEntryConfig,
@@ -42,6 +44,7 @@ import { supabase } from '../lib/supabase';
 import {
   AcademicLevel,
   AccountType,
+  AppTheme,
   DepartmentItem,
   levelsForDuration,
   MAX_ID_CARD_BYTES,
@@ -107,6 +110,9 @@ interface AuthScreenProps {
   notice?: string;
   /** Open straight on Forgot password (used by the expired-link screen). */
   startInForgot?: boolean;
+  /** Theme controls are supplied by the shell so Entry can preview both modes. */
+  theme?: AppTheme;
+  onToggleTheme?: () => void;
 }
 
 /** Three thin bars: one glance tells you how much is left, nothing to tap. */
@@ -130,57 +136,83 @@ function StepProgress({ step }: { step: SignupStep }) {
   );
 }
 
-/** The product, shown before anyone is asked for a password. */
+/** A restrained product preview: three panes, three depths, one light source. */
 function WelcomeStack() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto mb-5 h-[268px] w-full max-w-[352px] select-none sm:h-[292px]"
+      className="auth-preview-stage relative mx-auto h-[292px] w-full max-w-[390px] select-none sm:h-[340px] lg:h-[440px] lg:max-w-[520px]"
     >
-      <div className="auth-float-a absolute left-0 top-0 w-[82%]">
-        <div className="auth-stack-card p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-            <BadgeCheck className="h-3.5 w-3.5" /> Official notice
-          </p>
-          <p className="mt-1.5 font-display text-[15.5px] font-bold leading-snug text-ink">
+      <div className="auth-preview-halo auth-preview-halo-a" />
+      <div className="auth-preview-halo auth-preview-halo-b" />
+
+      <div className="auth-float-a absolute left-[1%] top-[5%] z-10 w-[82%] lg:left-[2%] lg:top-[8%] lg:w-[78%]">
+        <div className="auth-stack-card auth-stack-notice p-4 sm:p-[18px] lg:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.04em] text-brand uppercase sm:text-[11.5px]">
+              <span className="auth-card-icon grid h-7 w-7 place-items-center rounded-[10px]">
+                <BadgeCheck className="h-4 w-4" />
+              </span>
+              Official notice
+            </p>
+            <span className="text-[10px] font-medium text-ink-muted sm:text-[11px]">Today</span>
+          </div>
+          <p className="mt-3 font-display text-[16px] font-bold leading-snug tracking-[-0.018em] text-ink sm:text-[17px] lg:text-[19px]">
             Exam timetable is out
           </p>
-          <p className="text-[12px] text-ink-muted">Faculty of Science</p>
+          <p className="mt-1 text-[12px] text-ink-muted sm:text-[12.5px]">Faculty of Science · School-wide</p>
         </div>
       </div>
 
-      <div className="auth-float-b absolute right-0 top-[88px] w-[88%]">
-        <div className="auth-stack-card p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
-            <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
-          </p>
-          <div className="mt-2 space-y-1.5">
-            <p className="w-fit max-w-[92%] rounded-2xl rounded-tl-md bg-sunken/70 px-3 py-1.5 text-[12.5px] leading-snug text-ink-body">
+      <div className="auth-float-b absolute right-0 top-[39%] z-20 w-[88%] lg:top-[40%] lg:w-[84%]">
+        <div className="auth-stack-card auth-stack-chat p-4 sm:p-[18px] lg:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.04em] text-ink-soft uppercase sm:text-[11.5px]">
+              <span className="auth-card-icon grid h-7 w-7 place-items-center rounded-[10px]">
+                <MessageSquare className="h-4 w-4 text-brand" />
+              </span>
+              Class group
+            </p>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-ink-muted sm:text-[11px]">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand shadow-[0_0_10px_rgba(31,150,107,0.75)]" />
+              24 online
+            </span>
+          </div>
+          <div className="mt-3 space-y-2">
+            <p className="auth-message-bubble w-fit max-w-[88%] rounded-[17px] rounded-tl-[7px] px-3 py-2 text-[12px] leading-snug text-ink-body sm:text-[12.5px]">
               Anyone have the past questions?
             </p>
-            <p className="ml-auto w-fit max-w-[92%] rounded-2xl rounded-br-md bg-brand px-3 py-1.5 text-[12.5px] leading-snug text-on-brand">
+            <p className="ml-auto w-fit max-w-[88%] rounded-[17px] rounded-br-[7px] bg-brand px-3 py-2 text-[12px] font-medium leading-snug text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.24)] sm:text-[12.5px]">
               Just posted them
             </p>
           </div>
         </div>
       </div>
 
-      <div className="auth-float-c absolute bottom-0 left-[3%] w-[70%]">
-        <div className="auth-stack-card flex items-center gap-3 p-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-subtle/80 text-brand ring-1 ring-brand/15">
-            <FileText className="h-4 w-4" />
+      <div className="auth-float-c absolute bottom-[1%] left-[5%] z-30 w-[70%] lg:bottom-[2%] lg:left-[8%] lg:w-[66%]">
+        <div className="auth-stack-card auth-stack-material flex items-center gap-3.5 p-3.5 sm:p-4 lg:p-[18px]">
+          <span className="auth-file-icon grid h-11 w-11 shrink-0 place-items-center rounded-[15px] text-brand">
+            <FileText className="h-[18px] w-[18px]" />
           </span>
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-ink">Materials</p>
-            <p className="text-[11.5px] text-ink-muted">PDF · Repository</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10.5px] font-bold tracking-[0.06em] text-brand uppercase">Materials</p>
+            <p className="mt-0.5 truncate text-[13px] font-semibold text-ink sm:text-[13.5px]">CSC 204 past questions</p>
+            <p className="mt-0.5 text-[11px] text-ink-muted">PDF · 2.4 MB</p>
           </div>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line/70 text-[13px] text-brand">↓</span>
         </div>
       </div>
     </div>
   );
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, startInForgot }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  departments,
+  notice,
+  startInForgot,
+  theme = 'light',
+  onToggleTheme,
+}) => {
   const [mode, setMode] = useState<AuthMode>(() =>
     new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
   );
@@ -1013,19 +1045,42 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   );
 
   const header = (
-    <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 pt-safe">
+    <header
+      className={`flex shrink-0 items-center justify-between gap-3 pt-safe ${
+        mode === 'welcome' ? 'auth-entry-header min-h-[72px]' : 'min-h-14'
+      }`}
+    >
       {mode === 'welcome' ? (
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.28)]">
-            <GraduationCap className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-display text-[17px] font-extrabold leading-tight tracking-tight text-ink">
-              GSU Connect
-            </p>
-            <p className="text-[11px] text-ink-muted">Gombe State University</p>
+        <>
+          <div className="flex items-center gap-3">
+            <span className="auth-brand-mark relative grid h-11 w-11 place-items-center rounded-[16px] text-on-brand sm:h-12 sm:w-12 sm:rounded-[17px]">
+              <GraduationCap className="relative z-10 h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+            </span>
+            <div>
+              <p className="font-display text-[17px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[18px]">
+                GSU Connect
+              </p>
+              <p className="mt-0.5 text-[10.5px] font-medium tracking-[0.025em] text-ink-muted sm:text-[11px]">
+                Gombe State University
+              </p>
+            </div>
           </div>
-        </div>
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="auth-theme-toggle relative grid h-11 w-11 place-items-center rounded-[16px] text-ink-soft cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-[18px] w-[18px] text-warn" />
+              ) : (
+                <Moon className="h-[18px] w-[18px]" />
+              )}
+            </button>
+          )}
+        </>
       ) : (
         <>
           <button
@@ -1059,54 +1114,88 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
 
-  return (
-    <div className="app-shell relative min-h-[100dvh] overflow-x-clip">
-      {/* Decorative only: slow refracting orbs give the glass real light to bend. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
-        <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
-        <div className="liquid-orb absolute -bottom-28 left-1/4 h-80 w-80 rounded-full opacity-40" />
-      </div>
+  const isWelcome = mode === 'welcome';
 
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-5 sm:px-6">
+  return (
+    <div
+      className={`app-shell relative min-h-[100dvh] overflow-x-clip ${
+        isWelcome ? 'auth-entry-shell' : ''
+      }`}
+    >
+      {/* Mode-aware light fields sit behind the lenses; content never depends on them. */}
+      {isWelcome ? (
+        <div aria-hidden="true" className="auth-entry-ambient pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <span className="auth-ambient auth-ambient-a" />
+          <span className="auth-ambient auth-ambient-b" />
+          <span className="auth-ambient auth-ambient-c" />
+          <span className="auth-ambient auth-ambient-d" />
+        </div>
+      ) : (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
+          <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
+          <div className="liquid-orb absolute -bottom-28 left-1/4 h-80 w-80 rounded-full opacity-40" />
+        </div>
+      )}
+
+      <div
+        className={`mx-auto flex min-h-[100dvh] w-full flex-col ${
+          isWelcome
+            ? 'auth-entry-frame max-w-[1180px] px-5 sm:px-8 lg:px-10'
+            : 'max-w-[460px] px-5 sm:px-6'
+        }`}
+      >
         {header}
 
-        {mode === 'welcome' ? (
-          <div className="flex flex-1 flex-col justify-center py-4">
-            <WelcomeStack />
-            <div className="auth-rise">
-              <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
-                Your verified<br />GSU community.
-              </h1>
-              <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
-                Class conversations, trusted notices and study materials, in one place.
-              </p>
+        {isWelcome ? (
+          <main className="auth-entry-main grid flex-1 items-center gap-4 pb-safe-3 pt-1 sm:gap-7 sm:pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(480px,1fr)] lg:gap-14 lg:pb-9 lg:pt-0 xl:gap-20">
+            <div className="auth-preview-wrap order-1 flex items-center justify-center lg:order-2">
+              <WelcomeStack />
             </div>
-            <div className="mt-6 space-y-2.5">
-              <Button
-                variant="glass"
-                size="lg"
-                full
-                onClick={() => switchMode('signup')}
-                className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
-              >
-                Create account
-              </Button>
-              <Button
-                variant="glass"
-                size="lg"
-                full
-                onClick={() => switchMode('login')}
-                className="lg min-h-[52px] rounded-2xl text-[15px] text-ink-soft"
-              >
-                Sign in
-              </Button>
-            </div>
-            <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
-              Independent and student-built. Not an official GSU service.
-            </p>
-            <PreSignupLegal />
-          </div>
+
+            <section className="auth-entry-copy order-2 pb-1 lg:order-1 lg:pb-0">
+              <div className="auth-rise">
+                <span className="auth-entry-kicker inline-flex min-h-8 items-center gap-2 rounded-full px-3 text-[10.5px] font-bold tracking-[0.08em] text-brand uppercase sm:text-[11px]">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  Verified students, staff &amp; alumni
+                </span>
+                <h1 className="mt-4 max-w-[12ch] font-display text-[38px] font-extrabold leading-[0.99] tracking-[-0.047em] text-ink sm:text-[48px] lg:max-w-[14.5ch] lg:text-[58px] xl:text-[64px]">
+                  Your verified GSU community.
+                </h1>
+                <p className="mt-4 max-w-[38ch] text-[15px] leading-[1.65] text-ink-body sm:text-[16px] lg:mt-5 lg:text-[17px]">
+                  Class conversations, trusted notices and study materials — together in one secure campus space.
+                </p>
+              </div>
+
+              <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:mt-8 lg:max-w-[470px]">
+                <Button
+                  variant="glass"
+                  size="lg"
+                  full
+                  onClick={() => switchMode('signup')}
+                  className="auth-entry-cta auth-entry-primary min-h-[56px] rounded-[20px] text-[15px]"
+                >
+                  Create account
+                </Button>
+                <Button
+                  variant="glass"
+                  size="lg"
+                  full
+                  onClick={() => switchMode('login')}
+                  className="auth-entry-cta auth-entry-secondary min-h-[56px] rounded-[20px] text-[15px] text-ink"
+                >
+                  Sign in
+                </Button>
+              </div>
+
+              <div className="mt-4 lg:max-w-[500px]">
+                <p className="text-center text-[11px] font-medium leading-relaxed text-ink-muted sm:text-left sm:text-[11.5px]">
+                  Independent and student-built. Not an official GSU service.
+                </p>
+                <PreSignupLegal />
+              </div>
+            </section>
+          </main>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
             <div className="flex flex-1 flex-col justify-center py-4">
