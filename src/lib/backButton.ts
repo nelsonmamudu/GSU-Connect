@@ -1,9 +1,14 @@
 // Android hardware back button routing.
 //
 // The app never pushes history entries, so Capacitor's `canGoBack` is false on
-// every screen and the old handler closed the app from anywhere — inside a
-// chat, with a photo open, mid-draft. Screens now register a handler while
-// something is on screen; the newest handler that claims the press wins.
+// every screen and a naive handler closes the app from anywhere — inside a
+// chat, with a photo open, mid-draft. Screens register a handler while
+// something is on screen and the press walks them in priority order:
+//
+//   1. modals, bottom sheets, image lightboxes and the side drawer,
+//   2. the open conversation returns to the chat list,
+//   3. any secondary tab or view returns to the Chats tab,
+//   4. and only then does the app itself leave.
 //
 // Harmless outside the app (nothing calls runBackHandlers there).
 
@@ -12,24 +17,48 @@ import { useEffect, useRef } from 'react';
 /** Returns true when the press was used, false to let the next layer have it. */
 export type BackHandler = () => boolean;
 
-const handlers: BackHandler[] = [];
+/**
+ * Higher runs first. Ties are broken by registration order (newest first), so
+ * a screen opened later still gets the press before the screen underneath it.
+ */
+export const BACK_PRIORITY = {
+  /** Modals, bottom sheets, image lightboxes, side drawers. */
+  overlay: 100,
+  /** Close the open conversation and return to the chat list. */
+  chat: 80,
+  /** Any secondary tab/view returns to the default home tab. */
+  home: 10,
+} as const;
 
-export function pushBackHandler(handler: BackHandler): () => void {
-  handlers.push(handler);
+type Registration = { handler: BackHandler; priority: number; seq: number };
+
+const handlers: Registration[] = [];
+let nextSeq = 0;
+
+export function pushBackHandler(
+  handler: BackHandler,
+  priority: number = BACK_PRIORITY.overlay
+): () => void {
+  nextSeq += 1;
+  const entry: Registration = { handler, priority, seq: nextSeq };
+  handlers.push(entry);
   return () => {
-    const index = handlers.lastIndexOf(handler);
+    const index = handlers.indexOf(entry);
     if (index !== -1) handlers.splice(index, 1);
   };
 }
 
 /**
- * Gives the press to the newest handler. Returns false when nobody wanted it,
- * which is the only case where the app should leave.
+ * Gives the press to the highest-priority handler that wants it. Returns false
+ * only when nobody did, which is the one case where the app should leave.
  */
 export function runBackHandlers(): boolean {
-  for (let index = handlers.length - 1; index >= 0; index -= 1) {
+  const ordered = [...handlers].sort(
+    (a, b) => b.priority - a.priority || b.seq - a.seq
+  );
+  for (const entry of ordered) {
     try {
-      if (handlers[index]()) return true;
+      if (entry.handler()) return true;
     } catch {
       // A broken handler must never trap the user inside the app.
     }
@@ -53,15 +82,70 @@ export function dispatchEscape(): void {
 }
 
 /**
+ * Presses a control the app already renders, so the same state update a tap
+ * would run happens. The navigation below lives in React state owned by App;
+ * pressing its own controls keeps that state the single source of truth.
+ */
+function press(selector: string): boolean {
+  const control = document.querySelector<HTMLElement>(selector);
+  if (!control) return false;
+  control.click();
+  return true;
+}
+
+const HOME_DESTINATION = 'Chats';
+const NAV_DESTINATION = 'nav[aria-label="Primary navigation"] button';
+const ACTIVE_DESTINATION = 'nav[aria-label="Primary navigation"] button[aria-current="page"]';
+
+function destinationLabel(control: Element): string {
+  return (control.getAttribute('aria-label') ?? control.textContent ?? '').trim();
+}
+
+/**
+ * Step 2: leave the conversation on screen through its own "Back to chats"
+ * control. A chat that the screen's handler already closed leaves nothing to
+ * press, so this quietly reports "not mine".
+ */
+export function closeOpenChat(): boolean {
+  return press('[aria-label="Back to chats"]');
+}
+
+/**
+ * Step 3: a secondary tab or view returns to the home tab. The app marks the
+ * destination it is showing with aria-current="page"; pressing the Chats
+ * destination runs the app's own tab switch (which also drops an open chat or
+ * admin panel). Already home means "not mine".
+ */
+export function goToHomeTab(): boolean {
+  const active = document.querySelector<HTMLElement>(ACTIVE_DESTINATION);
+  if (!active) return false;
+  if (destinationLabel(active).startsWith(HOME_DESTINATION)) return false;
+
+  const destinations = Array.from(
+    document.querySelectorAll<HTMLElement>(NAV_DESTINATION)
+  );
+  const home = destinations.find((control) =>
+    destinationLabel(control).startsWith(HOME_DESTINATION)
+  );
+  if (!home) return false;
+  home.click();
+  return true;
+}
+
+/**
  * Registers a handler while `active`. Returning false (or nothing) means "not
  * mine" and the press falls through to the next layer.
  */
-export function useAndroidBack(active: boolean, onBack: () => boolean | void): void {
+export function useAndroidBack(
+  active: boolean,
+  onBack: () => boolean | void,
+  priority: number = BACK_PRIORITY.overlay
+): void {
   const latest = useRef(onBack);
   latest.current = onBack;
 
   useEffect(() => {
     if (!active) return;
-    return pushBackHandler(() => latest.current() !== false);
-  }, [active]);
+    return pushBackHandler(() => latest.current() !== false, priority);
+  }, [active, priority]);
 }

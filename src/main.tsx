@@ -7,14 +7,26 @@ import './index.css';
 import './liquid-glass.css';
 import { App as CapacitorApp } from '@capacitor/app';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
-import { dispatchEscape, hasOpenDialog, runBackHandlers } from './lib/backButton';
+import {
+  BACK_PRIORITY,
+  closeOpenChat,
+  dispatchEscape,
+  goToHomeTab,
+  hasOpenDialog,
+  pushBackHandler,
+  runBackHandlers,
+} from './lib/backButton';
+
+// Back order, from the top: whatever overlay is on screen (registered by the
+// screen that opened it), then the open conversation, then any secondary tab
+// or view on its way back to Chats. Only a press on Chats with nothing open
+// leaves the app.
+pushBackHandler(closeOpenChat, BACK_PRIORITY.chat);
+pushBackHandler(goToHomeTab, BACK_PRIORITY.home);
 
 // Handle Android hardware back button: harmless in browser (no-op if plugin unavailable).
 try {
   CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-    // The topmost sheet, preview or open chat gets the press first. Only when
-    // nothing on screen wants it does the app step back — and only at the top
-    // level does it close.
     if (runBackHandlers()) return;
     if (hasOpenDialog()) {
       dispatchEscape();
