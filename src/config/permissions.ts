@@ -23,6 +23,8 @@ export type CanonicalRole =
 
 export interface PermissionProfile {
   role?: string | null;
+  /** Exact Supabase role when the app role is a legacy alias such as `admin`. */
+  dbRole?: string | null;
   status?: string | null;
   faculty?: string | null;
   department?: string | null;
@@ -97,8 +99,12 @@ function sameScope(a?: string | null, b?: string | null): boolean {
   return Boolean(left && right && left === right);
 }
 
+function profileRole(profile?: PermissionProfile | null): CanonicalRole | null {
+  return normalizeRole(profile?.dbRole || profile?.role);
+}
+
 function computePermissions(profile?: PermissionProfile | null, target?: PermissionProfile | null): Permissions {
-  const role = normalizeRole(profile?.role);
+  const role = profileRole(profile);
   const approved = (profile?.status || '').trim().toLowerCase() === 'approved';
   const active = Boolean(role && approved);
 
@@ -112,7 +118,7 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
       String(profile.grad_year) === String(target.grad_year));
 
   const classRepScoped = role === 'class_rep' && departmentMatch && levelMatch;
-  const targetRole = target ? normalizeRole(target.role) : null;
+  const targetRole = target ? profileRole(target) : null;
 
   const isAlumni =
     role === 'alumni' ||
@@ -201,7 +207,7 @@ export function getScopedPublishMode(
   targetTier?: string | null,
   item?: ScopedItem | null
 ): 'instant' | 'queue' {
-  const role = normalizeRole(profile?.role);
+  const role = profileRole(profile);
   if (!role || (profile?.status || '').trim().toLowerCase() !== 'approved') return 'queue';
   const scope = itemScope(item);
   const tier = (targetTier || scope.tier).trim().toLowerCase() as ScopeTier;
@@ -254,10 +260,10 @@ export function noticeScopeTiers(
   isFounder = false
 ): ScopeTier[] {
   if (!profile || (profile.status || '').trim().toLowerCase() !== 'approved') return [];
-  if (isFounder || normalizeRole(profile.role) === 'founder') {
+  if (isFounder || profileRole(profile) === 'founder') {
     return ['global', 'faculty', 'department', 'level'];
   }
-  switch (normalizeRole(profile.role)) {
+  switch (profileRole(profile)) {
     case 'faculty_admin':
       return ['faculty', 'department', 'level'];
     case 'dept_admin':
@@ -286,6 +292,7 @@ export function usePermissions(
     () => computePermissions(profile, target),
     [
       profile?.role,
+      profile?.dbRole,
       profile?.status,
       profile?.faculty,
       profile?.department,
@@ -293,6 +300,7 @@ export function usePermissions(
       profile?.grad_year,
       profile?.is_alumni,
       target?.role,
+      target?.dbRole,
       target?.status,
       target?.faculty,
       target?.department,
