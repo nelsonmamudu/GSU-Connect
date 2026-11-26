@@ -1,0 +1,141 @@
+// Android back-button priority: overlays before the chat, the chat before the
+// tab, and the app only when nothing claimed the press.
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BACK_PRIORITY,
+  closeOpenChat,
+  goToHomeTab,
+  pushBackHandler,
+  runBackHandlers,
+} from '../src/lib/backButton';
+
+const realDocument = globalThis.document;
+
+afterEach(() => {
+  // The handlers read the DOM; leave the global as it was for the next test.
+  if (realDocument === undefined) {
+    delete (globalThis as { document?: unknown }).document;
+  } else {
+    globalThis.document = realDocument;
+  }
+});
+
+/** A minimal stand-in for the two lookups the back steps make. */
+function stubDocument(options: {
+  chatBackButton?: boolean;
+  destinations?: { label: string; active?: boolean }[];
+}) {
+  const pressed: string[] = [];
+  const destinations = (options.destinations ?? []).map((destination) => ({
+    getAttribute: (name: string) => (name === 'aria-label' ? destination.label : null),
+    textContent: destination.label,
+    click: () => pressed.push(destination.label),
+  }));
+  const active = destinations[(options.destinations ?? []).findIndex((d) => d.active)];
+
+  (globalThis as { document?: unknown }).document = {
+    querySelector: (selector: string) => {
+      if (selector.includes('Back to chats')) {
+        return options.chatBackButton
+          ? { click: () => pressed.push('Back to chats') }
+          : null;
+      }
+      if (selector.includes('aria-current="page"')) return active ?? null;
+      return null;
+    },
+    querySelectorAll: () => destinations,
+  };
+
+  return pressed;
+}
+
+test('an overlay wins even when the chat layer registered after it', () => {
+  const calls: string[] = [];
+  const offOverlay = pushBackHandler(() => {
+    calls.push('overlay');
+    return true;
+  }, BACK_PRIORITY.overlay);
+  const offChat = pushBackHandler(() => {
+    calls.push('chat');
+    return true;
+  }, BACK_PRIORITY.chat);
+  try {
+    assert.equal(runBackHandlers(), true);
+    assert.deepEqual(calls, ['overlay']);
+  } finally {
+    offOverlay();
+    offChat();
+  }
+});
+
+test('a declining layer falls through to the next one', () => {
+  const calls: string[] = [];
+  const offOverlay = pushBackHandler(() => {
+    calls.push('overlay');
+    return false;
+  }, BACK_PRIORITY.overlay);
+  const offChat = pushBackHandler(() => {
+    calls.push('chat');
+    return true;
+  }, BACK_PRIORITY.chat);
+  try {
+    assert.equal(runBackHandlers(), true);
+    assert.deepEqual(calls, ['overlay', 'chat']);
+  } finally {
+    offOverlay();
+    offChat();
+  }
+});
+
+test('nothing claiming the press lets the app close', () => {
+  const offHome = pushBackHandler(() => false, BACK_PRIORITY.home);
+  try {
+    assert.equal(runBackHandlers(), false);
+  } finally {
+    offHome();
+  }
+});
+
+test('a throwing handler does not trap the user', () => {
+  const offBroken = pushBackHandler(() => {
+    throw new Error('boom');
+  }, BACK_PRIORITY.overlay);
+  try {
+    assert.equal(runBackHandlers(), false);
+  } finally {
+    offBroken();
+  }
+});
+
+test('step 2 presses the chat back control when a conversation is open', () => {
+  const pressed = stubDocument({ chatBackButton: true });
+  assert.equal(closeOpenChat(), true);
+  assert.deepEqual(pressed, ['Back to chats']);
+});
+
+test('step 2 stands aside when no conversation is open', () => {
+  const pressed = stubDocument({ chatBackButton: false });
+  assert.equal(closeOpenChat(), false);
+  assert.deepEqual(pressed, []);
+});
+
+test('step 3 returns a secondary tab to Chats', () => {
+  const pressed = stubDocument({
+    destinations: [
+      { label: 'Chats' },
+      { label: 'Announcements' },
+      { label: 'Profile', active: true },
+    ],
+  });
+  assert.equal(goToHomeTab(), true);
+  assert.deepEqual(pressed, ['Chats']);
+});
+
+test('step 3 leaves the press alone on Chats itself', () => {
+  const pressed = stubDocument({
+    destinations: [{ label: 'Chats', active: true }, { label: 'Profile' }],
+  });
+  assert.equal(goToHomeTab(), false);
+  assert.deepEqual(pressed, []);
+});
