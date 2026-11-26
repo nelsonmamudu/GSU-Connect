@@ -23,16 +23,22 @@ try {
     create role authenticated;
     create schema auth;
     create schema phase1_private;
-    grant usage on schema auth to authenticated, anon;
+    create schema storage;
+    grant usage on schema auth, storage to authenticated, anon;
     create function auth.uid() returns uuid language sql stable as $$
       select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
     $$;
-    create table public.profiles(id uuid primary key, status text not null, role text not null);
+    create table public.profiles(
+      id uuid primary key, status text not null, role text not null,
+      faculty text, department text, level text
+    );
     insert into public.profiles values
-      ('${student}','approved','student'),
-      ('${reviewer}','approved','dept_admin'),
-      ('${founder}','approved','founder'),
-      ('${other}','approved','student');
+      ('${student}','approved','student','Science','Computer Science','200'),
+      ('${reviewer}','approved','dept_admin','Science','Computer Science','200'),
+      ('${founder}','approved','founder','Science','Computer Science','Class of 2026'),
+      ('${other}','approved','student','Science','Computer Science','200');
+    create table public.departments(name text primary key, faculty text not null);
+    insert into public.departments values ('Computer Science', 'Science');
     create function public.is_approved() returns boolean language sql stable security definer set search_path='' as $$
       select exists(select 1 from public.profiles where id=auth.uid() and status='approved')
     $$;
@@ -45,12 +51,20 @@ try {
     create function public.can_review_scoped_item(text,text,text,text) returns boolean language sql stable security definer set search_path='' as $$
       select exists(select 1 from public.profiles where id=auth.uid() and status='approved' and role in ('founder','dept_admin'))
     $$;
+    create function public.scoped_publish_instant(uuid,text,text,text,text) returns boolean language sql stable security definer set search_path='' as $$
+      select exists(
+        select 1 from public.profiles p
+         where p.id=$1 and p.status='approved'
+           and (p.role='founder' or (p.role='dept_admin' and $2 in ('department','level') and lower(p.department)=lower(coalesce($4,''))))
+      )
+    $$;
     create function public.can_access_chat(uuid) returns boolean language sql stable as $$ select public.is_approved() $$;
 
     create table public.resources(
       id uuid primary key, uploaded_by uuid, approval_status text not null default 'pending',
       scope_tier text not null default 'department', target_faculty text,
-      target_department text, target_level text
+      target_department text, target_level text, reviewed_by uuid,
+      reviewed_at timestamptz, rejection_reason text
     );
     create function public.apply_scoped_approval() returns trigger language plpgsql set search_path='' as $$
     begin
@@ -92,12 +106,34 @@ try {
     );
     revoke all on phase1_private.confession_author_access_log from public,anon,authenticated;
 
-    create table public.announcements(id uuid primary key, author_id uuid not null, title text);
+    create table public.announcements(
+      id uuid primary key, author_id uuid not null, title text,
+      audience_kind text not null default 'department', audience_value text,
+      author_role text, status text not null default 'pending',
+      scope_tier text not null default 'department', target_faculty text,
+      target_department text, target_level text,
+      approval_status text not null default 'pending', reviewed_by uuid,
+      reviewed_at timestamptz, rejection_reason text
+    );
     alter table public.announcements enable row level security;
-    grant select,insert on public.announcements to authenticated;
+    create policy "announcements fixture read" on public.announcements
+      for select to authenticated using (true);
+    grant select,insert,update on public.announcements to authenticated;
+
+    create table storage.buckets(
+      id text primary key, name text not null, public boolean not null default false,
+      file_size_limit bigint, allowed_mime_types text[]
+    );
+    insert into storage.buckets(id,name) values ('avatars','avatars');
+    create table storage.objects(bucket_id text not null, name text not null);
+    alter table storage.objects enable row level security;
+    create function storage.foldername(text) returns text[] language sql immutable as $$
+      select string_to_array($1, '/')
+    $$;
   `);
 
   await exec(readFileSync(new URL('../migrations/20261126102053_core_integrity_and_permissions.sql', import.meta.url), 'utf8'));
+  await exec(readFileSync(new URL('../migrations/20261126171037_notice_scope_and_storage_fixes.sql', import.meta.url), 'utf8'));
 
   const act = (who) => exec(`reset role; set role authenticated; set request.jwt.claims='${JSON.stringify({ sub: who })}'`);
 
@@ -174,13 +210,41 @@ try {
   // Notice insertion is restricted to actual composer roles.
   await act(other);
   await assert.rejects(
-    query('insert into public.announcements values($1,$2,$3)', [id(40), other, 'No']),
+    query('insert into public.announcements(id,author_id,title) values($1,$2,$3)', [id(40), other, 'No']),
     /row-level security policy/,
   );
   await act(reviewer);
-  await query('insert into public.announcements values($1,$2,$3)', [id(41), reviewer, 'Allowed']);
+  await query(
+    'insert into public.announcements(id,author_id,title,target_department) values($1,$2,$3,$4)',
+    [id(41), reviewer, 'Allowed', 'Computer Science']
+  );
 
-  console.log('PASS core integrity fixture: material approval, poll writes, founder disclosure, author delete and notice roles.');
+  // The same shared trigger works on announcements (author_id) and resources
+  // (uploaded_by) without touching the other table's missing column. Founder
+  // scope is approved immediately, and an ordinary update remains valid.
+  await act(founder);
+  assert.equal((await query('select public.can_submit_notice() as allowed')).rows[0].allowed, true);
+  const insertedNotice = await query(
+    `insert into public.announcements(
+       id,author_id,title,scope_tier,audience_kind,approval_status
+     ) values($1,$2,$3,'global','school','pending')
+     returning approval_status`,
+    [id(42), founder, 'Founder notice']
+  );
+  assert.equal(insertedNotice.rows[0]?.approval_status, 'approved');
+  await query('update public.announcements set title=$1 where id=$2', ['Updated founder notice', id(42)]);
+
+  await exec('reset role');
+  assert.equal(
+    (await query("select public from storage.buckets where id='avatars'")).rows[0].public,
+    true
+  );
+  assert.equal(
+    (await query("select file_size_limit from storage.buckets where id='notice-attachments'")).rows[0].file_size_limit,
+    8 * 1024 * 1024
+  );
+
+  console.log('PASS core integrity fixture: material approval, poll writes, founder disclosure, author delete, notice scopes and upload buckets.');
 } finally {
   await db.close();
 }

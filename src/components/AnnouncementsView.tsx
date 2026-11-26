@@ -117,11 +117,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, [announcements, attachmentUrls]);
 
-  const allowedTiers = noticeScopeTiers(currentUser, isFounder);
+  const founderRole = isFounder || currentUser.dbRole === 'founder';
+  const allowedTiers = noticeScopeTiers(currentUser, founderRole);
   const audienceOptions = allowedTiers.map(audienceOfTier);
-  const canPost = canSubmitNotice(currentUser, isFounder);
+  const canPost = canSubmitNotice(currentUser, founderRole);
   const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(() =>
-    audienceOfTier(noticeScopeTiers(currentUser, isFounder)[0])
+    audienceOfTier(noticeScopeTiers(currentUser, founderRole)[0])
   );
   const [audienceValue, setAudienceValue] = useState('');
   const [levelDepartment, setLevelDepartment] = useState(currentUser.department || '');
@@ -182,11 +183,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       (d) => d.name.trim().toLowerCase() === currentUser.department.trim().toLowerCase()
     )?.faculty ||
     '';
-  const canChooseFaculty = isFounder;
-  const canChooseDepartment = isFounder || currentUser.role === 'admin';
+  const canChooseFaculty = founderRole;
+  const canChooseDepartment = founderRole || currentUser.role === 'admin';
   const canChooseLevel = currentUser.role !== 'classRep';
   const authorizedDepartments = departments.filter((department) => {
-    if (isFounder) return true;
+    if (founderRole) return true;
     if (currentUser.role === 'admin') {
       return Boolean(
         ownFaculty && department.faculty.trim().toLowerCase() === ownFaculty.trim().toLowerCase()
@@ -194,7 +195,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     }
     return department.name.trim().toLowerCase() === currentUser.department.trim().toLowerCase();
   });
-  const authorizedFaculties = isFounder
+  const authorizedFaculties = founderRole
     ? Array.from(new Set(departments.map((d) => d.faculty).filter(Boolean)))
     : ownFaculty
       ? [ownFaculty]
@@ -265,7 +266,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     () => announcements.filter((a) => isPendingNotice(a) && canReviewNotice(a)),
     // canReviewNotice depends on the same profile fields listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [announcements, currentUser.role, currentUser.level, currentUser.department, currentUser.faculty]
+    [announcements, currentUser.role, currentUser.dbRole, currentUser.level, currentUser.department, currentUser.faculty]
   );
 
   const filteredAnnouncements = useMemo(() => {

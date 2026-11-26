@@ -43,6 +43,7 @@ import {
   DEFAULT_GSU_DEPARTMENTS,
   DELETED_MESSAGE_PLACEHOLDER,
   DepartmentItem,
+  DbUserRole,
   formatAudioDuration,
   formatCallLogDuration,
   formatLevelLabel,
@@ -105,7 +106,7 @@ export const PUBLIC_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at';
 
 const OWN_PROFILE_COLUMNS =
-  'id, full_name, role, status, matric_no, staff_id, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
+  'id, full_name, role, status, matric_no, staff_id, faculty, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
 const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at, post_as, author_name, media_url, media_type, expires_at';
 
@@ -253,7 +254,7 @@ function isDirectUrlOrDataUri(value: string): boolean {
 }
 
 async function uploadToStorageBucket(
-  bucket: 'avatars' | 'chat-media' | 'chat-files' | 'resources',
+  bucket: 'avatars' | 'chat-media' | 'chat-files' | 'resources' | 'notice-attachments',
   path: string,
   fileOrBlob: Blob | File,
   contentType?: string
@@ -269,7 +270,7 @@ async function uploadToStorageBucket(
 }
 
 function getPublicStorageUrl(
-  bucket: 'avatars' | 'chat-media' | 'resources',
+  bucket: 'avatars' | 'chat-media' | 'resources' | 'notice-attachments',
   path: string
 ): string {
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
@@ -804,6 +805,7 @@ export function mapProfileRowToAppUser(
     department: row.department || 'General',
     level: ((row.level as AcademicLevel) || (isStaff ? 'Staff' : '100')),
     grad_year: row.grad_year ?? null,
+    dbRole: (row.role || 'student') as DbUserRole,
     role: dbRoleToAppRole(row.role),
     proofMethod: row.proof_method,
     proofDetail: row.proof_detail,
@@ -3147,7 +3149,7 @@ export async function createAnnouncement(
     target_level: scopeInput?.level ?? (tier === 'level' ? value || null : null),
     author_id: author.uid,
     author_name: clampStr(author.fullName, 100),
-    author_role: appRoleToDbRole(author.role),
+    author_role: author.dbRole || appRoleToDbRole(author.role),
     created_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + durationDays * 86400000).toISOString(),
     media_url: attachment?.url ?? null,
@@ -3195,8 +3197,9 @@ export async function reviewAnnouncement(
 }
 
 /**
- * One photo or PDF per notice. Files live under the author's own folder so the
- * storage policy (folder = author) accepts the upload without a new bucket.
+ * One photo or PDF per notice. This uses the dedicated Supabase bucket instead
+ * of the browser-to-B2 PUT path: the same native-safe Storage transport used by
+ * chat uploads works from both the Android WebView and the website.
  */
 export async function uploadNoticeAttachment(
   file: File,
@@ -3212,9 +3215,12 @@ export async function uploadNoticeAttachment(
   }
   const rawExt = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
   const ext = isPdf ? 'pdf' : rawExt || 'jpg';
-  const path = `${authorId}/notices/${crypto.randomUUID()}.${ext}`;
-  const stored = await storeCampusMedia(path, file, file.type || undefined);
-  return { url: stored.stored, type: isPdf ? 'pdf' : 'image' };
+  const path = `${authorId}/${crypto.randomUUID()}.${ext}`;
+  await uploadToStorageBucket('notice-attachments', path, file, file.type || undefined);
+  return {
+    url: getPublicStorageUrl('notice-attachments', path),
+    type: isPdf ? 'pdf' : 'image',
+  };
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {

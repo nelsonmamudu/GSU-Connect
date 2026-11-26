@@ -179,6 +179,8 @@ export interface AppUser {
   department: string;
   level: AcademicLevel;
   grad_year?: number | null;
+  /** Exact database role, retained when multiple DB roles share one app role. */
+  dbRole?: DbUserRole;
   role: UserRole;
   requestedRole?: RequestedRole;
   email?: string;

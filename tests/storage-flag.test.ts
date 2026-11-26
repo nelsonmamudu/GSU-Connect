@@ -34,12 +34,14 @@ test('campus uploads route through one switch, and the public bucket is the defa
   assert.match(body, /return \{ bucket: 'chat-files', stored: path \}/);
 });
 
-test('status photos, moments and notice attachments all go through the switch', () => {
+test('status photos and moments use the switch; notices use their native-safe bucket', () => {
   const callSites = service.match(/storeCampusMedia\(/g) || [];
-  // Definition plus three call sites: status photo, exported campus uploader
-  // (confessions and moments), notice attachment.
-  assert.equal(callSites.length, 4, `expected 4 references, found ${callSites.length}`);
-  // No leftover direct public-bucket upload for these paths.
+  // Definition plus two call sites: status photo and the exported campus uploader
+  // used by confessions and moments. Notice attachments intentionally bypass B2
+  // and the flag so they work in both Capacitor and browsers.
+  assert.equal(callSites.length, 3, `expected 3 references, found ${callSites.length}`);
+  assert.match(service, /uploadToStorageBucket\('notice-attachments'/);
+  // No leftover direct public-bucket upload for status photos.
   assert.doesNotMatch(
     service,
     /uploadToStorageBucket\('chat-media', path, input\.imageFile/,

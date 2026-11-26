@@ -6,9 +6,9 @@
  * flip is reversible without a deploy:
  *
  *   VITE_PRIVATE_CAMPUS_MEDIA=1
- *     Status photos, moment videos and announcement attachments are uploaded to
- *     the private `chat-files` bucket instead of the public `chat-media` bucket,
- *     and are rendered through short-lived signed URLs.
+ *     Status photos and moment videos are uploaded to the private `chat-files`
+ *     bucket instead of the public `chat-media` bucket, and are rendered through
+ *     short-lived signed URLs. Notice attachments use their own Supabase bucket.
  *
  *     Why: `chat-media` is a public bucket. Every object in it is readable by
  *     anyone with the URL, with no session and no expiry, and nothing ever
