@@ -97,7 +97,7 @@ try {
     grant select,insert on public.announcements to authenticated;
   `);
 
-  await exec(readFileSync(new URL('../migrations/20261214_core_integrity_and_permissions.sql', import.meta.url), 'utf8'));
+  await exec(readFileSync(new URL('../migrations/20261126102053_core_integrity_and_permissions.sql', import.meta.url), 'utf8'));
 
   const act = (who) => exec(`reset role; set role authenticated; set request.jwt.claims='${JSON.stringify({ sub: who })}'`);
 
