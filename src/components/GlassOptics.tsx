@@ -31,7 +31,6 @@ const TARGETS = [
   '.glass-hero',
   '.glass-pop',
   '.auth-stack-card',
-  '.liquid-glass',
 ].join(', ');
 
 /** Longest side of a displacement map, in px. Smaller maps upscale smoothly. */
@@ -66,7 +65,6 @@ const CLASS_FAMILY: Array<[string, Family]> = [
   ['glass-pill', 'pill'],
   ['glass-toggle', 'toggle'],
   ['auth-stack-card', 'stack'],
-  ['liquid-glass', 'stack'],
 ];
 
 /** Rounded-rect signed distance: 0 on the edge, positive inside. */
