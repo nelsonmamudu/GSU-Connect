@@ -1033,6 +1033,9 @@ html.dark {
   .auth-float-a,
   .auth-float-b,
   .auth-float-c,
+  .auth-preview-card.auth-float-a,
+  .auth-preview-card.auth-float-b,
+  .auth-preview-card.auth-float-c,
   .auth-ambient { animation: none; }
   *,
   *::before,
