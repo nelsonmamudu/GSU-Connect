@@ -1208,6 +1208,8 @@ function MainApp() {
           departments={effectiveDepartments}
           notice={authNotice || undefined}
           startInForgot={offerForgot}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
       </React.Suspense>
     );

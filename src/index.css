@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./auth-entry.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -959,7 +960,10 @@ html.dark {
   .glass-chip,
   .glass-toggle,
   .glass-field,
-  .auth-stack-card {
+  .auth-stack-card,
+  .auth-theme-toggle,
+  .auth-entry-kicker,
+  .auth-entry-secondary {
     background: var(--color-surface) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -990,7 +994,11 @@ html.dark {
   .glass-pop,
   .glass-pill,
   .glass-chip,
-  .glass-toggle {
+  .glass-toggle,
+  .auth-stack-card,
+  .auth-theme-toggle,
+  .auth-entry-kicker,
+  .auth-entry-secondary {
     background: var(--color-surface);
     border-color: var(--color-line-strong) !important;
   }
@@ -1007,7 +1015,10 @@ html.dark {
   .glass-pill,
   .glass-chip,
   .glass-toggle,
-  .auth-stack-card {
+  .auth-stack-card,
+  .auth-theme-toggle,
+  .auth-entry-kicker,
+  .auth-entry-secondary {
     background: var(--color-surface);
   }
 }
@@ -1021,7 +1032,8 @@ html.dark {
   .scrim-soft { animation: none; }
   .auth-float-a,
   .auth-float-b,
-  .auth-float-c { animation: none; }
+  .auth-float-c,
+  .auth-ambient { animation: none; }
   *,
   *::before,
   *::after {

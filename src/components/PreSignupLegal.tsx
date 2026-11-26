@@ -97,14 +97,16 @@ export function PreSignupLegal() {
 
   return (
     <>
-      <nav aria-label="Policies and support before signup" className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[13px]">
-        <button type="button" onClick={() => setOpenPolicy('terms')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
+      <nav aria-label="Policies and support before signup" className="auth-legal-nav mt-1 flex flex-wrap items-center justify-center gap-x-1 text-[11.5px] sm:justify-start">
+        <button type="button" onClick={() => setOpenPolicy('terms')} className="min-h-[40px] px-2 font-semibold text-brand cursor-pointer">
           Terms of Use
         </button>
-        <button type="button" onClick={() => setOpenPolicy('privacy')} className="min-h-[40px] px-2 font-semibold text-brand underline underline-offset-2 cursor-pointer">
+        <span aria-hidden="true" className="text-line-strong">·</span>
+        <button type="button" onClick={() => setOpenPolicy('privacy')} className="min-h-[40px] px-2 font-semibold text-brand cursor-pointer">
           Privacy Policy
         </button>
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="min-h-[40px] px-2 inline-flex items-center font-semibold text-brand underline underline-offset-2">
+        <span aria-hidden="true" className="text-line-strong">·</span>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="min-h-[40px] px-2 inline-flex items-center font-semibold text-brand">
           Contact support
         </a>
       </nav>
