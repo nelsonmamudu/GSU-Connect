@@ -329,14 +329,16 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     <div className="space-y-4">
       {isAdmin && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCommentReviewOpen((open) => !open)}
-            aria-expanded={commentReviewOpen}
-            className="min-h-[40px] rounded-xl border border-line/80 glass-card px-4 text-xs font-semibold text-ink"
-          >
-            {commentReviewOpen ? 'Close comment moderation' : 'Comment moderation'}
-          </button>
+          {isFounder && (
+            <button
+              type="button"
+              onClick={() => setCommentReviewOpen((open) => !open)}
+              aria-expanded={commentReviewOpen}
+              className="min-h-[40px] rounded-xl border border-line/80 glass-card px-4 text-xs font-semibold text-ink"
+            >
+              {commentReviewOpen ? 'Close comment moderation' : 'Comment moderation'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setViewMode((mode) => (mode === 'reported' ? 'feed' : 'reported'))}
@@ -350,7 +352,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </button>
         </div>
       )}
-      {commentReviewOpen && isAdmin && <AnonymousCommentReview />}
+      {commentReviewOpen && isFounder && <AnonymousCommentReview />}
 
       <div className="glass-card p-4 sm:p-5 space-y-4">
         <button
