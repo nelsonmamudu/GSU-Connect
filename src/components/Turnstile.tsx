@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {isNativeShell} from '../lib/platform';
 
 const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim();
 const scriptUrl = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -69,6 +70,13 @@ export const challengeNeeded = 'The security check didn’t finish. Please try a
 const tokenWaitMs = 12000;
 
 export function useTurnstile(scope: string) {
+  // Turnstile is a browser product. The installed Android app serves the
+  // bundled build from `https://localhost`, where the widget never issues a
+  // token, so every submit used to die on "The security check didn't finish".
+  // The app therefore runs no widget and sends no token; the web app keeps
+  // both. The server side of this lives in the edge functions and in the
+  // Supabase Auth captcha setting.
+  const active = Boolean(siteKey) && !isNativeShell();
   const token = useRef('');
   const [attempt,reset] = useState(0);
   const [ready,setReady] = useState(false);
@@ -82,9 +90,9 @@ export function useTurnstile(scope: string) {
     pending.forEach((resolve)=>resolve());
   },[]);
   return {
-    widget:siteKey ? <Challenge key={`${scope}-${attempt}`} onToken={onToken}/> : null,
-    /** True when this deployment has a Turnstile site key configured. */
-    required: Boolean(siteKey),
+    widget:active ? <Challenge key={`${scope}-${attempt}`} onToken={onToken}/> : null,
+    /** True when this screen runs a Turnstile widget (web, key configured). */
+    required: active,
     /** True once the widget has issued a token that has not been used yet. */
     ready,
     /**
@@ -94,7 +102,7 @@ export function useTurnstile(scope: string) {
      * without any interaction) and only gives up after `tokenWaitMs`.
      */
     async consume(): Promise<string | undefined> {
-      if (!siteKey) return undefined;
+      if (!active) return undefined;
       if (!token.current) {
         await new Promise<void>((resolve) => {
           let settled = false;

@@ -23,6 +23,8 @@
 // `Vary: Origin` matters here: the response now depends on the request origin,
 // and without it an intermediary could serve one origin's headers to another.
 
+import { APP_SHELL_ORIGIN } from './native-request.ts';
+
 /** Normalise one configured value to a bare https origin, or null if unusable. */
 function asHttpsOrigin(value: string): string | null {
   try {
@@ -72,6 +74,12 @@ function asHttpOrigin(value: string): string | null {
 const DEFAULT_PREVIEW_ORIGIN =
   /^https:\/\/gsu-connect(-[a-z0-9-]+)?-nelsongmamudu-4506\.vercel\.app$/;
 
+// The installed app's own origin. Capacitor serves the bundled build from
+// `https://localhost` in the WebView, and a request from that document to these
+// functions is cross-origin, so without this entry every app call would be
+// blocked by CORS. No website can claim this origin (https://localhost is the
+// device itself, not a public host).
+
 /**
  * Resolve the Access-Control-Allow-Origin value for a request, or null.
  *
@@ -89,6 +97,7 @@ export function resolveCorsOrigin(
   // Exact allowlist first: this is the intended path for the app itself.
   const https = asHttpsOrigin(raw);
   if (https) {
+    if (https === APP_SHELL_ORIGIN) return https;
     if (allowedOrigins.includes(https)) return https;
     let preview: RegExp | null = null;
     if (pattern instanceof RegExp) preview = pattern;
