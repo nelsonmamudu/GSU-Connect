@@ -23,6 +23,7 @@ import {
   deploymentLabel,
   refuseOutsideProduction,
 } from './_lib/deploymentGuard.js';
+import { applyCors } from './_lib/cors.js';
 
 const bearerOk = (header) => {
   const secret = process.env.CRON_SECRET;
@@ -58,6 +59,12 @@ function invalidKeyDiag(keyEnv, urlEnv, key, url) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+
+  // CORS is answered for the allowlisted web/app origins only. It does not let a
+  // browser do anything: the cron secret below is still the only authorisation,
+  // and a preflight carries none, so it is answered before that check.
+  const cors = applyCors(req, res, { methods: 'GET, POST, OPTIONS' });
+  if (cors.preflight) return res.status(204).end();
 
   // Vercel Cron calls with GET + the Authorization header; manual runs use the same
   // header. Nothing else is read from the request.

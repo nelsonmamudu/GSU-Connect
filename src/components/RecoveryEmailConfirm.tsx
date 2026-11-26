@@ -43,7 +43,13 @@ export function RecoveryEmailConfirm() {
   useEffect(() => {
     const read = () => setToken(readToken());
     window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
+    // The installed app receives gsuconnect://auth/recovery instead of a page
+    // hash; nativeAuthLinks stores the token and fires this event.
+    window.addEventListener('gsu:recovery-email', read);
+    return () => {
+      window.removeEventListener('hashchange', read);
+      window.removeEventListener('gsu:recovery-email', read);
+    };
   }, []);
 
   if (!token && status === 'idle') return null;

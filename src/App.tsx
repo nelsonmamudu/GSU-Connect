@@ -3,6 +3,29 @@ import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {completePasswordChange} from './services/authService';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
+
+const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
+
+/** The theme the student chose last time, or null if they never did. */
+function readStoredTheme(): AppTheme | null {
+  try {
+    const saved = localStorage.getItem('gsu_theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
+
+function prefersDarkMode(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(DARK_MODE_QUERY).matches
+  );
+}
+import { useAndroidBack } from './lib/backButton';
+import { useBodyScrollLock } from './lib/scrollLock';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -195,6 +218,9 @@ function MainApp() {
   const [offerForgot, setOfferForgot] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userLoading, setUserLoading] = useState(true);
+  /** Set when the profile read failed on the server (not when the row is absent). */
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [accountStatus, setAccountStatus] = useState<MyAccountStatus | null>(null);
   const [accountStatusCheckedUid, setAccountStatusCheckedUid] = useState<string | null>(null);
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
@@ -259,15 +285,15 @@ function MainApp() {
     useState<WorkspacePaginationState>(DEFAULT_PAGINATION_STATE);
   const [loadingMoreKey, setLoadingMoreKey] =
     useState<keyof WorkspacePaginationState | null>(null);
+  // Until the student picks a theme themselves, the app follows the phone (or
+  // browser). Only an explicit choice is remembered, so someone who has never
+  // touched the toggle stays in step with their device.
   const [theme, setTheme] = useState<AppTheme>(() => {
-    try {
-      const saved = localStorage.getItem('gsu_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // Ignore storage access errors
-    }
-    return 'light';
+    const saved = readStoredTheme();
+    if (saved) return saved;
+    return prefersDarkMode() ? 'dark' : 'light';
   });
+  const themeChosenRef = useRef<boolean>(readStoredTheme() !== null);
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
@@ -281,12 +307,24 @@ function MainApp() {
     } else {
       root.classList.remove('dark');
     }
+    if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
     } catch {
       // Ignore storage quota errors
     }
   }, [theme]);
+
+  // While no choice has been made, keep following the device if it changes.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(DARK_MODE_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!themeChosenRef.current) setTheme(event.matches ? 'dark' : 'light');
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
 
   // Flush queued funnel events when the tab is hidden or the page unloads.
   useEffect(() => bindFunnelFlush(), []);
@@ -307,6 +345,8 @@ function MainApp() {
   }, []);
 
   const handleToggleTheme = () => {
+    // From here on the student's choice wins over the device setting.
+    themeChosenRef.current = true;
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
@@ -350,6 +390,9 @@ function MainApp() {
       if (!user) {
         setCurrentUser(null);
         setUserLoading(false);
+        // Never let the next account inherit the previous one's open conversation.
+        setActiveChatId(null);
+        setProfileLoadError(null);
         setAccountStatus(null);
         setAccountStatusCheckedUid(null);
         setVerifyingAlumni(false);
@@ -393,6 +436,15 @@ function MainApp() {
       setAuthNotice('Password changed, please sign in.');
     });
   };
+
+  // 2b. A password-recovery link opened inside the installed app arrives as this
+  // event: nativeAuthLinks has already set the session from gsuconnect://auth,
+  // so show the set-password screen instead of leaving the person on sign-in.
+  useEffect(() => {
+    const onRecoveryLink = () => setPasswordRecovery(true);
+    window.addEventListener('gsu:password-recovery', onRecoveryLink);
+    return () => window.removeEventListener('gsu:password-recovery', onRecoveryLink);
+  }, []);
 
   // 2a. Account lifecycle check (expired / verify_pending / alumni / active) after sign-in & profile load
   useEffect(() => {
@@ -477,18 +529,37 @@ function MainApp() {
   // 2. Real-time listener for current user's profile row
   useEffect(() => {
     if (!authReady || !authUid) return;
-    const unsub = subscribeToOwnProfile(authUid, (profile) => {
-      setCurrentUser(profile);
-      setUserLoading(false);
-    });
+    const unsub = subscribeToOwnProfile(
+      authUid,
+      (profile) => {
+        setCurrentUser(profile);
+        setUserLoading(false);
+        setProfileLoadError(null);
+      },
+      (message) => {
+        // Signed in, but the profile could not be read. Keep the session and
+        // offer a retry instead of pretending the user is signed out.
+        setUserLoading(false);
+        setProfileLoadError(message);
+      }
+    );
     return () => unsub();
-  }, [authReady, authUid]);
+  }, [authReady, authUid, profileReloadKey]);
+
+  const retryProfileLoad = () => {
+    setProfileLoadError(null);
+    setUserLoading(true);
+    setProfileReloadKey((key) => key + 1);
+  };
 
   const refreshOwnProfile = () => {
     if (!authUser?.id) return;
     fetchProfileById(authUser.id)
       .then((profile) => {
-        if (profile) setCurrentUser(profile);
+        if (profile) {
+          setCurrentUser(profile);
+          setProfileLoadError(null);
+        }
       })
       .catch(() => undefined);
   };
@@ -868,6 +939,15 @@ function MainApp() {
     if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
   }, [hasAdminTab, adminPanelOpen]);
 
+  // Android hardware back. Handlers run newest first, so this order means the
+  // drawer closes before the admin panel, which closes before the open chat;
+  // only at the top level does the press reach the app and exit.
+  useAndroidBack(activeTab === 'chats' && activeChatId !== null, () => setActiveChatId(null));
+  useAndroidBack(Boolean(adminPanelOpen && hasAdminTab), () => setAdminPanelOpen(false));
+  useAndroidBack(mobileDrawerOpen, () => setMobileDrawerOpen(false));
+
+  useBodyScrollLock(mobileDrawerOpen);
+
 
 
   const effectiveDepartments: DepartmentItem[] = useMemo(() => {
@@ -1056,6 +1136,47 @@ function MainApp() {
               className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
             >
               Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                signOutUser().catch(() => undefined);
+              }}
+              className="flex-1 min-h-[46px] rounded-2xl border border-line hover:bg-sunken text-ink-soft text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Signed in, but the profile read failed on the server. This is not a signed-out
+  // state: keep the session, explain the problem and let the user retry.
+  if (authUser && !currentUser && profileLoadError) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg dark:bg-warn-bg/60 text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-ink">
+              We couldn&apos;t load your profile
+            </h1>
+            <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
+              You are still signed in, but GSU Connect couldn&apos;t fetch your details. This is
+              usually a connection or server problem, and your account is safe.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={retryProfileLoad}
+              className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Try again
             </button>
             <button
               type="button"
@@ -1640,44 +1761,6 @@ function MainApp() {
             </React.Suspense>
           )}
 
-          {activeTab === 'repository' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading repository...
-                </div>
-              }
-            >
-              <LazyRepositoryView
-                currentUser={currentUser}
-                resources={resources}
-                departments={effectiveDepartments}
-                hasMore={paginationState.hasMoreResources}
-                loadingMore={loadingMoreKey === 'hasMoreResources'}
-                onLoadMore={() => handleLoadMore('hasMoreResources')}
-              />
-            </React.Suspense>
-          )}
-
-          {activeTab === 'calendar' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading calendar...
-                </div>
-              }
-            >
-              <LazyCalendarView
-                currentUser={currentUser}
-                events={calendarEvents}
-                departments={effectiveDepartments}
-                hasMore={paginationState.hasMoreCalendarEvents}
-                loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
-                onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
-              />
-            </React.Suspense>
-          )}
-
           {activeTab === 'announcements' && (
             <React.Suspense
               fallback={<div className="p-8 text-[13px] text-ink-muted">Loading notices…</div>}
@@ -1692,31 +1775,6 @@ function MainApp() {
                 loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
                 onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
                 isFounder={isFounder}
-              />
-            </React.Suspense>
-          )}
-
-          {activeTab === 'people' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading people...
-                </div>
-              }
-            >
-              <LazyPeopleView
-                currentUser={currentUser}
-                approvedUsers={approvedUsers}
-                chats={chats}
-                nowMs={presenceNowMs}
-                onlineUserIds={onlineUserIds}
-                hasMore={paginationState.hasMoreApprovedUsers}
-                loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                onStartDm={(chatId) => {
-                  setActiveChatId(chatId);
-                  setActiveTab('chats');
-                }}
               />
             </React.Suspense>
           )}

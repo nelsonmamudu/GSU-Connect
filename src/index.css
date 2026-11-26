@@ -1056,6 +1056,13 @@ html.dark {
 
 /* Horizontal tab strips scroll, but a visible scrollbar inside a rounded glass
    track reads as a browser default, not a design. Hide the bar, keep the swipe. */
+/* Camera capture buttons only mean something where there is a camera. On a
+   desktop they would just open the ordinary file picker, so they stay hidden. */
+.camera-only { display: none; }
+@media (pointer: coarse) {
+  .camera-only { display: inline-flex; }
+}
+
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
 

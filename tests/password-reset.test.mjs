@@ -26,8 +26,10 @@ test('missing and bogus Turnstile tokens return after the floor without spending
     const start = Date.now();
     const response = await handler(new Request('https://example.invalid/reset',{method:'POST',
       headers:{'x-forwarded-for':'192.0.2.1'},body:JSON.stringify({identifier:'qa@example.invalid',captchaToken})}));
-    assert.equal(response.status,200);
-    assert.deepEqual(await response.json(),{ok:true});
+    // A failed security check is its own answer (403 captcha_failed), decided
+    // before any account lookup, so it can never be read as "account exists".
+    assert.equal(response.status,403);
+    assert.deepEqual(await response.json(),{error:'Security check failed, refresh and try again.',code:'captcha_failed'});
     assert.ok(Date.now()-start >= 350);
   }
   assert.equal(fetch.mock.callCount(),1);

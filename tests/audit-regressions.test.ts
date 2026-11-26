@@ -44,7 +44,7 @@ test('calendar export gives a one-hour default duration across midnight', async 
   const oldWindow=Object.getOwnPropertyDescriptor(globalThis,'window');
   try {
     URL.createObjectURL=((blob: Blob) => {saved.push(blob); return 'blob:fixture';}) as typeof URL.createObjectURL;
-    const link={href:'',download:'',click:()=>{}};
+    const link={href:'',download:'',click:()=>{},remove:()=>{}};
     Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>link,body:{appendChild:()=>{},removeChild:()=>{}}}});
     Object.defineProperty(globalThis,'window',{configurable:true,value:{setTimeout:()=>0}});
     for (const [date, startTime, expectedStart, expectedEnd] of [
@@ -54,14 +54,14 @@ test('calendar export gives a one-hour default duration across midnight', async 
       ['2028-02-28', '23:59', '20280228T235900', '20280229T005900'],
       ['2030-01-30', '09:15', '20300130T091500', '20300130T101500'],
     ]) {
-      downloadCalendarEventIcs({id:'fixture',title:'Event',date,startTime});
+      await downloadCalendarEventIcs({id:'fixture',title:'Event',date,startTime});
       const blob=saved.pop();
       assert.ok(blob);
       const content=await blob.text();
       assert.ok(content.includes(`DTSTART:${expectedStart}\r\n`));
       assert.ok(content.includes(`DTEND:${expectedEnd}\r\n`), `wrong default end for ${date} ${startTime}`);
     }
-    downloadCalendarEventIcs({id:'fixture',title:'Explicit end',date:'2030-01-30',startTime:'09:15',endTime:'11:30'});
+    await downloadCalendarEventIcs({id:'fixture',title:'Explicit end',date:'2030-01-30',startTime:'09:15',endTime:'11:30'});
     const explicitEnd=saved.pop();
     assert.ok(explicitEnd);
     assert.match(await explicitEnd.text(),/DTEND:20300130T113000/);

@@ -10,6 +10,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import {
   campusMediaUrlForDisplay,
   createAnnouncement,
@@ -129,6 +131,22 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  // Android back closes the composer or the delete confirmation first.
+  const closeTopLayer = (): boolean => {
+    if (confirmDeleteId) {
+      setConfirmDeleteId(null);
+      return true;
+    }
+    if (composerOpen) {
+      setComposerOpen(false);
+      return true;
+    }
+    return false;
+  };
+  const anyLayerOpen = Boolean(confirmDeleteId || composerOpen);
+  useAndroidBack(anyLayerOpen, closeTopLayer);
+  useBodyScrollLock(anyLayerOpen);
 
   useEffect(() => {
     return () => {

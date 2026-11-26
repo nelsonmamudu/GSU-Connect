@@ -22,7 +22,7 @@ test('founder identity comes only from server checks and fails closed', () => {
   assert.match(service, /rpc\('elevated_workspace_access'\)/);
   assert.match(service, /if \(error\) return null/);
   const sql = readFileSync(
-    new URL('../docs/before-launch-checklist/drafts/20261130_founder_badge.sql', import.meta.url),
+    new URL('../supabase/migrations/20261121191043_founder_badge.sql', import.meta.url),
     'utf8'
   );
   assert.match(sql, /revoke all on function public\.founder_account\(\) from public, anon, authenticated/);

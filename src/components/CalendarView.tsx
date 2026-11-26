@@ -498,7 +498,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={() => downloadCalendarEventIcs(ev)}
+                              onClick={() => {
+                                void downloadCalendarEventIcs(ev).catch(() => undefined);
+                              }}
                               aria-label={`Add ${ev.title} to device calendar (.ics)`}
                               title="Save to device calendar (.ics)"
                               className="min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand hover:bg-white/80 dark:hover:bg-sunken/80 cursor-pointer"

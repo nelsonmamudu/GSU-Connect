@@ -358,7 +358,7 @@ export async function downloadChatDocument(pathOrUrl: string, fileName: string):
   if (!resolvedUrl) {
     throw new Error('Document file is unavailable.');
   }
-  downloadDataUrl(resolvedUrl, fileName);
+  await downloadDataUrl(resolvedUrl, fileName);
 }
 
 export async function getSignedIdCardUrl(idCardPath: string): Promise<string> {
@@ -1564,8 +1564,19 @@ function removeCachedOwnProfile(uid: string): void {
   }
 }
 
-export async function fetchProfileById(uid: string): Promise<AppUser | null> {
-  if (!uid) return null;
+export interface OwnProfileLoad {
+  /** The profile we can show: the server row, or the last good copy on disk. */
+  profile: AppUser | null;
+  /** Set only when the server call itself failed. A missing row is not an error. */
+  error: string | null;
+}
+
+/**
+ * One profile read that keeps "the server failed" separate from "there is no
+ * such row", so the app can offer a retry instead of dropping to sign-in.
+ */
+export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
+  if (!uid) return { profile: null, error: null };
   try {
     const [{ data: profileRow, error }, { data: memberRows }] = await Promise.all([
       supabase.from('profiles').select(OWN_PROFILE_COLUMNS).eq('id', uid).maybeSingle(),
@@ -1576,11 +1587,14 @@ export async function fetchProfileById(uid: string): Promise<AppUser | null> {
         .eq('is_pinned', true),
     ]);
     if (error) {
-      return readCachedOwnProfile(uid);
+      return {
+        profile: readCachedOwnProfile(uid),
+        error: error.message || 'Your profile could not be loaded.',
+      };
     }
     if (!profileRow) {
       removeCachedOwnProfile(uid);
-      return null;
+      return { profile: null, error: null };
     }
     const pinnedIds = Array.isArray(memberRows)
       ? (memberRows as ChatMemberRow[]).map((m) => m.chat_id)
@@ -1588,10 +1602,17 @@ export async function fetchProfileById(uid: string): Promise<AppUser | null> {
     const mapped = mapProfileRowToAppUser(profileRow as ProfileRow, pinnedIds);
     profileCache.set(mapped.uid, mapped);
     writeCachedOwnProfile(mapped);
-    return mapped;
-  } catch {
-    return readCachedOwnProfile(uid);
+    return { profile: mapped, error: null };
+  } catch (err) {
+    return {
+      profile: readCachedOwnProfile(uid),
+      error: err instanceof Error ? err.message : 'Your profile could not be loaded.',
+    };
   }
+}
+
+export async function fetchProfileById(uid: string): Promise<AppUser | null> {
+  return (await loadOwnProfile(uid)).profile;
 }
 
 export async function updateUserLastSeen(uid: string): Promise<void> {
@@ -4490,9 +4511,16 @@ export async function createConfession(
   return initialStatus;
 }
 
-export async function uploadCampusMedia(file: File, kind: 'image' | 'video'): Promise<string> {
+export async function uploadCampusMedia(
+  file: File,
+  kind: 'image' | 'video',
+  ownerId: string
+): Promise<string> {
   const ext = (file.name.split('.').pop() || (kind === 'video' ? 'webm' : 'jpg')).toLowerCase();
-  const path = `campus/${crypto.randomUUID()}.${ext}`;
+  // The uploader's own folder is always the first path segment: the presign
+  // route only signs objects inside the caller's folder, and the URL saved on
+  // the row is built from this same path.
+  const path = `${ownerId}/campus/${crypto.randomUUID()}.${ext}`;
   const stored = await storeCampusMedia(path, file, file.type || undefined);
   return stored.stored;
 }
@@ -4779,13 +4807,17 @@ export function subscribeToPublicDirectory(
 
 export function subscribeToOwnProfile(
   uid: string,
-  onProfile: (user: AppUser | null) => void
+  onProfile: (user: AppUser | null) => void,
+  onError?: (message: string) => void
 ): () => void {
   let active = true;
 
   const load = async () => {
-    const profile = await fetchProfileById(uid).catch(() => null);
-    if (active) onProfile(profile);
+    const { profile, error } = await loadOwnProfile(uid);
+    if (!active) return;
+    onProfile(profile);
+    // A cached profile still renders the app; only report when nothing is shown.
+    if (error && !profile) onError?.(error);
   };
 
   load();
@@ -5942,6 +5974,8 @@ export function subscribeToChatRoom(
     onReadReceipts: (receipts: ChatReadReceipt[]) => void;
     onTypingStatuses: (typing: ChatTypingStatus[]) => void;
     onHasMoreOlder?: (hasMore: boolean) => void;
+    /** Called only when the room's first load fails; later refreshes stay quiet. */
+    onError?: (message: string) => void;
   }
 ): ChatRoomHandle {
   let active = true;
@@ -6001,7 +6035,7 @@ export function subscribeToChatRoom(
     handlers.onReadReceipts(list);
   };
 
-  const loadLatestMessages = async () => {
+  const loadLatestMessages = async (reportFailure = false) => {
     try {
       const { data, error } = await supabase
         .from('messages')
@@ -6016,6 +6050,7 @@ export function subscribeToChatRoom(
         if (messageRowsMap.size === 0) {
           handlers.onMessages([]);
           handlers.onHasMoreOlder?.(false);
+          if (reportFailure) handlers.onError?.('Could not load this conversation.');
         }
         return;
       }
@@ -6034,6 +6069,7 @@ export function subscribeToChatRoom(
       if (messageRowsMap.size === 0) {
         handlers.onMessages([]);
         handlers.onHasMoreOlder?.(false);
+        if (reportFailure) handlers.onError?.('Could not load this conversation.');
       }
     }
   };
@@ -6064,7 +6100,7 @@ export function subscribeToChatRoom(
     }
   };
 
-  loadLatestMessages();
+  loadLatestMessages(true);
   emitReadReceipts();
 
   const dbChannel = supabase

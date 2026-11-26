@@ -1,5 +1,5 @@
 import {verifyTurnstile} from './turnstile.ts';
-import {resetOrigin} from './redirect.ts';
+import {NATIVE_AUTH_REDIRECT, resetRedirect} from './redirect.ts';
 // GSU Connect — Password Reset Edge Function (Hardened)
 // Resolves a Matric Number / Staff ID / Phone Number / GSU email to an account,
 // looks up the recovery email on file, generates a Supabase recovery link, and
@@ -198,7 +198,7 @@ const handler = async (req: Request): Promise<Response> => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const brevoKey = Deno.env.get('BREVO_API_KEY');
     const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL');
-    const appUrl = Deno.env.get('APP_URL');
+    const appUrl = (Deno.env.get('APP_URL') || 'https://gsuconnect.com').trim();
 
     const clientIp = extractClientIp(req);
     const ipHash = clientIp ? await normHash(clientIp) : '';
@@ -252,16 +252,22 @@ const handler = async (req: Request): Promise<Response> => {
         );
       }
 
-      if (!brevoKey || !senderEmail || !appUrl) {
+      if (!brevoKey || !senderEmail) {
         console.error('password-reset: missing email or app configuration');
         await waitResponseFloor(startedAt);
         return genericSuccess();
       }
 
-      // Change 7: gsuconnect.com is the only origin a reset link may return to.
-      // ALLOWED_APP_ORIGINS must contain exactly that origin; anything else is
-      // treated as a configuration error instead of being trusted.
-      const safeAppUrl = resetOrigin('https://gsuconnect.com', 'https://gsuconnect.com');
+      // Where the link returns to. The website uses the configured APP_URL, which
+      // must appear in ALLOWED_APP_ORIGINS; the installed app asks for its own
+      // callback explicitly (platform: 'native') and gets that fixed scheme.
+      // Anything else is treated as a configuration error, not trusted.
+      const configuredOrigins = (Deno.env.get('ALLOWED_APP_ORIGINS') || '').trim();
+      const wantsNativeApp = (parsedBody as { platform?: unknown }).platform === 'native';
+      const safeAppUrl = resetRedirect(
+        wantsNativeApp ? NATIVE_AUTH_REDIRECT : appUrl,
+        configuredOrigins || appUrl
+      );
       if (!safeAppUrl) {
         console.error('password-reset: invalid APP_URL configuration');
         await waitResponseFloor(startedAt);

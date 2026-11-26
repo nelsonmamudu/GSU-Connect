@@ -31,11 +31,13 @@ RCLONE_DOWNLOAD = "false"
 # 0 disables the edge cache. 86400 = one day at the edge for repeat views.
 CACHE_TTL_SECONDS = "86400"
 # Headers that may be signed into the upstream request (lowercase). Keep
-# content-type and range; the rest are dropped.
+# content-type and range; the rest are dropped. Conditional headers
+# (if-none-match and friends) are deliberately absent: the Worker strips them in
+# UNSIGNABLE_HEADERS because Cloudflare does not forward them reliably, so listing
+# one here would suggest a revalidation path that does not exist.
 ALLOWED_HEADERS = [
   "content-type",
   "range",
-  "if-none-match",
 ]
 
 [observability]

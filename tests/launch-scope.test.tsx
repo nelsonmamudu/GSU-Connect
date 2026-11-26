@@ -4,25 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { CampusHubView, TodayView, StudyHubView } from '../src/components/WorkspaceHomeViews';
 import { PreSignupLegal } from '../src/components/PreSignupLegal';
-import type { AppUser } from '../src/types';
-
-const props = {
-  currentUser: { uid: 'fixture', fullName: 'Test Student', department: 'Test' } as AppUser,
-  calendarEvents: [], announcements: [], chats: [], unreadCounts: {}, resources: [], statuses: [],
-  onNavigate: () => {},
-};
-
-test('campus and home hubs do not offer the deferred commerce features', () => {
-  for (const View of [CampusHubView, TodayView, StudyHubView]) {
-    const markup = renderToStaticMarkup(<View {...props} />);
-    assert.doesNotMatch(markup, /marketplace|rides|errands/i);
-  }
-  const campus = renderToStaticMarkup(<CampusHubView {...props} />);
-  assert.match(campus, /Student updates/);
-  assert.match(campus, /Campus updates/);
-});
 
 test('app shell has no marketplace or rides tabs or screen entry points', () => {
   const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -38,8 +20,6 @@ test('unready anonymous feed and voice calls are not exposed through the current
   assert.doesNotMatch(source, /onStartVoiceCall\s*=/);
   assert.doesNotMatch(source, /<LazyVoiceCallModal/);
   assert.match(source, /onIncomingCalls:\s*\(\)\s*=>\s*\{\}/);
-  const campus = renderToStaticMarkup(<CampusHubView {...props} />);
-  assert.doesNotMatch(campus, /Confessions|campus gist/i);
 });
 
 test('entry copy reflects the approved product promise', () => {
@@ -100,7 +80,7 @@ test('pre-signup privacy copy explains independent operation and data handling',
   assert.match(policy, /not end-to-end encrypted/);
   assert.match(policy, /scheduled for deletion within 24 hours/);
   assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
-  assert.match(policy, /at least 16 years old/);
+  assert.match(policy, /at least 18 years old/);
 });
 
 test('GPA calculator clearly labels estimates as unofficial', () => {

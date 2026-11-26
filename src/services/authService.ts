@@ -5,6 +5,7 @@ import {RESET_IDENTIFIER_KEY, SIGNUP_DRAFT_KEY} from '../utils/signupDraft';
 import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { isNativeShell } from '../lib/platform';
 import {
   AcademicLevel,
   AccountType,
@@ -531,7 +532,9 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
   });
 
   const { error } = await supabase.functions.invoke('password-reset', {
-    body: { identifier: trimmed, captchaToken },
+    // `platform` only chooses between the website and the app's own callback for
+    // the emailed link; both are fixed URLs the server already knows.
+    body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
   });
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
@@ -585,7 +588,7 @@ export async function requestRecoveryEmailVerification(
   }
   await verifyOwnPassword(currentPassword, 'verifying a recovery email', captchaToken);
   const { error } = await supabase.functions.invoke('recovery-email', {
-    body: { action: 'send', email: clean, captchaToken },
+    body: { action: 'send', email: clean, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
   });
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;

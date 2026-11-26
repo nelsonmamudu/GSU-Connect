@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {createServer} from 'vite';
 
-test('launch-scope hubs and profile actions on mobile and desktop', async t => {
+test('launch-scope profile actions and hidden feed on mobile and desktop', async t => {
   const server=await createServer({define:{
     'import.meta.env.VITE_SUPABASE_URL':JSON.stringify('https://fixture.invalid'),
     'import.meta.env.VITE_SUPABASE_ANON_KEY':JSON.stringify('fixture-only'),
@@ -17,12 +17,6 @@ test('launch-scope hubs and profile actions on mobile and desktop', async t => {
       const page=await browser.newPage({viewport,serviceWorkers:'block'}); t.after(()=>page.close());
       await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
       await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tests/fixtures/launch-scope.html`);
-      await page.getByRole('heading',{name:'Life at GSU'}).waitFor();
-      assert.equal(await page.getByRole('button',{name:/marketplace|rides|errands|confessions|gist/i}).count(),0);
-      await page.getByRole('button',{name:/View updates/}).click();
-      assert.equal(await page.getByLabel('Fixture result').innerText(),'statuses');
-      await page.getByRole('button',{name:'Fixture Today'}).click();
-      assert.equal(await page.getByText(/marketplace|rides|errands|messages, groups, and calls/i).count(),0);
       await page.getByRole('button',{name:'Open fixture profile'}).click();
       const dialog=page.getByRole('dialog',{name:'Test Classmate profile'});
       await dialog.waitFor();

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useTurnstile } from './Turnstile';
 import { friendlyEntryError } from '../utils/entryErrors';
 import { maskEmail } from '../utils/maskEmail';
+import { isNativeShell } from '../lib/platform';
 import { fetchMyRecoveryStatus, requestRecoveryEmailVerification, isReauthRequired, functionsErrorCode, reauthRequiredError, signOutUser } from '../services/authService';
 import { fetchOwnRecoveryEmail } from '../services/supabaseService';
 import { trackFunnel } from '../services/funnel';
@@ -118,7 +119,13 @@ export function RecoveryEmailPrompt() {
       if (!resendTarget) { setMessage('Enter the inbox to verify with “Add one now”.'); setBusy(false); return; }
       const token = await resendCheck.consume();
       const { error } = await supabase.functions.invoke('recovery-email', {
-        body: { action: 'send', email: resendTarget, captchaToken: token },
+        body: {
+          action: 'send',
+          email: resendTarget,
+          captchaToken: token,
+          // The app gets a gsuconnect:// link back; a browser gets https.
+          platform: isNativeShell() ? 'native' : 'web',
+        },
       });
       if (error) {
         const statusCode = (error as { context?: { status?: number } })?.context?.status;

@@ -198,7 +198,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
       setUploading('Compressing...');
       const compressed = await compressVideo(file, duration);
       setUploading('Uploading...');
-      const mediaUrl = await uploadCampusMedia(compressed, 'video');
+      const mediaUrl = await uploadCampusMedia(compressed, 'video', currentUserId);
       await createMoment({
         mediaUrl,
         durationSeconds: Math.min(Math.round(duration), MOMENT_MAX_SECONDS),

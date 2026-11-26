@@ -1,6 +1,8 @@
 import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/entryRules';
 import { supabase } from '../lib/supabase';
 import { usePermissions } from '../config/permissions';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -193,6 +195,56 @@ export const AdminView: React.FC<AdminViewProps> = ({
     () => new Set()
   );
   const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  // Android back closes the dialog on top, newest layer first.
+  const closeTopModal = (): boolean => {
+    if (idCardModal) {
+      setIdCardModal(null);
+      return true;
+    }
+    if (rejectTarget) {
+      setRejectTarget(null);
+      setRejectionReasonInput('');
+      return true;
+    }
+    if (expireTarget) {
+      setExpireTarget(null);
+      return true;
+    }
+    if (deleteDeptTarget) {
+      setDeleteDeptTarget(null);
+      return true;
+    }
+    if (deptModalOpen) {
+      setDeptModalOpen(false);
+      return true;
+    }
+    if (pendingUserChange) {
+      setPendingUserChange(null);
+      return true;
+    }
+    if (createGroupOpen) {
+      setCreateGroupOpen(false);
+      return true;
+    }
+    if (confirmDeleteGroupId) {
+      setConfirmDeleteGroupId(null);
+      return true;
+    }
+    return false;
+  };
+  const anyModalOpen = Boolean(
+    idCardModal ||
+      rejectTarget ||
+      expireTarget ||
+      deleteDeptTarget ||
+      deptModalOpen ||
+      pendingUserChange ||
+      createGroupOpen ||
+      confirmDeleteGroupId
+  );
+  useAndroidBack(anyModalOpen, closeTopModal);
+  useBodyScrollLock(anyModalOpen);
   const [decisionMessage, setDecisionMessage] = useState<{uid:string; text:string; error?:boolean} | null>(null);
   const decisionLock = useRef(false);
 

@@ -1,6 +1,9 @@
 import {useTurnstile} from './Turnstile';
 import { maskEmail } from '../utils/maskEmail';
 import { SUPPORT_EMAIL } from '../lib/constants';
+import { saveFileToDevice } from '../lib/saveFile';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import {friendlyEntryError} from '../utils/entryErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -139,6 +142,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(currentUser.fullName);
@@ -194,6 +198,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setDeletePasswordInput('');
     setDeleteError(null);
   };
+
+  // Android back closes the dialog on top instead of leaving the app.
+  const closeTopDialog = (): boolean => {
+    if (deleteModalOpen) {
+      closeDeleteModal();
+      return true;
+    }
+    if (passwordModalOpen) {
+      setPasswordModalOpen(false);
+      setPasswordError(null);
+      return true;
+    }
+    if (avatarModalOpen) {
+      setAvatarModalOpen(false);
+      return true;
+    }
+    if (legalModal) {
+      setLegalModal(null);
+      return true;
+    }
+    if (starredOpen) {
+      setStarredOpen(false);
+      return true;
+    }
+    return false;
+  };
+  const anyDialogOpen = Boolean(
+    deleteModalOpen || passwordModalOpen || avatarModalOpen || legalModal || starredOpen
+  );
+  useAndroidBack(anyDialogOpen, closeTopDialog);
+  useBodyScrollLock(anyDialogOpen);
 
   const canEditOwnName = currentUser.role === 'admin' || currentUser.status !== 'approved';
   const availablePresetAvatars = PRESET_AVATARS.filter(
@@ -343,17 +378,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     try {
       const data = await fetchMyDataExport(currentUser);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
       const safeId = (currentUser.idNumber || 'account').replace(/[^A-Za-z0-9]+/g, '-');
-      link.href = url;
-      link.download = `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const outcome = await saveFileToDevice({
+        blob,
+        fileName: `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`,
+      });
+      const summary = `${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials`;
       setExportNotice(
-        `Downloaded: ${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials.`
+        outcome === 'shared'
+          ? `Ready: ${summary}. Choose where to save the file.`
+          : `Downloaded: ${summary}.`
       );
     } catch (err) {
       setExportNotice(
@@ -1140,6 +1174,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span>{avatarSaving ? 'Saving...' : 'Upload Photo'}</span>
                 </button>
 
+                <button
+                  type="button"
+                  disabled={avatarSaving}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="camera-only min-h-[42px] px-4 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-ink-soft text-xs font-semibold items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-brand" />
+                  <span>Take photo</span>
+                </button>
+
                 {(currentUser.photoURL || currentUser.avatarId) && (
                   <button
                     type="button"
@@ -1158,6 +1202,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleUploadPhoto}
                 className="hidden"
+              />
+              {/* Camera-first picker, same validation as the upload button. */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleUploadPhoto}
+                className="hidden"
+                tabIndex={-1}
+                aria-hidden="true"
               />
             </div>
 
@@ -1368,7 +1423,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </p>
                 <p>
                   <strong className="text-ink">Eligibility &amp; Minimum Age:</strong>{' '}
-                  To register and use GSU Connect, you must be at least 16 years old and a current or former student, graduate/alumnus, or staff member of Gombe State University.
+                  To register and use GSU Connect, you must be at least 18 years old and a current or former student, graduate/alumnus, or staff member of Gombe State University.
                 </p>
                 <p>
                   <strong className="text-ink">Accurate Identity:</strong>{' '}
@@ -1383,7 +1438,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
                 <p>
                   <strong className="text-ink">Operator &amp; Scope:</strong>{' '}
-                  GSU Connect is an independent, student-built app for verified GSU students, alumni and staff (minimum age 16+). It has no official relationship with Gombe State University, which does not operate or endorse it. We process personal data in line with the{' '}
+                  GSU Connect is an independent, student-built app for verified GSU students, alumni and staff (minimum age 18+). It has no official relationship with Gombe State University, which does not operate or endorse it. We process personal data in line with the{' '}
                   <strong className="text-ink">
                     Nigeria Data Protection Act (NDPA)
                   </strong>{' '}

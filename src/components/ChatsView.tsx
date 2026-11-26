@@ -4,6 +4,7 @@ import {
   Ban,
   BarChart3,
   CalendarDays,
+  Camera,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -142,6 +143,8 @@ import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 
 function isDirectImageSrc(src: string): boolean {
   return (
@@ -270,6 +273,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [reactionPickerMsgId, setReactionPickerMsgId] = useState<string | null>(null);
   const [moreMenuMsgId, setMoreMenuMsgId] = useState<string | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+  const [roomReloadKey, setRoomReloadKey] = useState(0);
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [chatPinNotice, setChatPinNotice] = useState<string | null>(null);
@@ -380,6 +385,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const copyTimerRef = useRef<number | null>(null);
   const swipeStartRef = useRef<{ msgId: string; x: number; y: number } | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const documentInputRef = useRef<HTMLInputElement | null>(null);
   const seededReceiptChatsRef = useRef<Set<string>>(new Set());
   const lastSyncedReadMsgRef = useRef<Record<string, number>>({});
@@ -768,8 +774,110 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+  /**
+   * Android back: close the topmost layer on screen. Returning false hands the
+   * press to App, which then leaves the conversation.
+   */
+  const closeTopOverlay = (): boolean => {
+    if (lightboxImage) {
+      setLightboxImage(null);
+      return true;
+    }
+    if (activeViewOnceModal) {
+      setActiveViewOnceModal(null);
+      return true;
+    }
+    if (previewFile) {
+      setPreviewFile(null);
+      return true;
+    }
+    if (pollModalOpen) {
+      setPollModalOpen(false);
+      return true;
+    }
+    if (groupInfoOpen) {
+      setGroupInfoOpen(false);
+      return true;
+    }
+    if (eventModalOpen) {
+      setEventModalOpen(false);
+      return true;
+    }
+    if (contactModalOpen) {
+      setContactModalOpen(false);
+      return true;
+    }
+    if (radarModalOpen) {
+      setRadarModalOpen(false);
+      return true;
+    }
+    if (starredModalOpen) {
+      setStarredModalOpen(false);
+      return true;
+    }
+    if (profileModalUid) {
+      setProfileModalUid(null);
+      return true;
+    }
+    if (inChatSearchOpen) {
+      setInChatSearchOpen(false);
+      return true;
+    }
+    if (attachmentMenuOpen) {
+      setAttachmentMenuOpen(false);
+      return true;
+    }
+    if (createGroupOpen) {
+      setCreateGroupOpen(false);
+      return true;
+    }
+    if (newChatOpen) {
+      setNewChatOpen(false);
+      return true;
+    }
+    if (confirmDeleteMsg) {
+      setConfirmDeleteMsg(null);
+      return true;
+    }
+    if (moreMenuMsgId || reactionPickerMsgId) {
+      setMoreMenuMsgId(null);
+      setReactionPickerMsgId(null);
+      return true;
+    }
+    if (replyingTo || editingMessage) {
+      setReplyingTo(null);
+      setEditingMessage(null);
+      return true;
+    }
+    return false;
+  };
+
+  const hasOpenOverlay = Boolean(
+    lightboxImage ||
+      previewFile ||
+      activeViewOnceModal ||
+      pollModalOpen ||
+      groupInfoOpen ||
+      eventModalOpen ||
+      contactModalOpen ||
+      radarModalOpen ||
+      starredModalOpen ||
+      profileModalUid ||
+      inChatSearchOpen ||
+      attachmentMenuOpen ||
+      createGroupOpen ||
+      newChatOpen ||
+      confirmDeleteMsg
+  );
+
+  useAndroidBack(true, closeTopOverlay);
+  useBodyScrollLock(hasOpenOverlay);
+
   useEffect(() => {
     setSendError(null);
+    // A draft belongs to the conversation it was typed in; never carry it across.
+    setDraft('');
+    setMessagesError(null);
     setExpandedReceiptMsgId(null);
     setReactionPickerMsgId(null);
     setMoreMenuMsgId(null);
@@ -821,6 +929,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       onMessages: (list) => {
         setPendingMessageIds(new Set());
         setMessages(list);
+        setMessagesError(null);
         setEmptyThreadIds((prev) => {
           const has = prev.has(activeChatId);
           if (list.length === 0 && !has) {
@@ -848,6 +957,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       onHasMoreOlder: (hasMore) => {
         setHasMoreOlderMessages(hasMore);
       },
+      onError: (message) => {
+        setMessagesError(message);
+        setLoadingMessages(false);
+      },
     });
     chatRoomHandleRef.current = roomHandle;
 
@@ -858,7 +971,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       }
       stopTypingForChat(activeChatId);
     };
-  }, [activeChatId, currentUser.uid]);
+  }, [activeChatId, currentUser.uid, roomReloadKey]);
 
   useEffect(() => {
     const hasPeerTypingDocs = typingStatuses.some((t) => t.uid !== currentUser.uid);
@@ -3298,6 +3411,26 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 <div className="py-12 text-center text-xs text-ink-muted">
                   Loading messages...
                 </div>
+              ) : messagesError ? (
+                <div className="py-12 text-center space-y-3" role="alert">
+                  <p className="text-sm font-medium text-ink-body dark:text-ink-soft">
+                    We couldn&apos;t load this conversation.
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Check your connection and try again. Nothing has been deleted.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessagesError(null);
+                      setLoadingMessages(true);
+                      setRoomReloadKey((key) => key + 1);
+                    }}
+                    className="min-h-[44px] rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-strong cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : messages.length === 0 ? (
                 <div className="py-12 text-center space-y-1">
                   <p className="text-sm font-medium text-ink-body dark:text-ink-soft">No messages yet</p>
@@ -4584,6 +4717,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               onChange={handleGalleryFileChange}
               className="hidden"
             />
+            {/* Camera-first picker; the same image handler validates and sends. */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleGalleryFileChange}
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
             <input
               ref={documentInputRef}
               type="file"
@@ -4626,6 +4770,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <ImageIcon className="w-5 h-5" />
                     </span>
                     <span className="text-xs font-medium text-slate-200">Gallery</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachmentMenuOpen(false);
+                      cameraInputRef.current?.click();
+                    }}
+                    className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-slate-900/90 transition-colors cursor-pointer group"
+                  >
+                    <span className="w-13 h-13 rounded-full bg-gradient-to-br from-success to-cyan-600 text-white shadow-overlay shadow-cyan-950/50 flex items-center justify-center group-active:scale-95 transition-transform">
+                      <Camera className="w-5 h-5" />
+                    </span>
+                    <span className="text-xs font-medium text-slate-200">Camera</span>
                   </button>
 
                   <button

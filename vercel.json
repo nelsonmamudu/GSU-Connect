@@ -59,6 +59,9 @@
   "functions": {
     "api/media/presign.js": {
       "maxDuration": 10
+    },
+    "api/proof-cleanup.js": {
+      "maxDuration": 10
     }
   },
   "crons": [

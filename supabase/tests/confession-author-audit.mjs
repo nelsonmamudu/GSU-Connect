@@ -16,7 +16,7 @@ try {
     create function public.confession_author(cid uuid) returns uuid language sql security definer set search_path='' as $$select phase1_private.confession_author(cid)$$;
     grant execute on function public.confession_author(uuid) to authenticated;
     insert into public.confessions values ('${id(1)}','${id(2)}');`);
-  await sql(readFileSync(new URL('../../docs/before-launch-checklist/drafts/20261126_confession_author_audit.sql',import.meta.url),'utf8'));
+  await sql(readFileSync(new URL('../../supabase/migrations/20261121191037_confession_author_audit.sql',import.meta.url),'utf8'));
   const act=async(role,aal='aal1',who=3)=>sql(`reset role; set role authenticated; set request.jwt.claims='${JSON.stringify({sub:id(who),role,aal})}'`);
   const lookup=(reason)=>query(`select public.reveal_confession_author($1::uuid,$2::text) as author`,[id(1),reason]);
   await sql('set role anon');

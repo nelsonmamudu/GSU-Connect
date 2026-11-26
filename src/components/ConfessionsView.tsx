@@ -235,7 +235,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       let mediaUrl: string | null = null;
       if (imageFile) {
         const compressed = await compressImage(imageFile);
-        mediaUrl = await uploadCampusMedia(compressed, 'image');
+        mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
       }
       await createConfession(currentUser, category, text, postAs, mediaUrl);
       setCreateOpen(false);

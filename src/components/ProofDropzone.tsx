@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IdCard, Upload, X } from 'lucide-react';
+import { Camera, IdCard, Upload, X } from 'lucide-react';
 import { formatFileSize } from '../types';
 import { Button } from './ui/Button';
 
@@ -42,6 +42,7 @@ export function ProofDropzone({
   const [dragOver, setDragOver] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (file && file.type.startsWith('image/')) {
@@ -126,6 +127,18 @@ export function ProofDropzone({
         accept={accept.join(',')}
         onChange={handleInput}
         className="hidden"
+      />
+      {/* Same handler, camera first: the phone opens its camera app, desktop
+          browsers never see this input because the button is hidden there. */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleInput}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
       />
 
       {file ? (
@@ -215,6 +228,18 @@ export function ProofDropzone({
           </p>
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={() => {
+          if (!disabled) cameraRef.current?.click();
+        }}
+        disabled={disabled}
+        className="camera-only min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface/60 px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
+      >
+        <Camera className="w-4 h-4 text-brand" />
+        Take photo
+      </button>
 
       {note && (
         <p className="text-[13px] text-ink-muted leading-relaxed">{note}</p>

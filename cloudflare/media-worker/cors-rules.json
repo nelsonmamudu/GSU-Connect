@@ -5,7 +5,9 @@
       "https://gsuconnect.com",
       "https://www.gsuconnect.com",
       "https://gsu-connect.vercel.app",
-      "http://localhost:3000"
+      "http://localhost:3000",
+      "https://localhost",
+      "capacitor://localhost"
     ],
     "allowedHeaders": [
       "content-type"

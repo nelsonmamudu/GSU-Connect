@@ -11,13 +11,17 @@ import handler from '../api/media/presign.js';
 
 const SERVICE_KEY = 'fixture-service-role';
 
-function stubFetch({ userId = 'user-1', authFails = false } = {}) {
+function stubFetch({ userId = 'user-1', authFails = false, approved = true, approvalFails = false } = {}) {
   const calls = [];
   const prior = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     const headers = init.headers || {};
     calls.push({ url, method: init.method, apikey: headers.apikey, authorization: headers.Authorization });
+    if (url.includes('/rest/v1/rpc/is_approved')) {
+      if (approvalFails) return Response.json({ message: 'unavailable' }, { status: 503 });
+      return Response.json(approved);
+    }
     if (url.includes('/auth/v1/user')) {
       if (authFails) return Response.json({ message: 'invalid token' }, { status: 401 });
       return Response.json({ id: userId, aud: 'authenticated' });
@@ -175,19 +179,19 @@ test('issues a presigned PUT the browser can send straight to B2', async () => {
 
     const { uploadUrl, method, key, publicUrl, contentType, expiresIn } = res.body;
     assert.equal(method, 'PUT');
-    assert.equal(key, 'avatars/me/me.png');
+    assert.equal(key, 'avatars/abc-123/me/me.png', 'the caller own folder is the first segment');
     assert.equal(contentType, 'image/png');
     assert.equal(expiresIn, 300);
 
     const url = new URL(uploadUrl);
     assert.equal(url.hostname, 's3.us-west-004.backblazeb2.com', 'upload URL must point at B2');
-    assert.equal(url.pathname, '/gsu-connect-media/avatars/me/me.png');
+    assert.equal(url.pathname, '/gsu-connect-media/avatars/abc-123/me/me.png');
     assert.equal(url.searchParams.get('X-Amz-Algorithm'), 'AWS4-HMAC-SHA256');
     assert.equal(url.searchParams.get('X-Amz-SignedHeaders'), 'content-type;host');
     assert.equal(url.searchParams.get('X-Amz-Content-Sha256'), 'UNSIGNED-PAYLOAD');
     assert.match(url.searchParams.get('X-Amz-Signature') || '', /^[0-9a-f]{64}$/);
 
-    assert.equal(publicUrl, 'https://media.gsuconnect.com/avatars/me/me.png');
+    assert.equal(publicUrl, 'https://media.gsuconnect.com/avatars/abc-123/me/me.png');
   } finally {
     stub.restore();
   }
@@ -259,7 +263,47 @@ test('generates a random key when no path is given', async () => {
   try {
     const res = await call({ body: { filename: 'me.png', contentType: 'image/png', bucket: 'avatars' } });
     assert.equal(res.statusCode, 200);
-    assert.match(res.body.key, /^avatars\/[0-9a-f-]{36}-me\.png$/);
+    assert.match(res.body.key, /^avatars\/user-1\/[0-9a-f-]{36}-me\.png$/);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('cannot sign a URL inside another account folder', async () => {
+  configure();
+  const stub = stubFetch({ userId: 'user-1' });
+  try {
+    const res = await call({ body: { ...UPLOAD, path: 'someone-else/avatar.png' } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.key, 'avatars/user-1/someone-else/avatar.png');
+    assert.ok(res.body.key.startsWith('avatars/user-1/'), res.body.key);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('refuses every bucket but avatars for an account that is not approved', async () => {
+  configure();
+  const stub = stubFetch({ approved: false });
+  try {
+    const chatMedia = await call({ body: { ...UPLOAD, bucket: 'chat-media', path: 'user-1/photo.png' } });
+    assert.equal(chatMedia.statusCode, 403);
+    const resource = await call({ body: { ...UPLOAD, bucket: 'resources', path: 'user-1/notes.pdf' } });
+    assert.equal(resource.statusCode, 403);
+    const avatar = await call({ body: UPLOAD });
+    assert.equal(avatar.statusCode, 200, 'sign-up still needs the profile photo');
+    assert.ok(avatar.body.key.startsWith('avatars/user-1/'));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('fails closed when the approval check cannot be answered', async () => {
+  configure();
+  const stub = stubFetch({ approvalFails: true });
+  try {
+    const res = await call({ body: UPLOAD });
+    assert.equal(res.statusCode, 503);
   } finally {
     stub.restore();
   }

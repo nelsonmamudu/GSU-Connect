@@ -20,6 +20,7 @@ import {
   UPLOAD_SESSION_EXPIRED,
   UploadError,
 } from './uploadErrors';
+import { apiUrl } from './platform';
 
 export type MediaBucket = 'avatars' | 'chat-media' | 'resources';
 
@@ -110,7 +111,9 @@ async function presignUpload(
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(PRESIGN_ENDPOINT, {
+  // Absolute inside the installed app: its WebView origin is https://localhost,
+  // where a relative /api path would point at the bundle itself.
+  const response = await fetch(apiUrl(PRESIGN_ENDPOINT), {
     method: 'POST',
     headers,
     body: JSON.stringify({ filename, contentType, bucket, path }),
