@@ -9,6 +9,7 @@ import {
   MAX_GROUP_MEMBERS,
   DepartmentItem,
   formatCompactLevelLabel,
+  isAdminUser,
   STUDENT_LEVELS,
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
@@ -36,7 +37,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onCreated,
 }) => {
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminUser(currentUser);
   const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
   const [name, setName] = useState('');
   const [scopeType, setScopeType] = useState<CustomGroupScope>(isAdmin ? 'all' : 'invited');

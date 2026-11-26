@@ -34,9 +34,11 @@ import {
   formatFacultyLabel,
   formatShortTime,
   GSU_FACULTIES,
+  isAdminUser,
   MAX_RESOURCE_FILE_BYTES,
   RESOURCE_CATEGORIES,
   RESOURCE_LEVELS,
+  roleLabel,
   ResourceCategory,
   ResourceLevel,
 } from '../types';
@@ -666,7 +668,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredResources.map((item) => {
             const canDelete =
-              item.authorId === currentUser.uid || currentUser.role === 'admin';
+              item.authorId === currentUser.uid || isAdminUser(currentUser);
             const isPreviewable =
               getFilePreviewKind(item.mimeType, item.fileName, item.fileData) !== null;
             return (
@@ -800,7 +802,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                       )}
                       {item.approvalStatus === 'approved' && item.reviewedByName && (
                         <span className="rounded border border-line bg-sunken px-1.5 py-0.5">
-                          Approved by {item.reviewedByName} · {item.reviewedByRole || 'Reviewer'}
+                          Approved by {item.reviewedByName} ·{' '}
+                          {item.reviewedByRole ? roleLabel(item.reviewedByRole) : 'Reviewer'}
                         </span>
                       )}
                     </div>

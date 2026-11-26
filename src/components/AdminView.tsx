@@ -46,6 +46,7 @@ import {
 } from '../services/supabaseService';
 import {
   AppUser,
+  ASSIGNABLE_USER_ROLES,
   ChatThread,
   DEFAULT_ALLOWED_EMAIL_DOMAIN,
   DepartmentItem,
@@ -54,6 +55,8 @@ import {
   formatFacultyLabel,
   formatLevelLabel,
   GSU_FACULTIES,
+  isAdminRole,
+  isAdminUser,
   ModerationReport,
   ROLE_LABELS,
   UserRole,
@@ -255,7 +258,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [adminError, setAdminError] = useState<string | null>(null);
   const [cohortNotice, setCohortNotice] = useState('');
   const [draftLevels,setDraftLevels]=useState<Record<string,string>>({});
-  const levelChoices = (user: AppUser) => currentUser.role === 'classRep' ? [currentUser.level]
+  const levelChoices = (user: AppUser) => currentUser.role === 'class_rep' ? [currentUser.level]
     : isGraduateLevel(user.level) ? [user.level] : ['100','200','300','400','500','600',graduationLevelLabel()];
   const selectedLevel = (user: AppUser) => draftLevels[user.uid] ?? (user.status !== 'pending' && levelChoices(user).includes(user.level) ? user.level : '');
   const confirmLevel = async (user: AppUser) => {
@@ -341,7 +344,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     // and level. Dept helpers remain department-scoped.
     const sameDept = (u: AppUser) =>
       u.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase();
-    if (currentUser.role === 'classRep') {
+    if (currentUser.role === 'class_rep') {
       return visiblePending.filter(
         (u) =>
           sameDept(u) &&
@@ -651,10 +654,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     targetUser: AppUser,
     actionVerb: 'demote' | 'suspend'
   ): Promise<boolean> => {
-    if (targetUser.role !== 'admin') return true;
+    if (!isAdminUser(targetUser)) return true;
     const localAdmins = new Set<string>();
     [currentUser, ...approvedUsers, ...allUsers].forEach((u) => {
-      if (u.role === 'admin' && u.status === 'approved' && !isUserExpired(u)) {
+      if (isAdminUser(u) && u.status === 'approved' && !isUserExpired(u)) {
         localAdmins.add(u.uid);
       }
     });
@@ -683,7 +686,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     if (nextRole === user.role) return;
     setAdminError(null);
     setUserError(null);
-    if (user.role === 'admin' && nextRole !== 'admin') {
+    if (isAdminUser(user) && !isAdminRole(nextRole)) {
       setBusyId(user.uid);
       const allowed = await ensureNotLastAdmin(user, 'demote');
       setBusyId(null);
@@ -707,7 +710,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setBusyId(change.user.uid);
     try {
       if (change.kind === 'role') {
-        if (change.user.role === 'admin' && change.nextRole !== 'admin') {
+        if (isAdminUser(change.user) && !isAdminRole(change.nextRole)) {
           const allowed = await ensureNotLastAdmin(change.user, 'demote');
           if (!allowed) {
             setPendingUserChange(null);
@@ -717,7 +720,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
         await updateUserRoleAndStatus(change.user.uid, { role: change.nextRole });
         setRemoteUserResults((prev) =>
           prev.map((u) =>
-            u.uid === change.user.uid ? { ...u, role: change.nextRole } : u
+            u.uid === change.user.uid
+              ? { ...u, role: change.nextRole, dbRole: change.nextRole }
+              : u
           )
         );
         setUserBanner(
@@ -759,7 +764,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setBusyId(user.uid);
     try {
       const nextStatus = user.status === 'suspended' ? 'approved' : 'suspended';
-      if (nextStatus === 'suspended' && user.role === 'admin') {
+      if (nextStatus === 'suspended' && isAdminUser(user)) {
         const allowed = await ensureNotLastAdmin(user, 'suspend');
         if (!allowed) return;
       }
@@ -994,7 +999,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           onChange={setSubTab}
           tabs={adminTabs}
         />
-        {currentUser.role==='classRep' && (
+        {currentUser.role==='class_rep' && (
           <div className="space-y-2">
             <Button type="button" variant="secondary" onClick={issueInvite}>
               Generate a 7-day department invite (replaces previous link)
@@ -1205,7 +1210,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             }))
                           }
                         >
-                          {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                          {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                             <option key={roleKey} value={roleKey}>
                               {ROLE_LABELS[roleKey]}
                             </option>
@@ -1645,7 +1650,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           </div>
                         )
                       )}
-                      {canDecide && user.role==='classRep' && (
+                      {canDecide && user.role==='class_rep' && (
                         <Button
                           type="button"
                           variant="secondary"
@@ -1664,7 +1669,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           Replace department invite
                         </Button>
                       )}
-                      {isAdmin && user.role==='classRep' && cohortPicker(user, true)}
+                      {isAdmin && user.role==='class_rep' && cohortPicker(user, true)}
                       <select
                         aria-label={`Change department for ${user.fullName}`}
                         value={user.department}
@@ -1689,7 +1694,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         onChange={(e) => handleRequestRoleChange(user, e.target.value as UserRole)}
                         className="min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
-                        {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                        {user.role === 'founder' && (
+                          <option value="founder" disabled>Founder</option>
+                        )}
+                        {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                           <option key={roleKey} value={roleKey}>
                             {ROLE_LABELS[roleKey]}
                           </option>
