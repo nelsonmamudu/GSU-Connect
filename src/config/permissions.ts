@@ -243,6 +243,40 @@ export function canReviewScopedItem(
   return getScopedPublishMode(profile, scopedTier(item), item) === 'instant';
 }
 
+/**
+ * Notice tiers the composer may offer to this role. This intentionally omits
+ * students/alumni and never offers a tier broader than the role can publish.
+ * The founder flag is kept separate because legacy AppUser mapping presents
+ * both founder and faculty_admin as `admin`.
+ */
+export function noticeScopeTiers(
+  profile?: PermissionProfile | null,
+  isFounder = false
+): ScopeTier[] {
+  if (!profile || (profile.status || '').trim().toLowerCase() !== 'approved') return [];
+  if (isFounder || normalizeRole(profile.role) === 'founder') {
+    return ['global', 'faculty', 'department', 'level'];
+  }
+  switch (normalizeRole(profile.role)) {
+    case 'faculty_admin':
+      return ['faculty', 'department', 'level'];
+    case 'dept_admin':
+    case 'lecturer':
+      return ['department', 'level'];
+    case 'class_rep':
+      return ['level'];
+    default:
+      return [];
+  }
+}
+
+export function canSubmitNotice(
+  profile?: PermissionProfile | null,
+  isFounder = false
+): boolean {
+  return noticeScopeTiers(profile, isFounder).length > 0;
+}
+
 /** Capability flags for an actor, optionally scoped to a target profile. */
 export function usePermissions(
   profile?: PermissionProfile | null,

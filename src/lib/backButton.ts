@@ -30,6 +30,43 @@ export const BACK_PRIORITY = {
   home: 10,
 } as const;
 
+export type AuthBackMode = 'welcome' | 'login' | 'signup' | 'forgot';
+
+/** Pure transition used by AuthScreen and its hardware-back regression tests. */
+export function authBackDestination(
+  mode: AuthBackMode,
+  signupStep: number
+): { mode: AuthBackMode; signupStep: number } {
+  if (mode === 'forgot') return { mode: 'login', signupStep: 1 };
+  if (mode === 'signup' && signupStep > 1) {
+    return { mode: 'signup', signupStep: signupStep - 1 };
+  }
+  if (mode === 'signup') return { mode: 'login', signupStep: 1 };
+  if (mode === 'login') return { mode: 'welcome', signupStep: 1 };
+  return { mode: 'welcome', signupStep: 1 };
+}
+
+export type StatusGateBackAction =
+  | 'close-recovery'
+  | 'close-details'
+  | 'close-proof-picker'
+  | 'wait'
+  | 'sign-out';
+
+/** Pure priority decision for the pending/status-gate screen. */
+export function statusGateBackAction(state: {
+  editingRecovery: boolean;
+  editingDetails: boolean;
+  choosingReplacement: boolean;
+  busy: boolean;
+}): StatusGateBackAction {
+  if (state.editingRecovery) return 'close-recovery';
+  if (state.editingDetails) return 'close-details';
+  if (state.choosingReplacement) return 'close-proof-picker';
+  if (state.busy) return 'wait';
+  return 'sign-out';
+}
+
 type Registration = { handler: BackHandler; priority: number; seq: number };
 
 const handlers: Registration[] = [];

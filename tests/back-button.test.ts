@@ -3,11 +3,13 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  authBackDestination,
   BACK_PRIORITY,
   closeOpenChat,
   goToHomeTab,
   pushBackHandler,
   runBackHandlers,
+  statusGateBackAction,
 } from '../src/lib/backButton';
 
 const realDocument = globalThis.document;
@@ -138,4 +140,33 @@ test('step 3 leaves the press alone on Chats itself', () => {
   });
   assert.equal(goToHomeTab(), false);
   assert.deepEqual(pressed, []);
+});
+
+test('auth Back returns forgot and first-step signup to sign in', () => {
+  assert.deepEqual(authBackDestination('forgot', 1), { mode: 'login', signupStep: 1 });
+  assert.deepEqual(authBackDestination('signup', 1), { mode: 'login', signupStep: 1 });
+});
+
+test('auth Back walks signup steps before leaving signup', () => {
+  assert.deepEqual(authBackDestination('signup', 3), { mode: 'signup', signupStep: 2 });
+  assert.deepEqual(authBackDestination('signup', 2), { mode: 'signup', signupStep: 1 });
+  assert.deepEqual(authBackDestination('login', 1), { mode: 'welcome', signupStep: 1 });
+});
+
+test('status-gate Back closes inline work before signing out', () => {
+  assert.equal(statusGateBackAction({
+    editingRecovery: true, editingDetails: true, choosingReplacement: true, busy: false,
+  }), 'close-recovery');
+  assert.equal(statusGateBackAction({
+    editingRecovery: false, editingDetails: true, choosingReplacement: true, busy: false,
+  }), 'close-details');
+  assert.equal(statusGateBackAction({
+    editingRecovery: false, editingDetails: false, choosingReplacement: true, busy: false,
+  }), 'close-proof-picker');
+  assert.equal(statusGateBackAction({
+    editingRecovery: false, editingDetails: false, choosingReplacement: false, busy: true,
+  }), 'wait');
+  assert.equal(statusGateBackAction({
+    editingRecovery: false, editingDetails: false, choosingReplacement: false, busy: false,
+  }), 'sign-out');
 });

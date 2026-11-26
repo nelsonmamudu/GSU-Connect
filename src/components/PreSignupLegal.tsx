@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useAndroidBack } from '../lib/backButton';
 import { SUPPORT_EMAIL } from '../lib/constants';
 
 export type Policy = 'terms' | 'privacy';
@@ -20,6 +21,11 @@ interface PolicySheetProps {
  * same screen wherever they are tapped.
  */
 export function PolicySheet({ policy, onClose }: PolicySheetProps) {
+  useAndroidBack(Boolean(policy), () => {
+    onClose();
+    return true;
+  });
+
   useEffect(() => {
     if (!policy) return;
     const onKeyDown = (event: KeyboardEvent) => {

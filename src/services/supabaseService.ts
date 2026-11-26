@@ -4707,9 +4707,19 @@ export async function toggleConfessionUpvote(
 }
 
 export async function deleteConfession(confessionId: string): Promise<void> {
-  if (!confessionId) return;
-  const { error } = await supabase.from('confessions').delete().eq('id', confessionId);
+  if (!confessionId) throw new Error('Post not found.');
+  // Supabase deliberately returns no error when RLS filters a DELETE down to
+  // zero rows. Request the deleted id so the client can distinguish success
+  // from "not yours / already gone" instead of silently removing it locally.
+  const { data, error } = await supabase
+    .from('confessions')
+    .delete()
+    .eq('id', confessionId)
+    .select('id');
   if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
+  }
   emitTableSync('confessions');
 }
 
