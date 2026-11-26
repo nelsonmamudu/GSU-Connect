@@ -20,6 +20,7 @@ import {NATIVE_AUTH_REDIRECT, resetRedirect} from './redirect.ts';
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { parseAllowedOrigins, withCorsPolicy } from '../_shared/cors.ts';
+import { isNativeAppRequest } from '../_shared/native-request.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -186,7 +187,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Change 1: a failed security check is its own answer, decided before any
     // account lookup, so it can never be read as "account exists / does not".
-    if (!await verifyTurnstile((parsedBody as {captchaToken?:unknown}).captchaToken, Deno.env.get('TURNSTILE_SECRET_KEY'))) {
+    // The installed app cannot render Turnstile, so it is exempt here and the
+    // durable rate limits below are what bound it. Browsers keep the challenge.
+    const nativeApp = isNativeAppRequest(req, (parsedBody as {platform?:unknown}).platform);
+    if (!nativeApp && !await verifyTurnstile((parsedBody as {captchaToken?:unknown}).captchaToken, Deno.env.get('TURNSTILE_SECRET_KEY'))) {
       await waitResponseFloor(startedAt);
       return json(
         { error: 'Security check failed, refresh and try again.', code: 'captcha_failed' },

@@ -21,6 +21,7 @@
 //     cross-account and replayed links.
 
 import {verifyTurnstile} from './turnstile.ts';
+import {isNativeAppRequest} from '../_shared/native-request.ts';
 
 interface Dependencies {
   identify(jwt: string): Promise<string | null>;
@@ -251,7 +252,10 @@ export function recoveryEmailHandler(deps: Dependencies) {
       // Turnstile BEFORE any RPC or quota charge — same generic-failure shape
       // and timing floor as password-reset. Failure returns the same 200 body
       // as success: nothing is sent, counted or looked up.
-      if (!await verifyTurnstile((input as {captchaToken?:unknown}).captchaToken, deps.turnstileSecret())) {
+      // The installed app cannot render Turnstile (see _shared/native-request.ts),
+      // so it is exempt; the per-account and per-IP limits still apply to it.
+      const nativeApp = isNativeAppRequest(req, (input as {platform?:unknown}).platform);
+      if (!nativeApp && !await verifyTurnstile((input as {captchaToken?:unknown}).captchaToken, deps.turnstileSecret())) {
         await waitResponseFloor(startedAt);
         return reply(200, 'Check your inbox. The link expires in 60 minutes.');
       }
