@@ -13,6 +13,7 @@ import {
   withCors,
   withCorsPolicy,
 } from '../supabase/functions/_shared/cors.ts';
+import { isNativeAppRequest } from '../supabase/functions/_shared/native-request.ts';
 
 const APP = 'https://gsuconnect.com';
 const APP2 = 'https://gsu-connect.vercel.app';
@@ -70,8 +71,26 @@ test('this project\'s preview deployments still work', () => {
   );
 });
 
-test('local development works over loopback only', () => {
-  assert.equal(resolveCorsOrigin('http://localhost:5173', ALLOWED), 'http://localhost:5173');
+test('the installed app shell origin is allowed and nothing else new is', () => {
+  // Capacitor serves the bundled build from https://localhost, so app calls to
+  // the edge functions are cross-origin and need this entry.
+  assert.equal(resolveCorsOrigin('https://localhost', ALLOWED), 'https://localhost');
+  assert.equal(resolveCorsOrigin('https://localhost.evil.example', ALLOWED), null);
+});
+
+test('only the app shell may skip the Turnstile challenge', () => {
+  const shell = new Request('https://fn.example', {method: 'POST', headers: {Origin: 'https://localhost'}});
+  assert.equal(isNativeAppRequest(shell, 'native'), true);
+  // A browser cannot forge Origin, so a web page cannot claim the exemption.
+  assert.equal(isNativeAppRequest(new Request('https://fn.example', {method: 'POST', headers: {Origin: APP}}), 'native'), false);
+  // Nor can an ordinary client that simply leaves the header out.
+  assert.equal(isNativeAppRequest(new Request('https://fn.example', {method: 'POST'}), 'native'), false);
+  // The platform field alone never skips it.
+  assert.equal(isNativeAppRequest(shell, 'web'), false);
+  assert.equal(isNativeAppRequest(shell, undefined), false);
+});
+
+test('local development works over loopback only', () => {  assert.equal(resolveCorsOrigin('http://localhost:5173', ALLOWED), 'http://localhost:5173');
   assert.equal(resolveCorsOrigin('http://127.0.0.1:3000', ALLOWED), 'http://127.0.0.1:3000');
   // http to a public host is not local development.
   assert.equal(resolveCorsOrigin('http://gsuconnect.com', ALLOWED), null);
