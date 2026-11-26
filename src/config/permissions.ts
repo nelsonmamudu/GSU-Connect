@@ -11,15 +11,9 @@
 // existing callers keep working while the schema rolls out.
 
 import { useMemo } from 'react';
+import { normalizeUserRole, type UserRole } from '../types';
 
-export type CanonicalRole =
-  | 'founder'
-  | 'faculty_admin'
-  | 'lecturer'
-  | 'dept_admin'
-  | 'class_rep'
-  | 'student'
-  | 'alumni';
+export type CanonicalRole = UserRole;
 
 export interface PermissionProfile {
   role?: string | null;
@@ -64,33 +58,7 @@ export interface Permissions {
 }
 
 export function normalizeRole(raw?: string | null): CanonicalRole | null {
-  const role = (raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  switch (role) {
-    case 'founder':
-    case 'owner':
-      return 'founder';
-    case 'faculty_admin':
-    case 'facultyadmin':
-    case 'admin':
-      return 'faculty_admin';
-    case 'dept_admin':
-    case 'deptadmin':
-    case 'dept_helper':
-    case 'depthelper':
-      return 'dept_admin';
-    case 'class_rep':
-    case 'classrep':
-      return 'class_rep';
-    case 'lecturer':
-    case 'staff':
-      return 'lecturer';
-    case 'alumni':
-      return 'alumni';
-    case 'student':
-      return 'student';
-    default:
-      return null;
-  }
+  return normalizeUserRole(raw);
 }
 
 function sameScope(a?: string | null, b?: string | null): boolean {
@@ -252,8 +220,8 @@ export function canReviewScopedItem(
 /**
  * Notice tiers the composer may offer to this role. This intentionally omits
  * students/alumni and never offers a tier broader than the role can publish.
- * The founder flag is kept separate because legacy AppUser mapping presents
- * both founder and faculty_admin as `admin`.
+ * The founder flag remains only as a compatibility fallback for stale clients;
+ * canonical AppUser roles preserve `founder` directly.
  */
 export function noticeScopeTiers(
   profile?: PermissionProfile | null,

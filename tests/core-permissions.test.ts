@@ -23,19 +23,17 @@ test('notice composer is hidden from students, alumni and unapproved accounts', 
   assert.deepEqual(noticeScopeTiers({ ...approved, role: 'student' }), []);
 });
 
-test('notice composer offers the exact tiers for every database role', () => {
-  // App roles are deliberately lossy (`founder` and `faculty_admin` both become
-  // `admin`), so the exact dbRole must win when it is available.
+test('notice composer offers the exact tiers for every canonical role', () => {
   assert.deepEqual(
-    noticeScopeTiers({ ...approved, role: 'admin', dbRole: 'founder' }),
+    noticeScopeTiers({ ...approved, role: 'founder', dbRole: 'founder' }),
     ['global', 'faculty', 'department', 'level']
   );
   assert.deepEqual(
-    noticeScopeTiers({ ...approved, role: 'admin', dbRole: 'faculty_admin' }),
+    noticeScopeTiers({ ...approved, role: 'faculty_admin', dbRole: 'faculty_admin' }),
     ['faculty', 'department', 'level']
   );
   assert.deepEqual(
-    noticeScopeTiers({ ...approved, role: 'deptHelper', dbRole: 'dept_admin' }),
+    noticeScopeTiers({ ...approved, role: 'dept_admin', dbRole: 'dept_admin' }),
     ['department', 'level']
   );
   assert.deepEqual(
@@ -43,13 +41,13 @@ test('notice composer offers the exact tiers for every database role', () => {
     ['department', 'level']
   );
   assert.deepEqual(
-    noticeScopeTiers({ ...approved, role: 'classRep', dbRole: 'class_rep' }),
+    noticeScopeTiers({ ...approved, role: 'class_rep', dbRole: 'class_rep' }),
     ['level']
   );
 });
 
-test('founder tiers publish instantly even though the legacy app role is admin', () => {
-  const founder = { ...approved, role: 'admin', dbRole: 'founder' };
+test('founder tiers publish instantly with the canonical founder role', () => {
+  const founder = { ...approved, role: 'founder', dbRole: 'founder' };
   for (const tier of ['global', 'faculty', 'department', 'level'] as const) {
     assert.equal(
       getScopedPublishMode(founder, tier, {

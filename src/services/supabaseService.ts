@@ -49,6 +49,9 @@ import {
   formatLevelLabel,
   getCustomGroupAccessKeys,
   getMessageSnippet,
+  isAdminRole,
+  isApproverRole,
+  isContentModeratorRole,
   isValidEmailDomain,
   MarketplaceCategory,
   MarketplaceCondition,
@@ -592,6 +595,7 @@ interface MessageRow {
 
 interface ResourceRow {
   id: string;
+  uploaded_by?: string | null;
   title?: string | null;
   department?: string | null;
   level?: string | null;
@@ -708,6 +712,7 @@ interface StatusRow {
 
 interface RideErrandRow {
   id: string;
+  posted_by?: string | null;
   note?: string | null;
   post_type?: string | null;
   origin?: string | null;
@@ -963,6 +968,7 @@ function mapMessageRowToChatMessage(
 ): ChatMessage {
   const { meta, plainText } = decodeEnvelope<MessageMetaEnvelope>(row.content);
   const sender = userMap.get(row.sender_id);
+  const contact = meta?.contactUid ? userMap.get(meta.contactUid) : undefined;
   const messageType: MessageType = meta?.messageType || 'text';
   const mediaData = row.media_url || undefined;
   const viewedByArr = Array.isArray(row.viewed_by) ? row.viewed_by : [];
@@ -972,7 +978,8 @@ function mapMessageRowToChatMessage(
     chatId: row.chat_id,
     senderId: row.sender_id,
     senderName: meta?.senderName || sender?.fullName || 'GSU Member',
-    senderRole: meta?.senderRole ? dbRoleToAppRole(meta.senderRole) : sender?.role || 'student',
+    // Prefer the live profile so legacy envelopes cannot flatten Founder/Admin roles.
+    senderRole: sender?.role || dbRoleToAppRole(meta?.senderRole),
     text: row.is_deleted ? DELETED_MESSAGE_PLACEHOLDER : (meta?.text ?? plainText ?? ''),
     createdAt: toAppTimestamp(row.created_at),
     reactions:
@@ -1002,7 +1009,7 @@ function mapMessageRowToChatMessage(
     contactDepartment: meta?.contactDepartment,
     contactLevel: meta?.contactLevel,
     contactIdNumber: meta?.contactIdNumber,
-    contactRole: meta?.contactRole ? dbRoleToAppRole(meta.contactRole) : undefined,
+    contactRole: contact?.role || (meta?.contactRole ? dbRoleToAppRole(meta.contactRole) : undefined),
     callOutcome: meta?.callOutcome,
     callDurationSec: meta?.callDurationSec,
     replyToMessageId: row.reply_to_id || meta?.replyToMessageId,
@@ -1037,6 +1044,7 @@ interface ResourceMetaEnvelope {
 
 function mapResourceRow(row: ResourceRow, userMap?: Map<string, AppUser>): AcademicResource {
   const { meta, plainText } = decodeEnvelope<ResourceMetaEnvelope>(row.title);
+  const author = row.uploaded_by ? userMap?.get(row.uploaded_by) : undefined;
   const reviewer = row.reviewed_by ? userMap?.get(row.reviewed_by) : undefined;
   return {
     id: row.id,
@@ -1052,9 +1060,9 @@ function mapResourceRow(row: ResourceRow, userMap?: Map<string, AppUser>): Acade
     fileSizeBytes: meta?.fileSizeBytes || 1024,
     fileData: row.file_url || '',
     downloadCount: Number(row.downloads || 0),
-    authorId: meta?.authorId || '',
-    authorName: meta?.authorName || 'GSU Member',
-    authorRole: dbRoleToAppRole(meta?.authorRole),
+    authorId: row.uploaded_by || meta?.authorId || '',
+    authorName: author?.fullName || meta?.authorName || 'GSU Member',
+    authorRole: author?.role || dbRoleToAppRole(meta?.authorRole),
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),
     scopeTier: (row.scope_tier as AcademicResource['scopeTier']) || 'department',
@@ -1136,7 +1144,7 @@ function mapEventRowToCalendarEvent(
       : '';
 
   const author = row.created_by ? userMap.get(row.created_by) : undefined;
-  const role = meta?.authorRole ? dbRoleToAppRole(meta.authorRole) : author?.role || 'classRep';
+  const role = author?.role || dbRoleToAppRole(meta?.authorRole || 'class_rep');
 
   return {
     id: row.id,
@@ -1151,10 +1159,8 @@ function mapEventRowToCalendarEvent(
     department: row.department || 'All GSU',
     level: meta?.level || 'All',
     authorId: meta?.authorId || row.created_by || '',
-    authorName: meta?.authorName || author?.fullName || 'GSU Moderator',
-    authorRole: (role === 'admin' || role === 'classRep' || role === 'lecturer'
-      ? role
-      : 'classRep') as CalendarEvent['authorRole'],
+    authorName: author?.fullName || meta?.authorName || 'GSU Moderator',
+    authorRole: role,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),
   };
@@ -1166,7 +1172,7 @@ function mapAnnouncementRow(
 ): Announcement {
   const author = row.author_id ? userMap.get(row.author_id) : undefined;
   const reviewer = row.reviewed_by ? userMap.get(row.reviewed_by) : undefined;
-  const resolvedRole = dbRoleToAppRole(row.author_role || author?.role || 'admin');
+  const resolvedRole = author?.role || dbRoleToAppRole(row.author_role || 'faculty_admin');
   const approvalStatus: Announcement['approvalStatus'] =
     row.approval_status === 'pending' || row.approval_status === 'rejected'
       ? row.approval_status
@@ -1272,8 +1278,12 @@ interface RideErrandMetaEnvelope {
   updatedAt?: string;
 }
 
-function mapRideErrandRow(row: RideErrandRow): RideErrandPost {
+function mapRideErrandRow(
+  row: RideErrandRow,
+  userMap?: Map<string, AppUser>
+): RideErrandPost {
   const { meta, plainText } = decodeEnvelope<RideErrandMetaEnvelope>(row.note);
+  const author = row.posted_by ? userMap?.get(row.posted_by) : undefined;
   return {
     id: row.id,
     postType: row.post_type === 'errand' ? 'errand' : 'ride',
@@ -1285,11 +1295,11 @@ function mapRideErrandRow(row: RideErrandRow): RideErrandPost {
     seatsOrSlots: Number(row.seats_available || 1),
     costSplitNaira: Number(meta?.costSplitNaira || 0),
     status: meta?.status === 'fulfilled' ? 'fulfilled' : 'open',
-    authorId: meta?.authorId || '',
-    authorName: meta?.authorName || 'GSU Member',
-    authorDepartment: meta?.authorDepartment || 'General',
-    authorLevel: meta?.authorLevel || '100',
-    authorRole: dbRoleToAppRole(meta?.authorRole),
+    authorId: row.posted_by || meta?.authorId || '',
+    authorName: author?.fullName || meta?.authorName || 'GSU Member',
+    authorDepartment: author?.department || meta?.authorDepartment || 'General',
+    authorLevel: author?.level || meta?.authorLevel || '100',
+    authorRole: author?.role || dbRoleToAppRole(meta?.authorRole),
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(meta?.updatedAt || row.created_at),
   };
@@ -2161,7 +2171,7 @@ export async function createAdminGroup(
   if (adminUser.status !== 'approved') {
     throw new Error('Your account needs to be approved before you can create a group.');
   }
-  if (adminUser.role !== 'admin' && input.scopeType !== 'invited') {
+  if (!isAdminRole(adminUser.dbRole || adminUser.role) && input.scopeType !== 'invited') {
     throw new Error(
       'Section-wide groups are provisioned for you. Create a private group and invite people instead.'
     );
@@ -2571,7 +2581,7 @@ export async function sendMessage(
     envelope: {
       text: trimmed,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'text',
       ...buildReplyMeta(replyTo),
     },
@@ -2618,7 +2628,7 @@ export async function sendVoiceMessage(
     envelope: {
       text: summaryText,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'voice',
       audioDurationSec: safeDuration,
       ...buildReplyMeta(replyTo),
@@ -2654,7 +2664,7 @@ export async function sendPollMessage(
     envelope: {
       text: summary,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'poll',
       pollQuestion,
       pollOptions,
@@ -2720,7 +2730,7 @@ export async function sendImageMessage(
     envelope: {
       text,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'image',
       fileSizeBytes: Math.round(imageBlob.size),
       ...buildReplyMeta(replyTo),
@@ -2761,7 +2771,7 @@ export async function sendDocumentMessage(
     envelope: {
       text,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'document',
       mimeType,
       fileSizeBytes: Math.round(file.size),
@@ -2802,7 +2812,7 @@ export async function sendEventMessage(
     envelope: {
       text,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'event',
       eventTitle,
       eventDate,
@@ -2836,14 +2846,14 @@ export async function sendContactMessage(
     envelope: {
       text,
       senderName: clampStr(sender.fullName, 50),
-      senderRole: appRoleToDbRole(sender.role),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
       messageType: 'contact',
       contactUid: contact.uid,
       contactName,
       contactDepartment,
       contactLevel,
       contactIdNumber,
-      contactRole: appRoleToDbRole(contact.role),
+      contactRole: appRoleToDbRole(contact.dbRole || contact.role),
       ...buildReplyMeta(replyTo),
     },
   });
@@ -3149,7 +3159,7 @@ export async function createAnnouncement(
     target_level: scopeInput?.level ?? (tier === 'level' ? value || null : null),
     author_id: author.uid,
     author_name: clampStr(author.fullName, 100),
-    author_role: author.dbRole || appRoleToDbRole(author.role),
+    author_role: appRoleToDbRole(author.dbRole || author.role),
     created_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + durationDays * 86400000).toISOString(),
     media_url: attachment?.url ?? null,
@@ -3346,7 +3356,7 @@ export async function countActiveAdmins(): Promise<number> {
   const { count, error } = await supabase
     .from('public_profiles')
     .select('id', { count: 'exact', head: true })
-    .eq('role', 'admin')
+    .in('role', ['founder', 'faculty_admin', 'admin'])
     .eq('status', 'approved');
   if (error) throw new Error(error.message);
   return count ?? 0;
@@ -3588,7 +3598,7 @@ export async function createAcademicResource(
     fileSizeBytes: Math.round(file.size),
     authorId: author.uid,
     authorName: clampStr(author.fullName, 100),
-    authorRole: appRoleToDbRole(author.role),
+    authorRole: appRoleToDbRole(author.dbRole || author.role),
   });
 
   const scopeTier: ScopeTier = input.scopeTier || 'department';
@@ -3789,8 +3799,8 @@ export async function createCalendarEvent(
   author: AppUser,
   input: SaveCalendarEventInput
 ): Promise<void> {
-  if (!['admin', 'classRep', 'deptHelper', 'lecturer'].includes(author.role)) {
-    throw new Error('Only admins, class reps, dept helpers, and lecturers can post timetable entries.');
+  if (!isContentModeratorRole(author.dbRole || author.role)) {
+    throw new Error('Only authorized staff and student representatives can post timetable entries.');
   }
   const title = clampStr(input.title, 140);
   const description = clampStr(input.description, 1000);
@@ -3801,7 +3811,7 @@ export async function createCalendarEvent(
   const courseCode = clampStr(input.courseCode.toUpperCase(), 20);
   const requestedDept = clampStr(input.department || '', 80);
   const department =
-    author.role === 'admin'
+    isAdminRole(author.dbRole || author.role)
       ? requestedDept || 'All GSU'
       : requestedDept.toLowerCase() === 'all gsu'
         ? 'All GSU'
@@ -3827,7 +3837,7 @@ export async function createCalendarEvent(
     level: input.level,
     authorId: author.uid,
     authorName: clampStr(author.fullName, 100),
-    authorRole: appRoleToDbRole(author.role),
+    authorRole: appRoleToDbRole(author.dbRole || author.role),
   });
 
   const { error } = await supabase.from('events').insert({
@@ -3850,8 +3860,8 @@ export async function updateCalendarEvent(
   eventId: string,
   input: SaveCalendarEventInput
 ): Promise<void> {
-  if (!['admin', 'classRep', 'deptHelper', 'lecturer'].includes(author.role)) {
-    throw new Error('Only admins, class reps, dept helpers, and lecturers can update timetable entries.');
+  if (!isContentModeratorRole(author.dbRole || author.role)) {
+    throw new Error('Only authorized staff and student representatives can update timetable entries.');
   }
   const title = clampStr(input.title, 140);
   const description = clampStr(input.description, 1000);
@@ -3862,7 +3872,7 @@ export async function updateCalendarEvent(
   const courseCode = clampStr(input.courseCode.toUpperCase(), 20);
   const requestedDept = clampStr(input.department || '', 80);
   const department =
-    author.role === 'admin'
+    isAdminRole(author.dbRole || author.role)
       ? requestedDept || 'All GSU'
       : requestedDept.toLowerCase() === 'all gsu'
         ? 'All GSU'
@@ -3888,7 +3898,7 @@ export async function updateCalendarEvent(
     level: input.level,
     authorId: author.uid,
     authorName: clampStr(author.fullName, 100),
-    authorRole: appRoleToDbRole(author.role),
+    authorRole: appRoleToDbRole(author.dbRole || author.role),
   });
 
   const { error } = await supabase
@@ -4248,7 +4258,7 @@ export async function logVoiceCallMessage(params: {
     envelope: {
       text,
       senderName: clampStr(actor.fullName, 50) || 'GSU Member',
-      senderRole: appRoleToDbRole(actor.role),
+      senderRole: appRoleToDbRole(actor.dbRole || actor.role),
       messageType: 'call',
       callOutcome: outcome,
       ...(outcome === 'completed' ? { callDurationSec: safeDuration } : {}),
@@ -4276,8 +4286,8 @@ export async function updateChatLiveRadar(
   input: UpdateChatLiveRadarInput
 ): Promise<void> {
   if (!chatId || !actor.uid) return;
-  if (!['admin', 'classRep', 'deptHelper', 'lecturer'].includes(actor.role)) {
-    throw new Error('Only Class Reps, Dept Helpers, Lecturers, and Admins can broadcast live radar updates.');
+  if (!isContentModeratorRole(actor.dbRole || actor.role)) {
+    throw new Error('Only authorized staff and student representatives can broadcast live radar updates.');
   }
 
   const courseCode = clampStr((input.radarCourseCode || '').toUpperCase(), 24);
@@ -4299,7 +4309,7 @@ export async function updateChatLiveRadar(
     radarExamAt: examAt || undefined,
     radarUpdatedBy: actor.uid,
     radarUpdatedByName: clampStr(actor.fullName, 60) || 'Moderator',
-    radarUpdatedByRole: appRoleToDbRole(actor.role),
+    radarUpdatedByRole: appRoleToDbRole(actor.dbRole || actor.role),
     radarUpdatedAt: new Date().toISOString(),
   }));
 }
@@ -4374,7 +4384,7 @@ export async function createRideErrand(
     authorName: clampStr(author.fullName, 100) || 'GSU Member',
     authorDepartment: clampStr(author.department, 80) || 'General',
     authorLevel: author.is_alumni ? 'Alumni' : clampStr(author.level, 20) || '100',
-    authorRole: appRoleToDbRole(author.role),
+    authorRole: appRoleToDbRole(author.dbRole || author.role),
     updatedAt: nowIso,
   });
 
@@ -4888,7 +4898,8 @@ export function subscribeToWorkspaceData(
   const role = currentUser.role;
   const userDept = currentUser.department;
   const userLevel = currentUser.level;
-  const isReviewer = ['admin', 'classRep', 'deptHelper'].includes(role);
+  const adminRole = isAdminRole(currentUser.dbRole || role);
+  const isReviewer = isApproverRole(currentUser.dbRole || role);
 
   const latestUsersMap = new Map<string, AppUser>();
   profileCache.forEach((u, k) => latestUsersMap.set(k, u));
@@ -4978,7 +4989,7 @@ export function subscribeToWorkspaceData(
         : Promise.resolve({ data: [] as ProfileRow[], error: null });
 
       const allUsersPromise =
-        role === 'admin'
+        adminRole
           ? supabase
               .from('public_profiles')
               .select(PUBLIC_PROFILE_COLUMNS)
@@ -5015,13 +5026,13 @@ export function subscribeToWorkspaceData(
         handlers.onPendingUsers(currentPendingUsers);
       }
 
-      if (role === 'admin' && Array.isArray(allRes.data)) {
+      if (adminRole && Array.isArray(allRes.data)) {
         const mapped = (allRes.data as ProfileRow[]).map((r) => mapProfileRowToAppUser(r));
         absorbProfiles(mapped);
         currentAllUsers = mapped;
         paginationState.hasMoreAllUsers = mapped.length === USERS_PAGE_SIZE;
         handlers.onAllUsers(currentAllUsers);
-      } else if (role !== 'admin') {
+      } else if (!adminRole) {
         currentAllUsers = [];
         paginationState.hasMoreAllUsers = false;
         handlers.onAllUsers([]);
@@ -5098,7 +5109,7 @@ export function subscribeToWorkspaceData(
         mapped.type === 'department'
       ) {
         include =
-          role === 'admin' ||
+          adminRole ||
           (mapped.department === userDept && (!mapped.level || mapped.level === userLevel)) ||
           memberChatIds.has(mapped.id);
       } else if (mapped.type === 'dm') {
@@ -5106,7 +5117,7 @@ export function subscribeToWorkspaceData(
           memberChatIds.has(mapped.id) ||
           mapped.participantIds.includes(uid) ||
           mapped.createdBy === uid;
-      } else if (role === 'admin') {
+      } else if (adminRole) {
         include = true;
       } else if (mapped.accessKey && accessKeys.has(mapped.accessKey)) {
         include = true;
@@ -5251,7 +5262,7 @@ export function subscribeToWorkspaceData(
       const [chatsRes, membersRes, access] = await Promise.all([
         supabase.from('chats').select('*').limit(150),
         supabase.from('chat_members').select('*').eq('user_id', uid).limit(150),
-        role === 'admin' ? supabase.rpc('elevated_workspace_access') : Promise.resolve({data:false}),
+        adminRole ? supabase.rpc('elevated_workspace_access') : Promise.resolve({data:false}),
       ]);
       elevatedView = access.data === true;
       if (!active) return;
@@ -5386,6 +5397,9 @@ export function subscribeToWorkspaceData(
       paginationState.hasMoreCalendarEvents = data.length === EVENTS_PAGE_SIZE;
       emitCalendarEvents();
       emitPagination();
+      ensureProfilesLoaded(currentEventRows.map((r) => r.created_by || '').filter(Boolean)).then(
+        (changed) => changed && emitCalendarEvents()
+      );
     }
   };
 
@@ -5405,10 +5419,16 @@ export function subscribeToWorkspaceData(
       paginationState.hasMoreResources = data.length === RESOURCES_PAGE_SIZE;
       handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)));
       emitPagination();
-      const reviewerIds = currentResourceRows.map((r) => r.reviewed_by || '').filter(Boolean);
-      if (reviewerIds.length > 0) {
-        void ensureProfilesLoaded(reviewerIds).then(
-          (changed) => changed && handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)))
+      const profileIds = currentResourceRows
+        .flatMap((r) => [r.uploaded_by || '', r.reviewed_by || ''])
+        .filter(Boolean);
+      if (profileIds.length > 0) {
+        void ensureProfilesLoaded(profileIds).then(
+          (changed) =>
+            changed &&
+            handlers.onResources(
+              currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap))
+            )
         );
       }
     }
@@ -5470,6 +5490,13 @@ export function subscribeToWorkspaceData(
     }
   };
 
+  const emitRideErrands = () => {
+    if (!active) return;
+    handlers.onRideErrands(
+      currentRideErrandRows.map((row) => mapRideErrandRow(row, latestUsersMap))
+    );
+  };
+
   const refreshRideErrands = async () => {
     const { data, error } = await supabase
       .from('rides_errands')
@@ -5484,8 +5511,11 @@ export function subscribeToWorkspaceData(
     if (Array.isArray(data)) {
       currentRideErrandRows = data as RideErrandRow[];
       paginationState.hasMoreRideErrands = data.length === RIDES_PAGE_SIZE;
-      handlers.onRideErrands(currentRideErrandRows.map(mapRideErrandRow));
+      emitRideErrands();
       emitPagination();
+      ensureProfilesLoaded(currentRideErrandRows.map((r) => r.posted_by || '').filter(Boolean)).then(
+        (changed) => changed && emitRideErrands()
+      );
     }
   };
 
@@ -5557,7 +5587,7 @@ export function subscribeToWorkspaceData(
   };
 
   const refreshReports = async () => {
-    if (role !== 'admin') {
+    if (!adminRole) {
       if (active) {
         currentReportRows = [];
         paginationState.hasMoreReports = false;
@@ -5656,7 +5686,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreAllUsers' && role === 'admin') {
+    if (key === 'hasMoreAllUsers' && adminRole) {
       const from = currentAllUsers.length;
       const { data, error } = await supabase
         .from('public_profiles')
@@ -5709,6 +5739,7 @@ export function subscribeToWorkspaceData(
       const rows = data as EventRow[];
       currentEventRows = mergeById(currentEventRows, rows);
       paginationState.hasMoreCalendarEvents = rows.length === EVENTS_PAGE_SIZE;
+      await ensureProfilesLoaded(rows.map((r) => r.created_by || '').filter(Boolean));
       emitCalendarEvents();
       emitPagination();
       return;
@@ -5726,6 +5757,9 @@ export function subscribeToWorkspaceData(
       const rows = data as ResourceRow[];
       currentResourceRows = mergeById(currentResourceRows, rows);
       paginationState.hasMoreResources = rows.length === RESOURCES_PAGE_SIZE;
+      await ensureProfilesLoaded(
+        rows.flatMap((r) => [r.uploaded_by || '', r.reviewed_by || '']).filter(Boolean)
+      );
       handlers.onResources(currentResourceRows.map((r) => mapResourceRow(r, latestUsersMap)));
       emitPagination();
       return;
@@ -5779,7 +5813,8 @@ export function subscribeToWorkspaceData(
       const rows = data as RideErrandRow[];
       currentRideErrandRows = mergeById(currentRideErrandRows, rows);
       paginationState.hasMoreRideErrands = rows.length === RIDES_PAGE_SIZE;
-      handlers.onRideErrands(currentRideErrandRows.map(mapRideErrandRow));
+      await ensureProfilesLoaded(rows.map((r) => r.posted_by || '').filter(Boolean));
+      emitRideErrands();
       emitPagination();
       return;
     }
@@ -5803,7 +5838,7 @@ export function subscribeToWorkspaceData(
       return;
     }
 
-    if (key === 'hasMoreReports' && role === 'admin') {
+    if (key === 'hasMoreReports' && adminRole) {
       const from = currentReportRows.length;
       const { data, error } = await supabase
         .from('message_reports')

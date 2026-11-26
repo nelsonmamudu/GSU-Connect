@@ -25,6 +25,7 @@ import {
   CalendarEventType,
   CalendarLevel,
   DepartmentItem,
+  isAdminUser,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { usePermissions } from '../config/permissions';
@@ -107,7 +108,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onLoadMore,
 }) => {
   const canManage = usePermissions(currentUser).canEditTimetable;
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminUser(currentUser);
 
   const [scopeTab, setScopeTab] = useState<'all' | 'mine' | 'exams'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | CalendarEventType>('all');

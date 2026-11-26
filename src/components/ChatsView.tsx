@@ -116,6 +116,9 @@ import {
   formatShortTime,
   getFileTypeBadge,
   getMessageSnippet,
+  isAdminUser,
+  isContentModeratorRole,
+  isNoticePublisherRole,
   isUserOnline,
   MAX_CHAT_DOCUMENT_BYTES,
   MAX_CHAT_IMAGE_BYTES,
@@ -130,7 +133,6 @@ import {
   ReplyTarget,
   REPORT_REASONS,
   ReportReason,
-  ROLE_LABELS,
   StarredMessage,
   TYPING_INDICATOR_WINDOW_MS,
 } from '../types';
@@ -458,9 +460,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     [chats, activeChatId]
   );
 
-  const canBroadcastRadar = ['admin', 'classRep', 'deptHelper', 'lecturer'].includes(
-    currentUser.role
-  );
+  const canBroadcastRadar = isContentModeratorRole(currentUser.dbRole || currentUser.role);
 
   const openRadarModal = () => {
     if (!activeChat || activeChat.type === 'dm' || !canBroadcastRadar) return;
@@ -2202,8 +2202,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       }
     });
 
-    const roleRank = (r: AppUser['role']) =>
-      r === 'admin' ? 0 : r === 'lecturer' ? 1 : r === 'classRep' ? 2 : r === 'deptHelper' ? 3 : 4;
+    const roleRank = (r: AppUser['role']) => {
+      const rank: Record<AppUser['role'], number> = {
+        founder: 0,
+        faculty_admin: 1,
+        dept_admin: 2,
+        lecturer: 3,
+        class_rep: 4,
+        student: 5,
+        alumni: 6,
+      };
+      return rank[r];
+    };
 
     return Array.from(byUid.values()).sort((a, b) => {
       if (a.online !== b.online) return a.online ? -1 : 1;
@@ -2663,11 +2673,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     { id: 'dms', label: 'DMs' },
   ];
 
-  const canPostNotice =
-    currentUser.role === 'admin' ||
-    currentUser.role === 'classRep' ||
-    currentUser.role === 'deptHelper' ||
-    currentUser.role === 'lecturer';
+  const canPostNotice = isNoticePublisherRole(currentUser.dbRole || currentUser.role);
 
   return (
     <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
@@ -3378,7 +3384,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </p>
                   </div>
                 </button>
-                {['admin', 'classRep', 'lecturer'].includes(currentUser.role) && (
+                {(isAdminUser(currentUser) ||
+                  currentUser.role === 'class_rep' ||
+                  currentUser.role === 'lecturer') && (
                   <button
                     type="button"
                     disabled={pinningMsgBusy}
@@ -3585,12 +3593,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     !isDeleted &&
                     !isMsgPending &&
                     !isDmBlocked &&
-                    (isMine || currentUser.role === 'admin');
+                    (isMine || isAdminUser(currentUser));
                   const canPinMsg =
                     !isDeleted &&
                     !isMsgPending &&
                     activeChat.type !== 'dm' &&
-                    ['admin', 'classRep', 'lecturer'].includes(currentUser.role);
+                    (isAdminUser(currentUser) ||
+                      currentUser.role === 'class_rep' ||
+                      currentUser.role === 'lecturer');
                   const dragOffset = swipeOffset?.msgId === msg.id ? swipeOffset.x : 0;
 
                   const groupedReactions = (() => {

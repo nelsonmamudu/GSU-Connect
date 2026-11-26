@@ -34,6 +34,7 @@ import {
   ConfessionCategory,
   formatCompactLevelLabel,
   formatShortTime,
+  isAdminUser,
 } from '../types';
 
 interface ConfessionsViewProps {
@@ -86,8 +87,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   onLoadMore,
   isFounder = false,
 }) => {
-  const hasFounderAccess = isFounder || currentUser.dbRole === 'founder';
-  const isAdmin = currentUser.role === 'admin' || hasFounderAccess;
+  const hasFounderAccess =
+    isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');

@@ -26,6 +26,8 @@ import {
   AppUser,
   DepartmentItem,
   formatDateTime,
+  isAdminUser,
+  roleLabel,
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
@@ -117,7 +119,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, [announcements, attachmentUrls]);
 
-  const founderRole = isFounder || currentUser.dbRole === 'founder';
+  const founderRole = isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
   const allowedTiers = noticeScopeTiers(currentUser, founderRole);
   const audienceOptions = allowedTiers.map(audienceOfTier);
   const canPost = canSubmitNotice(currentUser, founderRole);
@@ -184,11 +186,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     )?.faculty ||
     '';
   const canChooseFaculty = founderRole;
-  const canChooseDepartment = founderRole || currentUser.role === 'admin';
-  const canChooseLevel = currentUser.role !== 'classRep';
+  const canChooseDepartment = isAdminUser(currentUser);
+  const canChooseLevel = currentUser.role !== 'class_rep';
   const authorizedDepartments = departments.filter((department) => {
     if (founderRole) return true;
-    if (currentUser.role === 'admin') {
+    if (isAdminUser(currentUser)) {
       return Boolean(
         ownFaculty && department.faculty.trim().toLowerCase() === ownFaculty.trim().toLowerCase()
       );
@@ -613,7 +615,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       ) : (
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
           {filteredAnnouncements.map((item) => {
-            const canDelete = currentUser.role === 'admin' || item.authorId === currentUser.uid;
+            const canDelete = isAdminUser(currentUser) || item.authorId === currentUser.uid;
             const isConfirming = confirmDeleteId === item.id;
             const isDeleting = deletingId === item.id;
             const isCopied = copiedId === item.id;
@@ -658,7 +660,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       (item.reviewedByName || item.decidedByName) && (
                         <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
                           Approved by {item.reviewedByName || item.decidedByName} ·{' '}
-                          {item.reviewedByRole || item.decidedByRole || 'Reviewer'}
+                          {item.reviewedByRole || item.decidedByRole
+                            ? roleLabel(item.reviewedByRole || item.decidedByRole)
+                            : 'Reviewer'}
                         </span>
                       )}
                   </div>
