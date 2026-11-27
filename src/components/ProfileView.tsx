@@ -151,6 +151,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
   const savedTimerRef = useRef<number | null>(null);
+  const [glassLevel, setGlassLevel] = useState(() => {
+    const glass = (globalThis as typeof globalThis & {
+      LiquidGlass?: { getLevel?: () => number };
+    }).LiquidGlass;
+    const level = glass?.getLevel?.() ?? 0.5;
+    return Math.round(Math.max(0, Math.min(1, level)) * 100);
+  });
 
   // Recovery email
   const [recoveryEmail, setRecoveryEmail] = useState('');
@@ -729,45 +736,80 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Settings</h2>
       {/* Appearance / Theme Toggle */}
-      <div className="glass-card p-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
-            {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+      <div className="glass-card p-5 space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
+              {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink">
+                Appearance
+              </p>
+              <p className="text-xs text-ink-muted">
+                {isDark ? 'Dark mode enabled' : 'Light mode enabled'}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">
-              Appearance
-            </p>
-            <p className="text-xs text-ink-muted">
-              {isDark ? 'Dark mode enabled' : 'Light mode enabled'}
-            </p>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isDark}
-          aria-label="Toggle dark mode"
-          onClick={onToggleTheme}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
-            isDark
-              ? 'bg-brand border-brand'
-              : 'glass-toggle border-line'
-          }`}
-        >
-          <span
-            className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
-              isDark ? 'translate-x-7' : 'translate-x-1'
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isDark}
+            aria-label="Toggle dark mode"
+            onClick={onToggleTheme}
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
+              isDark
+                ? 'bg-brand border-brand'
+                : 'glass-toggle border-line'
             }`}
           >
-            {isDark ? (
-              <Moon className="w-3.5 h-3.5 text-brand" />
-            ) : (
-              <Sun className="w-3.5 h-3.5 text-warn" />
-            )}
-          </span>
-        </button>
+            <span
+              className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
+                isDark ? 'translate-x-7' : 'translate-x-1'
+              }`}
+            >
+              {isDark ? (
+                <Moon className="w-3.5 h-3.5 text-brand" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-warn" />
+              )}
+            </span>
+          </button>
+        </div>
+
+        <div className="border-t border-line/70 pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="liquid-glass-level" className="text-sm font-semibold text-ink">
+              Liquid Glass
+            </label>
+            <output htmlFor="liquid-glass-level" className="text-xs tabular-nums text-ink-muted">
+              {glassLevel}%
+            </output>
+          </div>
+          <input
+            id="liquid-glass-level"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={glassLevel}
+            aria-valuetext={`${glassLevel}% tinted`}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              setGlassLevel(value);
+              const glass = (globalThis as typeof globalThis & {
+                LiquidGlass?: { setLevel?: (level: number) => void };
+              }).LiquidGlass;
+              glass?.setLevel?.(value / 100);
+            }}
+            className="mt-3 w-full accent-brand cursor-pointer"
+          />
+          <div className="mt-1 flex justify-between text-[11px] font-medium text-ink-muted" aria-hidden="true">
+            <span>Clear</span>
+            <span>Tinted</span>
+          </div>
+        </div>
       </div>
 
       {/* Saved / Starred Messages */}

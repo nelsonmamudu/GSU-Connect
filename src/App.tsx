@@ -312,6 +312,14 @@ function MainApp() {
     // written down: without it a dark-OS device paints a dark wallpaper behind
     // light UI tokens. The class and the attribute stay in step from here.
     root.dataset.theme = theme;
+    // The SVG tier bakes dark-mode tone compression into each filter. Rebuild
+    // after the theme attribute changes so glass does not retain the old tone.
+    window.requestAnimationFrame(() => {
+      const glass = (globalThis as typeof globalThis & {
+        LiquidGlass?: { refresh?: (force?: boolean) => void };
+      }).LiquidGlass;
+      glass?.refresh?.(true);
+    });
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);

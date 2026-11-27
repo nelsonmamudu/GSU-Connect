@@ -1003,24 +1003,22 @@ html.dark {
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
-/* Liquid Glass (public/liquid-glass.css) reads --lg-* from :root. The app has a
-   manual theme and its own green, so the palette is set here rather than in the
-   supplied file. `html:root` outranks the file's own `:root` and its
-   prefers-color-scheme block, which does not follow the in-app theme toggle. */
+/* Liquid Glass v2 reads --lg-* from :root. The app keeps its own green palette,
+   while opacity remains the v2 calculation based on --lg-k so the Appearance
+   slider can move all the way from clear to tinted. `html:root` also follows
+   the app's explicit theme rather than the device media query. */
 html:root {
   --lg-tint: 255, 255, 255;
-  --lg-alpha: .18;
-  --lg-p1: rgba(15, 122, 82, .94);
-  --lg-p2: rgba(11, 99, 67, .92);
+  --lg-c1: 15, 122, 82;
+  --lg-c2: 11, 99, 67;
   --lg-prim-ink: #ffffff;
   --lg-solid: 255, 255, 255;
 }
 
 html.dark:root {
   --lg-tint: 255, 255, 255;
-  --lg-alpha: .10;
-  --lg-p1: rgba(63, 208, 138, .88);
-  --lg-p2: rgba(31, 150, 107, .82);
+  --lg-c1: 63, 208, 138;
+  --lg-c2: 31, 150, 107;
   --lg-prim-ink: #04150e;
   --lg-solid: 14, 32, 24;
 }

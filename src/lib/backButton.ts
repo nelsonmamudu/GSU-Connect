@@ -87,11 +87,31 @@ export function pushBackHandler(
   };
 }
 
+/** Close the non-React Liquid Glass policy sheet before any app-owned layer. */
+export function closeOpenLiquidGlassSheet(): boolean {
+  if (typeof document === 'undefined') return false;
+  const sheet = document.querySelector<HTMLElement>('.lg-scrim:not([hidden])');
+  if (!sheet) return false;
+
+  // Use the sheet's own close routine so delayed inert cleanup, focus return,
+  // and its exit transition stay paired with the open routine in LGFX.
+  const fx = (globalThis as typeof globalThis & {
+    LGFX?: { close?: (scrim: HTMLElement) => void };
+  }).LGFX;
+  if (typeof fx?.close !== 'function') return false;
+  fx.close(sheet);
+  return true;
+}
+
 /**
  * Gives the press to the highest-priority handler that wants it. Returns false
  * only when nobody did, which is the one case where the app should leave.
  */
 export function runBackHandlers(): boolean {
+  // The visible policy sheet is the absolute top layer. Once it closes, this
+  // press must not also navigate the chat, tab, browser history, or app shell.
+  if (closeOpenLiquidGlassSheet()) return true;
+
   const ordered = [...handlers].sort(
     (a, b) => b.priority - a.priority || b.seq - a.seq
   );

@@ -161,3 +161,21 @@ test('maskEmail stubs local part and host, keeps the TLD', () => {
   assert.equal(maskEmail('ab@cd.io'), 'a***@c***.io');
   assert.equal(maskEmail('not-an-email'), '•••');
 });
+
+test('signup returns duplicate IDs to Details and has proof-sensitive completion copy', () => {
+  const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  assert.match(screen, /focusDuplicateIdRef\.current = true;[\s\S]*setStep\(1\);/);
+  assert.match(screen, /setFieldErrors\(\(current\) => \(\{ \.\.\.current, idNumber: message \}\)\)/);
+  assert.match(screen, /idField\?\.focus\(\);[\s\S]*idField\?\.scrollIntoView/);
+  assert.match(screen, /Your proof is attached and your account is ready for review/);
+  assert.match(screen, /You created your account without uploaded proof/);
+  assert.match(screen, /Account created/);
+});
+
+test('Appearance maps the Liquid Glass slider from percent to the engine level', () => {
+  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
+  assert.match(profile, /id="liquid-glass-level"/);
+  assert.match(profile, />Clear</);
+  assert.match(profile, />Tinted</);
+  assert.match(profile, /glass\?\.setLevel\?\.\(value \/ 100\)/);
+});
