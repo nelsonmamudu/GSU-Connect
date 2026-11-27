@@ -27,7 +27,7 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     'bg-brand hover:bg-brand-strong text-on-brand shadow-[0_12px_28px_-14px_rgba(6,61,43,0.8),inset_0_1px_0_rgba(255,255,255,0.26)]',
   secondary:
-    'bg-brand-subtle/80 backdrop-blur-sm border border-success-line text-brand hover:bg-success-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-none',
+    'bg-surface border border-line text-ink hover:border-line-strong hover:bg-sunken/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-none',
   outline:
     'glass-field border border-line/80 text-ink-soft hover:border-line-strong hover:text-ink',
   ghost: 'text-ink-muted hover:bg-sunken/70 hover:text-ink',

@@ -1,74 +1,69 @@
-/* GSU Connect · app wallpaper — "Aurora Mesh".
+/* GSU Connect · app backdrop — "Quiet Paper".
    ---------------------------------------------------------------------------
-   A soft, low-contrast gradient mesh so the glass has something real to bend:
-   four large blurred colour fields plus a slow conic sheen, over a tinted base.
-   Two palettes, one behind each theme:
+   The backdrop is not decoration; it is the surface the whole app sits on. Two
+   surfaces only, and both are quiet:
 
-     Light  "Mint Morning" — warm paper with mint, sky, gold and lilac fields.
-     Dark   "Emerald Night" — deep green-black with emerald, teal, indigo and
-                              brass fields.
+     Light  — cool paper (#f4f6f2) that warms very slightly toward the bottom,
+              with one emerald veil bleeding in from the top edge.
+     Dark   — near-black green (#06110d) with the same emerald veil at low
+              strength, so the top of the screen has depth without colour noise.
 
-   School colours (emerald green and brass gold) carry both palettes; the blue
-   and lilac are only there to give the refraction somewhere to go.
+   The previous version floated four coloured fields (mint, sky, gold, lilac)
+   behind every screen. They looked fine on the welcome screen and turned every
+   list, card and sheet below them into a green haze — text lost contrast and
+   white surfaces read as translucent. This version keeps one hue, one light
+   source, and lets the surfaces do the work.
 
    Markup, once, as the first child of <body>:
-     <div class="gc-wp" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+     <div class="gc-wp" aria-hidden="true"></div>
 
-   The base colour and the fields are plain variables, so nothing here needs a
-   component-level theme class. Motion only runs where
-   <html data-wp-motion="on"> is set (Welcome and Sign-in).
+   Children of .gc-wp from the earlier mesh are neutralised, so markup written
+   against the old version keeps working and renders nothing extra.
+
+   Nothing here animates. A backdrop that moves behind a scrolling feed costs
+   GPU time on mid-range phones and adds nothing the eye can use.
    --------------------------------------------------------------------------- */
 
 :root {
-  --wp-base: #eef7f2;
-  --wp-c1: #86e7c0; /* mint */
-  --wp-c2: #a8d6ff; /* sky */
-  --wp-c3: #ffdfae; /* brass gold */
-  --wp-c4: #d3c8ff; /* lilac */
-  --wp-sheen: #b7f0d6;
-  --wp-veil: 0.22;
-  --wp-field: 0.62;
-  --wp-blur: 46px;
-  --wp-o1: #7fe7b9;
-  --wp-o2: #2fbf8a;
-  --wp-ob: normal;
+  --wp-base: #f4f6f2;
+  --wp-base-bottom: #eef1ec;
+  --wp-veil: #0f7a52;
+  --wp-veil-strength: 0.1;
+  --wp-veil-height: 46vh;
+  --wp-glow: #ffffff;
+  --wp-glow-strength: 0.55;
+  --wp-grain: 0.035;
 }
 
 :root[data-theme='dark'],
 :root.dark {
-  --wp-base: #04100d;
-  --wp-c1: #10b981; /* emerald */
-  --wp-c2: #14789e; /* teal-blue */
-  --wp-c3: #b98a2e; /* brass */
-  --wp-c4: #4b3f8f; /* indigo */
-  --wp-sheen: #0d6f52;
-  --wp-veil: 0.5;
-  --wp-field: 0.5;
-  --wp-blur: 60px;
-  --wp-o1: #6cf0b0;
-  --wp-o2: #19d38a;
-  --wp-ob: screen;
+  --wp-base: #07120e;
+  --wp-base-bottom: #050d0a;
+  --wp-veil: #0f9d68;
+  --wp-veil-strength: 0.22;
+  --wp-veil-height: 40vh;
+  --wp-glow: #0f7a52;
+  --wp-glow-strength: 0.3;
+  --wp-grain: 0.05;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not(.light) {
-    --wp-base: #04100d;
-    --wp-c1: #10b981;
-    --wp-c2: #14789e;
-    --wp-c3: #b98a2e;
-    --wp-c4: #4b3f8f;
-    --wp-sheen: #0d6f52;
-    --wp-veil: 0.5;
-    --wp-field: 0.5;
-    --wp-blur: 60px;
-    --wp-o1: #6cf0b0;
-    --wp-o2: #19d38a;
-    --wp-ob: screen;
+    --wp-base: #07120e;
+    --wp-base-bottom: #050d0a;
+    --wp-veil: #0f9d68;
+    --wp-veil-strength: 0.22;
+    --wp-veil-height: 40vh;
+    --wp-glow: #0f7a52;
+    --wp-glow-strength: 0.3;
+    --wp-grain: 0.05;
   }
 }
 
+/* The base colour lives on <html> so the area behind the safe insets — status
+   bar, home indicator — matches the page instead of flashing white. */
 html {
-  background: var(--wp-base);
+  background-color: var(--wp-base);
 }
 
 .gc-wp {
@@ -77,145 +72,63 @@ html {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--wp-base);
+  background-color: var(--wp-base);
+  background-image:
+    /* One light source at the top edge. */
+    radial-gradient(
+      130% 60% at 50% -22%,
+      color-mix(in srgb, var(--wp-veil) calc(var(--wp-veil-strength) * 100%), transparent) 0%,
+      transparent 72%
+    ),
+    /* A soft lift behind the header so glass bars have something to show. */
+    radial-gradient(
+      90% 34% at 50% 0%,
+      color-mix(in srgb, var(--wp-glow) calc(var(--wp-glow-strength) * 100%), transparent) 0%,
+      transparent 78%
+    ),
+    /* A long, almost invisible vertical wash: warmer at the foot. */
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 55%,
+      var(--wp-base-bottom) 100%
+    );
   isolation: isolate;
 }
 
-/* A conic sheen, heavily blurred, gives the mesh a direction so panes catching
-   it at different angles do not look like the same repeating blob. */
-.gc-wp::before {
-  content: '';
-  position: absolute;
-  inset: -30%;
-  background: conic-gradient(
-    from 210deg at 55% 40%,
-    transparent 0deg,
-    var(--wp-sheen) 90deg,
-    transparent 180deg,
-    var(--wp-c2) 260deg,
-    transparent 340deg
-  );
-  filter: blur(var(--wp-blur));
-  opacity: calc(var(--wp-field) * 0.55);
-}
-
-/* The veil keeps text comfortable on top of the colour pockets. */
+/* Fine static grain. It hides the banding a large soft gradient shows on an
+   OLED phone, and reads as paper rather than as a flat rectangle. */
 .gc-wp::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--wp-base);
-  opacity: var(--wp-veil);
+  opacity: var(--wp-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
 }
 
-.gc-wp i {
-  position: absolute;
-  width: clamp(320px, 95vw, 520px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  filter: blur(calc(var(--wp-blur) * 0.6));
-  opacity: var(--wp-field);
-  mix-blend-mode: var(--wp-ob);
+/* Markup from the earlier "aurora mesh" backdrop. Kept inert so a stale build
+   or a cached HTML shell cannot reintroduce the colour blobs. */
+.gc-wp i,
+.gc-wp b,
+.gc-wp::before {
+  display: none;
 }
 
-.gc-wp i:nth-child(1) {
-  left: -30%;
-  top: -14%;
-  background: radial-gradient(circle, var(--wp-c1) 0, transparent 66%);
-  --dx: 26vw;
-  --dy: 8vh;
-  --t: 17s;
-}
-.gc-wp i:nth-child(2) {
-  right: -40%;
-  top: 22%;
-  width: clamp(350px, 105vw, 570px);
-  background: radial-gradient(circle, var(--wp-c2) 0, transparent 66%);
-  --dx: -22vw;
-  --dy: 9vh;
-  --t: 21s;
-}
-.gc-wp i:nth-child(3) {
-  left: -20%;
-  bottom: -12%;
-  background: radial-gradient(circle, var(--wp-c3) 0, transparent 66%);
-  --dx: 30vw;
-  --dy: -8vh;
-  --t: 19s;
-}
-.gc-wp i:nth-child(4) {
-  right: -26%;
-  bottom: -18%;
-  background: radial-gradient(circle, var(--wp-c4) 0, transparent 66%);
-  --dx: -20vw;
-  --dy: -7vh;
-  --t: 23s;
-}
-
-/* A soft orb of light that drifts behind the Welcome and Sign-in buttons so the
-   glass has something bright to bend. No hard edge, faded out everywhere else. */
-.gc-wp b {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-  width: 270px;
-  height: 270px;
-  background: radial-gradient(closest-side, var(--wp-o1) 0, var(--wp-o2) 38%, transparent 96%);
-  mix-blend-mode: var(--wp-ob);
-  filter: blur(5px);
-  opacity: 0;
-  transition: opacity 0.9s;
-}
-
-html[data-wp-motion='on'] .gc-wp i {
-  will-change: transform;
-  animation: gc-drift var(--t) ease-in-out infinite alternate;
-}
-html[data-wp-motion='on'] .gc-wp b {
-  opacity: 0.9;
-  will-change: left, transform;
-  animation: gc-orb 11s ease-in-out infinite alternate, gc-morph 7s ease-in-out infinite alternate;
-}
-
-@keyframes gc-drift {
-  to {
-    transform: translate(var(--dx), var(--dy));
-  }
-}
-@keyframes gc-orb {
-  from {
-    left: -6%;
-  }
-  to {
-    left: calc(100% - 210px);
-  }
-}
-@keyframes gc-morph {
-  from {
-    transform: translateY(10px) scale(0.92);
-  }
-  to {
-    transform: translateY(-22px) scale(1.16);
+/* The address bar tint follows the same base, so the browser chrome and the
+   page do not disagree at the top of the screen. */
+@supports (background-color: color-mix(in srgb, red 50%, blue)) {
+  html {
+    scrollbar-color: var(--color-scrollbar-thumb) var(--wp-base);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html[data-wp-motion='on'] .gc-wp i {
-    animation: none;
-    will-change: auto;
+@media (prefers-reduced-transparency: reduce) {
+  .gc-wp {
+    background-image: none;
+    background-color: var(--wp-base);
   }
-  html[data-wp-motion='on'] .gc-wp b {
-    animation: none;
-    will-change: auto;
-    left: calc(50% - 135px);
-  }
-}
-
-/* On phones the fields shrink and blur less so the GPU cost stays flat while
-   scrolling a feed. */
-@media (max-width: 480px) {
-  :root {
-    --wp-blur: 34px;
+  .gc-wp::after {
+    display: none;
   }
 }

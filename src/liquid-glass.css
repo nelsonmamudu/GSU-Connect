@@ -1,7 +1,11 @@
 /* GSU Connect · Liquid Glass styles v2. Load AFTER the app's own stylesheets.
    Class lg = glass. Variants: lg-prim (tinted green button), lg-sheet (panel), lg-thumb (sliding highlight in a glass toggle, not glass itself).
-   --lg-k sets the look: 0 = most clear, 1 = most tinted. Set it with LiquidGlass.setLevel(k). Do not edit the rules below. */
-:root,:root[data-theme=dark]{--lg-k:.5;--lg-prim-ink:#fff;--lg-tint:255,255,255;--lg-alpha:calc(.04 + .2*var(--lg-k));--lg-pa:calc(.3 + .5*var(--lg-k));--lg-pb:calc(.22 + .5*var(--lg-k));--lg-c1:70,225,150;--lg-c2:20,150,95;--lg-shadow:0 10px 24px rgba(0,0,0,.2);--lg-solid:14,32,24;--lg-edge:rgba(255,255,255,.14);--lg-sheet:10,26,18}
+   --lg-k sets the look: 0 = most clear, 1 = most tinted. Set it with LiquidGlass.setLevel(k). Do not edit the rules below.
+
+   The dark-theme fill is a dark green pane, not white at low alpha: a 14%
+   white wash over a near-black page reads as a grey slab, which made secondary
+   actions look muddy and half-disabled. */
+:root,:root[data-theme=dark]{--lg-k:.5;--lg-prim-ink:#fff;--lg-tint:22,36,30;--lg-alpha:calc(.55 + .35*var(--lg-k));--lg-pa:calc(.3 + .5*var(--lg-k));--lg-pb:calc(.22 + .5*var(--lg-k));--lg-c1:70,225,150;--lg-c2:20,150,95;--lg-shadow:0 10px 24px rgba(0,0,0,.2);--lg-solid:14,32,24;--lg-edge:rgba(255,255,255,.14);--lg-sheet:10,26,18}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){--lg-alpha:calc(.14 + .26*var(--lg-k));--lg-pa:calc(.78 + .2*var(--lg-k));--lg-pb:calc(.7 + .2*var(--lg-k));--lg-c1:8,100,66;--lg-c2:4,72,46;--lg-shadow:0 8px 20px rgba(0,40,20,.14);--lg-solid:255,255,255;--lg-edge:rgba(0,40,20,.14);--lg-sheet:255,255,255}}
 :root[data-theme=light]{--lg-alpha:calc(.14 + .26*var(--lg-k));--lg-pa:calc(.78 + .2*var(--lg-k));--lg-pb:calc(.7 + .2*var(--lg-k));--lg-c1:8,100,66;--lg-c2:4,72,46;--lg-shadow:0 8px 20px rgba(0,40,20,.14);--lg-solid:255,255,255;--lg-edge:rgba(0,40,20,.14);--lg-sheet:255,255,255}
 @media (prefers-reduced-transparency:reduce){:root{--lg-k:1!important}}

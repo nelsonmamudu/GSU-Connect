@@ -8,6 +8,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/index.css';
+import '../src/gsu-wallpaper.css';
+import '../src/glass-system.css';
 import { AcademicsView } from '../src/components/AcademicsView';
 import { AnnouncementsView } from '../src/components/AnnouncementsView';
 import { CampusView } from '../src/components/CampusView';
@@ -174,7 +176,8 @@ function Main() {
 
 function Shell() {
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="relative min-h-screen">
+      <div className="gc-wp" aria-hidden="true" />
       <header className="sticky top-0 z-20 flex h-14 items-center border-b border-line bg-surface px-3 sm:px-6">
         <h1 className="text-base font-bold text-ink sm:text-lg">
           {screen === 'academics'
