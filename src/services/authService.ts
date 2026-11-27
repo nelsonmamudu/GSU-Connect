@@ -233,7 +233,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     if (emailLower.length < 5 || !emailLower.includes('.')) {
       throw new Error('Please enter a valid email address.');
     }
-  } else if (normalizeIdNumber(trimmed).length < 3 || (/^[+\d\s().-]+$/.test(trimmed) && trimmed.replace(/\D/g,'').length >= 10)) {
+  } else if (normalizeIdNumber(trimmed).length < 3) {
     throw new Error('Please enter a valid matric number or staff ID.');
   }
 
@@ -242,10 +242,6 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     maxAttempts: 5,
     windowMs: 120_000,
   });
-
-  if (isEmailInput) {
-    return trimmed.toLowerCase();
-  }
 
   let resolved: string | null = null;
   let rpcError: { message?: string | null; code?: string | null } | null = null;
@@ -259,7 +255,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     resolved = typeof data === 'string' ? data : null;
     rpcError = error;
   } catch {
-    // Fall back below if RPC does not return a mapped email
+    // Fall back below if RPC does not return a mapped email.
   }
 
   // Throttled lookups surface as themselves, not as an unknown account.
@@ -270,7 +266,11 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     return resolved.trim().toLowerCase();
   }
 
-  return idToInternalEmail(trimmed);
+  // IDs retain their deterministic pre-RPC fallback. Email must never be sent
+  // directly to Auth: only resolve_login may map a verified recovery address.
+  // A fixed unreachable address makes unknown and unverified email fail through
+  // the same Auth error path as a wrong password without probing that address.
+  return isEmailInput ? 'unresolved-login@gsuconnect.invalid' : idToInternalEmail(trimmed);
 }
 
 /**
@@ -511,26 +511,26 @@ export async function signInUser(identifier: string, password: string, captchaTo
 }
 
 /**
- * Requests a password reset for a Matric Number, Staff ID, Phone Number, or
- * Email. The `password-reset` edge function resolves the account, looks up
+ * Requests a password reset for a Matric Number, Staff ID, or email. The
+ * `password-reset` edge function resolves the account, looks up
  * the recovery email on file, and sends a reset link there. It always
  * returns success so the form cannot be used to probe for registered
  * accounts.
  */
 export async function requestPasswordReset(identifier: string, captchaToken?: string): Promise<void> {
   if (/[\x00-\x1F\x7F]/.test(identifier)) {
-    throw new Error('Please enter a valid Matric Number, Staff ID or registered phone number.');
+    throw new Error('Please enter a valid Matric Number, Staff ID or email.');
   }
   const trimmed = identifier.trim();
   if (trimmed.length < 3 || trimmed.length > 120) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
   if (trimmed.includes('@')) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
       throw new Error('Please enter a valid email address.');
     }
   } else if (normalizeIdNumber(trimmed).length < 3) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
 
   assertClientThrottle('password_reset', {

@@ -486,9 +486,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       fullName.trim().length < 2 ? 'Please enter your full name.' : undefined,
     idNumber: () => {
       if (idNumber.trim().length >= 3) return undefined;
-      if (mode === 'login') return 'Enter your Matric Number or Staff ID.';
+      if (mode === 'login') return 'Enter your Matric Number, Staff ID or email.';
       if (mode === 'forgot') {
-        return 'Enter your Matric Number, Staff ID or registered phone number.';
+        return 'Enter your Matric Number, Staff ID or email.';
       }
       return accountType === 'staff' ? 'Enter your Staff ID.' : 'Enter your Matric Number.';
     },
@@ -520,7 +520,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
-        ? 'Enter your Matric Number, Staff ID or registered phone number.'
+        ? 'Enter your Matric Number, Staff ID or email.'
         : undefined,
   };
 
@@ -1324,14 +1324,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       Welcome back
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Sign in with your matric number, staff ID, or account email.
+                      Sign in with your matric number, staff ID or email.
                     </p>
                   </div>
 
                   {signupNotice && <Alert variant="success">{signupNotice}</Alert>}
 
                   <div className="space-y-3">
-                    <Field label="Matric number or staff ID" htmlFor="idNumber" error={fieldErrors.idNumber}>
+                    <Field label="Matric number, staff ID or email" htmlFor="idNumber" error={fieldErrors.idNumber}>
                       <Input
                         id="idNumber"
                         type="text"
@@ -1348,7 +1348,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                           setIdNumber(entryIdentifier(e.target.value, false, true));
                           touchField('idNumber');
                         }}
-                        placeholder="e.g. UG21/CS/1001"
+                        placeholder="UG21/CS/1001 or you@gmail.com"
                       />
                     </Field>
 
@@ -1402,7 +1402,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       Reset your password
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Enter your matric number, staff ID, registered phone, or email. We’ll send a reset link to your recovery inbox.
+                      Enter your matric number, staff ID or email. We’ll send a link to your recovery email.
                     </p>
                   </div>
 
@@ -1418,12 +1418,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Check your inbox
                       </h2>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-body">
-                        If an account exists for that ID, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                        If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
                       </p>
                     </div>
                   ) : (
                     <Field
-                      label="Matric number, staff ID or phone number"
+                      label="Matric number, staff ID or email"
                       htmlFor="forgotIdentifier"
                       error={fieldErrors.forgotIdentifier}
                     >
@@ -1443,7 +1443,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                           setForgotIdentifier(entryIdentifier(e.target.value, false, true));
                           touchField('forgotIdentifier');
                         }}
-                        placeholder="e.g. UG21/CS/1001"
+                        placeholder="UG21/CS/1001 or you@gmail.com"
                       />
                     </Field>
                   )}
