@@ -2,9 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { PreSignupLegal } from '../src/components/PreSignupLegal';
 
 test('app shell has no marketplace or rides tabs or screen entry points', () => {
   const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -40,8 +37,8 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(auth, /not an official GSU service/i);
+  assert.match(html, /no official relationship with or endorsement by Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(profile, /no official relationship with Gombe State University/i);
   assert.doesNotMatch(profile, /marketplace, and confessions/i);
 });
 
@@ -64,18 +61,20 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
 });
 
 test('terms, privacy and support are reachable before signup', () => {
-  const markup = renderToStaticMarkup(<PreSignupLegal />);
-  assert.match(markup, /Policies and support before signup/);
-  assert.match(markup, /Terms of Use/);
-  assert.match(markup, /Privacy Policy/);
-  assert.match(markup, /Contact support/);
-  assert.match(markup, /mailto:support@gsuconnect.com/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /<PreSignupLegal \/>/);
+  assert.match(auth, /Policies and support before signup/);
+  assert.match(auth, /href="#sheet-terms"\s+data-sheet="terms"/);
+  assert.match(auth, /href="#sheet-privacy"\s+data-sheet="privacy"/);
+  assert.match(auth, /Contact support/);
+  assert.match(auth, /SUPPORT_MAILTO/);
+  assert.match(html, /id="sheet-terms" hidden/);
+  assert.match(html, /id="sheet-privacy" hidden/);
+  assert.match(html, /mailto:support@gsuconnect.com/);
 });
 
 test('pre-signup privacy copy explains independent operation and data handling', () => {
-  const policy = readFileSync(new URL('../src/components/PreSignupLegal.tsx', import.meta.url), 'utf8');
+  const policy = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
   assert.match(policy, /not end-to-end encrypted/);
   assert.match(policy, /scheduled for deletion within 24 hours/);

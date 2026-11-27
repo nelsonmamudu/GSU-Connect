@@ -105,7 +105,9 @@ export function runBackHandlers(): boolean {
 
 /** True when a dialog-like element is on screen. Last-resort check. */
 export function hasOpenDialog(): boolean {
-  return Boolean(document.querySelector('[role="dialog"], [aria-modal="true"]'));
+  return Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some(
+    (dialog) => !dialog.closest('[hidden]')
+  );
 }
 
 /**

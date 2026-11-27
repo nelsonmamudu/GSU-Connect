@@ -5,6 +5,8 @@ import './index.css';
 // Liquid Glass must come after the app's styles: its .lg rules and the app's
 // utilities share one class of specificity, so document order decides.
 import './liquid-glass.css';
+// The supplied FX layer must follow the base Liquid Glass stylesheet.
+import './liquid-glass-fx.css';
 // The locked app wallpaper loads last so its theme variables and fixed canvas
 // sit behind every app surface without being overwritten by the UI bundle.
 import './gsu-wallpaper.css';

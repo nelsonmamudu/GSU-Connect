@@ -20,6 +20,7 @@
     <!-- Liquid Glass engine. Its stylesheet is imported by src/main.tsx after the
          app's own CSS so it wins the cascade; the engine itself is deferred. -->
     <script src="/liquid-glass.js" defer></script>
+    <script src="/liquid-glass-fx.js" defer></script>
   </head>
   <body
     class="text-ink antialiased selection:bg-brand-subtle selection:text-brand"
@@ -39,6 +40,35 @@
         </filter>
       </defs>
     </svg>
+    <div class="lg-scrim" id="sheet-privacy" hidden>
+      <section class="lg lg-sheet" role="dialog" aria-modal="true" aria-labelledby="t-privacy" tabindex="-1" data-amp="18" data-bevel="34">
+        <header class="lg-head" data-drag><i class="lg-grab"></i><h2 id="t-privacy">GSU Connect Privacy Policy</h2><button class="lg-x" data-close>Close</button><small>Last updated: November 22, 2026</small><i class="lg-prog"></i></header>
+        <div class="lg-body">
+          <p><b>Operator and purpose:</b> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
+          <p><b>Information:</b> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files. No date of birth is collected: we ask only for a yes/no confirmation that you are 18 or older.</p>
+          <p><b>Consent record:</b> The fact that you confirmed you are 18 or older, the fact that you accepted these policies, the policy version and the time of acceptance are stored privately against your account. They are not visible to other users.</p>
+          <p><b>Access and security:</b> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorized administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorized reviewers according to the app's access controls.</p>
+          <p><b>Security checks:</b> Sign-in, sign-up and password resets are protected by Cloudflare Turnstile, which runs a silent browser check and processes limited data to tell people from automated traffic. Cloudflare's Turnstile Privacy Addendum (<a class="font-semibold text-brand underline" href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">cloudflare.com/turnstile-privacy-policy</a>) applies to that check.</p>
+          <p><b>Retention:</b> Verification documents are scheduled for deletion within 24 hours after approval; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
+          <p><b>Your requests:</b> You may request access to, correction of, or deletion of personal information through Profile or by emailing <a class="font-semibold text-brand underline" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>. Privacy questions: <a class="font-semibold text-brand underline" href="mailto:privacy@mail.gsuconnect.com">privacy@mail.gsuconnect.com</a>. The app is not a substitute for qualified legal advice about your rights.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="lg-scrim" id="sheet-terms" hidden>
+      <section class="lg lg-sheet" role="dialog" aria-modal="true" aria-labelledby="t-terms" tabindex="-1" data-amp="18" data-bevel="34">
+        <header class="lg-head" data-drag><i class="lg-grab"></i><h2 id="t-terms">GSU Connect Terms of Use</h2><button class="lg-x" data-close>Close</button><small>Last updated: November 22, 2026</small><i class="lg-prog"></i></header>
+        <div class="lg-body">
+          <p><b>Who runs this app:</b> GSU Connect is independently operated and student-built. It has no official relationship with, and is not operated or endorsed by, Gombe State University. Notices are not official university communications unless a verified source is shown.</p>
+          <p><b>Eligibility:</b> Use is for current or former Gombe State University students, graduates and staff who are at least 18 years old and complete the applicable account review. Accounts are not created for anyone under 18.</p>
+          <p><b>Your acceptance:</b> When you create an account you confirm that you are 18 or older and that you accept these Terms and the Privacy Policy. The date and the policy version you accepted are recorded with your account.</p>
+          <p><b>Account and conduct:</b> Provide accurate account and verification information. Impersonation, falsified documents, harassment, spam, scams, hate speech and unauthorized sharing of private information are not allowed. Reported content may be reviewed by authorized app moderators, and violations may lead to account restrictions.</p>
+          <p><b>Availability:</b> This independent service is provided without a promise of uninterrupted access. Do not rely on it for urgent or time-critical messages.</p>
+          <p><b>Questions or support:</b> <a class="font-semibold text-brand underline" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>. Legal notices: <a class="font-semibold text-brand underline" href="mailto:legal@mail.gsuconnect.com">legal@mail.gsuconnect.com</a>.</p>
+        </div>
+      </section>
+    </div>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
