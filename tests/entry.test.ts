@@ -106,6 +106,7 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const service = readFileSync(new URL('../src/services/authService.ts', import.meta.url), 'utf8');
   const reset = readFileSync(new URL('../supabase/functions/password-reset/index.ts', import.meta.url), 'utf8');
   const migration = readFileSync(new URL('../supabase/migrations/20261214_verified_email_auth_identifiers.sql', import.meta.url), 'utf8');
+  const returnTypeFix = readFileSync(new URL('../supabase/migrations/20261215_password_reset_account_return_types.sql', import.meta.url), 'utf8');
 
   for (const copy of [
     'Sign in with your matric number, staff ID or email.',
@@ -123,6 +124,7 @@ test('authentication entry copy and identifier paths exclude phone and include v
   assert.match(reset, /resolve_password_reset_account/);
   assert.match(migration, /extensions\.hmac\(/);
   assert.match(migration, /l\.lookup_type in \('matric', 'staff_id'\)/);
+  assert.match(returnTypeFix, /u\.email::text/);
 });
 
 test('unknown or unverified email uses the same wrong-password copy', () => {
