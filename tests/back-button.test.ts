@@ -142,9 +142,9 @@ test('step 3 leaves the press alone on Chats itself', () => {
   assert.deepEqual(pressed, []);
 });
 
-test('auth Back returns forgot and first-step signup to sign in', () => {
+test('auth Back returns forgot to sign in and first-step signup to welcome', () => {
   assert.deepEqual(authBackDestination('forgot', 1), { mode: 'login', signupStep: 1 });
-  assert.deepEqual(authBackDestination('signup', 1), { mode: 'login', signupStep: 1 });
+  assert.deepEqual(authBackDestination('signup', 1), { mode: 'welcome', signupStep: 1 });
 });
 
 test('auth Back walks signup steps before leaving signup', () => {
