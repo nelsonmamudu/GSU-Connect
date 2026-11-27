@@ -1,6 +1,6 @@
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
-import {completePasswordChange} from './services/authService';
+import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 
@@ -304,11 +304,11 @@ function MainApp() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.classList.toggle('dark', theme === 'dark');
+    // The wallpaper keys off data-theme, so an explicit light choice has to be
+    // written down: without it a dark-OS device paints a dark wallpaper behind
+    // light UI tokens. The class and the attribute stay in step from here.
+    root.dataset.theme = theme;
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -328,12 +328,23 @@ function MainApp() {
     return () => media.removeEventListener('change', onChange);
   }, []);
 
+  // A stalled initial session read must never leave the splash spinning: after
+  // the timeout the app falls back to the signed-out Welcome screen.
+  useEffect(() => {
+    if (authReady) return;
+    const timer = window.setTimeout(() => setAuthReady(true), SESSION_STARTUP_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [authReady]);
+
   // Flush queued funnel events when the tab is hidden or the page unloads.
   useEffect(() => bindFunnelFlush(), []);
 
   // Load the graduate class year once for the whole session so reviewers and
   // the status gate see the same configured cohort as the signup screen.
   useEffect(() => {
+    // `entry_config` is authenticated-only. While signed out the entry screens
+    // keep the bundled class-year default instead of calling it.
+    if (!authUser) return;
     let active = true;
     const load = async () => {
       const config = await fetchEntryConfig();
@@ -344,7 +355,7 @@ function MainApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUser]);
 
   const handleToggleTheme = () => {
     // From here on the student's choice wins over the device setting.
