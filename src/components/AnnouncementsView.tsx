@@ -26,15 +26,18 @@ import {
   AppUser,
   DepartmentItem,
   formatDateTime,
+  isAdminUser,
+  roleLabel,
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
 import {
   canReviewScopedItem,
+  canSubmitNotice,
   getScopedPublishMode,
+  noticeScopeTiers,
   ScopeTier,
-  usePermissions,
 } from '../config/permissions';
 
 interface AnnouncementsViewProps {
@@ -47,6 +50,10 @@ interface AnnouncementsViewProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   isFounder?: boolean;
+}
+
+function audienceOfTier(tier?: ScopeTier): AnnouncementAudience {
+  return tier === 'global' ? 'school' : tier || 'department';
 }
 
 function tierOfAudience(
@@ -90,8 +97,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const permissions = usePermissions(currentUser);
-  const isAdmin = permissions.canAccessAdminPanel || isFounder;
   // Notice attachments live in a private bucket once storage hardening is on,
   // so each one is resolved to a loadable URL and cached by announcement id.
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
@@ -114,10 +119,15 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, [announcements, attachmentUrls]);
 
-  const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(
-    currentUser.role === 'admin' ? 'school' : 'department'
+  const founderRole = isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  const allowedTiers = noticeScopeTiers(currentUser, founderRole);
+  const audienceOptions = allowedTiers.map(audienceOfTier);
+  const canPost = canSubmitNotice(currentUser, founderRole);
+  const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(() =>
+    audienceOfTier(noticeScopeTiers(currentUser, founderRole)[0])
   );
   const [audienceValue, setAudienceValue] = useState('');
+  const [levelDepartment, setLevelDepartment] = useState(currentUser.department || '');
   const [durationDays, setDurationDays] = useState<14 | 30 | 60>(14);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,17 +164,74 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     };
   }, []);
 
-  // Every verified account may submit at any tier; the shared permission
-  // helper decides instant publish vs approval queue exactly like the trigger.
-  const canPost = true;
-  const audienceOptions: AnnouncementAudience[] = [
-    'school',
-    'faculty',
-    'department',
-    'level',
-  ];
+  // Keep the selected tier valid if the profile/role refreshes while this view
+  // is mounted. Students/alumni have no tiers, so they never get a composer.
+  const allowedAudienceKey = audienceOptions.join(',');
+  useEffect(() => {
+    if (audienceOptions.length > 0 && !audienceOptions.includes(audienceKind)) {
+      setAudienceKind(audienceOptions[0]);
+      setAudienceValue('');
+    }
+    if (!canPost && composerOpen) setComposerOpen(false);
+    // audienceOptions is represented by a stable primitive to avoid rerunning
+    // merely because map() returned a new array.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowedAudienceKey, canPost, composerOpen]);
+
   const composerTier = tierOfAudience(audienceKind);
-  const publishMode = getScopedPublishMode(currentUser, composerTier);
+  const ownFaculty =
+    currentUser.faculty ||
+    departments.find(
+      (d) => d.name.trim().toLowerCase() === currentUser.department.trim().toLowerCase()
+    )?.faculty ||
+    '';
+  const canChooseFaculty = founderRole;
+  const canChooseDepartment = isAdminUser(currentUser);
+  const canChooseLevel = currentUser.role !== 'class_rep';
+  const authorizedDepartments = departments.filter((department) => {
+    if (founderRole) return true;
+    if (isAdminUser(currentUser)) {
+      return Boolean(
+        ownFaculty && department.faculty.trim().toLowerCase() === ownFaculty.trim().toLowerCase()
+      );
+    }
+    return department.name.trim().toLowerCase() === currentUser.department.trim().toLowerCase();
+  });
+  const authorizedFaculties = founderRole
+    ? Array.from(new Set(departments.map((d) => d.faculty).filter(Boolean)))
+    : ownFaculty
+      ? [ownFaculty]
+      : [];
+
+  const resolvedAudienceValue =
+    audienceKind === 'school'
+      ? ''
+      : audienceKind === 'faculty'
+        ? audienceValue.trim() || ownFaculty
+        : audienceKind === 'department'
+          ? audienceValue.trim() || currentUser.department
+          : audienceValue.trim() || currentUser.level;
+  const resolvedTargetDepartment =
+    composerTier === 'level'
+      ? levelDepartment.trim() || currentUser.department
+      : composerTier === 'department'
+        ? resolvedAudienceValue
+        : '';
+  const resolvedTargetFaculty =
+    composerTier === 'global'
+      ? ''
+      : composerTier === 'faculty'
+        ? resolvedAudienceValue
+        : departments.find(
+            (d) =>
+              d.name.trim().toLowerCase() === resolvedTargetDepartment.trim().toLowerCase()
+          )?.faculty || ownFaculty;
+  const publishMode = getScopedPublishMode(currentUser, composerTier, {
+    scopeTier: composerTier,
+    targetFaculty: resolvedTargetFaculty,
+    targetDepartment: resolvedTargetDepartment,
+    targetLevel: composerTier === 'level' ? resolvedAudienceValue : null,
+  });
   const needsReview = publishMode === 'queue';
 
   const scopedItemFor = (item: Announcement) => {
@@ -183,15 +250,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     (item.approvalStatus === 'pending' || item.status === 'pending') &&
     canReviewScopedItem(currentUser, scopedItemFor(item));
 
-  const resolvedAudienceValue = audienceKind === 'school' ? '' : audienceValue.trim();
-
   const audienceValueChoices =
     audienceKind === 'department'
-      ? departments.map((d) => d.name)
+      ? authorizedDepartments.map((d) => d.name)
       : audienceKind === 'level'
         ? STUDENT_LEVELS
         : audienceKind === 'faculty'
-          ? Array.from(new Set(departments.map((d) => d.faculty).filter(Boolean)))
+          ? authorizedFaculties
           : [];
 
   const isPendingNotice = (a: Announcement) =>
@@ -203,7 +268,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     () => announcements.filter((a) => isPendingNotice(a) && canReviewNotice(a)),
     // canReviewNotice depends on the same profile fields listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [announcements, currentUser.role, currentUser.level, currentUser.department, currentUser.faculty]
+    [announcements, currentUser.role, currentUser.dbRole, currentUser.level, currentUser.department, currentUser.faculty]
   );
 
   const filteredAnnouncements = useMemo(() => {
@@ -238,6 +303,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setTitle('');
     setBody('');
     setAudienceValue('');
+    setLevelDepartment(currentUser.department || '');
     setDurationDays(14);
     setAttachment(null);
     setAttachmentName(null);
@@ -248,8 +314,24 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!canPost || !allowedTiers.includes(composerTier)) {
+      setError('Your role cannot post to this notice scope.');
+      return;
+    }
     if (title.trim().length < 2 || body.trim().length < 2) {
       setError('Add a headline and details before publishing.');
+      return;
+    }
+    if (composerTier === 'faculty' && !resolvedTargetFaculty) {
+      setError('Choose a faculty for this notice.');
+      return;
+    }
+    if ((composerTier === 'department' || composerTier === 'level') && !resolvedTargetDepartment) {
+      setError('Choose a department for this notice.');
+      return;
+    }
+    if (composerTier === 'level' && !resolvedAudienceValue) {
+      setError('Choose a level for this notice.');
       return;
     }
     if (attachmentBusy) {
@@ -258,10 +340,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     }
     setSubmitting(true);
     try {
-      const ownFaculty =
-        departments.find((d) => d.name === currentUser.department)?.faculty ||
-        currentUser.faculty ||
-        '';
       const outcome = await createAnnouncement(
         currentUser,
         title,
@@ -272,15 +350,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         attachment,
         {
           tier: composerTier,
-          faculty: composerTier === 'faculty' ? resolvedAudienceValue || ownFaculty : ownFaculty,
-          department:
-            composerTier === 'department' || composerTier === 'level'
-              ? resolvedAudienceValue || currentUser.department
-              : currentUser.department,
-          level:
-            composerTier === 'level'
-              ? resolvedAudienceValue || currentUser.level
-              : currentUser.level,
+          faculty: resolvedTargetFaculty || null,
+          department: resolvedTargetDepartment || null,
+          level: composerTier === 'level' ? resolvedAudienceValue : null,
         }
       );
       setBoardNote(
@@ -543,7 +615,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       ) : (
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
           {filteredAnnouncements.map((item) => {
-            const canDelete = currentUser.role === 'admin' || item.authorId === currentUser.uid;
+            const canDelete = isAdminUser(currentUser) || item.authorId === currentUser.uid;
             const isConfirming = confirmDeleteId === item.id;
             const isDeleting = deletingId === item.id;
             const isCopied = copiedId === item.id;
@@ -588,7 +660,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       (item.reviewedByName || item.decidedByName) && (
                         <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
                           Approved by {item.reviewedByName || item.decidedByName} ·{' '}
-                          {item.reviewedByRole || item.decidedByRole || 'Reviewer'}
+                          {item.reviewedByRole || item.decidedByRole
+                            ? roleLabel(item.reviewedByRole || item.decidedByRole)
+                            : 'Reviewer'}
                         </span>
                       )}
                   </div>
@@ -785,6 +859,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       onClick={() => {
                         setAudienceKind(kind);
                         setAudienceValue('');
+                        setLevelDepartment(currentUser.department || '');
                       }}
                       aria-pressed={audienceKind === kind}
                       className={`min-h-[44px] rounded-lg border px-2 text-[13px] font-semibold transition-colors cursor-pointer ${
@@ -797,31 +872,83 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     </button>
                   ))}
                 </div>
-                {audienceKind !== 'school' &&
-                  (isAdmin ? (
+                {audienceKind === 'faculty' && (
+                  canChooseFaculty ? (
                     <select
-                      aria-label="Audience"
+                      aria-label="Faculty audience"
                       value={audienceValue}
                       onChange={(e) => setAudienceValue(e.target.value)}
                       className={`${inputClass} ${inputTone(false)} mt-2`}
                     >
-                      <option value="">Choose {audienceKind}…</option>
+                      <option value="">Choose faculty…</option>
                       {audienceValueChoices.map((value) => (
-                        <option key={value} value={value}>
-                          {value}
-                        </option>
+                        <option key={value} value={value}>{value}</option>
                       ))}
                     </select>
                   ) : (
-                    <p className={hintClass}>Goes to {resolvedAudienceValue || 'your own group'}.</p>
-                  ))}
+                    <p className={`${hintClass} mt-2`}>Faculty: {ownFaculty || 'not assigned'}</p>
+                  )
+                )}
+                {audienceKind === 'department' && (
+                  canChooseDepartment ? (
+                    <select
+                      aria-label="Department audience"
+                      value={audienceValue}
+                      onChange={(e) => setAudienceValue(e.target.value)}
+                      className={`${inputClass} ${inputTone(false)} mt-2`}
+                    >
+                      <option value="">Choose department…</option>
+                      {audienceValueChoices.map((value) => (
+                        <option key={value} value={value}>{value}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className={`${hintClass} mt-2`}>Department: {currentUser.department}</p>
+                  )
+                )}
+                {audienceKind === 'level' && (
+                  <div className="mt-2 space-y-2">
+                    {canChooseDepartment ? (
+                      <select
+                        aria-label="Level notice department"
+                        value={levelDepartment}
+                        onChange={(e) => setLevelDepartment(e.target.value)}
+                        className={`${inputClass} ${inputTone(false)}`}
+                      >
+                        <option value="">Choose department…</option>
+                        {authorizedDepartments.map((department) => (
+                          <option key={department.id || department.name} value={department.name}>
+                            {department.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className={hintClass}>Department: {currentUser.department}</p>
+                    )}
+                    {canChooseLevel ? (
+                      <select
+                        aria-label="Level audience"
+                        value={audienceValue}
+                        onChange={(e) => setAudienceValue(e.target.value)}
+                        className={`${inputClass} ${inputTone(false)}`}
+                      >
+                        <option value="">Choose level…</option>
+                        {STUDENT_LEVELS.map((value) => (
+                          <option key={value} value={value}>{value}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className={hintClass}>Level: {currentUser.level}</p>
+                    )}
+                  </div>
+                )}
                 {needsReview ? (
                   <p className="mt-1.5 text-[13px] font-medium text-warn">
-                    Approval queue — this is above your own scope, so a reviewer must approve it first.
+                    This scope no longer matches your role. Close the editor and try again.
                   </p>
                 ) : (
                   <p className="mt-1.5 text-[13px] font-medium text-brand">
-                    Instant publish — your role covers this tier.
+                    Publishes immediately to the scope shown above.
                   </p>
                 )}
               </div>

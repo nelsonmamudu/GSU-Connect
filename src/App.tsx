@@ -82,6 +82,8 @@ import {
   DEFAULT_GSU_DEPARTMENTS,
   DepartmentItem,
   formatCompactLevelLabel,
+  isAdminRole,
+  isAdminUser,
   MarketplaceListing,
   ModerationReport,
   MyAccountStatus,
@@ -614,7 +616,7 @@ function MainApp() {
   useEffect(() => {
     if (
       isApproved &&
-      userRole === 'admin' &&
+      isAdminRole(userRole) &&
       departmentsLoaded &&
       departmentDirectory.length === 0
     ) {
@@ -625,7 +627,7 @@ function MainApp() {
   }, [isApproved, userRole, departmentsLoaded, departmentDirectory.length]);
 
   useEffect(() => {
-    if (isApproved && userRole === 'admin' && authConfigLoaded && !authConfigExists) {
+    if (isApproved && isAdminRole(userRole) && authConfigLoaded && !authConfigExists) {
       seedDefaultAuthConfigIfMissing().catch((err) => {
         console.error('Failed auto-seeding auth config:', err);
       });
@@ -884,7 +886,7 @@ function MainApp() {
   // actually belong to; other groups stay reachable from the admin workspace.
   const chatsForList = useMemo(() => {
     if (!currentUser) return chats;
-    const seesEverything = currentUser.role === 'admin' || isFounder;
+    const seesEverything = isAdminUser(currentUser) || isFounder;
     if (!seesEverything) return chats;
     return chats.filter(
       (chat) =>
@@ -931,7 +933,7 @@ function MainApp() {
   );
 
   const adminBadgeCount =
-    currentUser?.role === 'admin' || isFounder
+    isAdminUser(currentUser) || isFounder
       ? pendingUsers.length + openReportsCount
       : pendingUsers.length;
 

@@ -45,6 +45,7 @@ import { Select } from './ui/Select';
 import { errorTextClass } from './ui/styles';
 import { trackFunnel } from '../services/funnel';
 import { graduationLevelLabel, isGraduateLevel } from '../utils/graduationClass';
+import { statusGateBackAction, useAndroidBack } from '../lib/backButton';
 
 interface StatusGateScreenProps {
   user: AppUser;
@@ -124,7 +125,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   const [compressionNote, setCompressionNote] = useState('');
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [proofPreviewLoading, setProofPreviewLoading] = useState(false);
-
+  const backSignOutInFlight = useRef(false);
 
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -507,6 +508,39 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
       : isRejected || isSuspended
         ? 'danger'
         : 'warn';
+
+  // The status gate has no browser history, so an unclaimed hardware Back used
+  // to close the app. Close inline work first; at the gate root, mirror the
+  // visible Sign out action and return to authentication instead.
+  useAndroidBack(true, () => {
+    const action = statusGateBackAction({
+      editingRecovery,
+      editingDetails,
+      choosingReplacement,
+      busy: uploadingIdCard || savingDetails || savingRecovery || checking,
+    });
+    if (action === 'close-recovery') {
+      setEditingRecovery(false);
+      setRecoveryPassword('');
+      setRecoveryError(null);
+    } else if (action === 'close-details') {
+      setEditingDetails(false);
+      setDetailsError(null);
+    } else if (action === 'close-proof-picker') {
+      setChoosingReplacement(false);
+      setFeedback(null);
+    } else if (action === 'sign-out' && !backSignOutInFlight.current) {
+      backSignOutInFlight.current = true;
+      void updateUserLastSeen(user.uid)
+        .catch(() => undefined)
+        .then(() => signOutUser())
+        .catch(() => {
+          backSignOutInFlight.current = false;
+          setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
+        });
+    }
+    return true;
+  });
 
   return (
     <div className="min-h-screen app-shell flex items-center justify-center bg-transparent px-4 py-10">

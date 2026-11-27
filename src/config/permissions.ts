@@ -11,18 +11,14 @@
 // existing callers keep working while the schema rolls out.
 
 import { useMemo } from 'react';
+import { normalizeUserRole, type UserRole } from '../types';
 
-export type CanonicalRole =
-  | 'founder'
-  | 'faculty_admin'
-  | 'lecturer'
-  | 'dept_admin'
-  | 'class_rep'
-  | 'student'
-  | 'alumni';
+export type CanonicalRole = UserRole;
 
 export interface PermissionProfile {
   role?: string | null;
+  /** Exact Supabase role when the app role is a legacy alias such as `admin`. */
+  dbRole?: string | null;
   status?: string | null;
   faculty?: string | null;
   department?: string | null;
@@ -62,33 +58,7 @@ export interface Permissions {
 }
 
 export function normalizeRole(raw?: string | null): CanonicalRole | null {
-  const role = (raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  switch (role) {
-    case 'founder':
-    case 'owner':
-      return 'founder';
-    case 'faculty_admin':
-    case 'facultyadmin':
-    case 'admin':
-      return 'faculty_admin';
-    case 'dept_admin':
-    case 'deptadmin':
-    case 'dept_helper':
-    case 'depthelper':
-      return 'dept_admin';
-    case 'class_rep':
-    case 'classrep':
-      return 'class_rep';
-    case 'lecturer':
-    case 'staff':
-      return 'lecturer';
-    case 'alumni':
-      return 'alumni';
-    case 'student':
-      return 'student';
-    default:
-      return null;
-  }
+  return normalizeUserRole(raw);
 }
 
 function sameScope(a?: string | null, b?: string | null): boolean {
@@ -97,8 +67,12 @@ function sameScope(a?: string | null, b?: string | null): boolean {
   return Boolean(left && right && left === right);
 }
 
+function profileRole(profile?: PermissionProfile | null): CanonicalRole | null {
+  return normalizeRole(profile?.dbRole || profile?.role);
+}
+
 function computePermissions(profile?: PermissionProfile | null, target?: PermissionProfile | null): Permissions {
-  const role = normalizeRole(profile?.role);
+  const role = profileRole(profile);
   const approved = (profile?.status || '').trim().toLowerCase() === 'approved';
   const active = Boolean(role && approved);
 
@@ -112,7 +86,7 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
       String(profile.grad_year) === String(target.grad_year));
 
   const classRepScoped = role === 'class_rep' && departmentMatch && levelMatch;
-  const targetRole = target ? normalizeRole(target.role) : null;
+  const targetRole = target ? profileRole(target) : null;
 
   const isAlumni =
     role === 'alumni' ||
@@ -201,7 +175,7 @@ export function getScopedPublishMode(
   targetTier?: string | null,
   item?: ScopedItem | null
 ): 'instant' | 'queue' {
-  const role = normalizeRole(profile?.role);
+  const role = profileRole(profile);
   if (!role || (profile?.status || '').trim().toLowerCase() !== 'approved') return 'queue';
   const scope = itemScope(item);
   const tier = (targetTier || scope.tier).trim().toLowerCase() as ScopeTier;
@@ -243,6 +217,40 @@ export function canReviewScopedItem(
   return getScopedPublishMode(profile, scopedTier(item), item) === 'instant';
 }
 
+/**
+ * Notice tiers the composer may offer to this role. This intentionally omits
+ * students/alumni and never offers a tier broader than the role can publish.
+ * The founder flag remains only as a compatibility fallback for stale clients;
+ * canonical AppUser roles preserve `founder` directly.
+ */
+export function noticeScopeTiers(
+  profile?: PermissionProfile | null,
+  isFounder = false
+): ScopeTier[] {
+  if (!profile || (profile.status || '').trim().toLowerCase() !== 'approved') return [];
+  if (isFounder || profileRole(profile) === 'founder') {
+    return ['global', 'faculty', 'department', 'level'];
+  }
+  switch (profileRole(profile)) {
+    case 'faculty_admin':
+      return ['faculty', 'department', 'level'];
+    case 'dept_admin':
+    case 'lecturer':
+      return ['department', 'level'];
+    case 'class_rep':
+      return ['level'];
+    default:
+      return [];
+  }
+}
+
+export function canSubmitNotice(
+  profile?: PermissionProfile | null,
+  isFounder = false
+): boolean {
+  return noticeScopeTiers(profile, isFounder).length > 0;
+}
+
 /** Capability flags for an actor, optionally scoped to a target profile. */
 export function usePermissions(
   profile?: PermissionProfile | null,
@@ -252,6 +260,7 @@ export function usePermissions(
     () => computePermissions(profile, target),
     [
       profile?.role,
+      profile?.dbRole,
       profile?.status,
       profile?.faculty,
       profile?.department,
@@ -259,6 +268,7 @@ export function usePermissions(
       profile?.grad_year,
       profile?.is_alumni,
       target?.role,
+      target?.dbRole,
       target?.status,
       target?.faculty,
       target?.department,

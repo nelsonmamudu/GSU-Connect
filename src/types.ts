@@ -67,19 +67,31 @@ export function toMillis(
   return ts ? ts.toMillis() : fallback;
 }
 
-export type UserRole = 'admin' | 'classRep' | 'deptHelper' | 'lecturer' | 'student';
-export type DbUserRole =
-  | 'founder'
-  | 'faculty_admin'
-  | 'lecturer'
-  | 'dept_admin'
-  | 'class_rep'
-  | 'student'
-  | 'alumni'
-  // Legacy values still accepted from older rows and test fixtures.
-  | 'staff'
-  | 'dept_helper'
-  | 'admin';
+export const USER_ROLES = [
+  'founder',
+  'faculty_admin',
+  'dept_admin',
+  'class_rep',
+  'lecturer',
+  'student',
+  'alumni',
+] as const;
+
+/** Canonical application role. It intentionally preserves every live DB role. */
+export type UserRole = (typeof USER_ROLES)[number];
+
+/** Old values may still exist in cached envelopes or pre-migration rows. */
+export type LegacyUserRole = 'admin' | 'classRep' | 'deptHelper' | 'staff' | 'dept_helper';
+export type DbUserRole = UserRole | LegacyUserRole;
+
+/** Roles an administrator may assign. Founder is server-owned; alumni is lifecycle-derived. */
+export const ASSIGNABLE_USER_ROLES: readonly UserRole[] = [
+  'faculty_admin',
+  'dept_admin',
+  'class_rep',
+  'lecturer',
+  'student',
+] as const;
 export type RequestedRole = 'student' | 'lecturer';
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type AccountLifecycleStatus = 'active' | 'alumni' | 'verify_pending' | 'expired' | 'no_profile';
@@ -112,55 +124,92 @@ export type ReportReason =
   | 'Inappropriate Content'
   | 'Other';
 
-export function dbRoleToAppRole(role?: string | null): UserRole {
-  switch ((role || '').trim()) {
+export function normalizeUserRole(role?: string | null): UserRole | null {
+  const normalized = (role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  switch (normalized) {
     case 'founder':
+    case 'owner':
+      return 'founder';
     case 'faculty_admin':
+    case 'facultyadmin':
     case 'admin':
-      return 'admin';
+      return 'faculty_admin';
     case 'dept_admin':
+    case 'deptadmin':
     case 'dept_helper':
-    case 'deptHelper':
-      return 'deptHelper';
+    case 'depthelper':
+      return 'dept_admin';
     case 'class_rep':
-    case 'classRep':
-      return 'classRep';
+    case 'classrep':
+      return 'class_rep';
     case 'staff':
     case 'lecturer':
       return 'lecturer';
-    case 'student':
     case 'alumni':
-    default:
-      return 'student';
-  }
-}
-
-export function appRoleToDbRole(role: UserRole): DbUserRole {
-  switch (role) {
-    case 'admin':
-      return 'faculty_admin';
-    case 'classRep':
-      return 'class_rep';
-    case 'deptHelper':
-      return 'dept_admin';
-    case 'lecturer':
-      return 'lecturer';
+      return 'alumni';
     case 'student':
-    default:
       return 'student';
+    default:
+      return null;
   }
 }
 
-export function isApproverRole(role: UserRole): boolean {
-  return role === 'admin' || role === 'classRep' || role === 'deptHelper';
+/**
+ * Convert database and legacy role values into the canonical app role without
+ * flattening Founder, Faculty Admin, Department Admin, Alumni, or Class Rep.
+ */
+export function dbRoleToAppRole(role?: string | null): UserRole {
+  return normalizeUserRole(role) || 'student';
+}
+
+export function appRoleToDbRole(role: UserRole | LegacyUserRole): UserRole {
+  return normalizeUserRole(role) || 'student';
+}
+
+export function roleForUser(user?: Pick<AppUser, 'role' | 'dbRole'> | null): UserRole {
+  return dbRoleToAppRole(user?.dbRole || user?.role);
+}
+
+/** Founder and Faculty Admin replace the old flattened `admin` app role. */
+export function isAdminRole(role?: string | null): boolean {
+  const canonical = normalizeUserRole(role);
+  return canonical === 'founder' || canonical === 'faculty_admin';
+}
+
+export function isAdminUser(user?: Pick<AppUser, 'role' | 'dbRole'> | null): boolean {
+  const role = roleForUser(user);
+  return role === 'founder' || role === 'faculty_admin';
+}
+
+export function isApproverRole(role?: string | null): boolean {
+  const canonical = normalizeUserRole(role);
+  return (
+    canonical === 'founder' ||
+    canonical === 'faculty_admin' ||
+    canonical === 'dept_admin' ||
+    canonical === 'class_rep'
+  );
+}
+
+export function isNoticePublisherRole(role?: string | null): boolean {
+  const canonical = normalizeUserRole(role);
+  return Boolean(canonical && !['student', 'alumni'].includes(canonical));
+}
+
+export function isContentModeratorRole(role?: string | null): boolean {
+  const canonical = normalizeUserRole(role);
+  return Boolean(
+    canonical &&
+      ['founder', 'faculty_admin', 'dept_admin', 'class_rep', 'lecturer'].includes(canonical)
+  );
 }
 
 export function canViewMemberIdNumber(
-  viewer: Pick<AppUser, 'uid' | 'role'>,
+  viewer: Pick<AppUser, 'uid' | 'role' | 'dbRole'>,
   targetUid?: string | null
 ): boolean {
   if (targetUid && viewer.uid === targetUid) return true;
-  return isApproverRole(viewer.role);
+  return isApproverRole(roleForUser(viewer));
 }
 
 export type AppTheme = 'light' | 'dark';
@@ -179,6 +228,9 @@ export interface AppUser {
   department: string;
   level: AcademicLevel;
   grad_year?: number | null;
+  /** Raw database role retained for compatibility checks and exact writes. */
+  dbRole?: DbUserRole;
+  /** Canonical role; unlike the legacy model this never flattens Founder/Admin tiers. */
   role: UserRole;
   requestedRole?: RequestedRole;
   email?: string;
@@ -566,7 +618,7 @@ export interface CalendarEvent {
   level: CalendarLevel;
   authorId: string;
   authorName: string;
-  authorRole: 'admin' | 'classRep' | 'lecturer';
+  authorRole: UserRole;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
 }
@@ -854,12 +906,19 @@ export function levelsForDuration(durationYears: number): AcademicLevel[] {
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  admin: 'Admin',
-  classRep: 'Class Rep',
-  deptHelper: 'Dept Helper',
+  founder: 'Founder',
+  faculty_admin: 'Faculty Admin',
+  dept_admin: 'Department Admin',
+  class_rep: 'Class Rep',
   lecturer: 'Lecturer',
   student: 'Student',
+  alumni: 'Alumni',
 };
+
+export function roleLabel(role?: string | null): string {
+  const canonical = normalizeUserRole(role);
+  return canonical ? ROLE_LABELS[canonical] : 'Member';
+}
 
 export const REPORT_REASONS: ReportReason[] = [
   'Spam',

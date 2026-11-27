@@ -51,6 +51,7 @@ import { trackFunnel } from '../services/funnel';
 import { PolicySheet, type Policy } from './PreSignupLegal';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { SUPPORT_MAILTO } from '../lib/constants';
+import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -707,17 +708,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   };
 
   const goBack = () => {
-    if (mode === 'forgot') {
-      switchMode('login');
-      return;
-    }
-    if (mode === 'signup' && step > 1) {
-      setStep((prev) => (prev === 3 ? 2 : 1));
+    const destination = authBackDestination(mode, step);
+    if (destination.mode === 'signup') {
+      setStep(destination.signupStep as SignupStep);
       setError(null);
       return;
     }
-    switchMode('welcome');
+    switchMode(destination.mode);
   };
+
+  // Capacitor has no browser-history entry for these React states. Claim Back
+  // everywhere below the welcome screen and run the same transition as the
+  // visible chevron; only the welcome screen is allowed to fall through to
+  // Android's app-exit behavior.
+  useAndroidBack(mode !== 'welcome', () => {
+    goBack();
+    return true;
+  });
 
   const requiredProof =
     accountType === 'staff' && (staffPath === 'id' || staffPath === 'document');
@@ -1042,7 +1049,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           <button
             type="button"
             onClick={goBack}
-            aria-label={mode === 'signup' && step > 1 ? 'Back a step' : 'Back to welcome'}
+            aria-label={
+              mode === 'signup' && step > 1
+                ? 'Back a step'
+                : mode === 'signup' || mode === 'forgot'
+                  ? 'Back to sign in'
+                  : 'Back to welcome'
+            }
             className="lg -ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />

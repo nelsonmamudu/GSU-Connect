@@ -59,7 +59,7 @@ export function AnonymousComments({postId}:{postId:string}) {
   }
   return <section className="space-y-3 border-t border-line pt-3" aria-label="Anonymous comments">
     <h4 className="text-sm font-bold text-ink">Comments</h4>
-    <p className="text-xs text-ink-muted">Your name and photo are never shown. Everyone else sees only a pseudonym like “Anonymous 2”, and that pseudonym is different under each post. Moderators can identify authors.</p>
+    <p className="text-xs text-ink-muted">Your name and photo are never shown. Everyone else sees only a pseudonym like “Anonymous 2”, and that pseudonym is different under each post. Only the founder can identify authors in a recorded serious-safety lookup.</p>
     {pilot==='checking' && <p className="text-xs text-ink-muted">Checking comment access…</p>}
     {pilot==='denied' && <p className="text-xs text-ink-muted">Comments are open to approved students.</p>}
     {error && <p role="alert" className="text-xs text-danger">{error}</p>}

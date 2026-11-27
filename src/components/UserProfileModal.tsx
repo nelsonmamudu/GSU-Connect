@@ -20,8 +20,10 @@ import {
 } from '../services/supabaseService';
 import {
   AppUser,
+  ASSIGNABLE_USER_ROLES,
   ChatThread,
   formatLevelLabel,
+  isAdminUser,
   isUserOnline,
   ONLINE_WINDOW_MS,
   ROLE_LABELS,
@@ -66,7 +68,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   showPrivateId = false,
 }) => {
   const isSelf = targetUser.uid === currentUser.uid;
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminUser(currentUser);
   const founderUid = useFounderAccount();
   const selfFounder = useIsCurrentUserFounder(isSelf);
   const showFounder = isSelf ? selfFounder : Boolean(founderUid && founderUid === targetUser.uid);
@@ -408,11 +410,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <select
                   id={`profile-role-${targetUser.uid}`}
                   value={roleValue}
-                  disabled={adminBusy}
+                  disabled={adminBusy || roleValue === 'founder'}
                   onChange={(e) => handleRoleChange(e.target.value as UserRole)}
                   className="w-full min-h-[42px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                 >
-                  {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                  {roleValue === 'founder' && (
+                    <option value="founder" disabled>Founder</option>
+                  )}
+                  {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                     <option key={roleKey} value={roleKey}>
                       {ROLE_LABELS[roleKey]}
                     </option>

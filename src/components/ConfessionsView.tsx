@@ -32,7 +32,9 @@ import {
   CampusConfession,
   CONFESSION_CATEGORIES,
   ConfessionCategory,
+  formatCompactLevelLabel,
   formatShortTime,
+  isAdminUser,
 } from '../types';
 
 interface ConfessionsViewProps {
@@ -85,7 +87,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   onLoadMore,
   isFounder = false,
 }) => {
-  const isAdmin = currentUser.role === 'admin' || isFounder;
+  const hasFounderAccess =
+    isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
@@ -269,7 +273,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const handleRevealAuthor = async (postId: string) => {
     const reason = revealReasons[postId];
-    if (!isFounder || revealingAuthorId || !reason) return;
+    if (!hasFounderAccess || revealingAuthorId || !reason) return;
     setBannerError(null);
     setRevealingAuthorId(postId);
     try {
@@ -329,14 +333,16 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     <div className="space-y-4">
       {isAdmin && (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCommentReviewOpen((open) => !open)}
-            aria-expanded={commentReviewOpen}
-            className="min-h-[40px] rounded-xl border border-line/80 glass-card px-4 text-xs font-semibold text-ink"
-          >
-            {commentReviewOpen ? 'Close comment moderation' : 'Comment moderation'}
-          </button>
+          {hasFounderAccess && (
+            <button
+              type="button"
+              onClick={() => setCommentReviewOpen((open) => !open)}
+              aria-expanded={commentReviewOpen}
+              className="min-h-[40px] rounded-xl border border-line/80 glass-card px-4 text-xs font-semibold text-ink"
+            >
+              {commentReviewOpen ? 'Close comment moderation' : 'Comment moderation'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setViewMode((mode) => (mode === 'reported' ? 'feed' : 'reported'))}
@@ -350,7 +356,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </button>
         </div>
       )}
-      {commentReviewOpen && isAdmin && <AnonymousCommentReview />}
+      {commentReviewOpen && hasFounderAccess && <AnonymousCommentReview />}
 
       <div className="glass-card p-4 sm:p-5 space-y-4">
         <button
@@ -493,6 +499,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               const hasUpvoted = Boolean(post.upvotedByMe);
               const revealedAuthor = revealedAuthors[post.id];
               const authorChecked = Object.prototype.hasOwnProperty.call(revealedAuthors, post.id);
+              const isAnonymous = post.postAs !== 'named';
               const isMine = myPostIds.has(post.id);
               const reportCount = reports.filter((r) => r.postId === post.id).length;
 
@@ -635,7 +642,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                         </div>
                       )}
 
-                      {isFounder && (
+                      {hasFounderAccess && isAnonymous && (
                         <div className="flex flex-col gap-1">
                           <select
                             aria-label="Serious safety reason"
@@ -700,7 +707,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
                   {post.status === 'approved' && commentsOpenId === post.id && <AnonymousComments postId={post.id} />}
 
-                  {isAdmin && authorChecked && (
+                  {hasFounderAccess && isAnonymous && authorChecked && (
                     <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line px-3 py-2 text-[12px] text-ink-soft">
                       {revealedAuthor ? (
                         <span>
@@ -823,7 +830,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     postAs === 'named' ? 'bg-brand border-brand text-on-brand' : 'bg-sunken border-line text-ink-soft'
                   }`}
                 >
-                  {currentUser.fullName.split(' ')[0]} ({currentUser.level ? `${currentUser.level}L` : 'you'})
+                  {currentUser.fullName.split(' ')[0]} ({currentUser.level
+                    ? formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)
+                    : 'you'})
                 </button>
                 <button
                   type="button"

@@ -51,6 +51,7 @@ import {
   AppUser,
   formatCompactLevelLabel,
   formatLevelLabel,
+  isAdminUser,
   MAX_AVATAR_BYTES,
   PRESET_AVATARS,
   StarredMessage,
@@ -230,9 +231,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   useAndroidBack(anyDialogOpen, closeTopDialog);
   useBodyScrollLock(anyDialogOpen);
 
-  const canEditOwnName = currentUser.role === 'admin' || currentUser.status !== 'approved';
+  const hasAdminRole = isAdminUser(currentUser);
+  const canEditOwnName = hasAdminRole || currentUser.status !== 'approved';
   const availablePresetAvatars = PRESET_AVATARS.filter(
-    (preset) => !preset.adminOnly || currentUser.role === 'admin'
+    (preset) => !preset.adminOnly || hasAdminRole
   );
 
   useEffect(() => {
@@ -442,7 +444,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { file: compressedBlob, avatarId: null },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Profile photo updated.');
@@ -461,7 +463,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { photoURL: null, avatarId },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Avatar updated.');
@@ -480,7 +482,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { photoURL: null, avatarId: null },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Avatar reset to initials.');
@@ -493,29 +495,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const permissionsList = (() => {
     switch (currentUser.role) {
-      case 'admin':
+      case 'founder':
         return [
-          'Approve or reject sign-ups across all departments',
-          'Assign user roles and suspend accounts',
-          'Review message reports and delete messages',
-          'Post campus-wide and department announcements',
+          'Full school-wide governance and verification access',
+          'Assign administrative and academic roles',
+          'Review reports and moderate campus content',
+          'Publish notices to every audience tier',
         ];
-      case 'classRep':
+      case 'faculty_admin':
         return [
-          `Approve or reject pending sign-ups in ${currentUser.department}`,
-          'Post notices to your level, or ask a reviewer for anything wider',
-          'Participate in GSU General, cohort group, and DMs',
+          'Approve students and staff within your faculty',
+          'Assign permitted roles and manage scoped accounts',
+          'Review reports and moderate faculty content',
+          'Publish faculty, department, and level notices',
         ];
-      case 'deptHelper':
+      case 'dept_admin':
         return [
-          `Approve or reject pending sign-ups in ${currentUser.department}`,
-          'Post notices to your department or its levels, or ask a reviewer for faculty and school-wide',
+          `Approve or reject eligible sign-ups in ${currentUser.department}`,
+          'Assign class reps and manage department accounts',
+          'Publish department and level notices',
+          'Participate in GSU General, department groups, and DMs',
+        ];
+      case 'class_rep':
+        return [
+          `Review eligible student sign-ups for ${currentUser.department} at your level`,
+          'Publish notices to your level',
           'Participate in GSU General, cohort group, and DMs',
         ];
       case 'lecturer':
         return [
-          'Post notices to your faculty, department or level, or ask an admin for school-wide',
+          'Publish notices to your department or its levels',
+          'Manage timetable and live-class updates within your scope',
           'Participate in GSU General, Staff group, and DMs',
+        ];
+      case 'alumni':
+        return [
+          'Alumni member of the GSU Connect community',
+          'Start private chats with approved students, staff, and alumni',
+          'Report inappropriate messages for admin review',
         ];
       default:
         return [
