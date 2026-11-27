@@ -41,7 +41,9 @@ export function authBackDestination(
   if (mode === 'signup' && signupStep > 1) {
     return { mode: 'signup', signupStep: signupStep - 1 };
   }
-  if (mode === 'signup') return { mode: 'login', signupStep: 1 };
+  // Step 1 is the first thing Create account shows, so Back belongs to the
+  // screen that opened it, not to sign in.
+  if (mode === 'signup') return { mode: 'welcome', signupStep: 1 };
   if (mode === 'login') return { mode: 'welcome', signupStep: 1 };
   return { mode: 'welcome', signupStep: 1 };
 }
