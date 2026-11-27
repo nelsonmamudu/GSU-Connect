@@ -43,7 +43,6 @@ import {
   AccountType,
   DepartmentItem,
   levelsForDuration,
-  MAX_ID_CARD_BYTES,
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
@@ -51,6 +50,7 @@ import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../ser
 import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
+import { prepareReviewProof } from '../utils/prepareReviewProof';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -112,7 +112,7 @@ interface AuthScreenProps {
 /** Three thin bars: one glance tells you how much is left, nothing to tap. */
 function StepProgress({ step }: { step: SignupStep }) {
   return (
-    <div>
+    <div className="lg rounded-2xl px-3.5 py-2.5">
       <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
         Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
       </p>
@@ -195,6 +195,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotSentRef = useRef<HTMLDivElement>(null);
+  const ageConsentRef = useRef<HTMLInputElement>(null);
+  const termsConsentRef = useRef<HTMLInputElement>(null);
   const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
@@ -293,6 +295,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             : signupHeadingRef.current;
     target?.focus({ preventScroll: true });
   }, [mode]);
+
+  // Moving between steps is a new step, not a new screen: the incoming step
+  // heading takes focus so the change is announced with its new copy.
+  useEffect(() => {
+    if (mode === 'signup') signupHeadingRef.current?.focus({ preventScroll: true });
+  }, [mode, step]);
 
   useEffect(() => {
     trackFunnel('auth_view', { mode });
@@ -568,17 +576,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     fieldErrors,
   ]);
 
-  const handleProofFile = async (file: File) => {
-    if (file.size > MAX_ID_CARD_BYTES) {
-      setError('File exceeds the 3 MB limit. Please choose a smaller photo or PDF.');
+  const handleProofFile = async (original: File) => {
+    setError(null);
+    // Phone cameras produce 4-8 MB photos. Resize them exactly the way the
+    // post-signin proof upload does, instead of rejecting them at the door.
+    let file: File;
+    try {
+      file = await prepareReviewProof(original);
+    } catch (err) {
+      // A browser that cannot decode raw HEIC/HEIF leaves the file untouched,
+      // and the generic "choose a JPEG…" line would not explain that.
+      if (/heic|heif/i.test(original.type) || !original.type) {
+        setError('Unsupported image format. Please choose a JPEG, PNG, WebP, or PDF.');
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Choose a JPEG, PNG, WebP or PDF.');
       return;
     }
     if (accountType==='staff' && staffPath==='id' && !file.type.startsWith('image/')) {setError('Choose a staff ID photo, not a PDF.');return;}
-    if (!proofTypes.includes(file.type) || !file.size) {
-      setError('Choose a JPEG, PNG, WebP or PDF.');
-      return;
-    }
-    setError(null);
     setIdCardFile(file);
     trackFunnel('signup_proof_selected', {
       bytes: file.size,
@@ -633,6 +648,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     }
     if (mode === 'signup' && (!ageConfirmed || !termsAccepted)) {
       setConsentError(CONSENT_REQUIRED_MESSAGE);
+      // Land the person on the first box they still have to tick.
+      (ageConfirmed ? termsConsentRef : ageConsentRef).current?.focus();
       return;
     }
     setConsentError('');
@@ -779,49 +796,80 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     return true;
   });
 
-  const requiredProof =
-    accountType === 'staff' && (staffPath === 'id' || staffPath === 'document');
+  const isStaff = accountType === 'staff';
   const stepHeading =
     step === 1
-      ? { title: 'Tell us who you are', line: 'Your name, matric number, department and level. A reviewer in your department checks every account.' }
+      ? {
+          title: 'Tell us who you are',
+          line: isStaff
+            ? 'Your name, staff ID, and department or office. An administrator reviews every staff account.'
+            : 'Your name, matric number, department and level. A reviewer in your department checks every account.',
+        }
       : step === 2
-        ? { title: 'Secure your account', line: 'You’ll sign in with your matric number. We’ll use your email for password resets.' }
+        ? {
+            title: 'Secure your account',
+            line: isStaff
+              ? 'You’ll sign in with your staff ID. We’ll use your email for password resets.'
+              : 'You’ll sign in with your matric number. We’ll use your email for password resets.',
+          }
         : { title: 'Add your proof', line: 'This is the last step, and you can skip it. A reviewer needs it to approve you, and you can add it later from your status screen.' };
+
+  /**
+   * Account type decides every label below it, so it is asked first. Switching
+   * drops answers that only made sense for the other type: a level is a student
+   * answer, and the chosen staff route, attached file and any OCR pass belong to
+   * the account being left behind.
+   */
+  const changeAccountType = (type: AccountType) => {
+    if (type === accountType) return;
+    scan.current?.abort();
+    setIdCardFile(null);
+    setOcrHint('');
+    setStaffPath('email');
+    setError(null);
+    if (type === 'staff') setLevel('');
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.level;
+      delete next.idNumber;
+      return next;
+    });
+    setAccountType(type);
+  };
+
+  const renderAccountTypePicker = () => (
+    <div>
+      <span className="sr-only" id="account-type-label">Account type</span>
+      <div
+        role="group"
+        aria-labelledby="account-type-label"
+        className="lg lg-sheet relative grid grid-cols-2 gap-1 rounded-2xl p-1"
+      >
+        <span
+          aria-hidden="true"
+          className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
+            accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
+          }`}
+        />
+        {(['student', 'staff'] as const).map((type) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={accountType === type}
+            onClick={() => changeAccountType(type)}
+            className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
+              accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {type === 'student' ? 'Student' : 'Lecturer or Staff'}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const renderProofSection = () => (
     <div className="space-y-5">
-      <div>
-        <span className="sr-only" id="account-type-label">Account type</span>
-        <div
-          role="group"
-          aria-labelledby="account-type-label"
-          className="lg relative grid grid-cols-2 gap-1 rounded-2xl p-1"
-        >
-          <span
-            aria-hidden="true"
-            className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
-              accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
-            }`}
-          />
-          {(['student', 'staff'] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={accountType === type}
-              onClick={() => {
-                setAccountType(type);
-                setError(null);
-              }}
-              className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
-                accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {type === 'student' ? 'Student' : 'Lecturer or Staff'}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {accountType==='student' && inviteToken && (
         <Alert variant="success">
           {inviteDept ? `Class rep invitation: ${inviteDept}. Review is still required.` : 'Unconfirmed invitation. You can register normally.'}
@@ -847,6 +895,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         </ul>
       </div>
 
+      {accountType === 'staff' && (staffPath === 'id' || staffPath === 'document') && (
+        <p className="text-[12px] leading-relaxed text-ink-muted">
+          Optional now — required before admin approval.
+        </p>
+      )}
+
       {(accountType==='student' || staffPath==='id' || staffPath==='document') ? (
         <ProofDropzone
           variant="hero"
@@ -862,7 +916,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           }}
           accept={accountType==='staff' && staffPath==='id' ? proofTypes.filter(t=>t.startsWith('image/')) : proofTypes}
           title={accountType === 'staff' ? staffProof : studentProof}
-          required={accountType === 'staff'}
           note={ocrHint}
         />
       ) : (
@@ -888,6 +941,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const renderDetailsSection = () => (
     <div className="space-y-4">
+      {renderAccountTypePicker()}
+
       <Field label="Full Name" htmlFor="fullName" error={fieldErrors.fullName}>
         <Input
           id="fullName"
@@ -1002,7 +1057,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         label="Recovery email"
         htmlFor="email"
         error={fieldErrors.email}
-        hint="Reset links go to this inbox. You sign in with your matric number."
+        hint={
+          isStaff
+            ? 'Reset links go to this inbox. You sign in with your staff ID.'
+            : 'Reset links go to this inbox. You sign in with your matric number.'
+        }
       >
         <Input
           id="email"
@@ -1396,13 +1455,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 <div className="auth-rise space-y-5">
                   <StepProgress step={step} />
                   <div>
-                    <h1
+                    <h2
                       ref={signupHeadingRef}
                       tabIndex={-1}
                       className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
                     >
                       {stepHeading.title}
-                    </h1>
+                    </h2>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
                       {stepHeading.line}
                     </p>
@@ -1469,9 +1528,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                         {idCardFile ? 'Create my account' : 'Create account and add proof later'}
                       </Button>
-                      <div className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md">
+                      <fieldset
+                        aria-describedby={consentError ? 'consent-error' : undefined}
+                        className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md"
+                      >
+                        <legend className="sr-only">Age and policy confirmation</legend>
                         <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
                           <input
+                            ref={ageConsentRef}
                             type="checkbox"
                             className="mt-0.5 h-4 w-4 shrink-0"
                             checked={ageConfirmed}
@@ -1484,6 +1548,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                         </label>
                         <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
                           <input
+                            ref={termsConsentRef}
                             type="checkbox"
                             className="mt-0.5 h-4 w-4 shrink-0"
                             checked={termsAccepted}
@@ -1503,8 +1568,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                             </a>
                           </span>
                         </label>
-                        {consentError && <p className={errorTextClass}>{consentError}</p>}
-                      </div>
+                        {consentError && (
+                          <p id="consent-error" className={errorTextClass}>
+                            {consentError}
+                          </p>
+                        )}
+                      </fieldset>
                     </>
                   )}
                   {step === 2 && (

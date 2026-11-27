@@ -242,7 +242,11 @@ export function ProofDropzone({
       </button>
 
       {note && (
-        <p className="text-[13px] text-ink-muted leading-relaxed">{note}</p>
+        // OCR progress is spoken, not just seen: a polite region announces each
+        // stage without interrupting the person mid-sentence.
+        <p role="status" aria-live="polite" className="text-[13px] text-ink-muted leading-relaxed">
+          {note}
+        </p>
       )}
       {error && (
         <p id="proof-error" className="text-[13px] font-medium text-danger">
