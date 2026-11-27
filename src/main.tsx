@@ -48,6 +48,13 @@ try {
   CapacitorApp.addListener('appUrlOpen', ({ url }) => {
     void handleNativeAuthLink(url).catch(() => undefined);
   });
+
+  // A link that was tapped while the app was cold-stopped is *not* delivered
+  // through 'appUrlOpen': Android hands it over as the launch URL instead. Ask
+  // for it once at startup so first-open recovery links are not swallowed.
+  void CapacitorApp.getLaunchUrl()
+    .then((launch) => (launch?.url ? handleNativeAuthLink(launch.url) : undefined))
+    .catch(() => undefined);
 } catch {
   // Ignore in non-Capacitor environments (e.g., desktop browser during dev).
 }

@@ -1,6 +1,7 @@
 import {ClientCooldownError} from '../utils/entryErrors';
 import {passwordError, validateGraduate} from '../utils/entryRules';
 import {proofTypes} from '../utils/proof';
+import {withTimeout} from '../utils/timeout';
 import {RESET_IDENTIFIER_KEY, SIGNUP_DRAFT_KEY} from '../utils/signupDraft';
 import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
@@ -249,9 +250,12 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
   let resolved: string | null = null;
   let rpcError: { message?: string | null; code?: string | null } | null = null;
   try {
-    const { data, error } = await supabase.rpc('resolve_login', {
-      identifier: trimmed,
-    });
+    // A stalled lookup must not hold the sign-in button forever.
+    const { data, error } = await withTimeout(
+      supabase.rpc('resolve_login', {
+        identifier: trimmed,
+      }),
+    );
     resolved = typeof data === 'string' ? data : null;
     rpcError = error;
   } catch {
@@ -474,15 +478,17 @@ export async function verifyOwnPassword(
   if (!currentPassword) {
     throw new Error('Please enter your current password.');
   }
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  const { data: userData, error: userErr } = await withTimeout(supabase.auth.getUser());
   if (userErr || !userData.user?.email) {
     throw new Error(`Please sign in again before ${action}.`);
   }
   if (userData.user.email) {
-    const { error: verifyErr } = await supabase.auth.signInWithPassword({
-      email: userData.user.email,
-      password: currentPassword, options:{captchaToken},
-    });
+    const { error: verifyErr } = await withTimeout(
+      supabase.auth.signInWithPassword({
+        email: userData.user.email,
+        password: currentPassword, options:{captchaToken},
+      }),
+    );
     if (verifyErr) {
       throw new Error('Password is incorrect.');
     }
@@ -491,10 +497,12 @@ export async function verifyOwnPassword(
 
 export async function signInUser(identifier: string, password: string, captchaToken?: string): Promise<void> {
   const authEmail = await resolveLoginEmail(identifier);
-  const { error } = await supabase.auth.signInWithPassword({
-    email: authEmail,
-    password, options:{captchaToken},
-  });
+  const { error } = await withTimeout(
+    supabase.auth.signInWithPassword({
+      email: authEmail,
+      password, options:{captchaToken},
+    }),
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -531,11 +539,13 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
     windowMs: 120_000,
   });
 
-  const { error } = await supabase.functions.invoke('password-reset', {
-    // `platform` only chooses between the website and the app's own callback for
-    // the emailed link; both are fixed URLs the server already knows.
-    body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
-  });
+  const { error } = await withTimeout(
+    supabase.functions.invoke('password-reset', {
+      // `platform` only chooses between the website and the app's own callback for
+      // the emailed link; both are fixed URLs the server already knows.
+      body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
+    }),
+  );
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
     const code = await functionsErrorCode(error);
@@ -688,11 +698,17 @@ export function clearAuthLocalState(): void {
  * Ends a completed password reset the way amendment C asks: revoke the other
  * devices first (that needs the current token), then sign this device out and
  * drop every local trace. The caller then shows the sign-in screen.
+ *
+ * `othersRevoked` reports whether the server actually accepted the revocation,
+ * so the sign-in notice can admit it when other devices may still be signed in.
+ * This device is always signed out, whatever happens above.
  */
-export async function completePasswordChange(): Promise<void> {
+export async function completePasswordChange(): Promise<{ othersRevoked: boolean }> {
+  let othersRevoked = false;
   try {
     // Must happen first: a local sign-out drops the token this call needs.
-    await supabase.auth.signOut({ scope: 'others' });
+    const { error } = await withTimeout(supabase.auth.signOut({ scope: 'others' }));
+    othersRevoked = !error;
   } catch {
     // Best effort; the password has already changed either way.
   }
@@ -701,6 +717,7 @@ export async function completePasswordChange(): Promise<void> {
   } catch {
     // ignore: local keys are cleared inside signOutUser
   }
+  return { othersRevoked };
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {

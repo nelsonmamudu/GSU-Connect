@@ -80,6 +80,41 @@ async function normHash(txt: string): Promise<string> {
     .join('');
 }
 
+/**
+ * Keyed digest for the IP rate-limit ledger. A bare SHA-256 of an IPv4 address
+ * is trivially reversible (~32 bits of entropy) if the ledger ever leaks, so
+ * the IP is HMAC'd with a server secret and domain-separated by a prefix — the
+ * same treatment recovery-email gives its own ledger.
+ */
+async function hmacSha256(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/**
+ * The key for the IP digest. RATE_LIMIT_PEPPER is the purpose-built secret;
+ * TURNSTILE_SECRET_KEY is accepted because it is the one secret guaranteed to
+ * be configured wherever a browser request gets this far. With neither, the
+ * previous unsalted digest is used so the rate limit keeps working rather than
+ * silently switching itself off.
+ */
+function ipHashSecret(): string {
+  return (
+    Deno.env.get('RATE_LIMIT_PEPPER')?.trim() ||
+    Deno.env.get('TURNSTILE_SECRET_KEY')?.trim() ||
+    ''
+  );
+}
+
 // Mirrors public.norm_phone: digits-only, leading 0 -> 234...
 function normPhone(txt: string): string {
   const digits = txt.trim().replace(/\D/g, '');
@@ -205,7 +240,12 @@ const handler = async (req: Request): Promise<Response> => {
     const appUrl = (Deno.env.get('APP_URL') || 'https://gsuconnect.com').trim();
 
     const clientIp = extractClientIp(req);
-    const ipHash = clientIp ? await normHash(clientIp) : '';
+    const ipSecret = ipHashSecret();
+    const ipHash = clientIp
+      ? ipSecret
+        ? await hmacSha256(ipSecret, `password-reset-ip:${clientIp}`)
+        : await normHash(clientIp)
+      : '';
 
     const normalizedPhone = !identifier.includes('@') ? normPhone(identifier) : '';
     const canonicalForRateLimit =

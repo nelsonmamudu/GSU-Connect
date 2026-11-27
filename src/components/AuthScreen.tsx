@@ -50,6 +50,7 @@ import { trackFunnel } from '../services/funnel';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
+import { withTimeout } from '../utils/timeout';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -193,6 +194,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const loginHeadingRef = useRef<HTMLHeadingElement>(null);
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
+  const forgotSentRef = useRef<HTMLDivElement>(null);
   const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
@@ -252,6 +254,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       window.removeEventListener('offline', goOffline);
     };
   }, []);
+
+  // A typed password belongs to the screen it was typed on. Unmounting is the
+  // last chance to forget it, so nothing carries into the next mount.
+  useEffect(
+    () => () => {
+      setPassword('');
+      setShowPassword(false);
+    },
+    [],
+  );
 
   // Entry point decided by the shell: a completed password change lands on
   // sign-in with a notice; an expired reset link lands on Forgot password.
@@ -361,6 +373,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  // The confirmation replaces the form, so it takes focus and announces itself
+  // instead of leaving the person on a button that no longer exists.
+  useEffect(() => {
+    if (forgotSent) forgotSentRef.current?.focus({ preventScroll: true });
+  }, [forgotSent]);
   // Change 2: both are required before Create account. No date of birth is asked.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -719,6 +736,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const switchMode = (next: AuthMode) => {
     if (next === 'signup') setIdNumber(v => v.toUpperCase());
+    // Credential hygiene: leaving a password and its revealed state in memory is
+    // how returning to Sign in used to show a password the person had typed on
+    // another screen. Both are dropped on every transition.
+    setPassword('');
+    setShowPassword(false);
     setMode(next);
     setError(null);
     setSignupNotice('');
@@ -1016,7 +1038,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         />
       </Field>
 
-      <Field label="Password" htmlFor="password" error={fieldErrors.password}>
+      <Field
+        label="Password"
+        htmlFor="password"
+        error={fieldErrors.password}
+        extraDescribedBy="password-strength"
+      >
         <Input
           id="password"
           type={showPassword ? 'text' : 'password'}
@@ -1038,7 +1065,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             </button>
           }
         />
-        <PasswordStrengthMeter value={password} className="mt-2" />
+        <PasswordStrengthMeter value={password} labelId="password-strength" className="mt-2" />
       </Field>
 
       <Field
@@ -1099,12 +1126,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     </header>
   );
 
+  // Only claim what is actually running: the widget exists on web builds with a
+  // site key, and nowhere else (the installed app and keyless builds send no
+  // challenge at all, so they get the statement that is true for them).
   const footerNote = (
     <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
       <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-      Protected silently by Cloudflare
+      {challenge.required ? 'Protected silently by Cloudflare' : 'Rate-limited and encrypted connection'}
     </p>
   );
+
+  // One status pill for every signed-out screen that needs the network before
+  // the person can do anything: welcome, sign in and forgot password.
+  const offlinePill = !isOnline ? (
+    <p
+      role="status"
+      aria-live="polite"
+      className="lg mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body"
+    >
+      <WifiOff className="h-3.5 w-3.5 shrink-0 text-brand" />
+      You&apos;re offline — connect to sign in or create an account
+    </p>
+  ) : null;
+
+  // Safe-area padding for the scrolling column, shared by every mode.
+  const safeAreaX = {
+    paddingLeft: 'env(safe-area-inset-left, 0px)',
+    paddingRight: 'env(safe-area-inset-right, 0px)',
+  } as const;
 
   const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
 
@@ -1126,16 +1175,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               paddingRight: 'env(safe-area-inset-right, 0px)',
             }}
           >
-            {!isOnline && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="lg mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body"
-              >
-                <WifiOff className="h-3.5 w-3.5 shrink-0 text-brand" />
-                You&apos;re offline — connect to sign in or create an account
-              </p>
-            )}
+            {offlinePill}
             <main className="my-auto shrink-0">
               <WelcomeStack />
               <div className="auth-rise">
@@ -1212,9 +1252,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
-            <div className="flex flex-1 flex-col justify-center py-4">
+            <main className="flex flex-1 flex-col justify-center py-4" style={safeAreaX}>
               {mode === 'login' && (
                 <div className="auth-rise space-y-5">
+                  {offlinePill}
                   <div>
                     <h1
                       ref={loginHeadingRef}
@@ -1224,7 +1265,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       Welcome back
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Sign in with your matric number or staff ID.
+                      Sign in with your matric number, staff ID, or account email.
                     </p>
                   </div>
 
@@ -1268,7 +1309,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                            className="min-w-11 min-h-11 flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
                           >
                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -1292,6 +1333,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
               {mode === 'forgot' && (
                 <div className="auth-rise space-y-5">
+                  {offlinePill}
                   <div>
                     <h1
                       ref={forgotHeadingRef}
@@ -1301,15 +1343,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       Reset your password
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Enter your matric number, staff ID or registered phone number. We’ll send a link to your recovery email.
+                      Enter your matric number, staff ID, registered phone, or email. We’ll send a reset link to your recovery inbox.
                     </p>
                   </div>
 
                   {forgotSent ? (
-                    <div className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md">
-                      <p className="flex items-center gap-2 text-[14px] font-semibold text-success">
-                        <CheckCircle2 className="h-4 w-4" /> Check your inbox
-                      </p>
+                    <div
+                      ref={forgotSentRef}
+                      role="status"
+                      aria-live="polite"
+                      tabIndex={-1}
+                      className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md outline-none"
+                    >
+                      <h2 className="flex items-center gap-2 text-[14px] font-semibold text-success">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Check your inbox
+                      </h2>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-body">
                         If an account exists for that ID, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
                       </p>
@@ -1365,7 +1413,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                   {step === 3 && renderProofSection()}
                 </div>
               )}
-            </div>
+            </main>
 
             <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
               {errorAlert}
@@ -1510,6 +1558,13 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   const [touched, setTouched] = useState<
     Partial<Record<'password' | 'confirmPassword', boolean>>
   >({});
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Focus follows the screen: the heading is the predictable landing point for
+  // a keyboard, switch or screen-reader user arriving from an email link.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const touch = (name: 'password' | 'confirmPassword') =>
     setTouched((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
@@ -1564,7 +1619,9 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
+      const { error: updateError } = await withTimeout(
+        supabase.auth.updateUser({ password }),
+      );
       if (updateError) throw new Error(updateError.message);
       onComplete();
     } catch (err) {
@@ -1578,13 +1635,23 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
-        <div className="flex flex-1 flex-col justify-center py-8">
+        <main
+          className="flex flex-1 flex-col justify-center py-8"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left, 0px)',
+            paddingRight: 'env(safe-area-inset-right, 0px)',
+          }}
+        >
           <div className="mb-6 flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-[14px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9)]">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink outline-none"
+              >
                 Set a new password
               </h1>
               <p className="text-[12px] text-ink-muted">GSU Connect</p>
@@ -1592,13 +1659,19 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <Field label="New Password" htmlFor="newPassword" error={fieldErrors.password}>
+            <Field
+              label="New Password"
+              htmlFor="newPassword"
+              error={fieldErrors.password}
+              extraDescribedBy="new-password-strength"
+            >
               <Input
                 id="newPassword"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={minPasswordLength}
                 value={password}
+                autoComplete="new-password"
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={() => touch('password')}
                 placeholder="Minimum 8 characters"
@@ -1608,14 +1681,14 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                    className="min-w-11 min-h-11 flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 }
               />
             </Field>
-            <PasswordStrengthMeter value={password} />
+            <PasswordStrengthMeter value={password} labelId="new-password-strength" />
 
             <Field
               label="Confirm New Password"
@@ -1628,6 +1701,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                 required
                 minLength={minPasswordLength}
                 value={confirmPassword}
+                autoComplete="new-password"
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 onBlur={() => touch('confirmPassword')}
                 placeholder="Repeat your new password"
@@ -1641,7 +1715,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
               Update Password
             </Button>
           </form>
-        </div>
+        </main>
       </div>
     </div>
   );
