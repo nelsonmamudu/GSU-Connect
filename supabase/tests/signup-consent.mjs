@@ -62,6 +62,8 @@ try {
       language sql immutable set search_path = '' as $$
         select md5(lower(btrim(coalesce(value, ''))))
       $$;
+    create function public.graduation_class_year() returns int
+      language sql stable set search_path = '' as $$ select 2026 $$;
 
     create function public.handle_new_user() returns trigger
       language plpgsql as $$ begin return new; end $$;
@@ -131,7 +133,30 @@ try {
     terms_recorded: true,
     policy_version: '2026-11-22',
   });
-  assert.equal((await query('select count(*)::int as n from public.profiles')).rows[0].n, 1);
+
+  // Consent enforcement must not regress the newer alumni path: the role is
+  // promoted only after the configured graduation class has been validated.
+  await insertUser(6, {
+    ...base,
+    requested_role: 'alumni',
+    is_graduate: true,
+    graduation_class_year: 2026,
+    age_confirmed: true,
+    terms_accepted: true,
+  });
+  assert.deepEqual(
+    (
+      await query(
+        `select p.role, p.level, c.policy_version
+           from public.profiles p
+           join phase1_private.signup_consent c on c.user_id = p.id
+          where p.id = $1`,
+        [id(6)],
+      )
+    ).rows[0],
+    { role: 'alumni', level: 'Class of 2026', policy_version: '2026-11-22' },
+  );
+  assert.equal((await query('select count(*)::int as n from public.profiles')).rows[0].n, 2);
 
   console.log('signup consent enforcement regression: ok');
 } finally {

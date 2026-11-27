@@ -11,8 +11,9 @@
 -- which is the point of the check.
 --
 -- handle_new_user() is reproduced in full below, identical to the version left
--- by 20261125_clean_role_scope_hierarchy_v3 + 20261128_graduation_class_config,
--- with only the consent check and the consent insert added.
+-- by 20261125_fix_alumni_signup_role + 20261128_graduation_class_config,
+-- with only the consent check, policy variable and consent insert added. In
+-- particular, an alumni request stays a student until graduation is validated.
 
 begin;
 
@@ -22,7 +23,7 @@ declare
   m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
   v_req text := lower(coalesce(nullif(btrim(m->>'requested_role'), ''), nullif(btrim(m->>'role'), ''), 'student'));
   v_role text := case
-    when v_req in ('student', 'alumni') then v_req
+    when v_req = 'alumni' then 'student'
     when v_req in ('staff', 'lecturer') then 'lecturer'
     else 'student'
   end;
@@ -60,8 +61,9 @@ begin
     v_level := 'Class of ' || v_grad_year;
   end if;
 
-  if v_role = 'alumni' and not v_is_grad then
-    raise exception 'Graduation year is required for graduate accounts';
+  -- Only now that the original check has passed, honour an alumni request.
+  if v_is_grad and v_req = 'alumni' then
+    v_role := 'alumni';
   end if;
 
   insert into public.profiles (id, full_name, role, status, matric_no, staff_id, department, level, email, phone)
