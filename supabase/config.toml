@@ -37,6 +37,8 @@ file_size_limit = "50MiB"
 #                                        does its own Turnstile + rate limits)
 #   recovery-email  verify_jwt = true
 #   staff-email     verify_jwt = true
+#   review-decision-email verify_jwt = false (private cron bearer is checked by
+#                                             the worker before any claim)
 #
 # Note that verify_jwt only proves the caller *has* a token. Each function still
 # checks the caller's identity and active session itself, and CORS is an origin
@@ -51,6 +53,9 @@ verify_jwt = true
 
 [functions.staff-email]
 verify_jwt = true
+
+[functions.review-decision-email]
+verify_jwt = false
 
 [auth]
 enabled = true

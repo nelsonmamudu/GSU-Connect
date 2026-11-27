@@ -4,6 +4,8 @@ interface PasswordStrengthMeterProps {
   value: string;
   /** Show the textual label ("Strong") next to the bars. */
   showLabel?: boolean;
+  /** Keep the empty-state bars and “Too weak” label visible. */
+  showWhenEmpty?: boolean;
   /**
    * Id for the label text. Point the password field's `aria-describedby` at it
    * so the rating is announced as it changes; the bars themselves stay silent.
@@ -19,10 +21,11 @@ interface PasswordStrengthMeterProps {
 export function PasswordStrengthMeter({
   value,
   showLabel = true,
+  showWhenEmpty = false,
   labelId,
   className = '',
 }: PasswordStrengthMeterProps) {
-  if (!value) return null;
+  if (!value && !showWhenEmpty) return null;
   const strength = passwordStrength(value);
   const barTone = (filled: boolean) =>
     !filled

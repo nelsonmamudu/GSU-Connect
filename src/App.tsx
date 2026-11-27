@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   ChevronRight,
   GraduationCap,
+  Hourglass,
   House,
   Compass,
   Mail,
@@ -1038,35 +1039,51 @@ function MainApp() {
 
   if (resetLinkExpired) {
     return (
-      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
-          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg text-warn">
-            <AlertTriangle className="w-8 h-8" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">This link has expired</h1>
-            <p className="text-sm text-ink-body leading-relaxed">
-              Reset links can only be used once and expire after an hour. Request a new one and it will
-              arrive in the same inbox.
+      <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
+        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
+          <main className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-surface text-warn shadow-sm">
+              <Hourglass className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h1 className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+              This link has expired
+            </h1>
+            <p className="mt-3 max-w-[36ch] text-[14.5px] leading-relaxed text-ink-muted">
+              Reset links can only be used once and expire after an hour. Request a new one and it will arrive in the same inbox.
             </p>
-          </div>
-          <div className="space-y-2">
+          </main>
+
+          <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-1 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
             <button
               type="button"
               onClick={() => {
                 setResetLinkExpired(false);
                 setOfferForgot(true);
               }}
-              className="w-full min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+              className="lg lg-prim flex min-h-[52px] w-full items-center justify-center rounded-full px-5 text-[15px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
             >
               Request a new link
             </button>
-            <a
-              href={SUPPORT_MAILTO}
-              className="inline-flex min-h-[44px] items-center justify-center text-[12.5px] font-semibold text-brand underline"
-            >
-              Contact {SUPPORT_EMAIL}
-            </a>
+            <p className="text-center text-[12.5px] text-ink-muted">
+              <a
+                href={SUPPORT_MAILTO}
+                className="inline-flex min-h-[40px] items-center justify-center font-semibold text-brand underline underline-offset-2"
+              >
+                Contact {SUPPORT_EMAIL}
+              </a>
+            </p>
+            <p className="text-center text-[12.5px] text-ink-muted">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetLinkExpired(false);
+                  setOfferForgot(false);
+                }}
+                className="min-h-[40px] font-semibold text-brand hover:underline cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </p>
           </div>
         </div>
       </div>

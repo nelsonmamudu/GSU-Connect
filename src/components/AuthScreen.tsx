@@ -1,6 +1,6 @@
 import {useTurnstile} from './Turnstile';
-import {formatAuthError} from '../utils/entryErrors';
-import {minPasswordLength, passwordError} from '../utils/entryRules';
+import {ClientCooldownError, formatAuthError} from '../utils/entryErrors';
+import {minPasswordLength, passwordError, passwordRuleState} from '../utils/entryRules';
 import {StaffPathPicker,type StaffPath} from './StaffVerification';
 import {studentProof,staffProof,proofTypes} from '../utils/proof';
 import {
@@ -17,7 +17,6 @@ import { errorTextClass } from './ui/styles';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
-  CheckCircle2,
   ChevronLeft,
   Eye,
   EyeOff,
@@ -51,6 +50,7 @@ import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
 import { prepareReviewProof } from '../utils/prepareReviewProof';
+import { isNativeShell } from '../lib/platform';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -215,6 +215,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState<'checking' | 'sending' | 'signing' | null>(null);
+  const [loginCooldown, setLoginCooldown] = useState(0);
+  const [loginLocked, setLoginLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signupNotice, setSignupNotice] = useState('');
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
@@ -228,12 +231,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     return () => scan.current?.abort();
   }, [accountType, mode]);
 
-  // The wallpaper drifts and reveals its bright orb only on the two entry
-  // screens. Cleanup is deliberately unconditional so authenticated, reset,
-  // status, and every sign-up screen always return to the static wallpaper.
+  // The wallpaper drifts only on Sign in. Cleanup is deliberately
+  // unconditional so welcome, recovery, status, and sign-up stay static.
   useEffect(() => {
     const root = document.documentElement;
-    if (mode === 'welcome' || mode === 'login') {
+    if (mode === 'login') {
       root.dataset.wpMotion = 'on';
     } else {
       delete root.dataset.wpMotion;
@@ -381,11 +383,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(60);
+  const [resending, setResending] = useState(false);
   // The confirmation replaces the form, so it takes focus and announces itself
   // instead of leaving the person on a button that no longer exists.
   useEffect(() => {
     if (forgotSent) forgotSentRef.current?.focus({ preventScroll: true });
   }, [forgotSent]);
+
+  useEffect(() => {
+    if (!forgotSent || resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [forgotSent, resendSeconds]);
+
+  useEffect(() => {
+    if (loginCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setLoginCooldown((seconds) => {
+        const next = Math.max(0, seconds - 1);
+        if (next === 0) {
+          setError((current) => current?.startsWith('Please wait about ') ? null : current);
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [loginCooldown]);
+
   // Change 2: both are required before Create account. No date of birth is asked.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -665,15 +690,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       return;
     }
 
+    if (mode === 'login' && (loginCooldown > 0 || loginLocked)) return;
     submittingRef.current = true;
     setSubmitting(true);
+    setSubmitStage(mode === 'signup' ? null : 'checking');
 
     try {
       if (mode === 'login') {
-        await signInUser(idNumber, password, await challenge.consume());
+        const captchaToken = await challenge.consume();
+        setSubmitStage('signing');
+        await signInUser(idNumber, password, captchaToken);
+        setLoginCooldown(0);
+        setLoginLocked(false);
       } else if (mode === 'forgot') {
         rememberResetIdentifier(forgotIdentifier);
-        await requestPasswordReset(forgotIdentifier, await challenge.consume());
+        const captchaToken = await challenge.consume();
+        setSubmitStage('sending');
+        await requestPasswordReset(forgotIdentifier, captchaToken);
+        setResendSeconds(60);
         setForgotSent(true);
       } else {
         if (!department.trim()) {
@@ -741,12 +775,39 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         }
       }
     } catch (err) {
-      trackFunnel('auth_error', { mode, message: formatAuthError(err) });
-      setError(formatAuthError(err));
+      const message = formatAuthError(err);
+      trackFunnel('auth_error', { mode, message });
+      setError(message);
+      if (mode === 'login') {
+        if (err instanceof ClientCooldownError) setLoginCooldown(err.seconds);
+        if (message === 'Too many attempts. Try again in a few minutes.') setLoginLocked(true);
+      }
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
+      setSubmitStage(null);
       // Tokens are single-use: every outcome gets a freshly rendered widget.
+      try { challenge.reset(); } catch { /* widget not mounted */ }
+    }
+  };
+
+  const handleResendReset = async () => {
+    if (resendSeconds > 0 || resending || submittingRef.current) return;
+    submittingRef.current = true;
+    setResending(true);
+    setError(null);
+    setSubmitStage('checking');
+    try {
+      const captchaToken = await challenge.consume();
+      setSubmitStage('sending');
+      await requestPasswordReset(forgotIdentifier, captchaToken);
+      setResendSeconds(60);
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      submittingRef.current = false;
+      setResending(false);
+      setSubmitStage(null);
       try { challenge.reset(); } catch { /* widget not mounted */ }
     }
   };
@@ -762,6 +823,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     setError(null);
     setSignupNotice('');
     setForgotSent(false);
+    setResendSeconds(60);
+    setResending(false);
+    setSubmitStage(null);
     setStep(1);
     setFieldErrors({});
     setTouched({});
@@ -1149,7 +1213,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const header = (
     <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 pt-safe">
-      {mode === 'welcome' ? (
+      {mode === 'forgot' && forgotSent ? (
+        <span aria-hidden="true" />
+      ) : mode === 'welcome' ? (
         <div className="flex items-center gap-2.5">
           <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.28)]">
             <GraduationCap className="h-5 w-5" />
@@ -1201,7 +1267,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     <p
       role="status"
       aria-live="polite"
-      className="lg mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body"
+      className="mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body shadow-sm"
     >
       <WifiOff className="h-3.5 w-3.5 shrink-0 text-brand" />
       You&apos;re offline — connect to sign in or create an account
@@ -1214,7 +1280,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     paddingRight: 'env(safe-area-inset-right, 0px)',
   } as const;
 
-  const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
+  const errorAlert = error ? (
+    <Alert variant="error" className="!bg-danger-bg backdrop-blur-none shadow-sm">{error}</Alert>
+  ) : null;
 
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
@@ -1328,7 +1396,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                     </p>
                   </div>
 
-                  {signupNotice && <Alert variant="success">{signupNotice}</Alert>}
+                  {signupNotice && (
+                    <Alert variant="success" className="!bg-success-bg backdrop-blur-none shadow-sm">
+                      {signupNotice}
+                    </Alert>
+                  )}
 
                   <div className="space-y-3">
                     <Field label="Matric number, staff ID or email" htmlFor="idNumber" error={fieldErrors.idNumber}>
@@ -1376,52 +1448,62 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       />
                     </Field>
 
-                    <button
-                      type="button"
-                      onClick={() => switchMode('forgot')}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[13px] font-semibold text-brand hover:underline cursor-pointer"
-                    >
-                      <KeyRound className="w-3.5 h-3.5" />
-                      Forgot your password?
-                    </button>
-                    <p className="text-[12.5px] text-ink-muted">Staff? Use your staff ID.</p>
+                    <div className="flex min-h-11 items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => switchMode('forgot')}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-left text-[13px] font-semibold text-brand hover:underline cursor-pointer"
+                      >
+                        <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                        Forgot your password?
+                      </button>
+                      <p className="shrink-0 text-right text-[12px] text-ink-muted">Staff? Use your staff ID.</p>
+                    </div>
                   </div>
-                  {footerNote}
                 </div>
               )}
 
               {mode === 'forgot' && (
-                <div className="auth-rise space-y-5">
-                  {offlinePill}
-                  <div>
-                    <h1
-                      ref={forgotHeadingRef}
-                      tabIndex={-1}
-                      className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
-                    >
-                      Reset your password
+                forgotSent ? (
+                  <div
+                    ref={forgotSentRef}
+                    role="status"
+                    aria-live="polite"
+                    tabIndex={-1}
+                    className="auth-rise mx-auto max-w-[360px] text-center outline-none"
+                  >
+                    <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-line bg-surface text-brand shadow-sm">
+                      <Mail className="h-7 w-7" aria-hidden="true" />
+                    </span>
+                    <h1 className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+                      Check your inbox
                     </h1>
-                    <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Enter your matric number, staff ID or email. We’ll send a link to your recovery email.
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-ink-muted">
+                      If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                    </p>
+                    <p className="mt-5 text-[12.5px] text-ink-muted">
+                      Can’t reach that email?{' '}
+                      <a href={SUPPORT_MAILTO} className="font-semibold text-brand underline underline-offset-2">
+                        Contact support
+                      </a>
                     </p>
                   </div>
-
-                  {forgotSent ? (
-                    <div
-                      ref={forgotSentRef}
-                      role="status"
-                      aria-live="polite"
-                      tabIndex={-1}
-                      className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md outline-none"
-                    >
-                      <h2 className="flex items-center gap-2 text-[14px] font-semibold text-success">
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Check your inbox
-                      </h2>
-                      <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-body">
-                        If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                ) : (
+                  <div className="auth-rise space-y-5">
+                    {offlinePill}
+                    <div>
+                      <h1
+                        ref={forgotHeadingRef}
+                        tabIndex={-1}
+                        className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
+                      >
+                        Reset your password
+                      </h1>
+                      <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                        Enter your matric number, staff ID or email. We’ll send a link to your recovery email.
                       </p>
                     </div>
-                  ) : (
+
                     <Field
                       label="Matric number, staff ID or email"
                       htmlFor="forgotIdentifier"
@@ -1446,9 +1528,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                         placeholder="UG21/CS/1001 or you@gmail.com"
                       />
                     </Field>
-                  )}
-                  {footerNote}
-                </div>
+                  </div>
+                )
               )}
 
               {mode === 'signup' && (
@@ -1480,8 +1561,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               {mode === 'login' && (
                 <>
                   <div className="-mx-1">{challenge.widget}</div>
-                  <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Signing in…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
-                    Sign in
+                  <Button
+                    type="submit"
+                    variant="glass"
+                    size="lg"
+                    full
+                    loading={submitting}
+                    loadingLabel={submitStage === 'checking' ? 'Checking…' : 'Signing in…'}
+                    disabled={loginCooldown > 0 || loginLocked}
+                    className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
+                  >
+                    {loginLocked
+                      ? 'Try again later'
+                      : loginCooldown > 0
+                        ? `Try again in 0:${String(loginCooldown).padStart(2, '0')}`
+                        : 'Sign in'}
                   </Button>
                   <p className="pt-0.5 text-center text-[12.5px] text-ink-muted">
                     New to GSU Connect?{' '}
@@ -1489,35 +1583,68 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       Create account
                     </button>
                   </p>
+                  {footerNote}
                 </>
               )}
 
               {mode === 'forgot' && !forgotSent && (
                 <>
-                  <div className="-mx-1">{challenge.widget}</div>
+                  <div>{challenge.widget}</div>
                   <Button
                     type="submit"
+                    variant="glass"
                     size="lg"
                     full
                     loading={submitting}
-                    loadingLabel="Sending…"
-                    disabled={challenge.required && !challenge.ready}
-                    className="min-h-[52px] rounded-2xl text-[15px]"
+                    loadingLabel={submitStage === 'checking' ? 'Checking…' : 'Sending…'}
+                    className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
                   >
                     Send reset link
                   </Button>
-                  {challenge.required && !challenge.ready && (
-                    <p role="status" className="text-center text-[11.5px] leading-snug text-ink-muted">
-                      Waiting for the security check. If it does not finish, refresh and try again.
-                    </p>
-                  )}
+                  {footerNote}
                 </>
               )}
 
               {mode === 'forgot' && forgotSent && (
-                <Button type="button" size="lg" full onClick={() => switchMode('login')} className="min-h-[52px] rounded-2xl text-[15px]">
-                  Back to sign in
-                </Button>
+                <>
+                  <div>{challenge.widget}</div>
+                  {isNativeShell() && (
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="lg"
+                      full
+                      onClick={() => { window.location.href = 'mailto:'; }}
+                      className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
+                    >
+                      Open email app
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="lg"
+                    full
+                    loading={resending}
+                    loadingLabel={submitStage === 'checking' ? 'Checking…' : 'Sending…'}
+                    disabled={resendSeconds > 0}
+                    onClick={() => void handleResendReset()}
+                    className="lg min-h-[52px] !rounded-full text-[15px] text-ink"
+                  >
+                    {resendSeconds > 0
+                      ? `Resend link in 0:${String(resendSeconds).padStart(2, '0')}`
+                      : 'Resend link'}
+                  </Button>
+                  <p className="text-center text-[12.5px] text-ink-muted">
+                    <button
+                      type="button"
+                      onClick={() => switchMode('login')}
+                      className="min-h-[44px] font-semibold text-brand hover:underline cursor-pointer"
+                    >
+                      Back to sign in
+                    </button>
+                  </p>
+                </>
               )}
 
               {mode === 'signup' && (
@@ -1682,6 +1809,10 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
     if (Object.keys(next).length > 0) {
       setFieldErrors(next);
       setTouched({ password: true, confirmPassword: true });
+      const firstId = next.password ? 'newPassword' : 'confirmPassword';
+      const firstInvalid = document.getElementById(firstId);
+      firstInvalid?.focus();
+      firstInvalid?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }
     if (submittingRef.current) return;
@@ -1701,9 +1832,21 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
     }
   };
 
+  const passwordRules = passwordRuleState(password);
+  const ruleItems = [
+    ['At least 8 characters', passwordRules.longEnough],
+    ['A letter', passwordRules.hasLetter],
+    ['A number', passwordRules.hasNumber],
+    ['Not a common password', passwordRules.notCommon],
+  ] as const;
+
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6"
+      >
         <main
           className="flex flex-1 flex-col justify-center py-8"
           style={{
@@ -1711,28 +1854,25 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
             paddingRight: 'env(safe-area-inset-right, 0px)',
           }}
         >
-          <div className="mb-6 flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-[14px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9)]">
-              <KeyRound className="w-5 h-5" />
-            </div>
+          <div className="auth-rise space-y-5">
             <div>
               <h1
                 ref={headingRef}
                 tabIndex={-1}
-                className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink outline-none"
+                className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink outline-none"
               >
                 Set a new password
               </h1>
-              <p className="text-[12px] text-ink-muted">GSU Connect</p>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                Choose something only you would know.
+              </p>
             </div>
-          </div>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Field
               label="New Password"
               htmlFor="newPassword"
               error={fieldErrors.password}
-              extraDescribedBy="new-password-strength"
+              extraDescribedBy="new-password-strength new-password-rules"
             >
               <Input
                 id="newPassword"
@@ -1756,8 +1896,35 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                   </button>
                 }
               />
+              <PasswordStrengthMeter value={password} labelId="new-password-strength" showWhenEmpty className="mt-2" />
             </Field>
-            <PasswordStrengthMeter value={password} labelId="new-password-strength" />
+
+            <ul
+              id="new-password-rules"
+              aria-label="Password requirements"
+              className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-3.5 shadow-sm sm:grid-cols-2"
+            >
+              {ruleItems.map(([label, met]) => (
+                <li
+                  key={label}
+                  data-rule-met={met ? 'true' : 'false'}
+                  className={`flex items-center gap-2 text-[12.5px] ${met ? 'text-brand' : 'text-ink-muted'}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`grid h-4 w-4 place-items-center rounded-full border text-[10px] font-bold ${
+                      met ? 'border-brand bg-brand text-on-brand' : 'border-line bg-sunken'
+                    }`}
+                  >
+                    {met ? '✓' : ''}
+                  </span>
+                  {label}
+                </li>
+              ))}
+            </ul>
+            <p className="-mt-3 text-[12px] leading-relaxed text-ink-muted">
+              We also block passwords that match your ID, phone, email or name.
+            </p>
 
             <Field
               label="Confirm New Password"
@@ -1777,15 +1944,26 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                 leadingIcon={Lock}
               />
             </Field>
-
-            {error && <Alert variant="error">{error}</Alert>}
-
-            <Button type="submit" size="lg" full loading={submitting} loadingLabel="Updating…" className="min-h-[52px] rounded-2xl text-[15px]">
-              Update Password
-            </Button>
-          </form>
+          </div>
         </main>
-      </div>
+
+        <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
+          {error && (
+            <Alert variant="error" className="!bg-danger-bg backdrop-blur-none shadow-sm">{error}</Alert>
+          )}
+          <Button
+            type="submit"
+            variant="glass"
+            size="lg"
+            full
+            loading={submitting}
+            loadingLabel="Updating…"
+            className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
+          >
+            Update Password
+          </Button>
+        </div>
+      </form>
     </div>
   );
 };

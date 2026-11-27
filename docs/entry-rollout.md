@@ -15,6 +15,32 @@ Historical orphaned documents of **already-approved** accounts are not silently 
 
 `npm run test:entry` runs the PostgreSQL policy/queue fixture, OCR parser tests, and a mocked Storage API retry test. `npm run lint` and `npm run build` verify TypeScript and asset packaging. The PostgreSQL engine does not emulate GoTrue, hosted Storage, pg_net delivery, or a live Realtime subscription. The OCR worker, English model, WASM and PDF worker are bundled locally; the proof is never sent to a third-party OCR provider. PDF assistance reads the first page; unreadable, encrypted, multi-page or unlabelled evidence can still be submitted with manual details.
 
+## Reviewer decision email outbox
+
+Approval/rejection mail is deliberately **after** the review transaction. Migration `20261216_review_decision_email_outbox.sql` adds a private outbox and extends `phase1_private.entry_changed()` so only a real transition to `approved` or `rejected` queues one event. A queue failure is caught inside the trigger and cannot roll back the reviewer’s decision. The outbox stores the account UUID, decision, stable event UUID, attempts and timestamps — never an email address, rejection reason, document path or reviewer identity. The worker resolves the current saved, verified recovery inbox only while claiming a job.
+
+### Production order
+
+1. Confirm `BREVO_API_KEY` and `BREVO_SENDER_EMAIL` still point to the same verified sender used by password reset. Do not copy either value into SQL, logs, the client bundle or this repository.
+2. Generate a new random `REVIEW_DECISION_WORKER_SECRET` of at least 32 characters in the deployment secret manager. Set it only as an Edge Function secret. Create matching Supabase Vault secrets named `review_decision_worker_token` and `review_decision_worker_url`; the URL is this project’s HTTPS `/functions/v1/review-decision-email` endpoint. Never paste the token into a migration or cron command.
+3. Apply `20261216_review_decision_email_outbox.sql`. Verify `anon` and `authenticated` cannot execute the claim, completion or stats RPCs and that existing review RPC grants are unchanged.
+4. Deploy `supabase/functions/review-decision-email` with `verify_jwt = false`. This is intentional: the function rejects every POST without the dedicated Vault-backed bearer before claiming a job. A request without that bearer must return 401. Do not replace this with an unauthenticated handler.
+5. Apply `20261217_review_decision_email_scheduler.sql` after both Vault values exist. It schedules `review-decision-email-every-minute`; `cron.job.command` contains only `select phase1_private.wake_review_decision_email()` and no secret. Confirm one `net.http_post` request is produced and receives HTTP 200.
+6. Monitor with `select * from public.review_decision_email_stats();` from an operator/service-role session. `pending`, `skipped`, `failed`, and `failures` are counts only. Delivery retries after 2 minutes, 5 minutes and 10 minutes, then retains a terminal failure after the fourth attempt. The stable event UUID is sent in Brevo’s message `headers.idempotencyKey` on every retry, and Brevo’s duplicate-key response is treated as the original success. An unresolved event is failed at 25 minutes rather than retried after Brevo’s 30-minute idempotency window. Never add recipient addresses to worker logs or monitoring labels.
+
+Rollback the scheduler first with `select cron.unschedule('review-decision-email-every-minute');`, then stop the function. Do not drop an outbox containing pending/failed events until operations has exported count-only evidence and explicitly accepted losing those notifications. Rolling back email must not reverse account decisions.
+
+### Approved and rejected test accounts
+
+Use two synthetic pending accounts whose saved recovery inboxes you control; do not use real proof documents or a production student’s address.
+
+1. Review the first account through the normal reviewer UI and approve it once. Confirm the account becomes approved even if the email worker is temporarily unavailable. Restore the worker, wait for the scheduled run, and verify exactly one message arrives with subject `You’re approved on GSU Connect`, the approved copy, first name only, and one green **Open GSU Connect** button to `https://gsuconnect.com`.
+2. Review the second account through the normal reviewer UI and reject it once. Verify exactly one message arrives with subject `An update on your GSU Connect registration`, the rejected copy, first name only, and the same single app button. Confirm the message includes no selected rejection reason, uploaded-document metadata or reviewer identity.
+3. For each event, inspect the private outbox from an operator session: terminal state should be `sent`, normally with `attempts = 1`; the row must contain no destination column. Re-run the scheduler and confirm no second message is delivered. Then verify a synthetic account with no verified recovery inbox is marked `skipped` and only the aggregate skipped count changes.
+4. Search Edge Function logs for the test period. They may contain only generic stage/kind failures and aggregate response counts; no email address may appear.
+
+Local coverage is included in `tests/review-decision-email.test.mjs` and the PGlite fixture `supabase/tests/review-decision-email.mjs`. Run `npx tsx --test tests/review-decision-email.test.mjs`, `npm run test:phase1`, `npm run lint`, and `npm run build` before rollout.
+
 ### Private owner binding and staff review — staged, not authorized for production
 
 1. **Lockout risk:** the owner cannot be demoted, suspended, expired, transferred or deleted by normal application flows. Losing Auth access or the second factor can lock out exceptional administrative access. A database operator with DDL privileges is outside this guarantee. Agree on an independently authenticated, offline recovery procedure first. Do not weaken the binding to troubleshoot login.
