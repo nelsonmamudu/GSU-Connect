@@ -99,6 +99,7 @@ import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
 import { usePermissions } from './config/permissions';
+import { TabGlide } from './components/ui/Glass';
 
 const LazyAuthScreen = React.lazy(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
@@ -1404,6 +1405,8 @@ function MainApp() {
   // from Profile, so it never appears as a sixth navigation tab.
   const primaryTabs: AppTab[] = ['chats', 'announcements', 'campus', 'academics', 'profile'];
   const mobileCoreTabs = primaryTabs;
+  // Index of the active slot, used to glide the floating tab highlight.
+  const activeTabIndex = Math.max(0, mobileCoreTabs.indexOf(activeTab));
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
@@ -1565,14 +1568,14 @@ function MainApp() {
           className={`sticky top-0 z-20 pt-safe ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
           } ${
-            activeTab === 'chats'
-              ? 'px-3 py-2'
-              : 'min-h-14 px-3 sm:px-6 border-b border-line/60 glass-chrome'
+            activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
           }`}
         >
           <div
             className={`flex-1 flex items-center justify-between gap-2 ${
-              activeTab === 'chats' ? 'lg min-h-14 rounded-[28px] px-3' : 'min-w-0'
+              activeTab === 'chats'
+                ? 'lg min-h-14 rounded-[28px] px-3'
+                : 'gx-capsule min-h-14 min-w-0 px-3.5'
             }`}
           >
           <div className="flex items-center gap-2 min-w-0">
@@ -1731,7 +1734,7 @@ function MainApp() {
           className={`page-enter flex-1 max-w-6xl w-full mx-auto bg-transparent ${
             hideMobileBottomBar
               ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
-              : 'px-3 sm:px-6 py-4 pb-24 md:pb-6'
+              : 'px-3 sm:px-6 py-4 pb-28 md:pb-6'
           }`}
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
@@ -1893,6 +1896,9 @@ function MainApp() {
               <LazyProfileView
                 currentUser={currentUser}
                 theme={theme}
+                stats={{
+                  connections: chatsForView.filter((chat) => chat.type === 'dm').length,
+                }}
                 onToggleTheme={handleToggleTheme}
                 starredMessages={starredMessages}
                 onJumpToMessage={(chatId, messageId) => {
@@ -1954,12 +1960,13 @@ function MainApp() {
         </main>
       </div>
 
-      {/* Fixed Mobile Bottom Tab Bar — Chats · Academics · Notices · Campus · Profile */}
+      {/* Floating glass tab capsule — 5 slots, sliding highlight that stretches */}
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="lg md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe grid grid-cols-5 min-h-[4rem] px-0.5"
+          className="gx-tabbar md:hidden"
         >
+          <TabGlide index={activeTabIndex} />
           {mobileCoreTabs.map((tabId) => {
             const item = navItems.find((n) => n.id === tabId)!;
             const Icon = item.icon;
@@ -1971,33 +1978,33 @@ function MainApp() {
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center min-w-0 min-h-[44px] px-0.5 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-brand'
-                    : 'text-ink-muted hover:text-ink dark:hover:text-ink-soft'
+                className={`gx-tab relative min-w-0 ${
+                  isActive ? 'text-brand' : 'text-ink-muted'
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="tab-active"
-                    aria-hidden="true"
-                    className="absolute inset-x-1.5 top-1.5 bottom-1.5 rounded-2xl bg-brand-subtle/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(11,99,67,0.07)] dark:bg-brand-subtle/45 dark:shadow-none"
-                    transition={{ type: 'spring', bounce: 0, duration: 0.34 }}
+                <span className="relative inline-flex">
+                  <Icon
+                    className={`w-[21px] h-[21px] ${isActive ? 'fill-current' : ''}`}
                   />
-                )}
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="relative">
-                    <Icon className="w-[20px] h-[20px]" />
-                    {item.badge !== undefined && item.badge > 0 && (
-                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums">
-                        {item.badge > 99 ? '99+' : item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[12px] font-semibold leading-none mt-1 whitespace-nowrap truncate max-w-full">
-                    {item.label}
-                  </span>
-                </div>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
+                  {item.dot && (
+                    <span
+                      aria-label="Unread updates"
+                      className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warn ring-2 ring-white/70 dark:ring-black/40"
+                    />
+                  )}
+                </span>
+                <span
+                  className={`text-[10.5px] leading-none whitespace-nowrap transition-opacity ${
+                    isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
+                  }`}
+                >
+                  {item.label === 'Notice Board' ? 'Notices' : item.label}
+                </span>
               </button>
             );
           })}
