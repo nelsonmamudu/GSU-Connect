@@ -515,7 +515,7 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
   }
   const trimmed = identifier.trim();
   if (trimmed.length < 3 || trimmed.length > 120) {
-    throw new Error('Please enter a valid Matric Number, Staff ID or registered phone number.');
+    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
   }
   if (trimmed.includes('@')) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
