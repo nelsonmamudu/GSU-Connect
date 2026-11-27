@@ -213,6 +213,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
+  // A successful sign-up can emit SIGNED_IN before AuthScreen has rendered its
+  // completion card. Hold that one session until “Sign in to continue” (or
+  // Back) acknowledges the card; ordinary sign-ins still route immediately.
+  const holdSignupSessionRef = useRef(false);
+  const deferredSignupUserRef = useRef<SupabaseAuthUser | null>(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   /** Set after a password change so the sign-in screen can say so. */
   const [authNotice, setAuthNotice] = useState('');
@@ -398,11 +403,38 @@ function MainApp() {
     activeChatIdRef.current = activeChatId;
   }, [activeChatId]);
 
+  const handleSignupSessionState = (state: 'submitting' | 'complete' | 'idle') => {
+    if (state === 'submitting') {
+      deferredSignupUserRef.current = null;
+      holdSignupSessionRef.current = true;
+      return;
+    }
+    if (state === 'complete') {
+      holdSignupSessionRef.current = true;
+      return;
+    }
+
+    holdSignupSessionRef.current = false;
+    const deferredUser = deferredSignupUserRef.current;
+    deferredSignupUserRef.current = null;
+    if (deferredUser) {
+      setAccountExpiredGate(false);
+      setAuthReady(true);
+      setUserLoading(true);
+      setAuthUser(deferredUser);
+    }
+  };
+
   // 1. Auth state listener (Supabase Auth)
   useEffect(() => {
     let previousUid: string | undefined;
     const unsub = subscribeToAuthState((event, session) => {
       const user = session?.user ?? null;
+      if (user && holdSignupSessionRef.current) {
+        deferredSignupUserRef.current = user;
+        setAuthReady(true);
+        return;
+      }
       setAuthUser(user);
       setAuthReady(true);
       if (event === 'PASSWORD_RECOVERY') {
@@ -1276,6 +1308,7 @@ function MainApp() {
           departments={effectiveDepartments}
           notice={authNotice || undefined}
           startInForgot={offerForgot}
+          onSignupSessionState={handleSignupSessionState}
         />
       </React.Suspense>
     );

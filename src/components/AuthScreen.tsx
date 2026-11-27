@@ -107,6 +107,8 @@ interface AuthScreenProps {
   notice?: string;
   /** Open straight on Forgot password (used by the expired-link screen). */
   startInForgot?: boolean;
+  /** Hold an immediate Supabase session until the completion card is acknowledged. */
+  onSignupSessionState?: (state: 'submitting' | 'complete' | 'idle') => void;
 }
 
 /** Three solid bars: the wider current bar makes the active step unmistakable. */
@@ -180,7 +182,12 @@ function WelcomeStack() {
   );
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, startInForgot }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  departments,
+  notice,
+  startInForgot,
+  onSignupSessionState,
+}) => {
   const [mode, setMode] = useState<AuthMode>(() =>
     new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
   );
@@ -769,6 +776,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               ? graduationLevelLabel()
               : (level as AcademicLevel);
 
+        // Supabase may create a live session before signUpUser resolves. Ask the
+        // app shell to defer that route so the Account created card cannot be
+        // replaced by the pending-account gate before anyone sees it.
+        onSignupSessionState?.('submitting');
         const createdAccount = await signUpUser({
           captchaToken: await challenge.consume(),
           fullName,
@@ -807,8 +818,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         setFieldErrors({});
         setTouched({});
         setSignupComplete({ hasProof: Boolean(createdAccount.idCardPath) });
+        onSignupSessionState?.('complete');
       }
     } catch (err) {
+      if (mode === 'signup') onSignupSessionState?.('idle');
       const message = formatAuthError(err);
       trackFunnel('auth_error', { mode, message });
       setError(message);
@@ -889,6 +902,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const goBack = () => {
     if (signupComplete) {
+      onSignupSessionState?.('idle');
       switchMode('login');
       return;
     }
@@ -1463,7 +1477,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                   variant="glass"
                   size="lg"
                   full
-                  onClick={() => switchMode('login')}
+                  onClick={() => {
+                    onSignupSessionState?.('idle');
+                    switchMode('login');
+                  }}
                   className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
                 >
                   Sign in to continue
