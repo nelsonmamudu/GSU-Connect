@@ -1,108 +1,114 @@
-/* GSU Connect · app backdrop — "Quiet Paper".
+/* GSU Connect · app backdrop — "Studio Tile".
    ---------------------------------------------------------------------------
-   The backdrop is not decoration; it is the surface the whole app sits on. Two
-   surfaces only, and both are quiet:
+   The backdrop is the material every pane samples, so it has to have structure
+   to bend. A flat wash behind a lens refracts to a flat wash: that is why the
+   previous version read as grey-green boxes on a green page.
 
-     Light  — cool paper (#f4f6f2) that warms very slightly toward the bottom,
-              with one emerald veil bleeding in from the top edge.
-     Dark   — near-black green (#06110d) with the same emerald veil at low
-              strength, so the top of the screen has depth without colour noise.
+   What it is now, and why:
 
-   The previous version floated four coloured fields (mint, sky, gold, lilac)
-   behind every screen. They looked fine on the welcome screen and turned every
-   list, card and sheet below them into a green haze — text lost contrast and
-   white surfaces read as translucent. This version keeps one hue, one light
-   source, and lets the surfaces do the work.
+     · A neutral, barely-tinted base. The colour in this app comes from content
+       and from the emerald accents, not from the page wash.
+     · A tile grid, 96px, one hairline. The reference material puts glass over a
+       gridded studio wall for exactly this reason: without a line to bend, a
+       lens has nothing to show you. It also gives the glass a sense of scale.
+     · One white bloom at the top edge — the light source — and one emerald
+       bloom rising from the foot of the page, at low strength, so panes pick up
+       colour where the page is coloured and stay neutral where it is not.
+     · Fine static grain. It hides gradient banding on OLED and reads as a
+       surface rather than a rectangle.
+
+   The whole stack is published as --gx-wallpaper so a glass surface can paint
+   the same backdrop inside itself (background-attachment: fixed keeps it
+   aligned with this layer) and then magnify it at the rim. That duplicated,
+   slightly scaled sample is what a real pane does, and it works in every
+   browser — unlike url() in backdrop-filter, which Chrome ignores.
 
    Markup, once, as the first child of <body>:
      <div class="gc-wp" aria-hidden="true"></div>
 
-   Children of .gc-wp from the earlier mesh are neutralised, so markup written
-   against the old version keeps working and renders nothing extra.
-
-   Nothing here animates. A backdrop that moves behind a scrolling feed costs
-   GPU time on mid-range phones and adds nothing the eye can use.
+   Nothing here animates.
    --------------------------------------------------------------------------- */
 
 :root {
-  --wp-base: #f4f6f2;
-  --wp-base-bottom: #eef1ec;
+  --gx-wp-base: #d3dad5;
+  --gx-wp-foot: #c7d0ca;
+  --gx-wp-grid: rgba(20, 40, 32, 0.11);
+  --gx-wp-bloom: rgba(15, 122, 82, 0.11);
+  --gx-wp-glow: rgba(255, 255, 255, 0.85);
+  --gx-wp-grain: 0.03;
+  --gx-wp-tile: 96px;
+
+  --gx-wallpaper:
+    repeating-linear-gradient(
+      0deg,
+      var(--gx-wp-grid) 0 1px,
+      transparent 1px var(--gx-wp-tile)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--gx-wp-grid) 0 1px,
+      transparent 1px var(--gx-wp-tile)
+    ),
+    radial-gradient(120% 58% at 50% -20%, var(--gx-wp-glow) 0%, transparent 68%),
+    radial-gradient(85% 46% at 78% 108%, var(--gx-wp-bloom) 0%, transparent 72%),
+    radial-gradient(70% 40% at 8% 92%, var(--gx-wp-bloom) 0%, transparent 74%),
+    linear-gradient(180deg, var(--gx-wp-base) 0%, var(--gx-wp-foot) 100%);
+
+  /* Kept for markup and stylesheets written against the previous names. */
+  --wp-base: var(--gx-wp-base);
+  --wp-base-bottom: var(--gx-wp-foot);
   --wp-veil: #0f7a52;
-  --wp-veil-strength: 0.1;
-  --wp-veil-height: 46vh;
-  --wp-glow: #ffffff;
-  --wp-glow-strength: 0.55;
-  --wp-grain: 0.035;
+  --wp-grain: var(--gx-wp-grain);
 }
 
 :root[data-theme='dark'],
 :root.dark {
-  --wp-base: #07120e;
-  --wp-base-bottom: #050d0a;
-  --wp-veil: #0f9d68;
-  --wp-veil-strength: 0.22;
-  --wp-veil-height: 40vh;
-  --wp-glow: #0f7a52;
-  --wp-glow-strength: 0.3;
-  --wp-grain: 0.05;
+  --gx-wp-base: #050b09;
+  --gx-wp-foot: #030705;
+  --gx-wp-grid: rgba(255, 255, 255, 0.07);
+  --gx-wp-bloom: rgba(63, 208, 138, 0.2);
+  --gx-wp-glow: rgba(63, 208, 138, 0.16);
+  --gx-wp-grain: 0.05;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not(.light) {
-    --wp-base: #07120e;
-    --wp-base-bottom: #050d0a;
-    --wp-veil: #0f9d68;
-    --wp-veil-strength: 0.22;
-    --wp-veil-height: 40vh;
-    --wp-glow: #0f7a52;
-    --wp-glow-strength: 0.3;
-    --wp-grain: 0.05;
+    --gx-wp-base: #050b09;
+    --gx-wp-foot: #030705;
+    --gx-wp-grid: rgba(255, 255, 255, 0.07);
+    --gx-wp-bloom: rgba(63, 208, 138, 0.2);
+    --gx-wp-glow: rgba(63, 208, 138, 0.16);
+    --gx-wp-grain: 0.05;
   }
 }
 
-/* The base colour lives on <html> so the area behind the safe insets — status
-   bar, home indicator — matches the page instead of flashing white. */
+/* The base colour lives on <html> so the safe insets — status bar, home
+   indicator — match the page instead of flashing white. */
 html {
-  background-color: var(--wp-base);
+  background-color: var(--gx-wp-base);
 }
 
+/* The painted backdrop. background-size is pinned to the viewport so this layer
+   and any pane painting var(--gx-wallpaper) with background-attachment: fixed
+   line up pixel for pixel; the pane then scales its copy to refract. */
 .gc-wp {
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background-color: var(--wp-base);
-  background-image:
-    /* One light source at the top edge. */
-    radial-gradient(
-      130% 60% at 50% -22%,
-      color-mix(in srgb, var(--wp-veil) calc(var(--wp-veil-strength) * 100%), transparent) 0%,
-      transparent 72%
-    ),
-    /* A soft lift behind the header so glass bars have something to show. */
-    radial-gradient(
-      90% 34% at 50% 0%,
-      color-mix(in srgb, var(--wp-glow) calc(var(--wp-glow-strength) * 100%), transparent) 0%,
-      transparent 78%
-    ),
-    /* A long, almost invisible vertical wash: warmer at the foot. */
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      transparent 55%,
-      var(--wp-base-bottom) 100%
-    );
+  background-color: var(--gx-wp-base);
+  background-image: var(--gx-wallpaper);
+  background-size: 100% 100%;
+  background-attachment: fixed;
   isolation: isolate;
 }
 
-/* Fine static grain. It hides the banding a large soft gradient shows on an
-   OLED phone, and reads as paper rather than as a flat rectangle. */
 .gc-wp::after {
   content: '';
   position: absolute;
   inset: 0;
-  opacity: var(--wp-grain);
+  opacity: var(--gx-wp-grain);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
 }
@@ -115,18 +121,16 @@ html {
   display: none;
 }
 
-/* The address bar tint follows the same base, so the browser chrome and the
-   page do not disagree at the top of the screen. */
 @supports (background-color: color-mix(in srgb, red 50%, blue)) {
   html {
-    scrollbar-color: var(--color-scrollbar-thumb) var(--wp-base);
+    scrollbar-color: var(--color-scrollbar-thumb) var(--gx-wp-base);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .gc-wp {
     background-image: none;
-    background-color: var(--wp-base);
+    background-color: var(--gx-wp-base);
   }
   .gc-wp::after {
     display: none;

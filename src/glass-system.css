@@ -74,9 +74,21 @@
   .gx-card {
     position: relative;
     border-radius: var(--gx-r-lg);
-    background: var(--gx-card);
-    border: 1px solid var(--gx-hairline);
-    box-shadow: var(--gx-shadow);
+    /* Same material as .glass-card: the page backdrop repainted under a thin
+       tint, not a flat fill. A view that used the gx-* vocabulary was reading
+       as a painted board next to every rebuilt pane. */
+    background-color: transparent;
+    background-image:
+      linear-gradient(var(--gx-lens-fill, var(--gx-card)), var(--gx-lens-fill, var(--gx-card))),
+      var(--gx-wallpaper, none);
+    background-size: 100% 100%, 102.5% 102.5%;
+    background-position: 0 0, center;
+    background-attachment: scroll, fixed;
+    border: 1px solid var(--gx-lens-edge, var(--gx-hairline));
+    box-shadow:
+      var(--gx-shadow),
+      inset 0 1px 0 var(--gx-lens-top, transparent),
+      inset 0 -12px 18px -16px var(--gx-lens-lip, transparent);
   }
 
   /* ---- Material: chrome --------------------------------------------------
@@ -199,9 +211,18 @@
 
   .gx-group {
     border-radius: var(--gx-r-lg);
-    background: var(--gx-card);
-    border: 1px solid var(--gx-hairline);
-    box-shadow: var(--gx-shadow);
+    background-color: transparent;
+    background-image:
+      linear-gradient(var(--gx-lens-fill, var(--gx-card)), var(--gx-lens-fill, var(--gx-card))),
+      var(--gx-wallpaper, none);
+    background-size: 100% 100%, 102.5% 102.5%;
+    background-position: 0 0, center;
+    background-attachment: scroll, fixed;
+    border: 1px solid var(--gx-lens-edge, var(--gx-hairline));
+    box-shadow:
+      var(--gx-shadow),
+      inset 0 1px 0 var(--gx-lens-top, transparent),
+      inset 0 -12px 18px -16px var(--gx-lens-lip, transparent);
     overflow: hidden;
   }
   .gx-group > * + * {
