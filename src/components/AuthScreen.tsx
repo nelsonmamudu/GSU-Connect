@@ -6,7 +6,6 @@ import {studentProof,staffProof,proofTypes} from '../utils/proof';
 import {
   getGraduationClassYear,
   graduationLevelLabel,
-  setGraduationClassYear,
 } from '../utils/graduationClass';
 import { ProofDropzone } from './ProofDropzone';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
@@ -30,9 +29,9 @@ import {
   MessageSquare,
   Phone,
   ShieldCheck,
+  WifiOff,
 } from 'lucide-react';
 import {
-  fetchEntryConfig,
   fetchSessionEndYear,
   requestPasswordReset,
   signInUser,
@@ -185,6 +184,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
   );
   const [step, setStep] = useState<SignupStep>(1);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  // Focus targets, one per screen: a mode switch moves focus here instead of
+  // leaving it on a button that has just unmounted.
+  const welcomeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const loginHeadingRef = useRef<HTMLHeadingElement>(null);
+  const signupHeadingRef = useRef<HTMLHeadingElement>(null);
+  const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const submittingRef = useRef(false);
@@ -231,6 +240,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     };
   }, [mode]);
 
+  // A quiet status line, not a blocking dialog: it appears when the device is
+  // offline and dismisses itself the moment connectivity returns.
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
   // Entry point decided by the shell: a completed password change lands on
   // sign-in with a notice; an expired reset link lands on Forgot password.
   useEffect(() => {
@@ -244,6 +266,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Focus follows the screen, once per change: the incoming heading is the
+  // predictable landing point for a keyboard, switch or screen-reader user.
+  useEffect(() => {
+    if (focusedModeRef.current === mode) return;
+    focusedModeRef.current = mode;
+    const target =
+      mode === 'welcome'
+        ? welcomeHeadingRef.current
+        : mode === 'login'
+          ? loginHeadingRef.current
+          : mode === 'forgot'
+            ? forgotHeadingRef.current
+            : signupHeadingRef.current;
+    target?.focus({ preventScroll: true });
+  }, [mode]);
+
   useEffect(() => {
     trackFunnel('auth_view', { mode });
   }, [mode]);
@@ -254,6 +292,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   // Change 6: restore steps 1-2 after a reload. Password, confirmation and the
   // ID photo are never written to storage, so a draft cannot leak credentials.
   useEffect(() => {
+    // An explicit entry intent wins over a restored draft: a leftover signup
+    // must never hijack the reset-password flow or the post-reset sign-in notice.
+    if (startInForgot || notice) return;
     const draft = readSignupDraft();
     if (!draft) return;
     if (draft.fullName) setFullName(draft.fullName);
@@ -326,23 +367,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [consentError, setConsentError] = useState('');
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
 
-  // The graduate class year is server configuration; the session label is a
-  // display hint. `entry_config` answers both. Before that migration exists we
-  // fall back to the older `session_end_year` RPC for the label only, so the
-  // class year keeps its shipped default rather than being guessed.
+  // The session label is a display hint from the public `session_end_year`
+  // RPC. `entry_config` is authenticated-only, so these signed-out screens never
+  // call it: the graduate class year keeps its bundled default until App.tsx
+  // loads the real value once a session exists.
   useEffect(() => {
     let active = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const loadConfig = async (allowRetry: boolean) => {
-      const config = await fetchEntryConfig();
-      if (!active) return;
-      if (config) {
-        setGraduationClassYear(config.graduationClassYear);
-        if (config.sessionLabel) setSessionLabel(config.sessionLabel);
-        return;
-      }
-      // Older deployments without entry_config: label only, never guess the year.
       const endYear = await fetchSessionEndYear();
       if (!active) return;
       if (endYear) {
@@ -1050,7 +1083,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             aria-label={
               mode === 'signup' && step > 1
                 ? 'Back a step'
-                : mode === 'signup' || mode === 'forgot'
+                : mode === 'forgot'
                   ? 'Back to sign in'
                   : 'Back to welcome'
             }
@@ -1087,23 +1120,45 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         {mode === 'welcome' ? (
           <div
             className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4"
-            style={{ paddingBottom: 'calc(210px + env(safe-area-inset-bottom, 0px))' }}
+            style={{
+              paddingBottom: 'calc(228px + env(safe-area-inset-bottom, 0px))',
+              paddingLeft: 'env(safe-area-inset-left, 0px)',
+              paddingRight: 'env(safe-area-inset-right, 0px)',
+            }}
           >
-            <div className="my-auto shrink-0">
+            {!isOnline && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="lg mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body"
+              >
+                <WifiOff className="h-3.5 w-3.5 shrink-0 text-brand" />
+                You&apos;re offline — connect to sign in or create an account
+              </p>
+            )}
+            <main className="my-auto shrink-0">
               <WelcomeStack />
               <div className="auth-rise">
-                <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
+                <h1
+                  ref={welcomeHeadingRef}
+                  tabIndex={-1}
+                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[38px]"
+                >
                   Your verified<br />GSU community.
                 </h1>
                 <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
-                  Class conversations, trusted notices and study materials, in one place.
+                  Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
                 </p>
               </div>
-            </div>
+            </main>
 
             <div
-              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px] px-[18px]"
-              style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px]"
+              style={{
+                bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+                paddingLeft: 'calc(18px + env(safe-area-inset-left, 0px))',
+                paddingRight: 'calc(18px + env(safe-area-inset-right, 0px))',
+              }}
             >
               <div className="flex flex-col gap-[10px]">
                 <button
@@ -1124,12 +1179,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
               <nav
                 aria-label="Policies and support before signup"
-                className="mt-2 flex min-h-8 items-center justify-center whitespace-nowrap text-[11px] leading-none text-ink-muted"
+                className="mt-1 flex min-h-11 items-center justify-center whitespace-nowrap text-[12px] leading-none text-ink-muted"
               >
                 <a
                   href="#sheet-terms"
                   data-sheet="terms"
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Terms of Use
                 </a>
@@ -1137,21 +1192,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 <a
                   href="#sheet-privacy"
                   data-sheet="privacy"
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Privacy Policy
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SUPPORT_MAILTO}
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Contact support
                 </a>
               </nav>
 
-              <p className="mt-1 text-center text-[10.5px] leading-snug text-ink-muted">
-                Independent and student-built. Not an official GSU service.
+              <p className="mt-0.5 text-center text-[11.5px] leading-snug text-ink-muted">
+                Independent and student-built. Not affiliated with or endorsed by Gombe State University.
               </p>
             </div>
           </div>
@@ -1161,7 +1216,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               {mode === 'login' && (
                 <div className="auth-rise space-y-5">
                   <div>
-                    <h1 className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[36px]">
+                    <h1
+                      ref={loginHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink outline-none sm:text-[36px]"
+                    >
                       Welcome back
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
@@ -1234,7 +1293,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               {mode === 'forgot' && (
                 <div className="auth-rise space-y-5">
                   <div>
-                    <h1 className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                    <h1
+                      ref={forgotHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
+                    >
                       Reset your password
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
@@ -1285,7 +1348,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 <div className="auth-rise space-y-5">
                   <StepProgress step={step} />
                   <div>
-                    <h1 className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                    <h1
+                      ref={signupHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
+                    >
                       {stepHeading.title}
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
