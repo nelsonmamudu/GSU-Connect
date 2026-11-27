@@ -40,6 +40,16 @@ function looksCommon(password: string): boolean {
   return COMMON_PASSWORDS.has(lower.replace(/[^a-z0-9]/g, ''));
 }
 
+/** Live, non-secret checklist state shared by password recovery UI and tests. */
+export function passwordRuleState(value: string) {
+  return {
+    longEnough: value.length >= minPasswordLength,
+    hasLetter: /[A-Za-z]/.test(value),
+    hasNumber: /\d/.test(value),
+    notCommon: Boolean(value) && !looksCommon(value),
+  };
+}
+
 export interface PasswordIdentity {
   /** Full name as typed at sign-up / on the profile. */
   name?: string | null;

@@ -48,7 +48,7 @@ test('mobile proof card states and transitions', async t => {
     const card=page.getByRole('region',{name:'Verification proof'});
     const replace=card.getByRole('button',{name:'Replace file'});
     const choose=card.getByRole('button',{name:status==='rejected'?'Choose replacement':'Choose photo or PDF'});
-    const fileInput=card.locator('input[type=file]');
+    const fileInput=card.locator('input[type=file]').first();
     if(status==='pending') await page.getByRole('heading',{name:attached?'Waiting for Approval':'Finish Verification'}).waitFor();
     if(status==='suspended') {
       await page.getByRole('heading',{name:'Account Suspended'}).waitFor();
@@ -79,7 +79,7 @@ test('mobile proof card states and transitions', async t => {
       await replace.click();
     }
     if(state==='pending-empty') {
-      await page.getByRole('button',{name:'Edit details',exact:true}).last().click();
+      await page.getByRole('button',{name:'Edit',exact:true}).click();
       const pw=page.getByLabel('Current password');
       await pw.waitFor();
       await page.getByLabel('Recovery email',{exact:true}).fill('qa@example.test');
