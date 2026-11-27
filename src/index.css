@@ -571,8 +571,8 @@ html.dark {
     background: transparent;
   }
 
-  /* Press feedback lands on the press, not the release, and is the same
-     everywhere: a 3% squeeze. Colour changes stay on their own transitions. */
+  /* Non-glass press feedback lands on the press, not the release. Liquid Glass
+     controls use the supplied FX layer's lift instead of this 3% squeeze. */
   button,
   [role="button"],
   a {
@@ -581,9 +581,9 @@ html.dark {
     transition-timing-function: var(--ease-out-quint);
   }
 
-  button:not(:disabled):not([aria-disabled="true"]):active,
-  [role="button"]:not([aria-disabled="true"]):active,
-  a:active {
+  button:not(.lg):not(.glass):not(:disabled):not([aria-disabled="true"]):active,
+  [role="button"]:not(.lg):not(.glass):not([aria-disabled="true"]):active,
+  a:not(.lg):not(.glass):active {
     transform: scale(0.968);
   }
 
@@ -1025,9 +1025,8 @@ html.dark:root {
   --lg-solid: 14, 32, 24;
 }
 
-/* Sheets follow the in-app theme, not the OS setting. They sit over a dimmed
-   scrim, so they need to be dense enough that what is behind does not read as a
-   smear through the list (the app's SVG tier refracts but does not blur). */
-html:root .lg.lg-sheet { --lg-tint: 252, 253, 252; --lg-alpha: .92; }
-html.dark:root .lg.lg-sheet { --lg-tint: 12, 28, 21; --lg-alpha: .9; }
+/* Sheets follow the in-app theme, not the OS setting. The supplied FX layer
+   controls --lg-alpha as the document is read; only the theme tint belongs here. */
+html:root .lg.lg-sheet { --lg-tint: 252, 253, 252; }
+html.dark:root .lg.lg-sheet { --lg-tint: 12, 28, 21; }
 

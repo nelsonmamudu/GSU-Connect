@@ -178,9 +178,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
 
-  // Terms & Privacy Policy modals
-  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
-
   // Delete account modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -215,10 +212,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setAvatarModalOpen(false);
       return true;
     }
-    if (legalModal) {
-      setLegalModal(null);
-      return true;
-    }
     if (starredOpen) {
       setStarredOpen(false);
       return true;
@@ -226,7 +219,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     return false;
   };
   const anyDialogOpen = Boolean(
-    deleteModalOpen || passwordModalOpen || avatarModalOpen || legalModal || starredOpen
+    deleteModalOpen || passwordModalOpen || avatarModalOpen || starredOpen
   );
   useAndroidBack(anyDialogOpen, closeTopDialog);
   useBodyScrollLock(anyDialogOpen);
@@ -1024,29 +1017,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
         </a>
 
-        <button
-          type="button"
-          onClick={() => setLegalModal('terms')}
-          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+        <a
+          href="#sheet-terms"
+          data-sheet="terms"
+          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors"
         >
           <span className="flex items-center gap-2.5">
             <FileText className="w-4 h-4 text-ink-muted" />
             <span>Terms of Use</span>
           </span>
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-        </button>
+        </a>
 
-        <button
-          type="button"
-          onClick={() => setLegalModal('privacy')}
-          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+        <a
+          href="#sheet-privacy"
+          data-sheet="privacy"
+          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors"
         >
           <span className="flex items-center gap-2.5">
             <Shield className="w-4 h-4 text-ink-muted" />
             <span>Privacy Policy</span>
           </span>
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-        </button>
+        </a>
       </div>
 
       {/* Sign Out */}
@@ -1389,113 +1382,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Legal Modals (Terms / Privacy Policy) */}
-      {legalModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={legalModal === 'terms' ? 'Terms of Use' : 'Privacy Policy'}
-          onClick={() => setLegalModal(null)}
-          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-ink">
-                  {legalModal === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
-                </h3>
-                <p className="text-[12px] text-ink-muted mt-0.5">
-                  Last updated: November 17, 2026
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                aria-label="Close legal information"
-                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {legalModal === 'terms' ? (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
-                <p>
-                  <strong className="text-ink">Who Operates GSU Connect:</strong>{' '}
-                  GSU Connect is an independent, student-built community for Gombe State University students, created without an official relationship with the university. It is not operated, endorsed or supervised by GSU, and notices posted in the app are not official university communications unless a verified source is shown. For support or inquiries, contact{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    className="font-semibold text-brand underline"
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
-                </p>
-                <p>
-                  <strong className="text-ink">Eligibility &amp; Minimum Age:</strong>{' '}
-                  To register and use GSU Connect, you must be at least 18 years old and a current or former student, graduate/alumnus, or staff member of Gombe State University.
-                </p>
-                <p>
-                  <strong className="text-ink">Accurate Identity:</strong>{' '}
-                  You agree to register with your real name, Matric/Staff ID, department, and academic level. Impersonation, falsified verification documents, or misrepresenting your role or cohort is prohibited and may result in suspension or removal.
-                </p>
-                <p>
-                  <strong className="text-ink">Campus Conduct &amp; Moderation:</strong>{' '}
-                  Harassment, spam, scams, hate speech, and unauthorized sharing of private student or staff data are forbidden across chats, study spaces and other enabled features. App admins and authorized moderators may review reported content and suspend accounts that violate these rules.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
-                <p>
-                  <strong className="text-ink">Operator &amp; Scope:</strong>{' '}
-                  GSU Connect is an independent, student-built app for verified GSU students, alumni and staff (minimum age 18+). It has no official relationship with Gombe State University, which does not operate or endorse it. We process personal data in line with the{' '}
-                  <strong className="text-ink">
-                    Nigeria Data Protection Act (NDPA)
-                  </strong>{' '}
-                  to verify campus eligibility and run community features.
-                </p>
-                <p>
-                  <strong className="text-ink">Information Collected:</strong>{' '}
-                  Full name, Matric/Staff ID, department, academic level, recovery email, optional phone number, profile avatar/photo, and verification ID documents uploaded during onboarding.
-                </p>
-                <p>
-                  <strong className="text-ink">Cloud Storage &amp; Visibility:</strong>{' '}
-                  Account data, messages, and shared files are stored in Supabase. Chats are access-controlled, not end-to-end encrypted; authorized administrative moderation is possible. Phone numbers and recovery emails are kept private, and student IDs are visible only to the applicant and authorized reviewers. Staff applications and their proof are restricted to the applicant and admins. A colleague asked to vouch sees the applicant’s name and department, not the application or its files. GPA calculator entries are saved to your account and can be read only by you.
-                </p>
-                <p>
-                  <strong className="text-ink">Data Retention:</strong>{' '}
-                  Verification ID documents are scheduled for deletion within 24 hours after your account is approved. Contact support if you need confirmation that a document was removed. Active account profile and community data are retained while your account remains active and removed upon verified account deletion.
-                </p>
-                <p>
-                  <strong className="text-ink">Your NDPA Rights:</strong>{' '}
-                  Under the Nigeria Data Protection Act (NDPA), you may request access, correction, or erasure of your personal data at any time from your Profile or by emailing{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    className="font-semibold text-brand underline"
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
-                </p>
-              </div>
-            )}
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="min-h-[40px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
           </div>
         </div>
       )}

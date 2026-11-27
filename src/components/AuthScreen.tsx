@@ -48,7 +48,6 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { PolicySheet, type Policy } from './PreSignupLegal';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
@@ -325,7 +324,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [consentError, setConsentError] = useState('');
-  const [policyOpen, setPolicyOpen] = useState<Policy | null>(null);
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
 
   // The graduate class year is server configuration; the session label is a
@@ -1079,22 +1077,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 sm:px-6">
+      <div
+        className={`mx-auto flex w-full max-w-[460px] flex-col bg-transparent px-5 sm:px-6 ${
+          mode === 'welcome' ? 'h-[100dvh]' : 'min-h-[100dvh]'
+        }`}
+      >
         {header}
 
         {mode === 'welcome' ? (
           <div
-            className="flex flex-1 flex-col justify-center pt-4"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4"
             style={{ paddingBottom: 'calc(210px + env(safe-area-inset-bottom, 0px))' }}
           >
-            <WelcomeStack />
-            <div className="auth-rise">
-              <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
-                Your verified<br />GSU community.
-              </h1>
-              <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
-                Class conversations, trusted notices and study materials, in one place.
-              </p>
+            <div className="my-auto shrink-0">
+              <WelcomeStack />
+              <div className="auth-rise">
+                <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
+                  Your verified<br />GSU community.
+                </h1>
+                <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
+                  Class conversations, trusted notices and study materials, in one place.
+                </p>
+              </div>
             </div>
 
             <div
@@ -1122,21 +1126,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 aria-label="Policies and support before signup"
                 className="mt-2 flex min-h-8 items-center justify-center whitespace-nowrap text-[11px] leading-none text-ink-muted"
               >
-                <button
-                  type="button"
-                  onClick={() => setPolicyOpen('terms')}
-                  className="min-h-8 px-1.5 font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                <a
+                  href="#sheet-terms"
+                  data-sheet="terms"
+                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
                 >
                   Terms of Use
-                </button>
+                </a>
                 <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setPolicyOpen('privacy')}
-                  className="min-h-8 px-1.5 font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                <a
+                  href="#sheet-privacy"
+                  data-sheet="privacy"
+                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
                 >
                   Privacy Policy
-                </button>
+                </a>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SUPPORT_MAILTO}
@@ -1375,13 +1379,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                           />
                           <span>
                             I agree to the{' '}
-                            <button type="button" onClick={() => setPolicyOpen('terms')} className="font-semibold text-brand underline underline-offset-2 cursor-pointer">
+                            <a href="#sheet-terms" data-sheet="terms" className="font-semibold text-brand underline underline-offset-2">
                               Terms of Use
-                            </button>{' '}
+                            </a>{' '}
                             and{' '}
-                            <button type="button" onClick={() => setPolicyOpen('privacy')} className="font-semibold text-brand underline underline-offset-2 cursor-pointer">
+                            <a href="#sheet-privacy" data-sheet="privacy" className="font-semibold text-brand underline underline-offset-2">
                               Privacy Policy
-                            </button>
+                            </a>
                           </span>
                         </label>
                         {consentError && <p className={errorTextClass}>{consentError}</p>}
@@ -1418,8 +1422,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           </form>
         )}
       </div>
-
-      <PolicySheet policy={policyOpen} onClose={() => setPolicyOpen(null)} />
     </div>
   );
 };

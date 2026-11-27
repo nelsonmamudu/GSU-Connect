@@ -12,11 +12,11 @@
    If the app switches theme with a class or attribute instead of the system setting, add that selector
    next to the two theme blocks. */
 
-:root{--wp-base:#f1f8f4;--wp-c1:#8fe3bd;--wp-c2:#a9d8ff;--wp-c3:#ffd9b8;--wp-c4:#d9c8ff;--wp-veil:.12;--wp-o1:#9cf0c8;--wp-o2:#1fa56f}
+:root{--wp-base:#f1f8f4;--wp-c1:#8fe3bd;--wp-c2:#a9d8ff;--wp-c3:#ffd9b8;--wp-c4:#d9c8ff;--wp-veil:.12;--wp-o1:#7fe7b9;--wp-o2:#35c08a;--wp-ob:normal}
 @media (prefers-color-scheme:dark){
- :root:not([data-theme="light"]):not(.light){--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#7af0b6;--wp-o2:#0f7a50}
+ :root:not([data-theme="light"]):not(.light){--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#6cf0b0;--wp-o2:#19d38a;--wp-ob:screen}
 }
-:root[data-theme="dark"],:root.dark{--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#7af0b6;--wp-o2:#0f7a50}
+:root[data-theme="dark"],:root.dark{--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#6cf0b0;--wp-o2:#19d38a;--wp-ob:screen}
 
 html{background:var(--wp-base)}
 .gc-wp{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--wp-base)}
@@ -28,15 +28,17 @@ html{background:var(--wp-base)}
 .gc-wp i:nth-child(3){left:-20%;bottom:-12%;background:radial-gradient(circle,var(--wp-c3) 0,transparent 66%);--dx:30vw;--dy:-8vh;--t:19s}
 .gc-wp i:nth-child(4){right:-26%;bottom:-18%;background:radial-gradient(circle,var(--wp-c4) 0,transparent 66%);--dx:-20vw;--dy:-7vh;--t:23s}
 
-/* the bright orb that drifts behind the Welcome and Sign-in buttons so the glass has something to bend.
-   It sits above the veil so it stays vivid, and fades out on every other screen. */
-.gc-wp b{position:absolute;z-index:1;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 48px);width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--wp-o1),var(--wp-o2) 72%);opacity:0;transition:opacity .6s}
+/* A soft orb of light that drifts behind the Welcome and Sign-in buttons so the glass has something to bend.
+   It has no hard edge (it fades to nothing), blends into the wallpaper, sits above the veil so it stays vivid,
+   and fades out on every other screen. */
+.gc-wp b{position:absolute;z-index:1;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);width:270px;height:270px;background:radial-gradient(closest-side,var(--wp-o1) 0,var(--wp-o2) 38%,transparent 96%);mix-blend-mode:var(--wp-ob);filter:blur(5px);opacity:0;transition:opacity .9s}
 
 html[data-wp-motion="on"] .gc-wp i{will-change:transform;animation:gc-drift var(--t) ease-in-out infinite alternate}
-html[data-wp-motion="on"] .gc-wp b{opacity:1;will-change:left;animation:gc-orb 7s ease-in-out infinite alternate}
+html[data-wp-motion="on"] .gc-wp b{opacity:.9;will-change:left,transform;animation:gc-orb 11s ease-in-out infinite alternate,gc-morph 7s ease-in-out infinite alternate}
 @keyframes gc-drift{to{transform:translate(var(--dx),var(--dy))}}
-@keyframes gc-orb{from{left:0}to{left:calc(100% - 150px)}}
+@keyframes gc-orb{from{left:-6%}to{left:calc(100% - 210px)}}
+@keyframes gc-morph{from{transform:translateY(10px) scale(.92)}to{transform:translateY(-22px) scale(1.16)}}
 @media (prefers-reduced-motion:reduce){
  html[data-wp-motion="on"] .gc-wp i{animation:none;will-change:auto}
- html[data-wp-motion="on"] .gc-wp b{animation:none;will-change:auto;left:calc(50% - 75px)}
+ html[data-wp-motion="on"] .gc-wp b{animation:none;will-change:auto;left:calc(50% - 135px)}
 }
