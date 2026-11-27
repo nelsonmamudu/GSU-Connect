@@ -982,7 +982,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const renderProofSection = () => (
     <div className="space-y-5">
       {accountType==='student' && inviteToken && (
-        <Alert variant="success">
+        <Alert variant="success" className="!bg-success-bg backdrop-blur-none">
           {inviteDept ? `Class rep invitation: ${inviteDept}. Review is still required.` : 'Unconfirmed invitation. You can register normally.'}
         </Alert>
       )}
