@@ -20,7 +20,9 @@ export async function testAuthIdentifiers(db) {
   };
 
   await superq(`
-    alter table auth.users add column if not exists email text;
+    -- Match Supabase Auth's production type so RETURN QUERY catches varchar/text
+    -- mismatches in table-returning RPCs.
+    alter table auth.users add column if not exists email character varying;
     update auth.users set email = case id
       when '${id(201)}' then 'ug21cs1001@gsuconnect.app'
       when '${id(202)}' then 'gsustf1042@gsuconnect.app'
@@ -66,6 +68,13 @@ export async function testAuthIdentifiers(db) {
   );
   assert.match(migration, /extensions\.hmac\(/, 'migration must use keyed HMAC, not an unkeyed email digest');
   await superq(migration);
+
+  const returnTypeFix = readFileSync(
+    new URL('../migrations/20261215_password_reset_account_return_types.sql', import.meta.url),
+    'utf8'
+  );
+  assert.match(returnTypeFix, /u\.email::text/, 'reset resolver must cast auth.users.email to its declared text result');
+  await superq(returnTypeFix);
 
   // Matric number, staff ID, and verified recovery email resolve to Auth login.
   assert.equal(await val(`select public.resolve_login('UG21/CS/1001')`), 'ug21cs1001@gsuconnect.app');
