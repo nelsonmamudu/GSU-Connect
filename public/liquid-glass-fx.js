@@ -51,6 +51,9 @@
  function open(sc,origin){
   var sh=sc&&sc.querySelector('.lg-sheet');if(!sh||!sc.hidden)return;
   sc.hidden=false;root.classList.add('lg-lock');sc._o=origin||null;
+  /* the page behind the sheet is inert while it is open, so nothing outside the dialog can be tapped or focused */
+  var app=document.getElementById('root');
+  if(app){app.setAttribute('inert','');app.setAttribute('aria-hidden','true')}
   if(window.LiquidGlass&&LiquidGlass.refresh)LiquidGlass.refresh(); /* build the sheet's glass now that it has a size */
   var o=origin&&origin.getBoundingClientRect(),s=sc.getBoundingClientRect();
   sh.style.setProperty('--lg-ox',o?(o.left+o.width/2-s.left-sh.offsetLeft)+'px':'50%');
@@ -63,7 +66,9 @@
  function close(sc){
   if(!sc||sc.hidden)return;var sh=sc.querySelector('.lg-sheet');
   sc.classList.remove('lg-in');lens(sh,0,200);sh.style.setProperty('--lg-y','0px');
-  setTimeout(function(){sc.hidden=true;root.classList.remove('lg-lock');var o=sc._o;if(o&&o.focus)o.focus({preventScroll:true})},240);
+  setTimeout(function(){sc.hidden=true;root.classList.remove('lg-lock');
+   var app=document.getElementById('root');if(app){app.removeAttribute('inert');app.removeAttribute('aria-hidden')}
+   var o=sc._o;if(o&&o.focus)o.focus({preventScroll:true})},240);
  }
  addEventListener('scroll',function(e){var b=e.target;if(b.classList&&b.classList.contains('lg-body'))prog(b.closest('.lg-sheet'))},true);
  document.addEventListener('click',function(e){
@@ -72,7 +77,18 @@
   var c=e.target.closest('[data-close]');if(c){close(c.closest('.lg-scrim'));return}
   if(e.target.classList&&e.target.classList.contains('lg-scrim'))close(e.target);
  });
- addEventListener('keydown',function(e){if(e.key==='Escape')[].forEach.call(document.querySelectorAll('.lg-scrim:not([hidden])'),close)});
+ addEventListener('keydown',function(e){
+  if(e.key==='Escape'){[].forEach.call(document.querySelectorAll('.lg-scrim:not([hidden])'),close);return}
+  if(e.key!=='Tab')return;
+  /* keep Tab / Shift+Tab inside the open policy sheet */
+  var sc=document.querySelector('.lg-scrim:not([hidden])');if(!sc)return;
+  var f=sc.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])');
+  if(!f.length)return;
+  var first=f[0],last=f[f.length-1],a=document.activeElement,inside=sc.contains(a);
+  var onSheet=!!(a&&a.classList&&a.classList.contains('lg-sheet'));
+  if(e.shiftKey&&(!inside||onSheet||a===first)){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&(!inside||a===last)){e.preventDefault();first.focus()}
+ });
 
  /* drag the header down to dismiss (rubber-band, then spring back or close) */
  var dr=null;
