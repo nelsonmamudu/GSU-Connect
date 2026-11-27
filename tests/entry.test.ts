@@ -170,6 +170,11 @@ test('signup returns duplicate IDs to Details and has proof-sensitive completion
   assert.match(screen, /Your proof is attached and your account is ready for review/);
   assert.match(screen, /You created your account without uploaded proof/);
   assert.match(screen, /Account created/);
+  assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
+  assert.match(screen, /setSignupComplete\([\s\S]*onSignupSessionState\?\.\('complete'\)/);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
+  assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
 });
 
 test('Appearance maps the Liquid Glass slider from percent to the engine level', () => {
