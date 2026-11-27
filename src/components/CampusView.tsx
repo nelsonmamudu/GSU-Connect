@@ -22,7 +22,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
   const [section, setSection] = useState<'feed' | 'directory'>('feed');
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-transparent">
       <div
         role="tablist"
         aria-label="Campus sections"

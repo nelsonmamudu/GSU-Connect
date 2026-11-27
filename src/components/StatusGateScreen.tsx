@@ -543,11 +543,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   });
 
   return (
-    <div className="min-h-screen app-shell flex items-center justify-center px-4 py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-24 top-10 h-72 w-72 rounded-full opacity-50" />
-        <div className="liquid-orb absolute -right-20 bottom-0 h-80 w-80 rounded-full opacity-35" />
-      </div>
+    <div className="min-h-screen app-shell flex items-center justify-center bg-transparent px-4 py-10">
       <div className="glass-hero w-full max-w-lg p-5 sm:p-7 space-y-5">
         <div className="flex items-start gap-3">
           <span

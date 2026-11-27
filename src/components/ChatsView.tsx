@@ -2676,7 +2676,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const canPostNotice = isNoticePublisherRole(currentUser.dbRole || currentUser.role);
 
   return (
-    <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
+    <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0 bg-transparent">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
         className={`lg:col-span-4 flex flex-col gap-3 min-w-0 ${
@@ -3413,7 +3413,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-canvas/50"
+                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3 bg-transparent"
               >
               {loadingMessages ? (
                 <div className="py-12 text-center text-xs text-ink-muted">

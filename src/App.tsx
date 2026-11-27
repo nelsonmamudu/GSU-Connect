@@ -1350,7 +1350,7 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen app-shell flex flex-col md:flex-row">
+    <div className="min-h-screen app-shell flex flex-col bg-transparent md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
       <aside className="glass-chrome hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
         <div className="space-y-6">
@@ -1458,7 +1458,7 @@ function MainApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
+      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen bg-transparent">
         {/* Compact Sticky Mobile & Page Header */}
         <header
           className={`sticky top-0 z-20 pt-safe ${
@@ -1627,7 +1627,7 @@ function MainApp() {
 
         <main
           key={activeTab}
-          className={`page-enter flex-1 max-w-6xl w-full mx-auto ${
+          className={`page-enter flex-1 max-w-6xl w-full mx-auto bg-transparent ${
             hideMobileBottomBar
               ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
               : 'px-3 sm:px-6 py-4 pb-24 md:pb-6'

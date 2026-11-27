@@ -48,8 +48,9 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { PreSignupLegal, PolicySheet, type Policy } from './PreSignupLegal';
+import { PolicySheet, type Policy } from './PreSignupLegal';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
+import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import {
   clearSignupDraft,
@@ -214,6 +215,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     setIdCardFile(null);
     return () => scan.current?.abort();
   }, [accountType, mode]);
+
+  // The wallpaper drifts and reveals its bright orb only on the two entry
+  // screens. Cleanup is deliberately unconditional so authenticated, reset,
+  // status, and every sign-up screen always return to the static wallpaper.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (mode === 'welcome' || mode === 'login') {
+      root.dataset.wpMotion = 'on';
+    } else {
+      delete root.dataset.wpMotion;
+    }
+
+    return () => {
+      delete root.dataset.wpMotion;
+    };
+  }, [mode]);
+
   // Entry point decided by the shell: a completed password change lands on
   // sign-in with a notice; an expired reset link lands on Forgot password.
   useEffect(() => {
@@ -1060,19 +1078,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
 
   return (
-    <div className="app-shell relative min-h-[100dvh] overflow-x-clip">
-      {/* Decorative only: slow refracting orbs give the glass real light to bend. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
-        <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
-        <div className="liquid-orb absolute -bottom-28 left-1/4 h-80 w-80 rounded-full opacity-40" />
-      </div>
-
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-5 sm:px-6">
+    <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 sm:px-6">
         {header}
 
         {mode === 'welcome' ? (
-          <div className="flex flex-1 flex-col justify-center py-4">
+          <div
+            className="flex flex-1 flex-col justify-center pt-4"
+            style={{ paddingBottom: 'calc(210px + env(safe-area-inset-bottom, 0px))' }}
+          >
             <WelcomeStack />
             <div className="auth-rise">
               <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
@@ -1082,30 +1096,60 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 Class conversations, trusted notices and study materials, in one place.
               </p>
             </div>
-            <div className="mt-6 space-y-2.5">
-              <Button
-                variant="glass"
-                size="lg"
-                full
-                onClick={() => switchMode('signup')}
-                className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
+
+            <div
+              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px] px-[18px]"
+              style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+            >
+              <div className="flex flex-col gap-[10px]">
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className="lg lg-prim relative flex h-[54px] w-full items-center justify-center rounded-full border-0 px-5 text-[15px] font-semibold cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Create account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="lg relative flex h-[54px] w-full items-center justify-center rounded-full border-0 px-5 text-[15px] font-semibold text-ink cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                >
+                  Sign in
+                </button>
+              </div>
+
+              <nav
+                aria-label="Policies and support before signup"
+                className="mt-2 flex min-h-8 items-center justify-center whitespace-nowrap text-[11px] leading-none text-ink-muted"
               >
-                Create account
-              </Button>
-              <Button
-                variant="glass"
-                size="lg"
-                full
-                onClick={() => switchMode('login')}
-                className="lg min-h-[52px] rounded-2xl text-[15px] text-ink-soft"
-              >
-                Sign in
-              </Button>
+                <button
+                  type="button"
+                  onClick={() => setPolicyOpen('terms')}
+                  className="min-h-8 px-1.5 font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  Terms of Use
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setPolicyOpen('privacy')}
+                  className="min-h-8 px-1.5 font-semibold text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={SUPPORT_MAILTO}
+                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                >
+                  Contact support
+                </a>
+              </nav>
+
+              <p className="mt-1 text-center text-[10.5px] leading-snug text-ink-muted">
+                Independent and student-built. Not an official GSU service.
+              </p>
             </div>
-            <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
-              Independent and student-built. Not an official GSU service.
-            </p>
-            <PreSignupLegal />
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
@@ -1252,7 +1296,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               )}
             </div>
 
-            <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
+            <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
               {errorAlert}
 
               {mode === 'login' && (
@@ -1463,12 +1507,8 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   };
 
   return (
-    <div className="app-shell relative min-h-[100dvh] overflow-x-clip">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-28 -top-20 h-80 w-80 rounded-full opacity-70" />
-        <div className="liquid-orb absolute -right-32 top-1/4 h-96 w-96 rounded-full opacity-50" />
-      </div>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col px-5 pt-safe sm:px-6">
+    <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
         <div className="flex flex-1 flex-col justify-center py-8">
           <div className="mb-6 flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-[14px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9)]">

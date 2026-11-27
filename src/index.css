@@ -165,38 +165,21 @@
 
   html, body {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
+    background: transparent;
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
     /* A stray sub-pixel of layout width otherwise earns a horizontal scrollbar. */
     overflow-x: clip;
   }
 
-  /* A faint vertical wash under everything. Glass needs something with
-     variation behind it or backdrop-filter has nothing to show. */
-  body {
-    background-image: linear-gradient(
-      168deg,
-      #f8faf7 0%,
-      #eef4ef 46%,
-      #f4f2ec 78%,
-      #f7f8f5 100%
-    );
-    background-attachment: fixed;
-  }
-
-  html.dark body {
-    background-image: linear-gradient(
-      168deg,
-      #08120f 0%,
-      #0a1713 42%,
-      #0d1411 76%,
-      #0a1512 100%
-    );
+  #root {
+    position: relative;
+    z-index: 1;
+    background: transparent;
   }
 
   html.dark, html.dark body {
-    background-color: var(--color-canvas);
+    background: transparent;
     color: var(--color-ink);
     color-scheme: dark;
   }
@@ -555,13 +538,6 @@ html.dark {
       0 3px 10px -6px rgba(14, 26, 22, 0.2);
     --glass-blur: 14px;
     --glass-sat: 170%;
-
-    /* Strong enough that the floating chrome has something to bend: a lens
-       over a flat field reads as flat plastic, however correct the maths. */
-    --ambient-a: rgba(31, 150, 107, 0.4);
-    --ambient-b: rgba(69, 177, 132, 0.32);
-    --ambient-c: rgba(180, 105, 14, 0.18);
-    --ambient-opacity: 0.95;
   }
 
   html.dark {
@@ -579,11 +555,6 @@ html.dark {
     --glass-shadow:
       0 18px 44px -26px rgba(0, 0, 0, 0.8),
       0 2px 10px -5px rgba(0, 0, 0, 0.55);
-
-    --ambient-a: rgba(31, 150, 107, 0.3);
-    --ambient-b: rgba(69, 177, 132, 0.2);
-    --ambient-c: rgba(224, 164, 88, 0.12);
-    --ambient-opacity: 0.8;
   }
 
   /* Headings tighten as they grow; body stays at natural tracking. */
@@ -592,32 +563,12 @@ html.dark {
   h3 { letter-spacing: -0.014em; }
   h4 { letter-spacing: -0.008em; }
 
-  /* The app shell owns the aurora so no screen needs its own backdrop. */
+  /* Screen shells are clear so the single body wallpaper remains continuous
+     while navigating between Welcome, auth, status gates, and app tabs. */
   .app-shell {
     position: relative;
     isolation: isolate;
-  }
-
-  .app-shell::before {
-    content: "";
-    position: fixed;
-    inset: -25%;
-    z-index: -1;
-    pointer-events: none;
-    opacity: var(--ambient-opacity);
-    background:
-      radial-gradient(38% 34% at 14% 4%, var(--ambient-a), transparent 68%),
-      radial-gradient(34% 30% at 88% 10%, var(--ambient-b), transparent 70%),
-      radial-gradient(32% 28% at 76% 54%, var(--ambient-b), transparent 72%),
-      radial-gradient(44% 40% at 72% 96%, var(--ambient-c), transparent 72%);
-    filter: blur(42px) saturate(120%);
-    animation: ambient-drift 64s var(--ease-out-quint) infinite alternate;
-    will-change: transform;
-  }
-
-  @keyframes ambient-drift {
-    0% { transform: translate3d(0, 0, 0) scale(1); }
-    100% { transform: translate3d(2.5%, -2%, 0) scale(1.06); }
+    background: transparent;
   }
 
   /* Press feedback lands on the press, not the release, and is the same
@@ -1013,7 +964,6 @@ html.dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell::before { animation: none; }
   .page-enter,
   .auth-rise,
   .sheet-rise,
@@ -1040,19 +990,6 @@ html.dark {
 }
 .drawer-in { animation: drawer-in 260ms var(--ease-out-expo) both; }
 @media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
-
-/* Decorative refraction: the background visibly bends through a thick lens.
-   Text never sits on this — it is the liquid-glass hero moment, nothing more. */
-.liquid-orb {
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.85), transparent 46%),
-    radial-gradient(circle at 62% 70%, rgba(31, 150, 107, 0.55), transparent 62%),
-    radial-gradient(circle at 50% 50%, rgba(69, 177, 132, 0.35), transparent 72%);
-  filter: blur(2px) saturate(130%);
-}
-@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
-  .liquid-orb { filter: none; opacity: 0.35; }
-}
 
 /* Horizontal tab strips scroll, but a visible scrollbar inside a rounded glass
    track reads as a browser default, not a design. Hide the bar, keep the swipe. */

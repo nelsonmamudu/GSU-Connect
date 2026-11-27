@@ -445,7 +445,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-transparent">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
           role="tablist"

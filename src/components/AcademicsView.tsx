@@ -37,7 +37,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
     formatCompactLevelLabel(currentUser.level || '', currentUser.is_alumni) || 'Your level';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-transparent">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
