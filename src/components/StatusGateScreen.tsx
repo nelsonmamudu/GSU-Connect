@@ -688,7 +688,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             {uploadStep && <p role="status" className="text-sm font-semibold">{uploadStep}</p>}
             {compressionNote && <p role="status" className="text-xs text-ink-muted">{compressionNote}</p>}
             {showPickers && <p className="text-xs text-ink-muted leading-relaxed">
-              Private verification file. Deleted within 24 hours after approval; replaced copies too.
+              Private verification file. Scheduled for deletion within 24 hours after approval; replaced copies too.
             </p>}
           </section>
         )}

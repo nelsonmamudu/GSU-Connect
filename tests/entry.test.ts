@@ -101,6 +101,36 @@ test('password-reset generates recovery links through the Auth admin API', () =>
   assert.match(source, /\.auth\s*\.admin\s*\.generateLink\s*\(/);
 });
 
+test('authentication entry copy and identifier paths exclude phone and include verified email', () => {
+  const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  const service = readFileSync(new URL('../src/services/authService.ts', import.meta.url), 'utf8');
+  const reset = readFileSync(new URL('../supabase/functions/password-reset/index.ts', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../supabase/migrations/20261214_verified_email_auth_identifiers.sql', import.meta.url), 'utf8');
+
+  for (const copy of [
+    'Sign in with your matric number, staff ID or email.',
+    'Matric number, staff ID or email',
+    'UG21/CS/1001 or you@gmail.com',
+    'Enter your Matric Number, Staff ID or email.',
+    'Enter your matric number, staff ID or email. We’ll send a link to your recovery email.',
+    'If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.',
+  ]) assert.ok(screen.includes(copy), copy);
+
+  assert.doesNotMatch(screen, /registered phone|staff ID or phone number/i);
+  assert.doesNotMatch(service, /return trimmed\.toLowerCase\(\)/);
+  assert.match(service, /unresolved-login@gsuconnect\.invalid/);
+  assert.doesNotMatch(reset, /normPhone|account_recovery|\.from\(['"]public_lookups/);
+  assert.match(reset, /resolve_password_reset_account/);
+  assert.match(migration, /extensions\.hmac\(/);
+  assert.match(migration, /l\.lookup_type in \('matric', 'staff_id'\)/);
+});
+
+test('unknown or unverified email uses the same wrong-password copy', () => {
+  const wrongPassword = formatAuthError(new Error('Invalid login credentials'));
+  assert.equal(wrongPassword, 'Incorrect Matric Number, Staff ID, or password.');
+  assert.equal(formatAuthError(new Error('Invalid login credentials')), wrongPassword);
+});
+
 import {verifyTurnstile} from '../supabase/functions/password-reset/turnstile';
 test('reset CAPTCHA fails closed and only accepts explicit siteverify success', async () => {
   const unused = () => {throw Error('unexpected network call');};

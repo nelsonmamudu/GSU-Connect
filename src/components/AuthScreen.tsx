@@ -6,7 +6,6 @@ import {studentProof,staffProof,proofTypes} from '../utils/proof';
 import {
   getGraduationClassYear,
   graduationLevelLabel,
-  setGraduationClassYear,
 } from '../utils/graduationClass';
 import { ProofDropzone } from './ProofDropzone';
 import { PasswordStrengthMeter } from './PasswordStrengthMeter';
@@ -30,9 +29,9 @@ import {
   MessageSquare,
   Phone,
   ShieldCheck,
+  WifiOff,
 } from 'lucide-react';
 import {
-  fetchEntryConfig,
   fetchSessionEndYear,
   requestPasswordReset,
   signInUser,
@@ -44,13 +43,14 @@ import {
   AccountType,
   DepartmentItem,
   levelsForDuration,
-  MAX_ID_CARD_BYTES,
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
+import { withTimeout } from '../utils/timeout';
+import { prepareReviewProof } from '../utils/prepareReviewProof';
 import {
   clearSignupDraft,
   prefillResetIdentifier,
@@ -112,7 +112,7 @@ interface AuthScreenProps {
 /** Three thin bars: one glance tells you how much is left, nothing to tap. */
 function StepProgress({ step }: { step: SignupStep }) {
   return (
-    <div>
+    <div className="lg rounded-2xl px-3.5 py-2.5">
       <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
         Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
       </p>
@@ -185,6 +185,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
   );
   const [step, setStep] = useState<SignupStep>(1);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  // Focus targets, one per screen: a mode switch moves focus here instead of
+  // leaving it on a button that has just unmounted.
+  const welcomeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const loginHeadingRef = useRef<HTMLHeadingElement>(null);
+  const signupHeadingRef = useRef<HTMLHeadingElement>(null);
+  const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
+  const forgotSentRef = useRef<HTMLDivElement>(null);
+  const ageConsentRef = useRef<HTMLInputElement>(null);
+  const termsConsentRef = useRef<HTMLInputElement>(null);
+  const focusedModeRef = useRef<AuthMode | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const submittingRef = useRef(false);
@@ -231,6 +244,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     };
   }, [mode]);
 
+  // A quiet status line, not a blocking dialog: it appears when the device is
+  // offline and dismisses itself the moment connectivity returns.
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  // A typed password belongs to the screen it was typed on. Unmounting is the
+  // last chance to forget it, so nothing carries into the next mount.
+  useEffect(
+    () => () => {
+      setPassword('');
+      setShowPassword(false);
+    },
+    [],
+  );
+
   // Entry point decided by the shell: a completed password change lands on
   // sign-in with a notice; an expired reset link lands on Forgot password.
   useEffect(() => {
@@ -244,6 +280,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Focus follows the screen, once per change: the incoming heading is the
+  // predictable landing point for a keyboard, switch or screen-reader user.
+  useEffect(() => {
+    if (focusedModeRef.current === mode) return;
+    focusedModeRef.current = mode;
+    const target =
+      mode === 'welcome'
+        ? welcomeHeadingRef.current
+        : mode === 'login'
+          ? loginHeadingRef.current
+          : mode === 'forgot'
+            ? forgotHeadingRef.current
+            : signupHeadingRef.current;
+    target?.focus({ preventScroll: true });
+  }, [mode]);
+
+  // Moving between steps is a new step, not a new screen: the incoming step
+  // heading takes focus so the change is announced with its new copy.
+  useEffect(() => {
+    if (mode === 'signup') signupHeadingRef.current?.focus({ preventScroll: true });
+  }, [mode, step]);
+
   useEffect(() => {
     trackFunnel('auth_view', { mode });
   }, [mode]);
@@ -254,6 +312,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   // Change 6: restore steps 1-2 after a reload. Password, confirmation and the
   // ID photo are never written to storage, so a draft cannot leak credentials.
   useEffect(() => {
+    // An explicit entry intent wins over a restored draft: a leftover signup
+    // must never hijack the reset-password flow or the post-reset sign-in notice.
+    if (startInForgot || notice) return;
     const draft = readSignupDraft();
     if (!draft) return;
     if (draft.fullName) setFullName(draft.fullName);
@@ -320,29 +381,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  // The confirmation replaces the form, so it takes focus and announces itself
+  // instead of leaving the person on a button that no longer exists.
+  useEffect(() => {
+    if (forgotSent) forgotSentRef.current?.focus({ preventScroll: true });
+  }, [forgotSent]);
   // Change 2: both are required before Create account. No date of birth is asked.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [consentError, setConsentError] = useState('');
   const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
 
-  // The graduate class year is server configuration; the session label is a
-  // display hint. `entry_config` answers both. Before that migration exists we
-  // fall back to the older `session_end_year` RPC for the label only, so the
-  // class year keeps its shipped default rather than being guessed.
+  // The session label is a display hint from the public `session_end_year`
+  // RPC. `entry_config` is authenticated-only, so these signed-out screens never
+  // call it: the graduate class year keeps its bundled default until App.tsx
+  // loads the real value once a session exists.
   useEffect(() => {
     let active = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const loadConfig = async (allowRetry: boolean) => {
-      const config = await fetchEntryConfig();
-      if (!active) return;
-      if (config) {
-        setGraduationClassYear(config.graduationClassYear);
-        if (config.sessionLabel) setSessionLabel(config.sessionLabel);
-        return;
-      }
-      // Older deployments without entry_config: label only, never guess the year.
       const endYear = await fetchSessionEndYear();
       if (!active) return;
       if (endYear) {
@@ -428,9 +486,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       fullName.trim().length < 2 ? 'Please enter your full name.' : undefined,
     idNumber: () => {
       if (idNumber.trim().length >= 3) return undefined;
-      if (mode === 'login') return 'Enter your Matric Number or Staff ID.';
+      if (mode === 'login') return 'Enter your Matric Number, Staff ID or email.';
       if (mode === 'forgot') {
-        return 'Enter your Matric Number, Staff ID or registered phone number.';
+        return 'Enter your Matric Number, Staff ID or email.';
       }
       return accountType === 'staff' ? 'Enter your Staff ID.' : 'Enter your Matric Number.';
     },
@@ -462,7 +520,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
-        ? 'Enter your Matric Number, Staff ID or registered phone number.'
+        ? 'Enter your Matric Number, Staff ID or email.'
         : undefined,
   };
 
@@ -518,17 +576,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     fieldErrors,
   ]);
 
-  const handleProofFile = async (file: File) => {
-    if (file.size > MAX_ID_CARD_BYTES) {
-      setError('File exceeds the 3 MB limit. Please choose a smaller photo or PDF.');
+  const handleProofFile = async (original: File) => {
+    setError(null);
+    // Phone cameras produce 4-8 MB photos. Resize them exactly the way the
+    // post-signin proof upload does, instead of rejecting them at the door.
+    let file: File;
+    try {
+      file = await prepareReviewProof(original);
+    } catch (err) {
+      // A browser that cannot decode raw HEIC/HEIF leaves the file untouched,
+      // and the generic "choose a JPEG…" line would not explain that.
+      if (/heic|heif/i.test(original.type) || !original.type) {
+        setError('Unsupported image format. Please choose a JPEG, PNG, WebP, or PDF.');
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Choose a JPEG, PNG, WebP or PDF.');
       return;
     }
     if (accountType==='staff' && staffPath==='id' && !file.type.startsWith('image/')) {setError('Choose a staff ID photo, not a PDF.');return;}
-    if (!proofTypes.includes(file.type) || !file.size) {
-      setError('Choose a JPEG, PNG, WebP or PDF.');
-      return;
-    }
-    setError(null);
     setIdCardFile(file);
     trackFunnel('signup_proof_selected', {
       bytes: file.size,
@@ -583,6 +648,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     }
     if (mode === 'signup' && (!ageConfirmed || !termsAccepted)) {
       setConsentError(CONSENT_REQUIRED_MESSAGE);
+      // Land the person on the first box they still have to tick.
+      (ageConfirmed ? termsConsentRef : ageConsentRef).current?.focus();
       return;
     }
     setConsentError('');
@@ -686,6 +753,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const switchMode = (next: AuthMode) => {
     if (next === 'signup') setIdNumber(v => v.toUpperCase());
+    // Credential hygiene: leaving a password and its revealed state in memory is
+    // how returning to Sign in used to show a password the person had typed on
+    // another screen. Both are dropped on every transition.
+    setPassword('');
+    setShowPassword(false);
     setMode(next);
     setError(null);
     setSignupNotice('');
@@ -724,49 +796,80 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     return true;
   });
 
-  const requiredProof =
-    accountType === 'staff' && (staffPath === 'id' || staffPath === 'document');
+  const isStaff = accountType === 'staff';
   const stepHeading =
     step === 1
-      ? { title: 'Tell us who you are', line: 'Your name, matric number, department and level. A reviewer in your department checks every account.' }
+      ? {
+          title: 'Tell us who you are',
+          line: isStaff
+            ? 'Your name, staff ID, and department or office. An administrator reviews every staff account.'
+            : 'Your name, matric number, department and level. A reviewer in your department checks every account.',
+        }
       : step === 2
-        ? { title: 'Secure your account', line: 'You’ll sign in with your matric number. We’ll use your email for password resets.' }
+        ? {
+            title: 'Secure your account',
+            line: isStaff
+              ? 'You’ll sign in with your staff ID. We’ll use your email for password resets.'
+              : 'You’ll sign in with your matric number. We’ll use your email for password resets.',
+          }
         : { title: 'Add your proof', line: 'This is the last step, and you can skip it. A reviewer needs it to approve you, and you can add it later from your status screen.' };
+
+  /**
+   * Account type decides every label below it, so it is asked first. Switching
+   * drops answers that only made sense for the other type: a level is a student
+   * answer, and the chosen staff route, attached file and any OCR pass belong to
+   * the account being left behind.
+   */
+  const changeAccountType = (type: AccountType) => {
+    if (type === accountType) return;
+    scan.current?.abort();
+    setIdCardFile(null);
+    setOcrHint('');
+    setStaffPath('email');
+    setError(null);
+    if (type === 'staff') setLevel('');
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.level;
+      delete next.idNumber;
+      return next;
+    });
+    setAccountType(type);
+  };
+
+  const renderAccountTypePicker = () => (
+    <div>
+      <span className="sr-only" id="account-type-label">Account type</span>
+      <div
+        role="group"
+        aria-labelledby="account-type-label"
+        className="lg lg-sheet relative grid grid-cols-2 gap-1 rounded-2xl p-1"
+      >
+        <span
+          aria-hidden="true"
+          className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
+            accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
+          }`}
+        />
+        {(['student', 'staff'] as const).map((type) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={accountType === type}
+            onClick={() => changeAccountType(type)}
+            className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
+              accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {type === 'student' ? 'Student' : 'Lecturer or Staff'}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   const renderProofSection = () => (
     <div className="space-y-5">
-      <div>
-        <span className="sr-only" id="account-type-label">Account type</span>
-        <div
-          role="group"
-          aria-labelledby="account-type-label"
-          className="lg relative grid grid-cols-2 gap-1 rounded-2xl p-1"
-        >
-          <span
-            aria-hidden="true"
-            className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
-              accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
-            }`}
-          />
-          {(['student', 'staff'] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={accountType === type}
-              onClick={() => {
-                setAccountType(type);
-                setError(null);
-              }}
-              className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
-                accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {type === 'student' ? 'Student' : 'Lecturer or Staff'}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {accountType==='student' && inviteToken && (
         <Alert variant="success">
           {inviteDept ? `Class rep invitation: ${inviteDept}. Review is still required.` : 'Unconfirmed invitation. You can register normally.'}
@@ -792,6 +895,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         </ul>
       </div>
 
+      {accountType === 'staff' && (staffPath === 'id' || staffPath === 'document') && (
+        <p className="text-[12px] leading-relaxed text-ink-muted">
+          Optional now — required before admin approval.
+        </p>
+      )}
+
       {(accountType==='student' || staffPath==='id' || staffPath==='document') ? (
         <ProofDropzone
           variant="hero"
@@ -807,7 +916,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           }}
           accept={accountType==='staff' && staffPath==='id' ? proofTypes.filter(t=>t.startsWith('image/')) : proofTypes}
           title={accountType === 'staff' ? staffProof : studentProof}
-          required={accountType === 'staff'}
           note={ocrHint}
         />
       ) : (
@@ -833,6 +941,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
   const renderDetailsSection = () => (
     <div className="space-y-4">
+      {renderAccountTypePicker()}
+
       <Field label="Full Name" htmlFor="fullName" error={fieldErrors.fullName}>
         <Input
           id="fullName"
@@ -947,7 +1057,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         label="Recovery email"
         htmlFor="email"
         error={fieldErrors.email}
-        hint="Reset links go to this inbox. You sign in with your matric number."
+        hint={
+          isStaff
+            ? 'Reset links go to this inbox. You sign in with your staff ID.'
+            : 'Reset links go to this inbox. You sign in with your matric number.'
+        }
       >
         <Input
           id="email"
@@ -983,7 +1097,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         />
       </Field>
 
-      <Field label="Password" htmlFor="password" error={fieldErrors.password}>
+      <Field
+        label="Password"
+        htmlFor="password"
+        error={fieldErrors.password}
+        extraDescribedBy="password-strength"
+      >
         <Input
           id="password"
           type={showPassword ? 'text' : 'password'}
@@ -1005,7 +1124,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             </button>
           }
         />
-        <PasswordStrengthMeter value={password} className="mt-2" />
+        <PasswordStrengthMeter value={password} labelId="password-strength" className="mt-2" />
       </Field>
 
       <Field
@@ -1050,7 +1169,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             aria-label={
               mode === 'signup' && step > 1
                 ? 'Back a step'
-                : mode === 'signup' || mode === 'forgot'
+                : mode === 'forgot'
                   ? 'Back to sign in'
                   : 'Back to welcome'
             }
@@ -1066,12 +1185,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     </header>
   );
 
+  // Only claim what is actually running: the widget exists on web builds with a
+  // site key, and nowhere else (the installed app and keyless builds send no
+  // challenge at all, so they get the statement that is true for them).
   const footerNote = (
     <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
       <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-      Protected silently by Cloudflare
+      {challenge.required ? 'Protected silently by Cloudflare' : 'Rate-limited and encrypted connection'}
     </p>
   );
+
+  // One status pill for every signed-out screen that needs the network before
+  // the person can do anything: welcome, sign in and forgot password.
+  const offlinePill = !isOnline ? (
+    <p
+      role="status"
+      aria-live="polite"
+      className="lg mx-auto mb-4 flex w-full max-w-[352px] shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-center text-[12.5px] font-semibold leading-snug text-ink-body"
+    >
+      <WifiOff className="h-3.5 w-3.5 shrink-0 text-brand" />
+      You&apos;re offline — connect to sign in or create an account
+    </p>
+  ) : null;
+
+  // Safe-area padding for the scrolling column, shared by every mode.
+  const safeAreaX = {
+    paddingLeft: 'env(safe-area-inset-left, 0px)',
+    paddingRight: 'env(safe-area-inset-right, 0px)',
+  } as const;
 
   const errorAlert = error ? <Alert variant="error">{error}</Alert> : null;
 
@@ -1087,23 +1228,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         {mode === 'welcome' ? (
           <div
             className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4"
-            style={{ paddingBottom: 'calc(210px + env(safe-area-inset-bottom, 0px))' }}
+            style={{
+              paddingBottom: 'calc(228px + env(safe-area-inset-bottom, 0px))',
+              paddingLeft: 'env(safe-area-inset-left, 0px)',
+              paddingRight: 'env(safe-area-inset-right, 0px)',
+            }}
           >
-            <div className="my-auto shrink-0">
+            {offlinePill}
+            <main className="my-auto shrink-0">
               <WelcomeStack />
               <div className="auth-rise">
-                <h1 className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[38px]">
+                <h1
+                  ref={welcomeHeadingRef}
+                  tabIndex={-1}
+                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[38px]"
+                >
                   Your verified<br />GSU community.
                 </h1>
                 <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
-                  Class conversations, trusted notices and study materials, in one place.
+                  Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
                 </p>
               </div>
-            </div>
+            </main>
 
             <div
-              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px] px-[18px]"
-              style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
+              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px]"
+              style={{
+                bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+                paddingLeft: 'calc(18px + env(safe-area-inset-left, 0px))',
+                paddingRight: 'calc(18px + env(safe-area-inset-right, 0px))',
+              }}
             >
               <div className="flex flex-col gap-[10px]">
                 <button
@@ -1124,12 +1278,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
               <nav
                 aria-label="Policies and support before signup"
-                className="mt-2 flex min-h-8 items-center justify-center whitespace-nowrap text-[11px] leading-none text-ink-muted"
+                className="mt-1 flex min-h-11 items-center justify-center whitespace-nowrap text-[12px] leading-none text-ink-muted"
               >
                 <a
                   href="#sheet-terms"
                   data-sheet="terms"
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Terms of Use
                 </a>
@@ -1137,42 +1291,47 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 <a
                   href="#sheet-privacy"
                   data-sheet="privacy"
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Privacy Policy
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SUPPORT_MAILTO}
-                  className="inline-flex min-h-8 items-center px-1.5 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
                 >
                   Contact support
                 </a>
               </nav>
 
-              <p className="mt-1 text-center text-[10.5px] leading-snug text-ink-muted">
-                Independent and student-built. Not an official GSU service.
+              <p className="mt-0.5 text-center text-[11.5px] leading-snug text-ink-muted">
+                Independent and student-built. Not affiliated with or endorsed by Gombe State University.
               </p>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
-            <div className="flex flex-1 flex-col justify-center py-4">
+            <main className="flex flex-1 flex-col justify-center py-4" style={safeAreaX}>
               {mode === 'login' && (
                 <div className="auth-rise space-y-5">
+                  {offlinePill}
                   <div>
-                    <h1 className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[36px]">
+                    <h1
+                      ref={loginHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink outline-none sm:text-[36px]"
+                    >
                       Welcome back
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Sign in with your matric number or staff ID.
+                      Sign in with your matric number, staff ID or email.
                     </p>
                   </div>
 
                   {signupNotice && <Alert variant="success">{signupNotice}</Alert>}
 
                   <div className="space-y-3">
-                    <Field label="Matric number or staff ID" htmlFor="idNumber" error={fieldErrors.idNumber}>
+                    <Field label="Matric number, staff ID or email" htmlFor="idNumber" error={fieldErrors.idNumber}>
                       <Input
                         id="idNumber"
                         type="text"
@@ -1189,7 +1348,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                           setIdNumber(entryIdentifier(e.target.value, false, true));
                           touchField('idNumber');
                         }}
-                        placeholder="e.g. UG21/CS/1001"
+                        placeholder="UG21/CS/1001 or you@gmail.com"
                       />
                     </Field>
 
@@ -1209,7 +1368,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                            className="min-w-11 min-h-11 flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
                           >
                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
@@ -1233,27 +1392,38 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
 
               {mode === 'forgot' && (
                 <div className="auth-rise space-y-5">
+                  {offlinePill}
                   <div>
-                    <h1 className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                    <h1
+                      ref={forgotHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[32px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
+                    >
                       Reset your password
                     </h1>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
-                      Enter your matric number, staff ID or registered phone number. We’ll send a link to your recovery email.
+                      Enter your matric number, staff ID or email. We’ll send a link to your recovery email.
                     </p>
                   </div>
 
                   {forgotSent ? (
-                    <div className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md">
-                      <p className="flex items-center gap-2 text-[14px] font-semibold text-success">
-                        <CheckCircle2 className="h-4 w-4" /> Check your inbox
-                      </p>
+                    <div
+                      ref={forgotSentRef}
+                      role="status"
+                      aria-live="polite"
+                      tabIndex={-1}
+                      className="rounded-2xl border border-success-line bg-success-bg/70 px-4 py-4 backdrop-blur-md outline-none"
+                    >
+                      <h2 className="flex items-center gap-2 text-[14px] font-semibold text-success">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Check your inbox
+                      </h2>
                       <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-body">
-                        If an account exists for that ID, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                        If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
                       </p>
                     </div>
                   ) : (
                     <Field
-                      label="Matric number, staff ID or phone number"
+                      label="Matric number, staff ID or email"
                       htmlFor="forgotIdentifier"
                       error={fieldErrors.forgotIdentifier}
                     >
@@ -1273,7 +1443,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                           setForgotIdentifier(entryIdentifier(e.target.value, false, true));
                           touchField('forgotIdentifier');
                         }}
-                        placeholder="e.g. UG21/CS/1001"
+                        placeholder="UG21/CS/1001 or you@gmail.com"
                       />
                     </Field>
                   )}
@@ -1285,9 +1455,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                 <div className="auth-rise space-y-5">
                   <StepProgress step={step} />
                   <div>
-                    <h1 className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink sm:text-[34px]">
+                    <h2
+                      ref={signupHeadingRef}
+                      tabIndex={-1}
+                      className="font-display text-[31px] font-extrabold leading-[1.07] tracking-[-0.035em] text-ink outline-none sm:text-[34px]"
+                    >
                       {stepHeading.title}
-                    </h1>
+                    </h2>
                     <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
                       {stepHeading.line}
                     </p>
@@ -1298,7 +1472,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                   {step === 3 && renderProofSection()}
                 </div>
               )}
-            </div>
+            </main>
 
             <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
               {errorAlert}
@@ -1354,9 +1528,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
                         {idCardFile ? 'Create my account' : 'Create account and add proof later'}
                       </Button>
-                      <div className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md">
+                      <fieldset
+                        aria-describedby={consentError ? 'consent-error' : undefined}
+                        className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md"
+                      >
+                        <legend className="sr-only">Age and policy confirmation</legend>
                         <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
                           <input
+                            ref={ageConsentRef}
                             type="checkbox"
                             className="mt-0.5 h-4 w-4 shrink-0"
                             checked={ageConfirmed}
@@ -1369,6 +1548,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                         </label>
                         <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">
                           <input
+                            ref={termsConsentRef}
                             type="checkbox"
                             className="mt-0.5 h-4 w-4 shrink-0"
                             checked={termsAccepted}
@@ -1388,8 +1568,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                             </a>
                           </span>
                         </label>
-                        {consentError && <p className={errorTextClass}>{consentError}</p>}
-                      </div>
+                        {consentError && (
+                          <p id="consent-error" className={errorTextClass}>
+                            {consentError}
+                          </p>
+                        )}
+                      </fieldset>
                     </>
                   )}
                   {step === 2 && (
@@ -1443,6 +1627,13 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   const [touched, setTouched] = useState<
     Partial<Record<'password' | 'confirmPassword', boolean>>
   >({});
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Focus follows the screen: the heading is the predictable landing point for
+  // a keyboard, switch or screen-reader user arriving from an email link.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const touch = (name: 'password' | 'confirmPassword') =>
     setTouched((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
@@ -1497,7 +1688,9 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
+      const { error: updateError } = await withTimeout(
+        supabase.auth.updateUser({ password }),
+      );
       if (updateError) throw new Error(updateError.message);
       onComplete();
     } catch (err) {
@@ -1511,13 +1704,23 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
-        <div className="flex flex-1 flex-col justify-center py-8">
+        <main
+          className="flex flex-1 flex-col justify-center py-8"
+          style={{
+            paddingLeft: 'env(safe-area-inset-left, 0px)',
+            paddingRight: 'env(safe-area-inset-right, 0px)',
+          }}
+        >
           <div className="mb-6 flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-[14px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9)]">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-ink outline-none"
+              >
                 Set a new password
               </h1>
               <p className="text-[12px] text-ink-muted">GSU Connect</p>
@@ -1525,13 +1728,19 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <Field label="New Password" htmlFor="newPassword" error={fieldErrors.password}>
+            <Field
+              label="New Password"
+              htmlFor="newPassword"
+              error={fieldErrors.password}
+              extraDescribedBy="new-password-strength"
+            >
               <Input
                 id="newPassword"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={minPasswordLength}
                 value={password}
+                autoComplete="new-password"
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={() => touch('password')}
                 placeholder="Minimum 8 characters"
@@ -1541,14 +1750,14 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                    className="min-w-11 min-h-11 flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 }
               />
             </Field>
-            <PasswordStrengthMeter value={password} />
+            <PasswordStrengthMeter value={password} labelId="new-password-strength" />
 
             <Field
               label="Confirm New Password"
@@ -1561,6 +1770,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                 required
                 minLength={minPasswordLength}
                 value={confirmPassword}
+                autoComplete="new-password"
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 onBlur={() => touch('confirmPassword')}
                 placeholder="Repeat your new password"
@@ -1574,7 +1784,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
               Update Password
             </Button>
           </form>
-        </div>
+        </main>
       </div>
     </div>
   );

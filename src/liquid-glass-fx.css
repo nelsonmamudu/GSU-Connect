@@ -25,7 +25,7 @@
 .lg-grab{position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:currentColor;opacity:.3}
 .lg-head h2{margin:0;font:800 21px/1.1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.03em}
 .lg-head small{grid-column:1;opacity:.65;font-size:13px}
-.lg-x{grid-column:2;grid-row:1/3;height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(127,127,127,.2);color:inherit;font:700 15px "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.lg-x{grid-column:2;grid-row:1/3;min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(127,127,127,.2);color:inherit;font:700 15px "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .lg-prog{grid-column:1/3;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,var(--g,#3ed48c) calc(var(--lg-p,0)*100%),rgba(127,127,127,.25) 0)}
 /* text scrolls under the header and fades out at the edges, so the glass stays above moving content */
 .lg-body{flex:1;overflow-y:auto;padding:104px 20px 30px;font-size:16px;line-height:1.55;overscroll-behavior:contain;scrollbar-width:none;
@@ -35,3 +35,14 @@
 
 @media (prefers-reduced-motion:reduce){.lg,.glass{transition:none}.lg-down{transform:none}.lg-sheet{transition:opacity .2s;transform:none}}
 @media (prefers-reduced-transparency:reduce){.lg-sheet,.lg.lg-sheet{--lg-alpha:.97}}
+
+/* Reduced transparency and higher contrast: the Welcome buttons and the preview
+   cards go solid as well, so the glass never leaves text over moving colour. */
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more){
+ .lg,.lg-prim,.auth-stack-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--color-surface,#fff)!important;border:1px solid var(--color-line-strong,currentColor)!important}
+ .lg.lg-prim{background:linear-gradient(var(--lg-p1),var(--lg-p2))!important;color:var(--lg-prim-ink)!important}
+ .lg::before,.lg::after,.auth-stack-card::before{display:none!important}
+}
+@media (prefers-contrast:more){
+ .lg,.lg-prim,.auth-stack-card{border-width:2px!important}
+}

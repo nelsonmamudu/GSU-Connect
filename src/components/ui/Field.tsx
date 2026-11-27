@@ -26,6 +26,8 @@ export interface FieldProps {
   hint?: string;
   /** Hide the visible label but keep it for assistive tech. */
   hideLabel?: boolean;
+  /** Extra element id(s) the control describes itself with, e.g. a live hint. */
+  extraDescribedBy?: string;
   className?: string;
   children: React.ReactNode;
 }
@@ -38,6 +40,7 @@ export function Field({
   error,
   hint,
   hideLabel,
+  extraDescribedBy,
   className = '',
   children,
 }: FieldProps) {
@@ -46,8 +49,9 @@ export function Field({
   const errorId = `${controlId}-error`;
   const hintId = `${controlId}-help`;
   const describedBy =
-    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') ||
-    undefined;
+    [error ? errorId : null, hint ? hintId : null, extraDescribedBy || null]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <div className={className}>

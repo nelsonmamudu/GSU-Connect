@@ -1,6 +1,6 @@
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
-import {completePasswordChange} from './services/authService';
+import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 
@@ -222,6 +222,8 @@ function MainApp() {
   const [userLoading, setUserLoading] = useState(true);
   /** Set when the profile read failed on the server (not when the row is absent). */
   const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  /** The lifecycle check failed (server error or timeout). Never treated as "active". */
+  const [accountStatusError, setAccountStatusError] = useState<string | null>(null);
   const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [accountStatus, setAccountStatus] = useState<MyAccountStatus | null>(null);
   const [accountStatusCheckedUid, setAccountStatusCheckedUid] = useState<string | null>(null);
@@ -304,11 +306,11 @@ function MainApp() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.classList.toggle('dark', theme === 'dark');
+    // The wallpaper keys off data-theme, so an explicit light choice has to be
+    // written down: without it a dark-OS device paints a dark wallpaper behind
+    // light UI tokens. The class and the attribute stay in step from here.
+    root.dataset.theme = theme;
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -328,12 +330,23 @@ function MainApp() {
     return () => media.removeEventListener('change', onChange);
   }, []);
 
+  // A stalled initial session read must never leave the splash spinning: after
+  // the timeout the app falls back to the signed-out Welcome screen.
+  useEffect(() => {
+    if (authReady) return;
+    const timer = window.setTimeout(() => setAuthReady(true), SESSION_STARTUP_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [authReady]);
+
   // Flush queued funnel events when the tab is hidden or the page unloads.
   useEffect(() => bindFunnelFlush(), []);
 
   // Load the graduate class year once for the whole session so reviewers and
   // the status gate see the same configured cohort as the signup screen.
   useEffect(() => {
+    // `entry_config` is authenticated-only. While signed out the entry screens
+    // keep the bundled class-year default instead of calling it.
+    if (!authUser) return;
     let active = true;
     const load = async () => {
       const config = await fetchEntryConfig();
@@ -344,7 +357,7 @@ function MainApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUser]);
 
   const handleToggleTheme = () => {
     // From here on the student's choice wins over the device setting.
@@ -396,6 +409,7 @@ function MainApp() {
         setActiveChatId(null);
         setProfileLoadError(null);
         setAccountStatus(null);
+        setAccountStatusError(null);
         setAccountStatusCheckedUid(null);
         setVerifyingAlumni(false);
         setVerifyAlumniError(null);
@@ -429,14 +443,24 @@ function MainApp() {
   }, []);
 
   const finishPasswordReset = () => {
-    void completePasswordChange().finally(() => {
-      setPasswordRecovery(false);
-      setCurrentUser(null);
-      setAuthUser(null);
-      setAccountStatus(null);
-      setAccountStatusCheckedUid(null);
-      setAuthNotice('Password changed, please sign in.');
-    });
+    void completePasswordChange()
+      .then(({ othersRevoked }) => {
+        // Say it plainly when the other-device sign-out did not happen: the
+        // person can then end those sessions themselves.
+        setAuthNotice(
+          othersRevoked
+            ? 'Password changed, please sign in.'
+            : 'Password changed, please sign in. Other devices may still be signed in—sign out elsewhere if needed.',
+        );
+      })
+      .catch(() => setAuthNotice('Password changed, please sign in.'))
+      .finally(() => {
+        setPasswordRecovery(false);
+        setCurrentUser(null);
+        setAuthUser(null);
+        setAccountStatus(null);
+        setAccountStatusCheckedUid(null);
+      });
   };
 
   // 2b. A password-recovery link opened inside the installed app arrives as this
@@ -451,6 +475,8 @@ function MainApp() {
   // 2a. Account lifecycle check (expired / verify_pending / alumni / active) after sign-in & profile load
   useEffect(() => {
     if (!authReady || !authUser || userLoading || !currentUser) return;
+    // A failed or timed-out check stops here: the retry screen owns the next move.
+    if (accountStatusError) return;
     if (accountStatusCheckedUid === authUser.id) return;
 
     let active = true;
@@ -458,6 +484,7 @@ function MainApp() {
       .then((res) => {
         if (!active) return;
         setAccountStatus(res);
+        setAccountStatusError(null);
         setAccountStatusCheckedUid(authUser.id);
         if (res.status === 'expired') {
           setAccountExpiredGate(true);
@@ -467,21 +494,19 @@ function MainApp() {
       .catch((err) => {
         if (!active) return;
         console.warn('Account status check failed:', err);
-        setAccountStatus({
-          status: 'active',
-          is_alumni: Boolean(currentUser.is_alumni),
-          is_exempt: Boolean(currentUser.is_exempt),
-          verify_deadline: currentUser.verify_deadline ?? null,
-          alumni_verified_at: currentUser.alumni_verified_at ?? null,
-          expires_at: currentUser.expires_at ?? null,
-        });
-        setAccountStatusCheckedUid(authUser.id);
+        // Fail closed. Assuming 'active' here is how an expired or unverified
+        // account could slip past the gate on a bad network: the check is
+        // retried by the person instead, and nothing is marked as checked.
+        setAccountStatus(null);
+        setAccountStatusError(
+          err instanceof Error ? err.message : 'Your account status could not be loaded.',
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [authReady, authUser, userLoading, currentUser, accountStatusCheckedUid]);
+  }, [authReady, authUser, userLoading, currentUser, accountStatusCheckedUid, accountStatusError]);
 
   const isAccountStatusReady =
     Boolean(authUser?.id) && accountStatusCheckedUid === authUser?.id;
@@ -552,6 +577,11 @@ function MainApp() {
     setProfileLoadError(null);
     setUserLoading(true);
     setProfileReloadKey((key) => key + 1);
+  };
+
+  const retryAccountStatus = () => {
+    setAccountStatusError(null);
+    setAccountStatusCheckedUid(null);
   };
 
   const refreshOwnProfile = () => {
@@ -1154,9 +1184,23 @@ function MainApp() {
     );
   }
 
-  // Signed in, but the profile read failed on the server. This is not a signed-out
-  // state: keep the session, explain the problem and let the user retry.
-  if (authUser && !currentUser && profileLoadError) {
+  // Signed in, but a read the app needs before it can trust the session failed.
+  // Neither case is a signed-out state: keep the session, explain the problem
+  // and let the person retry.
+  const loadFailure =
+    authUser && !currentUser && profileLoadError
+      ? {
+          title: "We couldn't load your profile",
+          body: "You are still signed in, but GSU Connect couldn't fetch your details. This is usually a connection or server problem, and your account is safe.",
+        }
+      : authUser && accountStatusError
+        ? {
+            title: "We couldn't confirm your account",
+            body: "You are still signed in, but GSU Connect couldn't check your account status. This is usually a connection or server problem, and nothing has changed on your account.",
+          }
+        : null;
+
+  if (loadFailure) {
     return (
       <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
@@ -1165,17 +1209,16 @@ function MainApp() {
           </div>
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-ink">
-              We couldn&apos;t load your profile
+              {loadFailure.title}
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
-              You are still signed in, but GSU Connect couldn&apos;t fetch your details. This is
-              usually a connection or server problem, and your account is safe.
+              {loadFailure.body}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               type="button"
-              onClick={retryProfileLoad}
+              onClick={authUser && !currentUser ? retryProfileLoad : retryAccountStatus}
               className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
             >
               Try again

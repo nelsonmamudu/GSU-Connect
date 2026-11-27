@@ -25,8 +25,11 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   const [customValue, setCustomValue] = useState('');
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const customInputRef = useRef<HTMLInputElement | null>(null);
+  /** Row the arrow keys are on, so keyboard users never lose their place. */
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const sortedDepartments = useMemo(() => {
     return [...departments].sort((a, b) => a.name.localeCompare(b.name));
@@ -56,7 +59,11 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        // Focus goes back to the control that opened the list, not to the body.
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleKey);
@@ -74,6 +81,11 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
     }
   }, [open]);
 
+  // A changed query or a reopened list starts the keyboard cursor at the top.
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [search, open]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return sortedDepartments;
@@ -89,6 +101,38 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
     setCustomValue('');
     onChange(deptName);
     setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const moveActive = (next: number) => {
+    const count = filtered.length;
+    if (!count) return;
+    const index = ((next % count) + count) % count;
+    setActiveIndex(index);
+    document
+      .getElementById(`${id}-option-${index}`)
+      ?.scrollIntoView({ block: 'nearest' });
+  };
+
+  // Arrow keys walk the filtered rows; Home/End jump to the ends; Enter picks
+  // the highlighted row. Escape (handled above) closes and returns focus.
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      moveActive(activeIndex + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      moveActive(activeIndex - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      moveActive(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      moveActive(filtered.length - 1);
+    } else if (e.key === 'Enter' && filtered[activeIndex]) {
+      e.preventDefault();
+      handleSelectDepartment(filtered[activeIndex].name);
+    }
   };
 
   const handleSelectOther = (prefill = '') => {
@@ -103,6 +147,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
     <div ref={containerRef} className="relative space-y-2">
       <button
         id={id}
+        ref={triggerRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -137,8 +182,17 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
               <input
                 ref={searchInputRef}
                 type="text"
+                role="combobox"
+                aria-label="Search department or faculty"
+                aria-autocomplete="list"
+                aria-expanded={open}
+                aria-controls={`${id}-listbox`}
+                aria-activedescendant={
+                  filtered[activeIndex] ? `${id}-option-${activeIndex}` : undefined
+                }
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
                 placeholder="Search department or faculty..."
                 className="w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line/80 glass-card text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
               />
@@ -156,7 +210,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           </div>
 
           <div
+            id={`${id}-listbox`}
             role="listbox"
+            aria-label="Departments and faculties"
             className="max-h-60 overflow-y-auto divide-y divide-line"
           >
             {filtered.length === 0 ? (
@@ -176,21 +232,26 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                 )}
               </div>
             ) : (
-              filtered.map((dept) => {
+              filtered.map((dept, index) => {
                 const isSelected =
                   !isOtherMode &&
                   value.trim().toLowerCase() === dept.name.toLowerCase();
+                const isActive = index === activeIndex;
                 return (
                   <button
                     key={dept.id}
+                    id={`${id}-option-${index}`}
                     type="button"
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => handleSelectDepartment(dept.name)}
+                    onMouseEnter={() => setActiveIndex(index)}
                     className={`w-full min-h-[44px] px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
                         ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
-                        : 'hover:bg-sunken text-ink'
+                        : isActive
+                          ? 'bg-sunken text-ink'
+                          : 'hover:bg-sunken text-ink'
                     }`}
                   >
                     <div className="min-w-0">
@@ -237,6 +298,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           <input
             ref={customInputRef}
             type="text"
+            aria-label="Custom department or office name"
             required
             minLength={2}
             maxLength={80}

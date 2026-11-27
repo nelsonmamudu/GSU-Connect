@@ -38,15 +38,19 @@ test('mobile entry challenges retry, renew consumed tokens and submit to the cor
   assert.notEqual(await widget.getAttribute('data-testwidget'),first);
   await page.evaluate(()=>document.documentElement.classList.add('dark'));
   await page.getByRole('button',{name:'Create Account',exact:true}).first().click();
+  // Account type is asked on step 1, above the name, so it is chosen first.
   await page.getByRole('button',{name:'Lecturer or Staff'}).click();
-  await page.getByRole('button',{name:'Continue',exact:true}).click();
   await page.locator('#fullName').fill('QA Tester'); await page.locator('#idNumber').fill('STAFF/QA/01');
   await page.locator('#department-picker').click(); await page.getByRole('button',{name:/Other \(Type/}).click();
   await page.getByPlaceholder(/e.g. Registry/).fill('Registry');
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   await page.locator('#email').fill('qa@example.test');
-  await page.locator('#password').fill('fixture-password');
-  await page.locator('#confirmPassword').fill('fixture-password');
+  await page.locator('#password').fill('Fixture1234');
+  await page.locator('#confirmPassword').fill('Fixture1234');
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  // Step 3: both consent boxes must be ticked before the account can be created.
+  await page.getByRole('checkbox').nth(0).check();
+  await page.getByRole('checkbox').nth(1).check();
   await widget.waitFor(); await widget.scrollIntoViewIfNeeded();
   if(process.env.TURNSTILE_SCREENSHOTS){await mkdir('qa-screenshots',{recursive:true});await page.screenshot({path:'qa-screenshots/batch3c-signup.png'});}
   const signup=await widget.getAttribute('data-testwidget'); await page.locator('form button[type=submit]').click();

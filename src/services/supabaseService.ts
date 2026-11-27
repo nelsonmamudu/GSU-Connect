@@ -1,6 +1,7 @@
 import {proofFileName} from '../utils/proof';
 import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
 import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
+import { withTimeout } from '../utils/timeout';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
@@ -1590,14 +1591,16 @@ export interface OwnProfileLoad {
 export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
   if (!uid) return { profile: null, error: null };
   try {
-    const [{ data: profileRow, error }, { data: memberRows }] = await Promise.all([
-      supabase.from('profiles').select(OWN_PROFILE_COLUMNS).eq('id', uid).maybeSingle(),
-      supabase
-        .from('chat_members')
-        .select('chat_id, is_pinned')
-        .eq('user_id', uid)
-        .eq('is_pinned', true),
-    ]);
+    const [{ data: profileRow, error }, { data: memberRows }] = await withTimeout(
+      Promise.all([
+        supabase.from('profiles').select(OWN_PROFILE_COLUMNS).eq('id', uid).maybeSingle(),
+        supabase
+          .from('chat_members')
+          .select('chat_id, is_pinned')
+          .eq('user_id', uid)
+          .eq('is_pinned', true),
+      ]),
+    );
     if (error) {
       return {
         profile: readCachedOwnProfile(uid),
@@ -1788,9 +1791,11 @@ export async function changeOwnPassword(
 
   await verifyOwnPassword(currentPassword, 'changing your password',captchaToken);
 
-  const { error: updateErr } = await supabase.auth.updateUser({
-    password: newPassword,
-  });
+  const { error: updateErr } = await withTimeout(
+    supabase.auth.updateUser({
+      password: newPassword,
+    }),
+  );
   if (updateErr) {
     throw new Error(updateErr.message);
   }
@@ -2003,7 +2008,9 @@ export async function updateOwnStudyProfile(
 }
 
 export async function getMyAccountStatus(): Promise<MyAccountStatus> {
-  const { data, error } = await supabase.rpc('get_my_account_status');
+  // The lifecycle gate must never hang: a timeout rejects like a server error,
+  // and the caller shows its retry screen instead of guessing a status.
+  const { data, error } = await withTimeout(supabase.rpc('get_my_account_status'));
   if (error) {
     throw new Error(error.message);
   }

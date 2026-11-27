@@ -74,18 +74,21 @@ export function clearSignupDraft(): void {
 }
 
 /**
- * The identifier a "request a new link" screen should prefill: the draft's ID
- * when the person was signing up, otherwise whatever the last forgot-password
- * attempt used. Never read from an expired link.
+ * The identifier a "request a new link" screen should prefill.
+ *
+ * The last identifier this device actually submitted to Forgot password wins:
+ * someone coming back from an expired link is resuming that request, not a
+ * sign-up. Only when no reset attempt was ever made does the sign-up draft's ID
+ * stand in. Never read from an expired link itself.
  */
 export function prefillResetIdentifier(): string {
-  const draft = readSignupDraft();
-  if (draft?.idNumber) return draft.idNumber;
   try {
-    return sessionStorage.getItem(RESET_IDENTIFIER_KEY) || '';
+    const remembered = sessionStorage.getItem(RESET_IDENTIFIER_KEY);
+    if (remembered) return remembered;
   } catch {
-    return '';
+    // Storage disabled: fall through to the draft.
   }
+  return readSignupDraft()?.idNumber || '';
 }
 
 export function rememberResetIdentifier(identifier: string): void {

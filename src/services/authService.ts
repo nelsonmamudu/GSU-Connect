@@ -1,6 +1,7 @@
 import {ClientCooldownError} from '../utils/entryErrors';
 import {passwordError, validateGraduate} from '../utils/entryRules';
 import {proofTypes} from '../utils/proof';
+import {withTimeout} from '../utils/timeout';
 import {RESET_IDENTIFIER_KEY, SIGNUP_DRAFT_KEY} from '../utils/signupDraft';
 import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
@@ -232,7 +233,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     if (emailLower.length < 5 || !emailLower.includes('.')) {
       throw new Error('Please enter a valid email address.');
     }
-  } else if (normalizeIdNumber(trimmed).length < 3 || (/^[+\d\s().-]+$/.test(trimmed) && trimmed.replace(/\D/g,'').length >= 10)) {
+  } else if (normalizeIdNumber(trimmed).length < 3) {
     throw new Error('Please enter a valid matric number or staff ID.');
   }
 
@@ -242,20 +243,19 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     windowMs: 120_000,
   });
 
-  if (isEmailInput) {
-    return trimmed.toLowerCase();
-  }
-
   let resolved: string | null = null;
   let rpcError: { message?: string | null; code?: string | null } | null = null;
   try {
-    const { data, error } = await supabase.rpc('resolve_login', {
-      identifier: trimmed,
-    });
+    // A stalled lookup must not hold the sign-in button forever.
+    const { data, error } = await withTimeout(
+      supabase.rpc('resolve_login', {
+        identifier: trimmed,
+      }),
+    );
     resolved = typeof data === 'string' ? data : null;
     rpcError = error;
   } catch {
-    // Fall back below if RPC does not return a mapped email
+    // Fall back below if RPC does not return a mapped email.
   }
 
   // Throttled lookups surface as themselves, not as an unknown account.
@@ -266,7 +266,11 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     return resolved.trim().toLowerCase();
   }
 
-  return idToInternalEmail(trimmed);
+  // IDs retain their deterministic pre-RPC fallback. Email must never be sent
+  // directly to Auth: only resolve_login may map a verified recovery address.
+  // A fixed unreachable address makes unknown and unverified email fail through
+  // the same Auth error path as a wrong password without probing that address.
+  return isEmailInput ? 'unresolved-login@gsuconnect.invalid' : idToInternalEmail(trimmed);
 }
 
 /**
@@ -474,15 +478,17 @@ export async function verifyOwnPassword(
   if (!currentPassword) {
     throw new Error('Please enter your current password.');
   }
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  const { data: userData, error: userErr } = await withTimeout(supabase.auth.getUser());
   if (userErr || !userData.user?.email) {
     throw new Error(`Please sign in again before ${action}.`);
   }
   if (userData.user.email) {
-    const { error: verifyErr } = await supabase.auth.signInWithPassword({
-      email: userData.user.email,
-      password: currentPassword, options:{captchaToken},
-    });
+    const { error: verifyErr } = await withTimeout(
+      supabase.auth.signInWithPassword({
+        email: userData.user.email,
+        password: currentPassword, options:{captchaToken},
+      }),
+    );
     if (verifyErr) {
       throw new Error('Password is incorrect.');
     }
@@ -491,10 +497,12 @@ export async function verifyOwnPassword(
 
 export async function signInUser(identifier: string, password: string, captchaToken?: string): Promise<void> {
   const authEmail = await resolveLoginEmail(identifier);
-  const { error } = await supabase.auth.signInWithPassword({
-    email: authEmail,
-    password, options:{captchaToken},
-  });
+  const { error } = await withTimeout(
+    supabase.auth.signInWithPassword({
+      email: authEmail,
+      password, options:{captchaToken},
+    }),
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -503,26 +511,26 @@ export async function signInUser(identifier: string, password: string, captchaTo
 }
 
 /**
- * Requests a password reset for a Matric Number, Staff ID, Phone Number, or
- * Email. The `password-reset` edge function resolves the account, looks up
+ * Requests a password reset for a Matric Number, Staff ID, or email. The
+ * `password-reset` edge function resolves the account, looks up
  * the recovery email on file, and sends a reset link there. It always
  * returns success so the form cannot be used to probe for registered
  * accounts.
  */
 export async function requestPasswordReset(identifier: string, captchaToken?: string): Promise<void> {
   if (/[\x00-\x1F\x7F]/.test(identifier)) {
-    throw new Error('Please enter a valid Matric Number, Staff ID or registered phone number.');
+    throw new Error('Please enter a valid Matric Number, Staff ID or email.');
   }
   const trimmed = identifier.trim();
   if (trimmed.length < 3 || trimmed.length > 120) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
   if (trimmed.includes('@')) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
       throw new Error('Please enter a valid email address.');
     }
   } else if (normalizeIdNumber(trimmed).length < 3) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
 
   assertClientThrottle('password_reset', {
@@ -531,11 +539,13 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
     windowMs: 120_000,
   });
 
-  const { error } = await supabase.functions.invoke('password-reset', {
-    // `platform` only chooses between the website and the app's own callback for
-    // the emailed link; both are fixed URLs the server already knows.
-    body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
-  });
+  const { error } = await withTimeout(
+    supabase.functions.invoke('password-reset', {
+      // `platform` only chooses between the website and the app's own callback for
+      // the emailed link; both are fixed URLs the server already knows.
+      body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
+    }),
+  );
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
     const code = await functionsErrorCode(error);
@@ -688,11 +698,17 @@ export function clearAuthLocalState(): void {
  * Ends a completed password reset the way amendment C asks: revoke the other
  * devices first (that needs the current token), then sign this device out and
  * drop every local trace. The caller then shows the sign-in screen.
+ *
+ * `othersRevoked` reports whether the server actually accepted the revocation,
+ * so the sign-in notice can admit it when other devices may still be signed in.
+ * This device is always signed out, whatever happens above.
  */
-export async function completePasswordChange(): Promise<void> {
+export async function completePasswordChange(): Promise<{ othersRevoked: boolean }> {
+  let othersRevoked = false;
   try {
     // Must happen first: a local sign-out drops the token this call needs.
-    await supabase.auth.signOut({ scope: 'others' });
+    const { error } = await withTimeout(supabase.auth.signOut({ scope: 'others' }));
+    othersRevoked = !error;
   } catch {
     // Best effort; the password has already changed either way.
   }
@@ -701,6 +717,7 @@ export async function completePasswordChange(): Promise<void> {
   } catch {
     // ignore: local keys are cleared inside signOutUser
   }
+  return { othersRevoked };
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
@@ -712,18 +729,39 @@ export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise
   }
 }
 
+/** How long the first session read may take before the app shows Welcome. */
+export const SESSION_STARTUP_TIMEOUT_MS = 8000;
+
+/**
+ * The first `getSession()` read resolves the splash screen. On a stalled
+ * network it can hang forever, so it is raced against a deadline: a timeout
+ * answers "signed out", which is the same clean state a failed read gives.
+ */
+function readInitialSession(): Promise<Session | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (session: Session | null) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      resolve(session);
+    };
+    timer = setTimeout(() => finish(null), SESSION_STARTUP_TIMEOUT_MS);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => finish(data.session ?? null))
+      .catch(() => finish(null));
+  });
+}
+
 export function subscribeToAuthState(
   callback: (event: AuthChangeEvent | 'INITIAL', session: Session | null) => void
 ): () => void {
   let active = true;
-  supabase.auth
-    .getSession()
-    .then(({ data }) => {
-      if (active) callback('INITIAL', data.session);
-    })
-    .catch(() => {
-      if (active) callback('INITIAL', null);
-    });
+  void readInitialSession().then((session) => {
+    if (active) callback('INITIAL', session);
+  });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
