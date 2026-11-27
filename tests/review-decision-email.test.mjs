@@ -127,5 +127,8 @@ test('worker is POST-only, bearer-protected, and the provider request carries th
   const source = readFileSync(new URL('../supabase/functions/review-decision-email/index.ts', import.meta.url), 'utf8');
   assert.match(source, /headers:\s*\{ idempotencyKey: mail\.idempotencyKey \}/);
   assert.match(source, /body\.code === 'duplicate_parameter'/);
+  assert.match(source, /rest\/v1\/rpc\/\$\{name\}/);
+  assert.match(source, /Authorization: `Bearer \$\{serviceKey\}`/);
+  assert.doesNotMatch(source, /jsr:/, 'deployment must not require runtime module resolution');
   assert.doesNotMatch(source, /console\.(?:log|error)\([^\n]*(?:mail\.to|recovery_email)/);
 });
