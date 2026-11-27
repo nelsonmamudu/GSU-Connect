@@ -8,6 +8,8 @@ import { createRoot } from 'react-dom/client';
 // The app's real token layer and Tailwind entry — without this the gate
 // renders unstyled.
 import '../src/index.css';
+import '../src/gsu-wallpaper.css';
+import '../src/glass-system.css';
 import { StatusGateScreen } from '../src/components/StatusGateScreen';
 import type { AppUser, DepartmentItem } from '../src/types';
 
