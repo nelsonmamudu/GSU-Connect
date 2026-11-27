@@ -605,8 +605,10 @@ html.dark {
   .glass-card,
   .glass-panel {
     position: relative;
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    background: var(--gx-card, var(--color-surface));
+    border: 1px solid var(--gx-hairline, var(--color-line));
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
     box-shadow:
       0 1px 2px -1px rgba(14, 26, 22, 0.06),
       0 12px 28px -24px rgba(6, 61, 43, 0.35);

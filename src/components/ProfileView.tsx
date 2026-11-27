@@ -26,6 +26,7 @@ import {
   Moon,
   RotateCcw,
   Shield,
+  Sparkles,
   Star,
   Sun,
   Trash2,
@@ -34,6 +35,8 @@ import {
 } from 'lucide-react';
 import {
   changeOwnPassword,
+  fetchMoments,
+  fetchMyConfessions,
   fetchMyDataExport,
   fetchMyRecoveryStatus,
   fetchOwnRecoveryEmail,
@@ -59,6 +62,7 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
+import { GlassSheet } from './ui/Glass';
 import { renderPresetAvatarIcon, UserAvatar } from './UserAvatar';
 
 export type { AppTheme };
@@ -72,6 +76,8 @@ interface ProfileViewProps {
   onProfileUpdated?: () => void;
   /** Shown for approvers and class reps; opens the scoped verification panel. */
   onOpenAdminPanel?: () => void;
+  /** Counts supplied by the shell so the profile does not load chats twice. */
+  stats?: { connections?: number };
 }
 
 
@@ -136,8 +142,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onJumpToMessage,
   onProfileUpdated,
   onOpenAdminPanel,
+  stats,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
+  const [profileSheet, setProfileSheet] = useState<
+    'security' | 'privacy' | 'appearance' | 'data' | 'support' | null
+  >(null);
+  const [postCount, setPostCount] = useState(0);
+  const [momentCount, setMomentCount] = useState(0);
   const [starredOpen, setStarredOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -269,6 +281,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [currentUser.uid]);
 
   const isDark = theme === 'dark';
+
+  // Post and moment counts are fetched once, client-side, from the same sources
+  // the Campus feed uses; nothing is invented for display.
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([
+      fetchMyConfessions().catch(() => []),
+      fetchMoments().catch(() => []),
+    ]).then(([posts, moments]) => {
+      if (!alive) return;
+      setPostCount(posts.length);
+      setMomentCount(moments.filter((m) => m.authorId === currentUser.uid).length);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [currentUser.uid]);
+
 
   const showSavedToast = (message = 'Profile updated.') => {
     setSavedBannerText(message);
@@ -549,31 +579,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     `Hello GSU Connect Support,\n\nUnder the Nigeria Data Protection Act (NDPA), please permanently delete my GSU Connect account and associated personal data.\n\nFull Name: ${currentUser.fullName}\nMatric / Staff ID: ${currentUser.idNumber}\nDepartment: ${currentUser.department}\n\nThank you.`
   )}`;
 
+  const connections = stats?.connections ?? 0;
+  const achievements: { icon: React.ComponentType<{ className?: string }>; label: string }[] = [
+    ...(currentUser.status === 'approved'
+      ? [{ icon: Shield, label: 'Verified member' as const }]
+      : []),
+    ...(isAdminUser(currentUser) || isFounder
+      ? [{ icon: Shield, label: 'Campus moderator' as const }]
+      : []),
+    ...(currentUser.studyCourses?.length
+      ? [{ icon: BookOpen, label: 'Study partner' as const }]
+      : []),
+    ...(postCount >= 5 ? [{ icon: Sparkles, label: 'Top contributor' as const }] : []),
+    ...(currentUser.is_alumni
+      ? [{ icon: Star, label: formatCompactLevelLabel(currentUser.level, true) }]
+      : [{ icon: Star, label: formatCompactLevelLabel(currentUser.level, false) }]),
+  ];
+
   return (
     <div className="max-w-2xl mx-auto space-y-4 bg-transparent">
-      {onOpenAdminPanel && (
-        <button
-          type="button"
-          onClick={onOpenAdminPanel}
-          className="flex w-full min-h-[48px] items-center justify-between gap-3 rounded-xl border border-line/80 glass-card px-4 text-left transition-colors hover:bg-sunken cursor-pointer"
-        >
-          <span className="flex items-center gap-2.5">
-            <Shield className="h-4 w-4 text-brand" />
-            <span className="text-[13px] font-semibold text-ink">
-              Verification &amp; Admin Panel
-            </span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-ink-muted" />
-        </button>
-      )}
-      {/* Identity Card */}
-      <div className="glass-hero relative overflow-hidden p-6 space-y-5">
+      {/* Avatar hero — fades into the glass header between tabs */}
+      <div className="gx-card relative overflow-hidden rounded-[26px]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-brand/20 blur-3xl"
+          className="h-24 w-full bg-[radial-gradient(125%_150%_at_18%_0%,#5fd3a4_0%,#1f966b_46%,#0b6343_100%)] dark:bg-[radial-gradient(125%_150%_at_18%_0%,#1d5a45_0%,#0e2f26_58%,#071a15_100%)]"
         />
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex flex-col items-center gap-3 min-w-0">
+        <div className="relative -mt-12 px-4 pb-4 sm:px-5">
+          <div className="flex items-end justify-between gap-3">
             <button
               type="button"
               onClick={() => {
@@ -581,7 +613,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setAvatarModalOpen(true);
               }}
               aria-label="Change profile picture or avatar"
-              className="relative shrink-0 group cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="gx-press relative shrink-0 rounded-full bg-[var(--gx-card-solid)] p-1 shadow-resting"
             >
               <UserAvatar
                 name={currentUser.fullName}
@@ -591,37 +623,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 roundedClass="rounded-full"
                 fallbackClassName="bg-brand text-on-brand"
               />
-              <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 dark:bg-brand text-on-brand border-2 border-white dark:border-line flex items-center justify-center shadow-resting group-hover:scale-105 transition-transform">
-                <Camera className="w-3.5 h-3.5" />
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-[var(--gx-card-solid)] bg-brand text-on-brand">
+                <Camera className="h-3.5 w-3.5" />
               </span>
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                <h2 className="text-xl font-bold text-ink leading-snug line-clamp-2 break-words">
-                  {currentUser.fullName}
-                </h2>
-                <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
-              </div>
-              <p className="text-sm font-mono text-ink-muted mt-0.5 break-words">
-                {currentUser.idNumber}
-              </p>
-              {!canEditOwnName && (
-                <p className="text-[12px] text-ink-muted mt-1">
-                  Contact an admin to change your name.
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setAvatarError(null);
-                  setAvatarModalOpen(true);
-                }}
-                className="mt-1.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
-              >
-                Change photo
-              </button>
+            <div className="mb-1 flex items-center gap-1.5">
+              <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
             </div>
           </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+              {currentUser.fullName}
+            </h2>
+          </div>
+          <p className="text-[12.5px] text-ink-muted">
+            <span className="font-mono">@{currentUser.idNumber.toLowerCase()}</span>
+            <span aria-hidden="true"> · </span>
+            {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
+            <span aria-hidden="true"> · </span>
+            {currentUser.department}
+          </p>
 
           {canEditOwnName && !editingName && (
             <button
@@ -631,36 +653,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="glass-field min-h-[40px] px-3 rounded-xl border border-line/80 hover:border-line-strong text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-center cursor-pointer"
+              className="gx-chip gx-press mt-2.5 inline-flex min-h-[34px] items-center gap-1.5 px-3 text-[12px] font-semibold text-ink-soft"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Name</span>
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit name
             </button>
           )}
-        </div>
 
-        {canEditOwnName && editingName && (
-          <form onSubmit={handleSaveName} className="space-y-2 pt-1">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                required
-                minLength={2}
-                maxLength={100}
-                value={nameInput}
-                onChange={(e) => {
-                  setNameInput(e.target.value);
-                  setNameError(null);
-                }}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl glass-field border border-line/80 text-sm text-ink focus:outline-none focus:border-brand"
-              />
+          {canEditOwnName && editingName && (
+            <form onSubmit={handleSaveName} className="mt-2.5 space-y-2">
               <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={nameInput}
+                  onChange={(e) => {
+                    setNameInput(e.target.value);
+                    setNameError(null);
+                  }}
+                  className="min-h-[42px] flex-1 rounded-full border border-line bg-sunken/70 px-4 text-sm text-ink focus:border-brand focus:outline-none"
+                />
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold cursor-pointer"
+                  className="min-h-[42px] rounded-full bg-brand px-4 text-xs font-bold text-on-brand"
                 >
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
                 <button
                   type="button"
@@ -668,73 +688,233 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setEditingName(false);
                     setNameError(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
+                  className="gx-chip min-h-[42px] px-3 text-xs font-semibold text-ink-soft"
                 >
                   Cancel
                 </button>
               </div>
+              {nameError && <p className="text-xs text-danger">{nameError}</p>}
+              {!canEditOwnName && (
+                <p className="text-[12px] text-ink-muted">
+                  Contact an admin to change your name.
+                </p>
+              )}
+            </form>
+          )}
+
+          {/* Student card */}
+          <div className="mt-3 rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand/12 via-brand-subtle/40 to-transparent p-3.5 dark:from-brand/15 dark:via-brand-subtle/25">
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
+              <span>{currentUser.accountType === 'staff' ? 'Staff card' : 'Student card'}</span>
+              <span>Gombe State University</span>
             </div>
-            {nameError && (
-              <p className="text-xs text-danger">{nameError}</p>
-            )}
-          </form>
-        )}
+            <p className="mt-1 font-mono text-[15px] font-bold text-ink">{currentUser.idNumber}</p>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-medium text-ink-muted">Programme</p>
+                <p className="truncate text-[12px] font-semibold text-ink" title={currentUser.department}>
+                  {currentUser.department}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-medium text-ink-muted">
+                  {currentUser.is_alumni ? 'Graduated' : 'Year'}
+                </p>
+                <p className="truncate text-[12px] font-semibold text-ink">
+                  {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10.5px] font-medium text-ink-muted">Campus</p>
+                <p className="truncate text-[12px] font-semibold text-ink">Gombe</p>
+              </div>
+            </div>
+          </div>
 
-        {savedBannerText && (
-          <div
-            role="status"
-            className="rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 border border-success-line dark:border-success-line/70 px-3 py-2 text-xs text-brand inline-flex items-center gap-1.5"
-          >
-            <Check className="w-4 h-4 text-brand" />
-            <span>{savedBannerText}</span>
-          </div>
-        )}
+          {(currentUser.studyCourses?.length || currentUser.studySpot) && (
+            <div className="mt-2.5 rounded-[16px] border border-success-line/70 bg-brand-subtle/60 p-3 dark:bg-brand-subtle/30">
+              <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-brand">
+                <BookOpen className="h-3.5 w-3.5" />
+                Study partner profile
+              </p>
+              {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
+                <p className="mt-1 text-[12px] text-ink-soft">
+                  <span className="font-semibold">Courses:</span>{' '}
+                  {currentUser.studyCourses.join(', ')}
+                </p>
+              )}
+              {currentUser.studySpot && (
+                <p className="mt-1 flex items-center gap-1 text-[12px] text-ink-soft">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+                  {currentUser.studySpot}
+                </p>
+              )}
+            </div>
+          )}
 
-        {/* Department & Level Grid (Role omitted as shown by header badge) */}
-        <div className="divide-y divide-line border-t border-line pt-1">
-          <div className="py-3">
-            <p className="text-[12px] font-medium text-ink-muted">Department</p>
-            <p className="text-sm font-semibold text-ink mt-0.5">
-              {currentUser.department}
-            </p>
-            <p className="text-[12px] text-ink-muted mt-1">
-              Contact an admin to change your department.
-            </p>
+          {savedBannerText && (
+            <div
+              role="status"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-subtle px-3 py-1.5 text-[11.5px] font-medium text-brand"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {savedBannerText}
+            </div>
+          )}
+
+          {/* Stats */}
+          <div className="mt-3 grid grid-cols-3 divide-x divide-line/70 border-t border-line/70 pt-3">
+            {[
+              { label: 'Posts', value: postCount },
+              { label: 'Connections', value: connections },
+              { label: 'Moments', value: momentCount },
+            ].map((stat) => (
+              <div key={stat.label} className="px-2 text-center">
+                <p className="font-display text-lg font-extrabold tabular-nums text-ink">
+                  {stat.value}
+                </p>
+                <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
           </div>
-          <div className="py-3">
-            <p className="text-[12px] font-medium text-ink-muted">Level</p>
-            <p className="text-sm font-semibold text-ink mt-0.5 tabular-nums">
-              {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
-            </p>
-            <p className="text-[12px] text-ink-muted mt-1">
-              To change your level, contact an admin. Level changes require document verification.
-            </p>
-          </div>
+
+          {/* Achievements */}
+          {achievements.length > 0 && (
+            <div className="gx-rail mt-3 pb-0.5">
+              {achievements.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <span
+                    key={item.label}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/80 bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-ink-soft"
+                  >
+                    <Icon className="h-3.5 w-3.5 text-brand" />
+                    {item.label}
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
-
-        {(currentUser.studyCourses?.length || currentUser.studySpot) && (
-          <div className="rounded-2xl bg-brand-subtle/70 dark:bg-brand-subtle/35 border border-success-line/70 dark:border-success-line/60 p-3.5 space-y-1.5">
-            <p className="text-[12px] font-semibold text-brand flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Study Partner Profile</span>
-            </p>
-            {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
-              <p className="text-xs text-ink-soft">
-                <span className="font-semibold">Courses:</span>{' '}
-                {currentUser.studyCourses.join(', ')}
-              </p>
-            )}
-            {currentUser.studySpot && (
-              <p className="text-xs text-ink-body dark:text-ink-soft flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-brand shrink-0" />
-                <span>Preferred spot: {currentUser.studySpot}</span>
-              </p>
-            )}
-          </div>
-        )}
       </div>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Settings</h2>
+      {/* Grouped settings list — each row opens a glass sheet */}
+      <div className="space-y-2 pt-1">
+        <h2 className="gx-label">Your account</h2>
+        <div className="gx-group">
+          <button type="button" onClick={() => setProfileSheet('security')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <KeyRound className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Account security</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                Recovery email, password, permissions
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('privacy')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <Eye className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Privacy &amp; access</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                Who can see what, what your role allows
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('appearance')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Appearance</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                {isDark ? 'Dark' : 'Light'} theme · glass tint
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setStarredOpen(true)} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warn-bg text-warn">
+              <Star className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Saved messages</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                {starredMessages.length === 0
+                  ? 'Bookmark notices and timetables'
+                  : `${starredMessages.length} saved`}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="gx-label">Data &amp; help</h2>
+        <div className="gx-group">
+          <button type="button" onClick={() => setProfileSheet('data')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-info-bg text-info dark:bg-info-bg/60">
+              <Download className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Data &amp; storage</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                Download your data, delete your account
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('support')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <HelpCircle className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Help &amp; support</span>
+              <span className="block truncate text-[11.5px] text-ink-muted">
+                Contact us, terms, privacy policy
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          {onOpenAdminPanel && (
+            <button type="button" onClick={onOpenAdminPanel} className="gx-row">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                <Shield className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold text-ink">
+                  Verification &amp; admin
+                </span>
+                <span className="block truncate text-[11.5px] text-ink-muted">
+                  Review sign-ups and reports
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <GlassSheet
+        open={profileSheet === 'appearance'}
+        onClose={() => setProfileSheet(null)}
+        title="Appearance"
+        subtitle="Theme and how much tint the glass carries."
+      >
+
       {/* Appearance / Theme Toggle */}
       <div className="glass-card p-5 space-y-4">
         <div className="flex items-center justify-between gap-4">
@@ -812,31 +992,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
-      {/* Saved / Starred Messages */}
-      <button
-        type="button"
-        onClick={() => setStarredOpen(true)}
-        className="w-full glass-card hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-warn-bg dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
-            <Star className="w-5 h-5 fill-current" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">
-              Starred Messages
-            </p>
-            <p className="text-xs text-ink-muted tabular-nums">
-              {starredMessages.length === 0
-                ? 'Bookmark important notes & timetables'
-                : `${starredMessages.length} saved ${starredMessages.length === 1 ? 'message' : 'messages'}`}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="w-5 h-5 text-ink-muted shrink-0" />
-      </button>
+      </GlassSheet>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Account</h2>
+      <GlassSheet
+        open={profileSheet === 'security'}
+        onClose={() => setProfileSheet(null)}
+        title="Account security"
+        subtitle="Recovery email, password and what your role can do."
+      >
+      <h2 className="gx-label">Security</h2>
       {/* Security & Recovery */}
       <div className="glass-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-ink">
@@ -999,7 +1163,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </button>
       </div>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Privacy</h2>
+      </GlassSheet>
+
+      <GlassSheet
+        open={profileSheet === 'privacy'}
+        onClose={() => setProfileSheet(null)}
+        title="Privacy & access"
+        subtitle="What other members can see, and what your role allows."
+      >
+      <h2 className="gx-label">Visibility</h2>
       {/* Who Can See My Info */}
       <div className="glass-card p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
@@ -1038,7 +1210,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ul>
       </div>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Support</h2>
+      </GlassSheet>
+
+      <GlassSheet
+        open={profileSheet === 'support'}
+        onClose={() => setProfileSheet(null)}
+        title="Help & support"
+        subtitle="Support, terms of use and privacy policy."
+      >
+      <h2 className="gx-label">Support</h2>
       {/* Support & Legal */}
       <div className="glass-card p-5 sm:p-6 space-y-2">
         <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
@@ -1084,6 +1264,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </a>
       </div>
 
+      </GlassSheet>
+
       {/* Sign Out */}
       <button
         type="button"
@@ -1106,6 +1288,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <span>Sign out of all devices</span>
       </button>
 
+      <GlassSheet
+        open={profileSheet === 'data'}
+        onClose={() => setProfileSheet(null)}
+        title="Data & storage"
+        subtitle="Take a copy of your data, or erase your account."
+      >
       {/* Download My Data */}
       <div className="glass-card p-5 space-y-2.5">
         <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -1160,6 +1348,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
       </div>
+
+      </GlassSheet>
 
       {starredOpen && (
         <StarredMessagesModal

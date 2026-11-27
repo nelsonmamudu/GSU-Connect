@@ -1,44 +1,221 @@
-/* GSU Connect · app wallpaper. Locked design: "Aurora" (dark) and "Mint Mist" (light).
+/* GSU Connect · app wallpaper — "Aurora Mesh".
+   ---------------------------------------------------------------------------
+   A soft, low-contrast gradient mesh so the glass has something real to bend:
+   four large blurred colour fields plus a slow conic sheen, over a tinted base.
+   Two palettes, one behind each theme:
 
-   1) Add ONCE, as the FIRST child of <body>:
-        <div class="gc-wp" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
-      (the four <i> are the colour glows, the <b> is the bright orb behind the Welcome/Sign-in buttons)
-   2) Screens must be transparent so the wallpaper shows: html, body, the app root and every page/screen wrapper
-      must NOT set their own background. Cards, inputs and chip surfaces stay solid. Put the app root above the
-      wallpaper:  position:relative; z-index:1.
-   3) Motion only on Welcome and Sign-in: set <html data-wp-motion="on"> on those two screens and remove the
-      attribute on every other screen. That one attribute starts the slow glow drift AND shows the orb.
-      Do not edit the rules below.
-   If the app switches theme with a class or attribute instead of the system setting, add that selector
-   next to the two theme blocks. */
+     Light  "Mint Morning" — warm paper with mint, sky, gold and lilac fields.
+     Dark   "Emerald Night" — deep green-black with emerald, teal, indigo and
+                              brass fields.
 
-:root{--wp-base:#f1f8f4;--wp-c1:#8fe3bd;--wp-c2:#a9d8ff;--wp-c3:#ffd9b8;--wp-c4:#d9c8ff;--wp-veil:.12;--wp-o1:#7fe7b9;--wp-o2:#35c08a;--wp-ob:normal}
-@media (prefers-color-scheme:dark){
- :root:not([data-theme="light"]):not(.light){--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#6cf0b0;--wp-o2:#19d38a;--wp-ob:screen}
+   School colours (emerald green and brass gold) carry both palettes; the blue
+   and lilac are only there to give the refraction somewhere to go.
+
+   Markup, once, as the first child of <body>:
+     <div class="gc-wp" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+
+   The base colour and the fields are plain variables, so nothing here needs a
+   component-level theme class. Motion only runs where
+   <html data-wp-motion="on"> is set (Welcome and Sign-in).
+   --------------------------------------------------------------------------- */
+
+:root {
+  --wp-base: #eef7f2;
+  --wp-c1: #86e7c0; /* mint */
+  --wp-c2: #a8d6ff; /* sky */
+  --wp-c3: #ffdfae; /* brass gold */
+  --wp-c4: #d3c8ff; /* lilac */
+  --wp-sheen: #b7f0d6;
+  --wp-veil: 0.22;
+  --wp-field: 0.62;
+  --wp-blur: 46px;
+  --wp-o1: #7fe7b9;
+  --wp-o2: #2fbf8a;
+  --wp-ob: normal;
 }
-:root[data-theme="dark"],:root.dark{--wp-base:#050e13;--wp-c1:#19d38a;--wp-c2:#1aa3d9;--wp-c3:#7a5cff;--wp-c4:#14b8a6;--wp-veil:.4;--wp-o1:#6cf0b0;--wp-o2:#19d38a;--wp-ob:screen}
 
-html{background:var(--wp-base)}
-.gc-wp{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--wp-base)}
-/* the veil keeps text comfortable on top of the colour pockets */
-.gc-wp::after{content:"";position:absolute;inset:0;background:var(--wp-base);opacity:var(--wp-veil)}
-.gc-wp i{position:absolute;width:clamp(320px,95vw,520px);aspect-ratio:1;border-radius:50%}
-.gc-wp i:nth-child(1){left:-30%;top:-14%;background:radial-gradient(circle,var(--wp-c1) 0,transparent 66%);--dx:26vw;--dy:8vh;--t:17s}
-.gc-wp i:nth-child(2){right:-40%;top:26%;width:clamp(350px,105vw,570px);background:radial-gradient(circle,var(--wp-c2) 0,transparent 66%);--dx:-22vw;--dy:9vh;--t:21s}
-.gc-wp i:nth-child(3){left:-20%;bottom:-12%;background:radial-gradient(circle,var(--wp-c3) 0,transparent 66%);--dx:30vw;--dy:-8vh;--t:19s}
-.gc-wp i:nth-child(4){right:-26%;bottom:-18%;background:radial-gradient(circle,var(--wp-c4) 0,transparent 66%);--dx:-20vw;--dy:-7vh;--t:23s}
+:root[data-theme='dark'],
+:root.dark {
+  --wp-base: #04100d;
+  --wp-c1: #10b981; /* emerald */
+  --wp-c2: #14789e; /* teal-blue */
+  --wp-c3: #b98a2e; /* brass */
+  --wp-c4: #4b3f8f; /* indigo */
+  --wp-sheen: #0d6f52;
+  --wp-veil: 0.5;
+  --wp-field: 0.5;
+  --wp-blur: 60px;
+  --wp-o1: #6cf0b0;
+  --wp-o2: #19d38a;
+  --wp-ob: screen;
+}
 
-/* A soft orb of light that drifts behind the Welcome and Sign-in buttons so the glass has something to bend.
-   It has no hard edge (it fades to nothing), blends into the wallpaper, sits above the veil so it stays vivid,
-   and fades out on every other screen. */
-.gc-wp b{position:absolute;z-index:1;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);width:270px;height:270px;background:radial-gradient(closest-side,var(--wp-o1) 0,var(--wp-o2) 38%,transparent 96%);mix-blend-mode:var(--wp-ob);filter:blur(5px);opacity:0;transition:opacity .9s}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light) {
+    --wp-base: #04100d;
+    --wp-c1: #10b981;
+    --wp-c2: #14789e;
+    --wp-c3: #b98a2e;
+    --wp-c4: #4b3f8f;
+    --wp-sheen: #0d6f52;
+    --wp-veil: 0.5;
+    --wp-field: 0.5;
+    --wp-blur: 60px;
+    --wp-o1: #6cf0b0;
+    --wp-o2: #19d38a;
+    --wp-ob: screen;
+  }
+}
 
-html[data-wp-motion="on"] .gc-wp i{will-change:transform;animation:gc-drift var(--t) ease-in-out infinite alternate}
-html[data-wp-motion="on"] .gc-wp b{opacity:.9;will-change:left,transform;animation:gc-orb 11s ease-in-out infinite alternate,gc-morph 7s ease-in-out infinite alternate}
-@keyframes gc-drift{to{transform:translate(var(--dx),var(--dy))}}
-@keyframes gc-orb{from{left:-6%}to{left:calc(100% - 210px)}}
-@keyframes gc-morph{from{transform:translateY(10px) scale(.92)}to{transform:translateY(-22px) scale(1.16)}}
-@media (prefers-reduced-motion:reduce){
- html[data-wp-motion="on"] .gc-wp i{animation:none;will-change:auto}
- html[data-wp-motion="on"] .gc-wp b{animation:none;will-change:auto;left:calc(50% - 135px)}
+html {
+  background: var(--wp-base);
+}
+
+.gc-wp {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--wp-base);
+  isolation: isolate;
+}
+
+/* A conic sheen, heavily blurred, gives the mesh a direction so panes catching
+   it at different angles do not look like the same repeating blob. */
+.gc-wp::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(
+    from 210deg at 55% 40%,
+    transparent 0deg,
+    var(--wp-sheen) 90deg,
+    transparent 180deg,
+    var(--wp-c2) 260deg,
+    transparent 340deg
+  );
+  filter: blur(var(--wp-blur));
+  opacity: calc(var(--wp-field) * 0.55);
+}
+
+/* The veil keeps text comfortable on top of the colour pockets. */
+.gc-wp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--wp-base);
+  opacity: var(--wp-veil);
+}
+
+.gc-wp i {
+  position: absolute;
+  width: clamp(320px, 95vw, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(calc(var(--wp-blur) * 0.6));
+  opacity: var(--wp-field);
+  mix-blend-mode: var(--wp-ob);
+}
+
+.gc-wp i:nth-child(1) {
+  left: -30%;
+  top: -14%;
+  background: radial-gradient(circle, var(--wp-c1) 0, transparent 66%);
+  --dx: 26vw;
+  --dy: 8vh;
+  --t: 17s;
+}
+.gc-wp i:nth-child(2) {
+  right: -40%;
+  top: 22%;
+  width: clamp(350px, 105vw, 570px);
+  background: radial-gradient(circle, var(--wp-c2) 0, transparent 66%);
+  --dx: -22vw;
+  --dy: 9vh;
+  --t: 21s;
+}
+.gc-wp i:nth-child(3) {
+  left: -20%;
+  bottom: -12%;
+  background: radial-gradient(circle, var(--wp-c3) 0, transparent 66%);
+  --dx: 30vw;
+  --dy: -8vh;
+  --t: 19s;
+}
+.gc-wp i:nth-child(4) {
+  right: -26%;
+  bottom: -18%;
+  background: radial-gradient(circle, var(--wp-c4) 0, transparent 66%);
+  --dx: -20vw;
+  --dy: -7vh;
+  --t: 23s;
+}
+
+/* A soft orb of light that drifts behind the Welcome and Sign-in buttons so the
+   glass has something bright to bend. No hard edge, faded out everywhere else. */
+.gc-wp b {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
+  width: 270px;
+  height: 270px;
+  background: radial-gradient(closest-side, var(--wp-o1) 0, var(--wp-o2) 38%, transparent 96%);
+  mix-blend-mode: var(--wp-ob);
+  filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+
+html[data-wp-motion='on'] .gc-wp i {
+  will-change: transform;
+  animation: gc-drift var(--t) ease-in-out infinite alternate;
+}
+html[data-wp-motion='on'] .gc-wp b {
+  opacity: 0.9;
+  will-change: left, transform;
+  animation: gc-orb 11s ease-in-out infinite alternate, gc-morph 7s ease-in-out infinite alternate;
+}
+
+@keyframes gc-drift {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+@keyframes gc-orb {
+  from {
+    left: -6%;
+  }
+  to {
+    left: calc(100% - 210px);
+  }
+}
+@keyframes gc-morph {
+  from {
+    transform: translateY(10px) scale(0.92);
+  }
+  to {
+    transform: translateY(-22px) scale(1.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-wp-motion='on'] .gc-wp i {
+    animation: none;
+    will-change: auto;
+  }
+  html[data-wp-motion='on'] .gc-wp b {
+    animation: none;
+    will-change: auto;
+    left: calc(50% - 135px);
+  }
+}
+
+/* On phones the fields shrink and blur less so the GPU cost stays flat while
+   scrolling a feed. */
+@media (max-width: 480px) {
+  :root {
+    --wp-blur: 34px;
+  }
 }
