@@ -13,13 +13,19 @@ import {
 } from '../src/lib/backButton';
 
 const realDocument = globalThis.document;
+const realLgfx = (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX;
 
 afterEach(() => {
-  // The handlers read the DOM; leave the global as it was for the next test.
+  // The handlers read the DOM; leave the globals as they were for the next test.
   if (realDocument === undefined) {
     delete (globalThis as { document?: unknown }).document;
   } else {
     globalThis.document = realDocument;
+  }
+  if (realLgfx === undefined) {
+    delete (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX;
+  } else {
+    (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX = realLgfx;
   }
 });
 
@@ -51,6 +57,31 @@ function stubDocument(options: {
 
   return pressed;
 }
+
+test('an open Liquid Glass sheet closes before every registered Back layer', () => {
+  const sheet = { id: 'sheet-terms' };
+  const calls: string[] = [];
+  (globalThis as { document?: unknown }).document = {
+    querySelector: (selector: string) =>
+      selector === '.lg-scrim:not([hidden])' ? sheet : null,
+  };
+  (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX = {
+    close: (target: unknown) => {
+      assert.equal(target, sheet);
+      calls.push('sheet');
+    },
+  };
+  const offOverlay = pushBackHandler(() => {
+    calls.push('overlay');
+    return true;
+  }, BACK_PRIORITY.overlay);
+  try {
+    assert.equal(runBackHandlers(), true);
+    assert.deepEqual(calls, ['sheet']);
+  } finally {
+    offOverlay();
+  }
+});
 
 test('an overlay wins even when the chat layer registered after it', () => {
   const calls: string[] = [];

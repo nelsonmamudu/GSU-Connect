@@ -9,6 +9,8 @@ interface DepartmentPickerProps {
   id?: string;
   customOptionLabel?: string;
   customPlaceholder?: string;
+  /** Keep the popup opaque on flows that intentionally reserve glass for primary controls. */
+  solid?: boolean;
 }
 
 export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
@@ -18,6 +20,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   id = 'department-picker',
   customOptionLabel = 'Other (Type your department)',
   customPlaceholder = 'Enter your department name (e.g. Environmental Management)',
+  solid = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -175,7 +178,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           onClick={() => setOpen(false)}
           className="fixed inset-0 z-30 bg-slate-950/55"
         />
-        <div className="absolute z-40 left-0 right-0 mt-1 lg lg-sheet overflow-hidden rounded-2xl">
+        <div className={`absolute z-40 left-0 right-0 mt-1 overflow-hidden rounded-2xl ${
+          solid ? 'border border-line bg-surface shadow-raised' : 'lg lg-sheet'
+        }`}>
           <div className="p-2 border-b border-line bg-sunken/60">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -194,7 +199,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Search department or faculty..."
-                className="w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line/80 glass-card text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                className={`w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand ${
+                  solid ? 'bg-sunken' : 'glass-card'
+                }`}
               />
               {search && (
                 <button

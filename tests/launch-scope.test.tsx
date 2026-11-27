@@ -36,7 +36,7 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /independent, student-built/i);
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /not an official GSU service/i);
+  assert.match(auth, /not affiliated with or endorsed by Gombe State University/i);
   assert.match(html, /no official relationship with or endorsement by Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(profile, /marketplace, and confessions/i);

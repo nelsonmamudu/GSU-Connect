@@ -109,10 +109,10 @@ interface AuthScreenProps {
   startInForgot?: boolean;
 }
 
-/** Three thin bars: one glance tells you how much is left, nothing to tap. */
+/** Three solid bars: the wider current bar makes the active step unmistakable. */
 function StepProgress({ step }: { step: SignupStep }) {
   return (
-    <div className="lg rounded-2xl px-3.5 py-2.5">
+    <div>
       <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
         Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
       </p>
@@ -120,9 +120,9 @@ function StepProgress({ step }: { step: SignupStep }) {
         {SIGNUP_STEPS.map((s) => (
           <span
             key={s.value}
-            className={`h-[3px] flex-1 rounded-full transition-colors duration-500 ${
-              s.value <= step ? 'bg-brand' : 'bg-ink/10'
-            }`}
+            className={`h-1 rounded-full transition-[flex,background-color] duration-500 ${
+              s.value === step ? 'flex-[1.8]' : 'flex-1'
+            } ${s.value <= step ? 'bg-brand' : 'bg-ink/10'}`}
           />
         ))}
       </div>
@@ -195,6 +195,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotSentRef = useRef<HTMLDivElement>(null);
+  const signupCompleteRef = useRef<HTMLDivElement>(null);
+  const focusDuplicateIdRef = useRef(false);
   const ageConsentRef = useRef<HTMLInputElement>(null);
   const termsConsentRef = useRef<HTMLInputElement>(null);
   const focusedModeRef = useRef<AuthMode | null>(null);
@@ -219,7 +221,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   const [loginCooldown, setLoginCooldown] = useState(0);
   const [loginLocked, setLoginLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateIdError, setDuplicateIdError] = useState('');
   const [signupNotice, setSignupNotice] = useState('');
+  const [signupComplete, setSignupComplete] = useState<{ hasProof: boolean } | null>(null);
   const [inviteToken] = useState(() => new URLSearchParams(location.search).get('invite') || '');
   const [inviteDept, setInviteDept] = useState('');
   const [ocrHint, setOcrHint] = useState('');
@@ -301,8 +305,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   // Moving between steps is a new step, not a new screen: the incoming step
   // heading takes focus so the change is announced with its new copy.
   useEffect(() => {
-    if (mode === 'signup') signupHeadingRef.current?.focus({ preventScroll: true });
+    if (mode === 'signup' && !signupComplete) signupHeadingRef.current?.focus({ preventScroll: true });
+  }, [mode, step, signupComplete]);
+
+  useEffect(() => {
+    if (signupComplete) signupCompleteRef.current?.focus({ preventScroll: true });
+  }, [signupComplete]);
+
+  // A duplicate can be discovered only after submitting step 3. Wait until
+  // React has mounted step 1 again, then put the person directly on the invalid
+  // ID field rather than leaving focus on a button that disappeared.
+  useEffect(() => {
+    if (!focusDuplicateIdRef.current || mode !== 'signup' || step !== 1) return;
+    focusDuplicateIdRef.current = false;
+    const idField = document.getElementById('idNumber');
+    idField?.focus();
+    idField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [mode, step]);
+
+  // The toggle may mount after DOMContentLoaded, so ask the v2 FX helper to
+  // measure its active segment whenever the signup identity step appears.
+  useEffect(() => {
+    if (mode !== 'signup' || step !== 1 || signupComplete) return;
+    const frame = window.requestAnimationFrame(() => {
+      const fx = (globalThis as typeof globalThis & {
+        LGFX?: { seg?: (root?: ParentNode) => void };
+      }).LGFX;
+      fx?.seg?.(document);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [mode, step, accountType, signupComplete]);
 
   useEffect(() => {
     trackFunnel('auth_view', { mode });
@@ -510,6 +542,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     fullName: () =>
       fullName.trim().length < 2 ? 'Please enter your full name.' : undefined,
     idNumber: () => {
+      if (duplicateIdError && mode === 'signup') return duplicateIdError;
       if (idNumber.trim().length >= 3) return undefined;
       if (mode === 'login') return 'Enter your Matric Number, Staff ID or email.';
       if (mode === 'forgot') {
@@ -599,6 +632,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     mode,
     touched,
     fieldErrors,
+    duplicateIdError,
   ]);
 
   const handleProofFile = async (original: File) => {
@@ -735,7 +769,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               ? graduationLevelLabel()
               : (level as AcademicLevel);
 
-        await signUpUser({
+        const createdAccount = await signUpUser({
           captchaToken: await challenge.consume(),
           fullName,
           idNumber,
@@ -768,16 +802,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           phone: Boolean(phone.trim()),
         });
         try { sessionStorage.setItem('gsu_signup_recovery', email.trim().toLowerCase()); } catch { /* ignore */ }
-        // Signup and a usable session are separate outcomes (e.g. auth configuration changes).
-        if (!(await supabase.auth.getSession()).data.session) {
-          setMode('login');setPassword('');setStep(1);setFieldErrors({});setTouched({});
-          setSignupNotice('Sign in to finish verification. Creating an account alone does not submit it for review.');
-        }
+        setPassword('');
+        setConfirmPassword('');
+        setFieldErrors({});
+        setTouched({});
+        setSignupComplete({ hasProof: Boolean(createdAccount.idCardPath) });
       }
     } catch (err) {
       const message = formatAuthError(err);
       trackFunnel('auth_error', { mode, message });
       setError(message);
+      if (
+        mode === 'signup' &&
+        message === 'An account with this Matric Number / Staff ID already exists. Try signing in instead.'
+      ) {
+        focusDuplicateIdRef.current = true;
+        setDuplicateIdError(message);
+        setFieldErrors((current) => ({ ...current, idNumber: message }));
+        setTouched((current) => ({ ...current, idNumber: true }));
+        setStep(1);
+      }
       if (mode === 'login') {
         if (err instanceof ClientCooldownError) setLoginCooldown(err.seconds);
         if (message === 'Too many attempts. Try again in a few minutes.') setLoginLocked(true);
@@ -821,7 +865,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     setShowPassword(false);
     setMode(next);
     setError(null);
+    setDuplicateIdError('');
     setSignupNotice('');
+    setSignupComplete(null);
     setForgotSent(false);
     setResendSeconds(60);
     setResending(false);
@@ -842,6 +888,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
   };
 
   const goBack = () => {
+    if (signupComplete) {
+      switchMode('login');
+      return;
+    }
     const destination = authBackDestination(mode, step);
     if (destination.mode === 'signup') {
       setStep(destination.signupStep as SignupStep);
@@ -891,6 +941,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
     setOcrHint('');
     setStaffPath('email');
     setError(null);
+    setDuplicateIdError('');
     if (type === 'staff') setLevel('');
     setFieldErrors((prev) => {
       const next = { ...prev };
@@ -907,14 +958,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
       <div
         role="group"
         aria-labelledby="account-type-label"
-        className="lg lg-sheet relative grid grid-cols-2 gap-1 rounded-2xl p-1"
+        data-seg
+        className="lg lg-seg rounded-2xl"
       >
-        <span
-          aria-hidden="true"
-          className={`lg-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-xl transition-transform duration-200 ease-out ${
-            accountType === 'staff' ? 'translate-x-[calc(100%+0.25rem)]' : ''
-          }`}
-        />
+        <i aria-hidden="true" className="lg-thumb pointer-events-none" />
         {(['student', 'staff'] as const).map((type) => (
           <button
             key={type}
@@ -922,7 +969,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             aria-pressed={accountType === type}
             onClick={() => changeAccountType(type)}
             className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
-              accountType === type ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              accountType === type ? 'on text-ink' : 'text-ink-muted hover:text-ink'
             }`}
           >
             {type === 'student' ? 'Student' : 'Lecturer or Staff'}
@@ -951,7 +998,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           {(accountType === 'student' ? STUDENT_DOCUMENTS : STAFF_DOCUMENTS).map((label) => (
             <li
               key={label}
-              className="rounded-full border border-line/70 bg-surface/45 px-2.5 py-1 text-[11.5px] font-medium text-ink-body backdrop-blur-md"
+              className="rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-body"
             >
               {label}
             </li>
@@ -983,7 +1030,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           note={ocrHint}
         />
       ) : (
-        <div className="rounded-2xl border border-line/70 bg-surface/40 p-4 text-left backdrop-blur-md">
+        <div className="rounded-2xl border border-line/70 bg-surface p-4 text-left">
           <div className="flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <p className="text-[13px] font-semibold text-ink">Verify after sign-in</p>
@@ -1037,7 +1084,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
           inputMode="text"
           enterKeyHint="next"
           className="font-mono"
-          onChange={(e) => setIdNumber(entryIdentifier(e.target.value, true))}
+          onChange={(e) => {
+            setDuplicateIdError('');
+            setError((current) => current === duplicateIdError ? null : current);
+            setIdNumber(entryIdentifier(e.target.value, true));
+          }}
           onBlur={(e) => {
             setIdNumber(entryIdentifier(e.target.value, true, true));
             touchField('idNumber');
@@ -1054,6 +1105,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
         <DepartmentPicker
           id="department-picker"
           departments={departments}
+          solid
           value={department}
           onChange={(v) => { setDepartment(v); touchField('department'); }}
           customOptionLabel={
@@ -1086,7 +1138,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                   className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13.5px] font-semibold transition-colors ${
                     level===value
                       ? 'border-brand bg-brand text-on-brand shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9)]'
-                      : 'glass-field border-line/70 text-ink-soft hover:border-line-strong'
+                      : 'border-line/70 bg-sunken text-ink-soft hover:border-line-strong'
                   }`}
                 >
                   <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} className="sr-only" />
@@ -1233,13 +1285,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
             type="button"
             onClick={goBack}
             aria-label={
-              mode === 'signup' && step > 1
-                ? 'Back a step'
-                : mode === 'forgot'
+              signupComplete
+                ? 'Back to sign in'
+                : mode === 'signup' && step > 1
+                  ? 'Back a step'
+                  : mode === 'forgot'
                   ? 'Back to sign in'
                   : 'Back to welcome'
             }
-            className="lg -ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="lg lg-sm -ml-2 grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-ink/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -1377,6 +1431,52 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
               </p>
             </div>
           </div>
+        ) : signupComplete ? (
+          <main
+            className="flex flex-1 items-center py-8"
+            style={safeAreaX}
+          >
+            <div
+              ref={signupCompleteRef}
+              role="status"
+              aria-live="polite"
+              tabIndex={-1}
+              className="auth-rise mx-auto w-full max-w-[370px] text-center outline-none"
+            >
+              <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-success/25 bg-success-bg text-success shadow-sm">
+                <BadgeCheck className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <p className="mt-5 text-[11px] font-semibold tracking-[0.12em] text-brand uppercase">
+                Signup complete
+              </p>
+              <h1 className="mt-2 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+                Account created
+              </h1>
+              <p className="mt-3 text-[14.5px] leading-relaxed text-ink-muted">
+                {signupComplete.hasProof
+                  ? 'Your proof is attached and your account is ready for review. Sign in to track progress from the status screen.'
+                  : 'You created your account without uploaded proof. Sign in to complete verification from your status screen before a reviewer can approve you.'}
+              </p>
+              <div className="mt-7 space-y-3">
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="lg"
+                  full
+                  onClick={() => switchMode('login')}
+                  className="lg lg-prim min-h-[52px] !rounded-full text-[15px]"
+                >
+                  Sign in to continue
+                </Button>
+                <p className="text-[12.5px] leading-relaxed text-ink-muted">
+                  Need help?{' '}
+                  <a href={SUPPORT_MAILTO} className="font-semibold text-brand underline underline-offset-2">
+                    Contact support
+                  </a>
+                </p>
+              </div>
+            </div>
+          </main>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
             <main className="flex flex-1 flex-col justify-center py-4" style={safeAreaX}>
@@ -1657,7 +1757,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ departments, notice, sta
                       </Button>
                       <fieldset
                         aria-describedby={consentError ? 'consent-error' : undefined}
-                        className="space-y-2 rounded-2xl border border-line/70 bg-surface/40 px-3.5 py-3 text-left backdrop-blur-md"
+                        className="space-y-2 rounded-2xl border border-line/70 bg-surface px-3.5 py-3 text-left"
                       >
                         <legend className="sr-only">Age and policy confirmation</legend>
                         <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed text-ink-body cursor-pointer">

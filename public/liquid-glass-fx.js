@@ -31,7 +31,11 @@
 
  /* 1. touch */
  var cur=null;
- function spot(g,e){var r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px')}
+ /* gel feel: the glass leans toward the finger and stretches a little along the direction of the touch */
+ function spot(g,e){var r=g.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,dx=Math.max(-1,Math.min(1,(x/r.width-.5)*2)),dy=Math.max(-1,Math.min(1,(y/r.height-.5)*2)),S=g.style;
+  S.setProperty('--mx',x+'px');S.setProperty('--my',y+'px');
+  S.setProperty('--lg-tx',(dx*4).toFixed(1)+'px');S.setProperty('--lg-ty',(dy*3).toFixed(1)+'px');
+  S.setProperty('--lg-sx',(1.04+Math.abs(dx)*.04).toFixed(3));S.setProperty('--lg-sy',(1.04+Math.abs(dy)*.03-Math.abs(dx)*.02).toFixed(3))}
  addEventListener('pointerdown',function(e){
   var g=e.target.closest&&e.target.closest('button,a,[role=button],[data-press]');
   if(!g||!g.matches(SEL)||g.disabled||e.button>0)return;
@@ -101,5 +105,11 @@
   if(d.dy>120||d.dy/Math.max(1,e.timeStamp-d.t)>.7)close(d.sh.closest('.lg-scrim'));else d.sh.style.setProperty('--lg-y','0px')}
  addEventListener('pointerup',end);addEventListener('pointercancel',end);
 
- window.LGFX={open:open,close:close};
+ /* 4. glass toggle with a sliding liquid highlight: container [data-seg] holding <i class="lg-thumb"> and buttons; mark the chosen button with class "on" */
+ function seg(c){var t=c.querySelector('.lg-thumb');if(!t)return;
+  function mv(){var b=c.querySelector('.on');if(!b||!b.offsetWidth)return;t.style.width=b.offsetWidth+'px';t.style.transform='translateX('+b.offsetLeft+'px)';t.classList.remove('mv');void t.offsetWidth;t.classList.add('mv')}
+  c.addEventListener('click',function(){requestAnimationFrame(mv)});c._mv=mv;mv()}
+ function segs(n){(n||document).querySelectorAll('[data-seg]').forEach(function(c){if(!c._mv)seg(c);else c._mv()})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){segs()});else segs();
+ window.LGFX={open:open,close:close,seg:segs};
 })();

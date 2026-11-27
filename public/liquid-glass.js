@@ -1,6 +1,8 @@
 /* GSU Connect · Liquid Glass engine. No dependencies.
    Add class="lg" to a floating element and it becomes glass (also works for elements added later).
    Optional per element: data-lg-amp="14" (refraction strength in px), data-lg-bevel="26" (rim width in px).
+   The short forms data-amp / data-bevel are accepted too.
+   setLevel(0..1) = clear..tinted (remembered on the device); refresh(true) rebuilds after a theme change.
    Tiers: SVG refraction (Chromium / Android WebView) -> blur (older WebView) -> solid tint.
    LiquidGlass.refresh() re-scans the page; LiquidGlass.tier says which tier is active. */
 (function(){
@@ -11,6 +13,11 @@
  var tier=SVG?'svg':BLUR?'blur':'solid';
  root.classList.add('lg-'+tier);
  var defs,uid=0;
+ /* adaptive: in dark mode bright spots behind the glass (like the orb) are gently compressed so text on top stays readable */
+ function isDark(){var t=root.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+ var KEY='gc-glass-level';
+ function setLevel(k,save){k=Math.max(0,Math.min(1,+k||0));root.style.setProperty('--lg-k',k);if(save!==false)try{localStorage.setItem(KEY,k)}catch(e){}}
+ try{var sv=localStorage.getItem(KEY);if(sv!==null)setLevel(sv,false)}catch(e){}
  var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(e){build(e.target)})}):null;
 
  function getDefs(){
@@ -33,8 +40,9 @@
   if(!SVG||!el.isConnected)return;
   var w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(!w||!h)return;
   var r=Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius)||0,w/2,h/2);
-  var bevel=Math.min(r*.95||12,+el.getAttribute('data-lg-bevel')||26);
-  var amp=+el.getAttribute('data-lg-amp')||14;
+  var bevel=Math.min(r*.95||12,+(el.getAttribute('data-lg-bevel')||el.getAttribute('data-bevel'))||26);
+  var amp=+(el.getAttribute('data-lg-amp')||el.getAttribute('data-amp'))||14;
+  el.classList.toggle('lg-sm',Math.min(w,h)<64);
   var key=[w,h,r,bevel,amp].join('x');
   if(el._k!==key||!el._f||!el._f.isConnected){
    var c=document.createElement('canvas');c.width=w;c.height=h;
@@ -51,7 +59,7 @@
     var k=(j*w+i)*4;B[k]=128-127*m*nx;B[k+1]=128-127*m*ny;B[k+2]=128;B[k+3]=255;
    }
    x.putImageData(im,0,0);
-   var S=amp*2,dd=.1,f=document.createElementNS(NS,'filter');
+   var S=amp*2,dd=.05,f=document.createElementNS(NS,'filter');
    f.id='lg'+(++uid);f._el=el;
    f.setAttribute('filterUnits','userSpaceOnUse');f.setAttribute('x',0);f.setAttribute('y',0);
    f.setAttribute('width',w);f.setAttribute('height',h);f.setAttribute('color-interpolation-filters','sRGB');
@@ -62,7 +70,7 @@
     dp(S,'g0')+'<feColorMatrix in="g0" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>'+
     dp(S*(1-dd),'b0')+'<feColorMatrix in="b0" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bl"/>'+
     '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bl" mode="screen" result="rgb"/>'+
-    '<feColorMatrix in="rgb" type="saturate" values="1.7"/>';
+    '<feColorMatrix in="rgb" type="saturate" values="1.7"/>'+(isDark()?'<feComponentTransfer><feFuncR type="table" tableValues="0 .24 .48 .7 .86"/><feFuncG type="table" tableValues="0 .24 .48 .7 .86"/><feFuncB type="table" tableValues="0 .24 .48 .7 .86"/></feComponentTransfer>':'');
    if(el._f)el._f.remove();
    getDefs().appendChild(f);el._f=f;el._k=key;
   }
@@ -95,7 +103,8 @@
  }
  window.LiquidGlass={
   tier:tier,
-  refresh:function(){document.querySelectorAll('.lg').forEach(function(e){e._lg?build(e):init(e)})}
+  setLevel:setLevel,getLevel:function(){return +(root.style.getPropertyValue('--lg-k')||.5)},
+  refresh:function(force){document.querySelectorAll('.lg').forEach(function(e){if(force)e._k=null;e._lg?build(e):init(e)})}
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

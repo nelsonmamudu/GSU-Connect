@@ -150,7 +150,9 @@ export function ProofDropzone({
               className="h-24 w-24 rounded-xl border border-line object-cover shrink-0"
             />
           ) : (
-            <div className="h-24 w-24 rounded-xl border border-line/80 glass-card flex flex-col items-center justify-center gap-1 shrink-0">
+            <div className={`h-24 w-24 rounded-xl border border-line/80 flex flex-col items-center justify-center gap-1 shrink-0 ${
+              variant === 'hero' ? 'bg-surface' : 'glass-card'
+            }`}>
               <IdCard className="w-6 h-6 text-ink-muted" />
               <span className="text-xs font-semibold text-ink-muted">PDF</span>
             </div>
@@ -177,7 +179,7 @@ export function ProofDropzone({
         <div className={`rounded-2xl border border-dashed transition-colors ${
             dragOver
               ? 'border-brand bg-brand-subtle/70'
-              : 'border-line-strong/80 bg-surface/25'
+              : 'border-line-strong/80 bg-surface'
           }`}>
           <button
             type="button"
@@ -235,7 +237,7 @@ export function ProofDropzone({
           if (!disabled) cameraRef.current?.click();
         }}
         disabled={disabled}
-        className="camera-only min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface/60 px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
+        className="camera-only min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
       >
         <Camera className="w-4 h-4 text-brand" />
         Take photo
