@@ -92,14 +92,24 @@ export const challengeNeeded = 'The security check didn’t finish. Please try a
 /** How long a submit will wait for the silent check before giving up. */
 const tokenWaitMs = 12000;
 
+const serverVerifiedScopes = new Set([
+  'forgot',
+  'recovery',
+  'recovery-change',
+  'recovery-resend',
+]);
+
 export function useTurnstile(scope: string) {
-  // Turnstile is a browser product. The installed Android app serves the
-  // bundled build from `https://localhost`, where the widget never issues a
-  // token, so every submit used to die on "The security check didn't finish".
-  // The app therefore runs no widget and sends no token; the web app keeps
-  // both. The server side of this lives in the edge functions and in the
-  // Supabase Auth captcha setting.
-  const active = Boolean(siteKey) && !isNativeShell();
+  // A challenge must never be a client-only gate. Production Supabase Auth has
+  // its built-in CAPTCHA disabled so the installed Android app can sign in;
+  // requiring a browser token before direct sign-in/sign-up therefore blocked
+  // legitimate browsers without adding server-side protection. Run Turnstile
+  // only for flows whose Edge Function verifies the token. Native requests use
+  // the separately authenticated app-shell exemption in those functions.
+  const active =
+    Boolean(siteKey) &&
+    !isNativeShell() &&
+    serverVerifiedScopes.has(scope);
   const token = useRef('');
   const [attempt,reset] = useState(0);
   const [ready,setReady] = useState(false);
