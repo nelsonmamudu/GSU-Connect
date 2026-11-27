@@ -515,7 +515,7 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
   }
   const trimmed = identifier.trim();
   if (trimmed.length < 3 || trimmed.length > 120) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Please enter a valid Matric Number, Staff ID or registered phone number.');
   }
   if (trimmed.includes('@')) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
@@ -712,18 +712,39 @@ export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise
   }
 }
 
+/** How long the first session read may take before the app shows Welcome. */
+export const SESSION_STARTUP_TIMEOUT_MS = 8000;
+
+/**
+ * The first `getSession()` read resolves the splash screen. On a stalled
+ * network it can hang forever, so it is raced against a deadline: a timeout
+ * answers "signed out", which is the same clean state a failed read gives.
+ */
+function readInitialSession(): Promise<Session | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (session: Session | null) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      resolve(session);
+    };
+    timer = setTimeout(() => finish(null), SESSION_STARTUP_TIMEOUT_MS);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => finish(data.session ?? null))
+      .catch(() => finish(null));
+  });
+}
+
 export function subscribeToAuthState(
   callback: (event: AuthChangeEvent | 'INITIAL', session: Session | null) => void
 ): () => void {
   let active = true;
-  supabase.auth
-    .getSession()
-    .then(({ data }) => {
-      if (active) callback('INITIAL', data.session);
-    })
-    .catch(() => {
-      if (active) callback('INITIAL', null);
-    });
+  void readInitialSession().then((session) => {
+    if (active) callback('INITIAL', session);
+  });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
