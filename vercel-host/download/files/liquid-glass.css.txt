@@ -1,0 +1,31 @@
+/* GSU Connect · Liquid Glass styles v2. Load AFTER the app's own stylesheets.
+   Class lg = glass. Variants: lg-prim (tinted green button), lg-sheet (panel), lg-thumb (sliding highlight in a glass toggle, not glass itself).
+   --lg-k sets the look: 0 = most clear, 1 = most tinted. Set it with LiquidGlass.setLevel(k). Do not edit the rules below.
+
+   The dark-theme fill is a dark green pane, not white at low alpha: a 14%
+   white wash over a near-black page reads as a grey slab, which made secondary
+   actions look muddy and half-disabled. */
+:root,:root[data-theme=dark]{--lg-k:.5;--lg-prim-ink:#fff;--lg-tint:22,36,30;--lg-alpha:calc(.55 + .35*var(--lg-k));--lg-pa:calc(.3 + .5*var(--lg-k));--lg-pb:calc(.22 + .5*var(--lg-k));--lg-c1:70,225,150;--lg-c2:20,150,95;--lg-shadow:0 10px 24px rgba(0,0,0,.2);--lg-solid:14,32,24;--lg-edge:rgba(255,255,255,.14);--lg-sheet:10,26,18}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--lg-alpha:calc(.14 + .26*var(--lg-k));--lg-pa:calc(.78 + .2*var(--lg-k));--lg-pb:calc(.7 + .2*var(--lg-k));--lg-c1:8,100,66;--lg-c2:4,72,46;--lg-shadow:0 8px 20px rgba(0,40,20,.14);--lg-solid:255,255,255;--lg-edge:rgba(0,40,20,.14);--lg-sheet:255,255,255}}
+:root[data-theme=light]{--lg-alpha:calc(.14 + .26*var(--lg-k));--lg-pa:calc(.78 + .2*var(--lg-k));--lg-pb:calc(.7 + .2*var(--lg-k));--lg-c1:8,100,66;--lg-c2:4,72,46;--lg-shadow:0 8px 20px rgba(0,40,20,.14);--lg-solid:255,255,255;--lg-edge:rgba(0,40,20,.14);--lg-sheet:255,255,255}
+@media (prefers-reduced-transparency:reduce){:root{--lg-k:1!important}}
+
+.lg{background:rgba(var(--lg-tint),var(--lg-alpha));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 12px -8px rgba(0,0,0,.18),0 0 0 .5px var(--lg-edge),var(--lg-shadow)}
+/* small round controls (back button): no dark inner crescent, so no grey ring */
+.lg.lg-sm{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .5px var(--lg-edge),0 6px 14px rgba(0,0,0,.16)}
+.lg::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+ background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.2) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.35));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.lg.lg-prim{background:linear-gradient(rgba(var(--lg-c1),var(--lg-pa)),rgba(var(--lg-c2),var(--lg-pb)));color:var(--lg-prim-ink);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.lg.lg-sheet{--lg-tint:var(--lg-sheet);--lg-alpha:.64}
+.lg-thumb{background:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -6px 10px -6px rgba(0,0,0,.2)}
+/* glass toggle with a liquid highlight: <div class="lg lg-seg" data-seg><i class="lg-thumb"></i><button class="on">..</button>..</div> */
+.lg-seg{position:relative;display:flex;border-radius:999px;padding:3px}
+.lg-seg>button{position:relative;z-index:1;flex:1}
+.lg-seg .lg-thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;transition:transform var(--lg-spring-t,.55s) var(--lg-spring,ease),width var(--lg-spring-t,.55s) var(--lg-spring,ease)}
+.lg-seg .lg-thumb.mv{animation:lgst .5s}@keyframes lgst{40%{scale:1.14 .9}}
+@media (prefers-reduced-motion:reduce){.lg-seg .lg-thumb{transition:none;animation:none!important}}
+
+html.lg-blur .lg{-webkit-backdrop-filter:blur(12px) saturate(1.7);backdrop-filter:blur(12px) saturate(1.7)}
+html.lg-solid .lg{background:rgba(var(--lg-solid),.94)}
+html.lg-solid .lg.lg-prim{background:linear-gradient(rgba(var(--lg-c1),.92),rgba(var(--lg-c2),.92))}

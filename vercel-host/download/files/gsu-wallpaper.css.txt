@@ -1,0 +1,162 @@
+/* GSU Connect · app backdrop — "Deep Jade".
+   ---------------------------------------------------------------------------
+   The backdrop is the material every pane samples, so it has to have structure
+   to bend. A flat wash behind a lens refracts to a flat wash: that is why the
+   previous version read as grey-green boxes on a green page.
+
+   What it is now, and why:
+
+     · A true jade base, not a near-black. Green is the brand, so green is the
+       page — but a lit, saturated green with somewhere for the light to fall
+       off, which is what gives a pane depth. Black-behind-glass reads as a
+       tinted rectangle; colour-behind-glass reads as a sheet of glass.
+     · A tile grid, 92px, one hairline. Without a line to bend, a lens has
+       nothing to show you. It also gives the glass a sense of scale.
+     · Four colour fields from four corners — pale key light at the top, teal
+       on the right, emerald rising from the foot, lime low on the left. Panes
+       pick up a different colour at each edge, which is exactly what real
+       glass does and what a single-hue wash can never do.
+     · A single soft diagonal sheen, so some panes catch a highlight.
+     · A vignette. The corners fall away so the lit middle reads as lit.
+     · Fine static grain. It hides gradient banding on OLED and reads as a
+       surface rather than a rectangle.
+
+   The whole stack is published as --gx-wallpaper so a glass surface can paint
+   the same backdrop inside itself (background-attachment: fixed keeps it
+   aligned with this layer) and then magnify it at the rim. That duplicated,
+   slightly scaled sample is what a real pane does, and it works in every
+   browser — unlike url() in backdrop-filter, which Chrome ignores.
+
+   Markup, once, as the first child of <body>:
+     <div class="gc-wp" aria-hidden="true"></div>
+
+   Nothing here animates.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --gx-wp-base: #e2ece5;
+  --gx-wp-foot: #c9dad0;
+  --gx-wp-grid: rgba(14, 52, 38, 0.1);
+  --gx-wp-key: rgba(255, 255, 255, 0.9);
+  --gx-wp-jade: rgba(24, 160, 108, 0.15);
+  --gx-wp-teal: rgba(10, 138, 138, 0.12);
+  --gx-wp-lime: rgba(150, 214, 106, 0.13);
+  --gx-wp-sheen: rgba(255, 255, 255, 0.4);
+  --gx-wp-orb: rgba(255, 255, 255, 0.5);
+  --gx-wp-vignette: rgba(18, 58, 44, 0.16);
+  --gx-wp-grain: 0.03;
+  --gx-wp-tile: 92px;
+
+  --gx-wallpaper:
+    repeating-linear-gradient(
+      0deg,
+      var(--gx-wp-grid) 0 1px,
+      transparent 1px var(--gx-wp-tile)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--gx-wp-grid) 0 1px,
+      transparent 1px var(--gx-wp-tile)
+    ),
+    linear-gradient(118deg, transparent 26%, var(--gx-wp-sheen) 44%, transparent 62%),
+    radial-gradient(circle 120px at 78% 14%, var(--gx-wp-orb) 0%, transparent 72%),
+    radial-gradient(circle 168px at 10% 76%, var(--gx-wp-orb) 0%, transparent 74%),
+    radial-gradient(64% 34% at 20% 4%, var(--gx-wp-key) 0%, transparent 74%),
+    radial-gradient(72% 44% at 96% 28%, var(--gx-wp-teal) 0%, transparent 76%),
+    radial-gradient(86% 50% at 34% 92%, var(--gx-wp-jade) 0%, transparent 78%),
+    radial-gradient(48% 30% at 2% 64%, var(--gx-wp-lime) 0%, transparent 80%),
+    radial-gradient(120% 82% at 50% 44%, transparent 52%, var(--gx-wp-vignette) 100%),
+    linear-gradient(172deg, var(--gx-wp-base) 0%, var(--gx-wp-foot) 100%);
+
+  /* Kept for markup and stylesheets written against the previous names. */
+  --wp-base: var(--gx-wp-base);
+  --wp-base-bottom: var(--gx-wp-foot);
+  --wp-veil: #0f7a52;
+  --wp-grain: var(--gx-wp-grain);
+}
+
+:root[data-theme='dark'],
+:root.dark {
+  --gx-wp-base: #0e3a2b;
+  --gx-wp-foot: #06201a;
+  --gx-wp-grid: rgba(200, 255, 230, 0.08);
+  --gx-wp-key: rgba(150, 255, 208, 0.42);
+  --gx-wp-jade: rgba(38, 226, 148, 0.46);
+  --gx-wp-teal: rgba(20, 178, 182, 0.44);
+  --gx-wp-lime: rgba(186, 240, 124, 0.26);
+  --gx-wp-sheen: rgba(255, 255, 255, 0.07);
+  --gx-wp-orb: rgba(190, 255, 225, 0.22);
+  --gx-wp-vignette: rgba(2, 16, 11, 0.45);
+  --gx-wp-grain: 0.055;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light) {
+    --gx-wp-base: #0e3a2b;
+    --gx-wp-foot: #06201a;
+    --gx-wp-grid: rgba(200, 255, 230, 0.08);
+    --gx-wp-key: rgba(150, 255, 208, 0.42);
+    --gx-wp-jade: rgba(38, 226, 148, 0.46);
+    --gx-wp-teal: rgba(20, 178, 182, 0.44);
+    --gx-wp-lime: rgba(186, 240, 124, 0.26);
+    --gx-wp-sheen: rgba(255, 255, 255, 0.07);
+    --gx-wp-orb: rgba(190, 255, 225, 0.3);
+    --gx-wp-vignette: rgba(2, 16, 11, 0.45);
+    --gx-wp-grain: 0.055;
+  }
+}
+
+/* The base colour lives on <html> so the safe insets — status bar, home
+   indicator — match the page instead of flashing white. */
+html {
+  background-color: var(--gx-wp-base);
+}
+
+/* The painted backdrop. background-size is pinned to the viewport so this layer
+   and any pane painting var(--gx-wallpaper) with background-attachment: fixed
+   line up pixel for pixel; the pane then scales its copy to refract. */
+.gc-wp {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--gx-wp-base);
+  background-image: var(--gx-wallpaper);
+  background-size: 100% 100%;
+  background-attachment: fixed;
+  isolation: isolate;
+}
+
+.gc-wp::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--gx-wp-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Markup from the earlier "aurora mesh" backdrop. Kept inert so a stale build
+   or a cached HTML shell cannot reintroduce the colour blobs. */
+.gc-wp i,
+.gc-wp b,
+.gc-wp::before {
+  display: none;
+}
+
+@supports (background-color: color-mix(in srgb, red 50%, blue)) {
+  html {
+    scrollbar-color: var(--color-scrollbar-thumb) var(--gx-wp-base);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .gc-wp {
+    background-image: none;
+    background-color: var(--gx-wp-base);
+  }
+  .gc-wp::after {
+    display: none;
+  }
+}

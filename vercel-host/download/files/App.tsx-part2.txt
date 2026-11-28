@@ -1,0 +1,716 @@
+                  {item.badge !== undefined && item.badge > 0 ? (
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  ) : (
+                    item.dot && (
+                      <span
+                        aria-label="Unread updates"
+                        className="w-2.5 h-2.5 rounded-full bg-brand shrink-0"
+                      />
+                    )
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="glass-field rounded-2xl p-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleSelectTab('profile')}
+            title="Open profile"
+            className={`flex-1 min-w-0 p-1.5 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+              activeTab === 'profile'
+                ? 'bg-brand-subtle/90 dark:bg-brand-subtle/60'
+                : 'hover:bg-sunken/90 dark:hover:bg-sunken'
+            }`}
+          >
+            <UserAvatar
+              name={currentUser.fullName}
+              photoURL={currentUser.photoURL}
+              avatarId={currentUser.avatarId}
+              size="md"
+              roundedClass="rounded-xl"
+              fallbackClassName="bg-brand text-on-brand"
+            />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-xs font-bold text-ink truncate">
+                {currentUser.fullName}
+              </p>
+              <p className="text-[11px] text-ink-muted truncate">
+                {currentUser.department} ·{' '}
+                {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+              </p>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken/70 dark:hover:bg-sunken hover:text-ink transition-colors shrink-0 cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-warn" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen bg-transparent">
+        {/* Compact Sticky Mobile & Page Header */}
+        <header
+          className={`sticky top-0 z-20 pt-safe ${
+            hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
+          } ${
+            activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
+          }`}
+        >
+          <div
+            className={`flex-1 flex items-center justify-between gap-2 ${
+              activeTab === 'chats'
+                ? 'lg min-h-14 rounded-[28px] px-3'
+                : 'gx-capsule min-h-14 min-w-0 px-3.5'
+            }`}
+          >
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open campus menu"
+              aria-expanded={mobileDrawerOpen}
+              className="md:hidden relative min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
+            >
+              <span className="relative inline-flex">
+                <Menu className="w-5 h-5" />
+                {drawerHasAttention && (
+                  <span
+                    aria-label="New campus updates or moderation items"
+                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-brand ring-2 ring-white dark:ring-surface"
+                  />
+                )}
+              </span>
+            </button>
+            <div className="md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
+              <GraduationCap className="w-4 h-4" />
+            </div>
+            <h1 className="text-base sm:text-lg font-bold text-ink truncate">
+              {pageTitle}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs text-ink-muted font-mono truncate hidden sm:inline">
+              {currentUser.idNumber}
+            </span>
+          </div>
+          </div>
+        </header>
+
+        {!isOnline && (
+          <div
+            role="status"
+            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2"
+          >
+            <WifiOff className="w-3.5 h-3.5 text-warn shrink-0" />
+            <span>Offline · Showing cached chats. Messages will send when you reconnect.</span>
+          </div>
+        )}
+
+        {accountStatus?.status === 'verify_pending' && (() => {
+          const deadlineMs = accountStatus.verify_deadline
+            ? Date.parse(accountStatus.verify_deadline)
+            : NaN;
+          const daysRemaining = Number.isFinite(deadlineMs)
+            ? Math.max(0, Math.ceil((deadlineMs - Date.now()) / 86_400_000))
+            : 0;
+          return (
+            <div
+              role="status"
+              className="bg-warn-bg dark:bg-warn-bg/70 border-b border-warn-line dark:border-warn/80 text-warn dark:text-warn px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+            >
+              <div className="flex items-start sm:items-center gap-2 min-w-0">
+                <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5 sm:mt-0" />
+                <div className="space-y-0.5 min-w-0">
+                  <p className="font-semibold leading-snug">
+                    Your Alumni account needs verification. Verify within {daysRemaining}{' '}
+                    {daysRemaining === 1 ? 'day' : 'days'} to keep access.
+                  </p>
+                  {verifyAlumniError && (
+                    <p className="text-[11px] text-danger font-medium">
+                      {verifyAlumniError}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={verifyingAlumni}
+                onClick={handleVerifyAlumni}
+                className="min-h-[36px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{verifyingAlumni ? 'Verifying...' : 'Verify my account'}</span>
+              </button>
+            </div>
+          );
+        })()}
+
+        {radarToast && (
+          <div
+            role="status"
+            className="bg-brand text-on-brand px-4 py-2 text-xs flex items-center justify-between gap-3 border-b border-brand"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Radio className="w-4 h-4 shrink-0 animate-pulse" />
+              <p className="truncate">
+                <span className="font-bold">
+                  {radarToast.chatName} · {radarToast.statusLabel}:
+                </span>{' '}
+                <span className="text-success-line">{radarToast.detail}</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetChatId = radarToast.chatId;
+                  setRadarToast(null);
+                  setActiveChatId(targetChatId);
+                  setActiveTab('chats');
+                }}
+                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[11px] hover:bg-brand-subtle cursor-pointer"
+              >
+                View Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => setRadarToast(null)}
+                aria-label="Dismiss class radar alert"
+                className="w-7 h-7 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {workspaceError && (
+          <div
+            role="alert"
+            className="bg-danger-bg dark:bg-danger-bg/60 border-b border-danger-line/80 dark:border-danger/70 text-danger px-4 py-2 text-xs font-medium flex items-center justify-between gap-3"
+          >
+            <span className="truncate">{workspaceError}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceError(null);
+                  workspaceHandleRef.current?.retryAll();
+                }}
+                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[11px] cursor-pointer"
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkspaceError(null)}
+                aria-label="Dismiss workspace error"
+                className="w-7 h-7 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <main
+          key={activeTab}
+          className={`page-enter flex-1 max-w-6xl w-full mx-auto bg-transparent ${
+            hideMobileBottomBar
+              ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
+              : 'px-3 sm:px-6 py-4 pb-28 md:pb-6'
+          }`}
+        >
+          {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
+          {activeTab === 'academics' && (
+            <AcademicsView
+              currentUser={currentUser}
+              resourceCount={resources.length}
+              upcomingCount={calendarEvents.filter((event) => event.date >= new Date().toISOString().slice(0, 10)).length}
+              onProfileUpdated={refreshOwnProfile}
+              gpa={(onBack) => (
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading GPA calculator...</div>}>
+                  <LazyGpaCalculatorScreen
+                    userId={currentUser.uid}
+                    userName={currentUser.fullName}
+                    onBack={onBack}
+                  />
+                </React.Suspense>
+              )}
+              studyPartners={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people...</div>}>
+                  <LazyPeopleView
+                    currentUser={currentUser}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="study"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
+                  />
+                </React.Suspense>
+              }
+              repository={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading past questions...</div>}>
+                  <LazyRepositoryView
+                    currentUser={currentUser}
+                    resources={resources}
+                    departments={effectiveDepartments}
+                    hasMore={paginationState.hasMoreResources}
+                    loadingMore={loadingMoreKey === 'hasMoreResources'}
+                    onLoadMore={() => handleLoadMore('hasMoreResources')}
+                  />
+                </React.Suspense>
+              }
+              timetable={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading timetable...</div>}>
+                  <LazyCalendarView
+                    currentUser={currentUser}
+                    events={calendarEvents}
+                    departments={effectiveDepartments}
+                    hasMore={paginationState.hasMoreCalendarEvents}
+                    loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
+                    onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
+                  />
+                </React.Suspense>
+              }
+            />
+          )}
+          {activeTab === 'campus' && (
+            <CampusView
+              currentUserId={currentUser.uid}
+              feed={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
+                  <LazyConfessionsView
+                    currentUser={currentUser}
+                    confessions={confessions}
+                    isFounder={isFounder}
+                    hasMore={paginationState.hasMoreConfessions}
+                    loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                    onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+                  />
+                </React.Suspense>
+              }
+              directory={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
+                  <LazyPeopleView
+                    currentUser={currentUser}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="all"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
+                  />
+                </React.Suspense>
+              }
+            />
+          )}
+          {activeTab === 'chats' && (
+            <React.Suspense
+              fallback={
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
+                  Loading chats...
+                </div>
+              }
+            >
+              <LazyChatsView
+                currentUser={currentUser}
+                chats={chatsForView}
+                unreadCounts={unreadCounts}
+                approvedUsers={approvedUsers}
+                onlineUserIds={onlineUserIds}
+                departments={effectiveDepartments}
+                calendarEvents={calendarEvents}
+                announcements={myAnnouncements}
+                starredMessages={starredMessages}
+                jumpToMessage={jumpToMessage}
+                onClearJumpToMessage={() => setJumpToMessage(null)}
+                activeChatId={activeChatId}
+                nowMs={presenceNowMs}
+                onSelectChat={setActiveChatId}
+                onBrowsePeople={() => setActiveTab('campus')}
+                onOpenAnnouncements={(scope) => {
+                  setAnnouncementFilterPreset({ scope, nonce: Date.now() });
+                  setActiveChatId(null);
+                  setActiveTab('announcements');
+                }}
+              />
+            </React.Suspense>
+          )}
+
+          {activeTab === 'announcements' && (
+            <React.Suspense
+              fallback={<div className="p-8 text-[13px] text-ink-muted">Loading notices…</div>}
+            >
+              <LazyAnnouncementsView
+                currentUser={currentUser}
+                announcements={myAnnouncements}
+                departments={effectiveDepartments}
+                initialScopeFilter={announcementFilterPreset?.scope}
+                scopeFilterNonce={announcementFilterPreset?.nonce}
+                hasMore={paginationState.hasMoreAnnouncements}
+                loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
+                onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
+                isFounder={isFounder}
+              />
+            </React.Suspense>
+          )}
+
+          {activeTab === 'profile' && (
+            <React.Suspense
+              fallback={
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
+                  Loading profile...
+                </div>
+              }
+            >
+              <LazyProfileView
+                currentUser={currentUser}
+                theme={theme}
+                stats={{
+                  connections: chatsForView.filter((chat) => chat.type === 'dm').length,
+                }}
+                onToggleTheme={handleToggleTheme}
+                starredMessages={starredMessages}
+                onJumpToMessage={(chatId, messageId) => {
+                  setActiveChatId(chatId);
+                  setActiveTab('chats');
+                  setJumpToMessage({ chatId, messageId, nonce: Date.now() });
+                }}
+                onProfileUpdated={refreshOwnProfile}
+                onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+              />
+            </React.Suspense>
+          )}
+
+          {adminPanelOpen && hasAdminTab && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setAdminPanelOpen(false)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+              >
+                ← Back to Profile
+              </button>
+              <React.Suspense
+              fallback={
+                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
+                  Loading admin panel...
+                </div>
+              }
+            >
+              <LazyAdminView
+                currentUser={currentUser}
+                isFounder={isFounder}
+                pendingUsers={pendingUsers}
+                allUsers={allUsers}
+                approvedUsers={approvedUsers}
+                allGroups={adminAllGroups}
+                reports={reports}
+                departments={effectiveDepartments}
+                isDepartmentDirectorySeeded={departmentDirectory.length > 0}
+                allowedEmailDomain={allowedEmailDomain}
+                hasMorePendingUsers={paginationState.hasMorePendingUsers}
+                hasMoreAllUsers={paginationState.hasMoreAllUsers}
+                hasMoreReports={paginationState.hasMoreReports}
+                loadingMore={
+                  loadingMoreKey === 'hasMorePendingUsers' ||
+                  loadingMoreKey === 'hasMoreAllUsers' ||
+                  loadingMoreKey === 'hasMoreReports'
+                }
+                onLoadMore={(k) => handleLoadMore(k)}
+                onOpenGroup={(chatId) => {
+                  setExternalChatIds((prev) => (prev.includes(chatId) ? prev : [...prev, chatId]));
+                  setActiveChatId(chatId);
+                  setActiveTab('chats');
+                }}
+              />
+              </React.Suspense>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Floating glass tab capsule — 5 slots, sliding highlight that stretches */}
+      {!hideMobileBottomBar && (
+        <nav
+          aria-label="Primary navigation"
+          className="gx-tabbar md:hidden"
+        >
+          <TabGlide index={activeTabIndex} />
+          {mobileCoreTabs.map((tabId) => {
+            const item = navItems.find((n) => n.id === tabId)!;
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleSelectTab(item.id)}
+                className={`gx-tab relative min-w-0 ${
+                  isActive ? 'text-brand' : 'text-ink-muted'
+                }`}
+              >
+                <span className="relative inline-flex">
+                  <Icon
+                    className={`w-[21px] h-[21px] ${isActive ? 'fill-current' : ''}`}
+                  />
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
+                  {item.dot && (
+                    <span
+                      aria-label="Unread updates"
+                      className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warn ring-2 ring-white/70 dark:ring-black/40"
+                    />
+                  )}
+                </span>
+                <span
+                  className={`text-[10.5px] leading-none whitespace-nowrap transition-opacity ${
+                    isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
+                  }`}
+                >
+                  {item.label === 'Notice Board' ? 'Notices' : item.label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
+      {mobileDrawerOpen && !hideMobileBottomBar && (
+        <div
+          onClick={() => setMobileDrawerOpen(false)}
+          className="md:hidden scrim-soft flex justify-start"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Campus navigation menu"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-sheet drawer-in w-[82vw] max-w-[320px] h-full rounded-none border-y-0 border-l-0 border-r border-line/60 flex flex-col justify-between"
+          >
+            <div className="flex-1 overflow-y-auto p-4 pt-safe space-y-5">
+              {/* Drawer Top Brand & Close */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                  <span className="font-display font-bold text-base text-ink">
+                    GSU Connect
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Signed-In Profile Summary */}
+              <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line/70 dark:border-line p-3.5 flex items-center gap-3">
+                <UserAvatar
+                  name={currentUser.fullName}
+                  photoURL={currentUser.photoURL}
+                  avatarId={currentUser.avatarId}
+                  size="md"
+                  roundedClass="rounded-xl"
+                  fallbackClassName="bg-brand text-on-brand"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="text-xs font-bold text-ink truncate">
+                      {currentUser.fullName}
+                    </p>
+                    <RoleBadge role={currentUser.role} founder={isFounder} />
+                  </div>
+                  <p className="text-[11px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
+                    <span className="truncate">{currentUser.department}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">
+                      {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+                    </span>
+                  </p>
+                  <p className="text-[11px] font-mono text-ink-muted truncate">
+                    {currentUser.idNumber}
+                  </p>
+                </div>
+              </div>
+
+              {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between px-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                    More campus tools
+                  </p>
+                  {drawerAttentionCount > 0 && (
+                    <span className="text-[11px] font-mono font-bold text-brand">
+                      {drawerAttentionCount} new
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  {mobileDrawerSecondaryTabs.map((tabId) => {
+                    const item = navItems.find((n) => n.id === tabId);
+                    if (!item) return null;
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`w-full min-h-[48px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
+                            : 'text-ink-soft hover:bg-sunken'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            className={`w-5 h-5 ${
+                              isActive
+                                ? 'text-brand'
+                                : 'text-ink-muted'
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="flex items-center gap-2">
+                          {item.badge !== undefined && item.badge > 0 ? (
+                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                              {item.badge > 99 ? '99+' : item.badge}
+                            </span>
+                          ) : (
+                            item.dot && (
+                              <span
+                                aria-label="Unread updates"
+                                className="w-2.5 h-2.5 rounded-full bg-brand shrink-0"
+                              />
+                            )
+                          )}
+                          <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Core Campus Sections Quick Jump */}
+              <div className="space-y-1.5 pt-2 border-t border-line">
+                <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  Campus Hub
+                </p>
+                <div className="space-y-1">
+                  {mobileCoreTabs.map((tabId) => {
+                    const item = navItems.find((n) => n.id === tabId);
+                    if (!item) return null;
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectTab(item.id)}
+                        className={`w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
+                            : 'text-ink-soft hover:bg-sunken'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            className={`w-5 h-5 ${
+                              isActive
+                                ? 'text-brand'
+                                : 'text-ink-muted'
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                            {item.badge > 99 ? '99+' : item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer Footer: Theme Toggle */}
+            <div className="p-4 border-t border-line">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                className="w-full min-h-[44px] px-3.5 rounded-2xl border border-line flex items-center justify-between text-xs font-semibold text-ink-soft hover:bg-sunken transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5">
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-warn" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-ink-muted" />
+                  )}
+                  <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {authUser && <RecoveryEmailConfirm />}
+      {authUser && <RecoveryEmailPrompt />}
+
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <MainApp />
+    </AppErrorBoundary>
+  );
+}
