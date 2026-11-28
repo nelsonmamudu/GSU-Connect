@@ -1,4 +1,4 @@
-/* GSU Connect · app backdrop — "Studio Tile".
+/* GSU Connect · app backdrop — "Deep Jade".
    ---------------------------------------------------------------------------
    The backdrop is the material every pane samples, so it has to have structure
    to bend. A flat wash behind a lens refracts to a flat wash: that is why the
@@ -6,14 +6,18 @@
 
    What it is now, and why:
 
-     · A neutral, barely-tinted base. The colour in this app comes from content
-       and from the emerald accents, not from the page wash.
-     · A tile grid, 96px, one hairline. The reference material puts glass over a
-       gridded studio wall for exactly this reason: without a line to bend, a
-       lens has nothing to show you. It also gives the glass a sense of scale.
-     · One white bloom at the top edge — the light source — and one emerald
-       bloom rising from the foot of the page, at low strength, so panes pick up
-       colour where the page is coloured and stay neutral where it is not.
+     · A true jade base, not a near-black. Green is the brand, so green is the
+       page — but a lit, saturated green with somewhere for the light to fall
+       off, which is what gives a pane depth. Black-behind-glass reads as a
+       tinted rectangle; colour-behind-glass reads as a sheet of glass.
+     · A tile grid, 92px, one hairline. Without a line to bend, a lens has
+       nothing to show you. It also gives the glass a sense of scale.
+     · Four colour fields from four corners — pale key light at the top, teal
+       on the right, emerald rising from the foot, lime low on the left. Panes
+       pick up a different colour at each edge, which is exactly what real
+       glass does and what a single-hue wash can never do.
+     · A single soft diagonal sheen, so some panes catch a highlight.
+     · A vignette. The corners fall away so the lit middle reads as lit.
      · Fine static grain. It hides gradient banding on OLED and reads as a
        surface rather than a rectangle.
 
@@ -30,13 +34,18 @@
    --------------------------------------------------------------------------- */
 
 :root {
-  --gx-wp-base: #d3dad5;
-  --gx-wp-foot: #c7d0ca;
-  --gx-wp-grid: rgba(20, 40, 32, 0.11);
-  --gx-wp-bloom: rgba(15, 122, 82, 0.11);
-  --gx-wp-glow: rgba(255, 255, 255, 0.85);
+  --gx-wp-base: #e2ece5;
+  --gx-wp-foot: #c9dad0;
+  --gx-wp-grid: rgba(14, 52, 38, 0.1);
+  --gx-wp-key: rgba(255, 255, 255, 0.9);
+  --gx-wp-jade: rgba(24, 160, 108, 0.15);
+  --gx-wp-teal: rgba(10, 138, 138, 0.12);
+  --gx-wp-lime: rgba(150, 214, 106, 0.13);
+  --gx-wp-sheen: rgba(255, 255, 255, 0.4);
+  --gx-wp-orb: rgba(255, 255, 255, 0.5);
+  --gx-wp-vignette: rgba(18, 58, 44, 0.16);
   --gx-wp-grain: 0.03;
-  --gx-wp-tile: 96px;
+  --gx-wp-tile: 92px;
 
   --gx-wallpaper:
     repeating-linear-gradient(
@@ -49,10 +58,15 @@
       var(--gx-wp-grid) 0 1px,
       transparent 1px var(--gx-wp-tile)
     ),
-    radial-gradient(120% 58% at 50% -20%, var(--gx-wp-glow) 0%, transparent 68%),
-    radial-gradient(85% 46% at 78% 108%, var(--gx-wp-bloom) 0%, transparent 72%),
-    radial-gradient(70% 40% at 8% 92%, var(--gx-wp-bloom) 0%, transparent 74%),
-    linear-gradient(180deg, var(--gx-wp-base) 0%, var(--gx-wp-foot) 100%);
+    linear-gradient(118deg, transparent 26%, var(--gx-wp-sheen) 44%, transparent 62%),
+    radial-gradient(circle 120px at 78% 14%, var(--gx-wp-orb) 0%, transparent 72%),
+    radial-gradient(circle 168px at 10% 76%, var(--gx-wp-orb) 0%, transparent 74%),
+    radial-gradient(64% 34% at 20% 4%, var(--gx-wp-key) 0%, transparent 74%),
+    radial-gradient(72% 44% at 96% 28%, var(--gx-wp-teal) 0%, transparent 76%),
+    radial-gradient(86% 50% at 34% 92%, var(--gx-wp-jade) 0%, transparent 78%),
+    radial-gradient(48% 30% at 2% 64%, var(--gx-wp-lime) 0%, transparent 80%),
+    radial-gradient(120% 82% at 50% 44%, transparent 52%, var(--gx-wp-vignette) 100%),
+    linear-gradient(172deg, var(--gx-wp-base) 0%, var(--gx-wp-foot) 100%);
 
   /* Kept for markup and stylesheets written against the previous names. */
   --wp-base: var(--gx-wp-base);
@@ -63,22 +77,32 @@
 
 :root[data-theme='dark'],
 :root.dark {
-  --gx-wp-base: #050b09;
-  --gx-wp-foot: #030705;
-  --gx-wp-grid: rgba(255, 255, 255, 0.07);
-  --gx-wp-bloom: rgba(63, 208, 138, 0.2);
-  --gx-wp-glow: rgba(63, 208, 138, 0.16);
-  --gx-wp-grain: 0.05;
+  --gx-wp-base: #0e3a2b;
+  --gx-wp-foot: #06201a;
+  --gx-wp-grid: rgba(200, 255, 230, 0.08);
+  --gx-wp-key: rgba(150, 255, 208, 0.42);
+  --gx-wp-jade: rgba(38, 226, 148, 0.46);
+  --gx-wp-teal: rgba(20, 178, 182, 0.44);
+  --gx-wp-lime: rgba(186, 240, 124, 0.26);
+  --gx-wp-sheen: rgba(255, 255, 255, 0.07);
+  --gx-wp-orb: rgba(190, 255, 225, 0.22);
+  --gx-wp-vignette: rgba(2, 16, 11, 0.45);
+  --gx-wp-grain: 0.055;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not(.light) {
-    --gx-wp-base: #050b09;
-    --gx-wp-foot: #030705;
-    --gx-wp-grid: rgba(255, 255, 255, 0.07);
-    --gx-wp-bloom: rgba(63, 208, 138, 0.2);
-    --gx-wp-glow: rgba(63, 208, 138, 0.16);
-    --gx-wp-grain: 0.05;
+    --gx-wp-base: #0e3a2b;
+    --gx-wp-foot: #06201a;
+    --gx-wp-grid: rgba(200, 255, 230, 0.08);
+    --gx-wp-key: rgba(150, 255, 208, 0.42);
+    --gx-wp-jade: rgba(38, 226, 148, 0.46);
+    --gx-wp-teal: rgba(20, 178, 182, 0.44);
+    --gx-wp-lime: rgba(186, 240, 124, 0.26);
+    --gx-wp-sheen: rgba(255, 255, 255, 0.07);
+    --gx-wp-orb: rgba(190, 255, 225, 0.22);
+    --gx-wp-vignette: rgba(2, 16, 11, 0.45);
+    --gx-wp-grain: 0.055;
   }
 }
 
