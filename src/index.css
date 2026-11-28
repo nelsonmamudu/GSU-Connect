@@ -576,9 +576,9 @@ html.dark {
        through it, not paint sitting on it. */
     --gx-lens-fill: rgba(198, 245, 225, 0.08);
     --gx-lens-fill-strong: rgba(14, 28, 23, 0.94);
-    --gx-lens-band: rgba(170, 248, 210, 0.26);
-    --gx-lens-edge: rgba(255, 255, 255, 0.2);
-    --gx-lens-top: rgba(255, 255, 255, 0.24);
+    --gx-lens-band: rgba(170, 248, 210, 0.32);
+    --gx-lens-edge: rgba(255, 255, 255, 0.26);
+    --gx-lens-top: rgba(255, 255, 255, 0.34);
     --gx-lens-top-soft: rgba(255, 255, 255, 0.06);
     --gx-lens-lip: rgba(0, 0, 0, 0.55);
     --gx-lens-hairline: rgba(0, 0, 0, 0.35);
