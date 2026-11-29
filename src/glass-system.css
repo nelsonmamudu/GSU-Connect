@@ -32,14 +32,13 @@
     --gx-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
     --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Content surfaces: opaque. A card carries body text for paragraphs at a
-       time, so it is paper, not a window — the backdrop must never tint it. */
-    --gx-card: #ffffff;
+    /* Content surfaces: essentially opaque, so long text never sits on colour. */
+    --gx-card: rgba(255, 255, 255, 0.86);
     --gx-card-solid: #ffffff;
-    /* Chrome and floating layers, which are allowed to show the page behind. */
-    --gx-glass: rgba(255, 255, 255, 0.72);
-    --gx-glass-strong: rgba(253, 253, 252, 0.94);
-    --gx-glass-weak: rgba(255, 255, 255, 0.42);
+    /* Chrome and floating layers. */
+    --gx-glass: rgba(255, 255, 255, 0.58);
+    --gx-glass-strong: rgba(252, 254, 253, 0.88);
+    --gx-glass-weak: rgba(255, 255, 255, 0.34);
     --gx-edge: rgba(255, 255, 255, 0.9);
     --gx-edge-soft: rgba(255, 255, 255, 0.35);
     --gx-hairline: rgba(9, 40, 28, 0.09);
@@ -53,11 +52,11 @@
   }
 
   html.dark {
-    --gx-card: #101d18;
-    --gx-card-solid: #101d18;
-    --gx-glass: rgba(18, 32, 27, 0.78);
-    --gx-glass-strong: rgba(14, 26, 22, 0.95);
-    --gx-glass-weak: rgba(24, 42, 35, 0.5);
+    --gx-card: rgba(15, 32, 26, 0.82);
+    --gx-card-solid: #10201b;
+    --gx-glass: rgba(13, 30, 24, 0.62);
+    --gx-glass-strong: rgba(11, 26, 21, 0.9);
+    --gx-glass-weak: rgba(18, 38, 31, 0.44);
     --gx-edge: rgba(255, 255, 255, 0.16);
     --gx-edge-soft: rgba(255, 255, 255, 0.06);
     --gx-hairline: rgba(0, 0, 0, 0.4);
@@ -77,6 +76,8 @@
     background: var(--gx-card);
     border: 1px solid var(--gx-hairline);
     box-shadow: var(--gx-shadow);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
   }
 
   /* ---- Material: chrome --------------------------------------------------
@@ -203,6 +204,8 @@
     border: 1px solid var(--gx-hairline);
     box-shadow: var(--gx-shadow);
     overflow: hidden;
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+    backdrop-filter: blur(10px) saturate(1.15);
   }
   .gx-group > * + * {
     border-top: 1px solid var(--gx-hairline);
