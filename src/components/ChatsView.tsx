@@ -4009,7 +4009,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           }}
                                                     className={`rounded-[16px] px-3 py-2 select-text ${
                           isMine
-                            ? 'bg-brand text-on-brand rounded-br-[4px] shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                            ? 'bg-bubble-out text-on-bubble-out rounded-br-[6px] shadow-[0_8px_20px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]'
                             : 'glass-card text-ink rounded-bl-[4px]'
                           }`}
                         >

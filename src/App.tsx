@@ -2001,7 +2001,7 @@ function MainApp() {
               >
                 <span className="relative inline-flex">
                   <Icon
-                    className={`w-[21px] h-[21px] ${isActive ? 'fill-current' : ''}`}
+                    className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : ''}`}
                   />
                   {item.badge !== undefined && item.badge > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">

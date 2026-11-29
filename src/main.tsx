@@ -13,6 +13,9 @@ import './liquid-glass-fx.css';
 // The locked app wallpaper loads last so its theme variables and fixed canvas
 // sit behind every app surface without being overwritten by the UI bundle.
 import './gsu-wallpaper.css';
+// The "Ink & Glass" theme re-points the role tokens (neutral black/white, green
+// as a signal only) and tunes the glass materials. It loads last on purpose.
+import './theme-neo.css';
 import { App as CapacitorApp } from '@capacitor/app';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import {

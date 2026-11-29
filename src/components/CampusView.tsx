@@ -27,9 +27,9 @@ export const CampusView: React.FC<CampusViewProps> = ({
   return (
     <div className="space-y-4 bg-transparent">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+        <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink">
           Campus
-        </h2>
+        </h1>
         <GlassSegmented
           label="Campus sections"
           items={[
