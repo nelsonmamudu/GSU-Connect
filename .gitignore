@@ -3,18 +3,12 @@
 .env.*
 !.env.example
 
-# Next.js & build output
-.next/
-out/
+# Common generated files
 node_modules/
 dist/
 build/
 coverage/
-next-env.d.ts
-
-# Logs & misc
 *.log
 .DS_Store
 __pycache__/
 *.py[cod]
-*.tsbuildinfo
