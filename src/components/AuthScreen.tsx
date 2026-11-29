@@ -142,7 +142,7 @@ function WelcomeStack() {
       <div className="auth-float-a absolute left-0 top-0 w-[82%]">
         <div className="auth-stack-card p-3.5">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
-            <BadgeCheck className="h-3.5 w-3.5" /> Official notice
+            <BadgeCheck className="h-3.5 w-3.5" /> Verified notice
           </p>
           <p className="mt-1.5 font-display text-[15.5px] font-bold leading-snug text-ink">
             Exam timetable is out

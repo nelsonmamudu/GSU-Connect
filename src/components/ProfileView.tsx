@@ -620,7 +620,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="gx-card relative overflow-hidden rounded-[26px]">
         <div
           aria-hidden="true"
-          className="h-24 w-full bg-[radial-gradient(125%_150%_at_18%_0%,#5fd3a4_0%,#1f966b_46%,#0b6343_100%)] dark:bg-[radial-gradient(125%_150%_at_18%_0%,#1d5a45_0%,#0e2f26_58%,#071a15_100%)]"
+          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#8fb4ff_0%,#a98bff_45%,#ffb38a_100%)] dark:bg-[radial-gradient(120%_160%_at_15%_0%,#2a3f9a_0%,#4a2b94_50%,#7a3a1e_100%)]"
         />
         <div className="relative -mt-12 px-4 pb-4 sm:px-5">
           <div className="flex items-end justify-between gap-3">
@@ -721,7 +721,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
 
           {/* Student card */}
-          <div className="mt-3 rounded-[18px] border border-brand/25 bg-gradient-to-br from-brand/12 via-brand-subtle/40 to-transparent p-3.5 dark:from-brand/15 dark:via-brand-subtle/25">
+          <div className="mt-3 rounded-[18px] border border-line bg-sunken/60 p-3.5">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
               <span>{currentUser.accountType === 'staff' ? 'Staff card' : 'Student card'}</span>
               <span>Gombe State University</span>
@@ -750,7 +750,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           {(currentUser.studyCourses?.length || currentUser.studySpot) && (
-            <div className="mt-2.5 rounded-[16px] border border-success-line/70 bg-brand-subtle/60 p-3 dark:bg-brand-subtle/30">
+            <div className="mt-2.5 rounded-[16px] border border-line bg-sunken/60 p-3">
               <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-brand">
                 <BookOpen className="h-3.5 w-3.5" />
                 Study partner profile

@@ -1,0 +1,410 @@
+/* GSU Connect · "Ink & Glass" theme
+   ---------------------------------------------------------------------------
+   The redesign layer. It loads last, so it re-points the role tokens the whole
+   app already reads — no component needs a theme class.
+
+   Direction
+   • Black and white first, the way Instagram, X and WhatsApp's dark modes work:
+     light = clean white on a cool paper canvas, dark = true black (OLED) with
+     near-black surfaces. Neutral greys, no green cast.
+   • Green is a *signal*, not a surface: the active tab, unread counts, your own
+     chat bubble, primary calls to action. Never a page, panel or card tint.
+   • Liquid glass is the chrome: tab bar, headers, sheets, chips. It needs
+     something to bend, so the wallpaper is a restrained multi-hue light field
+     (mint, sky, peach, lilac) — soft in light mode, deep ink in dark mode.
+   • Content you read (cards, lists, bubbles) stays near-opaque for legibility.
+
+   Contrast: text/surface pairs were computed >= 4.5:1 (muted text on the dark
+   surface 6.7:1, brand on white 5.6:1, brand on black 10.8:1).
+   --------------------------------------------------------------------------- */
+
+:root {
+  --color-slate-50: #f5f5f7;
+  --color-slate-100: #ececf0;
+  --color-slate-200: #e1e1e6;
+  --color-slate-300: #c9c9d0;
+  --color-slate-400: #a1a1a9;
+  --color-slate-500: #7a7a83;
+  --color-slate-600: #5e5e67;
+  --color-slate-700: #48484f;
+  --color-slate-800: #2f2f35;
+  --color-slate-900: #1c1c20;
+  --color-slate-950: #0b0b0d;
+
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-sunken: #efeff3;
+  --color-line: #e4e4e9;
+  --color-line-strong: #cfcfd6;
+  --color-ink: #0b0b0d;
+  --color-ink-soft: #2f2f35;
+  --color-ink-body: #3a3a41;
+  --color-ink-muted: #66666e;
+
+  --color-brand: #08783f;
+  --color-brand-strong: #05632f;
+  --color-brand-subtle: #e9f6ee;
+  --color-on-brand: #ffffff;
+  --color-focus: #08783f;
+  --color-bubble-out: #0e7a45;
+  --color-on-bubble-out: #ffffff;
+
+  --color-selection: #cfe9db;
+  --color-selection-ink: #0b0b0d;
+  --color-caret: #08783f;
+  --color-scrollbar-thumb: #d4d4da;
+  --color-scrollbar-thumb-hover: #b4b4bd;
+
+  /* Wallpaper: pale multi-hue field the glass can refract. */
+  --wp-base: #f2f3f7;
+  --wp-c1: #bdebd3;
+  --wp-c2: #bcd6ff;
+  --wp-c3: #ffd9bd;
+  --wp-c4: #d9ccff;
+  --wp-sheen: #d9ecff;
+  --wp-veil: 0.3;
+  --wp-field: 0.7;
+  --wp-o1: #ffffff;
+  --wp-o2: #bcd6ff;
+
+  /* Glass, light: thin fills, bright bevel, cool neutral shadow. */
+  --glass-fill: rgba(255, 255, 255, 0.42);
+  --glass-chrome-fill: rgba(255, 255, 255, 0.58);
+  --glass-fill-strong: rgba(255, 255, 255, 0.88);
+  --glass-fill-weak: rgba(255, 255, 255, 0.26);
+  --glass-line: rgba(255, 255, 255, 0.8);
+  --glass-hairline: rgba(10, 10, 30, 0.07);
+  --glass-rim: rgba(10, 10, 30, 0.1);
+  --glass-top: rgba(255, 255, 255, 1);
+  --glass-top-soft: rgba(255, 255, 255, 0.5);
+  --glass-bottom: rgba(10, 10, 30, 0.05);
+  --glass-lip: rgba(30, 30, 60, 0.14);
+  --glass-shadow:
+    0 18px 40px -24px rgba(20, 20, 50, 0.38),
+    0 3px 10px -6px rgba(20, 20, 50, 0.16);
+  --glass-sat: 185%;
+
+  --gx-card: rgba(255, 255, 255, 0.9);
+  --gx-card-solid: #ffffff;
+  --gx-glass: rgba(255, 255, 255, 0.64);
+  --gx-glass-strong: rgba(250, 250, 252, 0.9);
+  --gx-glass-weak: rgba(255, 255, 255, 0.34);
+  --gx-edge: rgba(255, 255, 255, 0.95);
+  --gx-edge-soft: rgba(255, 255, 255, 0.55);
+  --gx-hairline: rgba(10, 10, 30, 0.07);
+  --gx-shadow: 0 1px 2px rgba(20, 20, 50, 0.05), 0 16px 36px -26px rgba(20, 20, 50, 0.4);
+  --gx-shadow-float: 0 2px 6px rgba(20, 20, 50, 0.07), 0 24px 52px -26px rgba(20, 20, 50, 0.42);
+  --gx-blur: 22px;
+
+  --lg-spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+html.dark:root {
+  --color-canvas: #000000;
+  --color-surface: #121214;
+  --color-sunken: #09090b;
+  --color-line: #26262b;
+  --color-line-strong: #3b3b42;
+  --color-ink: #f5f5f7;
+  --color-ink-soft: #d6d6db;
+  --color-ink-body: #c6c6cc;
+  --color-ink-muted: #9a9aa3;
+
+  --color-brand: #34d37f;
+  --color-brand-strong: #6fe5a5;
+  --color-brand-subtle: #0f1d15;
+  --color-on-brand: #03140a;
+  --color-focus: #34d37f;
+  --color-bubble-out: #176d3f;
+  --color-on-bubble-out: #ffffff;
+
+  --color-success-bg: #0d1f15;
+  --color-success-line: #234533;
+  --color-info-bg: #0e1b26;
+  --color-danger-bg: #2a1210;
+  --color-warn-bg: #251a0a;
+  --color-accent-subtle: #251a0a;
+
+  --color-selection: #1d5a3c;
+  --color-selection-ink: #f5f5f7;
+  --color-caret: #6fe5a5;
+  --color-scrollbar-thumb: #2b2b31;
+  --color-scrollbar-thumb-hover: #3d3d45;
+
+  /* Wallpaper: true black with deep coloured light for the glass to bend.
+     Emerald is one of four hues here, not the theme. */
+  --wp-base: #000000;
+  --wp-c1: #1d2f86;
+  --wp-c2: #4a2594;
+  --wp-c3: #6a2f16;
+  --wp-c4: #0d4a3c;
+  --wp-sheen: #16264d;
+  --wp-veil: 0.12;
+  --wp-field: 0.5;
+  --wp-o1: #4f6cff;
+  --wp-o2: #8a4dff;
+
+  --glass-fill: rgba(255, 255, 255, 0.07);
+  --glass-chrome-fill: rgba(22, 22, 26, 0.58);
+  --glass-fill-strong: rgba(24, 24, 28, 0.88);
+  --glass-fill-weak: rgba(255, 255, 255, 0.05);
+  --glass-line: rgba(255, 255, 255, 0.15);
+  --glass-hairline: rgba(0, 0, 0, 0.6);
+  --glass-rim: rgba(0, 0, 0, 0.6);
+  --glass-top: rgba(255, 255, 255, 0.3);
+  --glass-top-soft: rgba(255, 255, 255, 0.09);
+  --glass-bottom: rgba(0, 0, 0, 0.35);
+  --glass-lip: rgba(0, 0, 0, 0.5);
+  --glass-shadow:
+    0 20px 48px -26px rgba(0, 0, 0, 0.95),
+    0 2px 10px -5px rgba(0, 0, 0, 0.7);
+
+  --gx-card: rgba(18, 18, 20, 0.86);
+  --gx-card-solid: #121214;
+  --gx-glass: rgba(28, 28, 33, 0.74);
+  --gx-glass-strong: rgba(20, 20, 24, 0.9);
+  --gx-glass-weak: rgba(255, 255, 255, 0.06);
+  --gx-edge: rgba(255, 255, 255, 0.24);
+  --gx-edge-soft: rgba(255, 255, 255, 0.09);
+  --gx-hairline: rgba(255, 255, 255, 0.08);
+  --gx-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 20px 44px -28px rgba(0, 0, 0, 0.95);
+  --gx-shadow-float: 0 2px 8px rgba(0, 0, 0, 0.6), 0 28px 60px -30px rgba(0, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light) {
+    --wp-base: #000000;
+    --wp-c1: #1d2f86;
+    --wp-c2: #4a2594;
+    --wp-c3: #6a2f16;
+    --wp-c4: #0d4a3c;
+    --wp-sheen: #16264d;
+    --wp-veil: 0.12;
+    --wp-field: 0.5;
+    --wp-o1: #4f6cff;
+    --wp-o2: #8a4dff;
+  }
+}
+
+html,
+body {
+  background: var(--wp-base);
+}
+
+/* ---- Surfaces: content is paint, crisp, generous radius ----------------- */
+.glass-card,
+.glass-panel,
+.gx-card,
+.gx-group {
+  border-radius: 20px;
+}
+.glass-card {
+  box-shadow: var(--gx-shadow);
+}
+
+/* ---- Liquid tab bar ------------------------------------------------------
+   A floating lens: heavy saturation, a bright specular crescent along the top
+   edge, and a highlight that glides between slots. */
+.gx-tabbar {
+  padding: 5px;
+  background: var(--gx-glass);
+  -webkit-backdrop-filter: blur(26px) saturate(2);
+  backdrop-filter: blur(26px) saturate(2);
+  border: 1px solid var(--gx-edge-soft);
+  box-shadow:
+    inset 0 1px 0 var(--gx-edge),
+    inset 0 -8px 16px -10px rgba(255, 255, 255, 0.35),
+    0 2px 8px rgba(20, 20, 50, 0.1),
+    0 22px 48px -16px rgba(20, 20, 50, 0.4);
+}
+.gx-tabbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% -30%, rgba(255, 255, 255, 0.55), transparent 55%);
+  opacity: 0.55;
+}
+html.dark .gx-tabbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -10px 18px -12px rgba(255, 255, 255, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.6),
+    0 24px 54px -18px rgba(0, 0, 0, 1);
+}
+html.dark .gx-tabbar::before {
+  opacity: 0.16;
+}
+.gx-tab {
+  gap: 3px;
+}
+.gx-tab-glide {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.55));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(20, 20, 50, 0.06),
+    0 6px 16px -8px rgba(20, 20, 50, 0.45);
+  overflow: hidden;
+}
+.gx-tab-glide::after {
+  /* the wet glint on liquid glass */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 120% at 25% -20%, rgba(255, 255, 255, 0.9), transparent 60%);
+  opacity: 0.7;
+  pointer-events: none;
+}
+html.dark .gx-tab-glide {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 6px 18px -8px rgba(0, 0, 0, 0.9);
+}
+html.dark .gx-tab-glide::after {
+  opacity: 0.22;
+}
+
+/* ---- Chrome: headers, capsules, chips, segmented ------------------------ */
+.gx-capsule,
+.gx-chrome,
+.gx-chip,
+.gx-seg {
+  -webkit-backdrop-filter: blur(22px) saturate(1.9);
+  backdrop-filter: blur(22px) saturate(1.9);
+}
+.gx-seg-thumb {
+  background: #ffffff;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 8px -3px rgba(20, 20, 50, 0.35);
+}
+html.dark .gx-seg-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 10px -3px rgba(0, 0, 0, 0.8);
+}
+
+/* ---- Brand is a signal: tinted chips never read as green slabs on black -- */
+html.dark .bg-brand-subtle,
+html.dark [class*='bg-brand-subtle/'] {
+  background-color: rgba(52, 211, 127, 0.1);
+}
+
+/* ---- Motion: fluid, springy, interruptible ------------------------------ */
+@keyframes neo-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: neo-rise 420ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
+}
+.neo-stagger > * {
+  animation: neo-rise 480ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards;
+}
+.neo-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.neo-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.neo-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.neo-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.neo-stagger > *:nth-child(6) { animation-delay: 250ms; }
+
+/* ---- Hub tiles (Campus / Academics launchers) --------------------------- */
+.neo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 112px;
+  padding: 14px;
+  border-radius: 22px;
+  text-align: left;
+  background: var(--gx-card);
+  border: 1px solid var(--gx-hairline);
+  box-shadow: var(--gx-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  transition: transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 240ms ease;
+  cursor: pointer;
+  overflow: hidden;
+}
+.neo-tile:active {
+  transform: scale(0.96);
+}
+.neo-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 15% -10%, var(--tile-glow, rgba(120, 140, 255, 0.22)), transparent 60%);
+}
+.neo-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  color: var(--tile-ink, var(--color-ink));
+  background: var(--tile-bg, rgba(120, 140, 255, 0.16));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+html.dark .neo-tile-icon {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Story-style ring for Moments */
+.neo-ring {
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: conic-gradient(from 200deg, #34d37f, #4f8cff, #b06bff, #ff8a5c, #34d37f);
+}
+.neo-ring > * {
+  border: 2.5px solid var(--color-canvas);
+  border-radius: 9999px;
+}
+
+/* ---- Accessibility fallbacks ------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .neo-stagger > * {
+    animation: none;
+  }
+  .neo-tile {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .gx-tab-glide {
+    background: var(--color-brand-subtle) !important;
+  }
+  .neo-tile {
+    background: var(--gx-card-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---- Primary actions are ink, not green ---------------------------------
+   White-on-black (dark) / black-on-white (light) like X and Threads. Green
+   stays on badges, active tab, links, tints and your own bubble. */
+button.bg-brand,
+a.bg-brand,
+[role='tab'].bg-brand {
+  background-color: var(--color-ink);
+  color: var(--color-canvas);
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+button.bg-brand:hover,
+a.bg-brand:hover {
+  background-color: var(--color-ink-soft);
+}
+button.bg-brand .text-on-brand,
+button.bg-brand.text-on-brand {
+  color: var(--color-canvas);
+}

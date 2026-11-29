@@ -64,6 +64,8 @@
   --color-brand-subtle: #e8f4ee;
   --color-on-brand: #ffffff;
   --color-focus: #0f7a52;
+  --color-bubble-out: #0f7a52;
+  --color-on-bubble-out: #ffffff;
 
   /* Amber is the one accent: pinned notices, moved classes, deadlines. */
   --color-accent: #b4690e;

@@ -73,8 +73,8 @@ test('founder override is the only legacy admin UI allowed a global notice', () 
   ]);
 });
 
-test('avatars avoid browser-to-B2 PUTs while other CDN media remains routed', () => {
-  assert.equal(usesB2MediaStorage('avatars'), false);
+test('avatars, chat media and resources route through B2 while notice attachments stay on Supabase', () => {
+  assert.equal(usesB2MediaStorage('avatars'), true);
   assert.equal(usesB2MediaStorage('chat-media'), true);
   assert.equal(usesB2MediaStorage('resources'), true);
   assert.equal(usesB2MediaStorage('notice-attachments'), false);

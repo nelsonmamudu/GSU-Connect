@@ -8,6 +8,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/index.css';
+import '../src/glass-system.css';
+import '../src/liquid-glass.css';
+import '../src/liquid-glass-fx.css';
+import '../src/gsu-wallpaper.css';
+import '../src/theme-neo.css';
+import { MessageSquare, Megaphone, Compass, BookOpen, User as UserIcon } from 'lucide-react';
+import { TabGlide } from '../src/components/ui/Glass';
 import { AcademicsView } from '../src/components/AcademicsView';
 import { AnnouncementsView } from '../src/components/AnnouncementsView';
 import { CampusView } from '../src/components/CampusView';
@@ -173,22 +180,37 @@ function Main() {
 }
 
 function Shell() {
+  const tabs = [
+    { id: 'chats', label: 'Chats', icon: MessageSquare },
+    { id: 'notices', label: 'Notices', icon: Megaphone },
+    { id: 'campus', label: 'Campus', icon: Compass },
+    { id: 'academics', label: 'Academics', icon: BookOpen },
+    { id: 'profile', label: 'Profile', icon: UserIcon },
+  ];
+  const idx = Math.max(0, tabs.findIndex((t) => t.id === screen));
   return (
-    <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-line bg-surface px-3 sm:px-6">
-        <h1 className="text-base font-bold text-ink sm:text-lg">
-          {screen === 'academics'
-            ? 'Academics'
-            : screen === 'campus'
-              ? 'Campus'
-              : screen === 'profile'
-                ? 'Profile'
-                : 'Notices'}
-        </h1>
+    <div className="min-h-screen app-shell flex flex-col bg-transparent">
+      <header className="sticky top-0 z-20 flex px-3 pb-1 pt-2 sm:px-6">
+        <div className="gx-capsule flex min-h-14 min-w-0 flex-1 items-center px-3.5">
+          <h1 className="text-base font-bold text-ink sm:text-lg capitalize">{screen}</h1>
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6">
+      <main className="page-enter mx-auto w-full max-w-6xl flex-1 px-3 py-4 pb-28 sm:px-6">
         <Main />
       </main>
+      <nav aria-label="Primary navigation" className="gx-tabbar">
+        <TabGlide index={idx} />
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = t.id === screen;
+          return (
+            <button key={t.id} type="button" className={`gx-tab relative min-w-0 ${active ? 'text-brand' : 'text-ink-muted'}`}>
+              <Icon className={`h-[21px] w-[21px] ${active ? 'fill-current' : ''}`} />
+              <span className="text-[10.5px] leading-none font-semibold">{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
