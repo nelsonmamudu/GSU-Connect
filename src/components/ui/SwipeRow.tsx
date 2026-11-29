@@ -96,7 +96,7 @@ export function SwipeRow({
   };
 
   return (
-    <div className={`relative overflow-hidden rounded-[18px] ${className}`}>
+    <div className={`relative overflow-hidden ${className}`}>
       {/* Actions sit behind the row, revealed as it slides. */}
       <div
         aria-hidden={!open.current}

@@ -2520,22 +2520,22 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ]}
       >
         <div
-          className={`gx-card flex w-full items-center gap-1 rounded-[18px] pr-1.5 transition-colors ${
+          className={`flex w-full items-center transition-colors ${
             isSelected
-              ? 'border-brand/50 bg-brand-subtle/85'
+              ? 'bg-brand-subtle/70'
               : unread > 0
-                ? 'border-brand/25'
+                ? 'bg-brand-subtle/25'
                 : ''
           }`}
         >
           <button
             type="button"
             onClick={() => onSelectChat(chat.id)}
-            className="gx-press flex min-w-0 flex-1 items-center gap-3 rounded-[18px] p-3 text-left"
+            className="gx-press flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left"
           >
             {isGroup ? (
               <div
-                className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-[14px] ${
+                className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-[13px] font-bold tracking-tight ${
                   chat.type === 'general'
                     ? 'bg-brand text-on-brand'
                     : chat.type === 'department'
@@ -2543,7 +2543,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       : 'bg-warn-bg text-warn'
                 }`}
               >
-                <Users className="h-5 w-5" />
+                <span aria-hidden="true">
+                  {title
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => word.charAt(0))
+                    .join('')
+                    .toUpperCase()}
+                </span>
                 {unread > 0 && (
                   <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-warn ring-2 ring-white dark:ring-[#10201b]" />
                 )}
@@ -2555,7 +2563,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   photoURL={peer?.photoURL}
                   avatarId={peer?.avatarId}
                   size="lg"
-                  roundedClass="rounded-[16px]"
+                  roundedClass="rounded-full"
                   fallbackClassName="bg-sunken text-ink-soft"
                 />
                 {peerOnline && (
@@ -2594,7 +2602,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </div>
               </div>
 
-              <div className="mt-1 flex min-w-0 items-center gap-1.5">
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
                 {isGroup ? (
                   <span
                     className={`shrink-0 rounded-full px-1.5 py-[1px] text-[10px] font-bold uppercase tracking-wide ${
@@ -2646,18 +2654,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={(e) => void handleTogglePinChat(chat.id, e)}
-            disabled={pinningChatId === chat.id}
-            aria-label={isPinned ? `Unpin ${title}` : `Pin ${title}`}
-            title={isPinned ? 'Unpin chat' : 'Pin chat to top (max 3)'}
-            className={`gx-press grid h-8 w-8 shrink-0 place-items-center rounded-full disabled:opacity-50 ${
-              isPinned ? 'text-brand' : 'text-ink-muted hover:text-ink-soft'
-            }`}
-          >
-            <Pin className={`h-3.5 w-3.5 ${isPinned ? 'fill-current' : ''}`} />
-          </button>
         </div>
       </SwipeRow>
     );
@@ -2878,7 +2874,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             )}
 
             {showArchived && sortedChats.archived.length > 0 && (
-              <div className="space-y-2">{sortedChats.archived.map(renderChatRow)}</div>
+              <div className="divide-y divide-line/60">{sortedChats.archived.map(renderChatRow)}</div>
             )}
 
             {chatInvites.length > 0 && (
@@ -3005,7 +3001,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         <span>Pinned ({sortedChats.pinned.length}/{MAX_PINNED_CHATS})</span>
                       </h2>
                     </div>
-                    <div className="space-y-2">{sortedChats.pinned.map(renderChatRow)}</div>
+                    <div className="divide-y divide-line/60">{sortedChats.pinned.map(renderChatRow)}</div>
                   </div>
                 )}
 
@@ -3103,7 +3099,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
                                     </button>
                                   )}
-                                  {section.groups.map(renderChatRow)}
+                                  <div className="divide-y divide-line/60">
+                                    {section.groups.map(renderChatRow)}
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -3145,7 +3143,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="space-y-2">{sortedChats.dms.map(renderChatRow)}</div>
+                      <div className="divide-y divide-line/60">{sortedChats.dms.map(renderChatRow)}</div>
                     )}
                   </div>
                 )}
@@ -3706,6 +3704,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   )}
                   {messages.map((msg, idx) => {
                   const isMine = msg.senderId === currentUser.uid;
+                  const showSenderName =
+                    idx === 0 || messages[idx - 1]?.senderId !== msg.senderId;
                   const isMsgPending = pendingMessageIds.has(msg.id);
                   const msgMs = !isMsgPending ? msg.createdAt?.toMillis() ?? 0 : 0;
                   const msgDateMs = msg.createdAt?.toMillis() ?? 0;
@@ -3992,83 +3992,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             swipeStartRef.current = null;
                             setSwipeOffset(null);
                           }}
-                                                    className={`rounded-xl px-3.5 py-2.5 select-text ${
+                                                    className={`rounded-[16px] px-3 py-2 select-text ${
                           isMine
-                            ? 'bg-brand text-on-brand rounded-br-[6px] shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.18)]'
-                            : 'glass-card text-ink rounded-bl-[6px]'
+                            ? 'bg-brand text-on-brand rounded-br-[4px] shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                            : 'glass-card text-ink rounded-bl-[4px]'
                           }`}
                         >
-                          <div className="flex items-center flex-wrap gap-1.5 mb-1">
-                            {isMine ? (
-                              <span className="text-xs font-semibold text-success-bg">
-                                You
-                              </span>
-                            ) : userMap.has(msg.senderId) ? (
+                          {!isMine && activeChat.type !== 'dm' && showSenderName && (
+                            userMap.has(msg.senderId) ? (
                               <button
                                 type="button"
                                 onClick={() => openUserProfile(msg.senderId)}
-                                className="text-xs font-semibold text-ink hover:underline cursor-pointer text-left"
+                                className="mb-0.5 text-left text-[12px] font-semibold text-ink hover:underline cursor-pointer"
                               >
                                 {msg.senderName}
                               </button>
                             ) : (
-                              <span className="text-xs font-semibold text-ink">
+                              <span className="mb-0.5 text-[12px] font-semibold text-ink">
                                 {msg.senderName}
                               </span>
-                            )}
-                            <RoleBadge
-                              role={msg.senderRole}
-                              showStudent={false}
-                              inverted={isMine}
-                            />
-                            <span
-                              className={`text-[11px] font-mono tabular-nums ${
-                                isMine ? 'text-on-brand' : 'text-ink-muted'
-                              }`}
-                            >
-                              {formatShortTime(msg.createdAt)}
-                            </span>
-                            {!isDeleted && msg.editedAt && (
-                              <span
-                                className={`text-[10px] italic ${
-                                  isMine
-                                    ? 'text-on-brand/85'
-                                    : 'text-ink-muted'
-                                }`}
-                              >
-                                · Edited
-                              </span>
-                            )}
-                            {isPinnedMsg && !isDeleted && (
-                              <Pin
-                                aria-label="Pinned in group"
-                                className={`w-3 h-3 ${
-                                  isMine
-                                    ? 'text-on-brand fill-current'
-                                    : 'text-brand fill-current'
-                                }`}
-                              />
-                            )}
-                            {isStarred && !isDeleted && (
-                              <Star
-                                aria-label="Starred message"
-                                className={`w-3 h-3 ${
-                                  isMine
-                                    ? 'text-warn fill-current'
-                                    : 'text-warn fill-current'
-                                }`}
-                              />
-                            )}
-                            {isMine && isMsgPending && (
-                              <span
-                                title="Queued offline — will send automatically when reconnected"
-                                className="inline-flex items-center gap-1 text-[10px] font-medium text-success-line/90"
-                              >
-                                <Clock className="w-3 h-3" />
-                                <span>Queued</span>
-                              </span>
-                            )}
-                          </div>
+                            )
+                          )}
 
                           {!isDeleted && msg.replyToMessageId && (
                             <button
@@ -4107,6 +4051,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               }`}
                             >
                               {DELETED_MESSAGE_PLACEHOLDER}
+                              <span
+                                className={`ml-2 inline-block align-baseline font-mono text-[10.5px] not-italic tabular-nums opacity-70`}
+                              >
+                                {formatShortTime(msg.createdAt)}
+                              </span>
                             </p>
                           ) : msg.isViewOnce ? (
                             msg.viewOnceOpenedAt ? (
@@ -4617,6 +4566,45 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                           {!isDeleted && (
                             <div className="mt-1.5 flex items-center justify-end gap-1 flex-wrap relative">
+                              <span
+                                className={`mr-auto font-mono text-[10.5px] leading-none tabular-nums ${
+                                  isMine ? 'text-on-brand/75' : 'text-ink-muted'
+                                }`}
+                              >
+                                {formatShortTime(msg.createdAt)}
+                              </span>
+                              {msg.editedAt && (
+                                <span
+                                  className={`text-[10px] italic leading-none ${
+                                    isMine ? 'text-on-brand/70' : 'text-ink-muted'
+                                  }`}
+                                >
+                                  Edited
+                                </span>
+                              )}
+                              {isPinnedMsg && (
+                                <Pin
+                                  aria-label="Pinned in group"
+                                  className={`w-3 h-3 ${
+                                    isMine ? 'text-on-brand/80 fill-current' : 'text-brand fill-current'
+                                  }`}
+                                />
+                              )}
+                              {isStarred && (
+                                <Star
+                                  aria-label="Starred message"
+                                  className="w-3 h-3 text-warn fill-current"
+                                />
+                              )}
+                              {isMine && isMsgPending && (
+                                <span
+                                  title="Queued offline — will send automatically when reconnected"
+                                  className="inline-flex items-center gap-1 text-[10px] font-medium opacity-80"
+                                >
+                                  <Clock className="w-3 h-3" />
+                                  <span>Queued</span>
+                                </span>
+                              )}
                               {!isMsgPending && !isDmBlocked && (
                                 <button
                                   type="button"
