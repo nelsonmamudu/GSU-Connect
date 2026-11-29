@@ -408,3 +408,21 @@ button.bg-brand .text-on-brand,
 button.bg-brand.text-on-brand {
   color: var(--color-canvas);
 }
+
+/* ---- Welcome / sign-in primary glass button -----------------------------
+   Dark: frosted white-on-ink glass with white text (the old dark ink on a
+   translucent green gradient measured under 3:1 once the page behind turned
+   black). Light: deep brand green glass with white text. */
+html.dark .lg.lg-prim {
+  --lg-prim-ink: #ffffff;
+  --lg-c1: 255, 255, 255;
+  --lg-c2: 210, 214, 230;
+  --lg-pa: 0.3;
+  --lg-pb: 0.16;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+html.dark:root {
+  --lg-solid: 20, 20, 24; /* opaque fallback for sheets: neutral, not green-black */
+  --lg-prim-ink: #ffffff;
+}
