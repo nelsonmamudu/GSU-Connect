@@ -4,10 +4,10 @@
 // `upload()` to write a file and `getPublicUrl()` to build the URL stored on the
 // row. Public media now lives in B2 behind the media CDN, so this installs a
 // thin router once, at client creation, that sends those two calls for
-// `chat-media` and `resources` to the CDN-backed uploader while every other
-// bucket keeps using Supabase Storage untouched. Avatars deliberately stay on
-// Supabase: unlike a direct browser-to-B2 PUT, that transport is already proven
-// in both the Capacitor WebView and normal browsers.
+// `avatars`, `chat-media` and `resources` to the CDN-backed uploader while
+// every other bucket keeps using Supabase Storage untouched. Avatars are routed
+// here too: the B2 bucket shares with every origin, so the direct PUT works from
+// both the Capacitor WebView and normal browsers.
 //
 // `remove()` is deliberately left alone: it still goes to Supabase so objects
 // left over from before the migration can be cleaned up as before. Objects that
@@ -75,9 +75,9 @@ function mediaFileApi(real: StorageFileApi, bucket: MediaBucket): StorageFileApi
 
 const installed = new WeakSet<SupabaseClient>();
 
-/** Buckets still backed by B2. Avatars use native-safe Supabase Storage. */
+/** Public media buckets served from B2 behind the media CDN. */
 export function usesB2MediaStorage(bucket: string): bucket is MediaBucket {
-  return isMediaBucket(bucket) && bucket !== 'avatars';
+  return isMediaBucket(bucket);
 }
 
 /**
