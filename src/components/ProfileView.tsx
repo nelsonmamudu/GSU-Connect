@@ -31,6 +31,7 @@ import {
   Sun,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -58,6 +59,8 @@ import {
   MAX_AVATAR_BYTES,
   PRESET_AVATARS,
   StarredMessage,
+  CampusConfession,
+  Moment,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
@@ -150,6 +153,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   >(null);
   const [postCount, setPostCount] = useState(0);
   const [momentCount, setMomentCount] = useState(0);
+  // The same two fetches also keep the profile feed's grid populated.
+  const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
+  const [myMoments, setMyMoments] = useState<Moment[]>([]);
+  const [meTab, setMeTab] = useState<'posts' | 'moments' | 'achievements'>('posts');
   const [starredOpen, setStarredOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -291,8 +298,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       fetchMoments().catch(() => []),
     ]).then(([posts, moments]) => {
       if (!alive) return;
+      const mine = moments.filter((m) => m.authorId === currentUser.uid);
+      setMyPosts(posts);
+      setMyMoments(mine);
       setPostCount(posts.length);
-      setMomentCount(moments.filter((m) => m.authorId === currentUser.uid).length);
+      setMomentCount(mine.length);
     });
     return () => {
       alive = false;
@@ -580,6 +590,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   )}`;
 
   const connections = stats?.connections ?? 0;
+  const openTo = [
+    ...(currentUser.studyCourses?.length
+      ? [{ label: 'Study partner', Icon: BookOpen }]
+      : []),
+    ...(currentUser.studySpot
+      ? [{ label: `Campus meetups · ${currentUser.studySpot}`, Icon: MapPin }]
+      : []),
+  ];
   const achievements: { icon: React.ComponentType<{ className?: string }>; label: string }[] = [
     ...(currentUser.status === 'approved'
       ? [{ icon: Shield, label: 'Verified member' as const }]
@@ -762,42 +780,165 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           )}
 
-          {/* Stats */}
-          <div className="mt-3 grid grid-cols-3 divide-x divide-line/70 border-t border-line/70 pt-3">
+          {/* Stat tiles — numbers, not a scoreboard */}
+          <div className="mt-3 grid grid-cols-3 gap-2">
             {[
-              { label: 'Posts', value: postCount },
-              { label: 'Connections', value: connections },
-              { label: 'Moments', value: momentCount },
+              { label: 'Posts', value: postCount, Icon: FileText },
+              { label: 'Moments', value: momentCount, Icon: Camera },
+              { label: 'Connections', value: connections, Icon: Users },
             ].map((stat) => (
-              <div key={stat.label} className="px-2 text-center">
-                <p className="font-display text-lg font-extrabold tabular-nums text-ink">
+              <div
+                key={stat.label}
+                className="rounded-[16px] border border-line/80 bg-surface/70 p-2.5"
+              >
+                <stat.Icon className="h-3.5 w-3.5 text-brand" />
+                <p className="mt-1 font-display text-[17px] font-extrabold tabular-nums leading-none text-ink">
                   {stat.value}
                 </p>
-                <p className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
                   {stat.label}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* Achievements */}
-          {achievements.length > 0 && (
-            <div className="gx-rail mt-3 pb-0.5">
-              {achievements.map((item) => {
-                const Icon = item.icon;
-                return (
+          {/* Open to — turns the profile into a signal */}
+          {openTo.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                Open to
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {openTo.map(({ label, Icon }) => (
                   <span
-                    key={item.label}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/80 bg-surface/70 px-2.5 py-1 text-[11px] font-semibold text-ink-soft"
+                    key={label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle/60 px-2.5 py-1 text-[11px] font-semibold text-brand dark:bg-brand-subtle/40"
                   >
-                    <Icon className="h-3.5 w-3.5 text-brand" />
-                    {item.label}
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
                   </span>
-                );
-              })}
+                ))}
+              </div>
             </div>
           )}
         </div>
+      </div>
+
+      {/* Profile as feed — Posts · Moments · Achievements */}
+      <div className="space-y-2 pt-1">
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className="flex gap-1 rounded-full border border-line/80 bg-surface/60 p-1"
+        >
+          {(
+            [
+              { key: 'posts', label: `Posts ${postCount}` },
+              { key: 'moments', label: `Moments ${momentCount}` },
+              { key: 'achievements', label: 'Achievements' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={meTab === tab.key}
+              onClick={() => setMeTab(tab.key)}
+              className={`min-h-[36px] flex-1 rounded-full px-2 text-[11.5px] font-semibold transition-colors ${
+                meTab === tab.key
+                  ? 'bg-brand text-on-brand'
+                  : 'text-ink-soft hover:bg-sunken/60'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {meTab === 'posts' &&
+          (myPosts.length > 0 ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {myPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-surface/70 p-2"
+                >
+                  {post.mediaUrl ? (
+                    <img
+                      src={post.mediaUrl}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <p className="line-clamp-5 text-[10.5px] leading-snug text-ink-soft">
+                      {post.text}
+                    </p>
+                  )}
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wide text-white">
+                    {post.category}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
+              Posts you write in Campus stay here, even after they leave the feed.
+            </p>
+          ))}
+
+        {meTab === 'moments' &&
+          (myMoments.length > 0 ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {myMoments.map((moment) => (
+                <div
+                  key={moment.id}
+                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-sunken"
+                >
+                  {moment.posterUrl ? (
+                    <img
+                      src={moment.posterUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-ink-muted">
+                      <Camera className="h-5 w-5" />
+                    </div>
+                  )}
+                  <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                    {moment.durationSeconds}s
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
+              Moments you share show up here while they last.
+            </p>
+          ))}
+
+        {meTab === 'achievements' && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {achievements.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2 rounded-xl border border-line/80 bg-surface/70 px-2.5 py-2"
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/50">
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="min-w-0 truncate text-[11.5px] font-semibold text-ink-soft">
+                    {item.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Grouped settings list — each row opens a glass sheet */}
