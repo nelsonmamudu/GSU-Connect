@@ -26,6 +26,8 @@ function prefersDarkMode(): boolean {
 }
 import { useAndroidBack } from './lib/backButton';
 import { useBodyScrollLock } from './lib/scrollLock';
+import { useFocusMode } from './hooks/useFocusMode';
+import { FocusModeBar } from './components/FocusModeBar';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -260,6 +262,8 @@ function MainApp() {
   const [resources, setResources] = useState<AcademicResource[]>([]);
   const [, setMarketplaceListings] = useState<MarketplaceListing[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  // Class-time Focus Mode: on while today's timetable covers the current minute.
+  const focusMode = useFocusMode(calendarEvents);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
   const [confessions, setConfessions] = useState<CampusConfession[]>([]);
   const [radarToast, setRadarToast] = useState<{
@@ -1612,6 +1616,15 @@ function MainApp() {
           </div>
         </header>
 
+        <FocusModeBar
+          active={focusMode.active}
+          sessionTitle={focusMode.session?.title ?? null}
+          endsAtLabel={focusMode.endsAtLabel}
+          simulating={focusMode.simulating}
+          canSimulate={isAdminUser(currentUser) || isFounder}
+          onToggleSimulation={focusMode.toggleSimulation}
+        />
+
         {!isOnline && (
           <div
             role="status"
@@ -1850,6 +1863,10 @@ function MainApp() {
                 onlineUserIds={onlineUserIds}
                 departments={effectiveDepartments}
                 calendarEvents={calendarEvents}
+                focusMode={{
+                  active: focusMode.active,
+                  endsAtLabel: focusMode.endsAtLabel,
+                }}
                 announcements={myAnnouncements}
                 starredMessages={starredMessages}
                 jumpToMessage={jumpToMessage}

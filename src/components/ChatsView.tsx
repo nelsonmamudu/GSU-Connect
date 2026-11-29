@@ -208,6 +208,8 @@ interface ChatsViewProps {
   onlineUserIds?: Set<string>;
   departments: DepartmentItem[];
   calendarEvents?: CalendarEvent[];
+  /** Class-time Focus Mode: social chats go quiet, official ones still reach you. */
+  focusMode?: { active: boolean; endsAtLabel: string | null };
   announcements?: Announcement[];
   starredMessages?: StarredMessage[];
   jumpToMessage?: { chatId: string; messageId: string; nonce: number } | null;
@@ -229,6 +231,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onlineUserIds,
   departments,
   calendarEvents = [],
+  focusMode,
   announcements = [],
   starredMessages = [],
   jumpToMessage = null,
@@ -2083,6 +2086,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     activeDmPeer && activeDmPeer.blockedUsers?.includes(currentUser.uid)
   );
   const isDmBlocked = Boolean(iBlockedDm || peerBlockedDm);
+  // Focus mode silences social chats during a class; official channels still reach
+  // the student, which is the whole point of the mode.
+  const focusQuiet = Boolean(
+    focusMode?.active &&
+      activeChat &&
+      activeChat.type !== 'general' &&
+      activeChat.type !== 'department'
+  );
 
   useEffect(() => {
     if (isDmBlocked && activeChatId) {
@@ -2526,6 +2537,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               : unread > 0
                 ? 'bg-brand-subtle/25'
                 : ''
+          } ${
+            focusMode?.active && chat.type !== 'general' && chat.type !== 'department'
+              ? 'opacity-60'
+              : ''
           }`}
         >
           <button
@@ -5104,7 +5119,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             )}
 
             {/* Message Input Bar */}
-            {isDmBlocked ? (
+            {focusQuiet ? (
+              <div className="p-4 border-t border-line/60 bg-sunken/70 text-center space-y-1">
+                <p className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-brand">
+                  <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  Focus mode{focusMode?.endsAtLabel ? ` until ${focusMode.endsAtLabel}` : ''}
+                </p>
+                <p className="text-[11px] leading-snug text-ink-muted">
+                  Social chats stay quiet during class. Teacher notices and emergency alerts
+                  still come through.
+                </p>
+              </div>
+            ) : isDmBlocked ? (
               <div className="p-4 border-t border-line bg-sunken dark:bg-sunken/70 text-center space-y-2">
                 <p className="text-xs font-medium text-ink-body dark:text-ink-soft">
                   {iBlockedDm
