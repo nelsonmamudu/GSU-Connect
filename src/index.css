@@ -521,7 +521,7 @@ html.dark {
     --glass-fill: rgba(255, 255, 255, 0.28);
     /* Nav bars carry labels over whatever scrolls under them, so their frost
        sits heavier than a pill's. */
-    --glass-chrome-fill: rgba(255, 255, 255, 0.5);
+    --glass-chrome-fill: rgba(255, 255, 255, 0.66);
     /* Sheets and heroes carry body text, so their material is heavier: a modal
        you can read the page through is a modal that fails at being a modal. */
     --glass-fill-strong: rgba(255, 255, 255, 0.82);
@@ -538,22 +538,6 @@ html.dark {
       0 3px 10px -6px rgba(14, 26, 22, 0.2);
     --glass-blur: 14px;
     --glass-sat: 170%;
-
-    /* Content panes. The pane shows the page's own wallpaper at viewport
-       scale under a thin tint, so the grid and the blooms continue through it
-       and only the rim bends them. Nothing here is a white board. */
-    --gx-lens-fill: rgba(255, 255, 255, 0.54);
-    --gx-lens-fill-strong: rgba(255, 255, 255, 0.92);
-    --gx-lens-band: rgba(255, 255, 255, 0.55);
-    --gx-lens-edge: rgba(255, 255, 255, 0.7);
-    --gx-lens-top: rgba(255, 255, 255, 0.96);
-    --gx-lens-top-soft: rgba(255, 255, 255, 0.3);
-    --gx-lens-lip: rgba(6, 45, 30, 0.26);
-    --gx-lens-hairline: rgba(14, 26, 22, 0.06);
-    --gx-lens-shadow:
-      0 1px 1px rgba(14, 26, 22, 0.05),
-      0 6px 16px -12px rgba(6, 61, 43, 0.28),
-      0 22px 48px -32px rgba(6, 61, 43, 0.6);
   }
 
   html.dark {
@@ -571,21 +555,6 @@ html.dark {
     --glass-shadow:
       0 18px 44px -26px rgba(0, 0, 0, 0.8),
       0 2px 10px -5px rgba(0, 0, 0, 0.55);
-
-    /* Thinner tint over the jade: the pane's colour is the page bending
-       through it, not paint sitting on it. */
-    --gx-lens-fill: rgba(198, 245, 225, 0.08);
-    --gx-lens-fill-strong: rgba(14, 28, 23, 0.94);
-    --gx-lens-band: rgba(170, 248, 210, 0.26);
-    --gx-lens-edge: rgba(255, 255, 255, 0.2);
-    --gx-lens-top: rgba(255, 255, 255, 0.24);
-    --gx-lens-top-soft: rgba(255, 255, 255, 0.06);
-    --gx-lens-lip: rgba(0, 0, 0, 0.55);
-    --gx-lens-hairline: rgba(0, 0, 0, 0.35);
-    --gx-lens-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.5),
-      0 8px 18px -12px rgba(0, 0, 0, 0.7),
-      0 24px 52px -32px rgba(0, 0, 0, 0.9);
   }
 
   /* Headings tighten as they grow; body stays at natural tracking. */
@@ -629,133 +598,24 @@ html.dark {
 }
 
 @layer components {
-  /* ---- The glass pane ---------------------------------------------------
-     Every card and panel is a pane over the page, not a painted board. Three
-     layers, all of them supported in every current engine:
-
-       1. The page's own wallpaper, repainted inside the pane at viewport
-          scale. background-attachment: fixed keeps that copy aligned with
-          .gc-wp, so the grid runs continuously through the pane and the pane
-          reads as glass rather than as a rectangle of a different colour.
-          A thin tint over it keeps body text legible without hiding it.
-       2. ::before — the rim band, carrying the same wallpaper magnified, so
-          the grid lines bend as they cross the edge. That bend is the one cue
-          that separates liquid glass from frosted plastic.
-       3. ::after — one specular highlight down the top bevel and a shadow
-          gathering under the bottom lip: the pane has thickness.
-
-     Blur is deliberately tiny (3px). Heavy frost is what turned the earlier
-     version into grey slabs: at 20px the grid is gone and a pane becomes an
-     opaque card with a shadow.
-
-     iOS Safari ignores background-attachment: fixed on element backgrounds.
-     There the pane keeps its tint, speculars and shadows and the wallpaper
-     copy falls back to a static gradient — degraded, never broken. */
+  /* ---- Solid content ----
+     Lists, cards, sections and fields are paint, not glass. Nothing floats
+     over them, so bending the backdrop would buy nothing and cost a
+     composited layer per row on a mid-range phone. */
   .glass-card,
   .glass-panel {
     position: relative;
-    isolation: isolate;
-    background-color: transparent;
-    background-image:
-      linear-gradient(var(--gx-lens-fill), var(--gx-lens-fill)),
-      var(--gx-wallpaper);
-    background-repeat: no-repeat, no-repeat;
-    /* Not 100%: the copy is magnified a couple of percent, the way a pane
-       with thickness enlarges what it covers. That tiny offset is what stops
-       the grid reading as paper texture printed on the card. */
-    background-size: 100% 100%, 102.5% 102.5%;
-    background-position: 0 0, center;
-    background-attachment: scroll, fixed;
-    border: 1px solid var(--gx-lens-edge);
-    -webkit-backdrop-filter: blur(3px) saturate(1.45);
-    backdrop-filter: blur(3px) saturate(1.45);
+    background: var(--gx-card, var(--color-surface));
+    border: 1px solid var(--gx-hairline, var(--color-line));
     box-shadow:
-      var(--gx-lens-shadow),
-      inset 0 1px 0 var(--gx-lens-top),
-      inset 0 14px 18px -18px var(--gx-lens-top-soft),
-      inset 0 -12px 18px -16px var(--gx-lens-lip),
-      inset 0 -1px 0 var(--gx-lens-hairline);
+      0 1px 2px -1px rgba(14, 26, 22, 0.06),
+      0 12px 28px -24px rgba(6, 61, 43, 0.35);
   }
-
-  .glass-card::before,
-  .glass-panel::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    /* Negative, so the band sits above the pane's own background but *under*
-       the text. At 0 it painted over anything within 16px of the edge, which
-       veiled the first characters of every footer row. */
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    /* The band: everything outside this padding is masked away. Softened by a
-       wide blur so its inner boundary dies out instead of drawing a second
-       outline inside the card. */
-    padding: 16px;
-    background-image:
-      linear-gradient(
-        180deg,
-        var(--gx-lens-band) 0%,
-        transparent 46%,
-        transparent 70%,
-        var(--gx-lens-top-soft) 100%
-      ),
-      var(--gx-wallpaper);
-    background-size: 100% 100%, 122% 122%;
-    background-position: center, center;
-    background-attachment: scroll, fixed;
-    filter: blur(7px) saturate(1.4);
-    opacity: 0.85;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-
-  .glass-card::after,
-  .glass-panel::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border-radius: inherit;
-    pointer-events: none;
-    padding: 1px;
-    background: linear-gradient(
-      160deg,
-      var(--gx-lens-top) 0%,
-      transparent 34%,
-      transparent 64%,
-      var(--gx-lens-top-soft) 100%
-    );
-    opacity: 0.95;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-
-  /* Panes that sit inside another floating layer (a sheet, a dialog) have no
-     page behind them, so the wallpaper copy would show the wrong thing. They
-     keep the material as a solid tint instead. */
-  .gx-sheet :is(.glass-card, .glass-panel),
-  .glass-sheet :is(.glass-card, .glass-panel),
-  .scrim :is(.glass-card, .glass-panel) {
-    background-image: none;
-    background-color: var(--gx-lens-fill-strong);
-  }
-  .gx-sheet :is(.glass-card, .glass-panel)::before,
-  .glass-sheet :is(.glass-card, .glass-panel)::before,
-  .scrim :is(.glass-card, .glass-panel)::before {
-    display: none;
+  html.dark .glass-card,
+  html.dark .glass-panel {
+    box-shadow:
+      0 1px 2px -1px rgba(0, 0, 0, 0.5),
+      0 14px 30px -24px rgba(0, 0, 0, 0.7);
   }
 
   /* ---- The lens ----
@@ -905,21 +765,15 @@ html.dark {
   /* Fields are recessed paper: a sunken fill and one top inner shadow. No
      blur, because text has to stay crisp while a list scrolls behind it. */
   .glass-field {
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(8px) saturate(1.15);
-    backdrop-filter: blur(8px) saturate(1.15);
-    box-shadow:
-      inset 0 1px 2px rgba(6, 61, 43, 0.07),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+    background: var(--color-sunken);
+    box-shadow: inset 0 1px 2px rgba(6, 61, 43, 0.06);
   }
   html.dark .glass-field {
-    /* A touch lighter than the page, so a field reads as glass on a near-black
-       canvas instead of disappearing into it. */
-    background: rgba(255, 255, 255, 0.06);
+    /* One step lighter than the page, so a field reads as a field on a
+       near-black canvas instead of disappearing into it. */
+    background: #0f2019;
     border-color: var(--color-line-strong);
-    box-shadow:
-      inset 0 1px 2px rgba(0, 0, 0, 0.4),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   /* Scrims: dim enough to push the page back, blurred enough to keep where
@@ -1165,12 +1019,7 @@ html:root {
 }
 
 html.dark:root {
-  /* A deep jade pane, not white: a white tint at the v2 dark alpha painted an
-     opaque pale pill, and light ink on it was unreadable. */
-  --lg-tint: 26, 52, 43;
-  /* v2's dark formula (0.55 + 0.35k) is near-solid; on a lit page the pane has
-     to stay see-through for the glass to read as glass. */
-  --lg-alpha: calc(0.22 + 0.3 * var(--lg-k));
+  --lg-tint: 255, 255, 255;
   --lg-c1: 63, 208, 138;
   --lg-c2: 31, 150, 107;
   --lg-prim-ink: #04150e;

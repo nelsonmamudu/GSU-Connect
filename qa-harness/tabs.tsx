@@ -178,7 +178,7 @@ function Shell() {
   return (
     <div className="relative min-h-screen">
       <div className="gc-wp" aria-hidden="true" />
-      <header className="glass-chrome sticky top-0 z-20 flex h-14 items-center border-b border-line/60 px-3 sm:px-6">
+      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-line bg-surface px-3 sm:px-6">
         <h1 className="text-base font-bold text-ink sm:text-lg">
           {screen === 'academics'
             ? 'Academics'

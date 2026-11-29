@@ -216,7 +216,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay"
       >
         {/* Top Bar */}
-        <div className="glass-chrome sticky top-0 z-10 px-5 py-3.5 border-b border-line/60 flex items-center justify-between">
+        <div className="sticky top-0 z-10 px-5 py-3.5 bg-white/95 dark:glass-chrome border-b border-line flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink">
             Contact Info
           </h2>
