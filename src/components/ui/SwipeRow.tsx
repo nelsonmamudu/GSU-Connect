@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { motion, useMotionValue, useReducedMotion } from 'motion/react';
+import { motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 
 export interface SwipeAction {
   key: string;
@@ -95,13 +95,16 @@ export function SwipeRow({
     }
   };
 
+  // Translucent rows would otherwise show the buttons behind them at rest.
+  const actionsOpacity = useTransform(x, [-width * 0.35, -4, 0], [1, 0.15, 0]);
+
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {/* Actions sit behind the row, revealed as it slides. */}
-      <div
+      <motion.div
         aria-hidden={!open.current}
         className="absolute inset-y-0 right-0 flex items-stretch gap-1 py-1 pr-1"
-        style={{ width }}
+        style={{ width, opacity: actionsOpacity }}
       >
         {actions.map((action) => {
           const tone =
@@ -128,7 +131,7 @@ export function SwipeRow({
             </button>
           );
         })}
-      </div>
+      </motion.div>
 
       <motion.div
         drag={disabled ? false : 'x'}

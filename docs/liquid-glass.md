@@ -36,3 +36,31 @@ rather than painting it opaque.
 `src/components/GlassOptics.tsx` measures each target and builds a displacement
 map per distinct geometry (pooled, capped at 28). `gx-tabbar`, `gx-sheet`,
 `gx-chrome`, `gx-capsule` and `gx-seg` were added alongside the existing `glass-*`.
+
+---
+
+# Liquid Glass 26 (`src/liquid-glass-26.css`, `src/lib/glass26.ts`)
+
+The last layer in the stack. It re-tunes the material against Apple's iOS 26 Liquid
+Glass behaviour (WWDC25 "Meet Liquid Glass", HIG Materials) and adds the motion.
+
+- **Wallpaper**: `public/wallpapers/fountain-light.jpg` / `fountain-dark.jpg`, drifting
+  slowly behind `.gc-wp`. Swap the files (same names) to change the photos. Glass reads
+  as glass only when there is saturated, moving colour behind it to bend.
+- **Light mode**: clear glass (thin white veil), saturate + brightness lift, rim lit from
+  the top-left, cool refracted tint on the lower inner lip, coloured (not grey) shadows.
+- **Dark mode**: darker, bluer fills, a cool top-edge highlight and inner bloom, deeper
+  shadows. Not an inversion of light mode.
+- **Thickness**: bigger glass is denser (sheets, drawer), smaller glass is clearer.
+- **Touch**: small controls swell and bloom with light under the finger, then spring back
+  with overshoot; tabs squish and their icon pops; the selection pill is a little lens.
+- **Scroll**: the tab bar shrinks to icon-only while scrolling down, expands on scroll up
+  or touch; top chrome and the tab bar get denser with a deeper shadow when content is
+  scrolled beneath them (Apple's adaptive shadow/tint).
+- **Welcome / Sign-in** (`data-wp-motion=on`): calmer, blurred photo behind the copy.
+- **Fixes found while testing**: swipe-row actions showed through translucent rows
+  (now fade in with the drag); sent bubbles are tinted glass with light timestamps.
+- **Type**: SF-first stack (`-apple-system`, SF Pro), falling back to the bundled
+  DM Sans / Plus Jakarta Sans; tight tracking on titles; halo on text that sits on the photo.
+- **Accessibility**: reduced transparency / more contrast -> solid surfaces; reduced
+  motion -> no drift, spring or shrink.
