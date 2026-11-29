@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Wifi, BatteryCharging, Signal } from "lucide-react";
 import {
   INITIAL_CAMPUS_EVENTS,
@@ -20,14 +20,7 @@ import {
   NavTabId,
   OfficialNotice,
   PublishRole,
-  ScopeFilter,
 } from "@/types/gsu";
-import {
-  acknowledgeNotice,
-  fetchFeed,
-  publishNotice,
-  submitReport,
-} from "@/lib/api-client";
 import { DesktopPreviewToolbar } from "./DesktopPreviewToolbar";
 import { TopAppBar } from "./TopAppBar";
 import { BottomNav } from "./BottomNav";
@@ -66,45 +59,12 @@ export function MobileAppShell({ initialTab = "home" }: MobileAppShellProps) {
   const [reportingPost, setReportingPost] = useState<FeedPost | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Live feed wiring. "preview" means the shell keeps its seeded Phase 1 data
-  // because the viewer is unauthenticated (or the database has no rows yet).
-  const [feedSource, setFeedSource] = useState<"preview" | "live">("preview");
-
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 2800);
   };
-
-  /**
-   * Pulls the server feed. Real data is adopted when the caller is signed in or
-   * when the registry already holds published content; otherwise the shell keeps
-   * its Phase 1 preview data so the pilot remains demo-able before launch.
-   */
-  const loadFeed = useCallback(async (scope: ScopeFilter) => {
-    const result = await fetchFeed(scope);
-
-    if (!result.ok || !result.data) {
-      return;
-    }
-
-    const feed = result.data;
-    const hasServerContent =
-      feed.notices.length > 0 || feed.posts.length > 0;
-
-    if (!feed.authenticated && !hasServerContent) {
-      return;
-    }
-
-    setNotices(feed.notices);
-    setPosts(feed.posts);
-    setFeedSource("live");
-  }, []);
-
-  useEffect(() => {
-    void loadFeed("All");
-  }, [loadFeed]);
 
   // Handlers: Official Notice Acknowledge
   const handleToggleAcknowledge = (noticeId: string) => {
@@ -121,37 +81,6 @@ export function MobileAppShell({ initialTab = "home" }: MobileAppShellProps) {
         };
       })
     );
-
-    if (feedSource === "preview") {
-      return;
-    }
-
-    void acknowledgeNotice(noticeId).then((result) => {
-      if (!result.ok || !result.data) {
-        if (result.error?.code === "UNAUTHENTICATED") {
-          showToast("Preview mode — acknowledgement kept locally");
-        } else if (result.error) {
-          showToast(result.error.message);
-        }
-        return;
-      }
-
-      const { acknowledged, acknowledgedCount, totalTargetStudents } =
-        result.data;
-
-      setNotices((prev) =>
-        prev.map((n) =>
-          n.id === noticeId
-            ? {
-                ...n,
-                acknowledgedByMe: acknowledged,
-                acknowledgedCount,
-                totalTargetStudents,
-              }
-            : n
-        )
-      );
-    });
   };
 
   // Handlers: Feed Reactions & Comments
@@ -204,32 +133,9 @@ export function MobileAppShell({ initialTab = "home" }: MobileAppShellProps) {
     );
   };
 
-  const handleSubmitReport = (
-    postId: string,
-    reason: string,
-    details?: string
-  ) => {
-    if (feedSource === "preview") {
-      showToast(`Report logged locally (${reason.slice(0, 26)}...)`);
-      return;
-    }
-
-    void submitReport({
-      targetType: "post",
-      targetId: postId,
-      reason,
-      details: details?.trim() ? details.trim() : null,
-    }).then((result) => {
-      if (result.ok && result.data) {
-        showToast(`Report ${result.data.receiptCode} sent to moderation`);
-        return;
-      }
-      showToast(
-        result.error?.code === "UNAUTHENTICATED"
-          ? "Preview mode — report not submitted"
-          : (result.error?.message ?? "Report could not be submitted")
-      );
-    });
+  const handleSubmitReport = (postId: string, reason: string) => {
+    showToast(`Report logged (${reason.slice(0, 26)}...)`);
+    void postId;
   };
 
   // Handlers: Academics Hub
@@ -351,36 +257,7 @@ export function MobileAppShell({ initialTab = "home" }: MobileAppShellProps) {
       ...prev,
     ]);
     setActiveTab("home");
-
-    if (feedSource === "preview") {
-      showToast(`Official ${newNotice.role} notice pinned locally (preview)`);
-      return;
-    }
-
-    void publishNotice({
-      role: newNotice.role,
-      title: newNotice.title,
-      body: newNotice.body,
-      venue: newNotice.venue ?? null,
-      priority: newNotice.priority,
-      scopeTags: newNotice.scopeTags,
-      requireAck: true,
-    }).then((result) => {
-      if (result.ok && result.data) {
-        const created = result.data.notice;
-        setNotices((prev) =>
-          prev.map((n) => (n.id === newNotice.id ? created : n))
-        );
-        showToast(`Official notice pinned · ${created.referenceCode}`);
-        return;
-      }
-
-      showToast(
-        result.error?.code === "UNAUTHENTICATED"
-          ? "Preview mode — notice saved locally, sign in to broadcast"
-          : (result.error?.message ?? "Notice could not be published")
-      );
-    });
+    showToast(`Official ${newNotice.role} notice pinned to Home & Inbox`);
   };
 
   const unreadInboxCount = inboxItems.filter((i) => i.unread).length;
@@ -455,9 +332,6 @@ export function MobileAppShell({ initialTab = "home" }: MobileAppShellProps) {
                 onAddComment={handleAddComment}
                 onOpenReport={(post) => setReportingPost(post)}
                 onOpenComposer={() => setComposerOpen(true)}
-                onScopeChange={(scope) => {
-                  void loadFeed(scope);
-                }}
               />
             )}
 

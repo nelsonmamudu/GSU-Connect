@@ -17,8 +17,6 @@ interface HomeViewProps {
   onAddComment: (postId: string, commentText: string) => void;
   onOpenReport: (post: FeedPost) => void;
   onOpenComposer: () => void;
-  /** Lets the shell refetch the server feed for the newly selected scope. */
-  onScopeChange?: (scope: ScopeFilter) => void;
 }
 
 export function HomeView({
@@ -31,14 +29,8 @@ export function HomeView({
   onAddComment,
   onOpenReport,
   onOpenComposer,
-  onScopeChange,
 }: HomeViewProps) {
   const [activeScope, setActiveScope] = useState<ScopeFilter>("All");
-
-  const handleSelectScope = (scope: ScopeFilter) => {
-    setActiveScope(scope);
-    onScopeChange?.(scope);
-  };
 
   const counts = useMemo<Record<ScopeFilter, number>>(() => {
     const countFor = (scope: Exclude<ScopeFilter, "All">) => {
@@ -98,7 +90,7 @@ export function HomeView({
       {/* Audience / Scope Filter Chips */}
       <ScopeFilterChips
         activeScope={activeScope}
-        onSelectScope={handleSelectScope}
+        onSelectScope={setActiveScope}
         focusMode={focusMode}
         counts={counts}
       />
