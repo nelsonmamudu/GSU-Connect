@@ -22,7 +22,8 @@ import { useEffect, useRef } from 'react';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-/** Floating surfaces only. Content cards, fields and chips are painted solid. */
+/** Floating surfaces only. Content panes and wells get frost + specular, not a
+ *  per-element displacement map (one filter per geometry adds up). */
 const TARGETS = [
   '.glass-pill',
   '.glass-toggle',
@@ -31,12 +32,17 @@ const TARGETS = [
   '.glass-hero',
   '.glass-pop',
   '.auth-stack-card',
+  '.gx-tabbar',
+  '.gx-chrome',
+  '.gx-capsule',
+  '.gx-sheet',
+  '.gx-seg',
 ].join(', ');
 
 /** Longest side of a displacement map, in px. Smaller maps upscale smoothly. */
 const MAX_MAP = 192;
 /** Distinct filters to keep alive. Beyond this, panes keep their frost. */
-const MAX_FILTERS = 16;
+const MAX_FILTERS = 28;
 /** How far apart the red and blue passes sit, as a fraction of the bend.
  *  Small on purpose: past a couple of pixels the fringe stops reading as a
  *  thick lens and starts reading as a blue border. */
@@ -44,7 +50,7 @@ const DISPERSION = 0.05;
 /** The background comes back more saturated than it went in. */
 const SATURATE = 1.7;
 
-type Family = 'pill' | 'toggle' | 'chrome' | 'sheet' | 'hero' | 'pop' | 'stack';
+type Family = 'pill' | 'toggle' | 'chrome' | 'sheet' | 'hero' | 'pop' | 'stack' | 'tabbar';
 
 /** Bevel depth (px), peak rim bend (px) and the frost inside the filter. */
 const FAMILY: Record<Family, { bevel: number; amp: number; blur: number }> = {
@@ -55,9 +61,15 @@ const FAMILY: Record<Family, { bevel: number; amp: number; blur: number }> = {
   hero: { bevel: 28, amp: 10, blur: 3.5 },
   pop: { bevel: 20, amp: 8, blur: 2.5 },
   stack: { bevel: 22, amp: 8, blur: 3 },
+  tabbar: { bevel: 22, amp: 9, blur: 2 },
 };
 
 const CLASS_FAMILY: Array<[string, Family]> = [
+  ['gx-tabbar', 'tabbar'],
+  ['gx-sheet', 'sheet'],
+  ['gx-chrome', 'chrome'],
+  ['gx-capsule', 'pill'],
+  ['gx-seg', 'toggle'],
   ['glass-sheet', 'sheet'],
   ['glass-hero', 'hero'],
   ['glass-chrome', 'chrome'],
