@@ -1,0 +1,58 @@
+-- Phase 1 baseline: the migration ledger as production records it.
+-- Source: supabase_migrations.schema_migrations (version, name). 37 rows.
+--
+-- This is the list Supabase considers applied. Compare it against
+-- supabase/migrations/ in the repository before applying anything to staging:
+-- the timestamps do not line up one to one, several repository migrations have
+-- no ledger row, and the ledger has rows whose SQL lives only in production.
+--
+-- Ledger timestamps are 14 digit versions (YYYYMMDDHHMMSS), while the repository
+-- filenames are a mix of date-only and timestamped names. A direct filename
+-- comparison will produce false matches; compare by content.
+
+-- version          name
+-- 20261112165324   id_cards_limits_and_own_folder_policies
+-- 20261112173157   approval_rules
+-- 20261112175819   remove_direct_profile_update_policies
+-- 20261113014751   chat_schema_v1
+-- 20261114102434   create_avatars_and_chat_media_buckets
+-- 20261114103032   rebuild_gsu_connect_schema_with_rls
+-- 20261114103427   chat_media_replace_own_policy
+-- 20261115233902   ai_studio_fixes_departments_reports_settings_resources
+-- 20261116163331   launch_hardening_reviewed
+-- 20261116230924   cohort_levels_and_session
+-- 20261117071712   signup_role_fix_and_recovery_email
+-- 20261117094831   replace_departments_with_admissions_list
+-- 20261117102751   phone_login_normalization
+-- 20261117111423   delete_id_card_on_approval_and_allow_pdf
+-- 20261117111439   allow_pending_users_to_fix_details
+-- 20261117124954   graduate_signup_fixed_cohort_year
+-- 20261117130807   alumni_lifecycle_verify_every_session
+-- 20261117130822   fix_alumni_migration_exclude_non_students
+-- 20261117150404   enforce_name_level_lock_and_account_deletion
+-- 20261118022910   launch_security_hardening
+-- 20261118165809   prelaunch_hardening
+-- 20261118194138   password_reset_recovery_email
+-- 20261119203503   phase1_entry_cleanup_owner_cutover
+-- 20261119203605   pause_cleanup_dispatch_on_readable_net_queue
+-- 20261120033801   approval_scope
+-- 20261120102045   read_only_entry_views
+-- 20261120104117   login_ids_only
+-- 20261120184323   funnel_events
+-- 20261120184350   graduation_class_config
+-- 20261121130328   admin_without_mfa
+-- 20261121191037   confession_author_audit
+-- 20261121191043   founder_badge_account
+-- 20261121193838   verified_recovery_email_stack
+-- 20261121193847   recovery_status_and_has_verified
+-- 20261121194222   fix_recovery_email_regex
+-- 20261121194350   pending_queue_all_and_nudge
+-- 20261121214301   notice_board_attachments
+
+-- The ledger ends at notice_board_attachments (20261121214301). Nothing dated
+-- 2026-11-22 or later is recorded, which is consistent with the repository
+-- migrations from 2026120x onward (preserve_chat_metadata_on_message, notice
+-- approval, notice expiry, group limits, group capacity, gpa sync, chat
+-- invites, chat mute, realtime publication, workspace gate coverage, view
+-- security invoker, id card path guard) never having been applied to
+-- production.

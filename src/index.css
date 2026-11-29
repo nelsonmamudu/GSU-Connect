@@ -1,0 +1,1184 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Pine & Emerald.
+ *
+ * The palette is the one signed off in the direction boards: a green-black ink
+ * on a cool paper canvas, one emerald brand, and a single amber accent kept for
+ * notices that need attention. Both themes are first-class, so the role tokens
+ * below are written twice — light in @theme, dark under html.dark — and nothing
+ * in a component needs a `dark:` class to follow the theme.
+ *
+ * Every pair the app actually renders clears 4.5:1 for body text and 3:1 for
+ * large text and icons. Muted text is the tightest light-mode pair at 5.05:1;
+ * the amber accent is deliberately large-text only (3.93:1 on canvas).
+ */
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Neutrals: a cool grey with a green bias, so they sit with the emerald. */
+  --color-slate-50: #f6f7f4;
+  --color-slate-100: #eef1ec;
+  --color-slate-200: #e0e5df;
+  --color-slate-300: #cbd3cc;
+  --color-slate-400: #a8b3ac;
+  --color-slate-500: #7d8a83;
+  --color-slate-600: #5f6d67;
+  --color-slate-700: #4a5852;
+  --color-slate-800: #33423d;
+  --color-slate-900: #1d2b26;
+  --color-slate-950: #0e1a16;
+
+  /* Pine & Emerald ramp */
+  --color-emerald-50: #e8f4ee;
+  --color-emerald-100: #cfeade;
+  --color-emerald-200: #a9dbc5;
+  --color-emerald-300: #78c7a5;
+  --color-emerald-400: #45b184;
+  --color-emerald-500: #1f966b;
+  --color-emerald-600: #0f7a52;
+  --color-emerald-700: #0b6343;
+  --color-emerald-800: #084e36;
+  --color-emerald-900: #063d2b;
+  --color-emerald-950: #04150e;
+
+  /*
+   * Role tokens. Components should read these, not a ramp step: dark mode is a
+   * swap of the block below, never a second set of `dark:` classes.
+   */
+  --color-canvas: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-sunken: #eef1ec;
+  --color-line: #dde2db;
+  --color-line-strong: #c6d0c7;
+  --color-ink: #0e1a16;
+  --color-ink-soft: #33423d;
+  --color-ink-body: #3b4a44;
+  --color-ink-muted: #5f6d67;
+  --color-brand: #0f7a52;
+  --color-brand-strong: #0b6343;
+  --color-brand-subtle: #e8f4ee;
+  --color-on-brand: #ffffff;
+  --color-focus: #0f7a52;
+
+  /* Amber is the one accent: pinned notices, moved classes, deadlines. */
+  --color-accent: #b4690e;
+  --color-accent-subtle: #fbf1e2;
+  --color-accent-line: #ebd8bc;
+
+  --color-success: #0f7a52;
+  --color-success-bg: #e8f4ee;
+  --color-success-line: #c6e4d5;
+  --color-warn: #8a5308;
+  --color-warn-bg: #fbf1e2;
+  --color-warn-line: #edd9b0;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fcecea;
+  --color-danger-line: #f2c7c3;
+  --color-info: #175e8a;
+  --color-info-bg: #e9f2f8;
+  --color-info-line: #c9dfec;
+
+  /*
+   * Text on a solid state fill. `bg-danger` swaps with the theme like every
+   * other role token, so `text-white` on it is 6.57:1 in light mode and 2.79:1
+   * in dark mode. These are the matching opposites: pale tints on the light
+   * fills, deep tints on the dark ones. Each pair clears 4.5:1 on its own fill.
+   */
+  --color-danger-on: #fcecea;
+  --color-warn-on: #fbf1e2;
+  --color-success-on: #e8f4ee;
+  --color-info-on: #e9f2f8;
+
+  /*
+   * Browser surfaces. Selection, caret and scrollbars ship in browser defaults
+   * that belong to no design system, which makes a built page read as
+   * assembled. Both swap with the theme rather than carrying `dark:` classes.
+   */
+  --color-selection: #b0dcc6;
+  --color-selection-ink: #0b3f2c;
+  --color-caret: #0f7a52;
+  --color-scrollbar-thumb: #d3dad3;
+  --color-scrollbar-thumb-hover: #b6c1b8;
+}
+
+@theme inline {
+  --animate-typing: typing 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@layer base {
+  html.dark {
+    --color-canvas: #0a1512;
+    --color-surface: #10201b;
+    --color-sunken: #0b1714;
+    --color-line: #22342e;
+    --color-line-strong: #33463f;
+    --color-ink: #eaf2ee;
+    --color-ink-soft: #c6d3cd;
+    --color-ink-body: #b9c8c2;
+    --color-ink-muted: #8a9a94;
+    --color-brand: #3fd08a;
+    --color-brand-strong: #6fe0a9;
+    --color-brand-subtle: #102a21;
+    --color-on-brand: #04150e;
+    --color-focus: #3fd08a;
+
+    --color-accent: #e0a458;
+    --color-accent-subtle: #2a1e0c;
+    --color-accent-line: #4a3517;
+
+    --color-success: #6fd3ac;
+    --color-success-bg: #0f2a20;
+    --color-success-line: #2a4a3b;
+    --color-warn: #e0a458;
+    --color-warn-bg: #2a1e0c;
+    --color-warn-line: #4a3517;
+    --color-danger: #f2b8b5;
+    --color-danger-bg: #2c1412;
+    --color-danger-line: #4e2521;
+    --color-info: #9ec9e8;
+    --color-info-bg: #10212b;
+    --color-info-line: #2c4451;
+
+    --color-danger-on: #2c1412;
+    --color-warn-on: #2a1e0c;
+    --color-success-on: #04241a;
+    --color-info-on: #10212b;
+  }
+
+  html, body {
+    font-family: var(--font-sans);
+    background: transparent;
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    /* A stray sub-pixel of layout width otherwise earns a horizontal scrollbar. */
+    overflow-x: clip;
+  }
+
+  #root {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+  }
+
+  html.dark, html.dark body {
+    background: transparent;
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  /*
+   * Wrapping. `pretty` pulls a lone last word up beside the one above it;
+   * `balance` evens a multi-line heading. Both are progressive — a browser that
+   * ignores them keeps its default wrap.
+   */
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /*
+   * Most of the app's buttons are hand-rolled and carry no focus style of their
+   * own, so keyboard users could not see where they were. Elements that already
+   * use a Tailwind ring are left to it; everything else gets the shared ring.
+   */
+  button:focus-visible:not([class*="ring"]),
+  [role="button"]:focus-visible:not([class*="ring"]),
+  summary:focus-visible:not([class*="ring"]),
+  a:focus-visible:not([class*="ring"]),
+  input:focus-visible:not([class*="ring"]),
+  select:focus-visible:not([class*="ring"]),
+  textarea:focus-visible:not([class*="ring"]) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-selection);
+    color: var(--color-selection-ink);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-caret);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-scrollbar-thumb);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-scrollbar-thumb-hover);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+html.dark {
+  --color-selection: #146048;
+  --color-selection-ink: #e8f4ee;
+  --color-caret: #6fe0a9;
+  --color-scrollbar-thumb: #22342e;
+  --color-scrollbar-thumb-hover: #33463f;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* A floor, not just the inset: a pinned action needs 12px of air under it on
+   every phone, not only on the ones with a home indicator. */
+.pb-safe-3 {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Header rows that keep their own breathing room under a notch. */
+.pt-safe-3 {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+/*
+ * Elevation. Three tiers, defined once: cards and chips rest, popovers lift,
+ * sheets and modals float. Components read `shadow-resting` / `shadow-raised` /
+ * `shadow-overlay` rather than picking a size, so "how elevated is this?" has
+ * one answer.
+ *
+ * Dark mode gets its own values rather than a `dark:` class: a shadow on a dark
+ * surface has to be darker and wider to read at all, and the alpha that works on
+ * white is invisible on #1d1b17.
+ */
+@utility shadow-resting {
+  box-shadow:
+    0 1px 2px 0 rgb(29 27 23 / 0.06),
+    0 1px 3px 0 rgb(29 27 23 / 0.08);
+}
+
+@utility shadow-raised {
+  box-shadow:
+    0 2px 4px -1px rgb(29 27 23 / 0.08),
+    0 4px 8px -2px rgb(29 27 23 / 0.12);
+}
+
+@utility shadow-overlay {
+  box-shadow:
+    0 8px 16px -4px rgb(29 27 23 / 0.16),
+    0 20px 40px -12px rgb(29 27 23 / 0.24);
+}
+
+/*
+ * On a dark surface the same alpha disappears, so each tier gets a darker,
+ * wider value. Applied to the utilities directly (not through a token) because
+ * the values are geometry, not colour.
+ */
+@layer base {
+  html.dark {
+    .shadow-resting {
+      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+    }
+    .shadow-raised {
+      box-shadow:
+        0 2px 6px -1px rgb(0 0 0 / 0.55),
+        0 6px 12px -4px rgb(0 0 0 / 0.5);
+    }
+    .shadow-overlay {
+      box-shadow:
+        0 10px 24px -6px rgb(0 0 0 / 0.65),
+        0 24px 48px -16px rgb(0 0 0 / 0.75);
+    }
+  }
+}
+
+/*
+ * Always-dark surfaces. A call sheet, a lightbox, a view-once viewer sits on a
+ * scrim and is dark in both themes, so the role tokens — which swap with the
+ * theme — are the wrong thing to reach for inside one. These are the dark-theme
+ * values, pinned: `on-dark-ink` for text, `on-dark-success` / `-warn` /
+ * `-danger` for state, `on-dark-fill` for the panel itself.
+ */
+@utility bg-on-dark {
+  background-color: #1d1b17;
+}
+
+@utility text-on-dark {
+  color: #f5f4f1;
+}
+
+@utility text-on-dark-muted {
+  color: #b3afa4;
+}
+
+@utility text-on-dark-success {
+  color: #6fd3ac;
+}
+
+@utility text-on-dark-warn {
+  color: #f0b45a;
+}
+
+@utility text-on-dark-danger {
+  color: #f97066;
+}
+
+@utility bg-on-dark-danger {
+  background-color: #f97066;
+  color: #2c1412;
+}
+
+@utility bg-on-dark-brand {
+  background-color: #4fa582;
+  color: #0e1a14;
+}
+
+@utility border-on-dark {
+  border-color: #4a463f;
+}
+
+/*
+ * Self-hosted copies of the three families the app uses, so the offline build
+ * and the screenshot harness do not depend on Google Fonts. The Google Fonts
+ * <link> in index.html stays; these win because they load first.
+ */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2");
+}
+
+/* ==========================================================================
+   Liquid glass & motion layer
+   --------------------------------------------------------------------------
+   The canvas gets a soft, slow aurora so translucent surfaces have real light
+   to refract. Every panel is the same four-part material (frost, translucency,
+   a lit rim, layered depth) so "a card" has exactly one look across the app.
+   Blur radii stay small on cards (12px) — many glass panels at 30px is what
+   drops frames on a mid-range Android — and only chrome gets the heavier 22px.
+   All of it is defeatable: reduced transparency goes solid, reduced motion
+   stops the drift and the press scale, and browsers without backdrop-filter
+   fall back to an opaque fill.
+   ========================================================================== */
+
+@theme {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@layer base {
+  :root {
+    /* Thinner fill, more refraction: the colour comes from the aurora behind
+       the pane, not from paint on the pane. Text still sits on ink tokens that
+       clear 4.5:1 against the lightest ambient wash. */
+    /* A light tint only, never a white wash: the colour a pane shows comes
+       from the page bending through it, not from paint on the pane. Kept near
+       a fifth opaque so the aurora behind it is still doing the colouring. */
+    --glass-fill: rgba(255, 255, 255, 0.28);
+    /* Nav bars carry labels over whatever scrolls under them, so their frost
+       sits heavier than a pill's. */
+    --glass-chrome-fill: rgba(255, 255, 255, 0.5);
+    /* Sheets and heroes carry body text, so their material is heavier: a modal
+       you can read the page through is a modal that fails at being a modal. */
+    --glass-fill-strong: rgba(255, 255, 255, 0.82);
+    --glass-fill-weak: rgba(255, 255, 255, 0.18);
+    --glass-line: rgba(255, 255, 255, 0.72);
+    --glass-hairline: rgba(14, 26, 22, 0.07);
+    --glass-rim: rgba(11, 99, 67, 0.16);
+    --glass-top: rgba(255, 255, 255, 0.98);
+    --glass-top-soft: rgba(255, 255, 255, 0.42);
+    --glass-bottom: rgba(14, 26, 22, 0.06);
+    --glass-lip: rgba(8, 45, 30, 0.22);
+    --glass-shadow:
+      0 18px 42px -26px rgba(6, 61, 43, 0.52),
+      0 3px 10px -6px rgba(14, 26, 22, 0.2);
+    --glass-blur: 14px;
+    --glass-sat: 170%;
+
+    /* Content panes. The pane shows the page's own wallpaper at viewport
+       scale under a thin tint, so the grid and the blooms continue through it
+       and only the rim bends them. Nothing here is a white board. */
+    --gx-lens-fill: rgba(255, 255, 255, 0.54);
+    --gx-lens-fill-strong: rgba(255, 255, 255, 0.92);
+    --gx-lens-band: rgba(255, 255, 255, 0.55);
+    --gx-lens-edge: rgba(255, 255, 255, 0.7);
+    --gx-lens-top: rgba(255, 255, 255, 0.96);
+    --gx-lens-top-soft: rgba(255, 255, 255, 0.3);
+    --gx-lens-lip: rgba(6, 45, 30, 0.26);
+    --gx-lens-hairline: rgba(14, 26, 22, 0.06);
+    --gx-lens-shadow:
+      0 1px 1px rgba(14, 26, 22, 0.05),
+      0 6px 16px -12px rgba(6, 61, 43, 0.28),
+      0 22px 48px -32px rgba(6, 61, 43, 0.6);
+  }
+
+  html.dark {
+    --glass-fill: rgba(15, 32, 26, 0.24);
+    --glass-fill-strong: rgba(14, 30, 25, 0.8);
+    --glass-fill-weak: rgba(15, 32, 26, 0.16);
+    --glass-chrome-fill: rgba(9, 22, 18, 0.68);
+    --glass-line: rgba(255, 255, 255, 0.1);
+    --glass-hairline: rgba(0, 0, 0, 0.4);
+    --glass-rim: rgba(0, 0, 0, 0.45);
+    --glass-top: rgba(255, 255, 255, 0.2);
+    --glass-top-soft: rgba(255, 255, 255, 0.07);
+    --glass-bottom: rgba(0, 0, 0, 0.24);
+    --glass-lip: rgba(0, 0, 0, 0.5);
+    --glass-shadow:
+      0 18px 44px -26px rgba(0, 0, 0, 0.8),
+      0 2px 10px -5px rgba(0, 0, 0, 0.55);
+
+    /* Thinner tint over the jade: the pane's colour is the page bending
+       through it, not paint sitting on it. */
+    --gx-lens-fill: rgba(198, 245, 225, 0.08);
+    --gx-lens-fill-strong: rgba(14, 28, 23, 0.94);
+    --gx-lens-band: rgba(170, 248, 210, 0.32);
+    --gx-lens-edge: rgba(255, 255, 255, 0.26);
+    --gx-lens-top: rgba(255, 255, 255, 0.34);
+    --gx-lens-top-soft: rgba(255, 255, 255, 0.06);
+    --gx-lens-lip: rgba(0, 0, 0, 0.55);
+    --gx-lens-hairline: rgba(0, 0, 0, 0.35);
+    --gx-lens-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.5),
+      0 8px 18px -12px rgba(0, 0, 0, 0.7),
+      0 24px 52px -32px rgba(0, 0, 0, 0.9);
+  }
+
+  /* Headings tighten as they grow; body stays at natural tracking. */
+  h1 { letter-spacing: -0.03em; }
+  h2 { letter-spacing: -0.022em; }
+  h3 { letter-spacing: -0.014em; }
+  h4 { letter-spacing: -0.008em; }
+
+  /* Screen shells are clear so the single body wallpaper remains continuous
+     while navigating between Welcome, auth, status gates, and app tabs. */
+  .app-shell {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  /* Non-glass press feedback lands on the press, not the release. Liquid Glass
+     controls use the supplied FX layer's lift instead of this 3% squeeze. */
+  button,
+  [role="button"],
+  a {
+    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: var(--ease-out-quint);
+  }
+
+  button:not(.lg):not(.glass):not(:disabled):not([aria-disabled="true"]):active,
+  [role="button"]:not(.lg):not(.glass):not([aria-disabled="true"]):active,
+  a:not(.lg):not(.glass):active {
+    transform: scale(0.968);
+  }
+
+  /* Focus is calm but unmissable: a 2px brand ring with a 2px gap. */
+  :where(button, a, input, select, textarea, summary):focus-visible {
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 420px) {
+    :root { --glass-blur: 10px; }
+  }
+}
+
+@layer components {
+  /* ---- The glass pane ---------------------------------------------------
+     Every card and panel is a pane over the page, not a painted board. Three
+     layers, all of them supported in every current engine:
+
+       1. The page's own wallpaper, repainted inside the pane at viewport
+          scale. background-attachment: fixed keeps that copy aligned with
+          .gc-wp, so the grid runs continuously through the pane and the pane
+          reads as glass rather than as a rectangle of a different colour.
+          A thin tint over it keeps body text legible without hiding it.
+       2. ::before — the rim band, carrying the same wallpaper magnified, so
+          the grid lines bend as they cross the edge. That bend is the one cue
+          that separates liquid glass from frosted plastic.
+       3. ::after — one specular highlight down the top bevel and a shadow
+          gathering under the bottom lip: the pane has thickness.
+
+     Blur is deliberately tiny (3px). Heavy frost is what turned the earlier
+     version into grey slabs: at 20px the grid is gone and a pane becomes an
+     opaque card with a shadow.
+
+     iOS Safari ignores background-attachment: fixed on element backgrounds.
+     There the pane keeps its tint, speculars and shadows and the wallpaper
+     copy falls back to a static gradient — degraded, never broken. */
+  .glass-card,
+  .glass-panel {
+    position: relative;
+    isolation: isolate;
+    background-color: transparent;
+    background-image:
+      linear-gradient(var(--gx-lens-fill), var(--gx-lens-fill)),
+      var(--gx-wallpaper);
+    background-repeat: no-repeat, no-repeat;
+    /* Not 100%: the copy is magnified a couple of percent, the way a pane
+       with thickness enlarges what it covers. That tiny offset is what stops
+       the grid reading as paper texture printed on the card. */
+    background-size: 100% 100%, 102.5% 102.5%;
+    background-position: 0 0, center;
+    background-attachment: scroll, fixed;
+    border: 1px solid var(--gx-lens-edge);
+    -webkit-backdrop-filter: blur(3px) saturate(1.45);
+    backdrop-filter: blur(3px) saturate(1.45);
+    box-shadow:
+      var(--gx-lens-shadow),
+      inset 0 1px 0 var(--gx-lens-top),
+      inset 0 14px 18px -18px var(--gx-lens-top-soft),
+      inset 0 -12px 18px -16px var(--gx-lens-lip),
+      inset 0 -1px 0 var(--gx-lens-hairline);
+  }
+
+  .glass-card::before,
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* Negative, so the band sits above the pane's own background but *under*
+       the text. At 0 it painted over anything within 16px of the edge, which
+       veiled the first characters of every footer row. */
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    /* The band: everything outside this padding is masked away. Softened by a
+       wide blur so its inner boundary dies out instead of drawing a second
+       outline inside the card. */
+    padding: 16px;
+    background-image:
+      linear-gradient(
+        180deg,
+        var(--gx-lens-band) 0%,
+        transparent 46%,
+        transparent 70%,
+        var(--gx-lens-top-soft) 100%
+      ),
+      var(--gx-wallpaper);
+    background-size: 100% 100%, 122% 122%;
+    background-position: center, center;
+    background-attachment: scroll, fixed;
+    filter: blur(7px) saturate(1.4);
+    opacity: 0.85;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  .glass-card::after,
+  .glass-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 1px;
+    background: linear-gradient(
+      160deg,
+      var(--gx-lens-top) 0%,
+      transparent 34%,
+      transparent 64%,
+      var(--gx-lens-top-soft) 100%
+    );
+    opacity: 0.95;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  /* Panes that sit inside another floating layer (a sheet, a dialog) have no
+     page behind them, so the wallpaper copy would show the wrong thing. They
+     keep the material as a solid tint instead. */
+  .gx-sheet :is(.glass-card, .glass-panel),
+  .glass-sheet :is(.glass-card, .glass-panel),
+  .scrim :is(.glass-card, .glass-panel) {
+    background-image: none;
+    background-color: var(--gx-lens-fill-strong);
+  }
+  .gx-sheet :is(.glass-card, .glass-panel)::before,
+  .glass-sheet :is(.glass-card, .glass-panel)::before,
+  .scrim :is(.glass-card, .glass-panel)::before {
+    display: none;
+  }
+
+  /* ---- The lens ----
+     Only floating surfaces are glass: nav bars, sheet modals, pills and
+     toggles. Each samples the page through the SDF displacement filter from
+     GlassOptics (url(#gsu-lens-*)), which bends the rim and splits red, green
+     and blue apart. Where url() in backdrop-filter is unsupported — Safari,
+     older WebViews — the same surfaces keep a plain blur plus a 1.7 saturation
+     lift, so the material degrades instead of disappearing. */
+  .glass-sheet,
+  .glass-hero,
+  .glass-chrome,
+  .glass-pop,
+  .glass-pill,
+  .glass-chip,
+  .glass-toggle {
+    position: relative;
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      var(--glass-shadow),
+      /* The specular: one crisp highlight along the top bevel and a soft
+         shadow gathering under the bottom lip, the two cues that make a pane
+         read as a solid physical sheet rather than a tinted rectangle. */
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -10px 14px -8px var(--glass-lip),
+      inset 0 -1px 0 var(--glass-hairline);
+  }
+
+  /* GlassOptics measures each pane and sets --lens-url to a filter cut to its
+     own width, height, corner radius and bevel. When the pool is full the var
+     is unset and this falls back to the plain frost, never to nothing. */
+  html[data-lens="on"] :is(
+    .glass-sheet,
+    .glass-hero,
+    .glass-chrome,
+    .glass-pop,
+    .glass-pill,
+    .glass-toggle,
+    .auth-stack-card
+  ) {
+    -webkit-backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
+    backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
+  }
+
+  /* A lit rim: 1px ring that is bright at the top-left and dim at the
+     bottom-right, so the edge catches light like a real pane. */
+  .glass-hero::before,
+  .glass-sheet::before,
+  .glass-chrome::before,
+  .glass-pop::before,
+  .glass-pill::before,
+  .glass-toggle::before,
+  .auth-stack-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    padding: 1px;
+    /* Lit straight down the top bevel, gone across the middle, a faint bounce
+       off the bottom lip — a rim that reads as thickness, not a border. */
+    background: linear-gradient(
+      180deg,
+      var(--glass-top) 0%,
+      transparent 40%,
+      transparent 60%,
+      var(--glass-top-soft) 100%
+    );
+    opacity: 0.9;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Faint dither kills the contour banding that heavy blur puts in gradients. */
+  .glass-hero::after,
+  .glass-sheet::after,
+  .glass-chrome::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .glass-card { border-radius: 16px; }
+  .glass-panel { border-radius: 20px; }
+  .glass-hero { border-radius: 28px; --glass-blur: 16px; }
+  .glass-sheet { border-radius: 24px; --glass-blur: 12px; background: var(--glass-fill-strong); }
+  .glass-pop { border-radius: 16px; --glass-blur: 10px; }
+  .glass-pill { --glass-blur: 8px; }
+  .glass-toggle { --glass-blur: 8px; }
+
+  /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
+     and a hairline only where it meets content — never a hard divider. */
+  .glass-chrome {
+    --glass-blur: 14px;
+    --glass-sat: 172%;
+    background: var(--glass-chrome-fill);
+    border-color: transparent;
+    /* A venetian edge: lit along the top, shadowed under the lip. */
+    box-shadow:
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -1px 0 var(--glass-hairline),
+      0 12px 30px -24px rgba(6, 61, 43, 0.5);
+  }
+
+  /* Chips sit at content level and there can be a dozen on a screen: they get
+     the frost and the specular rim, never a displacement map each. */
+  .glass-chip {
+    --glass-blur: 8px;
+    --glass-sat: 168%;
+    background: var(--glass-fill-weak);
+  }
+
+  /* Interactive glass leans into the light rather than changing colour. */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-lift {
+      transition:
+        transform 320ms var(--ease-out-quint),
+        box-shadow 320ms var(--ease-out-quint),
+        background-color 320ms var(--ease-out-quint);
+    }
+    .glass-lift:hover {
+      transform: translateY(-2px);
+      background: var(--glass-fill-strong);
+      box-shadow:
+        0 26px 56px -30px rgba(6, 61, 43, 0.55),
+        0 4px 12px -4px rgba(14, 26, 22, 0.16),
+        inset 0 1px 0 var(--glass-top);
+    }
+  }
+
+  /* Fields are recessed paper: a sunken fill and one top inner shadow. No
+     blur, because text has to stay crisp while a list scrolls behind it. */
+  .glass-field {
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(8px) saturate(1.15);
+    backdrop-filter: blur(8px) saturate(1.15);
+    box-shadow:
+      inset 0 1px 2px rgba(6, 61, 43, 0.07),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  }
+  html.dark .glass-field {
+    /* A touch lighter than the page, so a field reads as glass on a near-black
+       canvas instead of disappearing into it. */
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--color-line-strong);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.4),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Scrims: dim enough to push the page back, blurred enough to keep where
+     you came from legible. Content floats on top; the sheet arrives. */
+  .scrim,
+  .scrim-soft {
+    /* These classes replaced a long `fixed inset-0 z-50 bg-…` string, so the
+       positioning has to live here or an overlay renders in the page flow. */
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(8, 22, 17, 0.42);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    animation: scrim-in 200ms var(--ease-out-quint) both;
+  }
+  .scrim-soft { background: rgba(8, 22, 17, 0.3); }
+  html.dark .scrim { background: rgba(2, 8, 6, 0.62); }
+  html.dark .scrim-soft { background: rgba(2, 8, 6, 0.5); }
+
+  .sheet-rise {
+    animation: sheet-rise 280ms var(--ease-out-expo) both;
+  }
+
+  .page-enter {
+    /* `backwards`, not `both`: a filled-forward transform would leave the page
+       element as the containing block for fixed overlays, so sheets opened from
+       inside it would size themselves to the page instead of the viewport. */
+    animation: page-in 240ms var(--ease-out-quint) backwards;
+  }
+
+  /* A specular sweep for the one hero surface: one slow pass, hover-gated. */
+  @media (hover: hover) and (pointer: fine) {
+    .glass-sheen { overflow: hidden; }
+    .glass-sheen::after {
+      content: "";
+      position: absolute;
+      inset: -40% -60%;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        100deg,
+        transparent 42%,
+        rgba(255, 255, 255, 0.28) 50%,
+        transparent 58%
+      );
+      transform: translate3d(-60%, 0, 0);
+      transition: transform 900ms var(--ease-out-quint);
+      opacity: 0.9;
+    }
+    .glass-sheen:hover::after { transform: translate3d(60%, 0, 0); }
+  }
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* The welcome stack: three panes of real glass at slightly different depths.
+     The fill is thinner than a card so the orbs move visibly behind them, and
+     the inner light is what makes them read as layered material, not stickers. */
+  .auth-stack-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--glass-line);
+    background:
+      linear-gradient(160deg, var(--glass-top-soft) 0%, transparent 44%),
+      var(--glass-fill-weak);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      0 20px 44px -24px rgba(6, 61, 43, 0.6),
+      0 4px 12px -8px rgba(14, 26, 22, 0.28),
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -10px 14px -8px var(--glass-lip);
+  }
+  html.dark .auth-stack-card {
+    box-shadow:
+      0 0 0 1px var(--glass-hairline),
+      0 24px 48px -24px rgba(0, 0, 0, 0.9),
+      0 4px 12px -8px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 var(--glass-top),
+      inset 0 -1px 0 var(--glass-bottom);
+  }
+
+  .auth-rise { animation: auth-rise 420ms var(--ease-out-expo) backwards; }
+
+  @keyframes auth-rise {
+    from { opacity: 0; transform: translate3d(0, 10px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .auth-float-a { transform: rotate(-3.2deg); animation: auth-drift-a 8s var(--ease-out-quint) infinite alternate; }
+  .auth-float-b { transform: rotate(2.4deg); animation: auth-drift-b 9.5s var(--ease-out-quint) infinite alternate; }
+  .auth-float-c { transform: rotate(-1.4deg); animation: auth-drift-c 7.2s var(--ease-out-quint) infinite alternate; }
+
+  @keyframes auth-drift-a {
+    from { transform: rotate(-3.2deg) translate3d(0, 0, 0); }
+    to { transform: rotate(-2.4deg) translate3d(0, -7px, 0); }
+  }
+  @keyframes auth-drift-b {
+    from { transform: rotate(2.4deg) translate3d(0, 0, 0); }
+    to { transform: rotate(1.6deg) translate3d(0, 6px, 0); }
+  }
+  @keyframes auth-drift-c {
+    from { transform: rotate(-1.4deg) translate3d(0, 0, 0); }
+    to { transform: rotate(-2deg) translate3d(0, -5px, 0); }
+  }
+
+  /* Turnstile mounts here. With `interaction-only` Cloudflare renders nothing
+     until it needs a tap, so the slot must not reserve a grey box. */
+  .turnstile-host { min-height: 0; }
+
+  @keyframes sheet-rise {
+    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.99); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+
+  @keyframes scrim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* ---- Fallbacks ---- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome,
+  .glass-pop,
+  .glass-pill,
+  .glass-chip,
+  .glass-toggle,
+  .glass-field,
+  .auth-stack-card {
+    background: var(--color-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: var(--color-line) !important;
+  }
+  .glass-card::after,
+  .glass-panel::after,
+  .glass-hero::after,
+  .glass-sheet::after,
+  .glass-chrome::before,
+  .glass-pop::before,
+  .glass-pill::before,
+  .glass-toggle::before { display: none; }
+  .scrim,
+  .scrim-soft {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(8, 22, 17, 0.72);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-card,
+  .glass-panel,
+  .glass-hero,
+  .glass-sheet,
+  .glass-chrome,
+  .glass-pop,
+  .glass-pill,
+  .glass-chip,
+  .glass-toggle {
+    background: var(--color-surface);
+    border-color: var(--color-line-strong) !important;
+  }
+  .glass-hero::after,
+  .glass-sheet::after,
+  .glass-chrome::after { display: none; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-sheet,
+  .glass-hero,
+  .glass-chrome,
+  .glass-pop,
+  .glass-pill,
+  .glass-chip,
+  .glass-toggle,
+  .auth-stack-card {
+    background: var(--color-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .auth-rise,
+  .sheet-rise,
+  .scrim,
+  .scrim-soft { animation: none; }
+  .auth-float-a,
+  .auth-float-b,
+  .auth-float-c { animation: none; }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+  button:active,
+  [role="button"]:active,
+  a:active { transform: none; }
+  .glass-sheen::after { display: none; }
+}
+
+/* The mobile drawer slides in from the edge it belongs to. */
+@keyframes drawer-in {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.drawer-in { animation: drawer-in 260ms var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
+
+/* Horizontal tab strips scroll, but a visible scrollbar inside a rounded glass
+   track reads as a browser default, not a design. Hide the bar, keep the swipe. */
+/* Camera capture buttons only mean something where there is a camera. On a
+   desktop they would just open the ordinary file picker, so they stay hidden. */
+.camera-only { display: none; }
+@media (pointer: coarse) {
+  .camera-only { display: inline-flex; }
+}
+
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Liquid Glass v2 reads --lg-* from :root. The app keeps its own green palette,
+   while opacity remains the v2 calculation based on --lg-k so the Appearance
+   slider can move all the way from clear to tinted. `html:root` also follows
+   the app's explicit theme rather than the device media query. */
+html:root {
+  --lg-tint: 255, 255, 255;
+  --lg-c1: 15, 122, 82;
+  --lg-c2: 11, 99, 67;
+  --lg-prim-ink: #ffffff;
+  --lg-solid: 255, 255, 255;
+}
+
+html.dark:root {
+  /* A deep jade pane, not white: a white tint at the v2 dark alpha painted an
+     opaque pale pill, and light ink on it was unreadable. */
+  --lg-tint: 26, 52, 43;
+  /* v2's dark formula (0.55 + 0.35k) is near-solid; on a lit page the pane has
+     to stay see-through for the glass to read as glass. */
+  --lg-alpha: calc(0.22 + 0.3 * var(--lg-k));
+  --lg-c1: 63, 208, 138;
+  --lg-c2: 31, 150, 107;
+  --lg-prim-ink: #04150e;
+  --lg-solid: 14, 32, 24;
+}
+
+/* Sheets follow the in-app theme, not the OS setting. The supplied FX layer
+   controls --lg-alpha as the document is read; only the theme tint belongs here. */
+html:root .lg.lg-sheet { --lg-tint: 252, 253, 252; }
+html.dark:root .lg.lg-sheet { --lg-tint: 12, 28, 21; }
+

@@ -1,0 +1,73 @@
+# Local/staging configuration for `supabase` CLI work.
+#
+# This file did not exist before, which is why the project's auth settings were
+# only ever whatever was clicked in the dashboard and why the deployed
+# `verify_jwt` values could drift from the code without anyone noticing.
+#
+# Only what the app actually relies on is pinned here. The project ref and any
+# keys live in the environment, not in this file.
+
+project_id = "GSU-Connect"
+
+[api]
+enabled = true
+# Matches the deployed project. Do not raise without checking storage limits.
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+# Production runs PostgreSQL 17.11; staging must match it, or the migrations are
+# being tested against a different engine than the one they will run on.
+major_version = 17
+
+[studio]
+enabled = false
+
+[storage]
+# 50 MiB is above every bucket limit in use (largest is chat-media at 25 MB).
+file_size_limit = "50MiB"
+
+# --- Edge Functions -----------------------------------------------------------
+#
+# `verify_jwt` here mirrors what is deployed today, so a CLI deploy does not
+# quietly change who can call each function:
+#
+#   password-reset  verify_jwt = false  (must work for a signed-out user; it
+#                                        does its own Turnstile + rate limits)
+#   recovery-email  verify_jwt = true
+#   staff-email     verify_jwt = true
+#   review-decision-email verify_jwt = false (private cron bearer is checked by
+#                                             the worker before any claim)
+#
+# Note that verify_jwt only proves the caller *has* a token. Each function still
+# checks the caller's identity and active session itself, and CORS is an origin
+# allowlist resolved per request (supabase/functions/_shared/cors.ts). Keep those
+# three layers aligned if you change any of this.
+
+[functions.password-reset]
+verify_jwt = false
+
+[functions.recovery-email]
+verify_jwt = true
+
+[functions.staff-email]
+verify_jwt = true
+
+[functions.review-decision-email]
+verify_jwt = false
+
+[auth]
+enabled = true
+# The app signs in with matric number / staff ID through the app's own flow, not
+# anonymous sessions.
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = true
+# No confirmation mails from Supabase: account verification goes through the
+# staff-email function and the app's own pending/approved gate.
+enable_confirmations = false
+
+[analytics]
+enabled = false
