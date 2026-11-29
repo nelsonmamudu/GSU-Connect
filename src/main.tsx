@@ -16,6 +16,9 @@ import './gsu-wallpaper.css';
 // The "Ink & Glass" theme re-points the role tokens (neutral black/white, green
 // as a signal only) and tunes the glass materials. It loads last on purpose.
 import './theme-neo.css';
+// Liquid Glass everywhere: one material across every surface. Loads after the
+// theme so it can unify the glass, pane and well tiers on top of the tokens.
+import './liquid-glass-everywhere.css';
 import { App as CapacitorApp } from '@capacitor/app';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import {
