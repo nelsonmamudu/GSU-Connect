@@ -1,0 +1,48 @@
+/* GSU Connect · Liquid Glass FX styles. Load AFTER liquid-glass.css. Do not edit; override the --lg-* variables instead. */
+:root{--lg-spring:cubic-bezier(.3,1.5,.5,1);--lg-spring-t:.55s;--lg-tilt:0deg}
+
+/* resting state stays quiet; touch makes the glass come alive (lift, deeper shadow, light that follows the finger) */
+.lg,.glass{transition:transform var(--lg-spring-t) var(--lg-spring),box-shadow .3s ease}
+.lg::before,.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
+ background:radial-gradient(150px circle at var(--mx,50%) var(--my,30%),rgba(255,255,255,.5),rgba(255,255,255,0) 70%)}
+.lg-down{transform:translate(var(--lg-tx,0px),var(--lg-ty,0px)) scale(var(--lg-sx,1.045),var(--lg-sy,1.045));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -12px 16px -8px rgba(0,0,0,.3),0 18px 34px rgba(0,0,0,.34)}
+.lg-down::before{opacity:1}
+/* the bright rim leans with the phone's tilt */
+.lg::after,.glass::after{background:linear-gradient(calc(180deg + var(--lg-tilt)),rgba(255,255,255,.95),rgba(255,255,255,.2) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.35))}
+
+/* sheet: inset glass that morphs out of the tapped link and turns opaque as you read */
+.lg-lock{overflow:hidden}
+.lg-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.5);opacity:0;transition:opacity .3s}
+.lg-scrim[hidden]{display:none}
+.lg-scrim.lg-in{opacity:1}
+.lg-sheet,.lg.lg-sheet{--lg-alpha:calc(.6 + .34*var(--lg-read,0))}
+.lg-sheet{position:relative;width:100%;max-width:560px;height:82%;display:flex;flex-direction:column;overflow:hidden;border-radius:34px;outline:0;
+ transform-origin:var(--lg-ox,50%) var(--lg-oy,100%);transform:translateY(var(--lg-y,0px)) scale(var(--lg-s,.3));opacity:0;
+ transition:transform var(--lg-spring-t) var(--lg-spring),opacity .22s ease}
+.lg-in .lg-sheet{--lg-s:1;opacity:1}
+.lg-sheet.lg-drag{transition:none}
+.lg-head{position:absolute;left:0;right:0;top:0;z-index:2;padding:18px 16px 12px 20px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;align-items:center;touch-action:none;cursor:grab}
+.lg-grab{position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:currentColor;opacity:.3}
+.lg-head h2{margin:0;font:800 21px/1.1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.03em}
+.lg-head small{grid-column:1;opacity:.65;font-size:13px}
+.lg-x{grid-column:2;grid-row:1/3;min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(127,127,127,.2);color:inherit;font:700 15px "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.lg-prog{grid-column:1/3;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,var(--g,#3ed48c) calc(var(--lg-p,0)*100%),rgba(127,127,127,.25) 0)}
+/* text scrolls under the header and fades out at the edges, so the glass stays above moving content */
+.lg-body{flex:1;overflow-y:auto;padding:104px 20px 30px;font-size:16px;line-height:1.55;overscroll-behavior:contain;scrollbar-width:none;
+ -webkit-mask-image:linear-gradient(to bottom,transparent 76px,#000 108px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,transparent 76px,#000 108px,#000 calc(100% - 28px),transparent)}
+.lg-body::-webkit-scrollbar{display:none}
+.lg-body p{margin:0 0 15px}.lg-body b{font-weight:700}.lg-body .lg-note{opacity:.6;font-style:italic}
+
+@media (prefers-reduced-motion:reduce){.lg,.glass{transition:none}.lg-down{transform:none}.lg-sheet{transition:opacity .2s;transform:none}}
+@media (prefers-reduced-transparency:reduce){.lg-sheet,.lg.lg-sheet{--lg-alpha:.97}}
+
+/* Reduced transparency and higher contrast: the Welcome buttons and the preview
+   cards go solid as well, so the glass never leaves text over moving colour. */
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more){
+ .lg,.lg-prim,.auth-stack-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--color-surface,#fff)!important;border:1px solid var(--color-line-strong,currentColor)!important}
+ .lg.lg-prim{background:linear-gradient(var(--lg-p1),var(--lg-p2))!important;color:var(--lg-prim-ink)!important}
+ .lg::before,.lg::after,.auth-stack-card::before{display:none!important}
+}
+@media (prefers-contrast:more){
+ .lg,.lg-prim,.auth-stack-card{border-width:2px!important}
+}

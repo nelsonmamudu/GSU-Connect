@@ -1,0 +1,5 @@
+{
+  "name": "GSU Connect",
+  "description": "An independent, student-built community for Gombe State University students. Not affiliated with or endorsed by GSU.",
+  "requestFramePermissions": ["microphone"]
+}

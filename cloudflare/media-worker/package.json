@@ -1,0 +1,21 @@
+{
+  "name": "gsu-media-worker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Signs reads from the private gsu-connect-media B2 bucket for media.gsuconnect.com",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

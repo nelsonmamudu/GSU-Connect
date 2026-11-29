@@ -1,0 +1,53 @@
+# Cloudflare Worker: media.gsuconnect.com -> private Backblaze B2 bucket
+#
+# Deploy from this directory:
+#   npm install
+#   npx wrangler secret put B2_APPLICATION_KEY   # paste the app key when prompted
+#   npx wrangler deploy
+#
+# The custom domain (media.gsuconnect.com) is declared below; because
+# gsuconnect.com is already on Cloudflare, `wrangler deploy` creates the DNS
+# record and certificate for it. Do not create the record by hand as well.
+name = "gsu-connect-media-worker"
+main = "index.js"
+# Matches the live Worker, so shipping code changes does not also change runtime
+# semantics in the same deploy.
+compatibility_date = "2026-11-23"
+
+workers_dev = false
+
+# The domain is attached as a zone route, not a custom domain. Declaring it as a
+# custom domain here would try to create a second attachment for the same
+# hostname and the deploy would fail.
+routes = [
+  { pattern = "media.gsuconnect.com/*", zone_name = "gsuconnect.com" }
+]
+
+[vars]
+# B2_APPLICATION_KEY_ID and B2_APPLICATION_KEY are Worker secrets, never vars:
+#   npx wrangler secret put B2_APPLICATION_KEY_ID
+#   npx wrangler secret put B2_APPLICATION_KEY
+# A placeholder in this file would overwrite the live key ID with literal text
+# and every signed request to B2 would start failing.
+# S3 endpoint host only - no scheme, no bucket name (index.js assigns it to
+# URL.hostname).
+B2_ENDPOINT = "s3.us-west-004.backblazeb2.com"
+B2_REGION = "us-west-004"
+# Serve this one bucket for every path, so the bucket name never appears in URLs.
+BUCKET_NAME = "gsu-connect-media"
+ALLOW_LIST_BUCKET = "false"
+RCLONE_DOWNLOAD = "false"
+# 0 disables the edge cache. 86400 = one day at the edge for repeat views.
+CACHE_TTL_SECONDS = "86400"
+# Headers that may be signed into the upstream request (lowercase). Keep
+# content-type and range; the rest are dropped. Conditional headers
+# (if-none-match and friends) are deliberately absent: the Worker strips them in
+# UNSIGNABLE_HEADERS because Cloudflare does not forward them reliably, so listing
+# one here would suggest a revalidation path that does not exist.
+ALLOWED_HEADERS = [
+  "content-type",
+  "range",
+]
+
+[observability]
+enabled = true
