@@ -149,6 +149,7 @@ import { GlassSheet } from './ui/Glass';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
+import { readCollapsedCards, toggleCollapsedCard } from '../utils/collapsedCards';
 import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
@@ -226,6 +227,15 @@ interface ChatsViewProps {
   onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
 }
 
+/** localStorage when the device has it, otherwise nothing (SSR, private mode). */
+const deviceStorage = (): Storage | undefined => {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage;
+  } catch {
+    return undefined;
+  }
+};
+
 /** A notice board entry point that sits directly on top of the rooms it addresses. */
 type CommunityNoticePill = {
   scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
@@ -266,7 +276,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onOpenAnnouncements,
   onStartVoiceCall,
 }) => {
-  const [collapsedCommunities, setCollapsedCommunities] = useState<Record<string, boolean>>({});
+  /* A closed card stays closed. The choice lives on this device, so switching
+     tabs (or reloading) finds the list exactly as it was left. */
+  const [collapsedCommunities, setCollapsedCommunities] = useState<Record<string, boolean>>(() =>
+    readCollapsedCards(deviceStorage(), currentUser.uid)
+  );
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
@@ -862,7 +876,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   ]);
 
   const toggleCommunityCollapsed = (id: string) => {
-    setCollapsedCommunities((prev) => ({ ...prev, [id]: !prev[id] }));
+    setCollapsedCommunities((prev) =>
+      toggleCollapsedCard(deviceStorage(), currentUser.uid, prev, id)
+    );
   };
 
   const clearImageDraft = () => {
@@ -3146,7 +3162,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between px-1">
                       <h2 className="text-xs font-semibold text-ink-muted tracking-wide">
-                        Faculty & Dept Communities
+                        Departments & Cohorts
                       </h2>
                       <button
                         type="button"
