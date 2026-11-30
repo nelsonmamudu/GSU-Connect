@@ -43,6 +43,11 @@ import {
 } from '../types';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { usePermissions } from '../config/permissions';
+import {
+  fetchUnmaskLog,
+  SAFETY_REASON_LABELS,
+  type UnmaskLogRow,
+} from '../services/grants';
 
 interface ConfessionsViewProps {
   currentUser: AppUser;
@@ -146,6 +151,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const permissions = usePermissions(currentUser);
   const canUnmaskAuthor = hasFounderAccess || permissions.capabilities.includes('gist.moderate');
   const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
+  // The reported queue is moderation work, so a granted moderator reaches it too.
+  const canModerateGist = isAdmin || permissions.capabilities.includes('gist.moderate');
+  const canReadUnmaskLog =
+    canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
   const [density, setDensity] = useState<Density>(() => {
@@ -183,6 +192,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [revealedAuthors, setRevealedAuthors] = useState<Record<string, AppUser | null>>({});
   const [revealingAuthorId, setRevealingAuthorId] = useState<string | null>(null);
   const [revealReasons, setRevealReasons] = useState<Record<string, ConfessionSafetyReason | ''>>({});
+  const [unmaskLog, setUnmaskLog] = useState<UnmaskLogRow[]>([]);
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentReviewOpen, setCommentReviewOpen] = useState(false);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -223,7 +233,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   useEffect(() => {
     if (viewMode === 'mine') loadMySubmissions();
-    if (viewMode === 'reported' && isAdmin) {
+    if (viewMode === 'reported' && canModerateGist) {
       setLoadingReports(true);
       fetchCampusReports()
         .then(setReports)
@@ -689,9 +699,46 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             )}
           </div>
         )}
+
+        {viewMode === 'reported' && canReadUnmaskLog && (
+          <div className="mx-4 mb-3 rounded-[12px] border border-line bg-sunken/50 px-3 py-2 text-[12px] leading-snug text-ink-soft">
+            {lookupsFor(post.id).length > 0 ? (
+              <span>
+                <span className="font-semibold">Author already looked up:</span>{' '}
+                {lookupsFor(post.id)
+                  .map(
+                    (row) =>
+                      `${row.reviewer_name} · ${SAFETY_REASON_LABELS[row.reason] || row.reason} · ${new Date(
+                        row.accessed_at
+                      ).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+                  )
+                  .join(' — ')}
+              </span>
+            ) : (
+              <span>No one has looked up this author yet.</span>
+            )}
+          </div>
+        )}
       </article>
     );
   };
+
+  // One read answers "has anyone already identified this author?" for every card
+  // in the reported queue, instead of a request per report.
+  useEffect(() => {
+    if (viewMode !== 'reported' || !canReadUnmaskLog) return;
+    let active = true;
+    fetchUnmaskLog(200)
+      .then((rows) => {
+        if (active) setUnmaskLog(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [viewMode, canReadUnmaskLog]);
+
+  const lookupsFor = (postId: string) => unmaskLog.filter((row) => row.confession_id === postId);
 
   const openComposer = () => {
     resetComposer();
@@ -701,7 +748,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
     { key: 'mine', label: 'My posts' },
-    ...(isAdmin ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
+    ...(canModerateGist ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
   ];
 
   return (

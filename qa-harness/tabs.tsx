@@ -16,6 +16,7 @@ import { CampusView } from '../src/components/CampusView';
 import { ProfileView } from '../src/components/ProfileView';
 import { FeedView } from '../src/components/FeedView';
 import { RolesView } from '../src/components/RolesView';
+import { ConfessionsView } from '../src/components/ConfessionsView';
 import type { Announcement, AppUser, CampusConfession, DepartmentItem } from '../src/types';
 
 const params = new URLSearchParams(window.location.search);
@@ -190,6 +191,13 @@ function Main() {
         onToggleTheme={() => undefined}
       />
     );
+  }
+
+  if (screen === 'gist') {
+    // Reported queue, open as the founder; the two reads it makes are stubbed by
+    // the capture script so the unmask line has real shape.
+    const admin = { ...user, role: 'founder', dbRole: 'founder' } as unknown as AppUser;
+    return <ConfessionsView currentUser={admin} confessions={gists} isFounder />;
   }
 
   if (screen === 'roles') {

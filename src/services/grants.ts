@@ -30,6 +30,14 @@ export interface GrantInput {
   reason: string | null;
 }
 
+/** The fixed safety reasons a lookup must cite, in human words. */
+export const SAFETY_REASON_LABELS: Record<string, string> = {
+  credible_threat: 'Credible threat',
+  harassment_or_doxxing: 'Harassment or doxxing',
+  minor_safety: 'Minor safety',
+  other_serious_safety: 'Other serious safety',
+};
+
 const MISSING_MIGRATION =
   'Grants are not switched on for this database yet. Apply migration 20261220_capability_grants.sql, then try again.';
 

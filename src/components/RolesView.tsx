@@ -19,6 +19,7 @@ import {
   grantRole,
   grantsError,
   revokeRoleGrant,
+  SAFETY_REASON_LABELS,
   type RoleGrantRow,
   type UnmaskLogRow,
 } from '../services/grants';
@@ -46,13 +47,6 @@ const SCOPE_CHOICES = [
   { tier: 'faculty', label: 'Own faculty', valueOf: (p?: AppUser) => p?.faculty || '' },
   { tier: 'institution', label: 'Whole institution', valueOf: () => '' },
 ] as const;
-
-const SAFETY_REASONS: Record<string, string> = {
-  credible_threat: 'Credible threat',
-  harassment_or_doxxing: 'Harassment or doxxing',
-  minor_safety: 'Minor safety',
-  other_serious_safety: 'Other serious safety',
-};
 
 const TERMS = [
   { days: '90', label: 'One term (90 days)' },
@@ -495,7 +489,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                       </span>
                     </span>
                     <span className="mt-0.5 block text-[12px] text-ink-muted">
-                      {SAFETY_REASONS[row.reason] || row.reason}
+                      {SAFETY_REASON_LABELS[row.reason] || row.reason}
                       {row.reviewer_department ? ` · ${row.reviewer_department}` : ''}
                       {' · '}
                       {shortDate(row.accessed_at)}
