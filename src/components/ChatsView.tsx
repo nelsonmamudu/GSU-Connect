@@ -703,18 +703,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   }, [departments]);
 
   const communitySections = useMemo(() => {
+    type NoticePill = {
+      scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
+      label: string;
+      preview: string;
+      count: number;
+    };
     const sections: {
       id: string;
       title: string;
       subtitle: string;
-      /** One entry per notice tier this section can open, each with its own badge. */
-      noticePills?: Array<{
-        scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
-        label: string;
-        preview: string;
-        count: number;
-      }>;
-      groups: ChatThread[];
+      /** Each block pairs a notice door with the chats that door addresses. */
+      blocks: Array<{ pill?: NoticePill; chats: ChatThread[] }>;
     }[] = [];
 
     const campusGroups: ChatThread[] = [];
@@ -738,26 +738,28 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const latestDeptNotice = announcements.find((a) => a.scope === currentUser.department);
     const latestLevelNotice = announcements.find((a) => a.scope === currentUser.level);
 
-    const campusNoticeMatchesSearch =
-      !trimmedSearch ||
-      'university announcements notices campus all gsu'.includes(trimmedSearch);
-
-    if (campusGroups.length > 0 || (onOpenAnnouncements && campusNoticeMatchesSearch && sortedChats.pinned.every((p) => p.type !== 'general'))) {
+    // The campus card used to stand on its own holding nothing but a notice
+    // door. It now exists only when there is an actual campus chat to hold, so
+    // campus notices are reached from the Notices tab rather than a header with
+    // no room under it.
+    if (campusGroups.length > 0) {
       sections.push({
         id: 'community_university',
         title: 'Gombe State University',
         subtitle: 'Main Campus Community',
-        noticePills: onOpenAnnouncements
-          ? [
-              {
-                scope: 'global',
-                label: 'University Announcements',
-                preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
-                count: noticeCounts?.global ?? 0,
-              },
-            ]
-          : undefined,
-        groups: campusGroups,
+        blocks: [
+          {
+            pill: onOpenAnnouncements
+              ? {
+                  scope: 'global',
+                  label: 'University Announcements',
+                  preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
+                  count: noticeCounts?.global ?? 0,
+                }
+              : undefined,
+            chats: campusGroups,
+          },
+        ],
       });
     }
 
@@ -782,24 +784,36 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       const faculty = deptFacultyMap.get(deptName) || 'Academic Faculty';
       const isMyDept = deptName === currentUser.department;
       const groups = byDepartment.get(deptName) || [];
+      const canOpenTiers = isMyDept && Boolean(onOpenAnnouncements);
+
+      // Split the section into pairs so each notice door sits directly on top of
+      // the room it addresses: the department's own room under the department
+      // notices, the cohort room under the cohort notices.
+      const isCohortRoom = (chat: ChatThread) => {
+        if (chat.gradYear != null) return true;
+        const stored = (chat.level || '').trim();
+        return /^class of \d{4}$/i.test(stored) || stored.toLowerCase() === 'alumni';
+      };
+      const cohortChats = groups.filter(isCohortRoom);
+      const departmentChats = groups.filter((chat) => !isCohortRoom(chat));
+
       sections.push({
         id: `community_dept_${deptName}`,
         title: `${deptName} Community`,
         subtitle: formatFacultyLabel(faculty),
-        // Two doors, each aimed at one tier: the department's notices, and the
-        // notices addressed to this student's own cohort. Without the second
-        // one a student has to open the board and re-filter by hand to find
-        // anything aimed at their level.
-        noticePills:
-          isMyDept && onOpenAnnouncements
-            ? [
-                {
+        blocks: canOpenTiers
+          ? [
+              {
+                pill: {
                   scope: 'department',
                   label: `${deptName} Announcements`,
                   preview: latestDeptNotice ? latestDeptNotice.title : 'Departmental notices',
                   count: noticeCounts?.department ?? 0,
                 },
-                {
+                chats: departmentChats,
+              },
+              {
+                pill: {
                   scope: 'level',
                   label: `${formatCompactLevelLabel(
                     currentUser.level,
@@ -810,9 +824,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     : 'Notices addressed to your cohort',
                   count: noticeCounts?.level ?? 0,
                 },
-              ]
-            : undefined,
-        groups,
+                chats: cohortChats,
+              },
+            ]
+          : [{ chats: groups }],
       });
     });
 
@@ -821,7 +836,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         id: 'community_special',
         title: 'Clubs & Special Groups',
         subtitle: 'Custom & Invite-Only Spaces',
-        groups: specialGroups,
+        blocks: [{ chats: specialGroups }],
       });
     }
 
@@ -3117,8 +3132,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <div className="space-y-2.5">
                         {communitySections.map((section) => {
                           const isCollapsed = !trimmedSearch && Boolean(collapsedCommunities[section.id]);
-                          const sectionUnread = section.groups.reduce(
-                            (sum, g) => sum + (unreadCounts[g.id] || 0),
+                          const sectionUnread = section.blocks.reduce(
+                            (sum, block) =>
+                              sum +
+                              block.chats.reduce(
+                                (blockSum, chat) => blockSum + (unreadCounts[chat.id] || 0),
+                                0
+                              ),
                             0
                           );
                           return (
@@ -3161,38 +3181,50 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                               {!isCollapsed && (
                                 <div className="space-y-1.5">
-                                  {section.noticePills?.map((pill) => (
-                                    <button
-                                      key={pill.scope}
-                                      type="button"
-                                      onClick={() => onOpenAnnouncements?.(pill.scope)}
-                                      className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
+                                  {section.blocks.map((block, blockIndex) => (
+                                    <div
+                                      key={block.pill?.scope ?? `block-${blockIndex}`}
+                                      className={
+                                        blockIndex > 0
+                                          ? 'space-y-1.5 border-t border-line/50 pt-1.5'
+                                          : 'space-y-1.5'
+                                      }
                                     >
-                                      <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
-                                        <Megaphone className="w-4 h-4" />
-                                      </span>
-                                      <div className="min-w-0 flex-1">
-                                        <p className="text-xs font-semibold text-ink truncate">
-                                          {pill.label}
-                                        </p>
-                                        <p className="text-[11px] text-ink-muted truncate">
-                                          {pill.preview}
-                                        </p>
-                                      </div>
-                                      {pill.count > 0 && (
-                                        <span
-                                          className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[10px] font-bold font-mono tabular-nums flex items-center justify-center"
-                                          aria-label={`${pill.count} unread notices`}
+                                      {block.pill && (
+                                        <button
+                                          type="button"
+                                          onClick={() => onOpenAnnouncements?.(block.pill!.scope)}
+                                          className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
                                         >
-                                          {pill.count > 99 ? '99+' : pill.count}
-                                        </span>
+                                          <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
+                                            <Megaphone className="w-4 h-4" />
+                                          </span>
+                                          <div className="min-w-0 flex-1">
+                                            <p className="text-xs font-semibold text-ink truncate">
+                                              {block.pill.label}
+                                            </p>
+                                            <p className="text-[11px] text-ink-muted truncate">
+                                              {block.pill.preview}
+                                            </p>
+                                          </div>
+                                          {block.pill.count > 0 && (
+                                            <span
+                                              className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[10px] font-bold font-mono tabular-nums flex items-center justify-center"
+                                              aria-label={`${block.pill.count} unread notices`}
+                                            >
+                                              {block.pill.count > 99 ? '99+' : block.pill.count}
+                                            </span>
+                                          )}
+                                          <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+                                        </button>
                                       )}
-                                      <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-                                    </button>
+                                      {block.chats.length > 0 && (
+                                        <div className="divide-y divide-line/60">
+                                          {block.chats.map(renderChatRow)}
+                                        </div>
+                                      )}
+                                    </div>
                                   ))}
-                                  <div className="divide-y divide-line/60">
-                                    {section.groups.map(renderChatRow)}
-                                  </div>
                                 </div>
                               )}
                             </div>
