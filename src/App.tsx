@@ -964,10 +964,16 @@ function MainApp() {
     if (!currentUser) return chats;
     const seesEverything = isAdminUser(currentUser) || isFounder;
     if (!seesEverything) return chats;
+    // Admins and the founder can read every chat, so the list is trimmed to the
+    // ones they actually belong to. Membership has to be checked explicitly:
+    // department and cohort chats carry no participantIds, so testing those
+    // alone silently dropped the admin's own channels, including the cohorts
+    // they had just been provisioned into.
     return chats.filter(
       (chat) =>
         chat.type === 'general' ||
         chat.type === 'dm' ||
+        chat.isMember === true ||
         (chat.participantIds || []).includes(currentUser.uid)
     );
   }, [chats, currentUser, isFounder]);

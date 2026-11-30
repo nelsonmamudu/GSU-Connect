@@ -5103,6 +5103,10 @@ export function subscribeToWorkspaceData(
 
     for (const row of latestChatRows) {
       const mapped = mapChatRowToChatThread(row, latestDmParticipants);
+      // Group chats have no participantIds, so record membership explicitly:
+      // the list filter cannot otherwise tell a channel I belong to from one
+      // I merely have elevated read access to.
+      mapped.isMember = memberChatIds.has(mapped.id);
       nextChatMap.set(mapped.id, mapped);
 
       let include = false;
@@ -5898,6 +5902,12 @@ export function subscribeToWorkspaceData(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'chat_members', filter: `user_id=eq.${uid}` },
       () => refreshChatsDebounced()
+    )
+    // A chat row can be created or renamed without a chat_members change for
+    // this user (provisioned cohorts, admin edits), so watch the table itself
+    // or the list stays stale until the next navigation.
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () =>
+      refreshChatsDebounced()
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () =>
       refreshAnnouncements()

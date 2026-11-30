@@ -307,6 +307,12 @@ export interface ChatThread {
   accessKey?: string;
   createdBy?: string;
   participantIds: string[];
+  /**
+   * True when the signed-in user has a chat_members row for this thread.
+   * Group chats carry no participantIds, so membership is the only way to tell
+   * a channel you belong to from one that merely exists.
+   */
+  isMember?: boolean;
   lastMessageText: string;
   lastMessageSender: string;
   lastMessageAt?: Timestamp | null;
