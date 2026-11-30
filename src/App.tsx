@@ -291,6 +291,10 @@ function MainApp() {
     nonce: number;
   } | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  // Declared with the other hooks: the shell returns early while auth resolves, so a
+  // hook placed after those returns changes the hook count on the first signed-in
+  // render (React #310).
+  const [createOpen, setCreateOpen] = useState(false);
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
@@ -1467,7 +1471,6 @@ function MainApp() {
   const activeTabIndex = tabSlots[activeTab] ?? 0;
   // The bar's five columns, in order. The create action sits in the middle.
   const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
-  const [createOpen, setCreateOpen] = useState(false);
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
