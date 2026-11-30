@@ -149,6 +149,7 @@ import { GlassSheet } from './ui/Glass';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
+import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 
@@ -552,11 +553,36 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return chat.name;
   };
 
+  /**
+   * A cohort room is stored with whatever level it had when it was created, but
+   * it is really keyed by graduation year (`chats_level_cohort_idx` is unique on
+   * department + grad_year). Deriving the label from that keeps the room
+   * honest: the same row reads "200 Level" this session, "300 Level" the next,
+   * and "Class of 2028" once the cohort graduates — no rewrite needed.
+   *
+   * An explicit "Class of YYYY" label wins, because that is a deliberate
+   * cohort choice rather than a level snapshot.
+   */
+  const chatLevelLabel = (chat: ChatThread, compact = false): string => {
+    const stored = (chat.level || '').trim();
+    if (/^class of \d{4}$/i.test(stored)) return stored;
+    if (stored.toLowerCase() === 'alumni') return 'Alumni';
+    const gradYear = chat.gradYear ?? null;
+    if (!gradYear) return 'All levels';
+    const sessionYear = getGraduationClassYear();
+    if (gradYear < sessionYear) return `Class of ${gradYear}`;
+    const duration =
+      departments.find(
+        (d) => d.name.trim().toLowerCase() === (chat.department || '').trim().toLowerCase()
+      )?.durationYears ?? 4;
+    const numeric = Math.max(100, (duration - (gradYear - sessionYear)) * 100);
+    return compact ? `${numeric}L` : `${numeric} Level`;
+  };
+
   const getChatSubtitle = (chat: ChatThread): string => {
     if (chat.type === 'general') return 'All approved GSU students & staff';
     if (chat.type === 'department') {
-      const levelText = chat.level ? formatLevelLabel(chat.level) : 'All levels';
-      return `${chat.department} · ${levelText}`;
+      return `${chat.department} · ${chatLevelLabel(chat)}`;
     }
     if (chat.type === 'custom') {
       if (chat.accessKey === 'invited') return 'Invite-only group';
@@ -2479,8 +2505,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const knownEmpty = emptyThreadIds.has(chat.id);
     const unread = knownEmpty ? 0 : unreadCounts[chat.id] || 0;
     const peerOnline = peer ? isMemberOnline(peer) : false;
+    // The badge says which room inside the department this is: the wide room is
+    // "All levels", a cohort room carries its live level or class year.
     const groupBadge =
-      chat.type === 'general' ? 'Campus' : chat.type === 'department' ? 'Class' : 'Society';
+      chat.type === 'general'
+        ? 'Campus'
+        : chat.type === 'department'
+          ? chatLevelLabel(chat, true)
+          : 'Society';
     const preview =
       chat.type === 'dm' && peer && isBlockedBetweenUsers(currentUser, peer)
         ? 'Conversation blocked'

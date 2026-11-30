@@ -560,6 +560,7 @@ interface ChatRow {
   name?: string | null;
   department?: string | null;
   level?: string | null;
+  grad_year?: number | null;
   group_type?: string | null;
   is_group?: boolean | null;
   last_message?: string | null;
@@ -897,6 +898,7 @@ function mapChatRowToChatThread(
     name: row.name || (inferredType === 'general' ? 'General' : 'GSU Chat'),
     department: row.department || '',
     level: row.level || '',
+    gradYear: row.grad_year == null ? null : Number(row.grad_year),
     accessKey: meta?.accessKey || '',
     createdBy: row.created_by || undefined,
     participantIds,

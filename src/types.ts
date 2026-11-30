@@ -313,6 +313,12 @@ export interface ChatThread {
    * a channel you belong to from one that merely exists.
    */
   isMember?: boolean;
+  /**
+   * Graduation year a cohort room belongs to. A "level" chat is keyed by this,
+   * not by level, so the level shown to the reader is derived from it each
+   * session rather than frozen at creation.
+   */
+  gradYear?: number | null;
   lastMessageText: string;
   lastMessageSender: string;
   lastMessageAt?: Timestamp | null;
