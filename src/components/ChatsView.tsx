@@ -220,7 +220,9 @@ interface ChatsViewProps {
   nowMs?: number;
   onSelectChat: (chatId: string | null) => void;
   onBrowsePeople: () => void;
-  onOpenAnnouncements?: (scope: 'all' | 'department') => void;
+  onOpenAnnouncements?: (scope: 'all' | 'global' | 'department' | 'level' | 'faculty') => void;
+  /** Unread notice counts per tier, for the entry-point badges. */
+  noticeCounts?: { global: number; faculty: number; department: number; level: number };
   onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
 }
 
@@ -234,6 +236,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   calendarEvents = [],
   focusMode,
   announcements = [],
+  noticeCounts,
   starredMessages = [],
   jumpToMessage = null,
   onClearJumpToMessage,
@@ -704,9 +707,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       id: string;
       title: string;
       subtitle: string;
-      announcementScope?: 'all' | 'department';
-      announcementLabel?: string;
-      announcementPreview?: string;
+      /** One entry per notice tier this section can open, each with its own badge. */
+      noticePills?: Array<{
+        scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
+        label: string;
+        preview: string;
+        count: number;
+      }>;
       groups: ChatThread[];
     }[] = [];
 
@@ -729,6 +736,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const latestCampusNotice = announcements.find((a) => a.scope === 'All GSU');
     const latestDeptNotice = announcements.find((a) => a.scope === currentUser.department);
+    const latestLevelNotice = announcements.find((a) => a.scope === currentUser.level);
 
     const campusNoticeMatchesSearch =
       !trimmedSearch ||
@@ -739,11 +747,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         id: 'community_university',
         title: 'Gombe State University',
         subtitle: 'Main Campus Community',
-        announcementScope: onOpenAnnouncements ? 'all' : undefined,
-        announcementLabel: 'University Announcements',
-        announcementPreview: latestCampusNotice
-          ? latestCampusNotice.title
-          : 'Campus-wide notices',
+        noticePills: onOpenAnnouncements
+          ? [
+              {
+                scope: 'global',
+                label: 'University Announcements',
+                preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
+                count: noticeCounts?.global ?? 0,
+              },
+            ]
+          : undefined,
         groups: campusGroups,
       });
     }
@@ -773,13 +786,32 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         id: `community_dept_${deptName}`,
         title: `${deptName} Community`,
         subtitle: formatFacultyLabel(faculty),
-        announcementScope: isMyDept && onOpenAnnouncements ? 'department' : undefined,
-        announcementLabel: isMyDept ? `${deptName} Announcements` : undefined,
-        announcementPreview: isMyDept
-          ? latestDeptNotice
-            ? latestDeptNotice.title
-            : 'Departmental notices & timetables'
-          : undefined,
+        // Two doors, each aimed at one tier: the department's notices, and the
+        // notices addressed to this student's own cohort. Without the second
+        // one a student has to open the board and re-filter by hand to find
+        // anything aimed at their level.
+        noticePills:
+          isMyDept && onOpenAnnouncements
+            ? [
+                {
+                  scope: 'department',
+                  label: `${deptName} Announcements`,
+                  preview: latestDeptNotice ? latestDeptNotice.title : 'Departmental notices',
+                  count: noticeCounts?.department ?? 0,
+                },
+                {
+                  scope: 'level',
+                  label: `${formatCompactLevelLabel(
+                    currentUser.level,
+                    currentUser.is_alumni
+                  )} notices`,
+                  preview: latestLevelNotice
+                    ? latestLevelNotice.title
+                    : 'Notices addressed to your cohort',
+                  count: noticeCounts?.level ?? 0,
+                },
+              ]
+            : undefined,
         groups,
       });
     });
@@ -801,6 +833,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     currentUser.department,
     deptFacultyMap,
     onOpenAnnouncements,
+    noticeCounts,
+    currentUser.level,
+    currentUser.is_alumni,
     trimmedSearch,
   ]);
 
@@ -3126,10 +3161,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                               {!isCollapsed && (
                                 <div className="space-y-1.5">
-                                  {section.announcementScope && onOpenAnnouncements && (
+                                  {section.noticePills?.map((pill) => (
                                     <button
+                                      key={pill.scope}
                                       type="button"
-                                      onClick={() => onOpenAnnouncements(section.announcementScope!)}
+                                      onClick={() => onOpenAnnouncements?.(pill.scope)}
                                       className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
                                     >
                                       <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
@@ -3137,15 +3173,23 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       </span>
                                       <div className="min-w-0 flex-1">
                                         <p className="text-xs font-semibold text-ink truncate">
-                                          {section.announcementLabel || 'Announcements'}
+                                          {pill.label}
                                         </p>
                                         <p className="text-[11px] text-ink-muted truncate">
-                                          {section.announcementPreview}
+                                          {pill.preview}
                                         </p>
                                       </div>
+                                      {pill.count > 0 && (
+                                        <span
+                                          className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[10px] font-bold font-mono tabular-nums flex items-center justify-center"
+                                          aria-label={`${pill.count} unread notices`}
+                                        >
+                                          {pill.count > 99 ? '99+' : pill.count}
+                                        </span>
+                                      )}
                                       <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
                                     </button>
-                                  )}
+                                  ))}
                                   <div className="divide-y divide-line/60">
                                     {section.groups.map(renderChatRow)}
                                   </div>
