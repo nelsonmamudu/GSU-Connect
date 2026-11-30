@@ -15,10 +15,12 @@ import {
 } from '../config/capabilities';
 import {
   fetchActiveGrants,
+  fetchUnmaskLog,
   grantRole,
   grantsError,
   revokeRoleGrant,
   type RoleGrantRow,
+  type UnmaskLogRow,
 } from '../services/grants';
 import type { AppUser } from '../types';
 
@@ -44,6 +46,13 @@ const SCOPE_CHOICES = [
   { tier: 'faculty', label: 'Own faculty', valueOf: (p?: AppUser) => p?.faculty || '' },
   { tier: 'institution', label: 'Whole institution', valueOf: () => '' },
 ] as const;
+
+const SAFETY_REASONS: Record<string, string> = {
+  credible_threat: 'Credible threat',
+  harassment_or_doxxing: 'Harassment or doxxing',
+  minor_safety: 'Minor safety',
+  other_serious_safety: 'Other serious safety',
+};
 
 const TERMS = [
   { days: '90', label: 'One term (90 days)' },
@@ -87,6 +96,8 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
 
   const [grants, setGrants] = useState<RoleGrantRow[]>([]);
   const [grantsState, setGrantsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [unmaskRows, setUnmaskRows] = useState<UnmaskLogRow[]>([]);
+  const [unmaskState, setUnmaskState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -112,6 +123,9 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
   );
   const myScope = actorScope(actor);
   const canGrant = mine.includes('users.assign_role');
+  // Trust work is readable by the people trusted with it, not only by the founder.
+  const canReadUnmaskLog =
+    mine.includes('gist.moderate') || mine.includes('admin.panel.access');
 
   const nameOf = useMemo(() => {
     const map = new Map<string, string>();
@@ -120,6 +134,25 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
   }, [candidates]);
 
   const person = candidates.find((candidate) => candidate.uid === personId);
+
+  useEffect(() => {
+    if (!canReadUnmaskLog) return;
+    let active = true;
+    setUnmaskState('loading');
+    fetchUnmaskLog(50)
+      .then((rows) => {
+        if (!active) return;
+        setUnmaskRows(rows);
+        setUnmaskState('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setUnmaskState('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [canReadUnmaskLog]);
 
   useEffect(() => {
     if (!canGrant) return;
@@ -417,6 +450,61 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               </p>
             )}
           </form>
+        </section>
+      )}
+
+      {canReadUnmaskLog && (
+        <section className="glass-card p-4" aria-label="Gist unmask lookups">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-bold text-ink">Unmask lookups</h3>
+            <span className="text-[12px] font-semibold text-ink-muted">
+              {unmaskState === 'loading'
+                ? 'Loading…'
+                : unmaskState === 'ready'
+                  ? `${unmaskRows.length} logged`
+                  : 'Unavailable'}
+            </span>
+          </div>
+          <p className="mt-1 text-[12.5px] leading-snug text-ink-muted">
+            Every time someone identified an anonymous Gist author: who, when, and the safety
+            reason they gave. The author's identity is not listed.
+          </p>
+
+          {unmaskState === 'error' && (
+            <p className="mt-3 text-[12.5px] font-medium text-ink-muted" role="status">
+              The unmask log could not be read. It needs migration
+              20261222_gist_unmask_log_read.sql, or your account is no longer trusted with it.
+            </p>
+          )}
+
+          {unmaskState === 'ready' && unmaskRows.length === 0 && (
+            <p className="mt-3 text-[12.5px] text-ink-muted">
+              No lookups yet. The first time a moderator identifies an author, it appears here.
+            </p>
+          )}
+
+          {unmaskRows.length > 0 && (
+            <ul className="mt-3 divide-y divide-line">
+              {unmaskRows.map((row) => (
+                <li key={row.id} className="flex items-start gap-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13.5px] font-semibold text-ink">
+                      {row.reviewer_name}
+                      <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[11.5px] font-semibold text-ink-muted">
+                        {ROLES[row.reviewer_role as CapabilityRole]?.label || row.reviewer_role}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-[12px] text-ink-muted">
+                      {SAFETY_REASONS[row.reason] || row.reason}
+                      {row.reviewer_department ? ` · ${row.reviewer_department}` : ''}
+                      {' · '}
+                      {shortDate(row.accessed_at)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

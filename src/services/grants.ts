@@ -103,6 +103,24 @@ export async function grantRole(input: GrantInput): Promise<void> {
   if (error) throw error;
 }
 
+export interface UnmaskLogRow {
+  id: number;
+  confession_id: string;
+  reviewer_id: string;
+  reviewer_name: string;
+  reviewer_role: string;
+  reviewer_department: string;
+  reason: string;
+  accessed_at: string;
+}
+
+/** Who identified an anonymous Gist author, when, and for which safety reason. */
+export async function fetchUnmaskLog(limit = 50): Promise<UnmaskLogRow[]> {
+  const { data, error } = await supabase.rpc('gist_unmask_log', { p_limit: limit });
+  if (error) throw error;
+  return (data || []) as UnmaskLogRow[];
+}
+
 export async function revokeRoleGrant(id: string, reason: string | null): Promise<void> {
   const { error } = await supabase.rpc('revoke_role_grant', {
     p_id: id,

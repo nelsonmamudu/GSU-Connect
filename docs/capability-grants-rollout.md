@@ -96,3 +96,7 @@ Grants are lost on rollback; the stored roles are untouched.
   in that migration).
 - The table ACLs are `select` only for `authenticated`; writes go through
   `grant_role()` and `revoke_role_grant()`, which are `security definer`.
+- The unmask access log lives in `phase1_private` and is written only by
+  `reveal_confession_author()`. `20261222_gist_unmask_log_read.sql` adds
+  `gist_unmask_log(limit)`, a read-only door for the founder, admin-panel holders
+  and `gist.moderate` holders. It never returns the anonymous author.
