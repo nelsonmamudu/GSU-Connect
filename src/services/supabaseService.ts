@@ -3264,6 +3264,29 @@ export async function fetchNoticeAckState(
   return state;
 }
 
+export interface NoticeAcknowledger {
+  userId: string;
+  fullName: string;
+  role: string;
+  department: string;
+  acknowledgedAt: string;
+}
+
+/** Who has acknowledged a notice. Reviewers of that notice only. */
+export async function fetchNoticeAcknowledgers(
+  noticeId: string
+): Promise<NoticeAcknowledger[]> {
+  const { data, error } = await supabase.rpc('notice_acknowledgers', { p_notice: noticeId });
+  if (error) throw new Error(error.message);
+  return ((Array.isArray(data) ? data : []) as Array<Record<string, unknown>>).map((row) => ({
+    userId: String(row.user_id || ''),
+    fullName: String(row.full_name || ''),
+    role: String(row.role || ''),
+    department: String(row.department || ''),
+    acknowledgedAt: String(row.acknowledged_at || ''),
+  }));
+}
+
 /** Records "I have read this" and returns the new total. */
 export async function acknowledgeNotice(noticeId: string): Promise<number> {
   const { data, error } = await supabase.rpc('acknowledge_notice', { p_notice: noticeId });

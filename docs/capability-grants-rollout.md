@@ -100,6 +100,13 @@ Grants are lost on rollback; the stored roles are untouched.
   `reveal_confession_author()`. `20261222_gist_unmask_log_read.sql` adds
   `gist_unmask_log(limit)`, a read-only door for the founder, admin-panel holders
   and `gist.moderate` holders. It never returns the anonymous author.
+- `anon` can execute only six functions after `20261225_anon_execute_lockdown.sql`
+  (`resolve_login`, `identifier_available`, `list_departments`, `session_end_year`,
+  `entry_config`, `entry_invite_department`). Any new client-callable function must
+  revoke from `public, anon` and grant to `authenticated`.
+- Notice acknowledgements: `notice_ack_state()` for counts, `acknowledge_notice()`
+  to record a read, `notice_acknowledgers()` for the names of who read it (same
+  scope as review, not the pending status).
 - The Gist reported queue (`ConfessionsView`, "Reported" tab) is open to
   `gist.moderate` holders as well as admins, and each reported card shows who has
   already looked up that author, with the reason and date.

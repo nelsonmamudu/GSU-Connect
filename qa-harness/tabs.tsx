@@ -90,6 +90,10 @@ const notices: Announcement[] = [
     scope: '200 Level',
     audienceKind: 'level',
     audienceValue: '200',
+    // Real rows carry these; the scoped checks read them, not the audience string.
+    scopeTier: 'level',
+    targetDepartment: 'Environmental Management',
+    targetLevel: '200',
     authorId: 'qa-fixture-uid',
     authorName: 'Amina Bello Musa',
     authorRole: 'class_rep',
