@@ -234,8 +234,15 @@ type CommunityNoticePill = {
   count: number;
 };
 
-/** One card: the notice door (optional) and the rooms that door leads to. */
-type CommunitySectionBlock = { pill?: CommunityNoticePill; chats: ChatThread[] };
+/** One card, self-contained: its own header, its notice door, its rooms. */
+type CommunityCard = {
+  /** Stable key for the card's collapse state; unique per card. */
+  key: string;
+  title: string;
+  subtitle: string;
+  pill?: CommunityNoticePill;
+  chats: ChatThread[];
+};
 
 export const ChatsView: React.FC<ChatsViewProps> = ({
   currentUser,
@@ -713,14 +720,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return map;
   }, [departments]);
 
-  const communitySections = useMemo(() => {
-    const sections: {
-      id: string;
-      title: string;
-      subtitle: string;
-      /** Each block pairs a notice door with the chats that door addresses. */
-      blocks: CommunitySectionBlock[];
-    }[] = [];
+  const communityCards = useMemo(() => {
+    const cards: CommunityCard[] = [];
 
     const campusGroups: ChatThread[] = [];
     const byDepartment = new Map<string, ChatThread[]>();
@@ -748,23 +749,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     // campus notices are reached from the Notices tab rather than a header with
     // no room under it.
     if (campusGroups.length > 0) {
-      sections.push({
-        id: 'community_university',
+      cards.push({
+        key: 'community_university',
         title: 'Gombe State University',
         subtitle: 'Main Campus Community',
-        blocks: [
-          {
-            pill: onOpenAnnouncements
-              ? {
-                  scope: 'global',
-                  label: 'University Announcements',
-                  preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
-                  count: noticeCounts?.global ?? 0,
-                }
-              : undefined,
-            chats: campusGroups,
-          },
-        ],
+        pill: onOpenAnnouncements
+          ? {
+              scope: 'global',
+              label: 'University Announcements',
+              preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
+              count: noticeCounts?.global ?? 0,
+            }
+          : undefined,
+        chats: campusGroups,
       });
     }
 
@@ -785,67 +782,72 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       deptKeys.unshift(currentUser.department);
     }
 
+    const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
+
     deptKeys.forEach((deptName) => {
-      const faculty = deptFacultyMap.get(deptName) || 'Academic Faculty';
+      const faculty = formatFacultyLabel(deptFacultyMap.get(deptName) || 'Academic Faculty');
       const isMyDept = deptName === currentUser.department;
       const groups = byDepartment.get(deptName) || [];
       const canOpenTiers = isMyDept && Boolean(onOpenAnnouncements);
 
-      // Split the section into pairs so each notice door sits directly on top of
-      // the room it addresses: the department's own room under the department
-      // notices, the cohort room under the cohort notices.
+      if (!canOpenTiers) {
+        cards.push({
+          key: `community_dept_${deptName}`,
+          title: `${deptName} Community`,
+          subtitle: faculty,
+          chats: groups,
+        });
+        return;
+      }
+
+      // Each card owns one tier end to end: its own header, its notice door, and
+      // only the room that door leads to. The wide department room sits under
+      // the department notices, the cohort room under the cohort notices.
       const isCohortRoom = (chat: ChatThread) => {
         if (chat.gradYear != null) return true;
         const stored = (chat.level || '').trim();
         return /^class of \d{4}$/i.test(stored) || stored.toLowerCase() === 'alumni';
       };
-      const cohortChats = groups.filter(isCohortRoom);
-      const departmentChats = groups.filter((chat) => !isCohortRoom(chat));
 
-      sections.push({
-        id: `community_dept_${deptName}`,
-        title: `${deptName} Community`,
-        subtitle: formatFacultyLabel(faculty),
-        blocks: canOpenTiers
-          ? [
-              {
-                pill: {
-                  scope: 'department',
-                  label: `${deptName} Announcements`,
-                  preview: latestDeptNotice ? latestDeptNotice.title : 'Departmental notices',
-                  count: noticeCounts?.department ?? 0,
-                },
-                chats: departmentChats,
-              },
-              {
-                pill: {
-                  scope: 'level',
-                  label: `${formatCompactLevelLabel(
-                    currentUser.level,
-                    currentUser.is_alumni
-                  )} notices`,
-                  preview: latestLevelNotice
-                    ? latestLevelNotice.title
-                    : 'Notices addressed to your cohort',
-                  count: noticeCounts?.level ?? 0,
-                },
-                chats: cohortChats,
-              },
-            ]
-          : [{ chats: groups }],
+      cards.push({
+        key: `community_dept_${deptName}`,
+        title: deptName,
+        subtitle: `${faculty} · All levels`,
+        pill: {
+          scope: 'department',
+          label: `${deptName} Announcements`,
+          preview: latestDeptNotice ? latestDeptNotice.title : 'Departmental notices',
+          count: noticeCounts?.department ?? 0,
+        },
+        chats: groups.filter((chat) => !isCohortRoom(chat)),
+      });
+
+      cards.push({
+        key: `community_dept_${deptName}::level`,
+        title: levelLabel,
+        subtitle: currentUser.is_alumni ? `${deptName} alumni` : `Your cohort · ${deptName}`,
+        pill: {
+          scope: 'level',
+          label: `${levelLabel} notices`,
+          preview: latestLevelNotice
+            ? latestLevelNotice.title
+            : 'Notices addressed to your cohort',
+          count: noticeCounts?.level ?? 0,
+        },
+        chats: groups.filter(isCohortRoom),
       });
     });
 
     if (specialGroups.length > 0) {
-      sections.push({
-        id: 'community_special',
+      cards.push({
+        key: 'community_special',
         title: 'Clubs & Special Groups',
         subtitle: 'Custom & Invite-Only Spaces',
-        blocks: [{ chats: specialGroups }],
+        chats: specialGroups,
       });
     }
 
-    return sections;
+    return cards;
   }, [
     sortedChats.groups,
     sortedChats.pinned,
@@ -2762,7 +2764,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   };
 
   /** A notice door and the rooms under it — the body of one community card. */
-  const renderCommunityBlock = (block: CommunitySectionBlock) => (
+  const renderCommunityBlock = (block: Pick<CommunityCard, 'pill' | 'chats'>) => (
     <div className="space-y-1.5">
       {block.pill && (
         <button
@@ -3140,7 +3142,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </div>
                 )}
 
-                {(!trimmedSearch || sortedChats.groups.length > 0 || communitySections.length > 0) && (
+                {(!trimmedSearch || sortedChats.groups.length > 0 || communityCards.length > 0) && (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between px-1">
                       <h2 className="text-xs font-semibold text-ink-muted tracking-wide">
@@ -3168,69 +3170,51 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       </div>
                     ) : (
                       <div className="space-y-2.5">
-                        {communitySections.map((section) => {
-                          const isCollapsed = !trimmedSearch && Boolean(collapsedCommunities[section.id]);
-                          const sectionUnread = section.blocks.reduce(
-                            (sum, block) =>
-                              sum +
-                              block.chats.reduce(
-                                (blockSum, chat) => blockSum + (unreadCounts[chat.id] || 0),
-                                0
-                              ),
+                        {communityCards.map((card) => {
+                          const isCollapsed = !trimmedSearch && Boolean(collapsedCommunities[card.key]);
+                          const cardUnread = card.chats.reduce(
+                            (sum, chat) => sum + (unreadCounts[chat.id] || 0),
                             0
                           );
                           return (
-                            <div key={section.id} className="space-y-2.5">
-                              <div className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleCommunityCollapsed(section.id)}
-                                  aria-expanded={!isCollapsed}
-                                  className="w-full px-2 py-1.5 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white/70 dark:hover:bg-sunken/70 transition-colors cursor-pointer"
-                                >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="w-8 h-8 rounded-xl bg-brand/10 dark:bg-brand-subtle/15 text-brand flex items-center justify-center shrink-0">
-                                      <GraduationCap className="w-4 h-4" />
+                            <div
+                              key={card.key}
+                              className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => toggleCommunityCollapsed(card.key)}
+                                aria-expanded={!isCollapsed}
+                                className="w-full px-2 py-1.5 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white/70 dark:hover:bg-sunken/70 transition-colors cursor-pointer"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="w-8 h-8 rounded-xl bg-brand/10 dark:bg-brand-subtle/15 text-brand flex items-center justify-center shrink-0">
+                                    <GraduationCap className="w-4 h-4" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-bold text-ink truncate">
+                                      {card.title}
+                                    </p>
+                                    <p className="text-[11px] text-ink-muted truncate">
+                                      {card.subtitle}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {isCollapsed && cardUnread > 0 && (
+                                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold font-mono flex items-center justify-center">
+                                      {cardUnread}
                                     </span>
-                                    <div className="min-w-0">
-                                      <p className="text-xs font-bold text-ink truncate">
-                                        {section.title}
-                                      </p>
-                                      <p className="text-[11px] text-ink-muted truncate">
-                                        {section.subtitle}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-1.5 shrink-0">
-                                    {isCollapsed && sectionUnread > 0 && (
-                                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold font-mono flex items-center justify-center">
-                                        {sectionUnread}
-                                      </span>
-                                    )}
-                                    {isCollapsed ? (
-                                      <ChevronRight className="w-4 h-4 text-ink-muted" />
-                                    ) : (
-                                      <ChevronDown className="w-4 h-4 text-ink-muted" />
-                                    )}
-                                  </div>
-                                </button>
+                                  )}
+                                  {isCollapsed ? (
+                                    <ChevronRight className="w-4 h-4 text-ink-muted" />
+                                  ) : (
+                                    <ChevronDown className="w-4 h-4 text-ink-muted" />
+                                  )}
+                                </div>
+                              </button>
 
-                                {/* The first pair shares the card with the section header;
-                                    every later pair gets a card of its own. */}
-                                {!isCollapsed &&
-                                  section.blocks[0] &&
-                                  renderCommunityBlock(section.blocks[0])}
-                              </div>
-
-                              {!isCollapsed &&
-                                section.blocks.slice(1).map((block, blockIndex) => (
-                                  <div
-                                    key={block.pill?.scope ?? `${section.id}-block-${blockIndex + 1}`}
-                                    className="rounded-xl border border-line bg-sunken/60 p-2"
-                                  >
-                                    {renderCommunityBlock(block)}
-                                  </div>
-                                ))}
+                              {!isCollapsed && renderCommunityBlock(card)}
                             </div>
                           );
                         })}
