@@ -226,6 +226,17 @@ interface ChatsViewProps {
   onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
 }
 
+/** A notice board entry point that sits directly on top of the rooms it addresses. */
+type CommunityNoticePill = {
+  scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
+  label: string;
+  preview: string;
+  count: number;
+};
+
+/** One card: the notice door (optional) and the rooms that door leads to. */
+type CommunitySectionBlock = { pill?: CommunityNoticePill; chats: ChatThread[] };
+
 export const ChatsView: React.FC<ChatsViewProps> = ({
   currentUser,
   chats,
@@ -703,18 +714,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   }, [departments]);
 
   const communitySections = useMemo(() => {
-    type NoticePill = {
-      scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
-      label: string;
-      preview: string;
-      count: number;
-    };
     const sections: {
       id: string;
       title: string;
       subtitle: string;
       /** Each block pairs a notice door with the chats that door addresses. */
-      blocks: Array<{ pill?: NoticePill; chats: ChatThread[] }>;
+      blocks: CommunitySectionBlock[];
     }[] = [];
 
     const campusGroups: ChatThread[] = [];
@@ -2756,6 +2761,39 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     );
   };
 
+  /** A notice door and the rooms under it — the body of one community card. */
+  const renderCommunityBlock = (block: CommunitySectionBlock) => (
+    <div className="space-y-1.5">
+      {block.pill && (
+        <button
+          type="button"
+          onClick={() => onOpenAnnouncements?.(block.pill!.scope)}
+          className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
+        >
+          <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
+            <Megaphone className="w-4 h-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-ink truncate">{block.pill.label}</p>
+            <p className="text-[11px] text-ink-muted truncate">{block.pill.preview}</p>
+          </div>
+          {block.pill.count > 0 && (
+            <span
+              className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[10px] font-bold font-mono tabular-nums flex items-center justify-center"
+              aria-label={`${block.pill.count} unread notices`}
+            >
+              {block.pill.count > 99 ? '99+' : block.pill.count}
+            </span>
+          )}
+          <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
+        </button>
+      )}
+      {block.chats.length > 0 && (
+        <div className="divide-y divide-line/60">{block.chats.map(renderChatRow)}</div>
+      )}
+    </div>
+  );
+
   useEffect(() => {
     let active = true;
     const load = () => {
@@ -3142,91 +3180,57 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             0
                           );
                           return (
-                            <div
-                              key={section.id}
-                              className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => toggleCommunityCollapsed(section.id)}
-                                aria-expanded={!isCollapsed}
-                                className="w-full px-2 py-1.5 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white/70 dark:hover:bg-sunken/70 transition-colors cursor-pointer"
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="w-8 h-8 rounded-xl bg-brand/10 dark:bg-brand-subtle/15 text-brand flex items-center justify-center shrink-0">
-                                    <GraduationCap className="w-4 h-4" />
-                                  </span>
-                                  <div className="min-w-0">
-                                    <p className="text-xs font-bold text-ink truncate">
-                                      {section.title}
-                                    </p>
-                                    <p className="text-[11px] text-ink-muted truncate">
-                                      {section.subtitle}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  {isCollapsed && sectionUnread > 0 && (
-                                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold font-mono flex items-center justify-center">
-                                      {sectionUnread}
+                            <div key={section.id} className="space-y-2.5">
+                              <div className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleCommunityCollapsed(section.id)}
+                                  aria-expanded={!isCollapsed}
+                                  className="w-full px-2 py-1.5 rounded-xl flex items-center justify-between gap-2 text-left hover:bg-white/70 dark:hover:bg-sunken/70 transition-colors cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="w-8 h-8 rounded-xl bg-brand/10 dark:bg-brand-subtle/15 text-brand flex items-center justify-center shrink-0">
+                                      <GraduationCap className="w-4 h-4" />
                                     </span>
-                                  )}
-                                  {isCollapsed ? (
-                                    <ChevronRight className="w-4 h-4 text-ink-muted" />
-                                  ) : (
-                                    <ChevronDown className="w-4 h-4 text-ink-muted" />
-                                  )}
-                                </div>
-                              </button>
-
-                              {!isCollapsed && (
-                                <div className="space-y-1.5">
-                                  {section.blocks.map((block, blockIndex) => (
-                                    <div
-                                      key={block.pill?.scope ?? `block-${blockIndex}`}
-                                      className={
-                                        blockIndex > 0
-                                          ? 'space-y-1.5 border-t border-line/50 pt-1.5'
-                                          : 'space-y-1.5'
-                                      }
-                                    >
-                                      {block.pill && (
-                                        <button
-                                          type="button"
-                                          onClick={() => onOpenAnnouncements?.(block.pill!.scope)}
-                                          className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
-                                        >
-                                          <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
-                                            <Megaphone className="w-4 h-4" />
-                                          </span>
-                                          <div className="min-w-0 flex-1">
-                                            <p className="text-xs font-semibold text-ink truncate">
-                                              {block.pill.label}
-                                            </p>
-                                            <p className="text-[11px] text-ink-muted truncate">
-                                              {block.pill.preview}
-                                            </p>
-                                          </div>
-                                          {block.pill.count > 0 && (
-                                            <span
-                                              className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[10px] font-bold font-mono tabular-nums flex items-center justify-center"
-                                              aria-label={`${block.pill.count} unread notices`}
-                                            >
-                                              {block.pill.count > 99 ? '99+' : block.pill.count}
-                                            </span>
-                                          )}
-                                          <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-                                        </button>
-                                      )}
-                                      {block.chats.length > 0 && (
-                                        <div className="divide-y divide-line/60">
-                                          {block.chats.map(renderChatRow)}
-                                        </div>
-                                      )}
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-bold text-ink truncate">
+                                        {section.title}
+                                      </p>
+                                      <p className="text-[11px] text-ink-muted truncate">
+                                        {section.subtitle}
+                                      </p>
                                     </div>
-                                  ))}
-                                </div>
-                              )}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {isCollapsed && sectionUnread > 0 && (
+                                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-on-brand text-[10px] font-bold font-mono flex items-center justify-center">
+                                        {sectionUnread}
+                                      </span>
+                                    )}
+                                    {isCollapsed ? (
+                                      <ChevronRight className="w-4 h-4 text-ink-muted" />
+                                    ) : (
+                                      <ChevronDown className="w-4 h-4 text-ink-muted" />
+                                    )}
+                                  </div>
+                                </button>
+
+                                {/* The first pair shares the card with the section header;
+                                    every later pair gets a card of its own. */}
+                                {!isCollapsed &&
+                                  section.blocks[0] &&
+                                  renderCommunityBlock(section.blocks[0])}
+                              </div>
+
+                              {!isCollapsed &&
+                                section.blocks.slice(1).map((block, blockIndex) => (
+                                  <div
+                                    key={block.pill?.scope ?? `${section.id}-block-${blockIndex + 1}`}
+                                    className="rounded-xl border border-line bg-sunken/60 p-2"
+                                  >
+                                    {renderCommunityBlock(block)}
+                                  </div>
+                                ))}
                             </div>
                           );
                         })}
