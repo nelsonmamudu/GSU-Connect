@@ -1365,7 +1365,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <div
             className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4"
             style={{
-              paddingBottom: 'calc(228px + env(safe-area-inset-bottom, 0px))',
+              // The action block is fixed to the bottom, so the scroll area
+              // reserves its full height. Content starts at the top, which is
+              // what keeps the last line of copy clear of the buttons.
+              paddingBottom: 'calc(268px + env(safe-area-inset-bottom, 0px))',
               paddingLeft: 'env(safe-area-inset-left, 0px)',
               paddingRight: 'env(safe-area-inset-right, 0px)',
             }}
