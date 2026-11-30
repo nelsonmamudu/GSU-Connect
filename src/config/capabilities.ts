@@ -181,8 +181,6 @@ export const ROLES: Record<CapabilityRole, RoleCard> = {
       'users.assign_role',
       'users.suspend',
       'notice.publish.faculty',
-      'gist.moderate',
-      'chat.moderate',
       'reports.review',
       'page.publish',
     ],
@@ -202,8 +200,6 @@ export const ROLES: Record<CapabilityRole, RoleCard> = {
       'users.approve.student',
       'users.assign_role',
       'users.suspend',
-      'gist.moderate',
-      'chat.moderate',
       'reports.review',
       'page.publish',
     ],
@@ -317,6 +313,11 @@ export function isCapabilityRole(value?: string | null): value is CapabilityRole
 /** Capabilities a role carries before any grant. */
 export function capabilitiesFor(role: CapabilityRole): readonly Capability[] {
   return ROLES[role].capabilities;
+}
+
+/** True when a role lists the same capability twice; the SQL seed would drop it. */
+export function roleHasDuplicateCapabilities(role: CapabilityRole): boolean {
+  return new Set(ROLES[role].capabilities).size !== ROLES[role].capabilities.length;
 }
 
 export function can(role: CapabilityRole, capability: Capability): boolean {

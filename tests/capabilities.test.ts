@@ -7,6 +7,7 @@ import {
   actorCan,
   capabilitiesForActor,
   can,
+  roleHasDuplicateCapabilities,
   rolesForActor,
 } from '../src/config/capabilities';
 import { computePermissions } from '../src/config/permissions';
@@ -22,6 +23,14 @@ test('the matrix has twelve roles and a known capability for every entry', () =>
     for (const capability of ROLES[role].capabilities) {
       assert.ok(known.has(capability), `${role} claims unknown ${capability}`);
     }
+  }
+});
+
+test('no role lists the same capability twice', () => {
+  // role_capabilities is keyed by (role, capability): a duplicate would vanish
+  // on apply, leaving the database one row short of what the app promises.
+  for (const role of CAPABILITY_ROLES) {
+    assert.equal(roleHasDuplicateCapabilities(role), false, role);
   }
 });
 

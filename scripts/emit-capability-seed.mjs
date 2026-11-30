@@ -24,8 +24,12 @@ const capabilities = CAPABILITIES.map(
     `  (${sqlString(capability.id)}, ${sqlString(capability.group)}, ${sqlString(capability.label)})`
 ).join(',\n');
 
+// Dedupe: role_capabilities is keyed by (role, capability), so a repeated entry
+// would silently vanish on apply and make the row count disagree with the app.
 const grants = CAPABILITY_ROLES.flatMap((role) =>
-  ROLES[role].capabilities.map((capability) => `  (${sqlString(role)}, ${sqlString(capability)})`)
+  [...new Set(ROLES[role].capabilities)].map(
+    (capability) => `  (${sqlString(role)}, ${sqlString(capability)})`
+  )
 ).join(',\n');
 
 process.stdout.write(
