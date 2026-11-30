@@ -1,3 +1,5 @@
+import { FeedView } from './components/FeedView';
+import { CreateSheet, type CreateAction } from './components/CreateSheet';
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
@@ -45,6 +47,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Plus,
   Radio,
   Shield,
   Sparkles,
@@ -159,12 +162,15 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
 };
 
 type AppTab =
-  // The five primary tabs.
+  // The four primary destinations. The centre ＋ is an action, not a tab.
+  | 'feed'
   | 'chats'
-  | 'announcements'
   | 'campus'
-  | 'academics'
   | 'profile'
+  // Sections of the Campus hub. They keep their own history entry so back and
+  // links behave, but they never appear in the bottom bar.
+  | 'announcements'
+  | 'academics'
   // Internal overlay, reached from Profile, never a primary tab.
   | 'admin'
   // Backwards-compatible aliases.
@@ -1415,34 +1421,41 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
+    { id: 'feed', label: 'Feed', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    {
-      id: 'announcements',
-      label: 'Notice Board',
-      icon: Megaphone,
-      dot: hasUnreadAnnouncements,
-    },
     { id: 'campus', label: 'Campus', icon: Compass },
-    { id: 'academics', label: 'Academics', icon: BookOpen },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  // Exactly five primary destinations. Admin/verification is an overlay opened
-  // from Profile, so it never appears as a sixth navigation tab.
-  const primaryTabs: AppTab[] = ['chats', 'announcements', 'campus', 'academics', 'profile'];
+  // Four destinations and a centre create action: five slots in the bar.
+  // Admin/verification is an overlay from Me, so it is never a tab.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  // Index of the active slot, used to glide the floating tab highlight.
-  const activeTabIndex = Math.max(0, mobileCoreTabs.indexOf(activeTab));
+  // Column each destination occupies. The create action owns column 2, so the
+  // Campus sections (which share the Campus column) glide to slot 3.
+  const tabSlots: Partial<Record<AppTab, number>> = {
+    feed: 0,
+    chats: 1,
+    campus: 3,
+    announcements: 3,
+    academics: 3,
+    profile: 4,
+  };
+  const activeTabIndex = tabSlots[activeTab] ?? 0;
+  // The bar's five columns, in order. The create action sits in the middle.
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const [createOpen, setCreateOpen] = useState(false);
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
 
   const pageTitles: Record<AppTab, string> = {
+    feed: 'Feed',
     chats: 'Chats',
-    announcements: 'Notice Board',
+    announcements: 'Campus · Notices',
     campus: 'Campus',
-    academics: 'Academics',
-    profile: 'Profile',
+    academics: 'Campus · Academics',
+    profile: 'Me',
     admin: 'Verification & Admin',
     today: 'Chats',
     courses: 'Academics',
@@ -1473,6 +1486,8 @@ function MainApp() {
       repository: 'academics',
       people: 'campus',
       admin: 'profile',
+      // The old Notice Board tab is now a Campus section.
+      announcements: 'announcements',
     };
     const target = tabAliases[tabId] ?? tabId;
     setActiveTab(target);
@@ -1492,6 +1507,15 @@ function MainApp() {
               GSU Connect
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-bold text-on-brand hover:bg-brand-strong"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create
+          </button>
 
           <nav aria-label="Primary navigation" className="space-y-1">
           {primaryTabs.map((tabId) => {
@@ -1833,9 +1857,20 @@ function MainApp() {
               }
             />
           )}
+          {activeTab === 'feed' && (
+            <FeedView
+              currentUser={currentUser}
+              announcements={myAnnouncements}
+              confessions={confessions}
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenGist={() => setActiveTab('campus')}
+            />
+          )}
           {activeTab === 'campus' && (
             <CampusView
               currentUserId={currentUser.uid}
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenAcademics={() => setActiveTab('academics')}
               feed={
                 <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
                   <LazyConfessionsView
@@ -2007,8 +2042,24 @@ function MainApp() {
           className="gx-tabbar md:hidden"
         >
           <TabGlide index={activeTabIndex} />
-          {mobileCoreTabs.map((tabId) => {
-            const item = navItems.find((n) => n.id === tabId)!;
+          {tabBarSlots.map((slot) => {
+            if (slot === 'create') {
+              return (
+                <button
+                  key="create"
+                  type="button"
+                  aria-label="Create"
+                  onClick={() => setCreateOpen(true)}
+                  className="gx-tab relative min-w-0 text-on-brand"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-[12px] font-semibold leading-none">Create</span>
+                </button>
+              );
+            }
+            const item = navItems.find((n) => n.id === slot)!;
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -2050,6 +2101,22 @@ function MainApp() {
           })}
         </nav>
       )}
+
+      <CreateSheet
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        canPublishNotice={Boolean(
+          permissions.canPostGlobalNotice ||
+            permissions.canPostFacultyNotice ||
+            permissions.canPostDeptNotice ||
+            currentUser.role === 'class_rep'
+        )}
+        onPick={(action: CreateAction) => {
+          if (action === 'notice') setActiveTab('announcements');
+          else if (action === 'chat' || action === 'group') setActiveTab('chats');
+          else setActiveTab('campus');
+        }}
+      />
 
       {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
       {mobileDrawerOpen && !hideMobileBottomBar && (
