@@ -700,7 +700,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </div>
         )}
 
-        {viewMode === 'reported' && canReadUnmaskLog && (
+        {(viewMode === 'reported' || options.detail) && canReadUnmaskLog && (
           <div className="mx-4 mb-3 rounded-[12px] border border-line bg-sunken/50 px-3 py-2 text-[12px] leading-snug text-ink-soft">
             {lookupsFor(post.id).length > 0 ? (
               <span>
@@ -726,7 +726,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   // One read answers "has anyone already identified this author?" for every card
   // in the reported queue, instead of a request per report.
   useEffect(() => {
-    if (viewMode !== 'reported' || !canReadUnmaskLog) return;
+    if (!canReadUnmaskLog) return;
     let active = true;
     fetchUnmaskLog(200)
       .then((rows) => {
@@ -736,7 +736,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     return () => {
       active = false;
     };
-  }, [viewMode, canReadUnmaskLog]);
+  }, [canReadUnmaskLog]);
 
   const lookupsFor = (postId: string) => unmaskLog.filter((row) => row.confession_id === postId);
 

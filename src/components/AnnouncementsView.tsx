@@ -13,11 +13,14 @@ import {
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import {
+  acknowledgeNotice,
   campusMediaUrlForDisplay,
   createAnnouncement,
   deleteAnnouncement,
+  fetchNoticeAckState,
   reviewAnnouncement,
   uploadNoticeAttachment,
+  type NoticeAckState,
 } from '../services/supabaseService';
 import {
   Announcement,
@@ -97,6 +100,47 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  // "I have read this" receipts: who has acknowledged each notice, and whether I have.
+  const [ackState, setAckState] = useState<Record<string, NoticeAckState>>({});
+  const [ackBusy, setAckBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ids = announcements
+      .filter(
+        (a) =>
+          a.approvalStatus !== 'pending' &&
+          a.status !== 'pending' &&
+          a.approvalStatus !== 'rejected' &&
+          a.status !== 'declined' &&
+          a.authorId !== currentUser.uid
+      )
+      .map((a) => a.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetchNoticeAckState(ids)
+      .then((state) => {
+        if (!cancelled) setAckState(state);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [announcements, currentUser.uid]);
+
+  const handleAcknowledge = async (notice: Announcement) => {
+    if (ackBusy) return;
+    setAckBusy(notice.id);
+    try {
+      const count = await acknowledgeNotice(notice.id);
+      setAckState((prev) => ({ ...prev, [notice.id]: { count, mine: true } }));
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Could not acknowledge that notice.'
+      );
+    } finally {
+      setAckBusy(null);
+    }
+  };
   // Notice attachments live in a private bucket once storage hardening is on,
   // so each one is resolved to a loadable URL and cached by announcement id.
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
@@ -736,6 +780,35 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                         Decline
                       </button>
                     </div>
+                  </div>
+                )}
+
+                {!isPendingNotice(item) && !isRejectedNotice(item) && item.authorId !== currentUser.uid && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
+                    <button
+                      type="button"
+                      disabled={ackBusy === item.id || Boolean(ackState[item.id]?.mine)}
+                      aria-pressed={Boolean(ackState[item.id]?.mine)}
+                      onClick={() => void handleAcknowledge(item)}
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:cursor-default ${
+                        ackState[item.id]?.mine
+                          ? 'border border-brand-line bg-brand-subtle text-brand'
+                          : 'border border-line text-ink-soft hover:bg-sunken'
+                      }`}
+                    >
+                      <Check className="h-4 w-4" />
+                      {ackState[item.id]?.mine
+                        ? 'Acknowledged'
+                        : ackBusy === item.id
+                          ? 'Saving…'
+                          : 'Acknowledge'}
+                    </button>
+                    {ackState[item.id] !== undefined && (
+                      <span className="text-[12px] text-ink-muted">
+                        {ackState[item.id].count}{' '}
+                        {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this
+                      </span>
+                    )}
                   </div>
                 )}
 
