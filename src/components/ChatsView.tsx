@@ -2972,7 +2972,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   {listFilter === 'unread'
                     ? 'You are all caught up. New messages will show here.'
                     : listFilter === 'campus'
-                      ? 'GSU General and your department channel appear automatically once provisioned.'
+                      ? 'Your department channel appears automatically once provisioned.'
                       : 'Groups you join will appear here. Ask your class rep for the link.'}
                 </p>
                 <button
@@ -3043,7 +3043,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           {groupsReady ? 'Loading university groups...' : 'Setting up your groups...'}
                         </p>
                         <p className="text-xs text-ink-muted">
-                          General and your {currentUser.department} cohort chats appear automatically once provisioned.
+                          Your {currentUser.department} cohort chats appear automatically once provisioned.
                         </p>
                       </div>
                     ) : (
@@ -3281,7 +3281,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </div>
             <h3 className="text-base font-bold text-ink">Select a conversation</h3>
             <p className="text-sm text-ink-muted max-w-xs mt-1">
-              Choose GSU General, your department cohort, or a direct message to begin chatting in real time.
+              Choose your department cohort or a direct message to begin chatting in real time.
             </p>
           </div>
         ) : (
