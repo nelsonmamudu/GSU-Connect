@@ -89,8 +89,10 @@ Grants are lost on rollback; the stored roles are untouched.
 
 - Expiry is read-time: a grant stops counting when `expires_at` passes. There is
   no cleanup job, and none is needed — the row stays as the record.
-- `reveal_confession_author()` is unchanged by this migration. A granted
-  moderator can work the report queue but cannot unmask a Gist author until that
-  function is brought onto `has_capability('gist.moderate', …)`.
+- `reveal_confession_author()` is grant-aware as of `20261221_gist_unmask_capability`:
+  the founder or any holder of `gist.moderate` may unmask for a serious safety
+  reason, and every lookup is written to `phase1_private.confession_author_access_log`.
+  The grant's scope deliberately does not narrow the lookup (see the header comment
+  in that migration).
 - The table ACLs are `select` only for `authenticated`; writes go through
   `grant_role()` and `revoke_role_grant()`, which are `security definer`.

@@ -42,6 +42,7 @@ import {
   isAdminUser,
 } from '../types';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { usePermissions } from '../config/permissions';
 
 interface ConfessionsViewProps {
   currentUser: AppUser;
@@ -140,6 +141,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 }) => {
   const hasFounderAccess =
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  // Unmasking an anonymous author is a trust-and-safety act, not a job title: the
+  // founder, or anyone granted gist.moderate. Every lookup is logged server-side.
+  const permissions = usePermissions(currentUser);
+  const canUnmaskAuthor = hasFounderAccess || permissions.capabilities.includes('gist.moderate');
   const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
@@ -393,7 +398,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const handleRevealAuthor = async (postId: string) => {
     const reason = revealReasons[postId];
-    if (!hasFounderAccess || revealingAuthorId || !reason) return;
+    if (!canUnmaskAuthor || revealingAuthorId || !reason) return;
     setBannerError(null);
     setRevealingAuthorId(postId);
     try {
@@ -670,7 +675,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </div>
         )}
 
-        {hasFounderAccess && isAnonymous && authorChecked && options.detail && (
+        {canUnmaskAuthor && isAnonymous && authorChecked && options.detail && (
           <div className="mx-4 mb-4 rounded-[14px] border border-line bg-sunken/70 px-3 py-2 text-[12px] text-ink-soft">
             {revealedAuthor ? (
               <span>
@@ -701,7 +706,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {commentReviewOpen && hasFounderAccess && <AnonymousCommentReview />}
+      {commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
       {/* Composer trigger */}
       <button
@@ -1173,7 +1178,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 </button>
               ))}
 
-            {hasFounderAccess && menuPost.postAs !== 'named' && (
+            {canUnmaskAuthor && menuPost.postAs !== 'named' && (
               <div className="space-y-2 rounded-[16px] border border-line bg-sunken/60 p-3">
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Serious safety lookup
