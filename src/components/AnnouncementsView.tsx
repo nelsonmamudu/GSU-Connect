@@ -44,7 +44,7 @@ interface AnnouncementsViewProps {
   currentUser: AppUser;
   announcements: Announcement[];
   departments: DepartmentItem[];
-  initialScopeFilter?: 'all' | 'department';
+  initialScopeFilter?: 'all' | 'global' | 'department' | 'level' | 'faculty';
   scopeFilterNonce?: number;
   hasMore?: boolean;
   loadingMore?: boolean;

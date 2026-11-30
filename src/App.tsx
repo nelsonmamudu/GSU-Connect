@@ -256,7 +256,7 @@ function MainApp() {
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [announcementFilterPreset, setAnnouncementFilterPreset] = useState<{
-    scope: 'all' | 'department';
+    scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
     nonce: number;
   } | null>(null);
   const [resources, setResources] = useState<AcademicResource[]>([]);
@@ -1062,6 +1062,31 @@ function MainApp() {
       }
     });
   }, [announcements, currentUser, effectiveDepartments]);
+
+  /**
+   * Unread notice counts per tier, so the Chats tab can badge each entry point
+   * instead of asking people to open the board and re-filter to find out whether
+   * anything arrived. Uses the same read floor as the Notices tab badge.
+   */
+  const noticeCounts = useMemo(() => {
+    const floor = Math.max(
+      chatReadsMap[ANNOUNCEMENTS_READ_KEY] ?? 0,
+      localReadFloorMap[ANNOUNCEMENTS_READ_KEY] ?? 0
+    );
+    const counts = { global: 0, faculty: 0, department: 0, level: 0 };
+    if (!uid) return counts;
+    for (const notice of myAnnouncements) {
+      if (notice.authorId === uid) continue;
+      const ms = notice.createdAt?.toMillis() ?? 0;
+      if (ms <= floor) continue;
+      const kind = notice.audienceKind || 'school';
+      if (kind === 'school') counts.global += 1;
+      else if (kind === 'faculty') counts.faculty += 1;
+      else if (kind === 'department') counts.department += 1;
+      else if (kind === 'level') counts.level += 1;
+    }
+    return counts;
+  }, [myAnnouncements, uid, chatReadsMap, localReadFloorMap]);
 
   const handleVerifyAlumni = async () => {
     if (verifyingAlumni) return;
@@ -1874,6 +1899,7 @@ function MainApp() {
                   endsAtLabel: focusMode.endsAtLabel,
                 }}
                 announcements={myAnnouncements}
+                noticeCounts={noticeCounts}
                 starredMessages={starredMessages}
                 jumpToMessage={jumpToMessage}
                 onClearJumpToMessage={() => setJumpToMessage(null)}
