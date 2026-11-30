@@ -12,6 +12,17 @@
 
 import { useMemo } from 'react';
 import { normalizeUserRole, type UserRole } from '../types';
+import {
+  ROLES,
+  actorScope,
+  capabilitiesFor,
+  capabilitiesForActor,
+  can as roleCan,
+  isCapabilityRole,
+  type Capability,
+  type CapabilityRole,
+  type ScopeTier as CapabilityScope,
+} from './capabilities';
 
 export type CanonicalRole = UserRole;
 
@@ -19,6 +30,8 @@ export interface PermissionProfile {
   role?: string | null;
   /** Exact Supabase role when the app role is a legacy alias such as `admin`. */
   dbRole?: string | null;
+  /** Extra capability grants, e.g. a lecturer who also moderates. */
+  grants?: readonly string[] | null;
   status?: string | null;
   faculty?: string | null;
   department?: string | null;
@@ -43,6 +56,10 @@ export interface ScopedItem {
 }
 
 export interface Permissions {
+  /** The capabilities behind these flags, for screens that explain access. */
+  capabilities: Capability[];
+  /** Widest reach the actor holds, grants included. */
+  scope: CapabilityScope;
   canApproveStudentsAndAlumni: boolean;
   canApproveStaff: boolean;
   canAssignRoles: boolean;
@@ -97,8 +114,26 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
   const facultyAdmin = active && role === 'faculty_admin' && facultyMatch;
   const deptAdmin = active && role === 'dept_admin' && departmentMatch;
 
-  const canApproveStudentsAndAlumni = founder || facultyAdmin || deptAdmin;
-  const canApproveStaff = founder || facultyAdmin;
+  // Every flag below is a named capability, checked against the role bundle in
+  // config/capabilities.ts. The scope expressions stay here because only the
+  // actor and target are known at call time.
+  const capabilityRole = (role && role in ROLES ? role : null) as CapabilityRole | null;
+  // Grant-only roles add capabilities on top of the stored role for a window.
+  const grantRoles = (profile?.grants || []).filter(isCapabilityRole);
+  const grantedCapabilities = new Set<Capability>(
+    grantRoles.flatMap((granted) => [...capabilitiesFor(granted)])
+  );
+  const granted = (capability: Capability) => active && grantedCapabilities.has(capability);
+  const has = (capability: Capability) =>
+    active &&
+    ((Boolean(capabilityRole) && roleCan(capabilityRole as CapabilityRole, capability)) ||
+      grantedCapabilities.has(capability));
+
+  const canApproveStudentsAndAlumni =
+    has('users.approve.student') &&
+    (founder || facultyAdmin || deptAdmin || granted('users.approve.student'));
+  const canApproveStaff =
+    has('users.approve.staff') && (founder || facultyAdmin || granted('users.approve.staff'));
 
   let canAssignRoles = false;
   if (founder) {
@@ -112,19 +147,33 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
       !targetRole || ['class_rep', 'student', 'alumni'].includes(targetRole);
   }
 
+  const postGlobalNotice = has('notice.publish.global');
+  const postFacultyNotice = has('notice.publish.faculty');
+  const postDeptNotice = has('notice.publish.department');
+  const canEditTimetable =
+    has('timetable.edit') && (role !== 'class_rep' || classRepScoped);
+  const canModerateCampus =
+    (has('gist.moderate') || has('chat.moderate')) &&
+    (role !== 'class_rep' || classRepScoped) &&
+    (role !== 'dept_admin' ? true : departmentMatch) &&
+    (role !== 'faculty_admin' ? true : facultyMatch);
+
   return {
+    capabilities: capabilitiesForActor({ role, status: profile?.status, grants: profile?.grants }),
+    scope: actorScope({ role, status: profile?.status, grants: profile?.grants }),
     canApproveStudentsAndAlumni,
     canApproveStaff,
     canAssignRoles,
-    canPostGlobalNotice: founder,
-    canPostFacultyNotice: founder || facultyAdmin,
-    canPostDeptNotice: founder || facultyAdmin || deptAdmin,
-    canEditTimetable:
-      founder || facultyAdmin || deptAdmin || (active && role === 'lecturer') || classRepScoped,
-    canModerateCampus:
-      founder || facultyAdmin || deptAdmin || (active && role === 'lecturer') || classRepScoped,
-    canAccessAdminPanel: founder || facultyAdmin || deptAdmin,
-    canAccessVerificationQueue: active && role === 'class_rep',
+    canPostGlobalNotice: postGlobalNotice,
+    canPostFacultyNotice:
+      postFacultyNotice && (founder || facultyAdmin || granted('notice.publish.faculty')),
+    canPostDeptNotice:
+      postDeptNotice && (founder || facultyAdmin || deptAdmin || granted('notice.publish.department')),
+    canEditTimetable,
+    canModerateCampus,
+    canAccessAdminPanel:
+      has('admin.panel.access') && (founder || facultyAdmin || deptAdmin || granted('admin.panel.access')),
+    canAccessVerificationQueue: has('users.verify.class'),
     isAlumni,
   };
 }
@@ -267,6 +316,7 @@ export function usePermissions(
       profile?.level,
       profile?.grad_year,
       profile?.is_alumni,
+      profile?.grants?.join('|'),
       target?.role,
       target?.dbRole,
       target?.status,

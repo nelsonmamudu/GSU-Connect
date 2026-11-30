@@ -76,13 +76,13 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`px-2 py-0.5 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1 ${badgeClass}`}
+                className={`px-2 py-0.5 rounded-lg text-[12px] font-bold inline-flex items-center gap-1 ${badgeClass}`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-surface animate-pulse" />
                 <span>{RADAR_STATUS_LABELS[status]}</span>
               </span>
               {chat.radarCourseCode && (
-                <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-surface/80 border border-line/80 dark:border-line text-[11px] font-mono font-bold text-ink">
+                <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-surface/80 border border-line/80 dark:border-line text-[12px] font-mono font-bold text-ink">
                   {chat.radarCourseCode}
                 </span>
               )}
@@ -108,7 +108,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                 </span>
                 {countdown && (
                   <span
-                    className={`px-2 py-0.5 rounded-lg font-mono text-[11px] font-bold tabular-nums ${
+                    className={`px-2 py-0.5 rounded-lg font-mono text-[12px] font-bold tabular-nums ${
                       countdown.expired
                         ? 'bg-danger text-danger-on'
                         : 'bg-ink text-on-dark dark:bg-sunken dark:text-ink'
@@ -120,7 +120,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
               </div>
             )}
 
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-[12px] text-ink-muted">
               Live Radar by{' '}
               <span className="font-semibold text-ink-soft">
                 {chat.radarUpdatedByName || 'Moderator'}
@@ -141,7 +141,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                       await onClear();
                       setConfirmingClear(false);
                     }}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
                   >
                     {radarSaving ? '...' : 'Clear'}
                   </button>
@@ -149,7 +149,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                     type="button"
                     disabled={radarSaving}
                     onClick={() => setConfirmingClear(false)}
-                    className="min-h-[32px] px-2 rounded-lg bg-white/90 dark:bg-surface/90 border border-line text-[11px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                    className="min-h-[32px] px-2 rounded-lg bg-white/90 dark:bg-surface/90 border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                   >
                     Keep
                   </button>
@@ -159,7 +159,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                   <button
                     type="button"
                     onClick={onEdit}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-white/90 dark:bg-surface/90 border border-line/80 dark:border-line text-[11px] font-semibold text-ink-soft hover:bg-white cursor-pointer"
+                    className="min-h-[32px] px-2.5 rounded-lg bg-white/90 dark:bg-surface/90 border border-line/80 dark:border-line text-[12px] font-semibold text-ink-soft hover:bg-white cursor-pointer"
                   >
                     Update
                   </button>

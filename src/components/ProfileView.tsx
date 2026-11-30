@@ -170,14 +170,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
   const savedTimerRef = useRef<number | null>(null);
-  const [glassLevel, setGlassLevel] = useState(() => {
-    const glass = (globalThis as typeof globalThis & {
-      LiquidGlass?: { getLevel?: () => number };
-    }).LiquidGlass;
-    const level = glass?.getLevel?.() ?? 0.5;
-    return Math.round(Math.max(0, Math.min(1, level)) * 100);
-  });
-
   // Recovery email
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryStatus, setRecoveryStatus] = useState<{ verified: boolean; maskedEmail: string | null } | null>(null);
@@ -722,20 +714,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {/* Student card */}
           <div className="mt-3 rounded-[18px] border border-line bg-sunken/60 p-3.5">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-brand">
+            <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.16em] text-brand">
               <span>{currentUser.accountType === 'staff' ? 'Staff card' : 'Student card'}</span>
               <span>Gombe State University</span>
             </div>
             <p className="mt-1 font-mono text-[15px] font-bold text-ink">{currentUser.idNumber}</p>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               <div className="min-w-0">
-                <p className="text-[10.5px] font-medium text-ink-muted">Programme</p>
+                <p className="text-[12px] font-medium text-ink-muted">Programme</p>
                 <p className="truncate text-[12px] font-semibold text-ink" title={currentUser.department}>
                   {currentUser.department}
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-[10.5px] font-medium text-ink-muted">
+                <p className="text-[12px] font-medium text-ink-muted">
                   {currentUser.is_alumni ? 'Graduated' : 'Year'}
                 </p>
                 <p className="truncate text-[12px] font-semibold text-ink">
@@ -743,7 +735,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-[10.5px] font-medium text-ink-muted">Campus</p>
+                <p className="text-[12px] font-medium text-ink-muted">Campus</p>
                 <p className="truncate text-[12px] font-semibold text-ink">Gombe</p>
               </div>
             </div>
@@ -751,7 +743,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {(currentUser.studyCourses?.length || currentUser.studySpot) && (
             <div className="mt-2.5 rounded-[16px] border border-line bg-sunken/60 p-3">
-              <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-brand">
+              <p className="flex items-center gap-1.5 text-[12px] font-bold text-brand">
                 <BookOpen className="h-3.5 w-3.5" />
                 Study partner profile
               </p>
@@ -773,7 +765,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {savedBannerText && (
             <div
               role="status"
-              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-subtle px-3 py-1.5 text-[11.5px] font-medium text-brand"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-subtle px-3 py-1.5 text-[12px] font-medium text-brand"
             >
               <Check className="h-3.5 w-3.5" />
               {savedBannerText}
@@ -795,7 +787,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <p className="mt-1 font-display text-[17px] font-extrabold tabular-nums leading-none text-ink">
                   {stat.value}
                 </p>
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                <p className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   {stat.label}
                 </p>
               </div>
@@ -805,14 +797,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {/* Open to — turns the profile into a signal */}
           {openTo.length > 0 && (
             <div className="mt-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-muted">
                 Open to
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {openTo.map(({ label, Icon }) => (
                   <span
                     key={label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle/60 px-2.5 py-1 text-[11px] font-semibold text-brand dark:bg-brand-subtle/40"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle/60 px-2.5 py-1 text-[12px] font-semibold text-brand dark:bg-brand-subtle/40"
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {label}
@@ -844,7 +836,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               role="tab"
               aria-selected={meTab === tab.key}
               onClick={() => setMeTab(tab.key)}
-              className={`min-h-[36px] flex-1 rounded-full px-2 text-[11.5px] font-semibold transition-colors ${
+              className={`min-h-[36px] flex-1 rounded-full px-2 text-[12px] font-semibold transition-colors ${
                 meTab === tab.key
                   ? 'bg-brand text-on-brand'
                   : 'text-ink-soft hover:bg-sunken/60'
@@ -871,11 +863,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       className="absolute inset-0 h-full w-full object-cover"
                     />
                   ) : (
-                    <p className="line-clamp-5 text-[10.5px] leading-snug text-ink-soft">
+                    <p className="line-clamp-5 text-[12px] leading-snug text-ink-soft">
                       {post.text}
                     </p>
                   )}
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wide text-white">
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white">
                     {post.category}
                   </span>
                 </div>
@@ -907,7 +899,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       <Camera className="h-5 w-5" />
                     </div>
                   )}
-                  <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                  <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[12px] font-bold text-white">
                     {moment.durationSeconds}s
                   </span>
                 </div>
@@ -931,7 +923,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/50">
                     <Icon className="h-3.5 w-3.5" />
                   </span>
-                  <span className="min-w-0 truncate text-[11.5px] font-semibold text-ink-soft">
+                  <span className="min-w-0 truncate text-[12px] font-semibold text-ink-soft">
                     {item.label}
                   </span>
                 </div>
@@ -951,7 +943,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Account security</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 Recovery email, password, permissions
               </span>
             </span>
@@ -964,7 +956,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Privacy &amp; access</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 Who can see what, what your role allows
               </span>
             </span>
@@ -977,7 +969,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Appearance</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 {isDark ? 'Dark' : 'Light'} theme · glass tint
               </span>
             </span>
@@ -990,7 +982,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Saved messages</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 {starredMessages.length === 0
                   ? 'Bookmark notices and timetables'
                   : `${starredMessages.length} saved`}
@@ -1010,7 +1002,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Data &amp; storage</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 Download your data, delete your account
               </span>
             </span>
@@ -1023,7 +1015,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Help &amp; support</span>
-              <span className="block truncate text-[11.5px] text-ink-muted">
+              <span className="block truncate text-[12px] text-ink-muted">
                 Contact us, terms, privacy policy
               </span>
             </span>
@@ -1039,7 +1031,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="block text-[13.5px] font-semibold text-ink">
                   Verification &amp; admin
                 </span>
-                <span className="block truncate text-[11.5px] text-ink-muted">
+                <span className="block truncate text-[12px] text-ink-muted">
                   Review sign-ups and reports
                 </span>
               </span>
@@ -1098,39 +1090,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </button>
         </div>
-
-        <div className="border-t border-line/70 pt-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <label htmlFor="liquid-glass-level" className="text-sm font-semibold text-ink">
-              Liquid Glass
-            </label>
-            <output htmlFor="liquid-glass-level" className="text-xs tabular-nums text-ink-muted">
-              {glassLevel}%
-            </output>
-          </div>
-          <input
-            id="liquid-glass-level"
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={glassLevel}
-            aria-valuetext={`${glassLevel}% tinted`}
-            onChange={(event) => {
-              const value = Number(event.target.value);
-              setGlassLevel(value);
-              const glass = (globalThis as typeof globalThis & {
-                LiquidGlass?: { setLevel?: (level: number) => void };
-              }).LiquidGlass;
-              glass?.setLevel?.(value / 100);
-            }}
-            className="mt-3 w-full accent-brand cursor-pointer"
-          />
-          <div className="mt-1 flex justify-between text-[11px] font-medium text-ink-muted" aria-hidden="true">
-            <span>Clear</span>
-            <span>Tinted</span>
-          </div>
-        </div>
       </div>
 
       </GlassSheet>
@@ -1180,7 +1139,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             ) : recoveryStatus?.verified ? (
               <p className="text-xs font-semibold text-ink flex flex-wrap items-center gap-2">
                 <span className="break-all">{recoveryStatus.maskedEmail}</span>
-                <span className="inline-flex items-center rounded-full bg-brand-subtle dark:bg-brand-subtle/40 text-brand px-2 py-0.5 text-[10px] font-semibold">
+                <span className="inline-flex items-center rounded-full bg-brand-subtle dark:bg-brand-subtle/40 text-brand px-2 py-0.5 text-[12px] font-semibold">
                   Verified
                 </span>
               </p>
@@ -1188,7 +1147,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <>
                 <p className="text-xs font-semibold text-ink flex flex-wrap items-center gap-2">
                   <span className="break-all">{maskEmail(recoveryEmail)}</span>
-                  <span className="inline-flex items-center rounded-full bg-warn-line dark:bg-warn/40 text-warn px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="inline-flex items-center rounded-full bg-warn-line dark:bg-warn/40 text-warn px-2 py-0.5 text-[12px] font-semibold">
                     Not verified
                   </span>
                 </p>
@@ -1631,7 +1590,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       >
                         {renderPresetAvatarIcon(preset.iconKey, 'w-5 h-5')}
                       </div>
-                      <span className="text-[10px] font-semibold text-ink-soft text-center leading-tight line-clamp-2 break-words w-full">
+                      <span className="text-[12px] font-semibold text-ink-soft text-center leading-tight line-clamp-2 break-words w-full">
                         {preset.label}
                       </span>
                       {selected && (

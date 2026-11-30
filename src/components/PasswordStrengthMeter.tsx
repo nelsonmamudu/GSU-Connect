@@ -56,7 +56,7 @@ export function PasswordStrengthMeter({
         <span
           id={labelId}
           aria-live="polite"
-          className={`text-[11px] font-semibold ${labelTone}`}
+          className={`text-[12px] font-semibold ${labelTone}`}
         >
           {strength.label}
         </span>

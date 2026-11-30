@@ -13,11 +13,16 @@ import {
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import {
+  acknowledgeNotice,
   campusMediaUrlForDisplay,
   createAnnouncement,
   deleteAnnouncement,
+  fetchNoticeAckState,
+  fetchNoticeAcknowledgers,
   reviewAnnouncement,
   uploadNoticeAttachment,
+  type NoticeAckState,
+  type NoticeAcknowledger,
 } from '../services/supabaseService';
 import {
   Announcement,
@@ -97,6 +102,66 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  // "I have read this" receipts: who has acknowledged each notice, and whether I have.
+  const [ackState, setAckState] = useState<Record<string, NoticeAckState>>({});
+  const [ackBusy, setAckBusy] = useState<string | null>(null);
+  // Reviewers can open the receipt list to see names, not just a number.
+  const [ackWho, setAckWho] = useState<
+    Record<string, NoticeAcknowledger[] | 'loading' | 'error'>
+  >({});
+
+  const toggleAckWho = async (notice: Announcement) => {
+    setAckWho((prev) => {
+      const next = { ...prev };
+      delete next[notice.id];
+      return next;
+    });
+    if (ackWho[notice.id]) return;
+    setAckWho((prev) => ({ ...prev, [notice.id]: 'loading' }));
+    try {
+      const people = await fetchNoticeAcknowledgers(notice.id);
+      setAckWho((prev) => ({ ...prev, [notice.id]: people }));
+    } catch {
+      setAckWho((prev) => ({ ...prev, [notice.id]: 'error' }));
+    }
+  };
+
+  useEffect(() => {
+    const ids = announcements
+      .filter(
+        (a) =>
+          a.approvalStatus !== 'pending' &&
+          a.status !== 'pending' &&
+          a.approvalStatus !== 'rejected' &&
+          a.status !== 'declined'
+      )
+      .map((a) => a.id);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    fetchNoticeAckState(ids)
+      .then((state) => {
+        if (!cancelled) setAckState(state);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [announcements, currentUser.uid]);
+
+  const handleAcknowledge = async (notice: Announcement) => {
+    if (ackBusy) return;
+    setAckBusy(notice.id);
+    try {
+      const count = await acknowledgeNotice(notice.id);
+      setAckState((prev) => ({ ...prev, [notice.id]: { count, mine: true } }));
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Could not acknowledge that notice.'
+      );
+    } finally {
+      setAckBusy(null);
+    }
+  };
   // Notice attachments live in a private bucket once storage hardening is on,
   // so each one is resolved to a loadable URL and cached by announcement id.
   const [attachmentUrls, setAttachmentUrls] = useState<Record<string, string>>({});
@@ -248,6 +313,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const canReviewNotice = (item: Announcement) =>
     (item.approvalStatus === 'pending' || item.status === 'pending') &&
+    canReviewScopedItem(currentUser, scopedItemFor(item));
+  // Receipts follow the same scope as review, but not the pending status: whoever
+  // reviews this notice's scope can see who read it.
+  const canSeeAcknowledgements = (item: Announcement) =>
     canReviewScopedItem(currentUser, scopedItemFor(item));
 
   const audienceValueChoices =
@@ -616,6 +685,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
           {filteredAnnouncements.map((item) => {
             const canDelete = isAdminUser(currentUser) || item.authorId === currentUser.uid;
+            const whoAcked = ackWho[item.id];
             const isConfirming = confirmDeleteId === item.id;
             const isDeleting = deletingId === item.id;
             const isCopied = copiedId === item.id;
@@ -738,6 +808,79 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     </div>
                   </div>
                 )}
+
+                {!isPendingNotice(item) && !isRejectedNotice(item) && (
+                    <div className="border-t border-line px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {item.authorId !== currentUser.uid && (
+                          <button
+                            type="button"
+                            disabled={ackBusy === item.id || Boolean(ackState[item.id]?.mine)}
+                            aria-pressed={Boolean(ackState[item.id]?.mine)}
+                            onClick={() => void handleAcknowledge(item)}
+                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:cursor-default ${
+                              ackState[item.id]?.mine
+                                ? 'border border-brand-line bg-brand-subtle text-brand'
+                                : 'border border-line text-ink-soft hover:bg-sunken'
+                            }`}
+                          >
+                            <Check className="h-4 w-4" />
+                            {ackState[item.id]?.mine
+                              ? 'Acknowledged'
+                              : ackBusy === item.id
+                                ? 'Saving…'
+                                : 'Acknowledge'}
+                          </button>
+                        )}
+                        {ackState[item.id] !== undefined &&
+                          (canSeeAcknowledgements(item) ? (
+                            <button
+                              type="button"
+                              aria-expanded={Array.isArray(whoAcked)}
+                              onClick={() => void toggleAckWho(item)}
+                              className="text-[12px] font-semibold text-brand hover:underline cursor-pointer"
+                            >
+                              {ackState[item.id].count}{' '}
+                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this ·{' '}
+                              {Array.isArray(whoAcked) ? 'Hide who' : 'Show who'}
+                            </button>
+                          ) : (
+                            <span className="text-[12px] text-ink-muted">
+                              {ackState[item.id].count}{' '}
+                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this
+                            </span>
+                          ))}
+                      </div>
+
+                      {whoAcked === 'loading' && (
+                        <p className="mt-2 text-[12px] text-ink-muted">Loading names…</p>
+                      )}
+                      {whoAcked === 'error' && (
+                        <p className="mt-2 text-[12px] text-ink-muted">
+                          Names are only visible to whoever reviews this notice.
+                        </p>
+                      )}
+                      {Array.isArray(whoAcked) &&
+                        (whoAcked.length === 0 ? (
+                          <p className="mt-2 text-[12px] text-ink-muted">Nobody yet.</p>
+                        ) : (
+                          <ul className="mt-2 space-y-1">
+                            {whoAcked.map((person) => (
+                              <li
+                                key={`${item.id}-${person.userId}`}
+                                className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-ink-body"
+                              >
+                                <span className="font-semibold text-ink">{person.fullName}</span>
+                                <span className="text-ink-muted">
+                                  {person.department || 'No department'} ·{' '}
+                                  {formatDateTime(person.acknowledgedAt)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ))}
+                    </div>
+                  )}
 
                 <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-3 py-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">

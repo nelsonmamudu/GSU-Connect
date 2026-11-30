@@ -42,6 +42,12 @@ import {
   isAdminUser,
 } from '../types';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { usePermissions } from '../config/permissions';
+import {
+  fetchUnmaskLog,
+  SAFETY_REASON_LABELS,
+  type UnmaskLogRow,
+} from '../services/grants';
 
 interface ConfessionsViewProps {
   currentUser: AppUser;
@@ -140,7 +146,15 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 }) => {
   const hasFounderAccess =
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  // Unmasking an anonymous author is a trust-and-safety act, not a job title: the
+  // founder, or anyone granted gist.moderate. Every lookup is logged server-side.
+  const permissions = usePermissions(currentUser);
+  const canUnmaskAuthor = hasFounderAccess || permissions.capabilities.includes('gist.moderate');
   const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
+  // The reported queue is moderation work, so a granted moderator reaches it too.
+  const canModerateGist = isAdmin || permissions.capabilities.includes('gist.moderate');
+  const canReadUnmaskLog =
+    canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
   const [density, setDensity] = useState<Density>(() => {
@@ -178,6 +192,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [revealedAuthors, setRevealedAuthors] = useState<Record<string, AppUser | null>>({});
   const [revealingAuthorId, setRevealingAuthorId] = useState<string | null>(null);
   const [revealReasons, setRevealReasons] = useState<Record<string, ConfessionSafetyReason | ''>>({});
+  const [unmaskLog, setUnmaskLog] = useState<UnmaskLogRow[]>([]);
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentReviewOpen, setCommentReviewOpen] = useState(false);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -218,7 +233,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   useEffect(() => {
     if (viewMode === 'mine') loadMySubmissions();
-    if (viewMode === 'reported' && isAdmin) {
+    if (viewMode === 'reported' && canModerateGist) {
       setLoadingReports(true);
       fetchCampusReports()
         .then(setReports)
@@ -393,7 +408,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const handleRevealAuthor = async (postId: string) => {
     const reason = revealReasons[postId];
-    if (!hasFounderAccess || revealingAuthorId || !reason) return;
+    if (!canUnmaskAuthor || revealingAuthorId || !reason) return;
     setBannerError(null);
     setRevealingAuthorId(postId);
     try {
@@ -512,11 +527,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 {post.postAs === 'named' && post.authorName
                   ? post.authorName
                   : 'Anonymous GSU Student'}
-                <span className="rounded-full bg-brand-subtle px-1.5 py-[1px] text-[10px] font-semibold text-brand dark:bg-brand-subtle/60">
+                <span className="rounded-full bg-brand-subtle px-1.5 py-[1px] text-[12px] font-semibold text-brand dark:bg-brand-subtle/60">
                   {post.category}
                 </span>
               </p>
-              <p className="text-[11.5px] text-ink-muted">
+              <p className="text-[12px] text-ink-muted">
                 {formatShortTime(post.createdAt)}
                 {post.status !== 'approved' && (
                   <span className="ml-1.5 font-semibold capitalize text-warn">
@@ -564,7 +579,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-[12px] text-ink-muted">
                 Your vote is saved on this device. Polls are not counted server-side yet.
               </p>
               {poll.caption && (
@@ -595,7 +610,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {isAnonymous && (
-            <p className="mt-2 text-[11px] text-ink-muted">
+            <p className="mt-2 text-[12px] text-ink-muted">
               Anonymous to students. The founder can identify you if you break safety rules.
             </p>
           )}
@@ -616,7 +631,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               {upvoteCount > 0 ? upvoteCount : 'Like'}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 text-[11.5px] text-ink-muted">
+            <span className="inline-flex items-center gap-1 px-2 text-[12px] text-ink-muted">
               <ShieldCheck className="h-3.5 w-3.5 text-warn" />
               {post.status === 'hidden'
                 ? 'Hidden after reports until a moderator reviews it'
@@ -647,7 +662,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {reportCountFor(post.id) > 0 && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn">
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
               <Flag className="h-3 w-3" />
               {reportCountFor(post.id)}
             </span>
@@ -670,7 +685,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </div>
         )}
 
-        {hasFounderAccess && isAnonymous && authorChecked && options.detail && (
+        {canUnmaskAuthor && isAnonymous && authorChecked && options.detail && (
           <div className="mx-4 mb-4 rounded-[14px] border border-line bg-sunken/70 px-3 py-2 text-[12px] text-ink-soft">
             {revealedAuthor ? (
               <span>
@@ -684,9 +699,46 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             )}
           </div>
         )}
+
+        {(viewMode === 'reported' || options.detail) && canReadUnmaskLog && (
+          <div className="mx-4 mb-3 rounded-[12px] border border-line bg-sunken/50 px-3 py-2 text-[12px] leading-snug text-ink-soft">
+            {lookupsFor(post.id).length > 0 ? (
+              <span>
+                <span className="font-semibold">Author already looked up:</span>{' '}
+                {lookupsFor(post.id)
+                  .map(
+                    (row) =>
+                      `${row.reviewer_name} · ${SAFETY_REASON_LABELS[row.reason] || row.reason} · ${new Date(
+                        row.accessed_at
+                      ).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+                  )
+                  .join(' — ')}
+              </span>
+            ) : (
+              <span>No one has looked up this author yet.</span>
+            )}
+          </div>
+        )}
       </article>
     );
   };
+
+  // One read answers "has anyone already identified this author?" for every card
+  // in the reported queue, instead of a request per report.
+  useEffect(() => {
+    if (!canReadUnmaskLog) return;
+    let active = true;
+    fetchUnmaskLog(200)
+      .then((rows) => {
+        if (active) setUnmaskLog(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [canReadUnmaskLog]);
+
+  const lookupsFor = (postId: string) => unmaskLog.filter((row) => row.confession_id === postId);
 
   const openComposer = () => {
     resetComposer();
@@ -696,12 +748,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
     { key: 'mine', label: 'My posts' },
-    ...(isAdmin ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
+    ...(canModerateGist ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
   ];
 
   return (
     <div className="space-y-3.5">
-      {commentReviewOpen && hasFounderAccess && <AnonymousCommentReview />}
+      {commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
       {/* Composer trigger */}
       <button
@@ -716,7 +768,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <span className="block text-[13.5px] font-semibold text-ink-soft">
             What’s happening on campus?
           </span>
-          <span className="block text-[11.5px] text-ink-muted">
+          <span className="block text-[12px] text-ink-muted">
             Text, photo or poll · named or anonymous
           </span>
         </span>
@@ -968,7 +1020,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             }
             className="w-full resize-none rounded-[18px] border border-line bg-sunken/70 px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
-          <p className="text-right text-[11px] font-mono text-ink-muted tabular-nums">
+          <p className="text-right text-[12px] font-mono text-ink-muted tabular-nums">
             {text.length} / 800
           </p>
 
@@ -1046,7 +1098,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {postAs === 'anonymous' && (
-            <p className="text-[11.5px] leading-relaxed text-ink-muted">
+            <p className="text-[12px] leading-relaxed text-ink-muted">
               Anonymous to students: everyone sees “Anonymous GSU Student”. The founder can
               identify you only in a recorded serious-safety lookup.
             </p>
@@ -1173,9 +1225,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 </button>
               ))}
 
-            {hasFounderAccess && menuPost.postAs !== 'named' && (
+            {canUnmaskAuthor && menuPost.postAs !== 'named' && (
               <div className="space-y-2 rounded-[16px] border border-line bg-sunken/60 p-3">
-                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Serious safety lookup
                 </p>
                 <select
@@ -1205,7 +1257,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   {revealingAuthorId === menuPost.id ? 'Checking…' : 'Look up author'}
                 </button>
                 {Object.prototype.hasOwnProperty.call(revealedAuthors, menuPost.id) && (
-                  <p className="break-all text-[11.5px] text-ink-soft">
+                  <p className="break-all text-[12px] text-ink-soft">
                     {revealedAuthors[menuPost.id]
                       ? `${revealedAuthors[menuPost.id]?.fullName} · ${revealedAuthors[menuPost.id]?.idNumber} · ${revealedAuthors[menuPost.id]?.department}`
                       : 'Author record is unavailable.'}

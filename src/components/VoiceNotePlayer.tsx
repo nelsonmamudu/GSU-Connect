@@ -231,7 +231,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         </div>
 
         <div
-          className={`flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums ${
+          className={`flex items-center justify-between gap-2 text-[12px] font-mono tabular-nums ${
             inverted ? 'text-success-line' : 'text-ink-muted'
           }`}
         >
@@ -250,7 +250,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
               onClick={cycleSpeed}
               aria-label={`Playback speed ${playbackRate}x`}
               title="Change playback speed"
-              className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
+              className={`px-1.5 py-0.5 rounded-md text-[12px] font-bold transition-colors cursor-pointer ${
                 inverted
                   ? 'bg-white/15 hover:bg-white/25 text-white'
                   : 'bg-sunken hover:bg-sunken text-ink-soft'

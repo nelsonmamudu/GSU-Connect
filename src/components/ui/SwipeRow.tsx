@@ -124,7 +124,7 @@ export function SwipeRow({
                 x.set(0);
                 open.current = false;
               }}
-              className={`flex w-[48px] flex-col items-center justify-center gap-1 rounded-[14px] text-[10px] font-bold ${tone}`}
+              className={`flex w-[48px] flex-col items-center justify-center gap-1 rounded-[14px] text-[12px] font-bold ${tone}`}
             >
               {action.icon}
               <span>{action.label}</span>

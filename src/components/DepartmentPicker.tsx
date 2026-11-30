@@ -263,7 +263,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">{dept.name}</p>
-                      <p className="text-[11px] text-ink-muted truncate">
+                      <p className="text-[12px] text-ink-muted truncate">
                         {formatFacultyLabel(dept.faculty)}
                       </p>
                     </div>

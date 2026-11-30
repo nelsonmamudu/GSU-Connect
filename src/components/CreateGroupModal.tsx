@@ -209,7 +209,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     }`}
                   >
                     <p className="text-xs font-bold">{opt.label}</p>
-                    <p className="text-[11px] text-ink-muted mt-0.5 leading-snug">
+                    <p className="text-[12px] text-ink-muted mt-0.5 leading-snug">
                       {opt.hint}
                     </p>
                   </button>
@@ -323,7 +323,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                             <p className="text-xs font-bold text-ink truncate">
                               {member.fullName}
                             </p>
-                            <p className="text-[11px] text-ink-muted truncate">
+                            <p className="text-[12px] text-ink-muted truncate">
                               {member.department} ·{' '}
                               {formatCompactLevelLabel(member.level, member.is_alumni)}
                               {canViewMemberIdNumber(currentUser, member.uid) && member.idNumber && (

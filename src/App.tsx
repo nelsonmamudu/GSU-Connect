@@ -1,3 +1,5 @@
+import { FeedView } from './components/FeedView';
+import { CreateSheet, type CreateAction } from './components/CreateSheet';
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
@@ -45,6 +47,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Plus,
   Radio,
   Shield,
   Sparkles,
@@ -100,6 +103,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
+import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 import { TabGlide } from './components/ui/Glass';
 
@@ -159,12 +163,15 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
 };
 
 type AppTab =
-  // The five primary tabs.
+  // The four primary destinations. The centre ＋ is an action, not a tab.
+  | 'feed'
   | 'chats'
-  | 'announcements'
   | 'campus'
-  | 'academics'
   | 'profile'
+  // Sections of the Campus hub. They keep their own history entry so back and
+  // links behave, but they never appear in the bottom bar.
+  | 'announcements'
+  | 'academics'
   // Internal overlay, reached from Profile, never a primary tab.
   | 'admin'
   // Backwards-compatible aliases.
@@ -239,7 +246,12 @@ function MainApp() {
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
-  const permissions = usePermissions(currentUser);
+  // Grant-only roles (moderator, office staff, ...) arrive from role_grants and
+  // widen the stored role for this session. They never replace it.
+  const [grantRoles, setGrantRoles] = useState<string[]>([]);
+  const permissions = usePermissions(
+    currentUser ? { ...currentUser, grants: grantRoles } : currentUser
+  );
 
   const [isFounder, setIsFounder] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
@@ -318,18 +330,9 @@ function MainApp() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
-    // The wallpaper keys off data-theme, so an explicit light choice has to be
-    // written down: without it a dark-OS device paints a dark wallpaper behind
-    // light UI tokens. The class and the attribute stay in step from here.
+    // The policy sheets in index.html and the native shell both read the
+    // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;
-    // The SVG tier bakes dark-mode tone compression into each filter. Rebuild
-    // after the theme attribute changes so glass does not retain the old tone.
-    window.requestAnimationFrame(() => {
-      const glass = (globalThis as typeof globalThis & {
-        LiquidGlass?: { refresh?: (force?: boolean) => void };
-      }).LiquidGlass;
-      glass?.refresh?.(true);
-    });
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -618,6 +621,23 @@ function MainApp() {
     );
     return () => unsub();
   }, [authReady, authUid, profileReloadKey]);
+
+  // 3. Live capability grants for this account. A failure just means no grants:
+  // the stored role still governs, and the Access tab explains what is missing.
+  const grantsForUid = currentUser?.uid;
+  useEffect(() => {
+    let active = true;
+    setGrantRoles([]);
+    if (!grantsForUid) return;
+    fetchMyGrantRoles(grantsForUid)
+      .then((roles) => {
+        if (active) setGrantRoles(roles);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [grantsForUid]);
 
   const retryProfileLoad = () => {
     setProfileLoadError(null);
@@ -1424,34 +1444,41 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
+    { id: 'feed', label: 'Feed', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    {
-      id: 'announcements',
-      label: 'Notice Board',
-      icon: Megaphone,
-      dot: hasUnreadAnnouncements,
-    },
     { id: 'campus', label: 'Campus', icon: Compass },
-    { id: 'academics', label: 'Academics', icon: BookOpen },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  // Exactly five primary destinations. Admin/verification is an overlay opened
-  // from Profile, so it never appears as a sixth navigation tab.
-  const primaryTabs: AppTab[] = ['chats', 'announcements', 'campus', 'academics', 'profile'];
+  // Four destinations and a centre create action: five slots in the bar.
+  // Admin/verification is an overlay from Me, so it is never a tab.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  // Index of the active slot, used to glide the floating tab highlight.
-  const activeTabIndex = Math.max(0, mobileCoreTabs.indexOf(activeTab));
+  // Column each destination occupies. The create action owns column 2, so the
+  // Campus sections (which share the Campus column) glide to slot 3.
+  const tabSlots: Partial<Record<AppTab, number>> = {
+    feed: 0,
+    chats: 1,
+    campus: 3,
+    announcements: 3,
+    academics: 3,
+    profile: 4,
+  };
+  const activeTabIndex = tabSlots[activeTab] ?? 0;
+  // The bar's five columns, in order. The create action sits in the middle.
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const [createOpen, setCreateOpen] = useState(false);
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
 
   const pageTitles: Record<AppTab, string> = {
+    feed: 'Feed',
     chats: 'Chats',
-    announcements: 'Notice Board',
+    announcements: 'Campus · Notices',
     campus: 'Campus',
-    academics: 'Academics',
-    profile: 'Profile',
+    academics: 'Campus · Academics',
+    profile: 'Me',
     admin: 'Verification & Admin',
     today: 'Chats',
     courses: 'Academics',
@@ -1482,6 +1509,8 @@ function MainApp() {
       repository: 'academics',
       people: 'campus',
       admin: 'profile',
+      // The old Notice Board tab is now a Campus section.
+      announcements: 'announcements',
     };
     const target = tabAliases[tabId] ?? tabId;
     setActiveTab(target);
@@ -1501,6 +1530,15 @@ function MainApp() {
               GSU Connect
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-bold text-on-brand hover:bg-brand-strong"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create
+          </button>
 
           <nav aria-label="Primary navigation" className="space-y-1">
           {primaryTabs.map((tabId) => {
@@ -1534,7 +1572,7 @@ function MainApp() {
                     <span className="whitespace-nowrap">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 ? (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : (
@@ -1574,7 +1612,7 @@ function MainApp() {
               <p className="text-xs font-bold text-ink truncate">
                 {currentUser.fullName}
               </p>
-              <p className="text-[11px] text-ink-muted truncate">
+              <p className="text-[12px] text-ink-muted truncate">
                 {currentUser.department} ·{' '}
                 {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
               </p>
@@ -1686,7 +1724,7 @@ function MainApp() {
                     {daysRemaining === 1 ? 'day' : 'days'} to keep access.
                   </p>
                   {verifyAlumniError && (
-                    <p className="text-[11px] text-danger font-medium">
+                    <p className="text-[12px] text-danger font-medium">
                       {verifyAlumniError}
                     </p>
                   )}
@@ -1728,7 +1766,7 @@ function MainApp() {
                   setActiveChatId(targetChatId);
                   setActiveTab('chats');
                 }}
-                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[11px] hover:bg-brand-subtle cursor-pointer"
+                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[12px] hover:bg-brand-subtle cursor-pointer"
               >
                 View Chat
               </button>
@@ -1757,7 +1795,7 @@ function MainApp() {
                   setWorkspaceError(null);
                   workspaceHandleRef.current?.retryAll();
                 }}
-                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[11px] cursor-pointer"
+                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[12px] cursor-pointer"
               >
                 Retry
               </button>
@@ -1842,9 +1880,20 @@ function MainApp() {
               }
             />
           )}
+          {activeTab === 'feed' && (
+            <FeedView
+              currentUser={currentUser}
+              announcements={myAnnouncements}
+              confessions={confessions}
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenGist={() => setActiveTab('campus')}
+            />
+          )}
           {activeTab === 'campus' && (
             <CampusView
               currentUserId={currentUser.uid}
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenAcademics={() => setActiveTab('academics')}
               feed={
                 <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
                   <LazyConfessionsView
@@ -1978,7 +2027,14 @@ function MainApp() {
               }
             >
               <LazyAdminView
-                currentUser={currentUser}
+                currentUser={{ ...currentUser, grants: grantRoles }}
+                onGrantsChanged={() => {
+                  if (grantsForUid) {
+                    fetchMyGrantRoles(grantsForUid)
+                      .then(setGrantRoles)
+                      .catch(() => undefined);
+                  }
+                }}
                 isFounder={isFounder}
                 pendingUsers={pendingUsers}
                 allUsers={allUsers}
@@ -2016,8 +2072,24 @@ function MainApp() {
           className="gx-tabbar md:hidden"
         >
           <TabGlide index={activeTabIndex} />
-          {mobileCoreTabs.map((tabId) => {
-            const item = navItems.find((n) => n.id === tabId)!;
+          {tabBarSlots.map((slot) => {
+            if (slot === 'create') {
+              return (
+                <button
+                  key="create"
+                  type="button"
+                  aria-label="Create"
+                  onClick={() => setCreateOpen(true)}
+                  className="gx-tab relative min-w-0 text-on-brand"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-[12px] font-semibold leading-none">Create</span>
+                </button>
+              );
+            }
+            const item = navItems.find((n) => n.id === slot)!;
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -2036,7 +2108,7 @@ function MainApp() {
                     className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : ''}`}
                   />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[12px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}
@@ -2048,7 +2120,7 @@ function MainApp() {
                   )}
                 </span>
                 <span
-                  className={`text-[10.5px] leading-none whitespace-nowrap transition-opacity ${
+                  className={`text-[12px] leading-none whitespace-nowrap transition-opacity ${
                     isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
                   }`}
                 >
@@ -2059,6 +2131,22 @@ function MainApp() {
           })}
         </nav>
       )}
+
+      <CreateSheet
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        canPublishNotice={Boolean(
+          permissions.canPostGlobalNotice ||
+            permissions.canPostFacultyNotice ||
+            permissions.canPostDeptNotice ||
+            currentUser.role === 'class_rep'
+        )}
+        onPick={(action: CreateAction) => {
+          if (action === 'notice') setActiveTab('announcements');
+          else if (action === 'chat' || action === 'group') setActiveTab('chats');
+          else setActiveTab('campus');
+        }}
+      />
 
       {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
       {mobileDrawerOpen && !hideMobileBottomBar && (
@@ -2111,14 +2199,14 @@ function MainApp() {
                     </p>
                     <RoleBadge role={currentUser.role} founder={isFounder} />
                   </div>
-                  <p className="text-[11px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
+                  <p className="text-[12px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
                     <span className="truncate">{currentUser.department}</span>
                     <span aria-hidden="true">·</span>
                     <span className="shrink-0">
                       {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
                     </span>
                   </p>
-                  <p className="text-[11px] font-mono text-ink-muted truncate">
+                  <p className="text-[12px] font-mono text-ink-muted truncate">
                     {currentUser.idNumber}
                   </p>
                 </div>
@@ -2127,11 +2215,11 @@ function MainApp() {
               {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                     More campus tools
                   </p>
                   {drawerAttentionCount > 0 && (
-                    <span className="text-[11px] font-mono font-bold text-brand">
+                    <span className="text-[12px] font-mono font-bold text-brand">
                       {drawerAttentionCount} new
                     </span>
                   )}
@@ -2165,7 +2253,7 @@ function MainApp() {
                         </span>
                         <span className="flex items-center gap-2">
                           {item.badge !== undefined && item.badge > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                               {item.badge > 99 ? '99+' : item.badge}
                             </span>
                           ) : (
@@ -2186,7 +2274,7 @@ function MainApp() {
 
               {/* Core Campus Sections Quick Jump */}
               <div className="space-y-1.5 pt-2 border-t border-line">
-                <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <p className="px-2 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                   Campus Hub
                 </p>
                 <div className="space-y-1">
@@ -2217,7 +2305,7 @@ function MainApp() {
                           <span>{item.label}</span>
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                             {item.badge > 99 ? '99+' : item.badge}
                           </span>
                         )}

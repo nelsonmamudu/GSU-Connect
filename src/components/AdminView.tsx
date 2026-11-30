@@ -63,6 +63,7 @@ import {
 } from '../types';
 import { CreateGroupModal } from './CreateGroupModal';
 import { RoleBadge } from './RoleBadge';
+import { RolesView } from './RolesView';
 import { UserAvatar } from './UserAvatar';
 import { Alert } from './ui/Alert';
 import { Badge } from './ui/Badge';
@@ -101,9 +102,11 @@ interface AdminViewProps {
   onOpenGroup?: (chatId: string) => void;
   /** Founder has full admin rights plus protection from demotion. */
   isFounder?: boolean;
+  /** Called after a capability grant or revoke, so App can refresh its own. */
+  onGrantsChanged?: () => void;
 }
 
-type AdminSubTab = 'pending' | 'reports' | 'users' | 'groups' | 'departments' | 'settings';
+type AdminSubTab = 'pending' | 'reports' | 'users' | 'roles' | 'groups' | 'departments' | 'settings';
 
 function reviewFailure(err: unknown): string {
   const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
@@ -131,6 +134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onLoadMore,
   onOpenGroup,
   isFounder = false,
+  onGrantsChanged,
 }) => {
   const isAdmin = usePermissions(currentUser).canAccessAdminPanel || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
@@ -407,6 +411,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       items.push(
         { key: 'reports', label: 'Reports', count: openReportsCount },
         { key: 'users', label: 'Roles & Users' },
+        { key: 'roles', label: 'Access', icon: ShieldCheck },
         { key: 'groups', label: 'Groups', count: allGroups.length },
         { key: 'departments', label: 'Departments', count: departments.length },
         { key: 'settings', label: 'Settings', icon: Settings }
@@ -1179,7 +1184,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </p>
 
                         <p
-                          className="text-[11px] text-ink-muted font-mono truncate"
+                          className="text-[12px] text-ink-muted font-mono truncate"
                           title={user.email || undefined}
                         >
                           Email:{' '}
@@ -1239,7 +1244,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {!user.proofMethod && (
                       <div className="rounded-2xl border border-dashed border-line dark:border-line/80 px-3.5 py-2.5 space-y-2">
                         <p
-                          className={`text-[11px] ${
+                          className={`text-[12px] ${
                             nudgeState[user.uid]?.status === 'error' ? 'text-danger' : 'text-ink-muted'
                           }`}
                         >
@@ -1559,23 +1564,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </span>
                         <RoleBadge role={user.role} showStudent />
                         {user.is_alumni && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
                             <Award className="w-3 h-3" />
                             <span>Alumni</span>
                           </span>
                         )}
                         {user.is_alumni && user.is_exempt && !expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
                             Exempt
                           </span>
                         )}
                         {verifyPending && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
                             Verify pending
                           </span>
                         )}
                         {expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
                             Expired
                           </span>
                         )}
@@ -1907,7 +1912,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => handleDeleteGroup(group)}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {busyId === group.id ? 'Deleting...' : 'Confirm'}
                           </button>
@@ -1915,7 +1920,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => setConfirmDeleteGroupId(null)}
-                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[12px] font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -2052,6 +2057,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {/* Auth Domain Settings (Admins only) */}
+      {isAdmin && subTab === 'roles' && (
+        <RolesView
+          currentUser={currentUser}
+          candidates={approvedUsers}
+          onGrantsChanged={onGrantsChanged}
+        />
+      )}
+
       {isAdmin && subTab === 'settings' && (
         <div className="glass-hero p-6 max-w-xl space-y-4">
           <div className="flex items-start gap-3">

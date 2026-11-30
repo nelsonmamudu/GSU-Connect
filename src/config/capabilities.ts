@@ -1,383 +1,383 @@
-// The capability matrix: one place that says what each role may do and how wide
-// its reach is. The server copy of this table is generated from here by
-// scripts/emit-capability-seed.mjs and enforced by public.has_capability(), so
-// the app and the database cannot drift: tests/capability-seed.test.ts fails as
-// soon as the migration's generated block stops matching this file.
+// The capability model: twelve roles, one matrix, one source of truth.
 //
-// A grant never changes a stored role. It adds a bundle of capabilities for a
-// window and a scope, which is how a lecturer moderates for one semester or an
-// office clerk answers the bursary desk without becoming an admin.
+// Blueprint rule: nothing in the app should ask `role === 'lecturer'`. It asks
+// `can('notice.publish.department', scope)`. Roles are just bundles of
+// capabilities, and a grant can add one bundle to a person without changing
+// their stored role (a lecturer who moderates, an office clerk who answers the
+// bursary desk).
+//
+// This module is the UI's copy of the model. The database still decides: RLS
+// and public.can_*() remain authoritative, so a stale client cannot grant what
+// the server would refuse.
 
-/** How wide a holder's reach is. `self` means their own account only. */
+import { normalizeUserRole, type UserRole } from '../types';
+
+/** How wide a role's authority reaches. Ordered narrow → wide. */
 export type ScopeTier = 'self' | 'level' | 'department' | 'faculty' | 'institution' | 'global';
 
-/** The admin-panel section a capability is filed under. */
-export type CapabilityGrouping =
-  | 'access'
-  | 'notice'
-  | 'academics'
-  | 'community'
-  | 'account';
+export const SCOPE_ORDER: readonly ScopeTier[] = [
+  'self',
+  'level',
+  'department',
+  'faculty',
+  'institution',
+  'global',
+];
 
-export interface CapabilityDefinition {
-  /** Dotted id, e.g. `notice.publish.department`. Stored as `capabilities.id`. */
-  id: string;
-  grouping: CapabilityGrouping;
-  label: string;
-}
-
-export interface RoleDefinition {
-  role: string;
-  label: string;
-  /** The widest scope this role can ever hold. */
-  scopeTier: ScopeTier;
-  /** Grant-only roles are never stored on a profile; they only arrive as grants. */
-  grantOnly: boolean;
-  summary: string;
-}
-
-export const CAPABILITIES = [
-  { id: 'admin.panel.access', grouping: 'access', label: 'Open the admin panel' },
-  { id: 'roles.view', grouping: 'access', label: 'Read the capability matrix' },
-  { id: 'users.approve.student', grouping: 'access', label: 'Approve students and alumni' },
-  { id: 'users.approve.staff', grouping: 'access', label: 'Approve staff' },
-  { id: 'users.assign_role', grouping: 'access', label: 'Assign roles' },
-  { id: 'users.suspend', grouping: 'access', label: 'Suspend an account' },
-  { id: 'users.verify.class', grouping: 'access', label: 'Verify own class' },
-  { id: 'insights.view', grouping: 'access', label: 'See management insights' },
-  { id: 'notice.publish.global', grouping: 'notice', label: 'Publish campus-wide notices' },
-  { id: 'notice.publish.faculty', grouping: 'notice', label: 'Publish faculty notices' },
-  { id: 'notice.publish.department', grouping: 'notice', label: 'Publish department notices' },
-  { id: 'notice.publish.level', grouping: 'notice', label: 'Publish class notices' },
-  { id: 'notice.review', grouping: 'notice', label: 'Review notice submissions' },
-  { id: 'notice.acknowledge.stats', grouping: 'notice', label: 'Read acknowledge rates' },
-  { id: 'timetable.edit', grouping: 'academics', label: 'Edit the timetable' },
-  { id: 'materials.publish', grouping: 'academics', label: 'Publish study materials' },
-  { id: 'materials.review', grouping: 'academics', label: 'Review materials' },
-  { id: 'gpa.export', grouping: 'academics', label: 'Export results' },
-  { id: 'radar.update', grouping: 'community', label: 'Update class radar' },
-  { id: 'gist.post', grouping: 'community', label: 'Post to Gist' },
-  { id: 'gist.moderate', grouping: 'community', label: 'Moderate Gist' },
-  { id: 'chat.create.group', grouping: 'community', label: 'Create a group chat' },
-  { id: 'chat.moderate', grouping: 'community', label: 'Moderate chats' },
-  { id: 'reports.review', grouping: 'community', label: 'Work the report queue' },
-  { id: 'page.publish', grouping: 'community', label: 'Publish to a page' },
-  { id: 'desk.answer', grouping: 'community', label: 'Answer the service desk' },
-  { id: 'market.list', grouping: 'community', label: 'List in the marketplace' },
-  { id: 'account.export', grouping: 'account', label: 'Export own data' },
-  { id: 'account.delete', grouping: 'account', label: 'Delete own account' },
-] as const satisfies readonly CapabilityDefinition[];
-
-export type CapabilityId = (typeof CAPABILITIES)[number]['id'];
-
-export const ROLES = [
-  {
-    role: 'founder',
-    label: 'Founder',
-    scopeTier: 'global',
-    grantOnly: false,
-    summary: 'Owns the platform: every queue, every scope, every setting.',
-  },
-  {
-    role: 'institution_admin',
-    label: 'Institution admin',
-    scopeTier: 'institution',
-    grantOnly: true,
-    summary: 'Runs one institution end to end, including staff approvals.',
-  },
-  {
-    role: 'faculty_admin',
-    label: 'Faculty admin',
-    scopeTier: 'faculty',
-    grantOnly: false,
-    summary: 'Approves people and publishes inside one faculty.',
-  },
-  {
-    role: 'dept_admin',
-    label: 'Department admin',
-    scopeTier: 'department',
-    grantOnly: false,
-    summary: 'Runs a department: approvals, timetable and notices.',
-  },
-  {
-    role: 'lecturer',
-    label: 'Lecturer',
-    scopeTier: 'department',
-    grantOnly: false,
-    summary: 'Teaches: publishes materials and moves the timetable.',
-  },
-  {
-    role: 'class_rep',
-    label: 'Class rep',
-    scopeTier: 'level',
-    grantOnly: false,
-    summary: 'Speaks for one class and verifies its members.',
-  },
-  {
-    role: 'student',
-    label: 'Student',
-    scopeTier: 'self',
-    grantOnly: false,
-    summary: 'Reads, talks and posts to Gist. Nothing official.',
-  },
-  {
-    role: 'alumni',
-    label: 'Alumni',
-    scopeTier: 'self',
-    grantOnly: false,
-    summary: 'Keeps the community and the alumni lane, no campus authority.',
-  },
-  {
-    role: 'moderator',
-    label: 'Moderator',
-    scopeTier: 'faculty',
-    grantOnly: true,
-    summary: 'Trust and safety: works reports, hides harm, never edits roles.',
-  },
-  {
-    role: 'office_staff',
-    label: 'Office / unit staff',
-    scopeTier: 'department',
-    grantOnly: true,
-    summary: 'Answers the desk and speaks for one office page.',
-  },
-  {
-    role: 'org_lead',
-    label: 'Society lead',
-    scopeTier: 'department',
-    grantOnly: true,
-    summary: 'Runs a society page and its group chat.',
-  },
-  {
-    role: 'applicant',
-    label: 'Applicant',
-    scopeTier: 'self',
-    grantOnly: false,
-    summary: 'Signed up but not approved yet: can read, cannot post.',
-  },
-] as const satisfies readonly RoleDefinition[];
-
-export type CapabilityRole = (typeof ROLES)[number]['role'];
-
-// Order matters only for the generated SQL: roles, capabilities and each role's
-// capabilities keep this order, so regenerating the seed block is a clean diff
-// instead of a reshuffle.
-export const ROLE_CAPABILITIES: Readonly<Record<CapabilityRole, readonly CapabilityId[]>> = {
-  founder: [
-    'admin.panel.access',
-    'roles.view',
-    'users.approve.student',
-    'users.approve.staff',
-    'users.assign_role',
-    'users.suspend',
-    'users.verify.class',
-    'insights.view',
-    'notice.publish.global',
-    'notice.publish.faculty',
-    'notice.publish.department',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'materials.review',
-    'gpa.export',
-    'radar.update',
-    'gist.post',
-    'gist.moderate',
-    'chat.create.group',
-    'chat.moderate',
-    'reports.review',
-    'page.publish',
-    'desk.answer',
-    'market.list',
-    'account.export',
-    'account.delete',
-  ],
-  institution_admin: [
-    'admin.panel.access',
-    'roles.view',
-    'users.approve.student',
-    'users.approve.staff',
-    'users.assign_role',
-    'users.suspend',
-    'users.verify.class',
-    'insights.view',
-    'notice.publish.faculty',
-    'notice.publish.department',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'materials.review',
-    'gpa.export',
-    'radar.update',
-    'gist.post',
-    'gist.moderate',
-    'chat.create.group',
-    'chat.moderate',
-    'reports.review',
-    'page.publish',
-    'desk.answer',
-    'market.list',
-    'account.export',
-    'account.delete',
-  ],
-  faculty_admin: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'notice.publish.department',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'materials.review',
-    'gist.moderate',
-    'chat.moderate',
-    'admin.panel.access',
-    'roles.view',
-    'insights.view',
-    'users.approve.student',
-    'users.approve.staff',
-    'users.assign_role',
-    'users.suspend',
-    'notice.publish.faculty',
-    'reports.review',
-    'page.publish',
-  ],
-  dept_admin: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'notice.publish.department',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'materials.review',
-    'gist.moderate',
-    'chat.moderate',
-    'admin.panel.access',
-    'roles.view',
-    'insights.view',
-    'users.approve.student',
-    'users.assign_role',
-    'users.suspend',
-    'reports.review',
-    'page.publish',
-  ],
-  lecturer: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'notice.publish.department',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'materials.review',
-    'gist.moderate',
-    'chat.moderate',
-  ],
-  class_rep: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'notice.publish.level',
-    'notice.review',
-    'notice.acknowledge.stats',
-    'timetable.edit',
-    'materials.publish',
-    'users.verify.class',
-    'radar.update',
-    'market.list',
-    'gist.moderate',
-    'chat.moderate',
-  ],
-  student: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'market.list',
-    'gpa.export',
-  ],
-  alumni: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'market.list',
-    'gpa.export',
-  ],
-  moderator: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'reports.review',
-    'gist.moderate',
-    'chat.moderate',
-    'notice.review',
-  ],
-  office_staff: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'page.publish',
-    'desk.answer',
-    'notice.publish.department',
-    'notice.acknowledge.stats',
-  ],
-  org_lead: [
-    'gist.post',
-    'chat.create.group',
-    'account.export',
-    'account.delete',
-    'page.publish',
-    'market.list',
-  ],
-  applicant: [],
+export const SCOPE_LABELS: Record<ScopeTier, string> = {
+  self: 'Own account',
+  level: 'Own class',
+  department: 'Own department',
+  faculty: 'Own faculty',
+  institution: 'Whole institution',
+  global: 'Every campus',
 };
 
-/** Roles that exist only as a grant; the database refuses them as a stored role. */
-export const GRANT_ONLY_ROLES: readonly CapabilityRole[] = ROLES.filter((entry) => entry.grantOnly).map(
-  (entry) => entry.role
-);
+/** Every capability the app knows how to check, grouped by the job it serves. */
+export const CAPABILITY_GROUPS = [
+  { id: 'access', label: 'Access' },
+  { id: 'notice', label: 'Notices' },
+  { id: 'academics', label: 'Academics' },
+  { id: 'community', label: 'Community' },
+  { id: 'account', label: 'Account' },
+] as const;
 
-/** Roles that exist only to describe a state: `applicant` is a pending signup,
- *  never stored on a profile and never granted. effective_roles() returns
- *  nothing for an unapproved account, so this row carries no authority. */
-export const CATALOG_ONLY_ROLES: readonly CapabilityRole[] = ['applicant'];
+export type CapabilityGroup = (typeof CAPABILITY_GROUPS)[number]['id'];
 
-/** Capability ids a stored role holds, before any grant. */
-export function capabilitiesForRole(role: string | null | undefined): readonly CapabilityId[] {
-  const key = (role || '').trim().toLowerCase();
-  return (ROLE_CAPABILITIES as Record<string, readonly CapabilityId[]>)[key] ?? [];
+export const CAPABILITIES = [
+  { id: 'admin.panel.access', group: 'access', label: 'Open the admin panel', hint: 'See the queues and settings behind the app' },
+  { id: 'roles.view', group: 'access', label: 'Read the capability matrix', hint: 'See what every role can do' },
+  { id: 'users.approve.student', group: 'access', label: 'Approve students and alumni', hint: 'Clear identity checks in scope' },
+  { id: 'users.approve.staff', group: 'access', label: 'Approve staff', hint: 'Admit lecturers and admins' },
+  { id: 'users.assign_role', group: 'access', label: 'Assign roles', hint: 'Never above their own level' },
+  { id: 'users.suspend', group: 'access', label: 'Suspend an account', hint: 'Block access without deleting data' },
+  { id: 'users.verify.class', group: 'access', label: 'Verify own class', hint: 'Confirm classmates for the roster' },
+  { id: 'insights.view', group: 'access', label: 'See management insights', hint: 'Read rates, growth and queue health' },
+
+  { id: 'notice.publish.global', group: 'notice', label: 'Publish campus-wide notices', hint: 'Every approved account sees it' },
+  { id: 'notice.publish.faculty', group: 'notice', label: 'Publish faculty notices', hint: 'Scoped to one faculty' },
+  { id: 'notice.publish.department', group: 'notice', label: 'Publish department notices', hint: 'Scoped to one department' },
+  { id: 'notice.publish.level', group: 'notice', label: 'Publish class notices', hint: 'Scoped to one level' },
+  { id: 'notice.review', group: 'notice', label: 'Review notice submissions', hint: 'Approve or return queued notices' },
+  { id: 'notice.acknowledge.stats', group: 'notice', label: 'Read acknowledge rates', hint: 'Who has seen a notice, by cohort' },
+
+  { id: 'timetable.edit', group: 'academics', label: 'Edit the timetable', hint: 'Change rooms, times and venues' },
+  { id: 'materials.publish', group: 'academics', label: 'Publish study materials', hint: 'Past questions, slides, handouts' },
+  { id: 'materials.review', group: 'academics', label: 'Review materials', hint: 'Approve uploads before they go live' },
+  { id: 'gpa.export', group: 'academics', label: 'Export results', hint: 'Download a GPA record' },
+
+  { id: 'radar.update', group: 'community', label: 'Update class radar', hint: 'Mark a lecture moved or cancelled' },
+  { id: 'gist.post', group: 'community', label: 'Post to Gist', hint: 'Anonymous to students, attributable to moderators' },
+  { id: 'gist.moderate', group: 'community', label: 'Moderate Gist', hint: 'Hide posts and apply the strike ladder' },
+  { id: 'chat.create.group', group: 'community', label: 'Create a group chat', hint: 'Class, department or invited' },
+  { id: 'chat.moderate', group: 'community', label: 'Moderate chats', hint: 'Remove messages and mute members' },
+  { id: 'reports.review', group: 'community', label: 'Work the report queue', hint: 'Hide first, then decide' },
+  { id: 'page.publish', group: 'community', label: 'Publish to a page', hint: 'Office, unit or society page' },
+  { id: 'desk.answer', group: 'community', label: 'Answer the service desk', hint: 'Reply to tickets from students' },
+  { id: 'market.list', group: 'community', label: 'List in the marketplace', hint: 'Post an item for sale' },
+
+  { id: 'account.export', group: 'account', label: 'Export own data', hint: 'Download everything the account holds' },
+  { id: 'account.delete', group: 'account', label: 'Delete own account', hint: 'Leave and remove the profile' },
+] as const;
+
+export type Capability = (typeof CAPABILITIES)[number]['id'];
+
+export const CAPABILITY_LABELS: Record<Capability, string> = Object.fromEntries(
+  CAPABILITIES.map((c) => [c.id, c.label])
+) as Record<Capability, string>;
+
+const ALL_CAPABILITIES: readonly Capability[] = CAPABILITIES.map((c) => c.id);
+
+/* ------------------------------------------------------------------ */
+/* The twelve roles                                                    */
+/* ------------------------------------------------------------------ */
+
+export const CAPABILITY_ROLES = [
+  'founder',
+  'institution_admin',
+  'faculty_admin',
+  'dept_admin',
+  'lecturer',
+  'class_rep',
+  'student',
+  'alumni',
+  'moderator',
+  'office_staff',
+  'org_lead',
+  'applicant',
+] as const;
+
+export type CapabilityRole = (typeof CAPABILITY_ROLES)[number];
+
+export interface RoleCard {
+  id: CapabilityRole;
+  label: string;
+  /** One line a student would understand. */
+  summary: string;
+  scope: ScopeTier;
+  /** Comes from a grant rather than the stored role, so one person can hold it. */
+  grantOnly: boolean;
+  /** Stored role this maps to, or null for a pure grant / account state. */
+  dbRole: UserRole | null;
+  capabilities: readonly Capability[];
 }
 
-/** Does a stored role hold this capability? Scope and grants are not considered. */
-export function roleGrantsCapability(
-  role: string | null | undefined,
-  capability: string | null | undefined
-): boolean {
-  const wanted = (capability || '').trim().toLowerCase();
-  if (!wanted) return false;
-  return capabilitiesForRole(role).includes(wanted as CapabilityId);
+const COMMUNITY_BASELINE: readonly Capability[] = [
+  'gist.post',
+  'chat.create.group',
+  'account.export',
+  'account.delete',
+];
+
+const PUBLISHING_STAFF: readonly Capability[] = [
+  ...COMMUNITY_BASELINE,
+  'notice.publish.department',
+  'notice.publish.level',
+  'notice.review',
+  'notice.acknowledge.stats',
+  'timetable.edit',
+  'materials.publish',
+  'materials.review',
+  // Scoped moderation of their own department space.
+  'gist.moderate',
+  'chat.moderate',
+];
+
+export const ROLES: Record<CapabilityRole, RoleCard> = {
+  founder: {
+    id: 'founder',
+    label: 'Founder',
+    summary: 'Owns the platform: every queue, every scope, every setting.',
+    scope: 'global',
+    grantOnly: false,
+    dbRole: 'founder',
+    capabilities: ALL_CAPABILITIES,
+  },
+  institution_admin: {
+    id: 'institution_admin',
+    label: 'Institution admin',
+    summary: 'Runs one institution end to end, including staff approvals.',
+    scope: 'institution',
+    grantOnly: true,
+    dbRole: null,
+    // Everything except platform-wide notices: that stays with the founder, so
+    // one campus cannot speak for the others.
+    capabilities: ALL_CAPABILITIES.filter((c) => c !== 'notice.publish.global'),
+  },
+  faculty_admin: {
+    id: 'faculty_admin',
+    label: 'Faculty admin',
+    summary: 'Approves people and publishes inside one faculty.',
+    scope: 'faculty',
+    grantOnly: false,
+    dbRole: 'faculty_admin',
+    capabilities: [
+      ...PUBLISHING_STAFF,
+      'admin.panel.access',
+      'roles.view',
+      'insights.view',
+      'users.approve.student',
+      'users.approve.staff',
+      'users.assign_role',
+      'users.suspend',
+      'notice.publish.faculty',
+      'reports.review',
+      'page.publish',
+    ],
+  },
+  dept_admin: {
+    id: 'dept_admin',
+    label: 'Department admin',
+    summary: 'Runs a department: approvals, timetable and notices.',
+    scope: 'department',
+    grantOnly: false,
+    dbRole: 'dept_admin',
+    capabilities: [
+      ...PUBLISHING_STAFF,
+      'admin.panel.access',
+      'roles.view',
+      'insights.view',
+      'users.approve.student',
+      'users.assign_role',
+      'users.suspend',
+      'reports.review',
+      'page.publish',
+    ],
+  },
+  lecturer: {
+    id: 'lecturer',
+    label: 'Lecturer',
+    summary: 'Teaches: publishes materials and moves the timetable.',
+    scope: 'department',
+    grantOnly: false,
+    dbRole: 'lecturer',
+    capabilities: PUBLISHING_STAFF,
+  },
+  class_rep: {
+    id: 'class_rep',
+    label: 'Class rep',
+    summary: 'Speaks for one class and verifies its members.',
+    scope: 'level',
+    grantOnly: false,
+    dbRole: 'class_rep',
+    capabilities: [
+      ...COMMUNITY_BASELINE,
+      'notice.publish.level',
+      'notice.review',
+      'notice.acknowledge.stats',
+      'timetable.edit',
+      'materials.publish',
+      'users.verify.class',
+      'radar.update',
+      'market.list',
+      'gist.moderate',
+      'chat.moderate',
+    ],
+  },
+  student: {
+    id: 'student',
+    label: 'Student',
+    summary: 'Reads, talks and posts to Gist. Nothing official.',
+    scope: 'self',
+    grantOnly: false,
+    dbRole: 'student',
+    capabilities: [...COMMUNITY_BASELINE, 'market.list', 'gpa.export'],
+  },
+  alumni: {
+    id: 'alumni',
+    label: 'Alumni',
+    summary: 'Keeps the community and the alumni lane, no campus authority.',
+    scope: 'self',
+    grantOnly: false,
+    dbRole: 'alumni',
+    capabilities: [...COMMUNITY_BASELINE, 'market.list', 'gpa.export'],
+  },
+  moderator: {
+    id: 'moderator',
+    label: 'Moderator',
+    summary: 'Trust and safety: works reports, hides harm, never edits roles.',
+    scope: 'faculty',
+    grantOnly: true,
+    dbRole: null,
+    capabilities: [
+      ...COMMUNITY_BASELINE,
+      'reports.review',
+      'gist.moderate',
+      'chat.moderate',
+      'notice.review',
+    ],
+  },
+  office_staff: {
+    id: 'office_staff',
+    label: 'Office / unit staff',
+    summary: 'Answers the desk and speaks for one office page.',
+    scope: 'department',
+    grantOnly: true,
+    dbRole: null,
+    capabilities: [
+      ...COMMUNITY_BASELINE,
+      'page.publish',
+      'desk.answer',
+      'notice.publish.department',
+      'notice.acknowledge.stats',
+    ],
+  },
+  org_lead: {
+    id: 'org_lead',
+    label: 'Society lead',
+    summary: 'Runs a society page and its group chat.',
+    scope: 'department',
+    grantOnly: true,
+    dbRole: null,
+    capabilities: [...COMMUNITY_BASELINE, 'page.publish', 'market.list'],
+  },
+  applicant: {
+    id: 'applicant',
+    label: 'Applicant',
+    summary: 'Signed up but not approved yet: can read, cannot post.',
+    scope: 'self',
+    grantOnly: false,
+    dbRole: null,
+    capabilities: [],
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* Lookups                                                             */
+/* ------------------------------------------------------------------ */
+
+export function isCapabilityRole(value?: string | null): value is CapabilityRole {
+  return Boolean(value && (CAPABILITY_ROLES as readonly string[]).includes(value));
 }
 
-/** The widest scope a role can hold. Unknown roles resolve to `self`. */
-export function roleScopeTier(role: string | null | undefined): ScopeTier {
-  const key = (role || '').trim().toLowerCase();
-  return ROLES.find((entry) => entry.role === key)?.scopeTier ?? 'self';
+/** Capabilities a role carries before any grant. */
+export function capabilitiesFor(role: CapabilityRole): readonly Capability[] {
+  return ROLES[role].capabilities;
+}
+
+/** True when a role lists the same capability twice; the SQL seed would drop it. */
+export function roleHasDuplicateCapabilities(role: CapabilityRole): boolean {
+  return new Set(ROLES[role].capabilities).size !== ROLES[role].capabilities.length;
+}
+
+export function can(role: CapabilityRole, capability: Capability): boolean {
+  return ROLES[role].capabilities.includes(capability);
+}
+
+/**
+ * Roles a person actually holds: their stored role plus any extra grants.
+ * `applicant` wins while the account is unapproved, because the trust backbone
+ * must not leak publishing rights to a pending sign-up.
+ */
+export interface CapabilityActor {
+  role?: string | null;
+  status?: string | null;
+  grants?: readonly string[] | null;
+}
+
+export function rolesForActor(actor?: CapabilityActor | null): CapabilityRole[] {
+  const status = (actor?.status || '').trim().toLowerCase();
+  if (status && status !== 'approved') return ['applicant'];
+
+  const stored = normalizeUserRole(actor?.role) as CapabilityRole | null;
+  const roles: CapabilityRole[] = stored && isCapabilityRole(stored) ? [stored] : ['student'];
+
+  for (const grant of actor?.grants || []) {
+    const key = (grant || '').trim().toLowerCase();
+    if (isCapabilityRole(key) && !roles.includes(key)) roles.push(key);
+  }
+  return roles;
+}
+
+/** Union of every capability the actor holds, grants included. */
+export function capabilitiesForActor(actor?: CapabilityActor | null): Capability[] {
+  const held = new Set<Capability>();
+  for (const role of rolesForActor(actor)) {
+    for (const capability of capabilitiesFor(role)) held.add(capability);
+  }
+  return ALL_CAPABILITIES.filter((capability) => held.has(capability));
+}
+
+export function actorCan(actor: CapabilityActor | null | undefined, capability: Capability): boolean {
+  return capabilitiesForActor(actor).includes(capability);
+}
+
+/** The widest scope the actor's roles reach, used to explain the model in UI. */
+export function actorScope(actor?: CapabilityActor | null): ScopeTier {
+  const roles = rolesForActor(actor);
+  return roles.reduce<ScopeTier>(
+    (widest, role) =>
+      SCOPE_ORDER.indexOf(ROLES[role].scope) > SCOPE_ORDER.indexOf(widest) ? ROLES[role].scope : widest,
+    'self'
+  );
+}
+
+/** Human summary for a set of capabilities, e.g. "Notice · Academics · Moderation". */
+export function capabilitySummary(capabilities: readonly Capability[]): string {
+  if (!capabilities.length) return 'Read only';
+  return CAPABILITY_GROUPS.filter((group) =>
+    capabilities.some((capability) => CAPABILITIES.find((c) => c.id === capability)?.group === group.id)
+  )
+    .map((group) => group.label)
+    .join(' · ');
 }

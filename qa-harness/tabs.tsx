@@ -8,18 +8,16 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/index.css';
-import '../src/glass-system.css';
-import '../src/liquid-glass.css';
-import '../src/liquid-glass-fx.css';
-import '../src/gsu-wallpaper.css';
-import '../src/theme-neo.css';
-import { MessageSquare, Megaphone, Compass, BookOpen, User as UserIcon } from 'lucide-react';
+import { MessageSquare, Megaphone, Compass, BookOpen, Plus, User as UserIcon } from 'lucide-react';
 import { TabGlide } from '../src/components/ui/Glass';
 import { AcademicsView } from '../src/components/AcademicsView';
 import { AnnouncementsView } from '../src/components/AnnouncementsView';
 import { CampusView } from '../src/components/CampusView';
 import { ProfileView } from '../src/components/ProfileView';
-import type { Announcement, AppUser, DepartmentItem } from '../src/types';
+import { FeedView } from '../src/components/FeedView';
+import { RolesView } from '../src/components/RolesView';
+import { ConfessionsView } from '../src/components/ConfessionsView';
+import type { Announcement, AppUser, CampusConfession, DepartmentItem } from '../src/types';
 
 const params = new URLSearchParams(window.location.search);
 const screen = params.get('screen') || 'notices';
@@ -40,6 +38,7 @@ const user = {
   idNumber: 'UG25/QAT/9101',
   idNumberNormalized: 'UG25QAT9101',
   accountType: 'student',
+  faculty: 'Science',
   department: 'Environmental Management',
   level: '200',
   role: 'class_rep',
@@ -91,6 +90,10 @@ const notices: Announcement[] = [
     scope: '200 Level',
     audienceKind: 'level',
     audienceValue: '200',
+    // Real rows carry these; the scoped checks read them, not the audience string.
+    scopeTier: 'level',
+    targetDepartment: 'Environmental Management',
+    targetLevel: '200',
     authorId: 'qa-fixture-uid',
     authorName: 'Amina Bello Musa',
     authorRole: 'class_rep',
@@ -131,6 +134,36 @@ const notices: Announcement[] = [
   },
 ];
 
+const gists: CampusConfession[] = [
+  {
+    id: 'g1',
+    category: 'Campus Gist',
+    text: 'LT2 air conditioning is finally working. Miracles do happen.',
+    status: 'approved',
+    upvoteCount: 120,
+    upvotedByMe: false,
+    createdAt: stamp(180),
+  },
+  {
+    id: 'g2',
+    category: 'Lecture Hall',
+    text: 'Does anyone have the CSC 305 slides from last week? The group chat link expired.',
+    status: 'approved',
+    upvoteCount: 34,
+    upvotedByMe: false,
+    createdAt: stamp(95),
+  },
+  {
+    id: 'g3',
+    category: 'Confession',
+    text: 'The canteen jollof has changed hands. Verdict: better rice, worse stew.',
+    status: 'approved',
+    upvoteCount: 88,
+    upvotedByMe: false,
+    createdAt: stamp(30),
+  },
+];
+
 function Placeholder({ label }: { label: string }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-6 text-[13px] text-ink-muted">
@@ -164,9 +197,41 @@ function Main() {
     );
   }
 
+  if (screen === 'gist') {
+    // Reported queue, open as the founder; the two reads it makes are stubbed by
+    // the capture script so the unmask line has real shape.
+    const admin = { ...user, role: 'founder', dbRole: 'founder' } as unknown as AppUser;
+    return <ConfessionsView currentUser={admin} confessions={gists} isFounder />;
+  }
+
+  if (screen === 'roles') {
+    // The Access tab is an admin screen; show it as the founder so the grant
+    // control is visible, with one candidate to hand a role to.
+    const admin = { ...user, role: 'founder', dbRole: 'founder' } as unknown as AppUser;
+    return <RolesView currentUser={admin} candidates={[user]} />;
+  }
+
+  if (screen === 'feed') {
+    return (
+      <FeedView
+        currentUser={user}
+        announcements={notices}
+        confessions={gists}
+        onOpenNotices={() => undefined}
+        onOpenGist={() => undefined}
+      />
+    );
+  }
+
   if (screen === 'campus') {
     return (
-      <CampusView currentUserId={user.uid} feed={<Placeholder label="Campus feed" />} />
+      <CampusView
+        currentUserId={user.uid}
+        feed={<Placeholder label="Campus feed" />}
+        directory={<Placeholder label="Directory" />}
+        onOpenNotices={() => undefined}
+        onOpenAcademics={() => undefined}
+      />
     );
   }
 
@@ -181,13 +246,15 @@ function Main() {
 
 function Shell() {
   const tabs = [
+    { id: 'feed', label: 'Feed', icon: Megaphone },
     { id: 'chats', label: 'Chats', icon: MessageSquare },
-    { id: 'notices', label: 'Notices', icon: Megaphone },
     { id: 'campus', label: 'Campus', icon: Compass },
-    { id: 'academics', label: 'Academics', icon: BookOpen },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'profile', label: 'Me', icon: UserIcon },
   ];
-  const idx = Math.max(0, tabs.findIndex((t) => t.id === screen));
+  // Mirrors App.tsx: four destinations and the create action in column 2.
+  const slots: (string | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const idx =
+    screen === 'feed' ? 0 : screen === 'chats' ? 1 : screen === 'profile' ? 4 : 3;
   return (
     <div className="min-h-screen app-shell flex flex-col bg-transparent">
       <header className="sticky top-0 z-20 flex px-3 pb-1 pt-2 sm:px-6">
@@ -200,13 +267,26 @@ function Shell() {
       </main>
       <nav aria-label="Primary navigation" className="gx-tabbar">
         <TabGlide index={idx} />
-        {tabs.map((t) => {
+        {slots.map((slot) => {
+          if (slot === 'create') {
+            return (
+              <button key="create" type="button" className="gx-tab relative min-w-0 text-on-brand">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
+                  <Plus className="h-5 w-5" />
+                </span>
+                <span className="text-[12px] leading-none font-semibold">Create</span>
+              </button>
+            );
+          }
+          const t = tabs.find((entry) => entry.id === slot)!;
           const Icon = t.icon;
-          const active = t.id === screen;
+          const active =
+            t.id === screen ||
+            (t.id === 'campus' && (screen === 'notices' || screen === 'academics'));
           return (
             <button key={t.id} type="button" className={`gx-tab relative min-w-0 ${active ? 'text-brand' : 'text-ink-muted'}`}>
               <Icon className={`h-[21px] w-[21px] ${active ? 'fill-current' : ''}`} />
-              <span className="text-[10.5px] leading-none font-semibold">{t.label}</span>
+              <span className="text-[12px] leading-none font-semibold">{t.label}</span>
             </button>
           );
         })}

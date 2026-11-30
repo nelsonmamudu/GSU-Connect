@@ -427,7 +427,7 @@ insert into public.role_capabilities (role, capability) values
   ('org_lead', 'account.delete'),
   ('org_lead', 'page.publish'),
   ('org_lead', 'market.list')
-on conflict (role, capability) do nothing;
+on conflict do nothing;
 -- END GENERATED MATRIX
 -- 4. Grant and revoke --------------------------------------------------------
 
@@ -534,13 +534,8 @@ grant select on table public.role_capabilities to authenticated;
 grant select on table public.role_grants to authenticated;
 
 -- 6. Capability paths in the can_*() functions -------------------------------
--- Each keeps a stored-role branch, so nothing that works today stops working,
--- while a grant-only role can act inside its scope and window. can_review_notice
--- is the one branch that changes rather than being copied: the old body keyed on
--- 'admin'/'staff'/'dept_helper', roles profiles no longer permits, so every real
--- admin was refused. It now follows the same scope ladder as
--- scoped_publish_instant(): founder anywhere, faculty admin in their faculty,
--- department admin and lecturer in their department, class rep in their level.
+-- Each keeps its stored-role branch: existing accounts behave exactly as they
+-- do today, while a grant-only role can act inside its scope and window.
 
 create or replace function public.can_submit_notice()
 returns boolean language sql stable security definer set search_path = '' as $function$
@@ -649,45 +644,15 @@ begin
     return true;
   end if;
 
-  -- The stored-role ladder mirrors scoped_publish_instant(): an admin reviews
-  -- inside the scope they may publish to, never above it. The old body named
-  -- 'admin'/'staff'/'dept_helper', none of which exist on profiles any more, so
-  -- it let a lecturer review a campus notice while refusing every real admin.
-  select role, faculty, department, level into me from public.profiles where id = (select auth.uid());
-
-  if me.role = 'founder' then
+  select role, department, level into me from public.profiles where id = (select auth.uid());
+  if me.role in ('founder', 'faculty_admin', 'dept_admin', 'lecturer') then
     return true;
   end if;
-
-  if me.role = 'faculty_admin' then
-    return nullif(btrim(coalesce(me.faculty, '')), '') is not null
-      and case v_tier
-        when 'faculty' then lower(btrim(coalesce(p_value, ''))) = lower(btrim(me.faculty))
-        when 'department' then
-          public.department_faculty(p_value) is not distinct from lower(btrim(me.faculty))
-        when 'level' then
-          public.department_faculty(coalesce(p_author_department, p_value))
-            is not distinct from lower(btrim(me.faculty))
-        else false
-      end;
-  end if;
-
-  if me.role in ('dept_admin', 'lecturer') then
-    return nullif(btrim(coalesce(me.department, '')), '') is not null
-      and case v_tier
-        when 'department' then lower(btrim(coalesce(p_value, ''))) = lower(btrim(me.department))
-        when 'level' then
-          lower(btrim(coalesce(p_author_department, ''))) = lower(btrim(me.department))
-        else false
-      end;
-  end if;
-
   if me.role = 'class_rep' then
-    return v_tier = 'level'
-      and lower(btrim(coalesce(p_value, ''))) = lower(btrim(coalesce(me.level, '')))
-      and lower(btrim(coalesce(p_author_department, ''))) = lower(btrim(coalesce(me.department, '')));
+    return coalesce(p_kind, '') = 'level'
+      and p_value = me.level
+      and p_author_department = me.department;
   end if;
-
   return false;
 end;
 $function$;
