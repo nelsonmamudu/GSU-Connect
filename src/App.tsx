@@ -103,6 +103,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
+import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 import { TabGlide } from './components/ui/Glass';
 
@@ -245,7 +246,12 @@ function MainApp() {
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
-  const permissions = usePermissions(currentUser);
+  // Grant-only roles (moderator, office staff, ...) arrive from role_grants and
+  // widen the stored role for this session. They never replace it.
+  const [grantRoles, setGrantRoles] = useState<string[]>([]);
+  const permissions = usePermissions(
+    currentUser ? { ...currentUser, grants: grantRoles } : currentUser
+  );
 
   const [isFounder, setIsFounder] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
@@ -615,6 +621,23 @@ function MainApp() {
     );
     return () => unsub();
   }, [authReady, authUid, profileReloadKey]);
+
+  // 3. Live capability grants for this account. A failure just means no grants:
+  // the stored role still governs, and the Access tab explains what is missing.
+  const grantsForUid = currentUser?.uid;
+  useEffect(() => {
+    let active = true;
+    setGrantRoles([]);
+    if (!grantsForUid) return;
+    fetchMyGrantRoles(grantsForUid)
+      .then((roles) => {
+        if (active) setGrantRoles(roles);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [grantsForUid]);
 
   const retryProfileLoad = () => {
     setProfileLoadError(null);
@@ -2004,7 +2027,14 @@ function MainApp() {
               }
             >
               <LazyAdminView
-                currentUser={currentUser}
+                currentUser={{ ...currentUser, grants: grantRoles }}
+                onGrantsChanged={() => {
+                  if (grantsForUid) {
+                    fetchMyGrantRoles(grantsForUid)
+                      .then(setGrantRoles)
+                      .catch(() => undefined);
+                  }
+                }}
                 isFounder={isFounder}
                 pendingUsers={pendingUsers}
                 allUsers={allUsers}

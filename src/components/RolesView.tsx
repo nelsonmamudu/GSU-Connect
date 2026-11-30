@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { Check, ChevronDown, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, ShieldCheck, X } from 'lucide-react';
 import {
   CAPABILITIES,
   CAPABILITY_GROUPS,
   CAPABILITY_LABELS,
+  CAPABILITY_ROLES,
   ROLES,
   SCOPE_LABELS,
   actorScope,
@@ -12,10 +13,20 @@ import {
   type Capability,
   type CapabilityRole,
 } from '../config/capabilities';
+import {
+  fetchActiveGrants,
+  grantRole,
+  grantsError,
+  revokeRoleGrant,
+  type RoleGrantRow,
+} from '../services/grants';
 import type { AppUser } from '../types';
 
 interface RolesViewProps {
   currentUser: AppUser;
+  /** Approved accounts the granter can search; supplied by the admin panel. */
+  candidates?: AppUser[];
+  onGrantsChanged?: () => void;
 }
 
 type Filter = 'all' | 'stored' | 'granted';
@@ -25,32 +36,181 @@ const GROUP_LABEL = Object.fromEntries(CAPABILITY_GROUPS.map((g) => [g.id, g.lab
   string
 >;
 
+const GRANTABLE_ROLES = CAPABILITY_ROLES.filter((role) => ROLES[role].grantOnly);
+
+const SCOPE_CHOICES = [
+  { tier: 'level', label: 'Own class', valueOf: (p?: AppUser) => p?.level || '' },
+  { tier: 'department', label: 'Own department', valueOf: (p?: AppUser) => p?.department || '' },
+  { tier: 'faculty', label: 'Own faculty', valueOf: (p?: AppUser) => p?.faculty || '' },
+  { tier: 'institution', label: 'Whole institution', valueOf: () => '' },
+] as const;
+
+const TERMS = [
+  { days: '90', label: 'One term (90 days)' },
+  { days: '180', label: 'Two terms (180 days)' },
+  { days: '365', label: 'One year (365 days)' },
+  { days: '', label: 'No expiry' },
+] as const;
+
 function groupOf(capability: Capability): string {
   return CAPABILITIES.find((entry) => entry.id === capability)?.group || 'community';
 }
 
+function endOfTerm(days: string): string | null {
+  if (!days) return null;
+  return new Date(Date.now() + Number(days) * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function shortDate(value: string | null): string {
+  if (!value) return 'no expiry';
+  return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function scopeText(tier: string, value: string | null): string {
+  if (!value) return SCOPE_LABELS[tier as keyof typeof SCOPE_LABELS] || tier;
+  return `${SCOPE_LABELS[tier as keyof typeof SCOPE_LABELS] || tier}: ${value}`;
+}
+
 /**
- * The access ledger: what each of the twelve roles can do, and what you hold.
+ * The access ledger: what each of the twelve roles can do, what you hold, and —
+ * for people who can assign roles — the term grants in force.
  *
  * It reads the same matrix the permission flags read, so the screen can never
- * drift from the checks. It is deliberately read-only — roles are assigned in
- * Roles & Users, and grants belong to the trust queue, not to this page.
+ * drift from the checks. Stored roles are assigned in Roles & Users; this page
+ * only hands out the grant-only bundles, for a fixed window.
  */
-export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
+export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = [], onGrantsChanged }) => {
   const [filter, setFilter] = useState<Filter>('all');
   const [openRole, setOpenRole] = useState<CapabilityRole | null>(null);
+  // Founder holds all 29; showing them all buries the grant control below the fold.
+  const [showAllCapabilities, setShowAllCapabilities] = useState(false);
+
+  const [grants, setGrants] = useState<RoleGrantRow[]>([]);
+  const [grantsState, setGrantsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [personId, setPersonId] = useState('');
+  const [role, setRole] = useState<CapabilityRole>('moderator');
+  const [scopeTier, setScopeTier] = useState<string>('faculty');
+  const [scopeValue, setScopeValue] = useState('');
+  const [term, setTerm] = useState<string>('90');
+  const [reason, setReason] = useState('');
 
   const actor = {
     role: currentUser.dbRole || currentUser.role,
     status: currentUser.status,
+    grants: currentUser.grants,
   };
-  const mine = useMemo(() => capabilitiesForActor(actor), [actor.role, actor.status]);
-  const myRoles = useMemo(() => rolesForActor(actor), [actor.role, actor.status]);
+  const mine = useMemo(
+    () => capabilitiesForActor(actor),
+    [actor.role, actor.status, currentUser.grants?.join('|')]
+  );
+  const myRoles = useMemo(
+    () => rolesForActor(actor),
+    [actor.role, actor.status, currentUser.grants?.join('|')]
+  );
   const myScope = actorScope(actor);
+  const canGrant = mine.includes('users.assign_role');
 
-  const visible = Object.values(ROLES).filter((role) => {
-    if (filter === 'stored') return !role.grantOnly;
-    if (filter === 'granted') return role.grantOnly;
+  const nameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const person of candidates) map.set(person.uid, person.fullName);
+    return map;
+  }, [candidates]);
+
+  const person = candidates.find((candidate) => candidate.uid === personId);
+
+  useEffect(() => {
+    if (!canGrant) return;
+    let active = true;
+    setGrantsState('loading');
+    fetchActiveGrants()
+      .then((rows) => {
+        if (!active) return;
+        setGrants(rows);
+        setGrantsState('ready');
+      })
+      .catch((error) => {
+        if (!active) return;
+        setGrantsState('error');
+        setNotice(grantsError(error));
+      });
+    return () => {
+      active = false;
+    };
+  }, [canGrant]);
+
+  function choosePerson(uid: string) {
+    setPersonId(uid);
+    const chosen = candidates.find((candidate) => candidate.uid === uid);
+    const choice = SCOPE_CHOICES.find((option) => option.tier === scopeTier);
+    if (chosen && choice) setScopeValue(choice.valueOf(chosen));
+  }
+
+  function chooseScopeTier(tier: string) {
+    setScopeTier(tier);
+    const choice = SCOPE_CHOICES.find((option) => option.tier === tier);
+    setScopeValue(choice && person ? choice.valueOf(person) : '');
+  }
+
+  async function submitGrant(event: React.FormEvent) {
+    event.preventDefault();
+    if (!personId) {
+      setNotice('Choose who receives the grant first.');
+      return;
+    }
+    if (scopeTier !== 'institution' && !scopeValue.trim()) {
+      setNotice('Name the cohort this grant covers.');
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      await grantRole({
+        userId: personId,
+        role,
+        scopeTier,
+        scopeValue: scopeTier === 'institution' ? null : scopeValue.trim(),
+        expiresAt: endOfTerm(term),
+        reason: reason.trim() || null,
+      });
+      const refreshed = await fetchActiveGrants();
+      setGrants(refreshed);
+      setGrantsState('ready');
+      setNotice(
+        `${nameOf.get(personId) || 'That account'} now holds ${ROLES[role].label} for ${scopeText(
+          scopeTier,
+          scopeTier === 'institution' ? null : scopeValue.trim()
+        ).toLowerCase()}.`
+      );
+      setReason('');
+      onGrantsChanged?.();
+    } catch (error) {
+      setNotice(grantsError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(row: RoleGrantRow) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await revokeRoleGrant(row.id, 'Revoked from the Access tab');
+      setGrants((current) => current.filter((entry) => entry.id !== row.id));
+      setNotice(`${nameOf.get(row.user_id) || 'That account'} no longer holds ${ROLES[row.role as CapabilityRole]?.label || row.role}.`);
+      onGrantsChanged?.();
+    } catch (error) {
+      setNotice(grantsError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const visible = Object.values(ROLES).filter((entry) => {
+    if (filter === 'stored') return !entry.grantOnly;
+    if (filter === 'granted') return entry.grantOnly;
     return true;
   });
 
@@ -70,12 +230,12 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
         <div className="flex flex-wrap items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-brand" aria-hidden="true" />
           <h3 className="text-[15px] font-bold text-ink">You hold</h3>
-          {myRoles.map((role) => (
+          {myRoles.map((entry) => (
             <span
-              key={role}
+              key={entry}
               className="rounded-full border border-line bg-surface px-2.5 py-1 text-[12px] font-semibold text-ink"
             >
-              {ROLES[role].label}
+              {ROLES[entry].label}
             </span>
           ))}
           <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">
@@ -86,7 +246,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
           {mine.length} of {CAPABILITIES.length} capabilities.
         </p>
         <ul className="mt-3 flex flex-wrap gap-1.5">
-          {mine.map((capability) => (
+          {(showAllCapabilities ? mine : mine.slice(0, 8)).map((capability) => (
             <li
               key={capability}
               className="flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-1 text-[12px] font-medium text-ink-muted"
@@ -101,7 +261,164 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
             </li>
           )}
         </ul>
+        {mine.length > 8 && (
+          <button
+            type="button"
+            onClick={() => setShowAllCapabilities((current) => !current)}
+            aria-expanded={showAllCapabilities}
+            className="mt-2 text-[12.5px] font-semibold text-brand"
+          >
+            {showAllCapabilities ? 'Show fewer' : `Show all ${mine.length}`}
+          </button>
+        )}
       </section>
+
+      {canGrant && (
+        <section className="glass-card p-4" aria-label="Term grants">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-bold text-ink">Term grants</h3>
+            <span className="text-[12px] font-semibold text-ink-muted">
+              {grantsState === 'loading' ? 'Loading…' : `${grants.length} in force`}
+            </span>
+          </div>
+          <p className="mt-1 text-[12.5px] leading-snug text-ink-muted">
+            A grant widens one person for a fixed window without changing their stored role.
+          </p>
+
+          {grants.length > 0 && (
+            <ul className="mt-3 divide-y divide-line">
+              {grants.map((row) => (
+                <li key={row.id} className="flex items-start gap-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13.5px] font-semibold text-ink">
+                      {nameOf.get(row.user_id) || row.user_id.slice(0, 8)}
+                      <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11.5px] font-bold text-brand">
+                        {ROLES[row.role as CapabilityRole]?.label || row.role}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-[12px] text-ink-muted">
+                      {scopeText(row.scope_tier, row.scope_value)} · ends {shortDate(row.expires_at)}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void revoke(row)}
+                    className="flex min-h-[32px] items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-semibold text-ink-muted disabled:opacity-50"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    Revoke
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form onSubmit={submitGrant} className="mt-3 space-y-2.5 border-t border-line pt-3">
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <label className="text-[12px] font-semibold text-ink-muted">
+                Person
+                <select
+                  value={personId}
+                  onChange={(event) => choosePerson(event.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                >
+                  <option value="">Choose an approved account…</option>
+                  {candidates.map((candidate) => (
+                    <option key={candidate.uid} value={candidate.uid}>
+                      {candidate.fullName} · {candidate.idNumber}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="text-[12px] font-semibold text-ink-muted">
+                Role
+                <select
+                  value={role}
+                  onChange={(event) => setRole(event.target.value as CapabilityRole)}
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                >
+                  {GRANTABLE_ROLES.map((entry) => (
+                    <option key={entry} value={entry}>
+                      {ROLES[entry].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="text-[12px] font-semibold text-ink-muted">
+                Scope
+                <select
+                  value={scopeTier}
+                  onChange={(event) => chooseScopeTier(event.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                >
+                  {SCOPE_CHOICES.map((choice) => (
+                    <option key={choice.tier} value={choice.tier}>
+                      {choice.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="text-[12px] font-semibold text-ink-muted">
+                {scopeTier === 'institution' ? 'Every department' : 'Cohort'}
+                <input
+                  value={scopeTier === 'institution' ? 'All departments' : scopeValue}
+                  disabled={scopeTier === 'institution'}
+                  onChange={(event) => setScopeValue(event.target.value)}
+                  placeholder="e.g. Computer Science"
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink disabled:opacity-60"
+                />
+              </label>
+
+              <label className="text-[12px] font-semibold text-ink-muted">
+                For how long
+                <select
+                  value={term}
+                  onChange={(event) => setTerm(event.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                >
+                  {TERMS.map((option) => (
+                    <option key={option.days} value={option.days}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="text-[12px] font-semibold text-ink-muted">
+                Why (optional)
+                <input
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Trust and safety cover"
+                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                disabled={busy || !personId}
+                className="min-h-[40px] rounded-xl bg-brand px-4 text-[13px] font-bold text-on-brand disabled:opacity-50"
+              >
+                {busy ? 'Working…' : 'Grant for the term'}
+              </button>
+              <span className="text-[12px] text-ink-muted">
+                Ends {shortDate(endOfTerm(term))}.
+              </span>
+            </div>
+            {notice && (
+              <p className="text-[12.5px] font-medium text-ink-muted" role="status">
+                {notice}
+              </p>
+            )}
+          </form>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter roles">
         {(
@@ -128,39 +445,39 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
       </div>
 
       <ul className="space-y-2.5">
-        {visible.map((role) => {
-          const open = openRole === role.id;
+        {visible.map((entry) => {
+          const open = openRole === entry.id;
           const grouped = new Map<string, Capability[]>();
-          for (const capability of role.capabilities) {
+          for (const capability of entry.capabilities) {
             const group = groupOf(capability);
             grouped.set(group, [...(grouped.get(group) || []), capability]);
           }
           return (
-            <li key={role.id} className="glass-card overflow-hidden">
+            <li key={entry.id} className="glass-card overflow-hidden">
               <button
                 type="button"
-                onClick={() => setOpenRole(open ? null : role.id)}
+                onClick={() => setOpenRole(open ? null : entry.id)}
                 aria-expanded={open}
                 className="flex w-full items-start gap-3 p-3.5 text-left"
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[15px] font-bold text-ink">{role.label}</span>
+                    <span className="text-[15px] font-bold text-ink">{entry.label}</span>
                     <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
-                      {SCOPE_LABELS[role.scope]}
+                      {SCOPE_LABELS[entry.scope]}
                     </span>
-                    {role.grantOnly && (
+                    {entry.grantOnly && (
                       <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand">
                         Grant
                       </span>
                     )}
                   </span>
                   <span className="mt-1 block text-[12.5px] leading-snug text-ink-muted">
-                    {role.summary}
+                    {entry.summary}
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1 pt-1 text-[12px] font-semibold text-ink-muted">
-                  {role.capabilities.length}
+                  {entry.capabilities.length}
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
                     aria-hidden="true"
@@ -170,7 +487,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
 
               {open && (
                 <div className="space-y-3 border-t border-line px-3.5 pb-4 pt-3">
-                  {role.capabilities.length === 0 ? (
+                  {entry.capabilities.length === 0 ? (
                     <p className="text-[12.5px] text-ink-muted">
                       Nothing. Unapproved accounts can read the public pages and nothing else.
                     </p>
@@ -182,11 +499,15 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser }) => {
                         </p>
                         <ul className="mt-1.5 space-y-1">
                           {list.map((capability) => (
-                            <li key={capability} className="flex items-start gap-2 text-[13px] text-ink">
-                              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                              <span className="min-w-0">
-                                {CAPABILITY_LABELS[capability]}
-                              </span>
+                            <li
+                              key={capability}
+                              className="flex items-start gap-2 text-[13px] text-ink"
+                            >
+                              <Check
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand"
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0">{CAPABILITY_LABELS[capability]}</span>
                             </li>
                           ))}
                         </ul>

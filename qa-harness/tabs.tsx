@@ -37,6 +37,7 @@ const user = {
   idNumber: 'UG25/QAT/9101',
   idNumberNormalized: 'UG25QAT9101',
   accountType: 'student',
+  faculty: 'Science',
   department: 'Environmental Management',
   level: '200',
   role: 'class_rep',
@@ -192,7 +193,10 @@ function Main() {
   }
 
   if (screen === 'roles') {
-    return <RolesView currentUser={user} />;
+    // The Access tab is an admin screen; show it as the founder so the grant
+    // control is visible, with one candidate to hand a role to.
+    const admin = { ...user, role: 'founder', dbRole: 'founder' } as unknown as AppUser;
+    return <RolesView currentUser={admin} candidates={[user]} />;
   }
 
   if (screen === 'feed') {

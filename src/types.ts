@@ -232,6 +232,8 @@ export interface AppUser {
   dbRole?: DbUserRole;
   /** Canonical role; unlike the legacy model this never flattens Founder/Admin tiers. */
   role: UserRole;
+  /** Live grant-only roles (moderator, office staff, ...) resolved from role_grants. */
+  grants?: string[];
   requestedRole?: RequestedRole;
   email?: string;
   status: UserStatus;

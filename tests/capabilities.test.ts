@@ -94,6 +94,37 @@ test('every permission flag agrees with the capability it is named after', () =>
   }
 });
 
+test('a granted moderator can moderate through the flags, and nothing more', () => {
+  const plain = computePermissions({ ...approved, role: 'student' });
+  assert.equal(plain.canModerateCampus, false);
+  assert.equal(plain.canAccessAdminPanel, false);
+
+  const moderator = computePermissions({ ...approved, role: 'student', grants: ['moderator'] });
+  assert.equal(moderator.canModerateCampus, true);
+  assert.equal(moderator.canAccessAdminPanel, false);
+  assert.equal(moderator.canPostDeptNotice, false);
+  assert.equal(moderator.canAssignRoles, false);
+  assert.equal(moderator.scope, 'faculty');
+});
+
+test('a granted office clerk can publish for the desk but not run the panel', () => {
+  const clerk = computePermissions({ ...approved, role: 'student', grants: ['office_staff'] });
+  assert.equal(clerk.canPostDeptNotice, true);
+  assert.equal(clerk.canPostFacultyNotice, false);
+  assert.equal(clerk.canAccessAdminPanel, false);
+
+  const institution = computePermissions({ ...approved, role: 'student', grants: ['institution_admin'] });
+  assert.equal(institution.canAccessAdminPanel, true);
+  assert.equal(institution.canApproveStaff, true);
+  assert.equal(institution.canPostGlobalNotice, false);
+});
+
+test('an unapproved account is not widened by a grant', () => {
+  const pending = computePermissions({ ...approved, role: 'student', status: 'pending', grants: ['moderator'] });
+  assert.equal(pending.canModerateCampus, false);
+  assert.deepEqual(pending.capabilities, []);
+});
+
 test('the capability list reaches the screens through usePermissions', () => {
   const student = computePermissions({ ...approved, role: 'student' });
   assert.equal(student.scope, 'self');

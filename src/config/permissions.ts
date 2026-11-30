@@ -15,8 +15,10 @@ import { normalizeUserRole, type UserRole } from '../types';
 import {
   ROLES,
   actorScope,
+  capabilitiesFor,
   capabilitiesForActor,
   can as roleCan,
+  isCapabilityRole,
   type Capability,
   type CapabilityRole,
   type ScopeTier as CapabilityScope,
@@ -116,12 +118,22 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
   // config/capabilities.ts. The scope expressions stay here because only the
   // actor and target are known at call time.
   const capabilityRole = (role && role in ROLES ? role : null) as CapabilityRole | null;
+  // Grant-only roles add capabilities on top of the stored role for a window.
+  const grantRoles = (profile?.grants || []).filter(isCapabilityRole);
+  const grantedCapabilities = new Set<Capability>(
+    grantRoles.flatMap((granted) => [...capabilitiesFor(granted)])
+  );
+  const granted = (capability: Capability) => active && grantedCapabilities.has(capability);
   const has = (capability: Capability) =>
-    active && Boolean(capabilityRole) && roleCan(capabilityRole as CapabilityRole, capability);
+    active &&
+    ((Boolean(capabilityRole) && roleCan(capabilityRole as CapabilityRole, capability)) ||
+      grantedCapabilities.has(capability));
 
   const canApproveStudentsAndAlumni =
-    has('users.approve.student') && (founder || facultyAdmin || deptAdmin);
-  const canApproveStaff = has('users.approve.staff') && (founder || facultyAdmin);
+    has('users.approve.student') &&
+    (founder || facultyAdmin || deptAdmin || granted('users.approve.student'));
+  const canApproveStaff =
+    has('users.approve.staff') && (founder || facultyAdmin || granted('users.approve.staff'));
 
   let canAssignRoles = false;
   if (founder) {
@@ -153,11 +165,14 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
     canApproveStaff,
     canAssignRoles,
     canPostGlobalNotice: postGlobalNotice,
-    canPostFacultyNotice: postFacultyNotice && (founder || facultyAdmin),
-    canPostDeptNotice: postDeptNotice && (founder || facultyAdmin || deptAdmin),
+    canPostFacultyNotice:
+      postFacultyNotice && (founder || facultyAdmin || granted('notice.publish.faculty')),
+    canPostDeptNotice:
+      postDeptNotice && (founder || facultyAdmin || deptAdmin || granted('notice.publish.department')),
     canEditTimetable,
     canModerateCampus,
-    canAccessAdminPanel: has('admin.panel.access') && (founder || facultyAdmin || deptAdmin),
+    canAccessAdminPanel:
+      has('admin.panel.access') && (founder || facultyAdmin || deptAdmin || granted('admin.panel.access')),
     canAccessVerificationQueue: has('users.verify.class'),
     isAlumni,
   };

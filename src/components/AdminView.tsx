@@ -102,6 +102,8 @@ interface AdminViewProps {
   onOpenGroup?: (chatId: string) => void;
   /** Founder has full admin rights plus protection from demotion. */
   isFounder?: boolean;
+  /** Called after a capability grant or revoke, so App can refresh its own. */
+  onGrantsChanged?: () => void;
 }
 
 type AdminSubTab = 'pending' | 'reports' | 'users' | 'roles' | 'groups' | 'departments' | 'settings';
@@ -132,6 +134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onLoadMore,
   onOpenGroup,
   isFounder = false,
+  onGrantsChanged,
 }) => {
   const isAdmin = usePermissions(currentUser).canAccessAdminPanel || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
@@ -2054,7 +2057,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {/* Auth Domain Settings (Admins only) */}
-      {isAdmin && subTab === 'roles' && <RolesView currentUser={currentUser} />}
+      {isAdmin && subTab === 'roles' && (
+        <RolesView
+          currentUser={currentUser}
+          candidates={approvedUsers}
+          onGrantsChanged={onGrantsChanged}
+        />
+      )}
 
       {isAdmin && subTab === 'settings' && (
         <div className="glass-hero p-6 max-w-xl space-y-4">
