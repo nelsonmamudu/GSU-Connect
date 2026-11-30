@@ -15,6 +15,7 @@ import { AnnouncementsView } from '../src/components/AnnouncementsView';
 import { CampusView } from '../src/components/CampusView';
 import { ProfileView } from '../src/components/ProfileView';
 import { FeedView } from '../src/components/FeedView';
+import { RolesView } from '../src/components/RolesView';
 import type { Announcement, AppUser, CampusConfession, DepartmentItem } from '../src/types';
 
 const params = new URLSearchParams(window.location.search);
@@ -188,6 +189,10 @@ function Main() {
         onToggleTheme={() => undefined}
       />
     );
+  }
+
+  if (screen === 'roles') {
+    return <RolesView currentUser={user} />;
   }
 
   if (screen === 'feed') {

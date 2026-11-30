@@ -63,6 +63,7 @@ import {
 } from '../types';
 import { CreateGroupModal } from './CreateGroupModal';
 import { RoleBadge } from './RoleBadge';
+import { RolesView } from './RolesView';
 import { UserAvatar } from './UserAvatar';
 import { Alert } from './ui/Alert';
 import { Badge } from './ui/Badge';
@@ -103,7 +104,7 @@ interface AdminViewProps {
   isFounder?: boolean;
 }
 
-type AdminSubTab = 'pending' | 'reports' | 'users' | 'groups' | 'departments' | 'settings';
+type AdminSubTab = 'pending' | 'reports' | 'users' | 'roles' | 'groups' | 'departments' | 'settings';
 
 function reviewFailure(err: unknown): string {
   const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
@@ -407,6 +408,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       items.push(
         { key: 'reports', label: 'Reports', count: openReportsCount },
         { key: 'users', label: 'Roles & Users' },
+        { key: 'roles', label: 'Access', icon: ShieldCheck },
         { key: 'groups', label: 'Groups', count: allGroups.length },
         { key: 'departments', label: 'Departments', count: departments.length },
         { key: 'settings', label: 'Settings', icon: Settings }
@@ -2052,6 +2054,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {/* Auth Domain Settings (Admins only) */}
+      {isAdmin && subTab === 'roles' && <RolesView currentUser={currentUser} />}
+
       {isAdmin && subTab === 'settings' && (
         <div className="glass-hero p-6 max-w-xl space-y-4">
           <div className="flex items-start gap-3">
