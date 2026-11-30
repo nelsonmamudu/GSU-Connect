@@ -41,7 +41,7 @@ export function Alert({
   return (
     <div
       role={resolvedRole}
-      className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-left flex items-start gap-2 border backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:shadow-none ${tones[variant]} ${className}`}
+      className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-left flex items-start gap-2 border shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:shadow-none ${tones[variant]} ${className}`}
     >
       <Icon className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
       <span className="flex-1 min-w-0">{children}</span>

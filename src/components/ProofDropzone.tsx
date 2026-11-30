@@ -197,7 +197,7 @@ export function ProofDropzone({
               <span className="block text-[15px] font-semibold text-ink">Choose photo or PDF</span>
               <span className="block text-[12px] text-ink-muted">{acceptHint}</span>
             </span>
-            <span className="text-[11.5px] leading-relaxed text-ink-muted">
+            <span className="text-[12px] leading-relaxed text-ink-muted">
               Tap to browse, or drop a file here. Redact unrelated details.
             </span>
           </button>

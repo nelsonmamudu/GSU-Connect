@@ -1179,7 +1179,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </p>
 
                         <p
-                          className="text-[11px] text-ink-muted font-mono truncate"
+                          className="text-[12px] text-ink-muted font-mono truncate"
                           title={user.email || undefined}
                         >
                           Email:{' '}
@@ -1239,7 +1239,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {!user.proofMethod && (
                       <div className="rounded-2xl border border-dashed border-line dark:border-line/80 px-3.5 py-2.5 space-y-2">
                         <p
-                          className={`text-[11px] ${
+                          className={`text-[12px] ${
                             nudgeState[user.uid]?.status === 'error' ? 'text-danger' : 'text-ink-muted'
                           }`}
                         >
@@ -1559,23 +1559,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </span>
                         <RoleBadge role={user.role} showStudent />
                         {user.is_alumni && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
                             <Award className="w-3 h-3" />
                             <span>Alumni</span>
                           </span>
                         )}
                         {user.is_alumni && user.is_exempt && !expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
                             Exempt
                           </span>
                         )}
                         {verifyPending && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
                             Verify pending
                           </span>
                         )}
                         {expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
                             Expired
                           </span>
                         )}
@@ -1907,7 +1907,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => handleDeleteGroup(group)}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {busyId === group.id ? 'Deleting...' : 'Confirm'}
                           </button>
@@ -1915,7 +1915,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => setConfirmDeleteGroupId(null)}
-                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[12px] font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>

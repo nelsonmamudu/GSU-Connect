@@ -27,7 +27,7 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     'bg-brand hover:bg-brand-strong text-on-brand shadow-[0_12px_28px_-14px_rgba(6,61,43,0.8),inset_0_1px_0_rgba(255,255,255,0.26)]',
   secondary:
-    'bg-brand-subtle/80 backdrop-blur-sm border border-success-line text-brand hover:bg-success-bg shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] dark:shadow-none',
+    'bg-brand-subtle border border-success-line text-brand hover:bg-success-bg',
   outline:
     'glass-field border border-line/80 text-ink-soft hover:border-line-strong hover:text-ink',
   ghost: 'text-ink-muted hover:bg-sunken/70 hover:text-ink',
@@ -35,7 +35,7 @@ const variants: Record<ButtonVariant, string> = {
     'glass-field border border-line/80 hover:bg-danger-bg hover:border-danger-line hover:text-danger text-ink-soft',
   dangerSolid:
     'bg-danger hover:bg-danger/90 text-danger-on shadow-[0_12px_28px_-16px_rgba(179,38,30,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]',
-  // No paint of its own: the element carries the Liquid Glass classes instead.
+  // No paint of its own: the element carries the surface classes instead.
   glass: '',
 };
 

@@ -3,37 +3,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Pine & Emerald.
+ * Solid Soft.
  *
- * The palette is the one signed off in the direction boards: a green-black ink
- * on a cool paper canvas, one emerald brand, and a single amber accent kept for
- * notices that need attention. Both themes are first-class, so the role tokens
- * below are written twice — light in @theme, dark under html.dark — and nothing
- * in a component needs a `dark:` class to follow the theme.
+ * Warm paper surfaces, a 1px border, one soft shadow scale and one emerald
+ * accent spent only on actions. There is no blur, no displacement filter and no
+ * wallpaper: every surface is paint, so scrolling costs nothing and text always
+ * sits on an opaque colour.
  *
- * Every pair the app actually renders clears 4.5:1 for body text and 3:1 for
- * large text and icons. Muted text is the tightest light-mode pair at 5.05:1;
- * the amber accent is deliberately large-text only (3.93:1 on canvas).
+ * Dark mode is a token swap, never a second set of `dark:` classes. Every pair
+ * the app renders clears 4.5:1 for body text and 3:1 for large text and icons.
  */
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* No web fonts: the system stack is the fastest font there is. */
+  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
 
-  /* Neutrals: a cool grey with a green bias, so they sit with the emerald. */
-  --color-slate-50: #f6f7f4;
-  --color-slate-100: #eef1ec;
-  --color-slate-200: #e0e5df;
-  --color-slate-300: #cbd3cc;
-  --color-slate-400: #a8b3ac;
-  --color-slate-500: #7d8a83;
-  --color-slate-600: #5f6d67;
-  --color-slate-700: #4a5852;
-  --color-slate-800: #33423d;
-  --color-slate-900: #1d2b26;
-  --color-slate-950: #0e1a16;
+  /* Warm neutrals, so they sit with the paper canvas. */
+  --color-slate-50: #faf8f3;
+  --color-slate-100: #f2efe7;
+  --color-slate-200: #e6e1d5;
+  --color-slate-300: #d3ccbb;
+  --color-slate-400: #b0a897;
+  --color-slate-500: #8b8271;
+  --color-slate-600: #6b6455;
+  --color-slate-700: #544e42;
+  --color-slate-800: #3a352c;
+  --color-slate-900: #25211b;
+  --color-slate-950: #14120f;
 
-  /* Pine & Emerald ramp */
+  /* GSU emerald ramp */
   --color-emerald-50: #e8f4ee;
   --color-emerald-100: #cfeade;
   --color-emerald-200: #a9dbc5;
@@ -46,66 +47,53 @@
   --color-emerald-900: #063d2b;
   --color-emerald-950: #04150e;
 
-  /*
-   * Role tokens. Components should read these, not a ramp step: dark mode is a
-   * swap of the block below, never a second set of `dark:` classes.
-   */
-  --color-canvas: #f6f7f4;
-  --color-surface: #ffffff;
-  --color-sunken: #eef1ec;
-  --color-line: #dde2db;
-  --color-line-strong: #c6d0c7;
-  --color-ink: #0e1a16;
-  --color-ink-soft: #33423d;
-  --color-ink-body: #3b4a44;
-  --color-ink-muted: #5f6d67;
-  --color-brand: #0f7a52;
-  --color-brand-strong: #0b6343;
-  --color-brand-subtle: #e8f4ee;
+  /* Role tokens. Components read these, never a ramp step. */
+  --color-canvas: #f4f1ea;
+  --color-surface: #fffdf8;
+  --color-sunken: #f1eee7;
+  --color-line: #e6e1d6;
+  --color-line-strong: #d5cfc0;
+  --color-ink: #1a1814;
+  --color-ink-soft: #3a352c;
+  --color-ink-body: #4a4438;
+  --color-ink-muted: #6b665c;
+  --color-brand: #047857;
+  --color-brand-strong: #036546;
+  --color-brand-subtle: #d9f2e6;
   --color-on-brand: #ffffff;
-  --color-focus: #0f7a52;
-  --color-bubble-out: #0f7a52;
+  --color-focus: #047857;
+  --color-bubble-out: #047857;
   --color-on-bubble-out: #ffffff;
 
   /* Amber is the one accent: pinned notices, moved classes, deadlines. */
-  --color-accent: #b4690e;
-  --color-accent-subtle: #fbf1e2;
-  --color-accent-line: #ebd8bc;
+  --color-accent: #b45309;
+  --color-accent-subtle: #fdf0d9;
+  --color-accent-line: #efd8ae;
 
-  --color-success: #0f7a52;
-  --color-success-bg: #e8f4ee;
-  --color-success-line: #c6e4d5;
+  --color-success: #047857;
+  --color-success-bg: #d9f2e6;
+  --color-success-line: #b7e5cd;
   --color-warn: #8a5308;
-  --color-warn-bg: #fbf1e2;
-  --color-warn-line: #edd9b0;
-  --color-danger: #b3261e;
-  --color-danger-bg: #fcecea;
-  --color-danger-line: #f2c7c3;
-  --color-info: #175e8a;
-  --color-info-bg: #e9f2f8;
-  --color-info-line: #c9dfec;
+  --color-warn-bg: #fdf0d9;
+  --color-warn-line: #efd8ae;
+  --color-danger: #be123c;
+  --color-danger-bg: #fde4ea;
+  --color-danger-line: #f6c3ce;
+  --color-info: #1d4ed8;
+  --color-info-bg: #e0e9fd;
+  --color-info-line: #c3d3f8;
 
-  /*
-   * Text on a solid state fill. `bg-danger` swaps with the theme like every
-   * other role token, so `text-white` on it is 6.57:1 in light mode and 2.79:1
-   * in dark mode. These are the matching opposites: pale tints on the light
-   * fills, deep tints on the dark ones. Each pair clears 4.5:1 on its own fill.
-   */
-  --color-danger-on: #fcecea;
-  --color-warn-on: #fbf1e2;
+  /* Text on a solid state fill, so `text-danger-on` never drops below 4.5:1. */
+  --color-danger-on: #fde4ea;
+  --color-warn-on: #fdf0d9;
   --color-success-on: #e8f4ee;
-  --color-info-on: #e9f2f8;
+  --color-info-on: #e0e9fd;
 
-  /*
-   * Browser surfaces. Selection, caret and scrollbars ship in browser defaults
-   * that belong to no design system, which makes a built page read as
-   * assembled. Both swap with the theme rather than carrying `dark:` classes.
-   */
-  --color-selection: #b0dcc6;
-  --color-selection-ink: #0b3f2c;
-  --color-caret: #0f7a52;
-  --color-scrollbar-thumb: #d3dad3;
-  --color-scrollbar-thumb-hover: #b6c1b8;
+  --color-selection: #b7e5cd;
+  --color-selection-ink: #0f2a20;
+  --color-caret: #047857;
+  --color-scrollbar-thumb: #dcd6c8;
+  --color-scrollbar-thumb-hover: #c6bfac;
 }
 
 @theme inline {
@@ -127,74 +115,85 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #0a1512;
-    --color-surface: #10201b;
-    --color-sunken: #0b1714;
-    --color-line: #22342e;
-    --color-line-strong: #33463f;
-    --color-ink: #eaf2ee;
-    --color-ink-soft: #c6d3cd;
-    --color-ink-body: #b9c8c2;
-    --color-ink-muted: #8a9a94;
-    --color-brand: #3fd08a;
-    --color-brand-strong: #6fe0a9;
-    --color-brand-subtle: #102a21;
-    --color-on-brand: #04150e;
-    --color-focus: #3fd08a;
+    --color-canvas: #141310;
+    --color-surface: #1d1b17;
+    --color-sunken: #26231e;
+    --color-line: #34302a;
+    --color-line-strong: #463f36;
+    --color-ink: #f2efe8;
+    --color-ink-soft: #dcd7cc;
+    --color-ink-body: #cdc7ba;
+    --color-ink-muted: #a29c8f;
+    --color-brand: #34d399;
+    --color-brand-strong: #6ee7b7;
+    --color-brand-subtle: #0f3a2b;
+    --color-on-brand: #04281c;
+    --color-focus: #34d399;
+    --color-bubble-out: #0f5138;
+    --color-on-bubble-out: #eafff5;
 
-    --color-accent: #e0a458;
-    --color-accent-subtle: #2a1e0c;
-    --color-accent-line: #4a3517;
+    --color-accent: #fbbf24;
+    --color-accent-subtle: #3a2c0c;
+    --color-accent-line: #6b511b;
 
-    --color-success: #6fd3ac;
-    --color-success-bg: #0f2a20;
-    --color-success-line: #2a4a3b;
-    --color-warn: #e0a458;
-    --color-warn-bg: #2a1e0c;
-    --color-warn-line: #4a3517;
-    --color-danger: #f2b8b5;
-    --color-danger-bg: #2c1412;
-    --color-danger-line: #4e2521;
-    --color-info: #9ec9e8;
-    --color-info-bg: #10212b;
-    --color-info-line: #2c4451;
+    --color-success: #34d399;
+    --color-success-bg: #0f3a2b;
+    --color-success-line: #1f5c45;
+    --color-warn: #fbbf24;
+    --color-warn-bg: #3a2c0c;
+    --color-warn-line: #6b511b;
+    --color-danger: #fb7185;
+    --color-danger-bg: #3d1520;
+    --color-danger-line: #6b2436;
+    --color-info: #93b4ff;
+    --color-info-bg: #16254a;
+    --color-info-line: #2a4276;
 
-    --color-danger-on: #2c1412;
-    --color-warn-on: #2a1e0c;
-    --color-success-on: #04241a;
-    --color-info-on: #10212b;
+    --color-danger-on: #3d1520;
+    --color-warn-on: #3a2c0c;
+    --color-success-on: #04281c;
+    --color-info-on: #16254a;
+
+    --color-selection: #146048;
+    --color-selection-ink: #e8f4ee;
+    --color-caret: #6ee7b7;
+    --color-scrollbar-thumb: #34302a;
+    --color-scrollbar-thumb-hover: #463f36;
   }
 
-  html, body {
+  html,
+  body {
     font-family: var(--font-sans);
-    background: transparent;
+    background: var(--color-canvas);
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
     /* A stray sub-pixel of layout width otherwise earns a horizontal scrollbar. */
     overflow-x: clip;
   }
 
-  #root {
-    position: relative;
-    z-index: 1;
-    background: transparent;
-  }
-
-  html.dark, html.dark body {
-    background: transparent;
+  html.dark,
+  html.dark body {
+    background: var(--color-canvas);
     color: var(--color-ink);
     color-scheme: dark;
   }
 
-  h1, h2, h3, h4, .font-display {
+  #root {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    background: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: var(--font-display);
   }
 
-  /*
-   * Wrapping. `pretty` pulls a lone last word up beside the one above it;
-   * `balance` evens a multi-line heading. Both are progressive — a browser that
-   * ignores them keeps its default wrap.
-   */
+  /* Wrapping: `pretty` pulls a lone last word up; `balance` evens a heading. */
   p,
   li {
     text-wrap: pretty;
@@ -207,11 +206,7 @@
     text-wrap: balance;
   }
 
-  /*
-   * Most of the app's buttons are hand-rolled and carry no focus style of their
-   * own, so keyboard users could not see where they were. Elements that already
-   * use a Tailwind ring are left to it; everything else gets the shared ring.
-   */
+  /* One shared focus ring for the hand-rolled buttons that carry none. */
   button:focus-visible:not([class*="ring"]),
   [role="button"]:focus-visible:not([class*="ring"]),
   summary:focus-visible:not([class*="ring"]),
@@ -259,20 +254,12 @@
   }
 }
 
-html.dark {
-  --color-selection: #146048;
-  --color-selection-ink: #e8f4ee;
-  --color-caret: #6fe0a9;
-  --color-scrollbar-thumb: #22342e;
-  --color-scrollbar-thumb-hover: #33463f;
-}
-
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* A floor, not just the inset: a pinned action needs 12px of air under it on
-   every phone, not only on the ones with a home indicator. */
+   every phone, not only the ones with a home indicator. */
 .pb-safe-3 {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
@@ -281,71 +268,58 @@ html.dark {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Header rows that keep their own breathing room under a notch. */
 .pt-safe-3 {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
 }
 
 /*
- * Elevation. Three tiers, defined once: cards and chips rest, popovers lift,
- * sheets and modals float. Components read `shadow-resting` / `shadow-raised` /
- * `shadow-overlay` rather than picking a size, so "how elevated is this?" has
- * one answer.
+ * Elevation. Three tiers, defined once: cards rest, popovers lift, sheets and
+ * modals float. Components read shadow-resting / shadow-raised / shadow-overlay
+ * rather than picking a size, so "how elevated is this?" has one answer.
  *
- * Dark mode gets its own values rather than a `dark:` class: a shadow on a dark
- * surface has to be darker and wider to read at all, and the alpha that works on
- * white is invisible on #1d1b17.
+ * Every tier is a border plus one soft shadow. Nothing here animates.
  */
 @utility shadow-resting {
   box-shadow:
-    0 1px 2px 0 rgb(29 27 23 / 0.06),
-    0 1px 3px 0 rgb(29 27 23 / 0.08);
+    0 1px 1px 0 rgb(26 24 20 / 0.04),
+    0 1px 3px 0 rgb(26 24 20 / 0.06);
 }
 
 @utility shadow-raised {
   box-shadow:
-    0 2px 4px -1px rgb(29 27 23 / 0.08),
-    0 4px 8px -2px rgb(29 27 23 / 0.12);
+    0 2px 4px -1px rgb(26 24 20 / 0.07),
+    0 4px 10px -3px rgb(26 24 20 / 0.1);
 }
 
 @utility shadow-overlay {
   box-shadow:
-    0 8px 16px -4px rgb(29 27 23 / 0.16),
-    0 20px 40px -12px rgb(29 27 23 / 0.24);
+    0 8px 16px -6px rgb(26 24 20 / 0.14),
+    0 20px 40px -16px rgb(26 24 20 / 0.22);
 }
 
-/*
- * On a dark surface the same alpha disappears, so each tier gets a darker,
- * wider value. Applied to the utilities directly (not through a token) because
- * the values are geometry, not colour.
- */
 @layer base {
   html.dark {
     .shadow-resting {
-      box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+      box-shadow:
+        0 1px 1px 0 rgb(0 0 0 / 0.4),
+        0 1px 3px 0 rgb(0 0 0 / 0.45);
     }
     .shadow-raised {
       box-shadow:
-        0 2px 6px -1px rgb(0 0 0 / 0.55),
-        0 6px 12px -4px rgb(0 0 0 / 0.5);
+        0 2px 6px -1px rgb(0 0 0 / 0.5),
+        0 6px 12px -4px rgb(0 0 0 / 0.45);
     }
     .shadow-overlay {
       box-shadow:
-        0 10px 24px -6px rgb(0 0 0 / 0.65),
-        0 24px 48px -16px rgb(0 0 0 / 0.75);
+        0 10px 24px -6px rgb(0 0 0 / 0.6),
+        0 24px 48px -16px rgb(0 0 0 / 0.7);
     }
   }
 }
 
-/*
- * Always-dark surfaces. A call sheet, a lightbox, a view-once viewer sits on a
- * scrim and is dark in both themes, so the role tokens — which swap with the
- * theme — are the wrong thing to reach for inside one. These are the dark-theme
- * values, pinned: `on-dark-ink` for text, `on-dark-success` / `-warn` /
- * `-danger` for state, `on-dark-fill` for the panel itself.
- */
+/* Always-dark surfaces: call sheets, lightboxes, view-once viewers. */
 @utility bg-on-dark {
-  background-color: #1d1b17;
+  background-color: #1a1814;
 }
 
 @utility text-on-dark {
@@ -357,7 +331,7 @@ html.dark {
 }
 
 @utility text-on-dark-success {
-  color: #6fd3ac;
+  color: #6ee7b7;
 }
 
 @utility text-on-dark-warn {
@@ -382,600 +356,749 @@ html.dark {
   border-color: #4a463f;
 }
 
-/*
- * Self-hosted copies of the three families the app uses, so the offline build
- * and the screenshot harness do not depend on Google Fonts. The Google Fonts
- * <link> in index.html stays; these win because they load first.
- */
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/dm-sans-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "DM Sans";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/dm-sans-latin-800-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2");
-}
-
 /* ==========================================================================
-   Liquid glass & motion layer
+   Solid Soft surface layer
    --------------------------------------------------------------------------
-   The canvas gets a soft, slow aurora so translucent surfaces have real light
-   to refract. Every panel is the same four-part material (frost, translucency,
-   a lit rim, layered depth) so "a card" has exactly one look across the app.
-   Blur radii stay small on cards (12px) — many glass panels at 30px is what
-   drops frames on a mid-range Android — and only chrome gets the heavier 22px.
-   All of it is defeatable: reduced transparency goes solid, reduced motion
-   stops the drift and the press scale, and browsers without backdrop-filter
-   fall back to an opaque fill.
+   These are the same class names the screens already use, so no call site had
+   to change when the material did. Every one is paint: a fill, a 1px border,
+   and at most one shadow. Nothing blurs, nothing filters.
    ========================================================================== */
 
-@theme {
-  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+:root {
+  /* Radius ladder: 4 / 8 / 12 / 16 / full. */
+  --gx-r-xs: 8px;
+  --gx-r-sm: 12px;
+  --gx-r-md: 12px;
+  --gx-r-lg: 16px;
+  --gx-r-xl: 20px;
+  --gx-r-pill: 999px;
+
+  --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gx-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+
+  /* Surfaces */
+  --gx-card: var(--color-surface);
+  --gx-card-solid: var(--color-surface);
+  --gx-glass: var(--color-surface);
+  --gx-glass-strong: var(--color-surface);
+  --gx-glass-weak: var(--color-sunken);
+  --gx-edge: var(--color-line);
+  --gx-edge-soft: var(--color-line);
+  --gx-hairline: var(--color-line);
+  --gx-shadow:
+    0 1px 1px rgba(26, 24, 20, 0.04),
+    0 10px 24px -22px rgba(26, 24, 20, 0.35);
+  --gx-shadow-float:
+    0 2px 6px -2px rgba(26, 24, 20, 0.1),
+    0 18px 36px -18px rgba(26, 24, 20, 0.22);
+  --gx-blur: 0px;
+
+  /* Legacy material tokens, kept so older inline styles resolve to solid. */
+  --glass-fill: var(--color-surface);
+  --glass-fill-strong: var(--color-surface);
+  --glass-fill-weak: var(--color-sunken);
+  --glass-chrome-fill: var(--color-surface);
+  --glass-line: var(--color-line);
+  --glass-hairline: var(--color-line);
+  --glass-rim: transparent;
+  --glass-top: transparent;
+  --glass-top-soft: transparent;
+  --glass-bottom: transparent;
+  --glass-lip: transparent;
+  --glass-shadow: none;
+  --glass-blur: 0px;
+  --glass-sat: 100%;
 }
 
-@layer base {
-  :root {
-    /* Thinner fill, more refraction: the colour comes from the aurora behind
-       the pane, not from paint on the pane. Text still sits on ink tokens that
-       clear 4.5:1 against the lightest ambient wash. */
-    /* A light tint only, never a white wash: the colour a pane shows comes
-       from the page bending through it, not from paint on the pane. Kept near
-       a fifth opaque so the aurora behind it is still doing the colouring. */
-    --glass-fill: rgba(255, 255, 255, 0.28);
-    /* Nav bars carry labels over whatever scrolls under them, so their frost
-       sits heavier than a pill's. */
-    --glass-chrome-fill: rgba(255, 255, 255, 0.66);
-    /* Sheets and heroes carry body text, so their material is heavier: a modal
-       you can read the page through is a modal that fails at being a modal. */
-    --glass-fill-strong: rgba(255, 255, 255, 0.82);
-    --glass-fill-weak: rgba(255, 255, 255, 0.18);
-    --glass-line: rgba(255, 255, 255, 0.72);
-    --glass-hairline: rgba(14, 26, 22, 0.07);
-    --glass-rim: rgba(11, 99, 67, 0.16);
-    --glass-top: rgba(255, 255, 255, 0.98);
-    --glass-top-soft: rgba(255, 255, 255, 0.42);
-    --glass-bottom: rgba(14, 26, 22, 0.06);
-    --glass-lip: rgba(8, 45, 30, 0.22);
-    --glass-shadow:
-      0 18px 42px -26px rgba(6, 61, 43, 0.52),
-      0 3px 10px -6px rgba(14, 26, 22, 0.2);
-    --glass-blur: 14px;
-    --glass-sat: 170%;
-  }
+html.dark {
+  --gx-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.4),
+    0 10px 24px -22px rgba(0, 0, 0, 0.8);
+  --gx-shadow-float:
+    0 2px 8px -2px rgba(0, 0, 0, 0.5),
+    0 20px 40px -18px rgba(0, 0, 0, 0.8);
+}
 
-  html.dark {
-    --glass-fill: rgba(15, 32, 26, 0.24);
-    --glass-fill-strong: rgba(14, 30, 25, 0.8);
-    --glass-fill-weak: rgba(15, 32, 26, 0.16);
-    --glass-chrome-fill: rgba(9, 22, 18, 0.68);
-    --glass-line: rgba(255, 255, 255, 0.1);
-    --glass-hairline: rgba(0, 0, 0, 0.4);
-    --glass-rim: rgba(0, 0, 0, 0.45);
-    --glass-top: rgba(255, 255, 255, 0.2);
-    --glass-top-soft: rgba(255, 255, 255, 0.07);
-    --glass-bottom: rgba(0, 0, 0, 0.24);
-    --glass-lip: rgba(0, 0, 0, 0.5);
-    --glass-shadow:
-      0 18px 44px -26px rgba(0, 0, 0, 0.8),
-      0 2px 10px -5px rgba(0, 0, 0, 0.55);
-  }
+/* ---- Content surfaces ---------------------------------------------------- */
 
-  /* Headings tighten as they grow; body stays at natural tracking. */
-  h1 { letter-spacing: -0.03em; }
-  h2 { letter-spacing: -0.022em; }
-  h3 { letter-spacing: -0.014em; }
-  h4 { letter-spacing: -0.008em; }
+.glass-card,
+.glass-panel,
+.gx-card,
+.gx-group,
+.neo-tile,
+.auth-stack-card {
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--gx-shadow);
+}
 
-  /* Screen shells are clear so the single body wallpaper remains continuous
-     while navigating between Welcome, auth, status gates, and app tabs. */
-  .app-shell {
-    position: relative;
-    isolation: isolate;
-    background: transparent;
-  }
+.glass-card,
+.gx-card {
+  border-radius: 12px;
+}
 
-  /* Non-glass press feedback lands on the press, not the release. Liquid Glass
-     controls use the supplied FX layer's lift instead of this 3% squeeze. */
-  button,
-  [role="button"],
-  a {
-    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
-    transition-duration: 140ms;
-    transition-timing-function: var(--ease-out-quint);
-  }
+.glass-panel,
+.gx-group,
+.neo-tile {
+  border-radius: 16px;
+}
 
-  button:not(.lg):not(.glass):not(:disabled):not([aria-disabled="true"]):active,
-  [role="button"]:not(.lg):not(.glass):not([aria-disabled="true"]):active,
-  a:not(.lg):not(.glass):active {
-    transform: scale(0.968);
-  }
+.glass-card {
+  border-radius: 12px;
+}
 
-  /* Focus is calm but unmissable: a 2px brand ring with a 2px gap. */
-  :where(button, a, input, select, textarea, summary):focus-visible {
-    outline-offset: 2px;
-  }
+/* A card nested in a card reads as a sunken block, not a second shadow. */
+:is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile)
+  :is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile) {
+  background: var(--color-canvas);
+  box-shadow: none;
+}
 
-  @media (max-width: 420px) {
-    :root { --glass-blur: 10px; }
+/* A card you can press. */
+.glass-lift {
+  transition:
+    transform 180ms var(--gx-ease),
+    box-shadow 180ms var(--gx-ease),
+    border-color 180ms var(--gx-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-lift:hover {
+    transform: translateY(-1px);
+    border-color: var(--color-line-strong);
+    box-shadow: var(--gx-shadow-float);
   }
 }
 
-@layer components {
-  /* ---- Solid content ----
-     Lists, cards, sections and fields are paint, not glass. Nothing floats
-     over them, so bending the backdrop would buy nothing and cost a
-     composited layer per row on a mid-range phone. */
-  .glass-card,
-  .glass-panel {
-    position: relative;
-    background: var(--gx-card, var(--color-surface));
-    border: 1px solid var(--gx-hairline, var(--color-line));
-    -webkit-backdrop-filter: blur(10px) saturate(1.15);
-    backdrop-filter: blur(10px) saturate(1.15);
-    box-shadow:
-      0 1px 2px -1px rgba(14, 26, 22, 0.06),
-      0 12px 28px -24px rgba(6, 61, 43, 0.35);
-  }
-  html.dark .glass-card,
-  html.dark .glass-panel {
-    box-shadow:
-      0 1px 2px -1px rgba(0, 0, 0, 0.5),
-      0 14px 30px -24px rgba(0, 0, 0, 0.7);
-  }
+/* ---- Wells: inputs, selects, inset panels -------------------------------- */
 
-  /* ---- The lens ----
-     Only floating surfaces are glass: nav bars, sheet modals, pills and
-     toggles. Each samples the page through the SDF displacement filter from
-     GlassOptics (url(#gsu-lens-*)), which bends the rim and splits red, green
-     and blue apart. Where url() in backdrop-filter is unsupported — Safari,
-     older WebViews — the same surfaces keep a plain blur plus a 1.7 saturation
-     lift, so the material degrades instead of disappearing. */
-  .glass-sheet,
-  .glass-hero,
-  .glass-chrome,
-  .glass-pop,
-  .glass-pill,
-  .glass-chip,
-  .glass-toggle {
-    position: relative;
-    background: var(--glass-fill);
-    border: 1px solid var(--glass-line);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    box-shadow:
-      0 0 0 1px var(--glass-hairline),
-      var(--glass-shadow),
-      /* The specular: one crisp highlight along the top bevel and a soft
-         shadow gathering under the bottom lip, the two cues that make a pane
-         read as a solid physical sheet rather than a tinted rectangle. */
-      inset 0 1px 0 var(--glass-top),
-      inset 0 -10px 14px -8px var(--glass-lip),
-      inset 0 -1px 0 var(--glass-hairline);
-  }
+.glass-field {
+  background: var(--color-sunken);
+  border: 1px solid var(--color-line);
+  box-shadow: inset 0 1px 2px rgba(26, 24, 20, 0.04);
+}
 
-  /* GlassOptics measures each pane and sets --lens-url to a filter cut to its
-     own width, height, corner radius and bevel. When the pool is full the var
-     is unset and this falls back to the plain frost, never to nothing. */
-  html[data-lens="on"] :is(
-    .glass-sheet,
-    .glass-hero,
-    .glass-chrome,
-    .glass-pop,
-    .glass-pill,
-    .glass-toggle,
-    .auth-stack-card
-  ) {
-    -webkit-backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
-    backdrop-filter: var(--lens-url, blur(var(--glass-blur)) saturate(var(--glass-sat)));
-  }
+html.dark .glass-field {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
 
-  /* A lit rim: 1px ring that is bright at the top-left and dim at the
-     bottom-right, so the edge catches light like a real pane. */
-  .glass-hero::before,
-  .glass-sheet::before,
-  .glass-chrome::before,
-  .glass-pop::before,
-  .glass-pill::before,
-  .glass-toggle::before,
-  .auth-stack-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    padding: 1px;
-    /* Lit straight down the top bevel, gone across the middle, a faint bounce
-       off the bottom lip — a rim that reads as thickness, not a border. */
-    background: linear-gradient(
-      180deg,
-      var(--glass-top) 0%,
-      transparent 40%,
-      transparent 60%,
-      var(--glass-top-soft) 100%
-    );
-    opacity: 0.9;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-  }
+input::placeholder,
+textarea::placeholder {
+  opacity: 0.85;
+}
 
-  /* Faint dither kills the contour banding that heavy blur puts in gradients. */
-  .glass-hero::after,
-  .glass-sheet::after,
-  .glass-chrome::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0.05;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
+.glass-level {
+  background: var(--color-canvas);
+}
 
-  .glass-card { border-radius: 14px; }
-  .glass-panel { border-radius: 18px; }
-  .glass-hero { border-radius: 28px; --glass-blur: 16px; }
-  .glass-sheet { border-radius: 24px; --glass-blur: 12px; background: var(--glass-fill-strong); }
-  .glass-pop { border-radius: 16px; --glass-blur: 10px; }
-  .glass-pill { --glass-blur: 8px; }
-  .glass-toggle { --glass-blur: 8px; }
+.glass-strong {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+}
 
-  /* Floating chrome: nav rail, header, tab bar. Heavier frost, thinner fill,
-     and a hairline only where it meets content — never a hard divider. */
-  .glass-chrome {
-    --glass-blur: 14px;
-    --glass-sat: 172%;
-    background: var(--glass-chrome-fill);
-    border-color: transparent;
-    /* A venetian edge: lit along the top, shadowed under the lip. */
-    box-shadow:
-      inset 0 1px 0 var(--glass-top),
-      inset 0 -1px 0 var(--glass-hairline),
-      0 12px 30px -24px rgba(6, 61, 43, 0.5);
-  }
+/* ---- Floating chrome and overlays --------------------------------------- */
 
-  /* Chips sit at content level and there can be a dozen on a screen: they get
-     the frost and the specular rim, never a displacement map each. */
-  .glass-chip {
-    --glass-blur: 8px;
-    --glass-sat: 168%;
-    background: var(--glass-fill-weak);
-  }
+.glass-sheet,
+.glass-hero,
+.glass-pop,
+.glass-chrome,
+.glass-pill,
+.glass-toggle,
+.glass-chip,
+.gx-sheet,
+.gx-chrome,
+.gx-capsule,
+.gx-chip,
+.gx-seg {
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--gx-shadow-float);
+}
 
-  /* Interactive glass leans into the light rather than changing colour. */
-  @media (hover: hover) and (pointer: fine) {
-    .glass-lift {
-      transition:
-        transform 320ms var(--ease-out-quint),
-        box-shadow 320ms var(--ease-out-quint),
-        background-color 320ms var(--ease-out-quint);
-    }
-    .glass-lift:hover {
-      transform: translateY(-2px);
-      background: var(--glass-fill-strong);
-      box-shadow:
-        0 26px 56px -30px rgba(6, 61, 43, 0.55),
-        0 4px 12px -4px rgba(14, 26, 22, 0.16),
-        inset 0 1px 0 var(--glass-top);
-    }
-  }
+.glass-sheet,
+.gx-sheet {
+  box-shadow:
+    0 -4px 12px -8px rgba(26, 24, 20, 0.12),
+    0 24px 48px -24px rgba(26, 24, 20, 0.35);
+}
 
-  /* Fields are recessed paper: a sunken fill and one top inner shadow. No
-     blur, because text has to stay crisp while a list scrolls behind it. */
-  .glass-field {
-    background: var(--color-sunken);
-    box-shadow: inset 0 1px 2px rgba(6, 61, 43, 0.06);
-  }
-  html.dark .glass-field {
-    background: var(--color-sunken);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
-  }
+html.dark .glass-sheet,
+html.dark .gx-sheet {
+  box-shadow:
+    0 -4px 14px -8px rgba(0, 0, 0, 0.6),
+    0 24px 52px -22px rgba(0, 0, 0, 0.9);
+}
 
-  /* Scrims: dim enough to push the page back, blurred enough to keep where
-     you came from legible. Content floats on top; the sheet arrives. */
-  .scrim,
-  .scrim-soft {
-    /* These classes replaced a long `fixed inset-0 z-50 bg-…` string, so the
-       positioning has to live here or an overlay renders in the page flow. */
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    background: rgba(8, 22, 17, 0.42);
-    -webkit-backdrop-filter: blur(16px) saturate(120%);
-    backdrop-filter: blur(16px) saturate(120%);
-    animation: scrim-in 200ms var(--ease-out-quint) both;
-  }
-  .scrim-soft { background: rgba(8, 22, 17, 0.3); }
-  html.dark .scrim { background: rgba(2, 8, 6, 0.62); }
-  html.dark .scrim-soft { background: rgba(2, 8, 6, 0.5); }
+.glass-hero {
+  border-radius: 16px;
+  background: var(--color-brand-subtle);
+  border-color: var(--color-success-line);
+}
 
-  .sheet-rise {
-    animation: sheet-rise 280ms var(--ease-out-expo) both;
-  }
+.glass-pop,
+.gx-capsule {
+  border-radius: 16px;
+}
 
-  .page-enter {
-    /* `backwards`, not `both`: a filled-forward transform would leave the page
-       element as the containing block for fixed overlays, so sheets opened from
-       inside it would size themselves to the page instead of the viewport. */
-    animation: page-in 240ms var(--ease-out-quint) backwards;
-  }
+.glass-pill,
+.glass-toggle,
+.glass-chip,
+.gx-chip {
+  border-radius: 999px;
+}
 
-  /* A specular sweep for the one hero surface: one slow pass, hover-gated. */
-  @media (hover: hover) and (pointer: fine) {
-    .glass-sheen { overflow: hidden; }
-    .glass-sheen::after {
-      content: "";
-      position: absolute;
-      inset: -40% -60%;
-      z-index: 0;
-      pointer-events: none;
-      background: linear-gradient(
-        100deg,
-        transparent 42%,
-        rgba(255, 255, 255, 0.28) 50%,
-        transparent 58%
-      );
-      transform: translate3d(-60%, 0, 0);
-      transition: transform 900ms var(--ease-out-quint);
-      opacity: 0.9;
-    }
-    .glass-sheen:hover::after { transform: translate3d(60%, 0, 0); }
-  }
+.glass-chip,
+.gx-chip {
+  background: var(--color-sunken);
+  box-shadow: none;
+}
 
-  @keyframes page-in {
-    from { opacity: 0; transform: translate3d(0, 6px, 0); }
-    to { opacity: 1; transform: none; }
-  }
+.glass-toggle {
+  background: var(--color-sunken);
+}
 
-  /* The welcome stack: three panes of real glass at slightly different depths.
-     The fill is thinner than a card so the orbs move visibly behind them, and
-     the inner light is what makes them read as layered material, not stickers. */
-  .auth-stack-card {
-    position: relative;
+/* Sheets and dialogs supply their own rounding; only fill in when they don't. */
+.glass-sheet:not([class*="rounded"]),
+.lg.lg-sheet:not([class*="rounded"]) {
+  border-radius: 16px;
+}
+
+/* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
+
+.lg {
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--gx-shadow-float);
+}
+
+.lg.lg-prim {
+  background: var(--color-brand);
+  border-color: var(--color-brand-strong);
+  color: var(--color-on-brand);
+  box-shadow: 0 6px 14px -10px rgba(4, 120, 87, 0.8);
+}
+
+.lg.lg-prim:hover {
+  background: var(--color-brand-strong);
+}
+
+.lg.lg-sm {
+  box-shadow: var(--gx-shadow);
+}
+
+.lg.lg-seg {
+  display: flex;
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.lg.lg-seg > button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+}
+
+.lg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--gx-shadow);
+  transition:
+    transform 220ms var(--gx-ease),
+    width 220ms var(--gx-ease);
+}
+
+/* ---- Grouped lists ------------------------------------------------------ */
+
+.gx-group {
+  overflow: hidden;
+}
+
+.gx-group > * + * {
+  border-top: 1px solid var(--color-line);
+}
+
+.gx-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  border-radius: 12px;
+  transition: background-color 160ms var(--gx-ease);
+}
+
+.gx-row:hover {
+  background: var(--color-canvas);
+}
+
+.gx-row:active {
+  background: var(--color-sunken);
+}
+
+.gx-label {
+  padding: 0 0.5rem 0.4rem;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.gx-rail {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gx-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Press feedback: transform only, and only when motion is allowed. */
+.gx-press {
+  transition:
+    transform 180ms var(--gx-ease),
+    background-color 160ms var(--gx-ease),
+    border-color 160ms var(--gx-ease);
+}
+
+.gx-press:active {
+  transform: scale(0.975);
+}
+
+.gx-press-sm:active {
+  transform: scale(0.95);
+}
+
+/* ---- Floating tab bar --------------------------------------------------- */
+
+.gx-tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(30rem, calc(100vw - 1.5rem));
+  border-radius: 999px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow:
+    0 2px 8px -4px rgba(26, 24, 20, 0.12),
+    0 18px 36px -18px rgba(26, 24, 20, 0.32);
+}
+
+html.dark .gx-tabbar {
+  box-shadow:
+    0 2px 8px -2px rgba(0, 0, 0, 0.5),
+    0 20px 44px -18px rgba(0, 0, 0, 0.85);
+}
+
+.gx-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border-radius: 999px;
+  transition: color 160ms var(--gx-ease);
+}
+
+.gx-tab:active {
+  transform: scale(0.95);
+}
+
+/* One highlight that glides between slots. Its geometry is driven from App.tsx. */
+.gx-tab-glide {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  border-radius: 999px;
+  background: var(--color-brand-subtle);
+  border: 1px solid var(--color-success-line);
+}
+
+html.dark .gx-tab-glide {
+  background: var(--color-brand-subtle);
+  border-color: var(--color-success-line);
+}
+
+/* ---- Segmented control -------------------------------------------------- */
+
+.gx-seg {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-sunken);
+  box-shadow: none;
+}
+
+.gx-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--gx-shadow);
+}
+
+.gx-hero-fade::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70%;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, transparent, var(--color-surface) 78%);
+  pointer-events: none;
+}
+
+/* ---- Density ------------------------------------------------------------ */
+
+[data-density="compact"] .gx-row {
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+}
+
+[data-density="compact"] .gx-post-body {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+[data-density="compact"] .gx-post {
+  padding: 0.75rem 0.875rem;
+  gap: 0.5rem;
+}
+
+/* ---- Hub tiles ---------------------------------------------------------- */
+
+.neo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 112px;
+  padding: 14px;
+  border-radius: 16px;
+  text-align: left;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--gx-shadow);
+  transition:
+    transform 160ms var(--gx-ease),
+    border-color 160ms var(--gx-ease);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.neo-tile:active {
+  transform: scale(0.985);
+}
+
+.neo-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--tile-ink, var(--color-ink));
+  background: var(--tile-bg, var(--color-sunken));
+}
+
+/* Moments ring: one solid emerald ring, grey once seen. */
+.neo-ring {
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: var(--color-brand);
+}
+
+.neo-ring > * {
+  border: 2.5px solid var(--color-canvas);
+  border-radius: 9999px;
+}
+
+/* ---- Scrims and transitions --------------------------------------------- */
+
+.scrim,
+.scrim-soft {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(16, 14, 11, 0.45);
+  animation: scrim-in 160ms var(--gx-ease) both;
+}
+
+.scrim-soft {
+  background: rgba(16, 14, 11, 0.3);
+}
+
+html.dark .scrim {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+html.dark .scrim-soft {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.sheet-rise {
+  animation: sheet-rise 220ms var(--gx-ease) both;
+}
+
+.page-enter {
+  /* `backwards`, not `both`: a filled-forward transform would leave the page
+     element as the containing block for fixed overlays. */
+  animation: page-in 200ms var(--gx-ease) backwards;
+}
+
+.auth-stack-card {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.auth-rise {
+  animation: page-in 300ms var(--gx-ease) backwards;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-sheen {
     overflow: hidden;
-    border-radius: 18px;
-    border: 1px solid var(--glass-line);
-    background:
-      linear-gradient(160deg, var(--glass-top-soft) 0%, transparent 44%),
-      var(--glass-fill-weak);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    backdrop-filter: blur(12px) saturate(180%);
-    box-shadow:
-      0 0 0 1px var(--glass-hairline),
-      0 20px 44px -24px rgba(6, 61, 43, 0.6),
-      0 4px 12px -8px rgba(14, 26, 22, 0.28),
-      inset 0 1px 0 var(--glass-top),
-      inset 0 -10px 14px -8px var(--glass-lip);
-  }
-  html.dark .auth-stack-card {
-    box-shadow:
-      0 0 0 1px var(--glass-hairline),
-      0 24px 48px -24px rgba(0, 0, 0, 0.9),
-      0 4px 12px -8px rgba(0, 0, 0, 0.6),
-      inset 0 1px 0 var(--glass-top),
-      inset 0 -1px 0 var(--glass-bottom);
-  }
-
-  .auth-rise { animation: auth-rise 420ms var(--ease-out-expo) backwards; }
-
-  @keyframes auth-rise {
-    from { opacity: 0; transform: translate3d(0, 10px, 0); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .auth-float-a { transform: rotate(-3.2deg); animation: auth-drift-a 8s var(--ease-out-quint) infinite alternate; }
-  .auth-float-b { transform: rotate(2.4deg); animation: auth-drift-b 9.5s var(--ease-out-quint) infinite alternate; }
-  .auth-float-c { transform: rotate(-1.4deg); animation: auth-drift-c 7.2s var(--ease-out-quint) infinite alternate; }
-
-  @keyframes auth-drift-a {
-    from { transform: rotate(-3.2deg) translate3d(0, 0, 0); }
-    to { transform: rotate(-2.4deg) translate3d(0, -7px, 0); }
-  }
-  @keyframes auth-drift-b {
-    from { transform: rotate(2.4deg) translate3d(0, 0, 0); }
-    to { transform: rotate(1.6deg) translate3d(0, 6px, 0); }
-  }
-  @keyframes auth-drift-c {
-    from { transform: rotate(-1.4deg) translate3d(0, 0, 0); }
-    to { transform: rotate(-2deg) translate3d(0, -5px, 0); }
-  }
-
-  /* Turnstile mounts here. With `interaction-only` Cloudflare renders nothing
-     until it needs a tap, so the slot must not reserve a grey box. */
-  .turnstile-host { min-height: 0; }
-
-  @keyframes sheet-rise {
-    from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.99); }
-    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  }
-
-  @keyframes scrim-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 }
 
-/* ---- Fallbacks ---- */
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass-card,
-  .glass-panel,
-  .glass-hero,
-  .glass-sheet,
-  .glass-chrome,
-  .glass-pop,
-  .glass-pill,
-  .glass-chip,
-  .glass-toggle,
-  .glass-field,
-  .auth-stack-card {
-    background: var(--color-surface) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    border-color: var(--color-line) !important;
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
   }
-  .glass-card::after,
-  .glass-panel::after,
-  .glass-hero::after,
-  .glass-sheet::after,
-  .glass-chrome::before,
-  .glass-pop::before,
-  .glass-pill::before,
-  .glass-toggle::before { display: none; }
-  .scrim,
-  .scrim-soft {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(8, 22, 17, 0.72);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-@media (prefers-contrast: more) {
-  .glass-card,
-  .glass-panel,
-  .glass-hero,
-  .glass-sheet,
-  .glass-chrome,
-  .glass-pop,
-  .glass-pill,
-  .glass-chip,
-  .glass-toggle {
-    background: var(--color-surface);
-    border-color: var(--color-line-strong) !important;
+@keyframes scrim-in {
+  from {
+    opacity: 0;
   }
-  .glass-hero::after,
-  .glass-sheet::after,
-  .glass-chrome::after { display: none; }
+  to {
+    opacity: 1;
+  }
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-sheet,
-  .glass-hero,
-  .glass-chrome,
-  .glass-pop,
-  .glass-pill,
-  .glass-chip,
-  .glass-toggle,
-  .auth-stack-card {
-    background: var(--color-surface);
+/* A spring on a list entering a screen. Transform and opacity only. */
+@keyframes neo-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
+
+.neo-stagger > * {
+  animation: neo-rise 260ms var(--gx-ease) backwards;
+}
+
+.neo-stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.neo-stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+.neo-stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.neo-stagger > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+.neo-stagger > *:nth-child(6) {
+  animation-delay: 200ms;
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.drawer-in {
+  animation: drawer-in 200ms var(--gx-ease) both;
+}
+
+/* Turnstile mounts here: with `interaction-only` it renders nothing until a tap,
+   so the slot must not reserve a grey box. */
+.turnstile-host {
+  min-height: 0;
+}
+
+/* Camera buttons only mean something where there is a camera. */
+.camera-only {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .camera-only {
+    display: inline-flex;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* ---- Static policy sheets (index.html) ---------------------------------- */
+
+.policy-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
+  background: rgba(16, 14, 11, 0.45);
+}
+
+.policy-scrim[hidden] {
+  display: none;
+}
+
+html.dark .policy-scrim {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.policy-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  box-shadow: var(--gx-shadow-float);
+  outline: 0;
+}
+
+@media (min-width: 640px) {
+  .policy-sheet {
+    border-radius: 20px;
+  }
+}
+
+.policy-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.policy-head h2 {
+  margin: 0;
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.policy-head small {
+  grid-column: 1;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+
+.policy-x {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-sunken);
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+
+.policy-body {
+  overflow-y: auto;
+  padding: 16px 18px 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-ink-body);
+}
+
+.policy-body b {
+  color: var(--color-ink);
+}
+
+.policy-body p {
+  margin: 0 0 12px;
+}
+
+/* ---- Fallbacks ---------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .auth-rise,
   .sheet-rise,
   .scrim,
-  .scrim-soft { animation: none; }
-  .auth-float-a,
-  .auth-float-b,
-  .auth-float-c { animation: none; }
+  .scrim-soft,
+  .neo-stagger > *,
+  .drawer-in {
+    animation: none;
+  }
   *,
   *::before,
   *::after {
@@ -983,52 +1106,28 @@ html.dark {
   }
   button:active,
   [role="button"]:active,
-  a:active { transform: none; }
-  .glass-sheen::after { display: none; }
+  a:active,
+  .gx-press:active,
+  .gx-press-sm:active,
+  .gx-tab:active,
+  .neo-tile:active {
+    transform: none;
+  }
+  .glass-lift:hover {
+    transform: none;
+  }
 }
 
-/* The mobile drawer slides in from the edge it belongs to. */
-@keyframes drawer-in {
-  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+@media (prefers-contrast: more) {
+  .glass-card,
+  .glass-panel,
+  .gx-card,
+  .gx-group,
+  .neo-tile,
+  .glass-sheet,
+  .glass-field,
+  .gx-seg,
+  .gx-tabbar {
+    border-color: var(--color-line-strong);
+  }
 }
-.drawer-in { animation: drawer-in 260ms var(--ease-out-expo) both; }
-@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
-
-/* Horizontal tab strips scroll, but a visible scrollbar inside a rounded glass
-   track reads as a browser default, not a design. Hide the bar, keep the swipe. */
-/* Camera capture buttons only mean something where there is a camera. On a
-   desktop they would just open the ordinary file picker, so they stay hidden. */
-.camera-only { display: none; }
-@media (pointer: coarse) {
-  .camera-only { display: inline-flex; }
-}
-
-.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; width: 0; height: 0; }
-
-/* Liquid Glass v2 reads --lg-* from :root. The app keeps its own green palette,
-   while opacity remains the v2 calculation based on --lg-k so the Appearance
-   slider can move all the way from clear to tinted. `html:root` also follows
-   the app's explicit theme rather than the device media query. */
-html:root {
-  --lg-tint: 255, 255, 255;
-  --lg-c1: 15, 122, 82;
-  --lg-c2: 11, 99, 67;
-  --lg-prim-ink: #ffffff;
-  --lg-solid: 255, 255, 255;
-}
-
-html.dark:root {
-  --lg-tint: 255, 255, 255;
-  --lg-c1: 63, 208, 138;
-  --lg-c2: 31, 150, 107;
-  --lg-prim-ink: #04150e;
-  --lg-solid: 14, 32, 24;
-}
-
-/* Sheets follow the in-app theme, not the OS setting. The supplied FX layer
-   controls --lg-alpha as the document is read; only the theme tint belongs here. */
-html:root .lg.lg-sheet { --lg-tint: 252, 253, 252; }
-html.dark:root .lg.lg-sheet { --lg-tint: 12, 28, 21; }
-

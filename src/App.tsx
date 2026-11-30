@@ -318,18 +318,9 @@ function MainApp() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
-    // The wallpaper keys off data-theme, so an explicit light choice has to be
-    // written down: without it a dark-OS device paints a dark wallpaper behind
-    // light UI tokens. The class and the attribute stay in step from here.
+    // The policy sheets in index.html and the native shell both read the
+    // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;
-    // The SVG tier bakes dark-mode tone compression into each filter. Rebuild
-    // after the theme attribute changes so glass does not retain the old tone.
-    window.requestAnimationFrame(() => {
-      const glass = (globalThis as typeof globalThis & {
-        LiquidGlass?: { refresh?: (force?: boolean) => void };
-      }).LiquidGlass;
-      glass?.refresh?.(true);
-    });
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -1534,7 +1525,7 @@ function MainApp() {
                     <span className="whitespace-nowrap">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 ? (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : (
@@ -1574,7 +1565,7 @@ function MainApp() {
               <p className="text-xs font-bold text-ink truncate">
                 {currentUser.fullName}
               </p>
-              <p className="text-[11px] text-ink-muted truncate">
+              <p className="text-[12px] text-ink-muted truncate">
                 {currentUser.department} ·{' '}
                 {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
               </p>
@@ -1686,7 +1677,7 @@ function MainApp() {
                     {daysRemaining === 1 ? 'day' : 'days'} to keep access.
                   </p>
                   {verifyAlumniError && (
-                    <p className="text-[11px] text-danger font-medium">
+                    <p className="text-[12px] text-danger font-medium">
                       {verifyAlumniError}
                     </p>
                   )}
@@ -1728,7 +1719,7 @@ function MainApp() {
                   setActiveChatId(targetChatId);
                   setActiveTab('chats');
                 }}
-                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[11px] hover:bg-brand-subtle cursor-pointer"
+                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[12px] hover:bg-brand-subtle cursor-pointer"
               >
                 View Chat
               </button>
@@ -1757,7 +1748,7 @@ function MainApp() {
                   setWorkspaceError(null);
                   workspaceHandleRef.current?.retryAll();
                 }}
-                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[11px] cursor-pointer"
+                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[12px] cursor-pointer"
               >
                 Retry
               </button>
@@ -2036,7 +2027,7 @@ function MainApp() {
                     className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : ''}`}
                   />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[12px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}
@@ -2048,7 +2039,7 @@ function MainApp() {
                   )}
                 </span>
                 <span
-                  className={`text-[10.5px] leading-none whitespace-nowrap transition-opacity ${
+                  className={`text-[12px] leading-none whitespace-nowrap transition-opacity ${
                     isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
                   }`}
                 >
@@ -2111,14 +2102,14 @@ function MainApp() {
                     </p>
                     <RoleBadge role={currentUser.role} founder={isFounder} />
                   </div>
-                  <p className="text-[11px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
+                  <p className="text-[12px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
                     <span className="truncate">{currentUser.department}</span>
                     <span aria-hidden="true">·</span>
                     <span className="shrink-0">
                       {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
                     </span>
                   </p>
-                  <p className="text-[11px] font-mono text-ink-muted truncate">
+                  <p className="text-[12px] font-mono text-ink-muted truncate">
                     {currentUser.idNumber}
                   </p>
                 </div>
@@ -2127,11 +2118,11 @@ function MainApp() {
               {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                     More campus tools
                   </p>
                   {drawerAttentionCount > 0 && (
-                    <span className="text-[11px] font-mono font-bold text-brand">
+                    <span className="text-[12px] font-mono font-bold text-brand">
                       {drawerAttentionCount} new
                     </span>
                   )}
@@ -2165,7 +2156,7 @@ function MainApp() {
                         </span>
                         <span className="flex items-center gap-2">
                           {item.badge !== undefined && item.badge > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                               {item.badge > 99 ? '99+' : item.badge}
                             </span>
                           ) : (
@@ -2186,7 +2177,7 @@ function MainApp() {
 
               {/* Core Campus Sections Quick Jump */}
               <div className="space-y-1.5 pt-2 border-t border-line">
-                <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <p className="px-2 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                   Campus Hub
                 </p>
                 <div className="space-y-1">
@@ -2217,7 +2208,7 @@ function MainApp() {
                           <span>{item.label}</span>
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                             {item.badge > 99 ? '99+' : item.badge}
                           </span>
                         )}

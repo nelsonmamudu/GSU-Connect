@@ -14,24 +14,21 @@
     <meta property="og:description" content="An independent, student-built community for Gombe State University students. Not affiliated with or endorsed by GSU." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <!-- Liquid Glass engine. Its stylesheet is imported by src/main.tsx after the
-         app's own CSS so it wins the cascade; the engine itself is deferred. -->
-    <script src="/liquid-glass.js" defer></script>
-    <script src="/liquid-glass-fx.js" defer></script>
+    <meta name="theme-color" content="#f4f1ea" />
   </head>
   <body
     class="text-ink antialiased selection:bg-brand-subtle selection:text-brand"
   >
-    <div class="gc-wp" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="root"></div>
 
-    <div class="lg-scrim" id="sheet-privacy" hidden>
-      <section class="lg lg-sheet" role="dialog" aria-modal="true" aria-labelledby="t-privacy" tabindex="-1" data-lg-amp="18" data-lg-bevel="34">
-        <header class="lg-head" data-drag><i class="lg-grab"></i><h2 id="t-privacy">GSU Connect Privacy Policy</h2><button class="lg-x" data-close>Close</button><small>Last updated: November 22, 2026</small><i class="lg-prog"></i></header>
-        <div class="lg-body">
+    <div class="policy-scrim" id="sheet-privacy" hidden>
+      <section class="policy-sheet" role="dialog" aria-modal="true" aria-labelledby="t-privacy" tabindex="-1">
+        <header class="policy-head">
+          <h2 id="t-privacy">GSU Connect Privacy Policy</h2>
+          <button class="policy-x" data-close>Close</button>
+          <small>Last updated: November 22, 2026</small>
+        </header>
+        <div class="policy-body">
           <p><b>Operator and purpose:</b> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
           <p><b>Information:</b> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files. No date of birth is collected: we ask only for a yes/no confirmation that you are 18 or older.</p>
           <p><b>Consent record:</b> The fact that you confirmed you are 18 or older, the fact that you accepted these policies, the policy version and the time of acceptance are stored privately against your account. They are not visible to other users.</p>
@@ -43,10 +40,14 @@
       </section>
     </div>
 
-    <div class="lg-scrim" id="sheet-terms" hidden>
-      <section class="lg lg-sheet" role="dialog" aria-modal="true" aria-labelledby="t-terms" tabindex="-1" data-lg-amp="18" data-lg-bevel="34">
-        <header class="lg-head" data-drag><i class="lg-grab"></i><h2 id="t-terms">GSU Connect Terms of Use</h2><button class="lg-x" data-close>Close</button><small>Last updated: November 22, 2026</small><i class="lg-prog"></i></header>
-        <div class="lg-body">
+    <div class="policy-scrim" id="sheet-terms" hidden>
+      <section class="policy-sheet" role="dialog" aria-modal="true" aria-labelledby="t-terms" tabindex="-1">
+        <header class="policy-head">
+          <h2 id="t-terms">GSU Connect Terms of Use</h2>
+          <button class="policy-x" data-close>Close</button>
+          <small>Last updated: November 22, 2026</small>
+        </header>
+        <div class="policy-body">
           <p><b>Who runs this app:</b> GSU Connect is independently operated and student-built. It has no official relationship with, and is not operated or endorsed by, Gombe State University. Notices are not official university communications unless a verified source is shown.</p>
           <p><b>Eligibility:</b> Use is for current or former Gombe State University students, graduates and staff who are at least 18 years old and complete the applicable account review. Accounts are not created for anyone under 18.</p>
           <p><b>Your acceptance:</b> When you create an account you confirm that you are 18 or older and that you accept these Terms and the Privacy Policy. The date and the policy version you accepted are recorded with your account.</p>
@@ -57,7 +58,56 @@
       </section>
     </div>
 
+    <script>
+      // The two policy sheets are plain HTML so they open before React mounts and
+      // stay reachable from any screen. Solid surfaces, no glass engine needed.
+      (function () {
+        var open = null;
+        function close() {
+          if (!open) return;
+          open.hidden = true;
+          open = null;
+          document.body.style.overflow = '';
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        }
+        function show(el) {
+          if (!el || el === open) return;
+          close();
+          open = el;
+          el.hidden = false;
+          document.body.style.overflow = 'hidden';
+          var panel = el.querySelector('.policy-body');
+          if (panel) panel.scrollTop = 0;
+          el.querySelector('.policy-sheet').focus();
+        }
+        function fromHash() {
+          var id = (location.hash || '').replace('#', '');
+          if (id === 'sheet-privacy' || id === 'sheet-terms') show(document.getElementById(id));
+        }
+        document.addEventListener('click', function (event) {
+          var trigger = event.target.closest('a[href="#sheet-privacy"], a[href="#sheet-terms"], [data-sheet]');
+          if (trigger) {
+            event.preventDefault();
+            var name = trigger.getAttribute('data-sheet');
+            var id = name ? 'sheet-' + name : (trigger.getAttribute('href') || '').replace('#', '');
+            show(document.getElementById(id));
+            return;
+          }
+          if (event.target.closest('[data-close]')) close();
+          else if (open && event.target === open) close();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') close();
+        });
+        window.addEventListener('hashchange', fromHash);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', fromHash);
+        } else {
+          fromHash();
+        }
+      })();
+    </script>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

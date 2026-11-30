@@ -512,11 +512,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 {post.postAs === 'named' && post.authorName
                   ? post.authorName
                   : 'Anonymous GSU Student'}
-                <span className="rounded-full bg-brand-subtle px-1.5 py-[1px] text-[10px] font-semibold text-brand dark:bg-brand-subtle/60">
+                <span className="rounded-full bg-brand-subtle px-1.5 py-[1px] text-[12px] font-semibold text-brand dark:bg-brand-subtle/60">
                   {post.category}
                 </span>
               </p>
-              <p className="text-[11.5px] text-ink-muted">
+              <p className="text-[12px] text-ink-muted">
                 {formatShortTime(post.createdAt)}
                 {post.status !== 'approved' && (
                   <span className="ml-1.5 font-semibold capitalize text-warn">
@@ -564,7 +564,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-[12px] text-ink-muted">
                 Your vote is saved on this device. Polls are not counted server-side yet.
               </p>
               {poll.caption && (
@@ -595,7 +595,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {isAnonymous && (
-            <p className="mt-2 text-[11px] text-ink-muted">
+            <p className="mt-2 text-[12px] text-ink-muted">
               Anonymous to students. The founder can identify you if you break safety rules.
             </p>
           )}
@@ -616,7 +616,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               {upvoteCount > 0 ? upvoteCount : 'Like'}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 text-[11.5px] text-ink-muted">
+            <span className="inline-flex items-center gap-1 px-2 text-[12px] text-ink-muted">
               <ShieldCheck className="h-3.5 w-3.5 text-warn" />
               {post.status === 'hidden'
                 ? 'Hidden after reports until a moderator reviews it'
@@ -647,7 +647,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {reportCountFor(post.id) > 0 && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn">
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
               <Flag className="h-3 w-3" />
               {reportCountFor(post.id)}
             </span>
@@ -716,7 +716,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <span className="block text-[13.5px] font-semibold text-ink-soft">
             What’s happening on campus?
           </span>
-          <span className="block text-[11.5px] text-ink-muted">
+          <span className="block text-[12px] text-ink-muted">
             Text, photo or poll · named or anonymous
           </span>
         </span>
@@ -968,7 +968,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             }
             className="w-full resize-none rounded-[18px] border border-line bg-sunken/70 px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
           />
-          <p className="text-right text-[11px] font-mono text-ink-muted tabular-nums">
+          <p className="text-right text-[12px] font-mono text-ink-muted tabular-nums">
             {text.length} / 800
           </p>
 
@@ -1046,7 +1046,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {postAs === 'anonymous' && (
-            <p className="text-[11.5px] leading-relaxed text-ink-muted">
+            <p className="text-[12px] leading-relaxed text-ink-muted">
               Anonymous to students: everyone sees “Anonymous GSU Student”. The founder can
               identify you only in a recorded serious-safety lookup.
             </p>
@@ -1175,7 +1175,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
             {hasFounderAccess && menuPost.postAs !== 'named' && (
               <div className="space-y-2 rounded-[16px] border border-line bg-sunken/60 p-3">
-                <p className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Serious safety lookup
                 </p>
                 <select
@@ -1205,7 +1205,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   {revealingAuthorId === menuPost.id ? 'Checking…' : 'Look up author'}
                 </button>
                 {Object.prototype.hasOwnProperty.call(revealedAuthors, menuPost.id) && (
-                  <p className="break-all text-[11.5px] text-ink-soft">
+                  <p className="break-all text-[12px] text-ink-soft">
                     {revealedAuthors[menuPost.id]
                       ? `${revealedAuthors[menuPost.id]?.fullName} · ${revealedAuthors[menuPost.id]?.idNumber} · ${revealedAuthors[menuPost.id]?.department}`
                       : 'Author record is unavailable.'}

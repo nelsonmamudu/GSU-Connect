@@ -119,7 +119,7 @@ export function GlassSheet({
             exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.2 }}
             onClick={onClose}
-            className="absolute inset-0 cursor-default bg-[rgba(6,20,15,0.42)] backdrop-blur-[10px] dark:bg-[rgba(2,8,6,0.6)]"
+            className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] dark:bg-[rgba(0,0,0,0.68)]"
           />
           <motion.section
             role="dialog"
@@ -292,7 +292,7 @@ export function GlassSegmented<T extends string>({
           >
             {item.label}
             {typeof item.count === 'number' && item.count > 0 && (
-              <span className="rounded-full bg-brand/15 px-1.5 text-[10.5px] font-bold tabular-nums text-brand">
+              <span className="rounded-full bg-brand/15 px-1.5 text-[12px] font-bold tabular-nums text-brand">
                 {item.count > 99 ? '99+' : item.count}
               </span>
             )}

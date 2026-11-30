@@ -177,10 +177,8 @@ test('signup returns duplicate IDs to Details and has proof-sensitive completion
   assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
 });
 
-test('Appearance maps the Liquid Glass slider from percent to the engine level', () => {
+test('Appearance offers a theme toggle and no dead glass control', () => {
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(profile, /id="liquid-glass-level"/);
-  assert.match(profile, />Clear</);
-  assert.match(profile, />Tinted</);
-  assert.match(profile, /glass\?\.setLevel\?\.\(value \/ 100\)/);
+  assert.match(profile, /aria-label="Toggle dark mode"/);
+  assert.doesNotMatch(profile, /liquid-glass-level|setLevel|LiquidGlass/);
 });

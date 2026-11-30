@@ -1,28 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { GlassOptics } from './components/GlassOptics.tsx';
+// One stylesheet, one material: Solid Soft surfaces, no blur and no wallpaper.
 import './index.css';
-// The glass design system extends the app's tokens with the shared material,
-// radius and motion vocabulary every redesigned screen reads.
-import './glass-system.css';
-// Liquid Glass must come after the app's styles: its .lg rules and the app's
-// utilities share one class of specificity, so document order decides.
-import './liquid-glass.css';
-// The supplied FX layer must follow the base Liquid Glass stylesheet.
-import './liquid-glass-fx.css';
-// The locked app wallpaper loads last so its theme variables and fixed canvas
-// sit behind every app surface without being overwritten by the UI bundle.
-import './gsu-wallpaper.css';
-// The "Ink & Glass" theme re-points the role tokens (neutral black/white, green
-// as a signal only) and tunes the glass materials. It loads last on purpose.
-import './theme-neo.css';
-// Liquid Glass everywhere: one material across every surface. Loads after the
-// theme so it can unify the glass, pane and well tiers on top of the tokens.
-import './liquid-glass-everywhere.css';
-// Liquid Glass 26: photographic wallpaper, Apple-grade light/dark glass, gel touch
-// and scroll behaviours. Last on purpose.
-import './liquid-glass-26.css';
-import { installGlass26 } from './lib/glass26';
 import { App as CapacitorApp } from '@capacitor/app';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import {
@@ -72,11 +51,4 @@ try {
   // Ignore in non-Capacitor environments (e.g., desktop browser during dev).
 }
 
-installGlass26();
-
-createRoot(document.getElementById('root')!).render(
-  <>
-    <GlassOptics />
-    <App />
-  </>
-);
+createRoot(document.getElementById('root')!).render(<App />);

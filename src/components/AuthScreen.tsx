@@ -115,7 +115,7 @@ interface AuthScreenProps {
 function StepProgress({ step }: { step: SignupStep }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
+      <p className="text-[12px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
         Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
       </p>
       <div className="mt-2 flex gap-1.5" aria-hidden="true">
@@ -141,7 +141,7 @@ function WelcomeStack() {
     >
       <div className="auth-float-a absolute left-0 top-0 w-[82%]">
         <div className="auth-stack-card p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-brand">
             <BadgeCheck className="h-3.5 w-3.5" /> Verified notice
           </p>
           <p className="mt-1.5 font-display text-[15.5px] font-bold leading-snug text-ink">
@@ -153,7 +153,7 @@ function WelcomeStack() {
 
       <div className="auth-float-b absolute right-0 top-[88px] w-[88%]">
         <div className="auth-stack-card p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
             <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
           </p>
           <div className="mt-2 space-y-1.5">
@@ -174,7 +174,7 @@ function WelcomeStack() {
           </span>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold text-ink">Materials</p>
-            <p className="text-[11.5px] text-ink-muted">PDF · Repository</p>
+            <p className="text-[12px] text-ink-muted">PDF · Repository</p>
           </div>
         </div>
       </div>
@@ -996,7 +996,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const renderProofSection = () => (
     <div className="space-y-5">
       {accountType==='student' && inviteToken && (
-        <Alert variant="success" className="!bg-success-bg backdrop-blur-none">
+        <Alert variant="success" className="!bg-success-bg">
           {inviteDept ? `Class rep invitation: ${inviteDept}. Review is still required.` : 'Unconfirmed invitation. You can register normally.'}
         </Alert>
       )}
@@ -1005,14 +1005,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       )}
 
       <div>
-        <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
+        <p className="text-[12px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
           {accountType === 'student' ? 'Proof of student status' : 'Proof of staff status'}
         </p>
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {(accountType === 'student' ? STUDENT_DOCUMENTS : STAFF_DOCUMENTS).map((label) => (
             <li
               key={label}
-              className="rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-body"
+              className="rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-body"
             >
               {label}
             </li>
@@ -1159,7 +1159,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   {value==='graduate' ? (
                     <>
                       <span>Graduate</span>
-                      <span className={`text-[10px] font-medium ${level===value?'text-on-brand/80':'text-ink-muted'}`}>
+                      <span className={`text-[12px] font-medium ${level===value?'text-on-brand/80':'text-ink-muted'}`}>
                         {graduationLevelLabel()}
                       </span>
                     </>
@@ -1290,7 +1290,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <p className="font-display text-[17px] font-extrabold leading-tight tracking-tight text-ink">
               GSU Connect
             </p>
-            <p className="text-[11px] text-ink-muted">Gombe State University</p>
+            <p className="text-[12px] text-ink-muted">Gombe State University</p>
           </div>
         </div>
       ) : (
@@ -1311,7 +1311,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <span className="text-[11px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
+          <span className="text-[12px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
             GSU Connect
           </span>
         </>
@@ -1323,7 +1323,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   // site key, and nowhere else (the installed app and keyless builds send no
   // challenge at all, so they get the statement that is true for them).
   const footerNote = (
-    <p className="flex items-center justify-center gap-1.5 text-[11px] text-ink-muted">
+    <p className="flex items-center justify-center gap-1.5 text-[12px] text-ink-muted">
       <ShieldCheck className="h-3.5 w-3.5 text-brand" />
       {challenge.required ? 'Protected silently by Cloudflare' : 'Rate-limited and encrypted connection'}
     </p>
@@ -1349,7 +1349,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   } as const;
 
   const errorAlert = error ? (
-    <Alert variant="error" className="!bg-danger-bg backdrop-blur-none shadow-sm">{error}</Alert>
+    <Alert variant="error" className="!bg-danger-bg shadow-sm">{error}</Alert>
   ) : null;
 
   return (
@@ -1440,7 +1440,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </a>
               </nav>
 
-              <p className="mt-0.5 text-center text-[11.5px] leading-snug text-ink-muted">
+              <p className="mt-0.5 text-center text-[12px] leading-snug text-ink-muted">
                 Independent and student-built. Not affiliated with or endorsed by Gombe State University.
               </p>
             </div>
@@ -1460,7 +1460,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <span className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-success/25 bg-success-bg text-success shadow-sm">
                 <BadgeCheck className="h-7 w-7" aria-hidden="true" />
               </span>
-              <p className="mt-5 text-[11px] font-semibold tracking-[0.12em] text-brand uppercase">
+              <p className="mt-5 text-[12px] font-semibold tracking-[0.12em] text-brand uppercase">
                 Signup complete
               </p>
               <h1 className="mt-2 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
@@ -1514,7 +1514,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </div>
 
                   {signupNotice && (
-                    <Alert variant="success" className="!bg-success-bg backdrop-blur-none shadow-sm">
+                    <Alert variant="success" className="!bg-success-bg shadow-sm">
                       {signupNotice}
                     </Alert>
                   )}
@@ -2029,7 +2029,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                 >
                   <span
                     aria-hidden="true"
-                    className={`grid h-4 w-4 place-items-center rounded-full border text-[10px] font-bold ${
+                    className={`grid h-4 w-4 place-items-center rounded-full border text-[12px] font-bold ${
                       met ? 'border-brand bg-brand text-on-brand' : 'border-line bg-sunken'
                     }`}
                   >
@@ -2066,7 +2066,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
 
         <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-2 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
           {error && (
-            <Alert variant="error" className="!bg-danger-bg backdrop-blur-none shadow-sm">{error}</Alert>
+            <Alert variant="error" className="!bg-danger-bg shadow-sm">{error}</Alert>
           )}
           <Button
             type="submit"

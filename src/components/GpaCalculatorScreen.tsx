@@ -287,7 +287,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               <p className="text-xs text-ink-muted">
                 A=5 · B=4 · C=3 · D=2 · E=1 · F=0
               </p>
-              <p className="text-[11px] text-ink-muted" role="status">
+              <p className="text-[12px] text-ink-muted" role="status">
                 {gpaSync === 'loading'
                   ? 'Loading your saved GPA…'
                   : gpaSync === 'account'

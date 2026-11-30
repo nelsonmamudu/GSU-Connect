@@ -391,12 +391,12 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                     />
                   </span>
                   {moment.authorId === currentUserId && (
-                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-[9px] font-bold text-on-brand ring-2 ring-[var(--gx-card-solid)]">
+                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-[12px] font-bold text-on-brand ring-2 ring-[var(--gx-card-solid)]">
                       You
                     </span>
                   )}
                 </span>
-                <span className="mt-1 block truncate text-[11px] font-semibold text-ink">
+                <span className="mt-1 block truncate text-[12px] font-semibold text-ink">
                   {moment.authorName.split(' ')[0]}
                 </span>
               </button>
@@ -437,19 +437,19 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
 
           <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top,0px)+16px)]">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-[12px] font-bold text-white backdrop-blur">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-[12px] font-bold text-white">
                 {active.authorName.trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-bold text-white">{active.authorName}</p>
-                <p className="text-[11px] text-white/70">{formatShortTime(active.createdAt)}</p>
+                <p className="text-[12px] text-white/70">{formatShortTime(active.createdAt)}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={closeViewer}
               aria-label="Close moment"
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white backdrop-blur"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -496,7 +496,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
 
           {paused && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <span className="rounded-full bg-black/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white backdrop-blur">
+              <span className="rounded-full bg-black/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-widest text-white">
                 Paused
               </span>
             </div>
@@ -505,7 +505,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           {/* Glass action bar */}
           <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-20">
             <div className="gx-capsule flex items-center justify-between gap-2 px-2 py-1.5">
-              <p className="min-w-0 flex-1 truncate px-2 text-[11.5px] text-white/80">
+              <p className="min-w-0 flex-1 truncate px-2 text-[12px] text-white/80">
                 Tap to advance · hold to pause
               </p>
               <button

@@ -35,7 +35,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0 ${tone}`}
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[12px] font-semibold tracking-tight whitespace-nowrap shrink-0 ${tone}`}
     >
       {roleLabel(canonicalRole)}
     </span>
