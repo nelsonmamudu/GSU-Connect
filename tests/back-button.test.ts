@@ -58,18 +58,24 @@ function stubDocument(options: {
   return pressed;
 }
 
-test('an open Liquid Glass sheet closes before every registered Back layer', () => {
-  const sheet = { id: 'sheet-terms' };
+test('an open policy sheet closes before every registered Back layer', () => {
+  // The terms/privacy sheets are plain static markup in index.html now, so the
+  // back press has to reach their own Close control rather than an LGFX routine.
   const calls: string[] = [];
+  const sheet = {
+    id: 'sheet-terms',
+    querySelector: (selector: string) =>
+      selector === '[data-close]'
+        ? {
+            click: () => {
+              calls.push('sheet');
+            },
+          }
+        : null,
+  };
   (globalThis as { document?: unknown }).document = {
     querySelector: (selector: string) =>
-      selector === '.lg-scrim:not([hidden])' ? sheet : null,
-  };
-  (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX = {
-    close: (target: unknown) => {
-      assert.equal(target, sheet);
-      calls.push('sheet');
-    },
+      selector === '.policy-scrim:not([hidden])' ? sheet : null,
   };
   const offOverlay = pushBackHandler(() => {
     calls.push('overlay');

@@ -92,5 +92,7 @@ test('campus named-post label does not append L to a graduation cohort', () => {
   assert.equal(formatCompactLevelLabel('200'), '200L');
 
   const campus = readFileSync(new URL('../src/components/ConfessionsView.tsx', import.meta.url), 'utf8');
-  assert.match(campus, /hasFounderAccess && isAnonymous/);
+  // The author label stays behind privileged access, now expressed as a capability
+  // (founder, admin panel or gist.moderate) rather than a role-name comparison.
+  assert.match(campus, /canUnmaskAuthor && isAnonymous/);
 });
