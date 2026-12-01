@@ -75,6 +75,7 @@ import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
 import { Tabs } from './ui/Tabs';
+import { CrashLogPanel } from './CrashLogPanel';
 import type { TabItem } from './ui/Tabs';
 import {
   filterPending,
@@ -106,7 +107,15 @@ interface AdminViewProps {
   onGrantsChanged?: () => void;
 }
 
-type AdminSubTab = 'pending' | 'reports' | 'users' | 'roles' | 'groups' | 'departments' | 'settings';
+type AdminSubTab =
+  | 'pending'
+  | 'reports'
+  | 'users'
+  | 'roles'
+  | 'groups'
+  | 'departments'
+  | 'settings'
+  | 'crashes';
 
 function reviewFailure(err: unknown): string {
   const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
@@ -417,9 +426,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
         { key: 'settings', label: 'Settings', icon: Settings }
       );
     }
+    // Crash reports are founder-only: the database refuses anyone else, so the
+    // tab is not offered to anyone else either.
+    if (isFounder) {
+      items.push({ key: 'crashes', label: 'Crashes' });
+    }
     return items;
   }, [
     isAdmin,
+    isFounder,
     scopedPending.length,
     openReportsCount,
     allGroups.length,
@@ -1036,6 +1051,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </p>
         )}
       </div>
+
+      {subTab === 'crashes' && isFounder && <CrashLogPanel />}
 
       {/* Pending Sign-ups */}
       {subTab === 'pending' && (
