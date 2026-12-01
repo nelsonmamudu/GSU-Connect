@@ -68,6 +68,41 @@ test('an oversized body is dropped without reading it', async () => {
   assert.equal(res.statusCode, 204);
 });
 
+test('a Buffer body is parsed, so the report actually reaches the database', async () => {
+  const saved = {
+    url: process.env.VITE_SUPABASE_URL,
+    key: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    fetch: globalThis.fetch,
+  };
+  const calls = [];
+  process.env.VITE_SUPABASE_URL = 'https://project.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return { ok: true, status: 201 };
+  };
+  try {
+    const res = mockRes();
+    const body = Buffer.from(
+      JSON.stringify({ message: 'rendered badly', route: '/chats?chat=1', kind: 'render' })
+    );
+    await handler(mockReq({ body }), res);
+    assert.equal(res.statusCode, 204);
+    assert.equal(calls.length, 1, 'the insert was attempted');
+    assert.equal(calls[0].url, 'https://project.supabase.co/rest/v1/client_errors');
+    assert.equal(calls[0].body.message, 'rendered badly');
+    assert.equal(calls[0].body.kind, 'render');
+    // Query strings carry tokens; they must not be recorded.
+    assert.equal(calls[0].body.route, '/chats');
+  } finally {
+    globalThis.fetch = saved.fetch;
+    if (saved.url) process.env.VITE_SUPABASE_URL = saved.url;
+    else delete process.env.VITE_SUPABASE_URL;
+    if (saved.key) process.env.SUPABASE_SERVICE_ROLE_KEY = saved.key;
+    else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  }
+});
+
 test('GET is refused, so the route cannot be used as a probe', async () => {
   const res = mockRes();
   await handler(mockReq({ method: 'GET' }), res);

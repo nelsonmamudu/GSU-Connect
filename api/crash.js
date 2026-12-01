@@ -65,10 +65,30 @@ export default async function handler(req, res) {
     'unknown';
   if (throttled(ip)) return res.status(204).end();
 
-  const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+  // Vercel hands this route the body in more than one shape depending on the
+  // runtime and content type: an object, a string, or a Buffer. Parse it here
+  // rather than assume, which is the difference between recording a crash and
+  // silently dropping every one of them.
+  const raw = Buffer.isBuffer(req.body)
+    ? req.body.toString('utf8')
+    : typeof req.body === 'string'
+      ? req.body
+      : req.body
+        ? JSON.stringify(req.body)
+        : '';
   if (raw.length > MAX_BODY_BYTES) return res.status(204).end();
 
-  const body = typeof req.body === 'object' && req.body ? req.body : {};
+  let body = {};
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    body = req.body;
+  } else if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') body = parsed;
+    } catch {
+      return res.status(204).end();
+    }
+  }
   const message = text(body.message, MAX_MESSAGE);
   if (!message) return res.status(204).end();
 
