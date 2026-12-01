@@ -90,14 +90,23 @@ export default async function handler(req, res) {
     }
   }
   const message = text(body.message, MAX_MESSAGE);
-  if (!message) return res.status(204).end();
+  if (!message) {
+    if (req.headers['x-crash-diag'] === '1') {
+      return res.status(200).json({ stage: 'body', keys: Object.keys(body) });
+    }
+    return res.status(204).end();
+  }
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '')
     .trim()
     .replace(/\/+$/, '');
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  // TEMPORARY: lets the release check say which stage a report died at, without
+  // exposing any secret. Removed once the live write is confirmed.
+  const diag = req.headers['x-crash-diag'] === '1';
   if (!supabaseUrl || !serviceKey) {
     console.error(JSON.stringify({ stage: 'crash', reason: 'not_configured' }));
+    if (diag) return res.status(200).json({ stage: 'env', url: Boolean(supabaseUrl), key: Boolean(serviceKey) });
     return res.status(204).end();
   }
 
@@ -121,11 +130,14 @@ export default async function handler(req, res) {
     });
     if (!response.ok) {
       console.error(JSON.stringify({ stage: 'crash', status: response.status }));
+      if (diag) return res.status(200).json({ stage: 'insert', status: response.status });
     }
+    if (diag) return res.status(200).json({ stage: 'ok', status: response.status });
   } catch (error) {
     console.error(
       JSON.stringify({ stage: 'crash', code: typeof error?.name === 'string' ? error.name : 'unknown' })
     );
+    if (diag) return res.status(200).json({ stage: 'fetch', code: String(error?.name || 'unknown') });
   }
 
   return res.status(204).end();
