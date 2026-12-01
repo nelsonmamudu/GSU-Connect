@@ -30,7 +30,9 @@ import { useAndroidBack } from './lib/backButton';
 import { useBodyScrollLock } from './lib/scrollLock';
 import { useFocusMode } from './hooks/useFocusMode';
 import { FocusModeBar } from './components/FocusModeBar';
-import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NotificationCentre } from './components/NotificationCentre';
+import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
 import { motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -257,6 +259,8 @@ function MainApp() {
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>('chats');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  // A notice a notification pointed at: the board scrolls to it and rings it once.
+  const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
   const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
   const activeChatIdRef = useRef<string | null>(null);
 
@@ -571,6 +575,43 @@ function MainApp() {
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
+
+  // Deep links. A push payload, a shared URL and the notification centre all speak
+  // the same ?chat= / ?notice= shape, and the jump only happens once the session is
+  // trusted, so a signed-out visitor cannot land on a half-loaded screen.
+  const handleDeepLink = useCallback((link: string | null) => {
+    const target = parseNotificationLink(link);
+    if (!target) return;
+    if (target.kind === 'chat') {
+      setAdminPanelOpen(false);
+      setActiveTab('chats');
+      setActiveChatId(target.chatId);
+      return;
+    }
+    if (target.kind === 'notice') {
+      setAdminPanelOpen(false);
+      setActiveChatId(null);
+      setFocusedNoticeId(target.noticeId);
+      setActiveTab('announcements');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isApproved) return;
+    const target = parseDeepLink(window.location.search, window.location.hash);
+    if (target) handleDeepLink(deepLinkToQuery(target));
+  }, [isApproved, handleDeepLink]);
+
+  // Back and forward move between the screens a link opened.
+  useEffect(() => {
+    if (!isApproved) return;
+    const onPop = () => {
+      const target = parseDeepLink(window.location.search, window.location.hash);
+      if (target) handleDeepLink(deepLinkToQuery(target));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [isApproved, handleDeepLink]);
 
   // The founder is decided server-side by the owner account, never by profile data.
   useEffect(() => {
@@ -1681,6 +1722,7 @@ function MainApp() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
             <span className="text-xs text-ink-muted font-mono truncate hidden sm:inline">
               {currentUser.idNumber}
             </span>
@@ -1982,6 +2024,7 @@ function MainApp() {
                 loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
                 onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
                 isFounder={isFounder}
+                focusNoticeId={focusedNoticeId}
               />
             </React.Suspense>
           )}

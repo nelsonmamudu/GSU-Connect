@@ -55,6 +55,8 @@ interface AnnouncementsViewProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   isFounder?: boolean;
+  /** A notice a notification pointed at: scroll it into view and ring it once. */
+  focusNoticeId?: string | null;
 }
 
 function audienceOfTier(tier?: ScopeTier): AnnouncementAudience {
@@ -87,12 +89,26 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   loadingMore = false,
   onLoadMore,
   isFounder = false,
+  focusNoticeId = null,
 }) => {
   const [filter, setFilter] = useState<
     'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review'
   >(initialScopeFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+
+  // A notification can point at one notice. Land on "All" so the card is actually
+  // in the list, then bring it into view instead of leaving the person to hunt.
+  useEffect(() => {
+    if (!focusNoticeId) return;
+    setFilter('all');
+    setSearchQuery('');
+    const timer = window.setTimeout(() => {
+      const node = document.getElementById(`notice-${focusNoticeId}`);
+      if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [focusNoticeId]);
 
   useEffect(() => {
     if (initialScopeFilter) {
@@ -694,10 +710,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind]
               : item.scope;
 
+            const highlighted = focusNoticeId === item.id;
+
             return (
               <article
                 key={item.id}
-                className="flex flex-col rounded-xl border border-line/80 glass-card"
+                id={`notice-${item.id}`}
+                className={`flex flex-col rounded-xl border glass-card transition-shadow ${
+                  highlighted
+                    ? 'border-brand ring-2 ring-brand/45 shadow-resting'
+                    : 'border-line/80'
+                }`}
               >
                 <div className="space-y-2.5 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-1.5 text-[12px]">

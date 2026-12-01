@@ -66,9 +66,48 @@ import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
 import { GlassSheet } from './ui/Glass';
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+  type NotificationPreferences,
+} from '../services/notifications';
+import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
 import { renderPresetAvatarIcon, UserAvatar } from './UserAvatar';
 
 export type { AppTheme };
+
+/** One row of the notification sheet: label, hint and a real switch. */
+const NotificationToggle: React.FC<{
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+}> = ({ label, hint, checked, disabled = false, onChange }) => (
+  <div className="flex items-center justify-between gap-4 py-1.5">
+    <div className="min-w-0">
+      <p className="text-[13.5px] font-semibold text-ink">{label}</p>
+      {hint && <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">{hint}</p>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
+        checked ? 'bg-brand border-brand' : 'glass-toggle border-line'
+      }`}
+    >
+      <span
+        className={`inline-flex h-5 w-5 transform items-center justify-center rounded-full bg-white shadow-resting transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </button>
+  </div>
+);
 
 interface ProfileViewProps {
   currentUser: AppUser;
@@ -149,8 +188,93 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<
-    'security' | 'privacy' | 'appearance' | 'data' | 'support' | null
+    'security' | 'privacy' | 'appearance' | 'notifications' | 'data' | 'support' | null
   >(null);
+  // Notification settings are real: the toggles write to the database and the
+  // notice/message fan-out reads them, so switching one off stops the row existing.
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences | null>(null);
+  const [notifBusy, setNotifBusy] = useState<string | null>(null);
+  const [notifNotice, setNotifNotice] = useState<string | null>(null);
+  const [pushState, setPushState] = useState<PushState>(currentPushState());
+  const [quietStart, setQuietStart] = useState('');
+  const [quietEnd, setQuietEnd] = useState('');
+
+  useEffect(() => {
+    if (profileSheet !== 'notifications') return;
+    let alive = true;
+    setPushState(currentPushState());
+    setNotifNotice(null);
+    fetchNotificationPreferences()
+      .then((prefs) => {
+        if (!alive) return;
+        setNotifPrefs(prefs);
+        setQuietStart(prefs.quietHoursStart ?? '');
+        setQuietEnd(prefs.quietHoursEnd ?? '');
+      })
+      .catch(() => {
+        if (alive) setNotifNotice('Notification settings could not be loaded.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profileSheet]);
+
+  const applyNotificationPrefs = async (
+    patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
+    label: string
+  ) => {
+    setNotifBusy(label);
+    setNotifNotice(null);
+    try {
+      const next = await saveNotificationPreferences(patch);
+      setNotifPrefs(next);
+      setQuietStart(next.quietHoursStart ?? '');
+      setQuietEnd(next.quietHoursEnd ?? '');
+    } catch {
+      setNotifNotice('That change did not save. Try again.');
+    } finally {
+      setNotifBusy(null);
+    }
+  };
+
+  const togglePushNotifications = async () => {
+    if (!notifPrefs) return;
+
+    if (notifPrefs.pushEnabled) {
+      setNotifBusy('push');
+      await disablePush();
+      await applyNotificationPrefs({ pushEnabled: false }, 'push');
+      setPushState(currentPushState());
+      return;
+    }
+
+    const state = currentPushState();
+    setPushState(state);
+    if (state === 'unsupported') {
+      setNotifNotice('This browser cannot receive push. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'not_configured') {
+      setNotifNotice('Push is not set up for this campus yet. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'denied') {
+      setNotifNotice('Notifications are blocked in your browser settings.');
+      return;
+    }
+
+    const result = await enablePush();
+    setPushState(currentPushState());
+    if (!result.ok) {
+      setNotifNotice(
+        result.reason === 'denied'
+          ? 'Notifications are blocked in your browser settings.'
+          : 'Push could not be enabled on this device.'
+      );
+      return;
+    }
+    await applyNotificationPrefs({ pushEnabled: true }, 'push');
+  };
   const [postCount, setPostCount] = useState(0);
   const [momentCount, setMomentCount] = useState(0);
   // The same two fetches also keep the profile feed's grid populated.
@@ -963,6 +1087,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
           </button>
 
+          <button type="button" onClick={() => setProfileSheet('notifications')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <Bell className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Notifications</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Push, quiet hours, what reaches you
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
           <button type="button" onClick={() => setProfileSheet('appearance')} className="gx-row">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
               {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -1040,6 +1177,134 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
       </div>
+
+      <GlassSheet
+        open={profileSheet === 'notifications'}
+        onClose={() => setProfileSheet(null)}
+        title="Notifications"
+        subtitle="What reaches you, and when."
+        size="tall"
+      >
+        {notifNotice && (
+          <div
+            role="status"
+            className="mb-3 rounded-xl bg-warn-bg px-3 py-2 text-[12px] font-medium text-warn dark:bg-warn-bg/60"
+          >
+            {notifNotice}
+          </div>
+        )}
+
+        {!notifPrefs ? (
+          <p className="py-8 text-center text-sm text-ink-muted">Loading…</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="glass-card p-4">
+              <NotificationToggle
+                label="Push notifications"
+                hint={
+                  pushState === 'granted'
+                    ? 'On for this device'
+                    : pushState === 'denied'
+                      ? 'Blocked in your browser settings'
+                      : pushState === 'not_configured'
+                        ? 'Not set up for this campus yet'
+                        : pushState === 'unsupported'
+                          ? 'This browser cannot receive push'
+                          : 'Get notified when the app is closed'
+                }
+                checked={notifPrefs.pushEnabled}
+                disabled={notifBusy === 'push'}
+                onChange={() => void togglePushNotifications()}
+              />
+            </div>
+
+            <div className="glass-card space-y-1 p-4">
+              <p className="gx-label mb-1">In the app</p>
+              <NotificationToggle
+                label="Notices"
+                hint="New notices addressed to your level, department or faculty"
+                checked={notifPrefs.notices}
+                disabled={notifBusy === 'notices'}
+                onChange={() =>
+                  void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices')
+                }
+              />
+              <NotificationToggle
+                label="Chat messages"
+                hint="Messages in groups you have not muted"
+                checked={notifPrefs.chats}
+                disabled={notifBusy === 'chats'}
+                onChange={() => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats')}
+              />
+              <NotificationToggle
+                label="Moderation"
+                hint="Decisions about your reports and submissions"
+                checked={notifPrefs.moderation}
+                disabled={notifBusy === 'moderation'}
+                onChange={() =>
+                  void applyNotificationPrefs(
+                    { moderation: !notifPrefs.moderation },
+                    'moderation'
+                  )
+                }
+              />
+            </div>
+
+            <div className="glass-card space-y-3 p-4">
+              <div>
+                <p className="text-[13.5px] font-semibold text-ink">Quiet hours</p>
+                <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+                  No push between these times. Your inbox still fills, and nothing is lost.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="time"
+                  aria-label="Quiet hours start"
+                  value={quietStart}
+                  onChange={(event) => setQuietStart(event.target.value)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                />
+                <span className="text-xs text-ink-muted">to</span>
+                <input
+                  type="time"
+                  aria-label="Quiet hours end"
+                  value={quietEnd}
+                  onChange={(event) => setQuietEnd(event.target.value)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!quietStart || !quietEnd || notifBusy === 'quiet'}
+                  onClick={() =>
+                    void applyNotificationPrefs(
+                      { quietHoursStart: quietStart, quietHoursEnd: quietEnd },
+                      'quiet'
+                    )
+                  }
+                  className="min-h-[44px] rounded-xl bg-brand px-4 text-[13px] font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50"
+                >
+                  Save quiet hours
+                </button>
+                {notifPrefs.quietHoursStart || notifPrefs.quietHoursEnd ? (
+                  <button
+                    type="button"
+                    disabled={notifBusy === 'quiet'}
+                    onClick={() =>
+                      void applyNotificationPrefs({ clearQuietHours: true }, 'quiet')
+                    }
+                    className="min-h-[44px] rounded-xl border border-line px-4 text-[13px] font-semibold text-ink-soft hover:bg-sunken disabled:opacity-50"
+                  >
+                    Turn off
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        )}
+      </GlassSheet>
 
       <GlassSheet
         open={profileSheet === 'appearance'}
