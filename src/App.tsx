@@ -32,6 +32,8 @@ import { useFocusMode } from './hooks/useFocusMode';
 import { FocusModeBar } from './components/FocusModeBar';
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationCentre } from './components/NotificationCentre';
+import { reportCrash } from './lib/crash';
+import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
 import {
   AlertTriangle,
@@ -138,7 +140,11 @@ const LazyPeopleView = React.lazy(() =>
 const LazyGpaCalculatorScreen = React.lazy(() =>
   import('./components/GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
 );
-import { AcademicsView } from './components/AcademicsView';
+// A whole screen that is only reached from Campus: it does not belong on the
+// first load.
+const LazyAcademicsView = React.lazy(() =>
+  import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
+);
 import { CampusView } from './components/CampusView';
 import { isCurrentUserFounder } from './services/founder';
 
@@ -203,6 +209,9 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('GSU Connect ErrorBoundary:', error, info);
+    // A render crash is the one that blanks the app: report it, then let the
+    // recovery screen below offer a reload.
+    reportCrash('render', error);
   }
 
   render() {
@@ -324,6 +333,9 @@ function MainApp() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  // A newer build is on the server: offer the reload rather than leave an old
+  // bundle running until the next cold start.
+  const { updateReady, reload: reloadForUpdate, dismiss: dismissUpdate } = useAppUpdate();
   const [presenceNowMs, setPresenceNowMs] = useState<number>(() => Date.now());
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
@@ -1758,6 +1770,29 @@ function MainApp() {
           </div>
         )}
 
+        {updateReady && (
+          <div
+            role="status"
+            className="bg-brand-subtle dark:bg-brand-subtle/40 border-b border-success-line dark:border-success-line/70 text-brand px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-3"
+          >
+            <span>A new version of GSU Connect is ready.</span>
+            <button
+              type="button"
+              onClick={reloadForUpdate}
+              className="min-h-[28px] rounded-full bg-brand px-3 text-[12px] font-bold text-on-brand"
+            >
+              Reload
+            </button>
+            <button
+              type="button"
+              onClick={dismissUpdate}
+              className="text-[12px] font-semibold text-brand/80 underline"
+            >
+              Later
+            </button>
+          </div>
+        )}
+
         {accountStatus?.status === 'verify_pending' && (() => {
           const deadlineMs = accountStatus.verify_deadline
             ? Date.parse(accountStatus.verify_deadline)
@@ -1875,7 +1910,8 @@ function MainApp() {
         >
           {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
           {activeTab === 'academics' && (
-            <AcademicsView
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading academics…</div>}>
+            <LazyAcademicsView
               currentUser={currentUser}
               resourceCount={resources.length}
               upcomingCount={calendarEvents.filter((event) => event.date >= new Date().toISOString().slice(0, 10)).length}
@@ -1933,6 +1969,7 @@ function MainApp() {
                 </React.Suspense>
               }
             />
+            </React.Suspense>
           )}
           {activeTab === 'feed' && (
             <FeedView

@@ -3,6 +3,7 @@ import App from './App.tsx';
 // One stylesheet, one material: Solid Soft surfaces, no blur and no wallpaper.
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
+import { installCrashReporting } from './lib/crash';
 import {
   BACK_PRIORITY,
   closeOpenChat,
@@ -60,6 +61,9 @@ async function wireNativeShell() {
     // A missing plugin must never keep the app from starting.
   }
 }
+
+// Before the first render, so a crash on the way up is still reported.
+installCrashReporting();
 
 createRoot(document.getElementById('root')!).render(<App />);
 

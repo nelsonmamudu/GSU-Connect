@@ -2,10 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {resolveRelease} from './scripts/release.mjs';
 
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // The release this bundle was built from, compared with dist/version.json at
+    // runtime so a stale tab can offer a reload instead of quietly breaking.
+    define: {
+      __RELEASE__: JSON.stringify(resolveRelease()),
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
