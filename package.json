@@ -11,6 +11,8 @@
     "lint": "tsc --noEmit && npm run lint:functions && npm run check:perf && npm run lint:hooks",
     "lint:hooks": "node scripts/check-hooks.mjs",
     "check:perf": "node scripts/check-no-glass.mjs",
+    "check:budget": "node scripts/check-bundle-budget.mjs",
+    "test:lite": "tsx --test tests/lite-mode.test.ts",
     "lint:functions": "tsc -p tsconfig.functions.json",
     "test:phase1": "node supabase/tests/phase1-access.mjs",
     "test:media": "node --test tests/media-presign.test.mjs",

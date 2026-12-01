@@ -65,7 +65,8 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
-import { GlassSheet } from './ui/Glass';
+import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
 import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
@@ -187,6 +188,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   stats,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
+  // Lite Mode is a device preference, not an account one: it is about this
+  // phone's data, and it defaults from what the browser reports about the link.
+  const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const [profileSheet, setProfileSheet] = useState<
     'security' | 'privacy' | 'appearance' | 'notifications' | 'data' | 'support' | null
   >(null);
@@ -1657,8 +1661,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         open={profileSheet === 'data'}
         onClose={() => setProfileSheet(null)}
         title="Data & storage"
-        subtitle="Take a copy of your data, or erase your account."
+        subtitle="How much data the app uses, a copy of yours, and erasing it."
       >
+      {/* Lite Mode */}
+      <div className="glass-card space-y-3 p-4">
+        <div>
+          <p className="text-[13.5px] font-semibold text-ink">Lite Mode</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+            {liteModeReason(liteSetting)}. Photos wait for a tap and previews stay off.
+          </p>
+        </div>
+        <GlassSegmented<LiteModeSetting>
+          label="Lite Mode"
+          value={liteSetting}
+          onChange={(value) => setLiteSetting(value)}
+          items={[
+            { key: 'auto', label: 'Auto' },
+            { key: 'on', label: 'On' },
+            { key: 'off', label: 'Off' },
+          ]}
+        />
+      </div>
+
       {/* Download My Data */}
       <div className="glass-card p-5 space-y-2.5">
         <div className="flex items-start justify-between gap-3 flex-wrap">

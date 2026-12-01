@@ -1,61 +1,72 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import {
-  AnimatePresence,
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-} from 'motion/react';
 import { X } from 'lucide-react';
 
 /**
- * Liquid Glass primitives.
+ * Solid soft primitives.
  *
  * Three shared behaviours live here so every screen gets the same physics:
  *
- *  - `GlassSheet` slides up from the bottom with a rubber-banded drag, dismisses
- *    on a fast flick (velocity-aware) or a long pull, and never traps focus
- *    behind the sheet.
+ *  - `GlassSheet` slides up from the bottom, dismisses on a fast flick or a long
+ *    pull from its header, and never traps focus behind the sheet.
  *  - `GlassSegmented` is one gliding highlight rather than two fading fills, so
- *    switching reads as a single object moving — and it stretches slightly while
- *    travelling, the way a physical pill would.
+ *    switching reads as a single object moving.
  *  - `useSheetOpen` is the keyboard-safe dismiss hook both use.
  *
- * Reduced motion is honoured once, here: sheets fade instead of sliding, drag
- * stays but the spring becomes instant.
+ * All of it is CSS transforms and transitions driven by React state: the
+ * animation library that used to back these cost 43 KB gzipped on first load and
+ * ran its springs on the main thread, which is the wrong trade on a 3 GB Android.
+ * Reduced motion is honoured once, here.
  */
+
+function usePrefersReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduce(query.matches);
+    const onChange = (event: MediaQueryListEvent) => setReduce(event.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return reduce;
+}
+
+/** Pop the highlight once per tab change, so the travel and the settle read apart. */
+function usePopOnChange(value: unknown, reduce: boolean): boolean {
+  const [pop, setPop] = useState(false);
+  useEffect(() => {
+    if (reduce) return;
+    setPop(true);
+    const timer = window.setTimeout(() => setPop(false), 460);
+    return () => window.clearTimeout(timer);
+  }, [value, reduce]);
+  return pop;
+}
 
 /**
  * The gliding highlight for the tab capsule.
  *
- * Split into its own component so the stretch animation is driven once per tab
- * change (a component that re-renders every few seconds must not replay its
- * keyframes). The travel itself is a spring, so it stays interruptible: tapping
- * another tab mid-flight redirects from the current position.
+ * Split into its own component so the settle animation is driven once per tab
+ * change (a component that re-renders every few seconds must not replay it).
  */
 export function TabGlide({ index }: { index: number }) {
-  const reduce = useReducedMotion();
-  const scaleX = useMotionValue(1);
-
-  useEffect(() => {
-    if (reduce) return;
-    const controls = animate(scaleX, [1, 1.07, 1], {
-      duration: 0.44,
-      times: [0, 0.5, 1],
-      ease: 'easeInOut',
-    });
-    return () => controls.stop();
-  }, [index, reduce, scaleX]);
+  const reduce = usePrefersReducedMotion();
+  const pop = usePopOnChange(index, reduce);
 
   return (
-    <motion.span
+    <span
       aria-hidden="true"
       className="gx-tab-glide"
-      initial={false}
-      animate={{ x: `${index * 100}%` }}
-      transition={{ type: 'spring', stiffness: 420, damping: 38, mass: 0.7 }}
-      style={{ width: 'calc((100% - 12px) / 5)', scaleX }}
-    />
+      style={{
+        width: 'calc((100% - 12px) / 5)',
+        transform: `translate3d(${index * 100}%, 0, 0)`,
+        transition: reduce
+          ? 'none'
+          : 'transform 420ms cubic-bezier(0.32, 0.72, 0, 1)',
+      }}
+    >
+      <span className={pop ? 'gx-glide-pop block h-full w-full rounded-full' : 'block h-full w-full'} />
+    </span>
   );
 }
 
@@ -92,6 +103,14 @@ interface GlassSheetProps {
   size?: 'default' | 'tall';
 }
 
+interface DragState {
+  startY: number;
+  lastY: number;
+  lastAt: number;
+  travelled: number;
+  velocity: number;
+}
+
 export function GlassSheet({
   open,
   onClose,
@@ -102,99 +121,152 @@ export function GlassSheet({
   footer,
   size = 'default',
 }: GlassSheetProps) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const titleId = useId();
   useSheetOpen(open, onClose);
 
+  // Stay mounted for the exit transition, so closing is not a hard cut.
+  const [mounted, setMounted] = useState(open);
+  const [shown, setShown] = useState(false);
+  const drag = useRef<DragState | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const frame = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    setShown(false);
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+      setDragY(0);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce) return;
+    if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) return;
+    drag.current = {
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastAt: performance.now(),
+      travelled: 0,
+      velocity: 0,
+    };
+    setDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current;
+    if (!state) return;
+    const travelled = Math.max(0, event.clientY - state.startY);
+    const now = performance.now();
+    const elapsed = now - state.lastAt;
+    if (elapsed > 0) state.velocity = (event.clientY - state.lastY) / elapsed;
+    state.lastY = event.clientY;
+    state.lastAt = now;
+    state.travelled = travelled;
+    setDragY(travelled);
+  };
+
+  const endDrag = () => {
+    const state = drag.current;
+    drag.current = null;
+    setDragging(false);
+    setDragY(0);
+    if (!state) return;
+    // A flick down closes even if it did not travel far; a slow pull has to
+    // clear a quarter of the sheet.
+    const flicked = state.velocity > 0.65 && state.travelled > 24;
+    const pulled = state.travelled > 170;
+    if (flicked || pulled) onClose();
+  };
+
+  if (!mounted) return null;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <motion.button
-            type="button"
-            aria-label="Close"
-            tabIndex={-1}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduce ? 0 : 0.2 }}
-            onClick={onClose}
-            className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] dark:bg-[rgba(0,0,0,0.68)]"
-          />
-          <motion.section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            initial={reduce ? { opacity: 0 } : { y: '100%' }}
-            animate={reduce ? { opacity: 1 } : { y: 0 }}
-            exit={reduce ? { opacity: 0 } : { y: '100%' }}
-            transition={
-              reduce
-                ? { duration: 0.15 }
-                : { type: 'spring', stiffness: 380, damping: 38, mass: 0.9 }
-            }
-            drag="y"
-            dragElastic={{ top: 0, bottom: 0.55 }}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            onDragEnd={(_, info) => {
-              // A flick down (fast velocity) closes even if it did not travel far;
-              // a slow pull has to clear a quarter of the sheet.
-              const flicked = info.velocity.y > 650 && info.offset.y > 24;
-              const pulled = info.offset.y > 170;
-              if (flicked || pulled) onClose();
-            }}
-            className="gx-sheet gx-rim relative flex w-full max-w-xl flex-col overflow-hidden outline-none"
-            style={{
-              height: size === 'tall' ? '90dvh' : 'auto',
-              maxHeight: '92dvh',
-              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-            }}
-          >
-            <div className="relative z-10 flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3">
-              <div className="min-w-0">
-                <div
-                  aria-hidden="true"
-                  className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-muted/35 sm:hidden"
-                />
-                <h2
-                  id={titleId}
-                  className="truncate font-display text-lg font-extrabold tracking-tight text-ink"
-                >
-                  {title}
-                </h2>
-                {subtitle && (
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{subtitle}</p>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {action}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={`Close ${title}`}
-                  className="gx-chip gx-press-sm grid h-9 w-9 place-items-center text-ink-soft"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
-              {children}
-            </div>
-
-            {footer && (
-              <div
-                className="relative z-10 shrink-0 border-t px-4 pt-3 pb-3"
-                style={{ borderColor: 'var(--gx-hairline)', background: 'var(--gx-glass-strong)' }}
-              >
-                {footer}
-              </div>
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-200 dark:bg-[rgba(0,0,0,0.68)]"
+        style={{ opacity: shown ? 1 : 0 }}
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="gx-sheet gx-rim relative flex w-full max-w-xl flex-col overflow-hidden outline-none"
+        style={{
+          height: size === 'tall' ? '90dvh' : 'auto',
+          maxHeight: '92dvh',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          transform:
+            reduce || shown ? `translate3d(0, ${dragY}px, 0)` : 'translate3d(0, 100%, 0)',
+          opacity: reduce ? (shown ? 1 : 0) : 1,
+          transition: dragging
+            ? 'none'
+            : reduce
+              ? 'opacity 150ms ease-out'
+              : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
+      >
+        <div
+          className="relative z-10 flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3"
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          style={{ touchAction: dragging ? 'none' : 'pan-y' }}
+        >
+          <div className="min-w-0">
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-muted/35 sm:hidden"
+            />
+            <h2
+              id={titleId}
+              className="truncate font-display text-lg font-extrabold tracking-tight text-ink"
+            >
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{subtitle}</p>
             )}
-          </motion.section>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {action}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={`Close ${title}`}
+              className="gx-chip gx-press-sm grid h-9 w-9 place-items-center text-ink-soft"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
+          {children}
+        </div>
+
+        {footer && (
+          <div
+            className="relative z-10 shrink-0 border-t px-4 pt-3 pb-3"
+            style={{ borderColor: 'var(--gx-hairline)', background: 'var(--gx-glass-strong)' }}
+          >
+            {footer}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -224,20 +296,10 @@ export function GlassSegmented<T extends string>({
   label,
   className = '',
 }: GlassSegmentedProps<T>) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [rect, setRect] = useState<{ left: number; width: number } | null>(null);
-  const thumbScale = useMotionValue(1);
-
-  useEffect(() => {
-    if (reduce) return;
-    const controls = animate(thumbScale, [1, 1.045, 1], {
-      duration: 0.34,
-      times: [0, 0.55, 1],
-      ease: 'easeInOut',
-    });
-    return () => controls.stop();
-  }, [value, reduce, thumbScale]);
+  const pop = usePopOnChange(value, reduce);
 
   const measure = useCallback(() => {
     const track = trackRef.current;
@@ -264,16 +326,16 @@ export function GlassSegmented<T extends string>({
       className={`gx-seg relative ${className}`}
     >
       {rect && (
-        <motion.span
+        <span
           aria-hidden="true"
-          initial={false}
-          animate={{ left: rect.left, width: rect.width }}
-          transition={{
-            left: { type: 'spring', stiffness: 420, damping: 38 },
-            width: { type: 'spring', stiffness: 420, damping: 38 },
+          className={`gx-seg-thumb ${pop ? 'gx-seg-pop' : ''}`}
+          style={{
+            left: rect.left,
+            width: rect.width,
+            transition: reduce
+              ? 'none'
+              : 'left 320ms cubic-bezier(0.32, 0.72, 0, 1), width 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
-          className="gx-seg-thumb"
-          style={{ left: rect.left, width: rect.width, scaleX: thumbScale }}
         />
       )}
       {items.map((item) => {

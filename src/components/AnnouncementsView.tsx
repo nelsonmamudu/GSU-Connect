@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAndroidBack } from '../lib/backButton';
+import { MediaImage } from './MediaImage';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import {
   acknowledgeNotice,
@@ -776,10 +777,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   )}
 
                   {item.mediaUrl && item.mediaType === 'image' && (
-                    <img
-                      src={attachmentUrls[item.id]}
+                    <MediaImage
+                      src={attachmentUrls[item.id] || ''}
                       alt={`Attachment on ${item.title}`}
-                      loading="lazy"
+                      displayWidth={560}
                       className="max-h-64 w-full rounded-lg border border-line object-cover"
                     />
                   )}

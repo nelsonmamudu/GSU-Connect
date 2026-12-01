@@ -1,5 +1,5 @@
 import { FeedView } from './components/FeedView';
-import { CreateSheet, type CreateAction } from './components/CreateSheet';
+import type { CreateAction } from './components/CreateSheet';
 import {StaffVouchInbox} from './components/StaffVerification';
 import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
@@ -33,7 +33,6 @@ import { FocusModeBar } from './components/FocusModeBar';
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationCentre } from './components/NotificationCentre';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { motion } from 'motion/react';
 import {
   AlertTriangle,
   BookOpen,
@@ -108,6 +107,12 @@ import { fetchEntryConfig } from './services/supabaseService';
 import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 import { TabGlide } from './components/ui/Glass';
+
+// The create sheet only exists once the composer has been opened; keeping it out
+// of the entry chunk saves its code from every cold start that never composes.
+const LazyCreateSheet = React.lazy(() =>
+  import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
+);
 
 const LazyAuthScreen = React.lazy(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
@@ -299,6 +304,12 @@ function MainApp() {
   // hook placed after those returns changes the hook count on the first signed-in
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
+  // Stays true after the first open so the sheet can play its exit transition.
+  const [createMounted, setCreateMounted] = useState(false);
+
+  useEffect(() => {
+    if (createOpen) setCreateMounted(true);
+  }, [createOpen]);
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
@@ -1600,11 +1611,9 @@ function MainApp() {
                   }`}
                 >
                   {isActive && (
-                    <motion.span
-                      layoutId="rail-active"
+                    <span
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
-                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                      className="gx-pill-in absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-3">
@@ -2178,21 +2187,25 @@ function MainApp() {
         </nav>
       )}
 
-      <CreateSheet
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        canPublishNotice={Boolean(
-          permissions.canPostGlobalNotice ||
-            permissions.canPostFacultyNotice ||
-            permissions.canPostDeptNotice ||
-            currentUser.role === 'class_rep'
-        )}
-        onPick={(action: CreateAction) => {
-          if (action === 'notice') setActiveTab('announcements');
-          else if (action === 'chat' || action === 'group') setActiveTab('chats');
-          else setActiveTab('campus');
-        }}
-      />
+      {createMounted && (
+        <React.Suspense fallback={null}>
+          <LazyCreateSheet
+            open={createOpen}
+            onClose={() => setCreateOpen(false)}
+            canPublishNotice={Boolean(
+              permissions.canPostGlobalNotice ||
+                permissions.canPostFacultyNotice ||
+                permissions.canPostDeptNotice ||
+                currentUser.role === 'class_rep'
+            )}
+            onPick={(action: CreateAction) => {
+              if (action === 'notice') setActiveTab('announcements');
+              else if (action === 'chat' || action === 'group') setActiveTab('chats');
+              else setActiveTab('campus');
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
       {mobileDrawerOpen && !hideMobileBottomBar && (

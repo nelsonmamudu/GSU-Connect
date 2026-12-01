@@ -20,6 +20,10 @@ import {
   uploadMediaBlob,
   type MediaBucket,
 } from './uploadMedia';
+import { canMakeVariants, prepareImageVariants, thumbPathFor } from './imageVariants';
+
+/** Below this, a second 400px copy would save nothing worth the extra write. */
+const VARIANT_MIN_BYTES = 40 * 1024;
 
 type StorageFileApi = ReturnType<SupabaseClient['storage']['from']>;
 
@@ -32,7 +36,11 @@ function messageOf(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Upload failed.';
 }
 
-function mediaFileApi(real: StorageFileApi, bucket: MediaBucket): StorageFileApi {
+function mediaFileApi(
+  real: StorageFileApi,
+  bucket: MediaBucket,
+  client: SupabaseClient
+): StorageFileApi {
   const overrides: Record<string, unknown> = {
     upload: async (
       path: string,
@@ -43,11 +51,28 @@ function mediaFileApi(real: StorageFileApi, bucket: MediaBucket): StorageFileApi
         return { data: null, error: { message: 'Only file uploads are supported.' } };
       }
       try {
-        await uploadMediaBlob(body, {
-          bucket,
-          path,
-          contentType: options?.contentType || body.type,
-        });
+        const contentType = options?.contentType || body.type;
+        const variants = await imageVariantsFor(body, contentType);
+        if (variants) {
+          await uploadMediaBlob(variants.medium, { bucket, path, contentType: 'image/jpeg' });
+          const thumbPath = thumbPathFor(path);
+          await uploadMediaBlob(variants.thumb, {
+            bucket,
+            path: thumbPath,
+            contentType: 'image/jpeg',
+          });
+          recordMediaAsset(client, {
+            key: mediaObjectKey(bucket, path),
+            bucket,
+            width: variants.width,
+            height: variants.height,
+            bytes: variants.medium.size,
+            blur: variants.blur,
+            thumbKey: mediaObjectKey(bucket, thumbPath),
+          });
+        } else {
+          await uploadMediaBlob(body, { bucket, path, contentType });
+        }
         // Callers rebuild the CDN URL from this path via getPublicUrl().
         return {
           data: { path, fullPath: mediaObjectKey(bucket, path), id: mediaObjectKey(bucket, path) },
@@ -75,6 +100,57 @@ function mediaFileApi(real: StorageFileApi, bucket: MediaBucket): StorageFileApi
 
 const installed = new WeakSet<SupabaseClient>();
 
+/**
+ * Variants for an upload, or null to store the bytes as they came.
+ *
+ * Anything that is not a JPEG/PNG/WebP/AVIF, or is already small, is uploaded
+ * untouched: re-encoding a 30 KB avatar costs more than it saves.
+ */
+async function imageVariantsFor(blob: Blob, contentType: string | undefined) {
+  const type = (contentType || blob.type || '').toLowerCase();
+  if (blob.size < VARIANT_MIN_BYTES || !canMakeVariants(new Blob([], { type }))) return null;
+  try {
+    return await prepareImageVariants(new Blob([blob], { type }));
+  } catch {
+    // A canvas that cannot decode this file must not block the upload.
+    return null;
+  }
+}
+
+/**
+ * Records the dimensions, thumbnail key and blur for an uploaded image.
+ * Never throws: metadata is an optimisation, and its absence only means the
+ * reader falls back to a plain lazy image.
+ */
+function recordMediaAsset(
+  client: SupabaseClient,
+  row: {
+    key: string;
+    bucket: MediaBucket;
+    width: number;
+    height: number;
+    bytes: number;
+    blur: string;
+    thumbKey: string;
+  }
+): void {
+  void client
+    .from('media_assets')
+    .insert({
+      key: row.key,
+      bucket: row.bucket,
+      width: row.width,
+      height: row.height,
+      bytes: row.bytes,
+      blur: row.blur || null,
+      thumb_key: row.thumbKey,
+    })
+    .then(
+      () => undefined,
+      () => undefined
+    );
+}
+
 /** Public media buckets served from B2 behind the media CDN. */
 export function usesB2MediaStorage(bucket: string): bucket is MediaBucket {
   return isMediaBucket(bucket);
@@ -92,7 +168,9 @@ export function installMediaStorage(client: SupabaseClient): SupabaseClient {
     get(target, property) {
       if (property === 'from') {
         return (bucket: string) =>
-          usesB2MediaStorage(bucket) ? mediaFileApi(target.from(bucket), bucket) : target.from(bucket);
+          usesB2MediaStorage(bucket)
+            ? mediaFileApi(target.from(bucket), bucket, client)
+            : target.from(bucket);
       }
       const value = Reflect.get(target, property, target);
       return typeof value === 'function' ? value.bind(target) : value;

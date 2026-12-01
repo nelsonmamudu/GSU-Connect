@@ -18,7 +18,7 @@ export default defineConfig(() => {
             // Tesseract appends /eng.traineddata.gz to langPath.
             return asset.names.includes('eng.traineddata.gz') ? 'assets/ocr/[name][extname]' : 'assets/[name]-[hash][extname]';
           },
-          manualChunks(id) {
+                    manualChunks(id) {
             if (id.includes('node_modules/@supabase/')) {
               return 'vendor-supabase';
             }
@@ -29,9 +29,9 @@ export default defineConfig(() => {
             ) {
               return 'vendor-react';
             }
-            if (id.includes('node_modules/lucide-react/')) {
-              return 'vendor-icons';
-            }
+            // Icons are deliberately not hoisted into a shared chunk. Most of
+            // them belong to lazy screens; a vendor chunk would pull every one
+            // of them into the first load, where only the shell's own are used.
           },
         },
       },

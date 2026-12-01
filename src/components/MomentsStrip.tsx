@@ -6,6 +6,7 @@ import {
   fetchMoments,
   uploadCampusMedia,
 } from '../services/supabaseService';
+import { useLiteMode } from '../lib/liteMode';
 import { formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
@@ -171,6 +172,7 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
 }
 
 export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserId }) => {
+  const { lite } = useLiteMode();
   const [moments, setMoments] = useState<Moment[]>([]);
   const sources = useMomentSources(moments);
   const [loading, setLoading] = useState(true);
@@ -386,7 +388,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                       src={sources[moment.id] ? `${sources[moment.id]}#t=0.2` : undefined}
                       muted
                       playsInline
-                      preload="metadata"
+                      preload={lite ? 'none' : 'metadata'}
                       className={`h-full w-full object-cover ${isSeen ? 'opacity-70' : 'opacity-95'}`}
                     />
                   </span>
