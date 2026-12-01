@@ -1,9 +1,17 @@
 import { FeedView } from './components/FeedView';
 import type { CreateAction } from './components/CreateSheet';
-import {StaffVouchInbox} from './components/StaffVerification';
-import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
+// Recovery prompts and the staff vouch inbox are conditional screens: a student
+// who is not recovering an email never needs their code.
+const LazyStaffVouchInbox = React.lazy(() =>
+  import('./components/StaffVerification').then((m) => ({ default: m.StaffVouchInbox }))
+);
+const LazyRecoveryEmailConfirm = React.lazy(() =>
+  import('./components/RecoveryEmailConfirm').then((m) => ({ default: m.RecoveryEmailConfirm }))
+);
+const LazyRecoveryEmailPrompt = React.lazy(() =>
+  import('./components/RecoveryEmailPrompt').then((m) => ({ default: m.RecoveryEmailPrompt }))
+);
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
-import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
@@ -1455,7 +1463,11 @@ function MainApp() {
             departments={effectiveDepartments}
           />
         </React.Suspense>
-        {authUser && <RecoveryEmailConfirm />}
+        {authUser && (
+          <React.Suspense fallback={null}>
+            <LazyRecoveryEmailConfirm />
+          </React.Suspense>
+        )}
         {/* The status gate already has an inline recovery-email editor; the
             floating verification prompt only appears once the account is approved. */}
       </>
@@ -1908,7 +1920,11 @@ function MainApp() {
               : 'px-3 sm:px-6 py-4 pb-28 md:pb-6'
           }`}
         >
-          {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
+          {currentUser.accountType==='staff' && (
+            <React.Suspense fallback={null}>
+              <LazyStaffVouchInbox key={currentUser.uid} />
+            </React.Suspense>
+          )}
           {activeTab === 'academics' && (
             <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading academics…</div>}>
             <LazyAcademicsView
@@ -2433,8 +2449,16 @@ function MainApp() {
         </div>
       )}
 
-      {authUser && <RecoveryEmailConfirm />}
-      {authUser && <RecoveryEmailPrompt />}
+      {authUser && (
+        <React.Suspense fallback={null}>
+          <LazyRecoveryEmailConfirm />
+        </React.Suspense>
+      )}
+      {authUser && (
+        <React.Suspense fallback={null}>
+          <LazyRecoveryEmailPrompt />
+        </React.Suspense>
+      )}
 
     </div>
   );
