@@ -47,6 +47,39 @@ function cleanRoute(value) {
   return route.split('?')[0].split('#')[0];
 }
 
+/** Reads the body whatever shape the runtime hands it in (object, string, Buffer). */
+function readBody(req) {
+  const raw = Buffer.isBuffer(req.body)
+    ? req.body.toString('utf8')
+    : typeof req.body === 'string'
+      ? req.body
+      : req.body
+        ? JSON.stringify(req.body)
+        : '';
+  if (raw.length > MAX_BODY_BYTES) return null;
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return null;
+  }
+}
+
+function postReport(url, key, payload) {
+  return fetch(`${url}/rest/v1/client_errors`, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
 export default async function handler(req, res) {
   const cors = applyCors(req, res, { methods: 'POST, OPTIONS' });
   if (cors.preflight) {
@@ -65,79 +98,55 @@ export default async function handler(req, res) {
     'unknown';
   if (throttled(ip)) return res.status(204).end();
 
-  // Vercel hands this route the body in more than one shape depending on the
-  // runtime and content type: an object, a string, or a Buffer. Parse it here
-  // rather than assume, which is the difference between recording a crash and
-  // silently dropping every one of them.
-  const raw = Buffer.isBuffer(req.body)
-    ? req.body.toString('utf8')
-    : typeof req.body === 'string'
-      ? req.body
-      : req.body
-        ? JSON.stringify(req.body)
-        : '';
-  if (raw.length > MAX_BODY_BYTES) return res.status(204).end();
-
-  let body = {};
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-    body = req.body;
-  } else if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') body = parsed;
-    } catch {
-      return res.status(204).end();
-    }
-  }
+  const body = readBody(req);
+  if (!body) return res.status(204).end();
   const message = text(body.message, MAX_MESSAGE);
-  if (!message) {
-    if (req.headers['x-crash-diag'] === '1') {
-      return res.status(200).json({ stage: 'body', keys: Object.keys(body) });
-    }
-    return res.status(204).end();
-  }
+  if (!message) return res.status(204).end();
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '')
     .trim()
     .replace(/\/+$/, '');
-  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  // TEMPORARY: lets the release check say which stage a report died at, without
-  // exposing any secret. Removed once the live write is confirmed.
-  const diag = req.headers['x-crash-diag'] === '1';
-  if (!supabaseUrl || !serviceKey) {
+  // Two Supabase projects are configured on this deployment: the one the browser
+  // app signs users into (`VITE_*`) and one the Vercel integration provisioned
+  // server-side. A key from the wrong project answers 401, so the GSU-scoped key
+  // is tried first and the generic names are fallbacks.
+  const serviceKeys = [
+    process.env.GSU_SUPABASE_SECRET_KEY,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.SUPABASE_SECRET_KEY,
+  ]
+    .map((value) => (value || '').trim())
+    .filter(Boolean);
+
+  if (!supabaseUrl || serviceKeys.length === 0) {
     console.error(JSON.stringify({ stage: 'crash', reason: 'not_configured' }));
-    if (diag) return res.status(200).json({ stage: 'env', url: Boolean(supabaseUrl), key: Boolean(serviceKey) });
     return res.status(204).end();
   }
 
+  const payload = {
+    message,
+    stack: text(body.stack, MAX_STACK),
+    route: cleanRoute(body.route),
+    release: text(body.release, 64),
+    kind: text(body.kind, 32),
+    user_agent: text(body.userAgent || req.headers['user-agent'], 300),
+  };
+
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/client_errors`, {
-      method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({
-        message,
-        stack: text(body.stack, MAX_STACK),
-        route: cleanRoute(body.route),
-        release: text(body.release, 64),
-        kind: text(body.kind, 32),
-        user_agent: text(body.userAgent || req.headers['user-agent'], 300),
-      }),
-    });
-    if (!response.ok) {
-      console.error(JSON.stringify({ stage: 'crash', status: response.status }));
-      if (diag) return res.status(200).json({ stage: 'insert', status: response.status });
+    for (const key of serviceKeys) {
+      const response = await postReport(supabaseUrl, key, payload);
+      if (response.ok) return res.status(204).end();
+      // 401/403 means this key belongs to another project: try the next one.
+      if (response.status !== 401 && response.status !== 403) {
+        console.error(JSON.stringify({ stage: 'crash', status: response.status }));
+        return res.status(204).end();
+      }
     }
-    if (diag) return res.status(200).json({ stage: 'ok', status: response.status });
+    console.error(JSON.stringify({ stage: 'crash', reason: 'no_key_matched' }));
   } catch (error) {
     console.error(
       JSON.stringify({ stage: 'crash', code: typeof error?.name === 'string' ? error.name : 'unknown' })
     );
-    if (diag) return res.status(200).json({ stage: 'fetch', code: String(error?.name || 'unknown') });
   }
 
   return res.status(204).end();
