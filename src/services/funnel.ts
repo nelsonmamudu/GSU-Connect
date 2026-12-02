@@ -73,14 +73,15 @@ export const funnel: FunnelBuffer = createFunnelBuffer({
     load: loadPendingEvents,
     save: savePendingEvents,
   },
-  // Upsert with `ignoreDuplicates` turns the insert into "on conflict do
-  // nothing" against the server's dedupe key (event + session + step), so a
-  // batch that is resent after a lost response cannot count twice. A returning
-  // user in a new session is a new row, which is what the funnel measures.
+  // The batch goes through a database function that ignores a duplicate of the
+  // server's dedupe key (event + session + step), so a batch resent after a lost
+  // response cannot count twice. It is a function rather than an upsert because
+  // the analytics table grants no reads to ordinary accounts, and PostgREST's
+  // upsert would need one.
   send: async (batch) => {
-    const { error } = await supabase
-      .from('funnel_events')
-      .upsert(batch.map(toRow), { onConflict: 'dedupe_key', ignoreDuplicates: true });
+    const { error } = await supabase.rpc('record_funnel_events', {
+      events: batch.map(toRow),
+    });
     if (error) throw error;
   },
 });
