@@ -67,6 +67,34 @@ async function wireNativeShell() {
   }
 }
 
+// After a deploy, a phone still holding yesterday's HTML asks for a chunk the new
+// build has deleted. Vite fires this event instead of failing silently; reload
+// once so the page picks up the current HTML. The guard stops a broken chunk from
+// reloading forever, and is cleared once a load actually succeeds.
+const CHUNK_RELOAD_KEY = 'gsu:chunk-reload';
+
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === '1') return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, '1');
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
+window.addEventListener('load', () => {
+  // A successful load means the reload worked; allow the next deploy to do it again.
+  window.setTimeout(() => {
+    try {
+      sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+    } catch {
+      // Private mode with storage disabled: the guard simply never set itself.
+    }
+  }, 10_000);
+});
+
 // Before the first render, so a crash on the way up is still reported.
 installCrashReporting();
 

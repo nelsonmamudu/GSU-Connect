@@ -29,11 +29,25 @@ jobs:
       - name: Build
         run: npm run build
 
+      # A Play build and a deploy are the two things nobody can hot-fix, so the
+      # bundle budget is a gate here and not just a local habit.
+      - name: Bundle budget
+        run: npm run check:budget
+
       # The supabase/*.mjs suites talk to a live project and need service keys,
-      # so they are not run here. Local unit suites that need no secrets:
+      # so they are not run here. Everything below is local and secret-free:
       - name: Unit tests that need no secrets
         run: |
           npm run test:media
           npm run test:storage-flag
           npm run test:cors
           npm run test:deploy-guard
+          npm run test:release
+          npm run test:launch-scope
+          npm run test:collapsed-cards
+          npm run test:capability-seed
+          npm run test:crash
+          npm run test:api-crash
+          npm run test:upload-errors
+          npx tsx --test tests/deep-link.test.ts
+          node --test tests/push-send.test.mjs

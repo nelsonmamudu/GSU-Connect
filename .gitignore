@@ -26,3 +26,6 @@ cloudflare/media-worker/.wrangler/
 qa-screenshots/
 GSU-Connect-*-screenshots.pdf
 GSU-Connect-*-screenshots.zip
+
+# Supabase CLI bookkeeping, not source
+supabase/.temp/

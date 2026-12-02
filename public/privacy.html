@@ -107,12 +107,21 @@
         Turnstile to tell people from automated traffic; Cloudflare's
         <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">Turnstile Privacy Addendum</a>
         applies to that check. Push notifications are delivered through Firebase Cloud Messaging.
+        Password-reset and review-decision emails are sent through Brevo. The site and its
+        serverless endpoints run on Vercel, and Cloudflare provides DNS and the media domain that
+        serves files from B2.
+      </p>
+      <p>
+        Media files are stored in Backblaze B2's United States region, so using an image or file
+        feature transfers that file outside Nigeria. Everything else is processed by the providers
+        above in the region their service runs in.
       </p>
       <p>Chats are access-controlled but are not end-to-end encrypted.</p>
 
       <h2>How long we keep it</h2>
       <p>
-        Verification documents are scheduled for deletion within 24 hours of review. Account and
+        Verification documents are scheduled for deletion within 48 hours of review; a failed
+        cleanup run or a backup can delay that further. Account and
         community data are kept while your account is active. Crash reports are short-lived operational
         data and are not retained indefinitely. When you delete your account, your personal data is
         removed through the verified deletion process, subject to narrow legal or security retention

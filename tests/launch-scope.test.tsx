@@ -77,9 +77,16 @@ test('pre-signup privacy copy explains independent operation and data handling',
   const policy = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
   assert.match(policy, /not end-to-end encrypted/);
-  assert.match(policy, /scheduled for deletion within 24 hours/);
+  // The promise has to match what the daily cleanup cron can actually deliver.
+  assert.match(policy, /scheduled for deletion within 48 hours/);
   assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
   assert.match(policy, /at least 18 years old/);
+  // Every external service the stack touches must be named, not just Supabase.
+  assert.match(policy, /Who processes it:/);
+  assert.match(policy, /Backblaze B2/);
+  assert.match(policy, /Firebase Cloud Messaging/);
+  assert.match(policy, /Brevo/);
+  assert.match(policy, /Vercel/);
 });
 
 test('GPA calculator clearly labels estimates as unofficial', () => {
