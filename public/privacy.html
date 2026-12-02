@@ -71,7 +71,7 @@
       <ul>
         <li><b>Account details:</b> your name, matric number or staff ID, department, faculty, level, class year and profile photo.</li>
         <li><b>Verification:</b> an ID card or proof document you upload for review. It is restricted to authorised reviewers and is deleted after review; failed cleanups are retried daily.</li>
-        <li><b>Content you create:</b> messages, notices, comments, study materials, marketplace listings and Moments.</li>
+        <li><b>Content you create:</b> messages, notices, comments, study materials, marketplace listings (where enabled) and Moments.</li>
         <li><b>Recovery details:</b> an optional recovery email address or phone number, visible only to you.</li>
         <li><b>Device and push data:</b> a device token so notifications can reach you, plus a notification preference record.</li>
         <li><b>Consent record:</b> that you confirmed you are 18 or older and accepted these policies, with the policy version and the time of acceptance.</li>
@@ -102,8 +102,10 @@
 
       <h2>Where it is stored</h2>
       <p>
-        Account data, messages and files are stored with Supabase. Photos and public media are stored
-        on Backblaze B2 and served through our media domain. Sign-in and sign-up use Cloudflare
+        Account data, messages and files are stored with Supabase. Public media (study materials,
+        profile photos and other shared files) are stored on Backblaze B2 and served through our media
+        domain. Private campus media — Moments and Gist photos — are stored in a private Supabase
+        bucket and are only readable through short-lived signed links issued to approved accounts. Sign-in and sign-up use Cloudflare
         Turnstile to tell people from automated traffic; Cloudflare's
         <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">Turnstile Privacy Addendum</a>
         applies to that check. Push notifications are delivered through Firebase Cloud Messaging.
