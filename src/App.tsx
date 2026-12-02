@@ -193,6 +193,8 @@ type AppTab =
   // links behave, but they never appear in the bottom bar.
   | 'announcements'
   | 'academics'
+  // The Gist's one door: reached from the feed, never a primary tab.
+  | 'gist'
   // Internal overlay, reached from Profile, never a primary tab.
   | 'admin'
   // Backwards-compatible aliases.
@@ -1567,6 +1569,7 @@ function MainApp() {
     announcements: 'Campus · Notices',
     campus: 'Campus',
     academics: 'Campus · Academics',
+    gist: 'Campus · Gist',
     profile: 'Me',
     admin: 'Verification & Admin',
     today: 'Chats',
@@ -2003,26 +2006,26 @@ function MainApp() {
               announcements={myAnnouncements}
               confessions={confessions}
               onOpenNotices={() => setActiveTab('announcements')}
-              onOpenGist={() => setActiveTab('campus')}
+              onOpenGist={() => setActiveTab('gist')}
             />
+          )}
+          {activeTab === 'gist' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading Gist...</div>}>
+              <LazyConfessionsView
+                currentUser={currentUser}
+                confessions={confessions}
+                isFounder={isFounder}
+                hasMore={paginationState.hasMoreConfessions}
+                loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+              />
+            </React.Suspense>
           )}
           {activeTab === 'campus' && (
             <CampusView
               currentUserId={currentUser.uid}
               onOpenNotices={() => setActiveTab('announcements')}
               onOpenAcademics={() => setActiveTab('academics')}
-              feed={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
-                  <LazyConfessionsView
-                    currentUser={currentUser}
-                    confessions={confessions}
-                    isFounder={isFounder}
-                    hasMore={paginationState.hasMoreConfessions}
-                    loadingMore={loadingMoreKey === 'hasMoreConfessions'}
-                    onLoadMore={() => handleLoadMore('hasMoreConfessions')}
-                  />
-                </React.Suspense>
-              }
               directory={
                 <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
                   <LazyPeopleView
@@ -2264,6 +2267,7 @@ function MainApp() {
             onPick={(action: CreateAction) => {
               if (action === 'notice') setActiveTab('announcements');
               else if (action === 'chat' || action === 'group') setActiveTab('chats');
+              else if (action === 'gist') setActiveTab('gist');
               else setActiveTab('campus');
             }}
           />

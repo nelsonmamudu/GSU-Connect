@@ -227,7 +227,6 @@ function Main() {
     return (
       <CampusView
         currentUserId={user.uid}
-        feed={<Placeholder label="Campus feed" />}
         directory={<Placeholder label="Directory" />}
         onOpenNotices={() => undefined}
         onOpenAcademics={() => undefined}
