@@ -740,7 +740,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="gx-card relative overflow-hidden rounded-[26px]">
         <div
           aria-hidden="true"
-          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#8fb4ff_0%,#a98bff_45%,#ffb38a_100%)] dark:bg-[radial-gradient(120%_160%_at_15%_0%,#2a3f9a_0%,#4a2b94_50%,#7a3a1e_100%)]"
+          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#d9f2e6_0%,#e9f5ef_45%,#fffdf8_100%)] dark:bg-[radial-gradient(120%_160%_at_15%_0%,#0f3a2b_0%,#17291f_50%,#1d1b17_100%)]"
         />
         <div className="relative -mt-12 px-4 pb-4 sm:px-5">
           <div className="flex items-end justify-between gap-3">
