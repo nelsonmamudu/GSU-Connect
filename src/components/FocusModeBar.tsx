@@ -52,7 +52,10 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
     );
   }
 
-  if (!canSimulate) return null;
+  // The simulator is a development affordance. It stays hidden in a shipped
+  // build so students never see a control that fakes a class being in session,
+  // while a simulation already switched on can still be stopped.
+  if (!canSimulate || !import.meta.env.DEV) return null;
 
   return (
     <div className="mx-3 mb-2">

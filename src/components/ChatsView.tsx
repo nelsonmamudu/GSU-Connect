@@ -2917,11 +2917,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const canPostNotice = isNoticePublisherRole(currentUser.dbRole || currentUser.role);
 
   return (
-    <div className="h-full grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0 bg-transparent">
+    <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(300px,34%)_minmax(0,1fr)]">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
-        className={`lg:col-span-4 flex flex-col gap-3 min-w-0 ${
-          activeChat ? 'hidden lg:flex' : 'flex'
+        className={`flex flex-col gap-3 min-w-0 ${
+          activeChat ? 'hidden xl:flex' : 'flex'
         }`}
       >
         <div className="flex items-center gap-2">
@@ -3380,10 +3380,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Right column: Active conversation */}
       <div
-        className={`relative lg:col-span-8 flex flex-col min-w-0 glass-card overflow-hidden ${
+        className={`relative flex flex-col min-w-0 glass-card overflow-hidden ${
           activeChat
-            ? 'flex h-[100dvh] rounded-none border-0 sm:rounded-2xl sm:border lg:h-[calc(100dvh-6.5rem)]'
-            : 'hidden lg:flex lg:h-[calc(100dvh-6.5rem)]'
+            ? 'flex h-[100dvh] rounded-none border-0 sm:rounded-2xl sm:border xl:h-[calc(100dvh-6.5rem)]'
+            : 'hidden xl:flex xl:h-[calc(100dvh-6.5rem)]'
         }`}
       >
         {!activeChat ? (
@@ -3405,7 +3405,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   type="button"
                   onClick={() => onSelectChat(null)}
                   aria-label="Back to chats"
-                  className="lg:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer shrink-0"
+                  className="xl:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
