@@ -86,6 +86,22 @@ export const funnel: FunnelBuffer = createFunnelBuffer({
   },
 });
 
+/**
+ * A batch leaves the browser shortly after it is recorded, not only when the
+ * tab is hidden: a flush started on pagehide is cancelled by the navigation
+ * that triggered it, so in practice the queue grew forever and nothing was ever
+ * recorded. One timer per burst, cleared before it fires again.
+ */
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleFlush(): void {
+  if (typeof window === 'undefined' || flushTimer !== null) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    void funnel.flush();
+  }, 1200);
+}
+
 /** Fire-and-forget tracking. Never throws. */
 export function trackFunnel(
   event: FunnelEvent,
@@ -94,6 +110,7 @@ export function trackFunnel(
 ): void {
   try {
     funnel.push(event, meta, subject);
+    scheduleFlush();
   } catch {
     // Analytics must not affect the flow it measures.
   }
