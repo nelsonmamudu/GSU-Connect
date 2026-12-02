@@ -57,6 +57,11 @@ async function wireNativeShell() {
     void CapacitorApp.getLaunchUrl()
       .then((launch) => (launch?.url ? handleNativeAuthLink(launch.url) : undefined))
       .catch(() => undefined);
+
+    // Push inside the shell. Imported here so a browser never fetches it; a
+    // missing plugin or google-services.json must not stop the app starting.
+    const { installNativePush } = await import('./lib/nativePush');
+    await installNativePush();
   } catch {
     // A missing plugin must never keep the app from starting.
   }

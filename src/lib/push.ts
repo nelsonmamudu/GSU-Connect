@@ -10,6 +10,11 @@
  * edge function's secrets.
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
+import { isNativeShell } from './platform';
+import { getNativePushState, PUSH_TOKEN_KEY } from './pushState';
+import type { PushState } from './pushState';
+
+export type { PushState };
 
 const env = import.meta.env ?? {};
 
@@ -38,17 +43,25 @@ export const pushSupported = () =>
   'PushManager' in window &&
   'Notification' in window;
 
-export type PushState = 'unsupported' | 'not_configured' | 'default' | 'granted' | 'denied';
+/**
+ * The installed app has its own push, with no service worker involved: the
+ * Capacitor plugin mints an Android token for the same FCM project, and it
+ * registers as 'android' in the same table.
+ */
+export const nativePushConfigured = Boolean(
+  firebaseConfig.projectId && firebaseConfig.messagingSenderId && firebaseConfig.appId
+);
 
 export function currentPushState(): PushState {
+  // In the WebView the browser push APIs are missing but native push is not, so
+  // the answer comes from the plugin's last permission check instead.
+  if (isNativeShell()) return nativePushConfigured ? getNativePushState() : 'not_configured';
   if (!pushSupported()) return 'unsupported';
   if (!pushConfigured) return 'not_configured';
   if (Notification.permission === 'granted') return 'granted';
   if (Notification.permission === 'denied') return 'denied';
   return 'default';
 }
-
-const TOKEN_KEY = 'gsu:push-token';
 
 async function messagingModule() {
   const [{ initializeApp, getApps, getApp }, messaging] = await Promise.all([
@@ -77,6 +90,12 @@ async function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
 
 /** Ask for permission and register the device. Safe to call only from a click. */
 export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 'failed' }> {
+  if (isNativeShell()) {
+    if (!nativePushConfigured) return { ok: false, reason: 'not_configured' };
+    const { enableNativePush } = await import('./nativePush');
+    return enableNativePush();
+  }
+
   const state = currentPushState();
   if (state === 'unsupported' || state === 'not_configured') return { ok: false, reason: state };
 
@@ -93,7 +112,7 @@ export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 
     });
     if (!token) return { ok: false, reason: 'failed' };
     await registerPushDevice(token, 'web');
-    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem(PUSH_TOKEN_KEY, token);
     return { ok: true };
   } catch {
     return { ok: false, reason: 'failed' };
@@ -102,14 +121,20 @@ export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 
 
 /** Stop this browser receiving push. The inbox keeps filling up either way. */
 export async function disablePush(): Promise<void> {
-  const stored = window.localStorage.getItem(TOKEN_KEY);
+  if (isNativeShell()) {
+    const { disableNativePush } = await import('./nativePush');
+    await disableNativePush();
+    return;
+  }
+
+  const stored = window.localStorage.getItem(PUSH_TOKEN_KEY);
   if (stored) {
     try {
       await disablePushDevice(stored);
     } catch {
       // A token the server has already pruned is not worth an error.
     }
-    window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(PUSH_TOKEN_KEY);
   }
   if (!pushConfigured) return;
   try {
@@ -125,6 +150,12 @@ export async function disablePush(): Promise<void> {
  * returning device keeps receiving after FCM rotates its token.
  */
 export async function syncExistingPushToken(): Promise<void> {
+  if (isNativeShell()) {
+    const { syncNativePushToken } = await import('./nativePush');
+    await syncNativePushToken();
+    return;
+  }
+
   if (currentPushState() !== 'granted') return;
   try {
     const registration = await serviceWorkerRegistration();
@@ -135,7 +166,7 @@ export async function syncExistingPushToken(): Promise<void> {
     });
     if (!token) return;
     await registerPushDevice(token, 'web');
-    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem(PUSH_TOKEN_KEY, token);
   } catch {
     // Push is best effort; the in-app centre still works.
   }

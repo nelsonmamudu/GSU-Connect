@@ -633,6 +633,16 @@ function MainApp() {
     if (target) handleDeepLink(deepLinkToQuery(target));
   }, [isApproved, handleDeepLink]);
 
+  // A notification tapped inside the installed app arrives as an event rather
+  // than a URL, and opens exactly the screen its stored link names.
+  useEffect(() => {
+    const onPushOpen = (event: Event) => {
+      handleDeepLink((event as CustomEvent<string | null>).detail ?? null);
+    };
+    window.addEventListener('gsu:push-open', onPushOpen);
+    return () => window.removeEventListener('gsu:push-open', onPushOpen);
+  }, [handleDeepLink]);
+
   // Back and forward move between the screens a link opened.
   useEffect(() => {
     if (!isApproved) return;

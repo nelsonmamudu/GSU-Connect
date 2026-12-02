@@ -102,6 +102,16 @@ export function buildFcmPayload(notification: NotificationRow, token: string, or
         notification_id: notification.id,
       },
       ...(link ? { webpush: { fcm_options: { link } } } : {}),
+      // The installed Android app has no service worker: Android draws the tray
+      // notification from this block itself, and the tap carries `data.link` on
+      // to the plugin. Without it an Android device gets data only, and shows
+      // nothing at all.
+      android: {
+        priority: 'high',
+        notification: {
+          sound: 'default',
+        },
+      },
     },
   };
 }

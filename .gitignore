@@ -10,6 +10,8 @@ coverage/
 *.jks
 # The upload key's passwords. The .jks itself lives outside the project.
 android/keystore.properties
+# Firebase's Android config: public ids, but per-app and not source.
+android/app/google-services.json
 !android/keystore.properties.example
 __pycache__/
 *.pyc

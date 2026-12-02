@@ -131,19 +131,49 @@ select jobname, schedule, active from cron.job where jobname = 'gsu-push-dispatc
    minted a token for a different Firebase project than the service account) or
    `UNREGISTERED` (the token died; the function disables it itself).
 
-## 6. What does not ring yet: the Play build
+## 6. The installed Android app
 
-FCM web push needs a service worker and the browser's push API, neither of which
-an Android WebView provides. So:
-
-| Where the app is open | Push today |
+| Where the app is open | Push |
 |---|---|
-| Chrome on a phone, `gsuconnect.com` | works once §1–§4 are done |
-| Installed from Chrome ("Add to home screen") | works, same switch |
-| The Play build (Capacitor WebView) | shows "this browser cannot receive push" |
+| Chrome on a phone, `gsuconnect.com` | web push (§1–§4, plus §5 to prove it) |
+| Installed from Chrome ("Add to home screen") | web push, same switch |
+| The Play build (Capacitor WebView) | native push — needs the three steps below |
 
-Native push in the shell needs a `google-services.json` from this same Firebase
-project plus `@capacitor/push-notifications`, which then registers the device
-with `registerPushDevice(token, 'android')` — the database and the sender are
-already platform-agnostic, so only the client side changes. That is the next
-piece of work, and it starts the day the JSON exists.
+A WebView has no service worker, so the shell uses the Capacitor plugin
+instead. It mints an Android token for the same Firebase project and registers
+it as `android`; the sender and the inbox were already platform-agnostic. The
+code is in `src/lib/nativePush.ts` and only loads after the shell is detected, so
+the web bundle is unchanged.
+
+The one thing that cannot be committed is Firebase's Android config file.
+
+1. **Add the Android app to Firebase.** console.firebase.google.com → the
+   `gsu-connect-32e81` project → **Add app → Android**. The package name must be
+   exactly `com.gsuconnect.app` (it is the `applicationId` in
+   `android/app/build.gradle`). Download `google-services.json` and put it at
+   `android/app/google-services.json` — git-ignored, never committed.
+2. **Sync the project**, which copies the plugin into the Android sources:
+
+   ```bash
+   npm install
+   npm run android:sync
+   ```
+
+3. **Rebuild the bundle.** `android/app/build.gradle` applies the
+   `com.google.gms.google-services` plugin only when that JSON exists, so an
+   earlier build keeps working until you add the file; after adding it, an AAB
+   must be rebuilt for push to be inside the app at all.
+
+Then prove it the same way as §5, with two differences: the device row says
+`android`, and nothing has to be open for the notification to appear.
+
+```sql
+select platform, enabled, created_at from push_devices order by created_at desc limit 5;
+```
+
+The permission prompt appears the first time push is switched on in the app
+(Me → Notifications). If the filter row says "Get notified when the app is
+closed" and stays there, the token never arrived: check that
+`google-services.json` is the one for `com.gsuconnect.app` in the
+`gsu-connect-32e81` project. Tapping a notification opens the `?chat=` /
+`?notice=` screen its payload names, the same one the web notification opens.

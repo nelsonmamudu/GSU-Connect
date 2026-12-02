@@ -91,3 +91,14 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Native push needs Firebase, and Firebase needs google-services.json in this
+// folder. The file holds the same public project ids as the web config and is
+// git-ignored, so a fresh clone still builds: without it the plugin compiles but
+// cannot mint a token, and push stays dark instead of the build failing.
+def googleServicesFile = file('google-services.json')
+if (googleServicesFile.exists()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.lifecycle('google-services.json is missing: the app will build without native push.')
+}

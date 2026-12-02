@@ -119,6 +119,13 @@ test('the payload carries the deep link in both data and webpush', () => {
   assert.equal(payload.message.webpush.fcm_options.link, 'https://gsuconnect.com/?notice=abc');
 });
 
+test('the payload also tells Android to draw its own tray notification', () => {
+  const payload = buildFcmPayload(notifications[0], 'live-token', 'https://gsuconnect.com');
+  assert.equal(payload.message.android.priority, 'high');
+  assert.equal(payload.message.android.notification.sound, 'default');
+  assert.equal(payload.message.notification.title, 'Exam timetable');
+});
+
 test('nothing to send is a no-op, not an error', async () => {
   const { deps, calls } = makeDeps();
   const response = await handlePushSend(request({ notification_ids: [] }), deps);
