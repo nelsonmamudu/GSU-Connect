@@ -73,8 +73,14 @@ export const funnel: FunnelBuffer = createFunnelBuffer({
     load: loadPendingEvents,
     save: savePendingEvents,
   },
+  // Upsert with `ignoreDuplicates` turns the insert into "on conflict do
+  // nothing" against the server's dedupe key (event + session + step), so a
+  // batch that is resent after a lost response cannot count twice. A returning
+  // user in a new session is a new row, which is what the funnel measures.
   send: async (batch) => {
-    const { error } = await supabase.from('funnel_events').insert(batch.map(toRow));
+    const { error } = await supabase
+      .from('funnel_events')
+      .upsert(batch.map(toRow), { onConflict: 'dedupe_key', ignoreDuplicates: true });
     if (error) throw error;
   },
 });
