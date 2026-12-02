@@ -4785,6 +4785,20 @@ export async function toggleConfessionUpvote(
 
 export async function deleteConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
+  // Read the media path first: once the row is gone there is nothing left to
+  // say which object belonged to it, and a private object left behind is
+  // exactly the retention gap the private bucket exists to close.
+  const { data: existing } = await supabase
+    .from('confessions')
+    .select('media_url')
+    .eq('id', confessionId)
+    .maybeSingle();
+  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
+  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
+  const privatePath =
+    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
+      ? storedMedia
+      : null;
   // Supabase deliberately returns no error when RLS filters a DELETE down to
   // zero rows. Request the deleted id so the client can distinguish success
   // from "not yours / already gone" instead of silently removing it locally.
@@ -4797,6 +4811,8 @@ export async function deleteConfession(confessionId: string): Promise<void> {
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
+  await removeStorageObjectBestEffort('chat-media', publicPath);
+  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('confessions');
 }
 

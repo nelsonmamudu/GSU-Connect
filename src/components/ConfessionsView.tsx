@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  campusMediaUrlForDisplay,
   createConfession,
   deleteConfession,
   fetchCampusReports,
@@ -297,6 +298,29 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     }
     return filtered;
   }, [viewMode, mySubmissions, approvedList, searchQuery, sortBy, commentCounts, reports, feedScope]);
+
+  // Media is stored as a public URL when storage hardening is off and as an
+  // object path when it is on; this maps each post to something an <img> can
+  // load, signing once per post rather than on every render.
+  const [postMedia, setPostMedia] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const missing = visiblePosts.filter((p) => p.mediaUrl && !(p.id in postMedia));
+    if (missing.length === 0) return;
+    void Promise.all(
+      missing.map(async (p) => [p.id, await campusMediaUrlForDisplay(p.mediaUrl)] as const)
+    ).then((entries) => {
+      if (cancelled) return;
+      setPostMedia((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of entries) next[id] = url;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [visiblePosts, postMedia]);
 
   const resetComposer = () => {
     setText('');
@@ -600,9 +624,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             </p>
           )}
 
-          {post.mediaUrl && (
+          {postMedia[post.id] && (
             <img
-              src={post.mediaUrl}
+              src={postMedia[post.id]}
               alt="Attached to campus post"
               loading="lazy"
               className="mt-3 max-h-80 w-full rounded-[16px] border border-line object-cover"
