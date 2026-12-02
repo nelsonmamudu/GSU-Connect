@@ -1,25 +1,73 @@
 apply plugin: 'com.android.application'
 
+// One place for the version. Play rejects an upload whose versionCode it has
+// already seen, so the number lives in android/version.properties and is bumped
+// by scripts/android-release.mjs rather than by hand here.
+def versionFile = file('../version.properties')
+def versionProps = new Properties()
+if (versionFile.exists()) {
+    versionProps.load(new FileInputStream(versionFile))
+}
+def appVersionCode = (versionProps['VERSION_CODE'] ?: '1').toInteger()
+def appVersionName = versionProps['VERSION_NAME'] ?: '1.0.0'
+
+// The upload key never lives in the repository. android/keystore.properties is
+// git-ignored and points at a .jks kept outside the project. Without that file
+// the release bundle is unsigned — debug builds still work, and a release build
+// without it cannot be uploaded, which is the safe direction to fail in.
+def keystoreFile = file('../keystore.properties')
+def keystoreProps = new Properties()
+def hasKeystore = keystoreFile.exists()
+if (hasKeystore) {
+    keystoreProps.load(new FileInputStream(keystoreFile))
+}
+
 android {
     namespace = "com.gsuconnect.app"
     compileSdk = rootProject.ext.compileSdkVersion
+
     defaultConfig {
         applicationId "com.gsuconnect.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+        // Play reads this to decide what the bundle targets.
+        resConfigs "en"
     }
+
+    signingConfigs {
+        release {
+            if (hasKeystore) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    bundle {
+        // One bundle for every phone: Play generates the per-device splits. The
+        // app has no native code, so a language split would only break the copy.
+        language {
+            enableSplit = false
         }
     }
 }

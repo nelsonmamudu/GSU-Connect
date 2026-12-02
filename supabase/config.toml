@@ -39,6 +39,8 @@ file_size_limit = "50MiB"
 #   staff-email     verify_jwt = true
 #   review-decision-email verify_jwt = false (private cron bearer is checked by
 #                                             the worker before any claim)
+#   push-send       verify_jwt = false  (the caller is pg_net, carrying
+#                                        PUSH_FUNCTION_TOKEN, not a student JWT)
 #
 # Note that verify_jwt only proves the caller *has* a token. Each function still
 # checks the caller's identity and active session itself, and CORS is an origin
@@ -55,6 +57,12 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.review-decision-email]
+verify_jwt = false
+
+# Called by push_dispatch() through pg_net with a shared bearer token, never by a
+# browser holding a session. Without this pin a CLI deploy defaults to
+# verify_jwt = true and every push is rejected before the function runs.
+[functions.push-send]
 verify_jwt = false
 
 [auth]

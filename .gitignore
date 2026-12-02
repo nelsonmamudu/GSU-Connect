@@ -8,6 +8,9 @@ coverage/
 !.env.example
 *.keystore
 *.jks
+# The upload key's passwords. The .jks itself lives outside the project.
+android/keystore.properties
+!android/keystore.properties.example
 __pycache__/
 *.pyc
 

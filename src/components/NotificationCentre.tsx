@@ -7,7 +7,7 @@ import {
   markNotificationsRead,
   type AppNotification,
 } from '../services/notifications';
-import { currentPushState, enablePush } from '../lib/push';
+import { currentPushState, enablePush, syncExistingPushToken } from '../lib/push';
 import { GlassSheet } from './ui/Glass';
 
 interface NotificationCentreProps {
@@ -52,6 +52,14 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
   const [error, setError] = useState<string | null>(null);
   const [pushPrompt, setPushPrompt] = useState(currentPushState() === 'default');
   const mounted = useRef(true);
+
+  // FCM rotates registration tokens, and a reinstall mints a new one. Without
+  // this a phone that granted permission months ago quietly stops receiving
+  // until the person toggles push off and on again. Only runs where permission
+  // was already granted, so it never shows a prompt.
+  useEffect(() => {
+    void syncExistingPushToken();
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
