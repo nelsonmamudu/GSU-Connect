@@ -3380,7 +3380,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Right column: Active conversation */}
       <div
-        className={`relative flex flex-col min-w-0 glass-card overflow-hidden ${
+        className={`@container relative flex flex-col min-w-0 glass-card overflow-hidden ${
           activeChat
             ? 'flex h-[100dvh] rounded-none border-0 sm:rounded-2xl sm:border xl:h-[calc(100dvh-6.5rem)]'
             : 'hidden xl:flex xl:h-[calc(100dvh-6.5rem)]'
@@ -3399,7 +3399,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* Conversation Header */}
-            <div className="px-3 pt-safe-3 sm:px-5 pb-3 lg flex items-center justify-between gap-2">
+            <div className="px-3 pt-safe-3 sm:px-5 pb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
@@ -3497,7 +3497,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex w-full items-center justify-end gap-1 shrink-0 @lg:w-auto @lg:justify-start">
                 <button
                   type="button"
                   onClick={() => {
@@ -3506,7 +3506,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   }}
                   aria-label="Search messages in this chat"
                   title="Search in conversation"
-                  className={`hidden sm:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
+                  className={`hidden @sm:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
                     inChatSearchOpen
                       ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
                       : 'text-ink-muted hover:bg-sunken hover:text-ink-soft'
@@ -3552,7 +3552,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     }`}
                   >
                     <Radio className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Radar</span>
+                    <span className="hidden @lg:inline">Radar</span>
                   </button>
                 )}
 
@@ -3600,7 +3600,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   disabled={pinningChatId === activeChat.id}
                   aria-label={pinnedChatSet.has(activeChat.id) ? 'Unpin chat' : 'Pin chat'}
                   title={pinnedChatSet.has(activeChat.id) ? 'Unpin chat' : 'Pin chat'}
-                  className={`hidden sm:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
+                  className={`hidden @xl:inline-flex min-w-[38px] min-h-[38px] rounded-xl items-center justify-center transition-colors cursor-pointer ${
                     pinnedChatSet.has(activeChat.id)
                       ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
                       : 'text-ink-muted hover:bg-sunken hover:text-ink-soft'
