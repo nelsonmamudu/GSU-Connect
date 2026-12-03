@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GSU Connect — Campus Pop, Phases 1–2</title>
+<title>GSU Connect — Campus Pop, Phases 1–3</title>
 <style>
   :root {
     --paper: #faf4e8;
@@ -88,12 +88,13 @@
 <body>
 
 <header>
-  <p class="eyebrow">Phases 1–2 of 4 · foundations + structure</p>
+  <p class="eyebrow">Phases 1–3 of 4 · foundations, structure, engagement</p>
   <h1>Campus&nbsp;Pop</h1>
   <p class="lede">
-    Two phases of the redesign specification, implemented: the foundations (type, colour tokens,
-    shape, dock) and the information-architecture switch to <strong>Structure B</strong>. Every
-    frame below is a capture of the real components, not a mockup.
+    Three phases of the redesign specification, implemented: the foundations, the
+    information-architecture switch to <strong>Structure B</strong>, and an engagement layer
+    derived from data the app already holds. Every frame below is a capture of the real
+    components, not a mockup.
   </p>
 </header>
 
@@ -181,6 +182,73 @@
 </section>
 
 <section>
+  <h2>Engagement, derived rather than stored</h2>
+  <p class="sub">
+    Chapter 9's economy needs tables that do not exist, and adding them is a schema change this
+    work is not permitted to make. So Phase 3 computes the same visible signals from rows already
+    in the app — and states plainly what it cannot do instead of inventing it.
+  </p>
+  <div class="two">
+    <figure>
+      <img src="me-empty-light.jpg" alt="The Me screen for an account with no activity">
+      <figcaption><strong>Zero is a real state.</strong> A new account has no streak, no points
+      and no badges, so the card says exactly that. It does not borrow numbers to look alive.</figcaption>
+    </figure>
+    <figure>
+      <img src="me-populated-light.jpg" alt="The Me screen with derived points and badges">
+      <figcaption><strong>With real activity</strong> — one published notice — the same card
+      reports 25 points and itemises where each came from: "Notices published · 1 × 25".</figcaption>
+    </figure>
+  </div>
+
+  <table>
+    <thead><tr><th>Signal</th><th>Derived from</th><th>What it cannot do yet</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Points</strong></td>
+        <td>A published notice, at 25 per Table 11</td>
+        <td>Milestone bonuses cannot be paid once and only once; daily-visit points cannot be banked</td>
+      </tr>
+      <tr>
+        <td><strong>Streak</strong></td>
+        <td>Consecutive local days carrying a real timestamp — <code>lastSeen</code>, or the
+        <code>createdAt</code> of anything the student published</td>
+        <td>A freeze cannot be spent; group streaks have no shared chain to read</td>
+      </tr>
+      <tr>
+        <td><strong>Badges</strong></td>
+        <td>Nine badges, each naming the act that unlocks it</td>
+        <td>The spec's other twelve need behaviour the app does not record (library visits, lab
+        attendance, moderation outcomes)</td>
+      </tr>
+      <tr>
+        <td><strong>Leaderboard</strong></td>
+        <td>—</td>
+        <td>No query, and none invented</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note" style="margin-top:22px">
+    <h3>The anonymity rule is enforced, not decorated</h3>
+    <ul>
+      <li><code>CampusConfession</code> carries <strong>no author id at all</strong> — Gist is
+      anonymous by design. So no Gist and no upvote is ever credited to the signed-in student,
+      and every Gist badge stays locked.</li>
+      <li>Attributing them to make the card look busier would break the exact promise Gist makes,
+      so the code refuses. There is a test that pins this.</li>
+    </ul>
+  </div>
+
+  <p class="sub" style="margin-top:22px">
+    The arithmetic is covered by <code>tests/engagement.test.ts</code> — 10 tests: authored-only
+    points, unearned badges staying locked, a gap breaking a streak rather than bridging it, local
+    day keys across midnight, and the countdown ignoring past events. Run
+    <code>npm run test:engagement</code>.
+  </p>
+</section>
+
+<section>
   <h2>Desktop</h2>
   <p class="sub">Table 13's bug A — a floating phone tab bar rendering alongside the rail — was
   already absent, so it needed no code change; this capture is the proof. The rail now carries the
@@ -225,8 +293,8 @@
 <div class="note">
   <h3>What Phase 1 deliberately did not do</h3>
   <ul>
-    <li><strong>No engagement system.</strong> Streaks, Campus Points, badges and the leaderboard
-    are Phase 3, and they need backend tables I am not permitted to add.</li>
+    <li><strong>No schema change.</strong> Points, streaks and badges are derived from existing
+    rows; the persistence layer the spec describes is still a migration you would need to approve.</li>
     <li><strong>No screen content rewritten.</strong> Structure B moved containers; the notice,
     Gist and chat content is untouched.</li>
     <li><strong>Auth untouched.</strong> No Supabase query, RLS rule, auth flow or role
