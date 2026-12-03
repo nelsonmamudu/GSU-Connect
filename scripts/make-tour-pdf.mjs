@@ -97,13 +97,41 @@ for (const list of byChapter.values()) {
 const chapterNumber = (title) => title.trim().split(' ')[0].replace('·', '');
 const chapterTitle = (title) => title.replace(/^\d+\s*·\s*/, '');
 
+/**
+ * Print-scale copies (qa-tour/web) keep the PDF small enough to share; the full
+ * captures are still used for the slice geometry, since the ratio is identical.
+ */
+const WEB = path.join(TOUR, 'web');
+const hasWebCopies = existsSync(WEB);
+
+function jpegSize(buf) {
+  // Walk the JPEG segments to the start-of-frame, which carries the dimensions.
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const marker = buf[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
 const dims = new Map();
 for (const entry of manifest) {
-  const file = path.join(TOUR, `${entry.file}.png`);
-  if (!existsSync(file)) continue;
-  const buf = await readFile(file);
+  const webJpg = path.join(WEB, `${entry.file}.jpg`);
+  const png = path.join(TOUR, `${entry.file}.png`);
+  if (!existsSync(png)) continue;
+  const buf = await readFile(png);
   // IHDR: width and height are the two 32-bit ints at bytes 16..24.
-  dims.set(entry.file, { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) });
+  const full = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  if (hasWebCopies && existsSync(webJpg)) {
+    // Keep the full-resolution ratio, which is what the slices assume.
+    dims.set(entry.file, { ...full, src: `web/${entry.file}.jpg` });
+  } else {
+    dims.set(entry.file, { ...full, src: `${entry.file}.png` });
+  }
 }
 
 /**
@@ -175,8 +203,9 @@ ${items
       const imgStyle = part
         ? ` style="margin-top:-${((part.top / d.w) * 100).toFixed(3)}%"`
         : '';
+      const src = dims.get(entry.file)?.src ?? `${entry.file}.png`;
       return `      <figure class="${wide ? 'wide' : ''}">
-        <div class="shot"${shotStyle}><img src="${encodeURIComponent(file)}.png" alt="${esc(entry.title)}"${imgStyle} /></div>
+        <div class="shot"${shotStyle}><img src="${encodeURIComponent(src).replace(/%2F/g, '/')}" alt="${esc(entry.title)}"${imgStyle} /></div>
         <figcaption>
           <span class="cap-title">${esc(entry.title)}${partLabel}</span>
           <span class="cap-body">${esc(entry.description)}</span>
