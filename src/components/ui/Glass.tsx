@@ -348,7 +348,7 @@ export function GlassSegmented<T extends string>({
             data-seg={item.key}
             aria-selected={active}
             onClick={() => onChange(item.key)}
-            className={`gx-press relative z-10 inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
+            className={`gx-press relative z-10 inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
               active ? 'text-ink' : 'text-ink-muted hover:text-ink-soft'
             }`}
           >

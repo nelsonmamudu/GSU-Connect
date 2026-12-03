@@ -1808,7 +1808,7 @@ function MainApp() {
               onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="h-3.5 w-3.5 text-warn" />
@@ -1886,7 +1886,7 @@ function MainApp() {
               type="button"
               onClick={() => handleSelectTab('profile')}
               title="Open your profile"
-              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
+              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 min-h-[44px] py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
             >
               <UserAvatar
                 name={currentUser.fullName}
@@ -2020,7 +2020,7 @@ function MainApp() {
                 type="button"
                 onClick={() => setRadarToast(null)}
                 aria-label="Dismiss class radar alert"
-                className="w-7 h-7 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
+                className="h-11 w-11 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2049,7 +2049,7 @@ function MainApp() {
                 type="button"
                 onClick={() => setWorkspaceError(null)}
                 aria-label="Dismiss workspace error"
-                className="w-7 h-7 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
+                className="h-11 w-11 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

@@ -3029,7 +3029,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     aria-selected={active}
                     type="button"
                     onClick={() => setListFilter(chip.id)}
-                    className={`gx-press inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors ${
+                    className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${
                       active
                         ? 'bg-brand text-on-brand shadow-[0_6px_16px_-8px_rgba(6,61,43,0.65)]'
                         : 'gx-chip text-ink-soft'
@@ -3216,7 +3216,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setCreateGroupOpen(true)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
                       >
                         <Plus className="w-3 h-3" aria-hidden="true" />
                         <span>New Group</span>
@@ -3300,7 +3300,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       <button
                         type="button"
                         onClick={onBrowsePeople}
-                        className="inline-flex min-h-[32px] items-center rounded-lg px-2 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
                       >
                         Find People
                       </button>

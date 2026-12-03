@@ -25,6 +25,7 @@
     "test:engagement-merge": "tsx --test tests/engagement-merge.test.ts",
     "test:engagement-db": "node supabase/tests/campus-engagement.mjs",
     "test:palette": "tsx --test tests/palette.test.ts",
+    "test:touch-targets": "node --test tests/touch-targets.test.mjs",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",
     "emit:capability-seed": "tsx scripts/emit-capability-seed.mjs --write",
     "test:cors": "tsx --test tests/cors.test.ts tests/api-cors.test.mjs",

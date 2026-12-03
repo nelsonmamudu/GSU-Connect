@@ -72,7 +72,7 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
         type="button"
         onClick={onToggleSimulation}
         title="Preview Focus Mode without waiting for a class"
-        className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-ink-muted shadow-resting transition-colors hover:border-line-strong hover:text-ink-soft cursor-pointer"
+        className="group inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[10.5px] font-bold uppercase tracking-[0.07em] text-ink-muted shadow-resting transition-colors hover:border-line-strong hover:text-ink-soft cursor-pointer"
       >
         <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
           <span className="absolute inline-flex h-full w-full rounded-full bg-accent/60 group-hover:bg-accent" />
