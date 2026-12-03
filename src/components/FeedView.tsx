@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Flame, Megaphone } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, Flame, Megaphone, MessageCircle, Share2, UserRound } from 'lucide-react';
 import { Announcement, AppUser, CampusConfession, formatShortTime } from '../types';
 import { GlassSegmented } from './ui/Glass';
 import { MomentsStrip } from './MomentsStrip';
@@ -56,40 +56,47 @@ function NoticeCard({
   onOpen: () => void;
 }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-line border-l-[3px] border-l-brand bg-surface shadow-resting">
-      <div className="space-y-2 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-bold text-brand">
-            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-resting transition-colors hover:border-line-strong">
+      {/* Institutional accent: a fixed colour band, so a notice never reads as a social post. */}
+      <div className="h-[3px] w-full bg-brand" aria-hidden="true" />
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-md bg-brand-subtle px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.07em] text-brand">
+            <BadgeCheck className="h-3 w-3" aria-hidden="true" />
             Official
           </span>
-          <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
+          <span className="truncate rounded-md bg-sunken px-2 py-1 text-[10.5px] font-bold uppercase tracking-[0.05em] text-ink-muted">
             {scopeLabel(announcement)}
           </span>
           {announcement.createdAt && (
-            <span className="ml-auto text-[12px] tabular-nums text-ink-muted">
+            <span className="type-timestamp ml-auto shrink-0">
               {formatShortTime(announcement.createdAt)}
             </span>
           )}
         </div>
 
-        <h2 className="font-display text-[16px] font-bold leading-snug text-ink">
+        <h2 className="type-card-title text-[15.5px] leading-snug">
           {announcement.title}
         </h2>
         {announcement.body && (
-          <p className="line-clamp-3 text-[14px] leading-relaxed text-ink-body">
+          <p className="line-clamp-3 text-[13.5px] leading-relaxed text-ink-body">
             {announcement.body}
           </p>
         )}
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <span className="min-w-0 truncate text-[12.5px] font-semibold text-ink-muted">
-            {announcement.authorName}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-2.5">
+          <span className="min-w-0">
+            <span className="block truncate text-[12px] font-bold leading-tight text-ink-soft">
+              {announcement.authorName}
+            </span>
+            <span className="block text-[10.5px] font-semibold uppercase tracking-[0.05em] text-ink-muted">
+              Notice issuer
+            </span>
           </span>
           <button
             type="button"
             onClick={onOpen}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-brand hover:bg-brand-subtle"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-brand-subtle px-2.5 text-[12px] font-bold text-brand transition-colors hover:bg-brand hover:text-on-brand cursor-pointer"
           >
             Open notice board
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -100,6 +107,21 @@ function NoticeCard({
   );
 }
 
+/* Category pills carry their own tone so a confession never looks like a notice. */
+const GIST_CATEGORY_TONE: Record<string, string> = {
+  confession: 'bg-accent-subtle text-accent',
+  gist: 'bg-brand-subtle text-brand',
+  'campus gist': 'bg-brand-subtle text-brand',
+  'lecture hall': 'bg-info-bg text-info',
+  'off-campus': 'bg-warn-bg text-warn',
+  'off campus': 'bg-warn-bg text-warn',
+};
+
+function gistCategoryLabel(category: string): string {
+  const words = category.replace(/[-_]/g, ' ').trim();
+  return words.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function GistCard({
   confession,
   onOpen,
@@ -107,38 +129,91 @@ function GistCard({
   confession: CampusConfession;
   onOpen: () => void;
 }) {
+  const categoryText = gistCategoryLabel(confession.category);
+  const tone = GIST_CATEGORY_TONE[categoryText.toLowerCase()] ?? 'bg-sunken text-ink-soft';
+  const anonymous = (confession.postAs ?? 'anonymous') !== 'named';
+  const authorName = (confession.authorName || '').trim();
+  const named = !anonymous && Boolean(authorName);
+
   return (
-    <article className="rounded-xl border border-line bg-surface p-4 shadow-resting">
-      <div className="flex items-center gap-2">
-        <span className="rounded-full bg-sunken px-2.5 py-1 text-[12px] font-bold capitalize text-ink-soft">
-          {confession.category.replace(/[-_]/g, ' ')}
-        </span>
-        <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
-          Gist
-        </span>
-        {confession.createdAt && (
-          <span className="ml-auto text-[12px] tabular-nums text-ink-muted">
-            {formatShortTime(confession.createdAt)}
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-resting transition-colors hover:border-line-strong">
+      <div className="flex flex-1 flex-col gap-2.5 p-4">
+        {/* Author line: named posts show a face, anonymous ones state the rule. */}
+        <div className="flex items-center gap-2.5">
+          {named ? (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-subtle text-[11px] font-bold text-brand">
+              {authorName
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w.charAt(0))
+                .join('')
+                .toUpperCase()}
+            </span>
+          ) : (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted">
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[12.5px] font-bold leading-tight text-ink">
+              {named ? authorName : 'Anonymous'}
+            </p>
+            <p className="truncate text-[10.5px] font-medium leading-tight text-ink-muted">
+              {named ? 'Posted with their name' : 'Name hidden from everyone'}
+            </p>
+          </div>
+          {confession.createdAt && (
+            <span className="type-timestamp shrink-0">
+              {formatShortTime(confession.createdAt)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.07em] ${tone}`}
+          >
+            {categoryText}
           </span>
+          <span className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[10px] font-bold uppercase tracking-[0.05em] text-ink-muted">
+            Gist
+          </span>
+        </div>
+
+        <p className="line-clamp-5 text-[14px] leading-relaxed text-ink">
+          {confession.text}
+        </p>
+
+        {named ? null : (
+          <p className="text-[10.5px] font-medium leading-snug text-ink-muted">
+            Posted anonymously — no name is shown on this post.
+          </p>
         )}
       </div>
 
-      <p className="mt-2 line-clamp-4 text-[14.5px] leading-relaxed text-ink">
-        {confession.text}
-      </p>
-
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-ink-muted">
-          <Flame className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          {confession.upvoteCount}
-        </span>
+      {/* Tactile action bar. Every control routes to the Gist screen that owns the real flow. */}
+      <div className="gx-action-bar px-1.5 pb-1.5">
         <button
           type="button"
           onClick={onOpen}
-          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg px-2 text-[13px] font-bold text-brand hover:bg-brand-subtle"
+          aria-label={`Like, ${confession.upvoteCount} so far`}
+          aria-pressed={confession.upvotedByMe}
+          data-active={confession.upvotedByMe ? 'true' : undefined}
+          className="gx-action cursor-pointer"
         >
-          Open Gist
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Flame
+            className={`h-4 w-4 ${confession.upvotedByMe ? 'fill-current text-accent' : ''}`}
+            aria-hidden="true"
+          />
+          <span className="tabular-nums">{confession.upvoteCount || 'Like'}</span>
+        </button>
+        <button type="button" onClick={onOpen} className="gx-action cursor-pointer">
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          <span>Comment</span>
+        </button>
+        <button type="button" onClick={onOpen} className="gx-action cursor-pointer">
+          <Share2 className="h-4 w-4" aria-hidden="true" />
+          <span>Share</span>
         </button>
       </div>
     </article>

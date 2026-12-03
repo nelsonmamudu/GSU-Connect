@@ -31,6 +31,7 @@ import {
   AppUser,
   DepartmentItem,
   formatFileSize,
+  fileTypeLabel,
   formatFacultyLabel,
   formatShortTime,
   GSU_FACULTIES,
@@ -743,19 +744,28 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 </div>
 
                 <div className="space-y-2.5 pt-1">
-                  <div className="rounded-xl bg-sunken dark:bg-sunken/70 border border-line px-3 py-2.5 flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/70 text-brand flex items-center justify-center shrink-0">
-                        <FileText className="w-4 h-4" />
+                  {/* File row: type badge, name, then the metadata as discrete chips. */}
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken/70 px-2.5 py-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <div className="relative grid h-10 w-9 shrink-0 place-items-center rounded-lg bg-brand-subtle text-brand">
+                        <FileText className="h-4 w-4" aria-hidden="true" />
+                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-brand px-1 py-px text-[7.5px] font-extrabold uppercase leading-none tracking-[0.04em] text-on-brand">
+                          {fileTypeLabel(item.fileName)}
+                        </span>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink dark:text-ink-soft truncate">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-bold text-ink-soft">
                           {item.fileName}
                         </p>
-                        <p className="text-[12px] font-mono tabular-nums text-ink-muted">
-                          {formatFileSize(item.fileSizeBytes)} · {item.downloadCount}{' '}
-                          {item.downloadCount === 1 ? 'download' : 'downloads'}
-                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-ink-muted">
+                            {formatFileSize(item.fileSizeBytes)}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-ink-muted">
+                            <Download className="h-2.5 w-2.5" aria-hidden="true" />
+                            {item.downloadCount}
+                          </span>
+                        </div>
                       </div>
                     </div>
 

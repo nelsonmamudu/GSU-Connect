@@ -1159,6 +1159,21 @@ export function formatFileSize(bytes: number): string {
   return `${(safe / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * The short type badge shown on a material card: "PDF", "DOCX", "PPT".
+ * Derived from the file name so it works for rows stored before any mime
+ * metadata existed; falls back to a neutral label rather than guessing.
+ */
+export function fileTypeLabel(fileName: string): string {
+  const match = /\.([a-z0-9]{1,5})$/i.exec((fileName || '').trim());
+  if (!match) return 'FILE';
+  const ext = match[1].toLowerCase();
+  if (ext === 'jpeg') return 'JPG';
+  if (ext === 'doc') return 'DOC';
+  if (ext === 'xls') return 'XLS';
+  return ext.toUpperCase();
+}
+
 export function formatNaira(amount: number): string {
   const safe = Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0));
   return `₦${safe.toLocaleString('en-NG')}`;

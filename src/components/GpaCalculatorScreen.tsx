@@ -379,11 +379,11 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             </p>
           </div>
 
-          <div className="rounded-2xl bg-brand-subtle/70 dark:bg-brand-subtle/40 p-3.5 border border-success-line/70 dark:border-success-line/60">
-            <p className="text-[12px] font-semibold text-brand">
+          <div className="rounded-2xl border border-success-line/70 bg-brand-subtle/70 p-3.5 shadow-resting dark:border-success-line/60 dark:bg-brand-subtle/40">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand">
               Cumulative CGPA
             </p>
-            <p className="text-2xl font-extrabold text-brand mt-1 tabular-nums">
+            <p className="mt-1 text-[28px] font-extrabold leading-none text-brand tabular-nums">
               {hasEnteredAnyData ? (
                 <>
                   {displayCgpa.toFixed(2)}
@@ -399,6 +399,11 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             <p className="text-[12px] text-brand/80 mt-0.5 tabular-nums">
               {hasEnteredAnyData ? `${gpaMetrics.totalUnits} total units` : 'Add courses or prior standing'}
             </p>
+            {hasEnteredAnyData && (
+              <p className="mt-2 truncate rounded-md bg-surface/70 px-1.5 py-1 text-[9.5px] font-extrabold uppercase leading-none tracking-[0.05em] text-brand dark:bg-black/20">
+                {getGsuStanding(displayCgpa).label}
+              </p>
+            )}
           </div>
 
           <div className="rounded-2xl bg-sunken dark:bg-sunken/70 p-3.5 border border-line flex flex-col justify-between">
@@ -647,18 +652,42 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[12px] text-ink-muted">
-              <span>Current CGPA compared to {gpaState.targetCgpa.toFixed(2)} target</span>
-              <span className="font-semibold tabular-nums text-ink-soft">
-                {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'} / {gpaState.targetCgpa.toFixed(2)} ({targetProgressPct}%)
+          <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-muted">
+                Progress to {gpaState.targetCgpa.toFixed(2)}
+              </span>
+              <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums text-brand">
+                {targetProgressPct}%
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-sunken overflow-hidden">
+            {/* Track and fill: the fill is the only colour, so the number is unambiguous. */}
+            <div
+              role="progressbar"
+              aria-valuenow={targetProgressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`Progress from current CGPA to the ${gpaState.targetCgpa.toFixed(2)} target`}
+              className="relative h-2.5 w-full overflow-hidden rounded-full bg-sunken"
+            >
               <div
-                className="h-full rounded-full bg-brand transition-all duration-300"
-                style={{ width: `${targetProgressPct}%` }}
+                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-300 ease-out"
+                style={{ width: `${Math.max(targetProgressPct, hasEnteredAnyData ? 2 : 0)}%` }}
               />
+            </div>
+            <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
+              <span>
+                Now{' '}
+                <span className="font-bold text-ink-soft">
+                  {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
+                </span>
+              </span>
+              <span>
+                Target{' '}
+                <span className="font-bold text-ink-soft">
+                  {gpaState.targetCgpa.toFixed(2)}
+                </span>
+              </span>
             </div>
           </div>
 

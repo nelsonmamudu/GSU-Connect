@@ -2676,12 +2676,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ]}
       >
         <div
-          className={`flex w-full items-center transition-colors ${
+          className={`group/row relative flex w-full items-center transition-colors ${
             isSelected
-              ? 'bg-brand-subtle/70'
+              ? 'bg-brand-subtle/60 shadow-[inset_2px_0_0_var(--color-brand)]'
               : unread > 0
-                ? 'bg-brand-subtle/25'
-                : ''
+                ? 'hover:bg-sunken/70'
+                : 'hover:bg-sunken/50'
           } ${
             focusMode?.active && chat.type !== 'general' && chat.type !== 'department'
               ? 'opacity-60'
@@ -2691,7 +2691,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           <button
             type="button"
             onClick={() => onSelectChat(chat.id)}
-            className="gx-press flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left"
+            className="gx-press flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left"
           >
             {isGroup ? (
               <div
@@ -2739,7 +2739,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[14.5px] font-semibold text-ink">{title}</span>
+                  <span
+                    className={`truncate text-[14px] text-ink ${
+                      unread > 0 ? 'font-bold' : 'font-semibold'
+                    }`}
+                  >
+                    {title}
+                  </span>
                   {peer && <RoleBadge role={peer.role} />}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -2753,8 +2759,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     <BellOff className="h-3.5 w-3.5 text-ink-muted" aria-label="Muted" />
                   )}
                   <span
-                    className={`font-mono text-[12px] tabular-nums ${
-                      unread > 0 ? 'font-semibold text-brand' : 'text-ink-muted'
+                    className={`font-mono text-[10.5px] tabular-nums ${
+                      unread > 0 ? 'font-bold text-brand' : 'text-ink-muted'
                     }`}
                   >
                     {formatShortTime(chat.lastMessageAt)}
@@ -2796,8 +2802,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
               <div className="mt-0.5 flex items-center justify-between gap-2">
                 <p
-                  className={`truncate text-[12.5px] ${
-                    unread > 0 ? 'font-semibold text-ink' : 'text-ink-muted'
+                  className={`min-w-0 truncate text-[12px] leading-snug ${
+                    unread > 0 ? 'font-semibold text-ink-soft' : 'text-ink-muted'
                   }`}
                 >
                   {preview}
@@ -2805,7 +2811,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 {unread > 0 && (
                   <span
                     aria-label={`${unread} unread messages`}
-                    className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded-full bg-brand px-1.5 font-mono text-[12px] font-bold tabular-nums text-on-brand"
+                    className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[10.5px] font-bold leading-none tabular-nums text-on-brand shadow-[0_1px_2px_rgba(4,120,87,0.35)]"
                   >
                     {unread > 99 ? '99+' : unread}
                   </span>
@@ -3187,29 +3193,32 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ) : (
               <>
                 {sortedChats.pinned.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between px-1">
-                      <h2 className="text-xs font-semibold text-brand tracking-wide inline-flex items-center gap-1.5">
-                        <Pin className="w-3.5 h-3.5 fill-current" />
-                        <span>Pinned ({sortedChats.pinned.length}/{MAX_PINNED_CHATS})</span>
+                  <div className="space-y-1.5">
+                    <div className="gx-section-head">
+                      <h2 data-accent="true" className="inline-flex items-center gap-1.5">
+                        <Pin className="w-3 h-3 fill-current" aria-hidden="true" />
+                        Pinned
+                        <span className="gx-section-count text-brand/80">
+                          {sortedChats.pinned.length}/{MAX_PINNED_CHATS}
+                        </span>
                       </h2>
                     </div>
-                    <div className="divide-y divide-line/60">{sortedChats.pinned.map(renderChatRow)}</div>
+                    <div className="gx-group divide-y divide-line/60 overflow-hidden">
+                      {sortedChats.pinned.map(renderChatRow)}
+                    </div>
                   </div>
                 )}
 
                 {(!trimmedSearch || sortedChats.groups.length > 0 || communityCards.length > 0) && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between px-1">
-                      <h2 className="text-xs font-semibold text-ink-muted tracking-wide">
-                        Departments & Cohorts
-                      </h2>
+                    <div className="gx-section-head">
+                      <h2>Departments &amp; Cohorts</h2>
                       <button
                         type="button"
                         onClick={() => setCreateGroupOpen(true)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand min-h-[36px] px-2 cursor-pointer"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3 h-3" aria-hidden="true" />
                         <span>New Group</span>
                       </button>
                     </div>
@@ -3281,14 +3290,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                 {(!trimmedSearch || sortedChats.dms.length > 0) && (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between px-1">
-                      <h2 className="text-xs font-semibold text-ink-muted tracking-wide">
+                    <div className="gx-section-head">
+                      <h2>
                         Direct Messages
+                        {sortedChats.dms.length > 0 && (
+                          <span className="gx-section-count">{sortedChats.dms.length}</span>
+                        )}
                       </h2>
                       <button
                         type="button"
                         onClick={onBrowsePeople}
-                        className="text-xs font-semibold text-brand hover:text-brand min-h-[36px] px-2 cursor-pointer"
+                        className="inline-flex min-h-[32px] items-center rounded-lg px-2 text-[11px] font-bold uppercase tracking-[0.04em] text-brand transition-colors hover:bg-brand-subtle cursor-pointer"
                       >
                         Find People
                       </button>
@@ -3486,14 +3498,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   })()}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
-                      <h2 className="text-sm sm:text-base font-bold text-ink truncate">
+                      <h2 className="truncate text-[15px] font-extrabold leading-tight tracking-[-0.01em] text-ink">
                         {getChatDisplayTitle(activeChat)}
                       </h2>
                       {activeChat.type === 'dm' && getDmPeer(activeChat) && (
                         <RoleBadge role={getDmPeer(activeChat)!.role} />
                       )}
                     </div>
-                    <p className="text-xs text-ink-muted truncate flex items-center gap-1.5">
+                    <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] font-medium text-ink-muted">
                       {activeChat.type === 'dm' && getDmPeer(activeChat) ? (
                         <>
                           <span
@@ -4162,10 +4174,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             swipeStartRef.current = null;
                             setSwipeOffset(null);
                           }}
-                                                    className={`rounded-[16px] px-3 py-2 select-text ${
+                                                    className={`max-w-full select-text rounded-[18px] px-3 py-2 text-[13.5px] leading-relaxed ${
                           isMine
-                            ? 'bg-bubble-out text-on-bubble-out rounded-br-[6px] shadow-[0_8px_20px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]'
-                            : 'glass-card text-ink rounded-bl-[4px]'
+                            ? 'rounded-br-[5px] bg-bubble-out text-on-bubble-out shadow-[0_8px_20px_-14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.18)]'
+                            : 'rounded-bl-[5px] border border-line bg-surface text-ink shadow-resting'
                           }`}
                         >
                           {!isMine && activeChat.type !== 'dm' && showSenderName && (

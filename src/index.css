@@ -566,6 +566,131 @@ html.dark {
   }
 }
 
+/* ---- Social surfaces ----------------------------------------------------- */
+
+/*
+ * The story rail.
+ *
+ * Moments are the one place in the product that should feel like a social app
+ * rather than an institutional one: a horizontal run of rings with the create
+ * affordance first, so "add" is always in reach and never shifts as new stories
+ * arrive.
+ */
+.gx-story-rail {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-block: 2px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gx-story-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* An unseen story earns the ring; a seen one recedes to a hairline. */
+.gx-story-ring {
+  background: conic-gradient(
+    from 140deg,
+    var(--color-emerald-400),
+    var(--color-emerald-600) 35%,
+    var(--color-accent) 70%,
+    var(--color-emerald-400)
+  );
+}
+
+.gx-story-ring-seen {
+  background: var(--color-line);
+}
+
+.gx-story-ring:active {
+  transform: scale(0.96);
+}
+
+/*
+ * Section header for dense lists.
+ *
+ * A caption, an optional count and an optional trailing action, on one baseline
+ * so stacked sections in Chats read as a rhythm instead of a wall of bold text.
+ */
+.gx-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-inline: 0.25rem;
+}
+
+.gx-section-head > h2 {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.gx-section-head > h2[data-accent='true'] {
+  color: var(--color-brand);
+}
+
+/* A count glued to a section caption without stealing its weight. */
+.gx-section-count {
+  margin-inline-start: 0.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-muted);
+}
+
+/*
+ * The action bar under a social post.
+ *
+ * Three equal tap targets, hairline separated, that lift on press. It is the
+ * tactile row that makes a Gist feel postable rather than readable.
+ */
+.gx-action-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1px solid var(--color-line);
+}
+
+.gx-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+  transition:
+    color 150ms var(--gx-ease),
+    background-color 150ms var(--gx-ease);
+}
+
+.gx-action:hover {
+  background: var(--color-sunken);
+  color: var(--color-ink-soft);
+}
+
+.gx-action:active {
+  transform: scale(0.97);
+}
+
+.gx-action[data-active='true'] {
+  color: var(--color-brand);
+}
+
+/* A hairline between actions, without a drawn border on the first one. */
+.gx-action + .gx-action {
+  box-shadow: inset 1px 0 0 var(--color-line);
+}
+
 /* ---- Wells: inputs, selects, inset panels -------------------------------- */
 
 .glass-field {

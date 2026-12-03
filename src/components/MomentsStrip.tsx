@@ -318,10 +318,13 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
   };
 
   return (
-    <section className="space-y-2">
-      <div className="flex items-center justify-between gap-3 px-0.5">
-        <h2 className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+    <section className="space-y-2.5">
+      <div className="gx-section-head">
+        <h2 className="inline-flex items-center gap-1.5">
           Moments · 24h
+          {moments.length > 0 && (
+            <span className="gx-section-count">{moments.length}</span>
+          )}
         </h2>
         <input
           ref={inputRef}
@@ -330,22 +333,16 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           className="hidden"
           onChange={(e) => handlePick(e.target.files?.[0] || null)}
         />
-        <button
-          type="button"
-          disabled={Boolean(uploading)}
-          onClick={() => inputRef.current?.click()}
-          className="gx-press inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-bold text-brand disabled:opacity-60"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add moment
-        </button>
       </div>
 
       {uploading && (
-        <div className="gx-chip px-3 py-2 text-[12px] font-medium text-brand">{uploading}</div>
+        <div className="flex items-center gap-2 rounded-xl border border-success-line bg-brand-subtle px-3 py-2 text-[12px] font-semibold text-brand">
+          <span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden="true" />
+          <span className="min-w-0 truncate">{uploading}</span>
+        </div>
       )}
       {error && (
-        <div className="flex items-center justify-between gap-2 rounded-[14px] border border-danger-line bg-danger-bg px-3 py-2 text-[12px] text-danger">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-danger-line bg-danger-bg px-3 py-2 text-[12px] text-danger">
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
             <X className="h-3.5 w-3.5" />
@@ -354,18 +351,34 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
       )}
 
       {loading ? (
-        <div className="flex gap-3" aria-hidden="true">
-          {[0, 1, 2].map((n) => (
-            <div key={n} className="w-[68px] shrink-0 space-y-2">
-              <div className="h-[68px] w-[68px] animate-pulse rounded-full bg-sunken" />
+        <div className="gx-story-rail" aria-hidden="true">
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n} className="w-[72px] shrink-0 space-y-2">
+              <div className="h-[72px] w-[72px] animate-pulse rounded-full bg-sunken" />
               <div className="mx-auto h-2 w-10 animate-pulse rounded-full bg-sunken" />
             </div>
           ))}
         </div>
-      ) : moments.length === 0 ? (
-        <p className="text-xs text-ink-muted">No moments right now. Be the first to post one.</p>
       ) : (
-        <div className="gx-rail -mx-0.5 px-0.5 pb-1">
+        <div className="gx-story-rail">
+          {/* The create ring is always first, so adding never moves as stories arrive. */}
+          <button
+            type="button"
+            disabled={Boolean(uploading)}
+            onClick={() => inputRef.current?.click()}
+            className="group w-[72px] shrink-0 text-center disabled:opacity-60"
+            style={{ scrollSnapAlign: 'start' }}
+          >
+            <span className="relative block h-[72px] w-[72px] rounded-full border-2 border-dashed border-line-strong bg-surface p-[3px] transition-colors group-hover:border-brand group-active:scale-95">
+              <span className="grid h-full w-full place-items-center rounded-full bg-brand-subtle text-brand transition-colors group-hover:bg-brand group-hover:text-on-brand">
+                <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+              </span>
+            </span>
+            <span className="mt-1.5 block text-[11px] font-bold leading-tight text-brand">
+              Add
+            </span>
+          </button>
+
           {moments.map((moment, index) => {
             const isSeen = seen.has(moment.id);
             return (
@@ -373,37 +386,48 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="gx-press w-[68px] shrink-0 text-center"
+                className="group w-[72px] shrink-0 text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[68px] w-[68px] rounded-full p-[2.5px] ${
-                    isSeen
-                      ? 'bg-line-strong/70'
-                      : 'bg-[conic-gradient(from_140deg,#45b184,#1f966b,#e0a458,#45b184)]'
+                  className={`relative block h-[72px] w-[72px] rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
+                    isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
                   }`}
                 >
-                  <span className="relative block h-full w-full overflow-hidden rounded-full ring-[2.5px] ring-[var(--gx-card-solid)]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-full bg-sunken ring-[3px] ring-[var(--color-surface)]">
                     <video
                       src={sources[moment.id] ? `${sources[moment.id]}#t=0.2` : undefined}
                       muted
                       playsInline
                       preload={lite ? 'none' : 'metadata'}
-                      className={`h-full w-full object-cover ${isSeen ? 'opacity-70' : 'opacity-95'}`}
+                      className={`h-full w-full object-cover ${isSeen ? 'opacity-60' : 'opacity-100'}`}
                     />
                   </span>
                   {moment.authorId === currentUserId && (
-                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-brand text-[12px] font-bold text-on-brand ring-2 ring-[var(--gx-card-solid)]">
+                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border border-surface bg-brand text-[9px] font-bold leading-none text-on-brand">
                       You
                     </span>
                   )}
                 </span>
-                <span className="mt-1 block truncate text-[12px] font-semibold text-ink">
+                <span
+                  className={`mt-1.5 block truncate text-[11px] leading-tight ${
+                    isSeen ? 'font-semibold text-ink-muted' : 'font-bold text-ink'
+                  }`}
+                >
                   {moment.authorName.split(' ')[0]}
                 </span>
               </button>
             );
           })}
+
+          {moments.length === 0 && (
+            <div className="flex w-[13.5rem] shrink-0 flex-col justify-center rounded-2xl border border-dashed border-line bg-sunken/50 px-3 py-2 md:w-[18rem]">
+              <p className="text-[12px] font-semibold text-ink-soft">Nothing here yet</p>
+              <p className="text-[11px] leading-snug text-ink-muted">
+                Post a 24-hour moment and it shows up first.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
