@@ -26,7 +26,7 @@ interface ActionRow {
 /**
  * One door for everything you can create. Locked rows stay visible and say what
  * would unlock them, so a first-year student can see the path to posting an
- * official notice instead of wondering why the button is missing.
+ * notice instead of wondering why the button is missing.
  *
  * Every row routes to the screen that already owns that composer. Nothing here
  * writes data itself, so there is one implementation of each create flow.
@@ -68,7 +68,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'notice',
-      label: 'Post an official notice',
+      label: 'Post a notice',
       hint: canPublishNotice
         ? 'Addressed to your class or department'
         : 'Requires Class Rep, Lecturer or above',

@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
+import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import {
   BACK_PRIORITY,
   closeOpenChat,
@@ -98,7 +99,13 @@ window.addEventListener('load', () => {
 // Before the first render, so a crash on the way up is still reported.
 installCrashReporting();
 
-createRoot(document.getElementById('root')!).render(<App />);
+// The banner renders nothing outside the installed Android app.
+createRoot(document.getElementById('root')!).render(
+  <>
+    <NativeUpdateBanner />
+    <App />
+  </>
+);
 
 // After the first frame, so the bridge never competes with the entry bundle.
 const schedule = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })

@@ -306,6 +306,24 @@ function MainApp() {
   useEffect(() => {
     if (createOpen) setCreateMounted(true);
   }, [createOpen]);
+
+  // Entry points that mean "write a Gist" (the Feed's Open Gist, Create → Gist)
+  // hand the Gist screen the defaults for its composer: Campus Gist, posted
+  // under your own name. Opening the tab any other way keeps the Confession and
+  // anonymous defaults.
+  const [gistComposeIntent, setGistComposeIntent] = useState<{
+    id: number;
+    category: 'Campus Gist';
+    postAs: 'named';
+  } | null>(null);
+  const openGistComposer = useCallback(() => {
+    setGistComposeIntent((previous) => ({
+      id: (previous?.id ?? 0) + 1,
+      category: 'Campus Gist',
+      postAs: 'named',
+    }));
+    setActiveTab('gist');
+  }, []);
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
@@ -2092,6 +2110,7 @@ function MainApp() {
               confessions={confessions}
               onOpenNotices={() => setActiveTab('announcements')}
               onOpenGist={() => setActiveTab('gist')}
+              onComposeGist={openGistComposer}
             />
           )}
           {activeTab === 'gist' && (
@@ -2103,6 +2122,7 @@ function MainApp() {
                 hasMore={paginationState.hasMoreConfessions}
                 loadingMore={loadingMoreKey === 'hasMoreConfessions'}
                 onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+                composeIntent={gistComposeIntent}
               />
             </React.Suspense>
           )}
@@ -2360,7 +2380,7 @@ function MainApp() {
             onPick={(action: CreateAction) => {
               if (action === 'notice') setActiveTab('announcements');
               else if (action === 'chat' || action === 'group') setActiveTab('chats');
-              else if (action === 'gist') setActiveTab('gist');
+              else if (action === 'gist') openGistComposer();
               else setActiveTab('campus');
             }}
           />
