@@ -5309,6 +5309,18 @@ export function subscribeToWorkspaceData(
       );
     }
 
+    // Sending a message must never leave its own thread badged as unread.
+    // The local read floor is what the unread fallback compares against, so
+    // advance it to the moment we sent.
+    if (row.sender_id === uid) {
+      const sentMs = Date.parse(nowIso) || Date.now();
+      const reads = readLocalStorage<Record<string, number>>(`gsu_chat_reads_${uid}`, {});
+      if (sentMs > (reads[row.chat_id] ?? 0)) {
+        reads[row.chat_id] = sentMs;
+        writeLocalStorage(`gsu_chat_reads_${uid}`, reads);
+      }
+    }
+
     if (updatedAny) {
       computeAndEmitChats();
     }

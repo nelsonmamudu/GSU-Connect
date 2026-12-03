@@ -58,6 +58,15 @@ interface ConfessionsViewProps {
   onLoadMore?: () => void;
   /** Founder shares admin rights without the admin role string. */
   isFounder?: boolean;
+  /**
+   * Handed in by an entry point that means "write a Gist". The composer uses it
+   * for its next open and then falls back to the Confession/anonymous defaults.
+   */
+  composeIntent?: {
+    id: number;
+    category: ConfessionCategory;
+    postAs: 'anonymous' | 'named';
+  } | null;
 }
 
 type ConfessionViewMode = 'feed' | 'reported' | 'mine';
@@ -144,6 +153,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   loadingMore = false,
   onLoadMore,
   isFounder = false,
+  composeIntent = null,
 }) => {
   const hasFounderAccess =
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
@@ -156,6 +166,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const canModerateGist = isAdmin || permissions.capabilities.includes('gist.moderate');
   const canReadUnmaskLog =
     canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
+  const composeIntentRef = useRef<ConfessionsViewProps['composeIntent']>(null);
+  useEffect(() => {
+    if (composeIntent) composeIntentRef.current = composeIntent;
+  }, [composeIntent]);
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
   const [density, setDensity] = useState<Density>(() => {
@@ -766,6 +780,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const openComposer = () => {
     resetComposer();
+    const intent = composeIntentRef.current;
+    composeIntentRef.current = null;
+    if (intent) {
+      setCategory(intent.category);
+      setPostAs(intent.postAs);
+    }
     setCreateOpen(true);
   };
 

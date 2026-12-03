@@ -219,6 +219,7 @@ function Main() {
         confessions={gists}
         onOpenNotices={() => undefined}
         onOpenGist={() => undefined}
+        onComposeGist={() => undefined}
       />
     );
   }
