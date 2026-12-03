@@ -1,0 +1,143 @@
+name: Android APK release
+
+# Builds the signed APK that students install directly, and publishes it as a
+# GitHub release tagged android-v<versionName>. Installed copies of the app read
+# the newest such release (src/lib/nativeUpdate.ts) and offer the download.
+#
+# The signing key must be the same one on every release: Android refuses to
+# install an update signed by a different key, so a new key means every student
+# has to uninstall first. It lives in repository secrets, never in the repo.
+#
+# Bump android/version.properties first (VERSION_CODE up by one, VERSION_NAME to
+# the new version), merge that, then run this workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Baked into the web bundle by Vite. Without these the installed app opens
+      # to a blank screen because src/lib/supabase.ts throws on import.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Read version
+        run: |
+          VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' android/version.properties | tr -d '\r')
+          VERSION_CODE=$(sed -n 's/^VERSION_CODE=//p' android/version.properties | tr -d '\r')
+          test -n "$VERSION_NAME" || { echo "::error::VERSION_NAME is missing from android/version.properties"; exit 1; }
+          test -n "$VERSION_CODE" || { echo "::error::VERSION_CODE is missing from android/version.properties"; exit 1; }
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "Releasing $VERSION_NAME (versionCode $VERSION_CODE)"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check build configuration
+        run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "::error::VITE_SUPABASE_URL repository variable is not set"; exit 1; }
+          test -n "$VITE_SUPABASE_ANON_KEY" || { echo "::error::VITE_SUPABASE_ANON_KEY repository variable is not set"; exit 1; }
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Check bundle budget
+        run: npm run check:budget
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Write signing key
+        env:
+          KEYSTORE_PART1: ${{ secrets.ANDROID_KEYSTORE_PART1 }}
+          KEYSTORE_PART2: ${{ secrets.ANDROID_KEYSTORE_PART2 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # The keystore is stored as two secrets: one value long enough to hold
+          # it cannot be written through every client of the secrets API.
+          test -n "$KEYSTORE_PART1" || { echo "::error::ANDROID_KEYSTORE_PART1 is not set"; exit 1; }
+          test -n "$KEYSTORE_PART2" || { echo "::error::ANDROID_KEYSTORE_PART2 is not set"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is not set"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::ANDROID_KEY_ALIAS is not set"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/gsu-connect-upload.p12"
+          printf '%s%s' "$KEYSTORE_PART1" "$KEYSTORE_PART2" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH" || { echo "::error::the keystore secrets did not decode"; exit 1; }
+          {
+            echo "storeFile=$KEYSTORE_PATH"
+            echo "storeType=PKCS12"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/keystore.properties
+          chmod 600 "$KEYSTORE_PATH" android/keystore.properties
+
+      - name: Build signed APK
+        run: |
+          cd android
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify the APK is signed and correctly versioned
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::the release APK was not produced"; exit 1; }
+          BUILD_TOOLS=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" > apk-signature.txt
+          cat apk-signature.txt
+          "$BUILD_TOOLS/aapt2" dump badging "$APK" > apk-badging.txt
+          grep -E "^package: " apk-badging.txt || { echo "::error::the APK has no package line"; exit 1; }
+          grep -q "versionName='$VERSION_NAME'" apk-badging.txt || { echo "::error::APK versionName does not match version.properties"; exit 1; }
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK="gsu-connect-${VERSION_NAME}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          TAG="android-v${VERSION_NAME}"
+          cat > notes.md <<EOF
+          GSU Connect ${VERSION_NAME} for Android (versionCode ${VERSION_CODE}).
+
+          Built from commit ${GITHUB_SHA}.
+
+          Install by opening the APK on your phone. Android may ask you to allow
+          installs from your browser or file manager the first time. The app
+          checks for newer releases itself and offers the update in a banner.
+
+          SHA-256: ${SHA}
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsu-connect-release-apk
+          path: gsu-connect-*.apk
