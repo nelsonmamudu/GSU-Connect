@@ -460,10 +460,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     return (
                       <article
                         key={ev.id}
-                        className={`rounded-2xl border p-4 space-y-2.5 ${style.card} ${
+                        className={`flex gap-3 rounded-2xl border p-3.5 ${style.card} ${
                           isPast ? 'opacity-75' : ''
                         }`}
                       >
+                        {/* Date badge: the anchor of the card, scanned before the title. */}
+                        <div
+                          className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface text-center shadow-resting"
+                          aria-hidden="true"
+                        >
+                          <span className="text-[9px] font-extrabold uppercase leading-none tracking-[0.06em] text-ink-muted">
+                            {new Date(`${dateKey}T00:00:00`).toLocaleDateString([], { month: 'short' })}
+                          </span>
+                          <span className="mt-0.5 text-[17px] font-extrabold leading-none tabular-nums text-ink">
+                            {new Date(`${dateKey}T00:00:00`).getDate()}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs">
@@ -562,10 +575,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           </p>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-ink-body dark:text-ink-soft">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11.5px] text-ink-body dark:text-ink-soft">
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                            <span className="inline-flex items-center gap-1.5 font-mono">
-                              <Clock className="w-3.5 h-3.5 text-ink-muted" />
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-ink-soft">
+                              <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
                               <span>
                                 {ev.startTime}
                                 {ev.endTime ? ` – ${ev.endTime}` : ''}
@@ -581,10 +594,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-                            <span>Posted by {ev.authorName}</span>
+                          <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                            <span className="truncate">Posted by {ev.authorName}</span>
                             <RoleBadge role={ev.authorRole} />
                           </div>
+                        </div>
                         </div>
                       </article>
                     );

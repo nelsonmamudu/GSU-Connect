@@ -55,7 +55,11 @@ function ButtonLabel({
 }) {
   return (
     <span className="inline-grid items-center min-w-0">
-      <span className={`col-start-1 row-start-1 ${busy ? 'invisible' : ''}`}>
+      <span
+        className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 ${
+          busy ? 'invisible' : ''
+        }`}
+      >
         {children}
       </span>
       {busy && busyLabel && (

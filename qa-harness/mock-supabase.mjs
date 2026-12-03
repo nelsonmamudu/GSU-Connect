@@ -1,0 +1,504 @@
+/**
+ * Local Supabase double for the screenshot tour.
+ *
+ * The sandbox cannot reach the real Supabase project, so this server answers
+ * the same REST / Auth / Storage routes the browser SDK calls, with realistic
+ * fixture data. It is only ever run on this machine, by
+ * scripts/capture-app-tour.mjs; nothing in it ships with the app.
+ *
+ *   node qa-harness/mock-supabase.mjs          # :54321
+ *   MOCK_PORT=54322 node qa-harness/mock-supabase.mjs
+ */
+import { createServer } from 'node:http';
+
+const PORT = Number(process.env.MOCK_PORT || 54321);
+/** Whose session the app should boot with. Set by the capture script. */
+let persona = process.env.MOCK_PERSONA || 'student';
+
+const iso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+const day = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
+const dateOnly = (daysAhead) =>
+  new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+
+const departments = [
+  { id: 'cs', name: 'Computer Science', faculty: 'Science', duration_years: 4 },
+  { id: 'env-mgt', name: 'Environmental Management', faculty: 'Science', duration_years: 4 },
+  { id: 'bio', name: 'Biology', faculty: 'Science', duration_years: 4 },
+  { id: 'law', name: 'Law', faculty: 'Arts and Social Sciences', duration_years: 5 },
+  { id: 'masscom', name: 'Mass Communication', faculty: 'Arts and Social Sciences', duration_years: 4 },
+  { id: 'acc', name: 'Accounting', faculty: 'Management Sciences', duration_years: 4 },
+  { id: 'med', name: 'Medicine and Surgery', faculty: 'Clinical Sciences', duration_years: 6 },
+];
+
+/* ------------------------------------------------------------------ *
+ * People
+ * ------------------------------------------------------------------ */
+
+function profile(over = {}) {
+  return {
+    id: 'u-me',
+    full_name: 'Amina Bello Musa',
+    status: 'approved',
+    role: 'student',
+    email: 'amina.musa@gsu.edu.ng',
+    phone: null,
+    matric_no: 'UG25/QAT/9101',
+    staff_id: null,
+    faculty: 'Science',
+    department: 'Environmental Management',
+    level: '200',
+    grad_year: null,
+    photo_url: null,
+    avatar_id: null,
+    id_card_path: null,
+    rejection_reason: null,
+    last_seen: iso(0),
+    created_at: iso(60 * 24 * 40),
+    updated_at: iso(5),
+    study_courses: ['ENV 201', 'ENV 203', 'CSC 205', '__spot__:Library, 2nd floor'],
+    study_bio: 'Looking for a CSC 205 study partner. Evenings at the library.',
+    blocked_users: [],
+    is_alumni: false,
+    is_exempt: false,
+    ...over,
+  };
+}
+
+const people = [
+  profile({}),
+  profile({ id: 'u-ibrahim', full_name: 'Ibrahim Sani', matric_no: 'UG25/SCI/2210', department: 'Computer Science', level: '200', role: 'class_rep', study_courses: ['CSC 201', 'CSC 205', '__spot__:LT2 reading room'], last_seen: iso(3), email: 'ibrahim.sani@gsu.edu.ng' }),
+  profile({ id: 'u-fatima', full_name: 'Fatima Abdullahi', matric_no: 'UG24/LAW/1188', department: 'Law', level: '300', faculty: 'Arts and Social Sciences', last_seen: iso(18), email: 'fatima.a@gsu.edu.ng', study_courses: ['LAW 301', 'LAW 305'], study_bio: 'Moot court practice group, Tuesday evenings.' }),
+  profile({ id: 'u-yusuf', full_name: 'Yusuf Adamu', matric_no: 'UG23/ENV/0814', department: 'Environmental Management', level: '400', role: 'student', last_seen: iso(120), study_courses: ['ENV 401', 'ENV 403'] }),
+  profile({ id: 'u-halima', full_name: 'Halima Garba', matric_no: 'UG25/MCM/3301', department: 'Mass Communication', level: '100', faculty: 'Arts and Social Sciences', last_seen: iso(40), study_courses: ['GST 201', 'MAC 104'] }),
+  profile({ id: 'u-okafor', full_name: 'Dr. Emeka Okafor', matric_no: null, staff_id: 'GSU/STF/1042', department: 'Computer Science', level: 'Staff', role: 'lecturer', study_courses: [], study_bio: 'CSC 205 and CSC 305 lecturer.', last_seen: iso(9), email: 'e.okafor@gsu.edu.ng' }),
+  profile({ id: 'u-mshelia', full_name: 'Dr. Grace Mshelia', matric_no: null, staff_id: 'GSU/STF/1150', department: 'Environmental Management', level: 'Staff', role: 'dept_admin', study_courses: [], last_seen: iso(75), email: 'g.mshelia@gsu.edu.ng' }),
+  profile({ id: 'u-registry', full_name: 'Registry Office', matric_no: null, staff_id: 'GSU/STF/0001', department: 'Academic Registry', level: 'Staff', role: 'faculty_admin', study_courses: [] }),
+  profile({ id: 'u-sadiq', full_name: 'Sadiq Muhammad', matric_no: 'UG25/QAT/9102', department: 'Environmental Management', level: '200', status: 'pending', role: 'student', email: 'sadiq.m@gsu.edu.ng' }),
+  profile({ id: 'u-zainab', full_name: 'Zainab Idris', matric_no: 'UG25/MED/4420', department: 'Medicine and Surgery', level: '100', status: 'pending', role: 'student', faculty: 'Clinical Sciences' }),
+];
+
+const meFor = () => {
+  if (persona === 'founder' || persona === 'admin' || persona === 'reviewer') {
+    return profile({ id: 'u-me', full_name: 'Amina Bello Musa', role: 'founder', department: 'Environmental Management', level: '200' });
+  }
+  if (persona === 'lecturer') {
+    return profile({ id: 'u-me', full_name: 'Dr. Emeka Okafor', role: 'lecturer', dbRole: 'lecturer', staff_id: 'GSU/STF/1042', matric_no: null, level: 'Staff', department: 'Computer Science', accountType: 'staff' });
+  }
+  if (persona === 'pending') return profile({ status: 'pending' });
+  if (persona === 'suspended') return profile({ status: 'suspended', rejection_reason: 'Repeated spam reports from multiple students.' });
+  if (persona === 'recovery') return profile({});
+  if (persona === 'rejected') return profile({ status: 'rejected', rejection_reason: 'The uploaded document does not show a matric number that matches the one entered. Please upload a clearer ID card or admission letter.' });
+  return profile({});
+};
+
+/* ------------------------------------------------------------------ *
+ * Workspace fixtures
+ * ------------------------------------------------------------------ */
+
+const chats = [
+  { id: 'c-200l-env', name: '200L Environmental Management', department: 'Environmental Management', level: '200', group_type: 'class', is_group: true, last_message: 'Ibrahim: The lab report template is in the materials tab.', last_message_at: iso(6), created_by: 'u-ibrahim', created_at: iso(60 * 24 * 30) },
+  { id: 'c-science', name: 'Science Faculty', department: 'Science', group_type: 'faculty', is_group: true, last_message: 'Dr. Okafor: CSC 205 moves to Lecture Hall B from Monday.', last_message_at: iso(42), created_by: 'u-okafor', created_at: iso(60 * 24 * 90) },
+  { id: 'c-dm-ibrahim', name: null, group_type: 'dm', is_group: false, last_message: 'See you at the library at 6.', last_message_at: iso(12), created_at: iso(60 * 24 * 10) },
+  { id: 'c-dm-fatima', name: null, group_type: 'dm', is_group: false, last_message: 'Thanks! I will send the notes tonight.', last_message_at: iso(150), created_at: iso(60 * 24 * 4) },
+  { id: 'c-study', name: 'CSC 205 Study Group', group_type: 'custom', is_group: true, last_message: 'Halima: Who has the past questions?', last_message_at: iso(60 * 5), created_by: 'u-me', created_at: iso(60 * 24 * 7) },
+];
+
+const chatMembers = [
+  { user_id: 'u-me', chat_id: 'c-200l-env', is_pinned: true, unread_count: 3, joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-me', chat_id: 'c-science', is_pinned: false, unread_count: 1, joined_at: iso(60 * 24 * 90) },
+  { user_id: 'u-me', chat_id: 'c-dm-ibrahim', is_pinned: false, unread_count: 2, joined_at: iso(60 * 24 * 10) },
+  { user_id: 'u-me', chat_id: 'c-dm-fatima', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 4) },
+  { user_id: 'u-me', chat_id: 'c-study', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-ibrahim', chat_id: 'c-200l-env', joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-yusuf', chat_id: 'c-200l-env', joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-ibrahim', chat_id: 'c-dm-ibrahim', joined_at: iso(60 * 24 * 10) },
+  { user_id: 'u-fatima', chat_id: 'c-dm-fatima', joined_at: iso(60 * 24 * 4) },
+  { user_id: 'u-ibrahim', chat_id: 'c-study', joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-halima', chat_id: 'c-study', joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-okafor', chat_id: 'c-science', joined_at: iso(60 * 24 * 90) },
+  { user_id: 'u-mshelia', chat_id: 'c-science', joined_at: iso(60 * 24 * 90) },
+];
+
+const messages = [
+  { id: 'm1', chat_id: 'c-200l-env', sender_id: 'u-ibrahim', content: 'Good morning everyone. Has the lab report template been posted?', created_at: iso(400) },
+  { id: 'm2', chat_id: 'c-200l-env', sender_id: 'u-yusuf', content: 'Yes, Dr. Mshelia put it on the notice board yesterday.', created_at: iso(380), reactions: { 'u-ibrahim': '👍', 'u-yusuf': '😂' } },
+  { id: 'm3', chat_id: 'c-200l-env', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Confirmed. I already downloaded it — soil sampling data goes on page 4.', created_at: iso(300) },
+  { id: 'm4', chat_id: 'c-200l-env', sender_id: 'u-ibrahim', content: 'The lab report template is in the materials tab.', created_at: iso(6) },
+  { id: 'm5', chat_id: 'c-science', sender_id: 'u-okafor', content: 'CSC 205 moves to Lecture Hall B from Monday. The 8am slot is unchanged.', created_at: iso(42) },
+  { id: 'm6', chat_id: 'c-dm-ibrahim', sender_id: 'u-ibrahim', content: 'Are you coming to the library tonight?', created_at: iso(20) },
+  { id: 'm7', chat_id: 'c-dm-ibrahim', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Yes, around 6. I will bring the CSC 205 past questions.', created_at: iso(16) },
+  { id: 'm8', chat_id: 'c-dm-ibrahim', sender_id: 'u-ibrahim', content: 'See you at the library at 6.', created_at: iso(12) },
+  { id: 'm9', chat_id: 'c-dm-fatima', sender_id: 'u-fatima', content: 'Do you have the environmental law notes from last week?', created_at: iso(170) },
+  { id: 'm10', chat_id: 'c-dm-fatima', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Sending them now.', created_at: iso(155) },
+  { id: 'm11', chat_id: 'c-dm-fatima', sender_id: 'u-fatima', content: 'Thanks! I will send the notes tonight.', created_at: iso(150) },
+  { id: 'm12', chat_id: 'c-study', sender_id: 'u-halima', content: 'Who has the past questions?', created_at: iso(60 * 5) },
+];
+
+const announcements = [
+  { id: 'a1', title: 'CSC 205 moves to Lecture Hall B for the rest of the semester', body: 'Starting Monday, all CSC 205 lectures hold in Lecture Hall B, Block C. The 8am slot is unchanged. Bring your course outline to the first session.', scope: 'Science', scope_tier: 'faculty', target_faculty: 'Science', author_id: 'u-okafor', author_name: 'Dr. Emeka Okafor', author_role: 'lecturer', created_at: iso(42), expires_at: day(14), approval_status: 'approved' },
+  { id: 'a2', title: '200L Environmental Management: lab report deadline', body: 'Hard copies of the soil sampling report are due at the department office on Friday by 4pm. Late submissions lose 10 marks.', scope: '200 Level', scope_tier: 'level', target_level: '200', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dr. Grace Mshelia', author_role: 'dept_admin', created_at: iso(180), expires_at: day(3), approval_status: 'approved' },
+  { id: 'a3', title: 'Second semester course registration closes Friday', body: 'The portal closes at 11:59pm. Students with outstanding fees should see the bursary before registering.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(400), expires_at: day(5), approval_status: 'approved' },
+  { id: 'a4', title: 'Departmental seminar: wetlands and urban drainage', body: 'Guest speaker from the State Ministry of Environment. Attendance counts toward your seminar score.', scope: 'Environmental Management', scope_tier: 'department', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dept. of Environmental Management', author_role: 'dept_admin', created_at: iso(1500), expires_at: day(9), approval_status: 'approved' },
+  { id: 'a5', title: 'Library extends opening hours during exams', body: 'The main library now opens 7am to 11pm from Monday to Saturday. Bring your student ID.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(2600), expires_at: day(21), approval_status: 'approved' },
+];
+
+const events = [
+  { id: 'e1', title: 'CSC 205 Lecture', description: 'Lecture Hall B, Block C', department: 'Computer Science', venue: 'Lecture Hall B', start_time: `${dateOnly(1)}T08:00:00`, end_time: `${dateOnly(1)}T10:00:00`, created_by: 'u-okafor' },
+  { id: 'e2', title: 'ENV 201 Practical', description: 'Soil sampling field work', department: 'Environmental Management', venue: 'Block D Lab', start_time: `${dateOnly(2)}T10:00:00`, end_time: `${dateOnly(2)}T12:00:00`, created_by: 'u-mshelia' },
+  { id: 'e3', title: 'ENV 203 Seminar', description: 'Wetlands and urban drainage', department: 'Environmental Management', venue: 'Main Auditorium', start_time: `${dateOnly(4)}T14:00:00`, end_time: `${dateOnly(4)}T16:00:00`, created_by: 'u-mshelia' },
+  { id: 'e4', title: 'CSC 201 Test', description: 'Mid-semester test', department: 'Computer Science', venue: 'Exam Hall 1', start_time: `${dateOnly(6)}T09:00:00`, end_time: `${dateOnly(6)}T11:00:00`, created_by: 'u-okafor' },
+];
+
+const resources = [
+  { id: 'r1', uploaded_by: 'u-okafor', title: 'CSC 205 Data Structures — past questions 2019–2024', department: 'Computer Science', level: '200', course_code: 'CSC 205', downloads: 342, file_url: 'https://example.invalid/csc205-past-questions.pdf', created_at: iso(60 * 24 * 12), approval_status: 'approved' },
+  { id: 'r2', uploaded_by: 'u-ibrahim', title: 'ENV 201 Soil Sampling Lab Report Template', department: 'Environmental Management', level: '200', course_code: 'ENV 201', downloads: 128, file_url: 'https://example.invalid/env201-template.docx', created_at: iso(60 * 24 * 3), approval_status: 'approved' },
+  { id: 'r3', uploaded_by: 'u-yusuf', title: 'ENV 203 Lecture Notes — Wetlands', department: 'Environmental Management', level: '200', course_code: 'ENV 203', downloads: 96, file_url: 'https://example.invalid/env203-wetlands.pdf', created_at: iso(60 * 24 * 20), approval_status: 'approved' },
+  { id: 'r4', uploaded_by: 'u-halima', title: 'GST 201 Communication Skills summary', department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
+];
+
+const confessions = [
+  { id: 'g1', content: 'LT2 air conditioning is finally working. Miracles do happen.', status: 'approved', post_as: 'Campus Gist', author_name: null, created_at: iso(180), expires_at: day(30) },
+  { id: 'g2', content: 'Does anyone have the CSC 305 slides from last week? The group chat link expired.', status: 'approved', post_as: 'Lecture Hall', author_name: null, created_at: iso(95), expires_at: day(30) },
+  { id: 'g3', content: 'The canteen jollof has changed hands. Verdict: better rice, worse stew.', status: 'approved', post_as: 'Confession', author_name: null, created_at: iso(30), expires_at: day(30) },
+  { id: 'g4', content: 'Final year project defence schedule is out. Check the department board.', status: 'approved', post_as: 'Campus Gist', author_name: null, created_at: iso(300), expires_at: day(30) },
+];
+
+const statuses = [
+  { id: 's1', user_id: 'u-ibrahim', content: 'Library till 9pm. Come and study.', bg_color: '#0b6343', created_at: iso(120), expires_at: day(1), viewed_by: [] },
+  { id: 's2', user_id: 'u-fatima', content: 'Moot court this Friday.', bg_color: '#1d4ed8', created_at: iso(200), expires_at: day(1), viewed_by: [] },
+];
+
+const appSettings = [
+  { key: 'allowed_email_domain', value: 'gsu.edu.ng' },
+  { key: 'current_session_end_year', value: '2027' },
+  { key: 'graduation_class_year', value: '2026' },
+];
+
+const notifications = [
+  { id: 'nt1', user_id: 'u-me', kind: 'announcement', title: 'New notice: CSC 205 moves to Lecture Hall B', body: 'Dr. Emeka Okafor posted a notice for Science faculty.', link: 'notices', read_at: null, created_at: iso(42) },
+  { id: 'nt2', user_id: 'u-me', kind: 'message', title: 'Ibrahim Sani sent a message', body: 'See you at the library at 6.', link: 'chat:c-dm-ibrahim', read_at: null, created_at: iso(12) },
+  { id: 'nt3', user_id: 'u-me', kind: 'message', title: '3 new messages in 200L Environmental Management', body: 'The lab report template is in the materials tab.', link: 'chat:c-200l-env', read_at: null, created_at: iso(6) },
+  { id: 'nt4', user_id: 'u-me', kind: 'system', title: 'Your account is approved', body: 'Welcome to GSU Connect. Find your classmates in Campus.', link: 'campus', read_at: iso(60 * 24 * 30), created_at: iso(60 * 24 * 31) },
+];
+
+const reports = [
+  { id: 'rp1', chat_id: 'c-science', message_id: 'm5', message_text: 'Someone posted a link to a fake exam timetable.', reported_user_id: 'u-yusuf', reporter_id: 'u-halima', reason: 'misinformation', details: 'The link asks for matric numbers.', status: 'open', created_at: iso(90), updated_at: iso(90) },
+];
+
+/* ------------------------------------------------------------------ *
+ * Query helpers — a very small PostgREST imitation
+ * ------------------------------------------------------------------ */
+
+const TABLE = {
+  profiles: () => [meFor(), ...people.filter((p) => p.id !== 'u-me')],
+  public_profiles: () => {
+    const me = meFor();
+    const list = [me, ...people.filter((p) => p.id !== 'u-me')];
+    // The public view hides contact details; the app only needs identity fields.
+    return list.map(({ email, phone, ...rest }) => rest);
+  },
+  entry_review_queue: () => people.filter((p) => p.status === 'pending'),
+  chats: () => chats,
+  chat_members: () => chatMembers,
+  messages: () => messages,
+  announcements: () => announcements,
+  events: () => events,
+  resources: () => resources,
+  confessions: () => confessions,
+  statuses: () => statuses.filter((s) => new Date(s.expires_at) > new Date()),
+  notifications: () => notifications.filter((n) => n.user_id === 'u-me'),
+  message_reports: () => reports,
+  marketplace_listings: () => [],
+  rides_errands: () => [],
+  moments: () => [],
+  calls: () => [],
+  role_grants: () => [],
+  account_recovery: () => [],
+  gpa_states: () => [],
+  app_settings: () => appSettings,
+  departments: () => departments,
+  chat_invites: () => [],
+  confession_upvotes: () => [],
+  entry_config: () => [{ graduation_class_year: 2026, session_end_year: 2027 }],
+  entry_changes: () => [],
+};
+
+/** Supports the subset of PostgREST filters the app actually sends. */
+function applyQuery(rows, url) {
+  let out = [...rows];
+  for (const [rawKey, rawValue] of url.searchParams.entries()) {
+    if (['select', 'order', 'limit', 'offset', 'apikey', 'on_conflict'].includes(rawKey)) continue;
+    const [op, ...rest] = rawValue.split('.');
+    const value = rest.join('.');
+    const eq = (row) => String(row[rawKey] ?? '');
+    if (op === 'eq') out = out.filter((r) => eq(r) === value);
+    else if (op === 'neq') out = out.filter((r) => eq(r) !== value);
+    else if (op === 'in') {
+      const list = value.replace(/^\(|\)$/g, '').split(',').map((v) => v.replace(/^"|"$/g, ''));
+      out = out.filter((r) => list.includes(eq(r)));
+    } else if (op === 'is') {
+      if (value === 'null') out = out.filter((r) => r[rawKey] === null || r[rawKey] === undefined);
+      else out = out.filter((r) => r[rawKey] === true);
+    } else if (op === 'gt') out = out.filter((r) => eq(r) > value);
+    else if (op === 'gte') out = out.filter((r) => eq(r) >= value);
+    else if (op === 'lt') out = out.filter((r) => eq(r) < value);
+    else if (op === 'ilike' || op === 'like') {
+      const needle = value.replace(/%/g, '').toLowerCase();
+      out = out.filter((r) => eq(r).toLowerCase().includes(needle));
+    } else if (op === 'or') {
+      const clauses = value.replace(/^\(|\)$/g, '').split(',');
+      out = out.filter((r) =>
+        clauses.some((c) => {
+          const [col, o, ...v] = c.split('.');
+          const val = v.join('.').replace(/%/g, '').toLowerCase();
+          if (o === 'ilike' || o === 'like') return String(r[col] ?? '').toLowerCase().includes(val);
+          if (o === 'eq') return String(r[col] ?? '') === v.join('.');
+          return false;
+        })
+      );
+    }
+  }
+  const order = url.searchParams.get('order');
+  if (order) {
+    const [col, dir] = order.split('.');
+    out.sort((a, b) => {
+      const av = a[col] ?? '';
+      const bv = b[col] ?? '';
+      return (av < bv ? -1 : av > bv ? 1 : 0) * (dir === 'desc' ? -1 : 1);
+    });
+  }
+  const limit = url.searchParams.get('limit');
+  if (limit) out = out.slice(0, Number(limit));
+  return out;
+}
+
+const rpcResults = {
+  entry_config: { graduationClassYear: 2026, sessionEndYear: 2027, sessionLabel: '2026/2027' },
+  session_end_year: 2027,
+  graduation_class_year: 2026,
+  list_departments: departments.map((d) => ({ id: d.id, name: d.name, faculty: d.faculty, durationYears: d.duration_years })),
+  identifier_available: true,
+  resolve_login: null,
+  get_my_account_status: { status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null },
+  check_own_entry: null,
+  elevated_workspace_access: ['founder', 'admin'].includes(persona),
+  founder_account: ['founder', 'admin'].includes(persona) ? 'u-me' : null,
+  my_staff_vouches: [],
+  my_recovery_status: null,
+  my_notification_preferences: { messages: true, announcements: true, campus: true },
+  notifications_unread_count: 3,
+  notifications_page: notifications,
+  notice_ack_state: null,
+  notice_acknowledgers: [],
+  staff_vouch_candidates: [],
+  search_people: people.slice(1, 6),
+  start_dm: 'c-dm-ibrahim',
+  review_signup: null,
+  set_role: null,
+  confirm_review_level: null,
+  record_funnel_events: null,
+  register_push_device: null,
+  toggle_message_star: null,
+  toggle_message_reaction: null,
+  toggle_confession_upvote: null,
+  submit_anonymous_comment: null,
+  set_recovery_email: null,
+  set_notification_preferences: null,
+  revoke_role_grant: null,
+  review_scoped_item: null,
+  review_proof_path: null,
+  review_confession: null,
+  review_anonymous_comment: null,
+  reveal_confession_author: null,
+  reveal_anonymous_comment_author: null,
+  resubmit_signup: null,
+  request_staff_vouch: null,
+  report_confession: null,
+  report_anonymous_comment: null,
+  open_view_once_message: null,
+  nudge_pending_signup: null,
+  vote_on_poll: null,
+  verify_alumni_account: null,
+  update_own_pending_details: null,
+};
+
+/** Mutations the UI performs during a tour: keep them in memory. */
+function handleMutation(table, body, method, url) {
+  const rows = body ? (Array.isArray(body) ? body : [body]) : [];
+  if (method === 'PATCH' || method === 'PUT') return rows[0] ?? {};
+  if (method === 'DELETE') return null;
+  if (table === 'messages') {
+    const row = { id: `m-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
+    messages.push(row);
+    return row;
+  }
+  if (table === 'chats') {
+    const row = { id: `c-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
+    chats.unshift(row);
+    return row;
+  }
+  return rows[0] ?? null;
+}
+
+/* ------------------------------------------------------------------ *
+ * HTTP
+ * ------------------------------------------------------------------ */
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-expose-headers': '*',
+  'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+};
+
+function json(res, status, body) {
+  res.writeHead(status, { ...CORS, 'content-type': 'application/json' });
+  res.end(body === undefined ? '' : JSON.stringify(body));
+}
+
+/** Feedback left by the last local sign-up attempt (see capture script). */
+let signupFeedback = null;
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, CORS);
+    return res.end();
+  }
+
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  let body = null;
+  try {
+    body = raw ? JSON.parse(raw) : null;
+  } catch {
+    body = null;
+  }
+
+  const path = url.pathname;
+
+  // Persona switch, used by the capture script between runs.
+  if (path === '/__persona') {
+    if (body?.persona) persona = body.persona;
+    return json(res, 200, { persona });
+  }
+
+  // Local stand-in for the sign-up function's completion feedback.
+  if (path === '/__signup-feedback') {
+    signupFeedback = body || null;
+    return json(res, 200, { ok: true });
+  }
+
+  /* ---- Auth ---- */
+  if (path === '/auth/v1/token') {
+    const email = body?.email || 'amina.musa@gsu.edu.ng';
+    return json(res, 200, {
+      access_token: 'local-access-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: 'local-refresh-token',
+      user: {
+        id: 'u-me',
+        aud: 'authenticated',
+        role: 'authenticated',
+        email,
+        email_confirmed_at: iso(60 * 24 * 40),
+        phone: '',
+        confirmed_at: iso(60 * 24 * 40),
+        last_sign_in_at: iso(1),
+        app_metadata: { provider: 'email', providers: ['email'] },
+        user_metadata: {},
+        identities: [],
+        created_at: iso(60 * 24 * 40),
+        updated_at: iso(1),
+      },
+    });
+  }
+  if (path === '/auth/v1/user') {
+    return json(res, 200, {
+      id: 'u-me',
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: persona === 'lecturer' ? 'e.okafor@gsu.edu.ng' : 'amina.musa@gsu.edu.ng',
+      confirmed_at: iso(60 * 24 * 40),
+      app_metadata: { provider: 'email', providers: ['email'] },
+      user_metadata: {},
+      created_at: iso(60 * 24 * 40),
+    });
+  }
+  if (path === '/auth/v1/logout') return json(res, 204);
+  if (path === '/auth/v1/recover') return json(res, 200, {});
+  if (path === '/auth/v1/signup') {
+    return json(res, 200, {
+      id: 'u-new',
+      email: body?.email,
+      aud: 'authenticated',
+      role: 'authenticated',
+      created_at: new Date().toISOString(),
+      app_metadata: { provider: 'email', providers: ['email'] },
+      user_metadata: {},
+      identities: [],
+    });
+  }
+  if (path.startsWith('/auth/v1/')) return json(res, 200, {});
+
+  /* ---- Storage ---- */
+  if (path.startsWith('/storage/v1/')) {
+    if (path.includes('/object/sign')) return json(res, 200, { signedURL: '/object/sign/fixture?token=qa', token: 'qa' });
+    return json(res, 200, { Key: path });
+  }
+
+  /* ---- Edge functions ---- */
+  if (path.startsWith('/functions/v1/')) return json(res, 200, { ok: true });
+
+  /* ---- REST ---- */
+  if (path.startsWith('/rest/v1/')) {
+    const rest = path.slice('/rest/v1/'.length);
+    if (rest.startsWith('rpc/')) {
+      const name = rest.slice(4);
+      // Mirrors public.toggle_message_reaction: reactions is a uid -> emoji map
+      // and a repeat tap removes the entry. Without this the app's optimistic
+      // state and the mocked row disagreed, and the pill rendered a raw id.
+      if (name === 'toggle_message_reaction') {
+        const messageId = body?.p_message_id;
+        const emoji = body?.p_emoji;
+        const row = messages.find((m) => m.id === messageId);
+        if (!row) return json(res, 404, { message: 'Message not found' });
+        const current = row.reactions && typeof row.reactions === 'object' ? row.reactions : {};
+        const next = { ...current };
+        if (next['u-me'] === emoji) delete next['u-me'];
+        else next['u-me'] = emoji;
+        row.reactions = next;
+        return json(res, 200, next);
+      }
+      if (name === 'check_own_entry') return json(res, 200, meFor());
+      if (name === 'elevated_workspace_access') {
+        return json(res, 200, ['founder', 'admin'].includes(persona));
+      }
+      if (name === 'founder_account') {
+        return json(res, 200, ['founder', 'admin'].includes(persona) ? 'u-me' : null);
+      }
+      if (name in rpcResults) return json(res, 200, rpcResults[name]);
+      return json(res, 200, null);
+    }
+    const table = rest;
+    const source = TABLE[table];
+    if (!source) return json(res, 200, []);
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return json(res, 200, applyQuery(source(), url));
+    }
+    const single = (req.headers.accept || '').includes('vnd.pgrst.object');
+    const result = handleMutation(table, body, req.method, url);
+    return json(res, req.method === 'POST' ? 201 : 200, single ? result : Array.isArray(result) ? result : [result].filter(Boolean));
+  }
+
+  /* ---- Realtime ---- */
+  if (path.startsWith('/realtime/')) return json(res, 200, {});
+
+  json(res, 404, { message: `mock: no route for ${req.method} ${path}` });
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona})`);
+});

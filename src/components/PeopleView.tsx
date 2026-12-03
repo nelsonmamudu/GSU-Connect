@@ -605,7 +605,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className="glass-panel p-4 flex flex-col gap-3"
+                className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-resting transition-colors hover:border-line-strong"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <button
@@ -634,13 +634,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-sm font-semibold text-ink truncate hover:underline">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                        <span className="truncate text-[14px] font-bold leading-tight text-ink hover:underline">
                           {person.fullName}
                         </span>
                         <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
                       </div>
-                      <p className="text-xs text-ink-muted truncate mt-0.5">
+                      <p className="mt-0.5 truncate text-[12px] leading-tight text-ink-muted">
                         <span>{person.department}</span>
                         <span aria-hidden="true"> · </span>
                         <span>
@@ -715,13 +715,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 </div>
 
                 {(personCourses.length > 0 || person.studySpot) && (
-                  <div className="pt-2 border-t border-line flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
                     {personCourses.map((course) => {
                       const isShared = myCourseSet.has(course.toUpperCase());
                       return (
                         <span
                           key={course}
-                          className={`px-2 py-0.5 rounded-lg text-[12px] font-bold ${
+                          title={isShared ? `${course} — you take this too` : course}
+                          className={`inline-flex max-w-[9.5rem] items-center truncate rounded-md px-1.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.02em] ${
                             isShared
                               ? 'bg-brand text-on-brand'
                               : 'bg-sunken text-ink-soft'
@@ -732,9 +733,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       );
                     })}
                     {person.studySpot && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warn-bg dark:bg-warn-bg/50 text-warn text-[12px] font-semibold">
-                        <MapPin className="w-3 h-3" />
-                        <span>{person.studySpot}</span>
+                      <span
+                        title={`Studies at ${person.studySpot}`}
+                        className="inline-flex max-w-[10.5rem] items-center gap-1 truncate rounded-md bg-warn-bg px-1.5 py-0.5 text-[10.5px] font-bold text-warn dark:bg-warn-bg/50"
+                      >
+                        <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{person.studySpot}</span>
                       </span>
                     )}
                   </div>

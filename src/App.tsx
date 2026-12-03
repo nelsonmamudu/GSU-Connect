@@ -43,31 +43,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import {
-  AlertTriangle,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  GraduationCap,
-  Hourglass,
-  House,
-  Compass,
-  Mail,
-  Megaphone,
-  Menu,
-  MessageSquare,
-  Moon,
-  Plus,
-  Radio,
-  Shield,
-  Sparkles,
-  Sun,
-  User as UserIcon,
-  Users,
-  WifiOff,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -105,6 +81,7 @@ import {
   ModerationReport,
   MyAccountStatus,
   RADAR_STATUS_LABELS,
+  roleLabel,
   RideErrandPost,
   slugify,
   StarredMessage,
@@ -1607,6 +1584,23 @@ function MainApp() {
 
   const hideMobileBottomBar = activeTab === 'chats' && activeChatId !== null;
 
+  /*
+   * Where the recovery prompt is allowed to appear.
+   *
+   * It is a nudge, never a blocker, so it stays off every screen that is itself
+   * asking the user for something: the signed-out entry, the unverified gate
+   * (those screens already carry their own recovery editor), the offline and
+   * first-boot states, and the Founder/Admin workspace. `currentUser.status`
+   * and `accountStatus` are already the source of truth for the gate, so this
+   * reads them rather than inventing a second notion of "verified".
+   */
+  const appShellReady =
+    Boolean(currentUser) &&
+    currentUser.status === 'approved' &&
+    ['active', 'alumni', 'verify_pending'].includes(accountStatus?.status ?? '') &&
+    isOnline;
+  const recoveryPromptAllowed = appShellReady && !(adminPanelOpen && hasAdminTab);
+
   const handleSelectTab = (tabId: AppTab) => {
     setMobileDrawerOpen(false);
     setAdminPanelOpen(false);
@@ -1630,64 +1624,88 @@ function MainApp() {
   return (
     <div className="min-h-screen app-shell flex flex-col bg-transparent md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
-      <aside className="glass-chrome hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 px-2 pt-1">
-            <div className="w-10 h-10 rounded-2xl bg-brand text-on-brand flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <span className="font-display font-bold text-lg text-ink tracking-tight whitespace-nowrap">
-              GSU Connect
+      <aside className="glass-chrome app-rail relative hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:top-0 md:left-0 md:inset-y-0 z-30">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 px-3 pb-4 pt-5">
+          {/* Brand header */}
+          <div className="flex items-center gap-2.5 px-2">
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-resting">
+              <GraduationCap className="h-[21px] w-[21px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
+                GSU Connect
+              </span>
+              <span className="block truncate text-[11px] font-semibold leading-tight text-ink-muted">
+                Gombe State University
+              </span>
             </span>
           </div>
 
+          {/* Primary action */}
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-bold text-on-brand hover:bg-brand-strong"
+            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-brand pl-4 pr-3 text-left text-on-brand shadow-resting transition-[background-color,transform] hover:bg-brand-strong active:scale-[0.985] cursor-pointer"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Create
+            <Plus className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span className="flex-1 text-[13.5px] font-bold tracking-[-0.01em]">Create</span>
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/12">
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
           </button>
 
-          <nav aria-label="Primary navigation" className="space-y-1">
+          <nav aria-label="Primary navigation" className="flex flex-col gap-0.5">
           {primaryTabs.map((tabId) => {
             const item = navItems.find((navItem) => navItem.id === tabId)!;
               const Icon = item.icon;
-              const isActive = activeTab === item.id;
+              // Campus is a section, not a single tab: its notices, timetable
+              // and materials sub-views all belong to that rail entry.
+              const isActive =
+                activeTab === item.id ||
+                (item.id === 'campus' &&
+                  ['announcements', 'academics', 'gist'].includes(activeTab));
               return (
                 <button
                   key={item.id}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleSelectTab(item.id)}
-                  className={`relative w-full min-h-[44px] px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer ${
-                    isActive ? 'text-brand' : 'text-ink-body hover:text-ink'
+                  className={`group relative flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] font-semibold transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-brand'
+                      : 'text-ink-body hover:bg-sunken/80 hover:text-ink'
                   }`}
                 >
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="gx-pill-in absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
+                      className="gx-pill-in absolute inset-0 rounded-xl border border-success-line/70 bg-brand-subtle shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:border-success-line/60 dark:bg-brand-subtle/60 dark:shadow-none"
                     />
                   )}
-                  <span className="relative z-10 flex items-center gap-3">
+                  {/* Leading accent rail: reads as "you are here" even at a glance. */}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand"
+                    />
+                  )}
+                  <span className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5">
                     <Icon
-                      className={`w-5 h-5 ${
-                        isActive ? 'text-brand' : 'text-ink-muted'
+                      className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                        isActive ? 'text-brand' : 'text-ink-muted group-hover:text-ink-soft'
                       }`}
                     />
-                    <span className="whitespace-nowrap">{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 ? (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
+                    <span className="relative z-10 flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand px-1.5 font-mono text-[10.5px] font-bold tabular-nums text-on-brand">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : (
                     item.dot && (
                       <span
                         aria-label="Unread updates"
-                        className="w-2.5 h-2.5 rounded-full bg-brand shrink-0"
+                        className="relative z-10 h-2 w-2 shrink-0 rounded-full bg-brand"
                       />
                     )
                   )}
@@ -1697,15 +1715,16 @@ function MainApp() {
           </nav>
         </div>
 
-        <div className="glass-field rounded-2xl p-2 flex items-center gap-1.5">
+        {/* Account card */}
+        <div className="rounded-2xl border border-line bg-surface p-2 shadow-resting">
           <button
             type="button"
             onClick={() => handleSelectTab('profile')}
             title="Open profile"
-            className={`flex-1 min-w-0 p-1.5 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
-              activeTab === 'profile'
-                ? 'bg-brand-subtle/90 dark:bg-brand-subtle/60'
-                : 'hover:bg-sunken/90 dark:hover:bg-sunken'
+            className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors cursor-pointer ${
+              activeTab === 'profile' && !adminPanelOpen
+                ? 'bg-brand-subtle/70 dark:bg-brand-subtle/40'
+                : 'hover:bg-sunken/80'
             }`}
           >
             <UserAvatar
@@ -1716,29 +1735,45 @@ function MainApp() {
               roundedClass="rounded-xl"
               fallbackClassName="bg-brand text-on-brand"
             />
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-xs font-bold text-ink truncate">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12.5px] font-bold leading-tight text-ink">
                 {currentUser.fullName}
-              </p>
-              <p className="text-[12px] text-ink-muted truncate">
-                {currentUser.department} ·{' '}
-                {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
-              </p>
-            </div>
+              </span>
+              <span className="mt-1 flex items-center gap-1.5">
+                <span className="truncate text-[11px] font-medium leading-tight text-ink-muted">
+                  {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+                  {currentUser.department ? ` · ${currentUser.department}` : ''}
+                </span>
+              </span>
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={handleToggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken/70 dark:hover:bg-sunken hover:text-ink transition-colors shrink-0 cursor-pointer"
-          >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4 text-warn" />
-            ) : (
-              <Moon className="w-4 h-4" />
-            )}
-          </button>
+          <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-line/70 px-0.5 pt-1.5">
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${
+                isFounder || isAdminUser(currentUser)
+                  ? 'bg-accent-subtle text-accent'
+                  : 'bg-sunken text-ink-muted'
+              }`}
+            >
+              {(isFounder || isAdminUser(currentUser)) && (
+                <Shield className="h-2.5 w-2.5" aria-hidden="true" />
+              )}
+              {roleLabel(currentUser.role)}
+            </span>
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-3.5 w-3.5 text-warn" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -1752,14 +1787,22 @@ function MainApp() {
             activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
           }`}
         >
+          {/*
+           * Two different headers behind one component:
+           *  - below md there is no rail, so this is the app bar: menu, mark,
+           *    title, notifications.
+           *  - at md and up the rail already carries the brand, so this row is
+           *    the workspace bar: what you are looking at on the left, who you
+           *    are and what needs you on the right.
+           */}
           <div
-            className={`flex-1 flex items-center justify-between gap-2 ${
+            className={`flex-1 flex items-center justify-between gap-3 ${
               activeTab === 'chats'
                 ? 'lg min-h-14 rounded-[28px] px-3'
-                : 'gx-capsule min-h-14 min-w-0 px-3.5'
+                : 'min-h-14 min-w-0 rounded-2xl border border-line bg-surface px-3 sm:px-4'
             }`}
           >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 md:gap-3">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
@@ -1780,14 +1823,42 @@ function MainApp() {
             <div className="md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
               <GraduationCap className="w-4 h-4" />
             </div>
-            <h1 className="text-base sm:text-lg font-bold text-ink truncate">
+            {/* Desktop: an eyebrow over the title, so the workspace states its own context. */}
+            <div className="hidden min-w-0 md:block">
+              <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-ink-muted">
+                {adminPanelOpen && hasAdminTab ? 'Administration' : 'Workspace'}
+              </p>
+              <h1 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-ink">
+                {pageTitle}
+              </h1>
+            </div>
+            <h1 className="truncate text-base font-bold text-ink md:hidden">
               {pageTitle}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+            {/* Desktop identity chip */}
+            <button
+              type="button"
+              onClick={() => handleSelectTab('profile')}
+              title="Open your profile"
+              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
+            >
+              <UserAvatar
+                name={currentUser.fullName}
+                photoURL={currentUser.photoURL}
+                avatarId={currentUser.avatarId}
+                size="sm"
+                roundedClass="rounded-lg"
+                fallbackClassName="bg-brand text-on-brand"
+              />
+              <span className="max-w-[9rem] truncate text-[12px] font-semibold text-ink-soft">
+                {currentUser.fullName}
+              </span>
+            </button>
             <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
-            <span className="text-xs text-ink-muted font-mono truncate hidden sm:inline">
+            <span className="hidden text-[11px] font-mono truncate text-ink-muted sm:inline md:hidden lg:inline">
               {currentUser.idNumber}
             </span>
           </div>
@@ -1943,12 +2014,26 @@ function MainApp() {
           </div>
         )}
 
+        {/* Recovery nudge: an in-flow banner above the workspace, never an overlay. */}
+        {recoveryPromptAllowed && (
+          <div className="w-full px-3 pt-3 sm:px-6 sm:pt-4">
+            <div className="mx-auto w-full max-w-5xl">
+              <React.Suspense fallback={null}>
+                <LazyRecoveryEmailPrompt />
+              </React.Suspense>
+            </div>
+          </div>
+        )}
+
         <main
           key={activeTab}
-          className={`page-enter flex-1 max-w-6xl w-full mx-auto bg-transparent ${
+          className={`page-enter mx-auto w-full flex-1 bg-transparent ${
+            /* A chat room owns the full column; every other workspace caps at a
+               readable measure but still uses the width it is given, so Feed,
+               Campus and Me read as a desktop page rather than a phone column. */
             hideMobileBottomBar
-              ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
-              : 'px-3 sm:px-6 py-4 pb-28 md:pb-6'
+              ? 'max-w-none p-0 lg:px-6 lg:py-4 lg:pb-6'
+              : 'max-w-6xl px-3 py-4 pb-28 sm:px-6 md:max-w-[88rem] md:pb-8 lg:px-8'
           }`}
         >
           {currentUser.accountType==='staff' && (
@@ -2124,7 +2209,7 @@ function MainApp() {
             </React.Suspense>
           )}
 
-          {activeTab === 'profile' && (
+          {activeTab === 'profile' && !(adminPanelOpen && hasAdminTab) && (
             <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
@@ -2153,13 +2238,21 @@ function MainApp() {
 
           {adminPanelOpen && hasAdminTab && (
             <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => setAdminPanelOpen(false)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-              >
-                ← Back to Profile
-              </button>
+              {/* Workspace bar: the way out is explicit and always in the same place. */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-2 py-1.5 shadow-resting">
+                <button
+                  type="button"
+                  onClick={() => setAdminPanelOpen(false)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-ink-soft transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  Back to Profile
+                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-subtle px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-brand">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  {isFounder ? 'Founder workspace' : 'Admin workspace'}
+                </span>
+              </div>
               <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
@@ -2486,11 +2579,6 @@ function MainApp() {
       {authUser && (
         <React.Suspense fallback={null}>
           <LazyRecoveryEmailConfirm />
-        </React.Suspense>
-      )}
-      {authUser && (
-        <React.Suspense fallback={null}>
-          <LazyRecoveryEmailPrompt />
         </React.Suspense>
       )}
 

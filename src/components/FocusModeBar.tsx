@@ -1,6 +1,14 @@
 import React from 'react';
 import { BellOff, Zap } from 'lucide-react';
 
+/**
+ * Focus-mode simulation is a QA affordance. It is available in a dev server and
+ * to a build that opts in with `VITE_DEMO_TOOLS=true`, and is otherwise absent
+ * from the bundle's rendered output.
+ */
+const DEV_TOOLS =
+  import.meta.env.DEV || import.meta.env.VITE_DEMO_TOOLS === 'true';
+
 interface FocusModeBarProps {
   active: boolean;
   sessionTitle: string | null;
@@ -52,21 +60,25 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
     );
   }
 
-  // The simulator is a development affordance. It stays hidden in a shipped
-  // build so students never see a control that fakes a class being in session,
-  // while a simulation already switched on can still be stopped.
-  if (!canSimulate || !import.meta.env.DEV) return null;
+  // The simulator is a development affordance, not part of the product. It is
+  // compiled out of a shipped build and additionally gated on a demo flag, so
+  // students never see a control that fakes a class being in session. A
+  // simulation that is already running can always be stopped (above).
+  if (!canSimulate || !DEV_TOOLS) return null;
 
   return (
-    <div className="mx-3 mb-2">
+    <div className="mx-3 mb-2 flex justify-end md:mx-0">
       <button
         type="button"
         onClick={onToggleSimulation}
         title="Preview Focus Mode without waiting for a class"
-        className="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface/70 px-3 py-1.5 text-[12px] font-semibold text-ink-soft transition-colors hover:border-brand hover:text-brand cursor-pointer"
+        className="group inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-ink-muted shadow-resting transition-colors hover:border-line-strong hover:text-ink-soft cursor-pointer"
       >
-        <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-        Simulate: class in session
+        <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-accent/60 group-hover:bg-accent" />
+        </span>
+        <span className="leading-none">Simulate class</span>
+        <Zap className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
       </button>
     </div>
   );

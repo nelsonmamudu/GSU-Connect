@@ -112,13 +112,13 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   return (
     <div className="space-y-4 bg-transparent">
       <div className="min-w-0 px-1">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink">
+        <h1 className="type-page-title">
           {currentUser.department || 'Your department'}
         </h1>
         <p className="text-[13px] text-ink-muted">{levelLabel}</p>
       </div>
 
-      <div className="neo-stagger grid grid-cols-2 gap-3" role="tablist" aria-label="Academic tools">
+      <div className="neo-stagger grid grid-cols-2 gap-2.5" role="tablist" aria-label="Academic tools">
         {tiles.map((t) => {
           const Icon = t.icon;
           return (
@@ -128,7 +128,11 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
               role="tab"
               aria-selected={t.active}
               onClick={t.onClick}
-              className={`neo-tile ${t.active ? 'ring-2 ring-ink/70' : ''}`}
+              className={`group flex items-center gap-2.5 rounded-2xl border p-2.5 text-left shadow-resting transition-colors active:scale-[0.99] cursor-pointer ${
+                t.active
+                  ? 'border-brand/50 bg-brand-subtle'
+                  : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40'
+              }`}
               style={
                 {
                   '--tile-glow': t.glow,
@@ -137,12 +141,19 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
                 } as React.CSSProperties
               }
             >
-              <span className="neo-tile-icon">
-                <Icon className="h-[19px] w-[19px]" />
+              <span
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
+                style={{ background: t.bg, color: t.ink }}
+              >
+                <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
               </span>
-              <span className="relative z-[1]">
-                <span className="block text-[15px] font-bold leading-tight text-ink">{t.label}</span>
-                <span className="block text-[12.5px] text-ink-muted">{t.hint}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-bold leading-tight text-ink">
+                  {t.label}
+                </span>
+                <span className="block truncate text-[11px] leading-tight text-ink-muted">
+                  {t.hint}
+                </span>
               </span>
             </button>
           );

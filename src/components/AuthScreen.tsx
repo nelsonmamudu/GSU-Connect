@@ -17,6 +17,8 @@ import { errorTextClass } from './ui/styles';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
+  Briefcase,
+  Check,
   ChevronLeft,
   Eye,
   EyeOff,
@@ -111,23 +113,54 @@ interface AuthScreenProps {
   onSignupSessionState?: (state: 'submitting' | 'complete' | 'idle') => void;
 }
 
-/** Three solid bars: the wider current bar makes the active step unmistakable. */
+/**
+ * The sign-up stepper.
+ *
+ * Completed steps get a tick, the current step gets a ring, and the connector
+ * between them fills as you advance — so the three-step shape is legible before
+ * you read a word of the labels.
+ */
 function StepProgress({ step }: { step: SignupStep }) {
+  const total = SIGNUP_STEPS.length;
   return (
     <div>
-      <p className="text-[12px] font-semibold tracking-[0.12em] text-ink-muted uppercase">
-        Step {step} of 3 · {SIGNUP_STEPS.find((s) => s.value === step)?.label}
-      </p>
-      <div className="mt-2 flex gap-1.5" aria-hidden="true">
-        {SIGNUP_STEPS.map((s) => (
-          <span
-            key={s.value}
-            className={`h-1 rounded-full transition-[flex,background-color] duration-500 ${
-              s.value === step ? 'flex-[1.8]' : 'flex-1'
-            } ${s.value <= step ? 'bg-brand' : 'bg-ink/10'}`}
-          />
-        ))}
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+          Step {step} of {total}
+        </p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand">
+          {SIGNUP_STEPS.find((s) => s.value === step)?.label}
+        </p>
       </div>
+
+      <ol className="mt-2.5 flex items-center gap-2" aria-hidden="true">
+        {SIGNUP_STEPS.map((s, i) => {
+          const done = s.value < step;
+          const current = s.value === step;
+          return (
+            <li key={s.value} className="flex min-w-0 flex-1 items-center gap-2">
+              <span
+                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10.5px] font-extrabold transition-colors ${
+                  done
+                    ? 'bg-brand text-on-brand'
+                    : current
+                      ? 'border-2 border-brand bg-brand-subtle text-brand'
+                      : 'border border-line-strong bg-surface text-ink-muted'
+                }`}
+              >
+                {done ? <Check className="h-3 w-3" strokeWidth={3} /> : s.value}
+              </span>
+              {i < total - 1 && (
+                <span
+                  className={`h-[3px] min-w-0 flex-1 rounded-full transition-colors duration-300 ${
+                    done ? 'bg-brand' : 'bg-line'
+                  }`}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -137,7 +170,7 @@ function WelcomeStack() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto mb-5 h-[268px] w-full max-w-[352px] select-none sm:h-[292px]"
+      className="relative mx-auto mb-5 h-[286px] w-full max-w-[352px] select-none sm:h-[300px] lg:mb-0 lg:h-[430px] lg:max-w-[440px] lg:scale-[1.16]"
     >
       <div className="auth-float-a absolute left-0 top-0 w-[82%]">
         <div className="auth-stack-card p-3.5">
@@ -151,7 +184,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-b absolute right-0 top-[88px] w-[88%]">
+      <div className="auth-float-b absolute right-0 top-[100px] w-[88%] lg:top-[136px]">
         <div className="auth-stack-card p-3.5">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
             <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
@@ -167,7 +200,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-c absolute bottom-0 left-[3%] w-[70%]">
+      <div className="auth-float-c absolute bottom-[8px] left-[3%] w-[70%] lg:bottom-[30px]">
         <div className="auth-stack-card flex items-center gap-3 p-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-subtle/80 text-brand ring-1 ring-brand/15">
             <FileText className="h-4 w-4" />
@@ -966,32 +999,74 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setAccountType(type);
   };
 
-  const renderAccountTypePicker = () => (
-    <div>
-      <span className="sr-only" id="account-type-label">Account type</span>
-      <div
-        role="group"
-        aria-labelledby="account-type-label"
-        data-seg
-        className="lg lg-seg rounded-2xl"
-      >
-        <i aria-hidden="true" className="lg-thumb pointer-events-none" />
-        {(['student', 'staff'] as const).map((type) => (
-          <button
-            key={type}
-            type="button"
-            aria-pressed={accountType === type}
-            onClick={() => changeAccountType(type)}
-            className={`relative z-10 min-h-[44px] rounded-xl text-[13.5px] font-semibold transition-colors cursor-pointer ${
-              accountType === type ? 'on text-ink' : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            {type === 'student' ? 'Student' : 'Lecturer or Staff'}
-          </button>
-        ))}
+  const renderAccountTypePicker = () => {
+    const options = [
+      {
+        type: 'student' as const,
+        label: 'Student',
+        hint: 'Current student or graduate',
+        Icon: GraduationCap,
+      },
+      {
+        type: 'staff' as const,
+        label: 'Lecturer or Staff',
+        hint: 'Teaching or non-teaching staff',
+        Icon: Briefcase,
+      },
+    ];
+    return (
+      <div>
+        <span className="sr-only" id="account-type-label">Account type</span>
+        <div
+          role="group"
+          aria-labelledby="account-type-label"
+          className="grid grid-cols-2 gap-2"
+        >
+          {options.map(({ type, label, hint, Icon }) => {
+            const selected = accountType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => changeAccountType(type)}
+                className={`relative flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition-colors cursor-pointer ${
+                  selected
+                    ? 'border-brand bg-brand-subtle shadow-resting'
+                    : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/50'
+                }`}
+              >
+                <span
+                  className={`grid h-8 w-8 place-items-center rounded-lg ${
+                    selected ? 'bg-brand text-on-brand' : 'bg-sunken text-ink-muted'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span
+                    className={`block text-[13px] font-bold leading-tight ${
+                      selected ? 'text-brand' : 'text-ink'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                  <span className="mt-0.5 block text-[10.5px] leading-snug text-ink-muted">
+                    {hint}
+                  </span>
+                </span>
+                {selected && (
+                  <span className="absolute right-2.5 top-2.5 grid h-4 w-4 place-items-center rounded-full bg-brand text-on-brand">
+                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden="true" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderProofSection = () => (
     <div className="space-y-5">
@@ -1146,35 +1221,52 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           >
             <legend className="mb-2 text-[13px] font-semibold text-ink-soft">Level this session</legend>
             <div className="grid grid-cols-3 gap-1.5">
-              {[...availableLevels, 'graduate' as const].map(value => (
-                <label
-                  key={value}
-                  className={`flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13.5px] font-semibold transition-colors ${
-                    level===value
-                      ? 'border-brand bg-brand text-on-brand shadow-[0_10px_22px_-16px_rgba(6,61,43,0.9)]'
-                      : 'border-line/70 bg-sunken text-ink-soft hover:border-line-strong'
-                  }`}
-                >
-                  <input type="radio" name="student-level" value={value} checked={level===value} onChange={()=>{setLevel(value);touchField('level');}} className="sr-only" />
-                  {value==='graduate' ? (
-                    <>
-                      <span>Graduate</span>
-                      <span className={`text-[12px] font-medium ${level===value?'text-on-brand/80':'text-ink-muted'}`}>
-                        {graduationLevelLabel()}
-                      </span>
-                    </>
-                  ) : (
-                    <span>{value}</span>
-                  )}
-                </label>
-              ))}
+              {[...availableLevels, 'graduate' as const].map(value => {
+                const selected = level === value;
+                return (
+                  <label
+                    key={value}
+                    className={`relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13px] font-bold transition-colors ${
+                      selected
+                        ? 'border-brand bg-brand text-on-brand shadow-resting'
+                        : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-sunken/60'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="student-level"
+                      value={value}
+                      checked={selected}
+                      onChange={() => { setLevel(value); touchField('level'); }}
+                      className="sr-only"
+                    />
+                    {value === 'graduate' ? (
+                      <>
+                        <span className="leading-tight">Graduate</span>
+                        <span className={`text-[10.5px] font-semibold leading-tight ${selected ? 'text-on-brand/80' : 'text-ink-muted'}`}>
+                          {graduationLevelLabel()}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="tabular-nums">{value}</span>
+                    )}
+                    {selected && (
+                      <Check
+                        className="absolute right-1.5 top-1.5 h-3 w-3"
+                        strokeWidth={3.5}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
           {fieldErrors.level && (
             <p id="level-error" className={errorTextClass}>{fieldErrors.level}</p>
           )}
-          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-            Pick your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
+          <p className="mt-1.5 text-[11.5px] leading-snug text-ink-muted">
+            Your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
           </p>
         </div>
       )}
@@ -1355,50 +1447,75 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
       <div
-        className={`mx-auto flex w-full max-w-[460px] flex-col bg-transparent px-5 sm:px-6 ${
-          mode === 'welcome' ? 'h-[100dvh]' : 'min-h-[100dvh]'
+        className={`mx-auto flex w-full flex-col bg-transparent px-5 sm:px-6 ${
+          mode === 'welcome'
+            ? 'h-[100dvh] max-w-[460px] lg:h-[100dvh] lg:max-w-[1120px] lg:px-10 lg:py-14'
+            : 'h-[100dvh] max-w-[460px]'
         }`}
       >
         {header}
 
         {mode === 'welcome' ? (
           <div
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-4 pb-[calc(268px+env(safe-area-inset-bottom,0px))] lg:overflow-visible lg:flex-none lg:pb-0 lg:pt-10"
             style={{
-              // The action block is fixed to the bottom, so the scroll area
-              // reserves its full height. Content starts at the top, which is
-              // what keeps the last line of copy clear of the buttons.
-              paddingBottom: 'calc(268px + env(safe-area-inset-bottom, 0px))',
+              // The action block is fixed to the bottom on mobile, so the scroll
+              // area reserves its full height there; on desktop it is in flow and
+              // needs no reservation.
               paddingLeft: 'env(safe-area-inset-left, 0px)',
               paddingRight: 'env(safe-area-inset-right, 0px)',
             }}
           >
             {offlinePill}
-            <main className="my-auto shrink-0">
-              <WelcomeStack />
-              <div className="auth-rise">
+            <main className="my-auto shrink-0 lg:my-0 lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14">
+              {/* On desktop the product proof sits beside the copy; on mobile it leads. */}
+              <div className="lg:order-2">
+                <WelcomeStack />
+              </div>
+              <div className="auth-rise lg:order-1">
+                <p className="mb-3 hidden items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-brand lg:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                  Verified campus network
+                </p>
                 <h1
                   ref={welcomeHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[38px]"
+                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[38px] lg:text-[52px]"
                 >
                   Your verified<br />GSU community.
                 </h1>
-                <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body">
+                <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body lg:max-w-[36ch] lg:text-[15.5px]">
                   Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
                 </p>
+
+                {/* Proof points: the three things the preview cards above represent. */}
+                <ul className="mt-5 hidden flex-wrap gap-x-5 gap-y-2 lg:flex">
+                  {[
+                    { Icon: BadgeCheck, label: 'Department-verified accounts' },
+                    { Icon: Lock, label: 'Private by default' },
+                    { Icon: FileText, label: 'Shared study materials' },
+                  ].map(({ Icon, label }) => (
+                    <li
+                      key={label}
+                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      {label}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </main>
 
             <div
-              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px]"
+              className="fixed inset-x-0 z-20 mx-auto w-full max-w-[460px] lg:static lg:mx-0 lg:mt-10 lg:w-full lg:max-w-[420px] lg:shrink-0"
               style={{
                 bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
                 paddingLeft: 'calc(18px + env(safe-area-inset-left, 0px))',
                 paddingRight: 'calc(18px + env(safe-area-inset-right, 0px))',
               }}
             >
-              <div className="flex flex-col gap-[10px]">
+              <div className="flex flex-col gap-[10px] lg:flex-row-reverse lg:gap-3">
                 <button
                   type="button"
                   onClick={() => switchMode('signup')}
@@ -1498,8 +1615,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </div>
           </main>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
-            <main className="flex flex-1 flex-col justify-center py-4" style={safeAreaX}>
+          <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
+            <main
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-1 pt-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent_100%)]"
+              style={safeAreaX}
+            >
               {mode === 'login' && (
                 <div className="auth-rise space-y-5">
                   {offlinePill}
@@ -1511,7 +1631,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       Welcome back
                     </h1>
-                    <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+                    <p className="mt-2 max-w-[34ch] text-[14px] leading-relaxed text-ink-muted">
                       Sign in with your matric number, staff ID or email.
                     </p>
                   </div>
