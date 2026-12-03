@@ -1,0 +1,171 @@
+diff --git a/qa-harness/tabs.tsx b/qa-harness/tabs.tsx
+index a4d1b26..c45a264 100644
+--- a/qa-harness/tabs.tsx
++++ b/qa-harness/tabs.tsx
+@@ -219,6 +219,7 @@ function Main() {
+         confessions={gists}
+         onOpenNotices={() => undefined}
+         onOpenGist={() => undefined}
++        onComposeGist={() => undefined}
+       />
+     );
+   }
+diff --git a/src/App.tsx b/src/App.tsx
+index f501e76..80db685 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -329,6 +329,24 @@ function MainApp() {
+   useEffect(() => {
+     if (createOpen) setCreateMounted(true);
+   }, [createOpen]);
++
++  // Entry points that mean "write a Gist" (the Feed's Open Gist, Create → Gist)
++  // hand the Gist screen the defaults for its composer: Campus Gist, posted
++  // under your own name. Opening the tab any other way keeps the Confession and
++  // anonymous defaults.
++  const [gistComposeIntent, setGistComposeIntent] = useState<{
++    id: number;
++    category: 'Campus Gist';
++    postAs: 'named';
++  } | null>(null);
++  const openGistComposer = useCallback(() => {
++    setGistComposeIntent((previous) => ({
++      id: (previous?.id ?? 0) + 1,
++      category: 'Campus Gist',
++      postAs: 'named',
++    }));
++    setActiveTab('gist');
++  }, []);
+   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
+   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
+   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
+@@ -2007,6 +2025,7 @@ function MainApp() {
+               confessions={confessions}
+               onOpenNotices={() => setActiveTab('announcements')}
+               onOpenGist={() => setActiveTab('gist')}
++              onComposeGist={openGistComposer}
+             />
+           )}
+           {activeTab === 'gist' && (
+@@ -2018,6 +2037,7 @@ function MainApp() {
+                 hasMore={paginationState.hasMoreConfessions}
+                 loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                 onLoadMore={() => handleLoadMore('hasMoreConfessions')}
++                composeIntent={gistComposeIntent}
+               />
+             </React.Suspense>
+           )}
+@@ -2267,7 +2287,7 @@ function MainApp() {
+             onPick={(action: CreateAction) => {
+               if (action === 'notice') setActiveTab('announcements');
+               else if (action === 'chat' || action === 'group') setActiveTab('chats');
+-              else if (action === 'gist') setActiveTab('gist');
++              else if (action === 'gist') openGistComposer();
+               else setActiveTab('campus');
+             }}
+           />
+diff --git a/src/components/ConfessionsView.tsx b/src/components/ConfessionsView.tsx
+index dac5527..5870adb 100644
+--- a/src/components/ConfessionsView.tsx
++++ b/src/components/ConfessionsView.tsx
+@@ -58,6 +58,15 @@ interface ConfessionsViewProps {
+   onLoadMore?: () => void;
+   /** Founder shares admin rights without the admin role string. */
+   isFounder?: boolean;
++  /**
++   * Handed in by an entry point that means "write a Gist". The composer uses it
++   * for its next open and then falls back to the Confession/anonymous defaults.
++   */
++  composeIntent?: {
++    id: number;
++    category: ConfessionCategory;
++    postAs: 'anonymous' | 'named';
++  } | null;
+ }
+ 
+ type ConfessionViewMode = 'feed' | 'reported' | 'mine';
+@@ -144,6 +153,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
+   loadingMore = false,
+   onLoadMore,
+   isFounder = false,
++  composeIntent = null,
+ }) => {
+   const hasFounderAccess =
+     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+@@ -156,6 +166,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
+   const canModerateGist = isAdmin || permissions.capabilities.includes('gist.moderate');
+   const canReadUnmaskLog =
+     canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
++  const composeIntentRef = useRef<ConfessionsViewProps['composeIntent']>(null);
++  useEffect(() => {
++    if (composeIntent) composeIntentRef.current = composeIntent;
++  }, [composeIntent]);
+   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
+   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
+   const [density, setDensity] = useState<Density>(() => {
+@@ -766,6 +780,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
+ 
+   const openComposer = () => {
+     resetComposer();
++    const intent = composeIntentRef.current;
++    composeIntentRef.current = null;
++    if (intent) {
++      setCategory(intent.category);
++      setPostAs(intent.postAs);
++    }
+     setCreateOpen(true);
+   };
+ 
+diff --git a/src/components/FeedView.tsx b/src/components/FeedView.tsx
+index 73674ac..c249423 100644
+--- a/src/components/FeedView.tsx
++++ b/src/components/FeedView.tsx
+@@ -12,6 +12,8 @@ interface FeedViewProps {
+   confessions: CampusConfession[];
+   onOpenNotices: () => void;
+   onOpenGist: () => void;
++  /** Opens the Gist screen with its composer ready for a campus Gist post. */
++  onComposeGist: () => void;
+ }
+ 
+ /** Timestamps arrive as ISO strings, epoch numbers or Date objects. */
+@@ -159,6 +161,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
+   confessions,
+   onOpenNotices,
+   onOpenGist,
++  onComposeGist,
+ }) => {
+   const [segment, setSegment] = useState<Segment>('campus');
+ 
+@@ -226,7 +229,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
+           <p className="text-[14px] font-semibold text-ink">{emptyCopy}</p>
+           <button
+             type="button"
+-            onClick={onOpenGist}
++            onClick={onComposeGist}
+             className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-brand px-4 text-[13px] font-bold text-on-brand"
+           >
+             Open Gist
+diff --git a/src/services/supabaseService.ts b/src/services/supabaseService.ts
+index eb89964..85f99cf 100644
+--- a/src/services/supabaseService.ts
++++ b/src/services/supabaseService.ts
+@@ -5309,6 +5309,18 @@ export function subscribeToWorkspaceData(
+       );
+     }
+ 
++    // Sending a message must never leave its own thread badged as unread.
++    // The local read floor is what the unread fallback compares against, so
++    // advance it to the moment we sent.
++    if (row.sender_id === uid) {
++      const sentMs = Date.parse(nowIso) || Date.now();
++      const reads = readLocalStorage<Record<string, number>>(`gsu_chat_reads_${uid}`, {});
++      if (sentMs > (reads[row.chat_id] ?? 0)) {
++        reads[row.chat_id] = sentMs;
++        writeLocalStorage(`gsu_chat_reads_${uid}`, reads);
++      }
++    }
++
+     if (updatedAny) {
+       computeAndEmitChats();
+     }
