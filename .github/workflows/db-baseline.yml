@@ -1,16 +1,18 @@
 name: DB schema baseline (manual)
 
 # Manual, schema-only dump used to close P78: the repository has no readable
-# baseline, and 19 migrations exist only in a live ledger.
+# baseline, and the live migration ledger is a repaired subset of the real
+# history.
 #
 # Produces, from PRODUCTION by default:
 #   gsu-baseline-<stamp>.sql        readable schema (no data, no owners)
 #   gsu-baseline-<stamp>.ledger.csv version, name and applied time from
 #                                   supabase_migrations.schema_migrations
 #
-# The pair is what a reviewer needs: the schema as it actually is, plus the
-# history that produced it. Compare the ledger against supabase/migrations/
-# before treating the dump as a replayable baseline.
+# The pair is committed to the `schema-baseline` branch under
+# supabase/baseline/ so a reviewer (or a fresh environment) has the schema as
+# it actually is plus the history that produced it. Merge that branch like any
+# other change; this workflow never writes to main.
 #
 # Secrets needed (repo Settings > Secrets and variables > Actions):
 #   BASELINE_DB_URL  Supabase "Session pooler" connection string, password filled in
@@ -27,13 +29,18 @@ on:
         default: production
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Install PostgreSQL 17 client
         run: |
           sudo apt-get update
@@ -80,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           /usr/lib/postgresql/17/bin/psql "$DB_URL" -v ON_ERROR_STOP=1 \
-            -c "\copy (select version, name, inserted_at from supabase_migrations.schema_migrations order by version) to 'gsu-baseline-$STAMP.ledger.csv' with (format csv, header true)"
+            -c "\\copy (select version, name, inserted_at from supabase_migrations.schema_migrations order by version) to 'gsu-baseline-$STAMP.ledger.csv' with (format csv, header true)"
           wc -l "gsu-baseline-$STAMP.ledger.csv"
 
       - name: Check the dump is readable and free of data
@@ -100,3 +107,20 @@ jobs:
             gsu-baseline-*.sql
             gsu-baseline-*.ledger.csv
           retention-days: 30
+
+      # The repository is the durable copy: artifacts expire, a branch does not.
+      - name: Commit the baseline to the schema-baseline branch
+        run: |
+          set -euo pipefail
+          mkdir -p supabase/baseline
+          cp "gsu-baseline-$STAMP.sql" supabase/baseline/production-schema.sql
+          cp "gsu-baseline-$STAMP.ledger.csv" supabase/baseline/production-ledger.csv
+          git config user.name "gsu-baseline-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/baseline
+          if git diff --cached --quiet; then
+            echo "Baseline unchanged; nothing to publish."
+            exit 0
+          fi
+          git commit -m "chore: refresh the production schema baseline ($STAMP)"
+          git push origin HEAD:refs/heads/schema-baseline --force
