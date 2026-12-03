@@ -1,7 +1,8 @@
 import { FeedView } from './components/FeedView';
 import type { CreateAction } from './components/CreateSheet';
 import { StreakCard } from './components/StreakCard';
-import { computeBadges, computePoints, computeStreak } from './lib/engagement';
+import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
+import { useEngagement } from './lib/campusEngagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
 const LazyStaffVouchInbox = React.lazy(() =>
@@ -1173,10 +1174,18 @@ function MainApp() {
     });
   }, [announcements, currentUser, effectiveDepartments]);
 
+  // The persisted layer. Signed out, this clears rather than keeping the last
+  // person's numbers on screen.
+  const storedEngagement = useEngagement(currentUser?.uid ?? null);
+
   /**
-   * Engagement is derived, never stored: every point, streak day and badge is
-   * computed from rows the app already holds (lib/engagement.ts). Nothing here
-   * costs a query.
+   * Engagement, in two layers.
+   *
+   * The derived layer (lib/engagement.ts) needs no query and is always available,
+   * so the card renders something true on the first frame. The persisted layer
+   * (lib/campusEngagement.ts) then supersedes the counts with what the database
+   * actually awarded. Until it settles — or forever, if the tables are not there —
+   * the derived numbers stand on their own.
    */
   const engagement = useMemo(() => {
     if (!currentUser) {
@@ -1186,13 +1195,14 @@ function MainApp() {
         badges: [],
       };
     }
-    const streak = computeStreak(currentUser, announcements, confessions);
-    return {
-      streak,
+    const derivedStreak = deriveStreak(currentUser, announcements, confessions);
+    const derived = {
+      streak: derivedStreak,
       points: computePoints(currentUser, announcements, confessions),
-      badges: computeBadges(currentUser, announcements, confessions, streak),
+      badges: computeBadges(currentUser, announcements, confessions, derivedStreak),
     };
-  }, [currentUser, announcements, confessions]);
+    return mergeEngagement(derived, storedEngagement.snapshot);
+  }, [currentUser, announcements, confessions, storedEngagement.snapshot]);
 
   /**
    * Unread notice counts per tier, so the Chats tab can badge each entry point

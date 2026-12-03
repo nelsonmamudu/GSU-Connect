@@ -22,6 +22,7 @@
     "test:storage-flag": "tsx --test tests/storage-flag.test.ts",
     "test:collapsed-cards": "tsx --test tests/collapsed-cards.test.ts",
     "test:engagement": "tsx --test tests/engagement.test.ts",
+    "test:engagement-merge": "tsx --test tests/engagement-merge.test.ts",
     "test:engagement-db": "node supabase/tests/campus-engagement.mjs",
     "test:palette": "tsx --test tests/palette.test.ts",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",

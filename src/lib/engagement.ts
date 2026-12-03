@@ -40,7 +40,21 @@ function dayDelta(a: string, b: string): number {
 
 /* ------------------------------------------------------------------ points */
 
-export type PointReason = 'notice' | 'gist' | 'upvote' | 'helpful' | 'material' | 'streak';
+/**
+ * Every way a point can be earned, which is the `reason` check on the
+ * campus_points table. The derived path can only prove the first three; the rest
+ * exist because the ledger records them, and they are listed here so one type
+ * describes a real row rather than the subset a browser can see.
+ */
+export type PointReason =
+  | 'notice'
+  | 'gist'
+  | 'upvote'
+  | 'helpful'
+  | 'material'
+  | 'visit'
+  | 'streak'
+  | 'moderation';
 
 export interface PointAward {
   reason: PointReason;
@@ -289,6 +303,115 @@ function actionStamps(
   return values
     .map((v) => (v ? new Date(v as string).getTime() : NaN))
     .filter((n) => !Number.isNaN(n));
+}
+
+/* --------------------------------------------------------- stored snapshot */
+
+/**
+ * What the persisted tables hold, once read. Lives here rather than beside the
+ * reader so that merging it is a pure function that a test can call without a
+ * Supabase client in scope.
+ */
+export interface EngagementSnapshot {
+  /** Sum of the ledger. Authoritative when present. */
+  points: number;
+  /** The breakdown rows, grouped back from ledger entries. */
+  awards: PointsBreakdown['awards'];
+  streak: {
+    current: number;
+    longest: number;
+    /** Banked freezes, 0-2. */
+    freezes: number;
+    /** True when the stored `last_active_on` is today. */
+    activeToday: boolean;
+  } | null;
+  /** Badge ids held, with the family the database recorded. */
+  badges: Array<{ id: string; family: BadgeFamily }>;
+  /** Local day keys with a counted day, newest first. */
+  activeDays: string[];
+}
+
+/**
+ * How each ledger reason reads on the "how your points were earned" list.
+ *
+ * `each` is only used when the ledger is not available and a count has to be
+ * multiplied; when the ledger is available the real sum is shown instead, so a
+ * corrected or negative row still adds up.
+ */
+export const REASON_LABELS: Record<PointReason, { label: string; each: number }> = {
+  notice: { label: 'Notices published', each: 25 },
+  gist: { label: 'Gists posted', each: 25 },
+  upvote: { label: 'Reactions received', each: 2 },
+  helpful: { label: 'Helpful answers', each: 30 },
+  material: { label: 'Materials shared', each: 40 },
+  visit: { label: 'Days visited', each: 10 },
+  streak: { label: 'Milestones reached', each: 100 },
+  moderation: { label: 'Kept the board tidy', each: 15 },
+};
+
+/**
+ * Put the stored numbers over the derived ones.
+ *
+ * The two paths are not rivals: the ledger knows what was actually awarded
+ * (including days visited, milestones and freezes, which leave no row anywhere
+ * else), and the derivation knows the badge catalogue, including the ones still
+ * locked. Merging keeps both honest.
+ *
+ * `points` and `streak` come from the ledger because they are counts of things
+ * that happened. A badge is unlocked if *either* source can prove it, so a stored
+ * `rep-default` does not relock when the notice that earned it is deleted, and a
+ * badge derived from a real notice is not hidden if the trigger has not fired yet.
+ */
+export function mergeEngagement(
+  derived: { streak: StreakState; points: PointsBreakdown; badges: Badge[] },
+  snapshot: EngagementSnapshot | null,
+): { streak: StreakState; points: PointsBreakdown; badges: Badge[] } {
+  if (!snapshot) return derived;
+
+  const held = new Map(snapshot.badges.map((badge) => [badge.id, badge.family]));
+
+  const badges = derived.badges.map((badge) =>
+    held.has(badge.id) ? { ...badge, unlocked: true } : badge,
+  );
+
+  // A badge can be held that the catalogue does not describe yet (a future award
+  // from the server). Show it rather than dropping it: the student earned it.
+  const known = new Set(badges.map((badge) => badge.id));
+  for (const [id, family] of held) {
+    if (known.has(id)) continue;
+    badges.push({
+      id,
+      name: id
+        .split('-')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' '),
+      family,
+      evidence: 'Awarded by GSU Connect',
+      unlocked: true,
+    });
+  }
+
+  // The calendar and the run are separate facts: a student can have counted days
+  // recorded without a streak row (a project restored from a partial backup, or
+  // the gap between the two inserts in record_campus_activity). So the stored
+  // days are preferred on their own, not only when a streak row came with them.
+  const activeDays = snapshot.activeDays.length > 0 ? snapshot.activeDays : derived.streak.activeDays;
+
+  const streak = snapshot.streak
+    ? {
+        current: snapshot.streak.current,
+        longest: Math.max(snapshot.streak.longest, derived.streak.longest),
+        activeToday: snapshot.streak.activeToday,
+        activeDays,
+      }
+    : { ...derived.streak, activeDays };
+
+  const points =
+    snapshot.points !== 0 || snapshot.awards.length > 0
+      ? { total: snapshot.points, awards: snapshot.awards }
+      : derived.points;
+
+  return { streak, points, badges };
 }
 
 /* -------------------------------------------------------------- countdowns */
