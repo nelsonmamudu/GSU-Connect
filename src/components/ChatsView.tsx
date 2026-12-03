@@ -161,6 +161,46 @@ function isDirectImageSrc(src: string): boolean {
   );
 }
 
+/**
+ * The messages table stores reactions as one uid -> emoji map, the shape
+ * `toggle_message_reaction` writes. Guard the render path anyway: a reaction
+ * whose value is not a short string (a uid, an array, null) means the row is
+ * malformed, and showing it would print a raw id inside the count pill.
+ */
+function isReactionEmoji(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 16 && !value.includes(' ');
+}
+
+/**
+ * Reactions may arrive either as the documented uid -> emoji map or as an
+ * emoji -> [uid] grouping. Normalise to a single map keyed by user id so the
+ * current user can always be labelled "You" instead of their raw id.
+ */
+function normaliseReactions(
+  raw: Record<string, unknown> | null | undefined,
+  currentUserUid: string
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [key, value] of Object.entries(raw)) {
+    if (isReactionEmoji(value)) {
+      out[key] = value;
+      continue;
+    }
+    // Inverted legacy shape: key is the emoji, value lists who reacted.
+    if (Array.isArray(value) && isReactionEmoji(key)) {
+      for (const uid of value) {
+        if (typeof uid === 'string' && uid) out[uid] = key;
+      }
+    }
+  }
+  // The signed-in user's own entry is authoritative for "You".
+  if (currentUserUid && out[currentUserUid] === undefined && isReactionEmoji(raw[currentUserUid])) {
+    out[currentUserUid] = raw[currentUserUid] as string;
+  }
+  return out;
+}
+
 const SignedChatImage: React.FC<
   React.ImgHTMLAttributes<HTMLImageElement> & { src: string }
 > = ({ src, alt, ...rest }) => {
@@ -3919,7 +3959,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           ? `Read by ${msgReaders[0].fullName}, ${msgReaders[1].fullName} +${msgReaders.length - 2}`
                           : '';
 
-                  const reactionsMap = msg.reactions || {};
+                  const reactionsMap = normaliseReactions(msg.reactions, currentUser.uid);
                   const myReaction = reactionsMap[currentUser.uid] || null;
                   const isDeleted = Boolean(msg.deletedAt);
                   const isPickerOpen =
@@ -3958,7 +3998,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       { emoji: string; count: number; users: string[]; reactedByMe: boolean }
                     >();
                     for (const [uid, emoji] of Object.entries(reactionsMap)) {
-                      if (!emoji) continue;
+                      // Only uid -> emoji pairs are renderable. Anything else
+                      // (e.g. a legacy emoji -> [uid] row) would put an id in
+                      // the emoji slot and print raw uids in the pill.
+                      if (!isReactionEmoji(emoji)) continue;
                       const existing = counts.get(emoji);
                       const displayName =
                         uid === currentUser.uid

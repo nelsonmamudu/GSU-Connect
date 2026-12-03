@@ -1612,7 +1612,7 @@ function MainApp() {
   return (
     <div className="min-h-screen app-shell flex flex-col bg-transparent md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
-      <aside className="glass-chrome hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
+      <aside className="glass-chrome relative hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:top-0 md:left-0 md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-2 pt-1">
             <div className="w-10 h-10 rounded-2xl bg-brand text-on-brand flex items-center justify-center shrink-0">
@@ -2104,7 +2104,7 @@ function MainApp() {
             </React.Suspense>
           )}
 
-          {activeTab === 'profile' && (
+          {activeTab === 'profile' && !(adminPanelOpen && hasAdminTab) && (
             <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">

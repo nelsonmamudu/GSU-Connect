@@ -457,6 +457,21 @@ const server = createServer(async (req, res) => {
     const rest = path.slice('/rest/v1/'.length);
     if (rest.startsWith('rpc/')) {
       const name = rest.slice(4);
+      // Mirrors public.toggle_message_reaction: reactions is a uid -> emoji map
+      // and a repeat tap removes the entry. Without this the app's optimistic
+      // state and the mocked row disagreed, and the pill rendered a raw id.
+      if (name === 'toggle_message_reaction') {
+        const messageId = body?.p_message_id;
+        const emoji = body?.p_emoji;
+        const row = messages.find((m) => m.id === messageId);
+        if (!row) return json(res, 404, { message: 'Message not found' });
+        const current = row.reactions && typeof row.reactions === 'object' ? row.reactions : {};
+        const next = { ...current };
+        if (next['u-me'] === emoji) delete next['u-me'];
+        else next['u-me'] = emoji;
+        row.reactions = next;
+        return json(res, 200, next);
+      }
       if (name === 'check_own_entry') return json(res, 200, meFor());
       if (name === 'elevated_workspace_access') {
         return json(res, 200, ['founder', 'admin'].includes(persona));
