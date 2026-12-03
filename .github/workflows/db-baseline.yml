@@ -6,8 +6,8 @@ name: DB schema baseline (manual)
 #
 # Produces, from PRODUCTION by default:
 #   gsu-baseline-<stamp>.sql        readable schema (no data, no owners)
-#   gsu-baseline-<stamp>.ledger.csv version, name and applied time from
-#                                   supabase_migrations.schema_migrations
+#   gsu-baseline-<stamp>.ledger.csv version and name for every applied
+#                                   migration, in order
 #
 # The pair is committed to the `schema-baseline` branch under
 # supabase/baseline/ so a reviewer (or a fresh environment) has the schema as
@@ -88,9 +88,9 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo 'version,name,inserted_at'
+            echo 'version,name'
             /usr/lib/postgresql/17/bin/psql "$DB_URL" -v ON_ERROR_STOP=1 -At -F, \
-              -c "select version, name, inserted_at from supabase_migrations.schema_migrations order by version"
+              -c "select version, coalesce(name, '') from supabase_migrations.schema_migrations order by version"
           } > "gsu-baseline-$STAMP.ledger.csv"
           wc -l "gsu-baseline-$STAMP.ledger.csv"
 
