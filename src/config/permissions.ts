@@ -113,6 +113,7 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
   const founder = active && role === 'founder';
   const facultyAdmin = active && role === 'faculty_admin' && facultyMatch;
   const deptAdmin = active && role === 'dept_admin' && departmentMatch;
+  const lecturer = active && role === 'lecturer' && departmentMatch;
 
   // Every flag below is a named capability, checked against the role bundle in
   // config/capabilities.ts. The scope expressions stay here because only the
@@ -144,7 +145,7 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
       ['lecturer', 'dept_admin', 'class_rep', 'student', 'alumni'].includes(targetRole);
   } else if (deptAdmin) {
     canAssignRoles =
-      !targetRole || ['class_rep', 'student', 'alumni'].includes(targetRole);
+      !target || ['class_rep', 'student', 'alumni'].includes(targetRole);
   }
 
   const postGlobalNotice = has('notice.publish.global');
@@ -168,7 +169,8 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
     canPostFacultyNotice:
       postFacultyNotice && (founder || facultyAdmin || granted('notice.publish.faculty')),
     canPostDeptNotice:
-      postDeptNotice && (founder || facultyAdmin || deptAdmin || granted('notice.publish.department')),
+      postDeptNotice &&
+      (founder || facultyAdmin || deptAdmin || lecturer || granted('notice.publish.department')),
     canEditTimetable,
     canModerateCampus,
     canAccessAdminPanel:
