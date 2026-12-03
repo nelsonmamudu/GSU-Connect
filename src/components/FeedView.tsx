@@ -12,6 +12,8 @@ interface FeedViewProps {
   confessions: CampusConfession[];
   onOpenNotices: () => void;
   onOpenGist: () => void;
+  /** Opens the Gist screen with its composer ready for a campus Gist post. */
+  onComposeGist: () => void;
 }
 
 /** Timestamps arrive as ISO strings, epoch numbers or Date objects. */
@@ -159,6 +161,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   confessions,
   onOpenNotices,
   onOpenGist,
+  onComposeGist,
 }) => {
   const [segment, setSegment] = useState<Segment>('campus');
 
@@ -226,7 +229,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           <p className="text-[14px] font-semibold text-ink">{emptyCopy}</p>
           <button
             type="button"
-            onClick={onOpenGist}
+            onClick={onComposeGist}
             className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-brand px-4 text-[13px] font-bold text-on-brand"
           >
             Open Gist
