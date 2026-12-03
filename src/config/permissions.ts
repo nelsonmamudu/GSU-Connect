@@ -145,7 +145,7 @@ function computePermissions(profile?: PermissionProfile | null, target?: Permiss
       ['lecturer', 'dept_admin', 'class_rep', 'student', 'alumni'].includes(targetRole);
   } else if (deptAdmin) {
     canAssignRoles =
-      !target || ['class_rep', 'student', 'alumni'].includes(targetRole);
+      !targetRole || ['class_rep', 'student', 'alumni'].includes(targetRole);
   }
 
   const postGlobalNotice = has('notice.publish.global');
