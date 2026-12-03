@@ -2,6 +2,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 // One stylesheet, one material: Solid Soft surfaces, no blur and no wallpaper.
 import './index.css';
+// Temporary: the type-and-chrome comparison (?look=a|b). Removed once one wins.
+import { applyLook } from './lookVariant';
+
+applyLook();
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';

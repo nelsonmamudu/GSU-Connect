@@ -1526,3 +1526,143 @@ html.dark .policy-scrim {
     border-color: var(--color-line-strong);
   }
 }
+
+/* ==========================================================================
+ * LOOK COMPARISON — TEMPORARY SCAFFOLD
+ * --------------------------------------------------------------------------
+ * Two candidate looks for the friendlier direction, switched by
+ * `?look=a|b` (see src/lookVariant.ts) and scoped entirely under
+ * `html[data-look]`, so the shipped design is untouched.
+ *
+ * Both variants share ONE set of chrome and type decisions: larger, tighter
+ * headlines; sentence-case warm ink instead of the uppercase-capsule habit;
+ * softer 18/20px radii in place of the pill-everywhere language; roomier
+ * padding on the cards that hold real content. The ONLY difference between a
+ * and b is the typeface — so the choice is about type, not about two
+ * different redesigns.
+ *
+ * A: the system stack, tuned by hand. Zero download.
+ * B: Plus Jakarta Sans, already vendored in public/fonts (292 kB of DM Sans,
+ *    Plus Jakarta Sans and JetBrains Mono have sat unused there since #127 —
+ *    this is the direction they were evidently bought for).
+ *
+ * Delete the losing branch, this block and src/lookVariant.ts once chosen.
+ * ========================================================================== */
+
+/* The vendored faces, declared once. `swap` so a slow font never blocks paint. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-800-normal.woff2') format('woff2');
+}
+
+/* ---- The shared chrome: identical in a and b ---------------------------- */
+html[data-look] {
+  /* A friendlier radius language. Only genuinely round things stay pills. */
+  --look-r-card: 18px;
+  --look-r-panel: 20px;
+  --look-r-control: 14px;
+}
+
+/* Headlines: bigger, tighter, warmer. The loudest single signal. */
+html[data-look] h1 {
+  font-weight: 800;
+  letter-spacing: -0.038em;
+  line-height: 1.02;
+}
+
+html[data-look] .font-display {
+  letter-spacing: -0.028em;
+}
+
+/* Cards and groups stop being 12px boxes. */
+html[data-look] :is(.gx-card, .glass-card) {
+  border-radius: var(--look-r-card);
+}
+
+html[data-look] :is(.gx-group, .glass-panel, .neo-tile) {
+  border-radius: var(--look-r-panel);
+}
+
+html[data-look] :is(.gx-sheet, .glass-sheet, .lg.lg-sheet):not([class*='rounded']) {
+  border-radius: 24px 24px 0 0;
+}
+
+/* The caps habit is what makes the product read as a bursary portal. Inside a
+   variant, every eyebrow label goes sentence-case and drops its wide tracking;
+   weight and colour carry the hierarchy instead of shouting.
+
+   Two sources have to be caught: the rules below (`>.gx-section-head h2`,
+   `.gx-label`) and the 68 inline `uppercase` utilities in the components, which
+   are matched on the class attribute itself. */
+html[data-look] .gx-section-head,
+html[data-look] .gx-section-head > h2,
+html[data-look] .gx-label,
+html[data-look] [class*='uppercase'] {
+  text-transform: none;
+  letter-spacing: -0.005em;
+}
+
+/* Sentence case needs a little more size and weight to hold the same
+   position that 9px caps used to. */
+html[data-look] .gx-section-head,
+html[data-look] .gx-section-head > h2 {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-ink-soft);
+}
+
+html[data-look] .gx-label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* The welcome screen's sample cards breathe. */
+html[data-look] .auth-stack-card {
+  border-radius: var(--look-r-card);
+}
+
+/* Controls pick one radius instead of three. */
+html[data-look] :is(.gx-row, .gx-action) {
+  border-radius: var(--look-r-control);
+}
+
+/* ---- B only: the face -------------------------------------------------- */
+html[data-look='b'] {
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: var(--font-display);
+}
+
+html[data-look='b'] body {
+  font-family: var(--font-display);
+}
+
+/* Jakarta runs a touch wide at body sizes; pull the small text in a hair so
+   density holds against the system stack. */
+html[data-look='b'] :is(p, li, label, button, a, span) {
+  letter-spacing: -0.006em;
+}
