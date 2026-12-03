@@ -61,7 +61,7 @@ function NoticeCard({
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-bold text-brand">
             <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Official
+            Notice
           </span>
           <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
             {scopeLabel(announcement)}
@@ -147,10 +147,10 @@ function GistCard({
 
 /**
  * Feed is the "Belong" surface: one scoped stream built from the two things the
- * app already publishes — official notices and the campus Gist. Nothing here is
- * sample data, and nothing needed a new table, so the tab is real on day one.
+ * app already publishes — notices and the campus Gist. Nothing here is sample
+ * data, and nothing needed a new table, so the tab is real on day one.
  *
- * The three segments are the blueprint's Campus · My Class · Official. "My
+ * The three segments are the blueprint's Campus · My Class · Notices. "My
  * class" is a scope test on the notice's own target fields, not a guess.
  */
 export const FeedView: React.FC<FeedViewProps> = ({
@@ -187,7 +187,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
 
   const emptyCopy =
     segment === 'official'
-      ? 'No official notices yet. When a lecturer or rep posts one, it lands here first.'
+      ? 'No notices yet. When a lecturer or rep posts one, it lands here first.'
       : segment === 'class'
         ? 'Nothing addressed to your department or level yet.'
         : 'Nothing on campus yet. Share the first Gist.';
@@ -209,7 +209,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
           items={[
             { key: 'campus', label: 'Campus' },
             { key: 'class', label: 'My Class' },
-            { key: 'official', label: 'Official' },
+            { key: 'official', label: 'Notices' },
           ]}
           value={segment}
           onChange={(next) => setSegment(next as Segment)}

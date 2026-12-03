@@ -30,7 +30,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
     {
       key: 'notices',
       label: 'Notice Board',
-      hint: 'Official notices, scoped to you',
+      hint: 'Campus notices, scoped to you',
       icon: Megaphone,
       onClick: onOpenNotices,
     },
