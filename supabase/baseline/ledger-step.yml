@@ -1,9 +1,0 @@
-      - name: Dump the migration ledger
-        run: |
-          set -euo pipefail
-          {
-            echo 'version,name,inserted_at'
-            /usr/lib/postgresql/17/bin/psql "$DB_URL" -v ON_ERROR_STOP=1 -At -F, \
-              -c "select version, coalesce(name, ''), '' from supabase_migrations.schema_migrations order by version"
-          } > "gsu-baseline-$STAMP.ledger.csv"
-          wc -l "gsu-baseline-$STAMP.ledger.csv"
