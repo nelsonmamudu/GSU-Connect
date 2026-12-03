@@ -112,7 +112,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   return (
     <div className="space-y-4 bg-transparent">
       <div className="min-w-0 px-1">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink">
+        <h1 className="type-page-title">
           {currentUser.department || 'Your department'}
         </h1>
         <p className="text-[13px] text-ink-muted">{levelLabel}</p>

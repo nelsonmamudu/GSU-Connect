@@ -771,7 +771,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
 
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+            <h2 className="type-page-title">
               {currentUser.fullName}
             </h2>
           </div>

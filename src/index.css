@@ -47,16 +47,24 @@
   --color-emerald-900: #063d2b;
   --color-emerald-950: #04150e;
 
-  /* Role tokens. Components read these, never a ramp step. */
-  --color-canvas: #f4f1ea;
-  --color-surface: #fffdf8;
-  --color-sunken: #f1eee7;
-  --color-line: #e6e1d6;
-  --color-line-strong: #d5cfc0;
-  --color-ink: #1a1814;
-  --color-ink-soft: #3a352c;
-  --color-ink-body: #4a4438;
-  --color-ink-muted: #6b665c;
+  /*
+   * Role tokens. Components read these, never a ramp step.
+   *
+   * Three surfaces at distinct luminance so depth reads without a shadow:
+   * canvas (the paper the app sits on) < sunken (wells, fields, pressed rows)
+   * < surface (cards, sheets, anything that floats above the page). The gaps
+   * are deliberately wider than one perceptual step; a card on canvas is
+   * obvious at a glance, and a field inside a card still separates.
+   */
+  --color-canvas: #efece3;
+  --color-surface: #fffefb;
+  --color-sunken: #f0ede5;
+  --color-line: #e0dbcd;
+  --color-line-strong: #c9c2af;
+  --color-ink: #16140f;
+  --color-ink-soft: #302c24;
+  --color-ink-body: #443f35;
+  --color-ink-muted: #6a6459;
   --color-brand: #047857;
   --color-brand-strong: #036546;
   --color-brand-subtle: #d9f2e6;
@@ -115,15 +123,15 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #141310;
-    --color-surface: #1d1b17;
-    --color-sunken: #26231e;
-    --color-line: #34302a;
-    --color-line-strong: #463f36;
-    --color-ink: #f2efe8;
-    --color-ink-soft: #dcd7cc;
-    --color-ink-body: #cdc7ba;
-    --color-ink-muted: #a29c8f;
+    --color-canvas: #100f0d;
+    --color-surface: #1e1c18;
+    --color-sunken: #2a2620;
+    --color-line: #3a352d;
+    --color-line-strong: #524b40;
+    --color-ink: #f6f3ec;
+    --color-ink-soft: #e0dbd0;
+    --color-ink-body: #cfc9bc;
+    --color-ink-muted: #a49d8f;
     --color-brand: #34d399;
     --color-brand-strong: #6ee7b7;
     --color-brand-subtle: #0f3a2b;
@@ -281,20 +289,30 @@
  */
 @utility shadow-resting {
   box-shadow:
-    0 1px 1px 0 rgb(26 24 20 / 0.04),
-    0 1px 3px 0 rgb(26 24 20 / 0.06);
+    0 1px 1px 0 rgb(26 24 20 / 0.05),
+    0 1px 2px 0 rgb(26 24 20 / 0.05),
+    0 2px 6px -2px rgb(26 24 20 / 0.05);
+}
+
+/* Dark surfaces need a touch more shadow to read as lifted at all. */
+@utility shadow-resting-dark {
+  box-shadow:
+    0 1px 2px 0 rgb(0 0 0 / 0.4),
+    0 4px 10px -4px rgb(0 0 0 / 0.45);
 }
 
 @utility shadow-raised {
   box-shadow:
-    0 2px 4px -1px rgb(26 24 20 / 0.07),
-    0 4px 10px -3px rgb(26 24 20 / 0.1);
+    0 1px 2px -1px rgb(26 24 20 / 0.06),
+    0 4px 8px -2px rgb(26 24 20 / 0.08),
+    0 8px 20px -8px rgb(26 24 20 / 0.1);
 }
 
 @utility shadow-overlay {
   box-shadow:
-    0 8px 16px -6px rgb(26 24 20 / 0.14),
-    0 20px 40px -16px rgb(26 24 20 / 0.22);
+    0 2px 6px -2px rgb(26 24 20 / 0.08),
+    0 12px 24px -8px rgb(26 24 20 / 0.14),
+    0 28px 56px -20px rgb(26 24 20 / 0.24);
 }
 
 @layer base {
@@ -318,6 +336,79 @@
 }
 
 /* Always-dark surfaces: call sheets, lightboxes, view-once viewers. */
+/*
+ * Type hierarchy.
+ *
+ * Four steps, each distinct in size, weight and tracking so the eye can rank a
+ * dense card without reading it: a page title, a card headline, body copy and
+ * metadata. Tracking tightens as size grows and relaxes as it shrinks, which is
+ * what makes the small steps stay legible instead of feeling cramped.
+ *
+ * Components should reach for these instead of hand-picking text-xl/font-bold
+ * pairs, so every screen ranks content the same way.
+ */
+@utility type-page-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  color: var(--color-ink);
+}
+
+@utility type-section-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--color-ink);
+}
+
+@utility type-card-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.011em;
+  color: var(--color-ink);
+}
+
+@utility type-body {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--color-ink-body);
+}
+
+@utility type-meta {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+/* Timestamps want tabular figures but not the uppercase eyebrow treatment. */
+@utility type-timestamp {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+@utility type-eyebrow {
+  font-size: 0.6563rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
 @utility bg-on-dark {
   background-color: #1a1814;
 }
@@ -386,11 +477,13 @@
   --gx-edge-soft: var(--color-line);
   --gx-hairline: var(--color-line);
   --gx-shadow:
-    0 1px 1px rgba(26, 24, 20, 0.04),
-    0 10px 24px -22px rgba(26, 24, 20, 0.35);
+    0 1px 1px rgba(26, 24, 20, 0.05),
+    0 2px 4px -2px rgba(26, 24, 20, 0.05),
+    0 12px 28px -24px rgba(26, 24, 20, 0.4);
   --gx-shadow-float:
     0 2px 6px -2px rgba(26, 24, 20, 0.1),
-    0 18px 36px -18px rgba(26, 24, 20, 0.22);
+    0 8px 18px -10px rgba(26, 24, 20, 0.12),
+    0 22px 44px -20px rgba(26, 24, 20, 0.24);
   --gx-blur: 0px;
 
   /* Legacy material tokens, kept so older inline styles resolve to solid. */
@@ -413,10 +506,12 @@
 html.dark {
   --gx-shadow:
     0 1px 1px rgba(0, 0, 0, 0.4),
-    0 10px 24px -22px rgba(0, 0, 0, 0.8);
+    0 2px 5px -2px rgba(0, 0, 0, 0.45),
+    0 14px 30px -24px rgba(0, 0, 0, 0.9);
   --gx-shadow-float:
-    0 2px 8px -2px rgba(0, 0, 0, 0.5),
-    0 20px 40px -18px rgba(0, 0, 0, 0.8);
+    0 2px 8px -2px rgba(0, 0, 0, 0.55),
+    0 10px 22px -10px rgba(0, 0, 0, 0.55),
+    0 26px 52px -22px rgba(0, 0, 0, 0.85);
 }
 
 /* ---- Content surfaces ---------------------------------------------------- */
@@ -475,8 +570,8 @@ html.dark {
 
 .glass-field {
   background: var(--color-sunken);
-  border: 1px solid var(--color-line);
-  box-shadow: inset 0 1px 2px rgba(26, 24, 20, 0.04);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: inset 0 1px 2px rgba(26, 24, 20, 0.05);
 }
 
 html.dark .glass-field {
@@ -702,18 +797,29 @@ html.dark .gx-sheet {
 .gx-tabbar {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  /* A real floor, not just the inset: the bar keeps 12px of air under it on
+     every phone, including the ones with a home indicator. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + max(0.625rem, 0.75rem));
   transform: translateX(-50%);
   z-index: 40;
-  width: min(30rem, calc(100vw - 1.5rem));
+  width: min(29rem, calc(100vw - 1.25rem));
   border-radius: 999px;
-  padding: 6px;
+  padding: 7px;
+  gap: 2px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
   box-shadow:
-    0 2px 8px -4px rgba(26, 24, 20, 0.12),
-    0 18px 36px -18px rgba(26, 24, 20, 0.32);
+    0 1px 2px -1px rgba(26, 24, 20, 0.06),
+    0 4px 12px -4px rgba(26, 24, 20, 0.1),
+    0 22px 44px -20px rgba(26, 24, 20, 0.34);
+}
+
+html.dark .gx-tabbar {
+  box-shadow:
+    0 1px 2px -1px rgba(0, 0, 0, 0.5),
+    0 6px 16px -6px rgba(0, 0, 0, 0.55),
+    0 26px 52px -20px rgba(0, 0, 0, 0.85);
 }
 
 /*
@@ -746,11 +852,13 @@ html.dark .gx-tabbar {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 48px;
-  padding: 4px 2px;
+  gap: 3px;
+  min-height: 52px;
+  padding: 7px 2px 6px;
   border-radius: 999px;
-  transition: color 160ms var(--gx-ease);
+  transition:
+    color 160ms var(--gx-ease),
+    transform 160ms var(--gx-ease);
 }
 
 .gx-tab:active {
@@ -760,12 +868,17 @@ html.dark .gx-tabbar {
 /* One highlight that glides between slots. Its geometry is driven from App.tsx. */
 .gx-tab-glide {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 6px;
+  top: 7px;
+  bottom: 7px;
+  left: 7px;
   border-radius: 999px;
   background: var(--color-brand-subtle);
   border: 1px solid var(--color-success-line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+html.dark .gx-tab-glide {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 html.dark .gx-tab-glide {

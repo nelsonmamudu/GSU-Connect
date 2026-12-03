@@ -542,7 +542,7 @@ async function chapterChats(browser) {
   }
 
   // ---- Focus mode
-  const simulate = page.getByRole('button', { name: /Simulate: class in session/ }).first();
+  const simulate = page.getByRole('button', { name: /Simulate class/i }).first();
   if (await simulate.count()) {
     await simulate.click();
     await page.waitForTimeout(900);

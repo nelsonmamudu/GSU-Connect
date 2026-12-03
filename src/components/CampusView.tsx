@@ -46,7 +46,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
   return (
     <div className="space-y-4 bg-transparent">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-tight text-ink">
+        <h1 className="type-page-title">
           Campus
         </h1>
         <p className="text-[12.5px] font-medium text-ink-muted">

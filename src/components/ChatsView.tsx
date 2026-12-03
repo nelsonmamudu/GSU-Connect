@@ -3427,7 +3427,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         }`}
       >
         {!activeChat ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+          <div className="flex-1 flex flex-col items-center justify-center bg-sunken/40 p-8 text-center dark:bg-sunken/30">
             <div className="w-14 h-14 rounded-xl bg-brand-subtle text-brand flex items-center justify-center mb-3">
               <MessageSquare className="w-7 h-7" />
             </div>

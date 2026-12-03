@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MailCheck } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useTurnstile } from './Turnstile';
 import { friendlyEntryError } from '../utils/entryErrors';
@@ -38,7 +39,21 @@ function isSnoozed(): boolean {
   try { return Number(localStorage.getItem(DISMISS_KEY) || 0) > Date.now(); } catch { return false; }
 }
 
-export function RecoveryEmailPrompt() {
+interface RecoveryEmailPromptProps {
+  /** Called after "Later"/"Done" so the host can collapse the slot it opened. */
+  onDismiss?: () => void;
+}
+
+/**
+ * The recovery-email nudge, rendered as an inline strip in the document flow.
+ *
+ * It is deliberately not a dialog, sheet or fixed overlay: it must never cover
+ * a header, a page title or content the user is reading, and it must never
+ * block a tap. The host decides whether it is allowed on screen at all.
+ */
+export function RecoveryEmailPrompt({
+  onDismiss,
+}: RecoveryEmailPromptProps = {}) {
   const [signupEmail, setSignupEmail] = useState(readSignupEmail);
   const [mode, setMode] = useState<'hidden' | 'signup' | 'login' | 'change' | 'sent'>('hidden');
   const [status, setStatus] = useState<{ verified: boolean; maskedEmail: string | null } | null>(null);
@@ -89,6 +104,7 @@ export function RecoveryEmailPrompt() {
   const snooze = () => {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now() + SNOOZE_MS)); } catch { /* ignore */ }
     setMode('hidden');
+    onDismiss?.();
   };
   const forgetSignupKey = () => {
     try { sessionStorage.removeItem(SIGNUP_KEY); } catch { /* ignore */ }
@@ -162,93 +178,108 @@ export function RecoveryEmailPrompt() {
 
   const title = mode === 'signup' ? 'Verify your recovery email' : 'Verify a recovery email';
 
+  /*
+   * Body content is shared by every mode. The banner keeps the copy on the
+   * leading edge and the actions beneath it, so the strip stays a single
+   * readable block on a phone and never pushes the page title off screen.
+   */
+  const body = reauthRequired ? (
+    <>
+      <Alert variant="warn">
+        For your security, sign in again before changing your verified recovery address — the current session is too old to make this change.
+      </Alert>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => { void signOutUser('local'); }}>
+          Sign in again
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setReauthRequired(false)}>
+          Dismiss
+        </Button>
+      </div>
+    </>
+  ) : mode === 'sent' ? (
+    <>
+      <Alert variant="success">{message}</Alert>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" onClick={() => { forgetSignupKey(); snooze(); }}>Done</Button>
+      </div>
+    </>
+  ) : mode === 'change' ? (
+    <form onSubmit={(e) => { e.preventDefault(); void changeAddress(); }} className="space-y-2">
+      <p>Use a different inbox. Your current recovery email stays active until you confirm the new one.</p>
+      <Field label="New recovery email" htmlFor="recovery-new-email">
+        <Input
+          id="recovery-new-email"
+          type="email"
+          required
+          placeholder="you@example.com"
+          value={newEmail}
+          onChange={(e) => setNewEmail(e.target.value)}
+        />
+      </Field>
+      <Field label="Current password" htmlFor="recovery-current-password">
+        <Input
+          id="recovery-current-password"
+          type="password"
+          required
+          autoComplete="current-password"
+          placeholder="Your current password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </Field>
+      {changeCheck.widget}
+      {message && <Alert variant="error">{message}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={busy} loadingLabel="Sending…">
+          Send verification link
+        </Button>
+        <Button type="button" variant="outline" onClick={() => { setMode(signupEmail ? 'signup' : 'login'); setMessage(''); }}>
+          Back
+        </Button>
+      </div>
+    </form>
+  ) : (
+    <>
+      <p>
+        {shownMasked
+          ? <>We sent a verification link to <span className="font-semibold text-ink">{shownMasked}</span>. Confirm it to make this your verified recovery inbox.</>
+          : 'Add a verified recovery inbox so password reset links can reach you when that is enabled.'}
+      </p>
+      <p className="text-[12px] text-ink-muted">Check your spam folder — the link expires in 60 minutes.</p>
+      {resendCheck.widget}
+      {message && <Alert variant="error">{message}</Alert>}
+      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+        {resendTarget && (
+          <Button type="button" onClick={resend} loading={busy} loadingLabel="Sending…">
+            Resend link
+          </Button>
+        )}
+        <Button type="button" variant="secondary" onClick={() => { setMode('change'); setMessage(''); }}>
+          {shownMasked ? 'Correct address' : 'Add one now'}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => { forgetSignupKey(); snooze(); }}>
+          Later
+        </Button>
+      </div>
+    </>
+  );
+
   return (
     <div
-      role="dialog"
+      role="status"
       aria-label={title}
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,26rem)] rounded-xl border border-success-line bg-surface shadow-overlay p-4 text-[13px] text-ink-body space-y-2"
+      className="rounded-2xl border border-line bg-surface px-3.5 py-3 text-[13px] text-ink-body shadow-resting"
     >
-      <p className="font-semibold text-ink">{title}</p>
-
-      {reauthRequired ? (
-        <>
-          <Alert variant="warn">
-            For your security, sign in again before changing your verified recovery address — the current session is too old to make this change.
-          </Alert>
-          <div className="flex gap-2">
-            <Button type="button" onClick={() => { void signOutUser('local'); }}>
-              Sign in again
-            </Button>
-            <Button type="button" variant="outline" onClick={() => setReauthRequired(false)}>
-              Dismiss
-            </Button>
-          </div>
-        </>
-      ) : mode === 'sent' ? (
-        <>
-          <Alert variant="success">{message}</Alert>
-          <Button type="button" onClick={() => { forgetSignupKey(); snooze(); }}>Done</Button>
-        </>
-      ) : mode === 'change' ? (
-        <form onSubmit={(e) => { e.preventDefault(); void changeAddress(); }} className="space-y-2">
-          <p>Use a different inbox. Your current recovery email stays active until you confirm the new one.</p>
-          <Field label="New recovery email" htmlFor="recovery-new-email">
-            <Input
-              id="recovery-new-email"
-              type="email"
-              required
-              placeholder="you@example.com"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-            />
-          </Field>
-          <Field label="Current password" htmlFor="recovery-current-password">
-            <Input
-              id="recovery-current-password"
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="Your current password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
-          {changeCheck.widget}
-          {message && <Alert variant="error">{message}</Alert>}
-          <div className="flex gap-2">
-            <Button type="submit" loading={busy} loadingLabel="Sending…">
-              Send verification link
-            </Button>
-            <Button type="button" variant="outline" onClick={() => { setMode(signupEmail ? 'signup' : 'login'); setMessage(''); }}>
-              Back
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <p>
-            {shownMasked
-              ? <>We sent a verification link to <span className="font-semibold">{shownMasked}</span>. Confirm it to make this your verified recovery inbox.</>
-              : 'Add a verified recovery inbox so password reset links can reach you when that is enabled.'}
-          </p>
-          <p className="text-xs text-ink-muted">Check your spam folder — the link expires in 60 minutes.</p>
-          {resendCheck.widget}
-          {message && <Alert variant="error">{message}</Alert>}
-          <div className="flex flex-wrap gap-2">
-            {resendTarget && (
-              <Button type="button" onClick={resend} loading={busy} loadingLabel="Sending…">
-                Resend link
-              </Button>
-            )}
-            <Button type="button" variant="secondary" onClick={() => { setMode('change'); setMessage(''); }}>
-              {shownMasked ? 'Correct address' : 'Add one now'}
-            </Button>
-            <Button type="button" variant="outline" onClick={() => { forgetSignupKey(); snooze(); }}>
-              Later
-            </Button>
-          </div>
-        </>
-      )}
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-brand">
+          <MailCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[13px] font-bold leading-tight text-ink">{title}</p>
+          {body}
+        </div>
+      </div>
     </div>
   );
 }
