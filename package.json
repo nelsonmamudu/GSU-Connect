@@ -48,7 +48,10 @@
     "test:funnel": "tsx --test tests/funnel.test.ts tests/funnel-concurrency.test.ts tests/audit-regressions.test.ts tests/founder-badge.test.tsx && node supabase/tests/funnel-events.mjs",
     "test:signin": "node --test tests/signin-browser.test.mjs",
     "test:browser": "node --test tests/signin-browser.test.mjs tests/proof-card-browser.test.mjs tests/turnstile-browser.test.mjs",
-    "capture:auth": "node scripts/capture-auth-shots.mjs"
+    "capture:auth": "node scripts/capture-auth-shots.mjs",
+    "capture:tour": "node scripts/capture-app-tour.mjs",
+    "capture:tour:states": "node qa-harness/capture-signup-final.mjs",
+    "capture:tour:pdf": "node scripts/make-tour-pdf.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
