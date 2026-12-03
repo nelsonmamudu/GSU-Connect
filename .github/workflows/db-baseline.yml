@@ -1,0 +1,102 @@
+name: DB schema baseline (manual)
+
+# Manual, schema-only dump used to close P78: the repository has no readable
+# baseline, and 19 migrations exist only in a live ledger.
+#
+# Produces, from PRODUCTION by default:
+#   gsu-baseline-<stamp>.sql        readable schema (no data, no owners)
+#   gsu-baseline-<stamp>.ledger.csv version, name and applied time from
+#                                   supabase_migrations.schema_migrations
+#
+# The pair is what a reviewer needs: the schema as it actually is, plus the
+# history that produced it. Compare the ledger against supabase/migrations/
+# before treating the dump as a replayable baseline.
+#
+# Secrets needed (repo Settings > Secrets and variables > Actions):
+#   BASELINE_DB_URL  Supabase "Session pooler" connection string, password filled in
+#
+# Optional input: target = staging, to baseline staging instead of production.
+# Requires a BASELINE_STAGING_DB_URL secret when used.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which database to dump
+        type: choice
+        options: [production, staging]
+        default: production
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Resolve the connection string
+        env:
+          PRODUCTION_URL: ${{ secrets.BASELINE_DB_URL }}
+          STAGING_URL: ${{ secrets.BASELINE_STAGING_DB_URL }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = "staging" ]; then
+            URL="$STAGING_URL"
+          else
+            URL="$PRODUCTION_URL"
+          fi
+          if [ -z "${URL:-}" ]; then
+            echo "::error::No connection string for $TARGET. Add the matching repository secret."
+            exit 1
+          fi
+          echo "DB_URL=$URL" >> "$GITHUB_ENV"
+          STAMP=$(date -u +%Y%m%d-%H%M)
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
+
+      - name: Dump the schema
+        run: |
+          set -euo pipefail
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" \
+            --schema-only --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage \
+            --schema=phase1_private --schema=supabase_migrations \
+            -f "gsu-baseline-$STAMP.sql"
+          wc -l "gsu-baseline-$STAMP.sql"
+
+      - name: Dump the migration ledger
+        run: |
+          set -euo pipefail
+          /usr/lib/postgresql/17/bin/psql "$DB_URL" -v ON_ERROR_STOP=1 \
+            -c "\copy (select version, name, inserted_at from supabase_migrations.schema_migrations order by version) to 'gsu-baseline-$STAMP.ledger.csv' with (format csv, header true)"
+          wc -l "gsu-baseline-$STAMP.ledger.csv"
+
+      - name: Check the dump is readable and free of data
+        run: |
+          set -euo pipefail
+          if grep -q '^COPY .* FROM stdin;' "gsu-baseline-$STAMP.sql"; then
+            echo "::error::Schema-only dump contains COPY data blocks; do not publish it."
+            exit 1
+          fi
+          grep -c 'CREATE TABLE' "gsu-baseline-$STAMP.sql"
+
+      - name: Upload the baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsu-baseline-${{ inputs.target }}-${{ env.STAMP }}
+          path: |
+            gsu-baseline-*.sql
+            gsu-baseline-*.ledger.csv
+          retention-days: 30
