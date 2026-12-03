@@ -1101,6 +1101,15 @@ html.dark .gx-sheet {
   display: none;
 }
 
+/*
+ * The rail is the dock's desktop twin, so it speaks the same shape language:
+ * 22px panel, 16px rows, and a tinted lozenge on the active destination.
+ */
+html[data-rail] .app-rail,
+.app-rail .rail-panel {
+  border-radius: 22px;
+}
+
 /* Press feedback: transform only, and only when motion is allowed. */
 .gx-press {
   transition:

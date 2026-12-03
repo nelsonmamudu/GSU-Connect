@@ -1645,11 +1645,11 @@ function MainApp() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-brand pl-4 pr-3 text-left text-on-brand shadow-resting transition-[background-color,transform] hover:bg-brand-strong active:scale-[0.985] cursor-pointer"
+            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-[14px] bg-accent-subtle pl-4 pr-3 text-left text-ink ring-1 ring-accent-line shadow-resting transition-[background-color,transform] hover:bg-accent-subtle active:scale-[0.985] cursor-pointer"
           >
-            <Plus className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <Plus className="h-[18px] w-[18px] shrink-0 text-accent-deep" aria-hidden="true" />
             <span className="flex-1 text-[13.5px] font-bold tracking-[-0.01em]">Create</span>
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/12">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent-deep">
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
           </button>
