@@ -1920,9 +1920,9 @@ function MainApp() {
         {!isOnline && (
           <div
             role="status"
-            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2"
+            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-2 text-[12.5px] font-semibold leading-snug flex items-center justify-center gap-2 text-center"
           >
-            <WifiOff className="w-3.5 h-3.5 text-warn shrink-0" />
+            <WifiOff className="w-4 h-4 text-warn shrink-0" aria-hidden="true" />
             <span>Offline · Showing cached chats. Messages will send when you reconnect.</span>
           </div>
         )}

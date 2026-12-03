@@ -15,6 +15,12 @@ import { createServer } from 'vite';
 
 const LIMIT_MS = 5;
 
+// These need a chromium binary; CI has none, so this is a local/harness check.
+// Fail with a sentence rather than a playwright stack trace.
+if (!process.env.CHROMIUM_PATH) {
+  throw new Error('CHROMIUM_PATH is not set: the reduced-motion check needs a browser, so it runs locally only.');
+}
+
 test('reduced motion leaves nothing animating', async (t) => {
   const server = await createServer({
     define: {
