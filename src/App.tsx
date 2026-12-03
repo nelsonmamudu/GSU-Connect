@@ -43,7 +43,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -97,6 +97,10 @@ import { TabGlide } from './components/ui/Glass';
 
 // The create sheet only exists once the composer has been opened; keeping it out
 // of the entry chunk saves its code from every cold start that never composes.
+const LazyCampusSheet = React.lazy(() =>
+  import('./components/CampusSheet').then((m) => ({ default: m.CampusSheet }))
+);
+
 const LazyCreateSheet = React.lazy(() =>
   import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
 );
@@ -130,7 +134,6 @@ const LazyGpaCalculatorScreen = React.lazy(() =>
 const LazyAcademicsView = React.lazy(() =>
   import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
 );
-import { CampusView } from './components/CampusView';
 import { isCurrentUserFounder } from './services/founder';
 
 const LazyRepositoryView = React.lazy(() =>
@@ -300,6 +303,8 @@ function MainApp() {
   // hook placed after those returns changes the hook count on the first signed-in
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
+  // Campus is a sheet in Structure B: reached from the Home strip.
+  const [campusSheetOpen, setCampusSheetOpen] = useState(false);
   // Stays true after the first open so the sheet can play its exit transition.
   const [createMounted, setCreateMounted] = useState(false);
 
@@ -1531,29 +1536,34 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
-    { id: 'feed', label: 'Feed', icon: Megaphone, dot: hasUnreadAnnouncements },
+    { id: 'feed', label: 'Home', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
+    { id: 'gist', label: 'Gist', icon: Ghost },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  // Four destinations and a centre create action: five slots in the bar.
-  // Admin/verification is an overlay from Me, so it is never a tab.
-  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
+  // Structure B: Home, Chats, Gist, Me around the centre create action, with
+  // Campus promoted to a sheet reached from the Home strip. Admin/verification
+  // stays an overlay from Me, so it is never a tab.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'gist', 'profile'];
   const mobileCoreTabs = primaryTabs;
   // Column each destination occupies. The create action owns column 2, so the
   // Campus sections (which share the Campus column) glide to slot 3.
   const tabSlots: Partial<Record<AppTab, number>> = {
     feed: 0,
     chats: 1,
-    campus: 3,
-    announcements: 3,
-    academics: 3,
+    gist: 3,
+    // Campus is a sheet now; its sections keep the slot they open from so the
+    // bar still shows where the student came from.
+    campus: 0,
+    announcements: 0,
+    academics: 0,
     profile: 4,
   };
   const activeTabIndex = tabSlots[activeTab] ?? 0;
   // The bar's five columns, in order. The create action sits in the middle.
-  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'gist', 'profile'];
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
@@ -2111,6 +2121,8 @@ function MainApp() {
               onOpenNotices={() => setActiveTab('announcements')}
               onOpenGist={() => setActiveTab('gist')}
               onComposeGist={openGistComposer}
+              calendarEvents={calendarEvents}
+              onOpenCampus={() => setCampusSheetOpen(true)}
             />
           )}
           {activeTab === 'gist' && (
@@ -2125,32 +2137,6 @@ function MainApp() {
                 composeIntent={gistComposeIntent}
               />
             </React.Suspense>
-          )}
-          {activeTab === 'campus' && (
-            <CampusView
-              currentUserId={currentUser.uid}
-              onOpenNotices={() => setActiveTab('announcements')}
-              onOpenAcademics={() => setActiveTab('academics')}
-              directory={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
-                  <LazyPeopleView
-                    currentUser={currentUser}
-                    approvedUsers={approvedUsers}
-                    chats={chatsForView}
-                    nowMs={presenceNowMs}
-                    onlineUserIds={onlineUserIds}
-                    hasMore={paginationState.hasMoreApprovedUsers}
-                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                    initialSegment="all"
-                    onStartDm={(chatId) => {
-                      setActiveChatId(chatId);
-                      setActiveTab('chats');
-                    }}
-                  />
-                </React.Suspense>
-              }
-            />
           )}
           {activeTab === 'chats' && (
             <React.Suspense
@@ -2366,6 +2352,15 @@ function MainApp() {
           })}
         </nav>
       )}
+
+      <React.Suspense fallback={null}>
+        <LazyCampusSheet
+          open={campusSheetOpen}
+          onClose={() => setCampusSheetOpen(false)}
+          onOpenNotices={() => setActiveTab('announcements')}
+          onOpenAcademics={() => setActiveTab('academics')}
+        />
+      </React.Suspense>
 
       {createMounted && (
         <React.Suspense fallback={null}>

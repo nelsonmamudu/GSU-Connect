@@ -180,9 +180,15 @@ async function main() {
             await wait(1100);
           } else {
             await signIn(page);
-            if (screen !== 'feed') {
-              await goTab(page, screen === 'chats' ? 'Chats' : screen === 'me' ? 'Me' : screen);
-            }
+            // Always drive to the destination by name: the shell may restore a
+            // previous tab, so landing is never proof of where we are.
+            const target =
+              screen === 'feed' ? 'Home'
+              : screen === 'chats' ? 'Chats'
+              : screen === 'me' ? 'Me'
+              : screen === 'gist' ? 'Gist'
+              : screen;
+            await goTab(page, target);
             await wait(800);
           }
           const ok = await shoot(page, file, theme);
