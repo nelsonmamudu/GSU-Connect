@@ -98,6 +98,20 @@ test('body and muted text clear AA in both themes', () => {
   }
 });
 
+test('muted text clears AA on every tinted surface it is used on', () => {
+  // The token passes on the canvas and failed where it actually lands: 4.40:1
+  // on the yellow tint and 4.21:1 on sunken, both measured on the live Me and
+  // Gist screens. A ratio against `surface` alone would never have caught it.
+  const tinted = ['canvas', 'sunken', 'accent-subtle', 'brand-subtle', 'sky-subtle', 'coral-subtle'];
+  for (const theme of ['light', 'dark'] as const) {
+    const muted = token('ink-muted', theme);
+    for (const name of tinted) {
+      const ratio = contrast(muted, token(name, theme));
+      assert.ok(ratio >= 4.5, `${theme} ink-muted on ${name} is ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
 test('the brand green carries white text and reads on the canvas', () => {
   for (const theme of ['light', 'dark'] as const) {
     const brand = token('brand', theme);

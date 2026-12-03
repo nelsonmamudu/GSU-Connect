@@ -152,7 +152,13 @@
   --color-ink: #101a14;
   --color-ink-soft: #2c3a31;
   --color-ink-body: #47544b;
-  --color-ink-muted: #66726a;
+  /* #66726a is the prototype's mute and it is fine on the canvas (4.59:1) but
+     not on the tinted surfaces it also lands on: 4.40:1 on the yellow tint and
+     4.21:1 on sunken, both below AA for 12px text. The measured audit of the
+     rendered app caught the Me and Gist screens using it there. One step darker
+     clears every surface it is used on — the worst case is 4.66:1 — without
+     changing the hue or the muted feel. */
+  --color-ink-muted: #5f6b63;
   /* The prototype's green, and it needs no adjustment: 5.40:1 on white and
      4.93:1 on the canvas, so it carries body text and white text both ways.
      brand-strong is the deeper one from the prototype, 7.66:1. */
@@ -254,7 +260,10 @@
     --color-ink: #f0f5ee;
     --color-ink-soft: #d6e0d9;
     --color-ink-body: #bcc7c0;
-    --color-ink-muted: #8d9a92;
+    /* Same fix as the light theme, and the same measurement behind it: 4.36:1
+       on the yellow tint was below AA for muted text. #97a49b clears every
+       surface in the dark theme, worst case 4.92:1. */
+    --color-ink-muted: #97a49b;
     --color-brand: #2fd687;
     --color-brand-strong: #6ee8ac;
     --color-brand-subtle: #10301f;
