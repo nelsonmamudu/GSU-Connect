@@ -49,6 +49,11 @@ android {
                 storePassword keystoreProps['storePassword']
                 keyAlias keystoreProps['keyAlias']
                 keyPassword keystoreProps['keyPassword']
+                // The release key may be a PKCS12 file rather than a JKS; say
+                // which, so the build does not guess from the extension.
+                if (keystoreProps['storeType']) {
+                    storeType keystoreProps['storeType']
+                }
             }
         }
     }
