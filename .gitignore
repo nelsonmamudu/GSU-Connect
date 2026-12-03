@@ -26,7 +26,7 @@ cloudflare/media-worker/.wrangler/
 # Never commit these: they are bulky and were previously tracked by mistake.
 qa-screenshots/
 qa-tour/
-qa-looks/
+qa-pop/
 GSU-Connect-*-screenshots.pdf
 GSU-Connect-*-screenshots.zip
 GSU-Connect-interface-tour.pdf

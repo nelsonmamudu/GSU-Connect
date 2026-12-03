@@ -2314,12 +2314,13 @@ function MainApp() {
                   type="button"
                   aria-label="Create"
                   onClick={() => setCreateOpen(true)}
-                  className="gx-tab relative min-w-0 text-on-brand"
+                  data-slot="create"
+                  className="gx-tab relative min-w-0"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
-                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  <span className="grid h-10 w-14 place-items-center rounded-[14px] bg-accent-subtle text-accent-deep shadow-resting ring-1 ring-accent-line">
+                    <Plus className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
                   </span>
-                  <span className="text-[12px] font-semibold leading-none">Create</span>
+                  <span className="text-[11px] font-bold leading-none text-ink">Create</span>
                 </button>
               );
             }

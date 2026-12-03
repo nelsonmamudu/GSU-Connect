@@ -3,23 +3,111 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Solid Soft.
+ * The three faces, self-hosted. No CDN: a font request is the one thing an
+ * offline-first campus app cannot afford to lose.
  *
- * Warm paper surfaces, a 1px border, one soft shadow scale and one emerald
- * accent spent only on actions. There is no blur, no displacement filter and no
- * wallpaper: every surface is paint, so scrolling costs nothing and text always
- * sits on an opaque colour.
+ * DM Sans and Bricolage Grotesque are variable (one file each covers every
+ * weight the app uses); JetBrains Mono ships static per weight because the
+ * vendored copies predate the variable package.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+
+/*
+ * Campus Pop.
  *
- * Dark mode is a token swap, never a second set of `dark:` classes. Every pair
- * the app renders clears 4.5:1 for body text and 3:1 for large text and icons.
+ * The interface system specified in the redesign specification: warm paper
+ * surfaces, a 22px card radius, three role colours that always mean the same
+ * thing, and two elevation styles and no others. There is still no blur and no
+ * displacement filter — `scripts/check-no-glass.mjs` enforces it — so every
+ * surface is paint and scrolling costs nothing.
+ *
+ * Type: Bricolage Grotesque for display, DM Sans for body, JetBrains Mono for
+ * figures and handles. All three are self-hosted from public/fonts/, so the
+ * system stack is no longer the fastest option — but it is still the fallback.
+ *
+ * Dark mode is a token swap, never a second set of `dark:` classes.
  */
 @theme {
-  /* No web fonts: the system stack is the fastest font there is. */
-  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-sans: var(--font-display);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
-    monospace;
+  --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
 
   /* Warm neutrals, so they sit with the paper canvas. */
   --color-slate-50: #faf8f3;
@@ -56,27 +144,44 @@
    * are deliberately wider than one perceptual step; a card on canvas is
    * obvious at a glance, and a field inside a card still separates.
    */
-  --color-canvas: #efece3;
-  --color-surface: #fffefb;
-  --color-sunken: #f0ede5;
-  --color-line: #e0dbcd;
-  --color-line-strong: #c9c2af;
-  --color-ink: #16140f;
-  --color-ink-soft: #302c24;
-  --color-ink-body: #443f35;
-  --color-ink-muted: #6a6459;
-  --color-brand: #047857;
-  --color-brand-strong: #036546;
-  --color-brand-subtle: #d9f2e6;
+  --color-canvas: #faf4e8;
+  --color-surface: #ffffff;
+  --color-sunken: #f2ecdf;
+  --color-line: #ede3d2;
+  --color-line-strong: #d9cbb2;
+  --color-ink: #201a14;
+  --color-ink-soft: #3b342b;
+  --color-ink-body: #514838;
+  --color-ink-muted: #6b6257;
+  /* #0e8a5f is the spec's green but only clears 3.80:1 on its own tint and
+     4.36:1 behind white text, so the interactive green is one step deeper:
+     4.66:1 on the tint and 5.35:1 behind white. Same hue, AA both ways. */
+  --color-brand: #0c7a53;
+  --color-brand-strong: #0a5c3e;
+  --color-brand-subtle: #e3f3ec;
   --color-on-brand: #ffffff;
-  --color-focus: #047857;
+  --color-focus: #0c7a53;
   --color-bubble-out: #047857;
   --color-on-bubble-out: #ffffff;
 
-  /* Amber is the one accent: pinned notices, moved classes, deadlines. */
+  /* Role colours. Each always means the same thing on every screen. */
+  /* amber: streaks, campus points, countdowns, reward stickers */
   --color-accent: #b45309;
-  --color-accent-subtle: #fdf0d9;
-  --color-accent-line: #efd8ae;
+  --color-accent-deep: #8a4a06;
+  --color-accent-subtle: #fff1bd;
+  --color-accent-line: #f2d98a;
+  /* coral: reactions, unread dots, destructive actions */
+  --color-coral: #c41f1a;
+  --color-coral-subtle: #ffe3e0;
+  --color-coral-line: #ffc9c4;
+  /* violet: Gist only, never anywhere else */
+  --color-violet: #6b46f0;
+  --color-violet-subtle: #ece6ff;
+  --color-violet-line: #d3c7fb;
+  /* sky: events, materials, directory, DM accents */
+  --color-sky: #04709b;
+  --color-sky-subtle: #dcf3fc;
+  --color-sky-line: #b3e4f5;
 
   --color-success: #047857;
   --color-success-bg: #d9f2e6;
@@ -123,26 +228,36 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #100f0d;
-    --color-surface: #1e1c18;
-    --color-sunken: #2a2620;
-    --color-line: #3a352d;
-    --color-line-strong: #524b40;
-    --color-ink: #f6f3ec;
-    --color-ink-soft: #e0dbd0;
-    --color-ink-body: #cfc9bc;
-    --color-ink-muted: #a49d8f;
-    --color-brand: #34d399;
-    --color-brand-strong: #6ee7b7;
-    --color-brand-subtle: #0f3a2b;
+    --color-canvas: #14110c;
+    --color-surface: #1f1a12;
+    --color-sunken: #2b251a;
+    --color-line: #332c21;
+    --color-line-strong: #4d4334;
+    --color-ink: #f5efe4;
+    --color-ink-soft: #ded6c6;
+    --color-ink-body: #c6bca8;
+    --color-ink-muted: #9a9081;
+    --color-brand: #2fd687;
+    --color-brand-strong: #6ee8ac;
+    --color-brand-subtle: #113625;
     --color-on-brand: #04281c;
     --color-focus: #34d399;
     --color-bubble-out: #0f5138;
     --color-on-bubble-out: #eafff5;
 
-    --color-accent: #fbbf24;
-    --color-accent-subtle: #3a2c0c;
-    --color-accent-line: #6b511b;
+    --color-accent: #ffc247;
+    --color-accent-deep: #ffd98a;
+    --color-accent-subtle: #3a2f10;
+    --color-accent-line: #6b551f;
+    --color-coral: #ff8078;
+    --color-coral-subtle: #3b1a18;
+    --color-coral-line: #6d302b;
+    --color-violet: #a68eff;
+    --color-violet-subtle: #221a45;
+    --color-violet-line: #3f3277;
+    --color-sky: #5cc7ee;
+    --color-sky-subtle: #0d2b38;
+    --color-sky-line: #1d5063;
 
     --color-success: #34d399;
     --color-success-bg: #0f3a2b;
@@ -464,8 +579,12 @@
   --gx-r-xl: 20px;
   --gx-r-pill: 999px;
 
+  /* One spring for anything delightful, one ease for anything informational.
+     Timings stay between 150 and 340ms — see the motion table in the spec. */
   --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gx-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --gx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --gx-press: 150ms;
+  --gx-enter: 300ms;
 
   /* Surfaces */
   --gx-card: var(--color-surface);
@@ -529,18 +648,23 @@ html.dark {
 }
 
 .glass-card,
+/*
+ * Shape language. Cards 18px, groups/panels 22px, controls 14px, sheets open
+ * at 28px. Chips stay full pills. These are the only radii in the system —
+ * a component that needs another one is a component that needs to justify it.
+ */
 .gx-card {
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 .glass-panel,
 .gx-group,
 .neo-tile {
-  border-radius: 16px;
+  border-radius: 22px;
 }
 
 .glass-card {
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 /* A card nested in a card reads as a sunken block, not a second shadow. */
@@ -872,7 +996,7 @@ html.dark .gx-sheet {
 /* Sheets and dialogs supply their own rounding; only fill in when they don't. */
 .glass-sheet:not([class*="rounded"]),
 .lg.lg-sheet:not([class*="rounded"]) {
-  border-radius: 16px;
+  border-radius: 28px;
 }
 
 /* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
@@ -995,32 +1119,29 @@ html.dark .gx-sheet {
 
 /* ---- Floating tab bar --------------------------------------------------- */
 
+/*
+ * The dock. A flat bar pinned to the bottom edge rather than a floating
+ * capsule: five equal slots, a hairline top edge, and the active slot marked
+ * by a tinted squircle behind the icon. The centre slot is the create action
+ * and keeps the amber role colour, which is what makes it read as the hottest
+ * slot without out-shouting the active tab.
+ */
 .gx-tabbar {
   position: fixed;
-  left: 50%;
-  /* A real floor, not just the inset: the bar keeps 12px of air under it on
-     every phone, including the ones with a home indicator. */
-  bottom: calc(env(safe-area-inset-bottom, 0px) + max(0.625rem, 0.75rem));
-  transform: translateX(-50%);
+  inset-inline: 0;
+  bottom: 0;
   z-index: 40;
-  width: min(29rem, calc(100vw - 1.25rem));
-  border-radius: 999px;
-  padding: 7px;
-  gap: 2px;
+  width: 100%;
+  padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  gap: 0;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--color-surface);
-  border: 1px solid var(--color-line-strong);
-  box-shadow:
-    0 1px 2px -1px rgba(26, 24, 20, 0.06),
-    0 4px 12px -4px rgba(26, 24, 20, 0.1),
-    0 22px 44px -20px rgba(26, 24, 20, 0.34);
+  border-top: 1px solid var(--color-line);
+  box-shadow: 0 -6px 22px -18px rgba(26, 24, 20, 0.5);
 }
 
 html.dark .gx-tabbar {
-  box-shadow:
-    0 1px 2px -1px rgba(0, 0, 0, 0.5),
-    0 6px 16px -6px rgba(0, 0, 0, 0.55),
-    0 26px 52px -20px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 -6px 22px -16px rgba(0, 0, 0, 0.9);
 }
 
 /*
@@ -1053,13 +1174,45 @@ html.dark .gx-tabbar {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-height: 52px;
-  padding: 7px 2px 6px;
-  border-radius: 999px;
+  padding: 4px 2px 2px;
+  border-radius: 16px;
   transition:
-    color 160ms var(--gx-ease),
-    transform 160ms var(--gx-ease);
+    color var(--gx-press) var(--gx-ease),
+    transform var(--gx-press) var(--gx-ease);
+}
+
+/* The squircle: 40x56 tinted lozenge behind the active icon. */
+.gx-tab::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 46px;
+  height: 30px;
+  transform: translateX(-50%) scale(0.86);
+  border-radius: 12px;
+  background: var(--color-brand-subtle);
+  opacity: 0;
+  transition:
+    opacity var(--gx-press) var(--gx-ease),
+    transform var(--gx-press) var(--gx-sq, var(--gx-spring));
+}
+
+.gx-tab[aria-current="page"]::before {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* The create slot is not a destination, so it never takes the active squircle;
+   its own amber tile is the whole signal. */
+.gx-tab[data-slot="create"]::before {
+  display: none;
+}
+
+.gx-tab[aria-current="page"] > span:first-of-type {
+  transform: translateY(-1px);
 }
 
 .gx-tab:active {
@@ -1067,15 +1220,13 @@ html.dark .gx-tabbar {
 }
 
 /* One highlight that glides between slots. Its geometry is driven from App.tsx. */
+/*
+ * Retired: the sliding capsule. The active slot now marks itself with its own
+ * squircle (`.gx-tab::before`), which survives the bar losing its floating
+ * shape and cannot desynchronise from the active tab.
+ */
 .gx-tab-glide {
-  position: absolute;
-  top: 7px;
-  bottom: 7px;
-  left: 7px;
-  border-radius: 999px;
-  background: var(--color-brand-subtle);
-  border: 1px solid var(--color-success-line);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  display: none;
 }
 
 html.dark .gx-tab-glide {
