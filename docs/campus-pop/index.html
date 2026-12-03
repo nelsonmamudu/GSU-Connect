@@ -6,21 +6,21 @@
 <title>GSU Connect — Campus Pop, Phases 1–3</title>
 <style>
   :root {
-    --paper: #faf4e8;
+    --paper: #f4f5f0;
     --card: #ffffff;
-    --ink: #201a14;
-    --ink-soft: #3b342b;
-    --ink-mute: #6b6257;
-    --hair: #ede3d2;
-    --green: #0c7a53;
-    --green-deep: #0a5c3e;
-    --green-tint: #e3f3ec;
-    --amber: #b45309;
-    --amber-deep: #8a4a06;
-    --amber-tint: #fff1bd;
-    --coral: #c41f1a;
+    --ink: #101a14;
+    --ink-soft: #2c3a31;
+    --ink-mute: #66726a;
+    --hair: #e2e6dd;
+    --green: #087a48;
+    --green-deep: #06603a;
+    --green-tint: #e2f2e8;
+    --amber: #ffd23f;
+    --amber-deep: #8a6200;
+    --amber-tint: #fff0b8;
+    --coral: #c62828;
     --violet: #6b46f0;
-    --sky: #04709b;
+    --sky: #1557b8;
   }
   * { box-sizing: border-box; }
   html { background: var(--paper); }
@@ -47,7 +47,7 @@
   .grid3 { display: grid; gap: 14px; margin: 34px 0 6px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
   .card {
     background: var(--card); border: 1px solid var(--hair); border-radius: 22px; padding: 22px;
-    box-shadow: 0 1px 0 rgba(32,26,20,.04), 0 8px 24px -12px rgba(32,26,20,.18);
+    box-shadow: 0 1px 0 rgba(16,26,20,.04), 0 8px 24px -12px rgba(16,26,20,.18);
   }
   .card h3 { margin: 0 0 7px; font-size: 15.5px; letter-spacing: -.02em; }
   .card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-mute); }
@@ -93,8 +93,8 @@
   <p class="lede">
     Three phases of the redesign specification, implemented: the foundations, the
     information-architecture switch to <strong>Structure B</strong>, and an engagement layer
-    derived from data the app already holds. Every frame below is a capture of the real
-    components, not a mockup.
+    now <strong>persisted in the database</strong> rather than inferred. Every frame below is a
+    capture of the real components, not a mockup.
   </p>
 </header>
 
@@ -108,9 +108,11 @@
   </div>
   <div class="card">
     <span class="tag a">Colour</span>
-    <h3>Warm paper, four role colours</h3>
-    <p>Cream <code>#faf4e8</code> ground, white cards, warm near-black ink. Amber, coral,
-    violet and sky each mean exactly one thing, in both themes.</p>
+    <h3>The prototype's palette</h3>
+    <p>The spec's Table&nbsp;2 cream paper was replaced by the linked prototype's tokens,
+    which the spec itself names the living reference. Ground <code>#f4f5f0</code>, ink
+    <code>#101a14</code>, brand <code>#087a48</code>. Yellow <code>#ffd23f</code> is a
+    <em>fill</em> — 1.44:1 on white — so text on it is always dark.</p>
   </div>
   <div class="card">
     <span class="tag v">Shape</span>
@@ -125,14 +127,14 @@
   <p class="sub">
     The floating capsule is gone. Five equal slots sit on a flat edge-to-edge bar with a hairline
     top edge; the active destination marks itself with a tinted squircle; the create action keeps
-    amber as a tinted tile. The old sliding-capsule indicator is retired — the squircle belongs to
+    yellow as a solid sticker. The old sliding-capsule indicator is retired — the squircle belongs to
     the tab itself, so it cannot desynchronise.
   </p>
   <div class="two">
     <figure>
       <img src="chats-phone-light.jpg" alt="Chats on a phone in light mode with the new dock">
-      <figcaption>Chats, 430 × 900, light. Note the amber tile in the centre slot — a tint rather
-      than a solid fill, so it reads as the hottest slot without turning brown.</figcaption>
+      <figcaption>Chats, 430 × 900, light. The centre slot is a solid yellow sticker with a dark
+      glyph, as the prototype draws it — the one place on the bar that is a fill rather than a tint.</figcaption>
     </figure>
     <figure>
       <img src="chats-phone-dark.jpg" alt="Chats on a phone in dark mode">
@@ -182,11 +184,12 @@
 </section>
 
 <section>
-  <h2>Engagement, derived rather than stored</h2>
+  <h2>Engagement, now stored</h2>
   <p class="sub">
-    Chapter 9's economy needs tables that do not exist, and adding them is a schema change this
-    work is not permitted to make. So Phase 3 computes the same visible signals from rows already
-    in the app — and states plainly what it cannot do instead of inventing it.
+    Chapter 9's economy needed tables the app did not have. Phase 3 first computed the same
+    signals from rows that already existed; the tables have since been added and applied, and the
+    screen now reads them. The derivation stays as the first-frame fallback and as the badge
+    catalogue, because it is the only thing that knows which badges are still locked.
   </p>
   <div class="two">
     <figure>
@@ -196,35 +199,51 @@
     </figure>
     <figure>
       <img src="me-populated-light.jpg" alt="The Me screen with derived points and badges">
-      <figcaption><strong>With real activity</strong> — one published notice — the same card
-      reports 25 points and itemises where each came from: "Notices published · 1 × 25".</figcaption>
+      <figcaption><strong>With stored activity</strong>, the same card reports what the ledger
+      actually paid: 12 counted days, 175 points, itemised by reason, and the badges held.
+      This figure was captured with fixtures standing in for a real twelve-day run.</figcaption>
     </figure>
   </div>
 
   <table>
-    <thead><tr><th>Signal</th><th>Derived from</th><th>What it cannot do yet</th></tr></thead>
+    <thead><tr><th>Signal</th><th>Where it comes from now</th><th>What is still missing</th></tr></thead>
     <tbody>
       <tr>
         <td><strong>Points</strong></td>
-        <td>A published notice, at 25 per Table 11</td>
-        <td>Milestone bonuses cannot be paid once and only once; daily-visit points cannot be banked</td>
+        <td><code>campus_points</code>, an append-only ledger. A notice pays 25 on insert through a
+        trigger keyed on the notice id, so it can never pay twice. The screen shows the ledger's
+        real sum, not a count multiplied back up.</td>
+        <td>Material, helpful-answer and RSVP awards have values in Table 11 and columns in the
+        ledger, but nothing writes them yet — those acts are not recorded anywhere.</td>
       </tr>
       <tr>
         <td><strong>Streak</strong></td>
-        <td>Consecutive local days carrying a real timestamp — <code>lastSeen</code>, or the
-        <code>createdAt</code> of anything the student published</td>
-        <td>A freeze cannot be spent; group streaks have no shared chain to read</td>
+        <td><code>campus_daily_activity</code> plus one <code>campus_streaks</code> row.
+        <code>record_campus_activity()</code> takes the <em>caller's</em> local day, so a student in
+        Kano is credited on their calendar and not on the database's UTC date. Calling it twice in
+        a day is a no-op.</td>
+        <td>Freezes are earned and capped at two, but nothing spends one yet; there is no UI for
+        it.</td>
       </tr>
       <tr>
         <td><strong>Badges</strong></td>
-        <td>Nine badges, each naming the act that unlocks it</td>
-        <td>The spec's other twelve need behaviour the app does not record (library visits, lab
-        attendance, moderation outcomes)</td>
+        <td><code>campus_badges</code>. A badge is unlocked if <em>either</em> the stored row or the
+        derivation can prove it, so deleting a notice cannot relock a badge that was earned.</td>
+        <td>Nine of the spec's twenty-one. The other twelve need behaviour the app does not
+        record — library visits, lab attendance, moderation outcomes.</td>
+      </tr>
+      <tr>
+        <td><strong>Who may write</strong></td>
+        <td>Nobody with a browser session. The tables carry no insert grant and no insert policy;
+        rows arrive only through <code>security-definer</code> functions.</td>
+        <td><code>award_campus_points</code> has no client grant <em>by design</em>, so future
+        awards must come from triggers or server code, never from the page.</td>
       </tr>
       <tr>
         <td><strong>Leaderboard</strong></td>
         <td>—</td>
-        <td>No query, and none invented</td>
+        <td>Still no query, and none invented. The Monday cohort board needs a decision about
+        whether points are public before it can exist.</td>
       </tr>
     </tbody>
   </table>
@@ -241,10 +260,16 @@
   </div>
 
   <p class="sub" style="margin-top:22px">
-    The arithmetic is covered by <code>tests/engagement.test.ts</code> — 10 tests: authored-only
-    points, unearned badges staying locked, a gap breaking a streak rather than bridging it, local
-    day keys across midnight, and the countdown ignoring past events. Run
-    <code>npm run test:engagement</code>.
+    Covered by three suites. <code>tests/engagement.test.ts</code> — 10 tests on the derivation:
+    authored-only points, unearned badges staying locked, a gap breaking a streak rather than
+    bridging it, local day keys across midnight. <code>tests/engagement-merge.test.ts</code> — 11
+    tests on the merge, including that an empty snapshot does not zero out real work and that a
+    held badge survives its notice being deleted. And <code>supabase/tests/campus-engagement.mjs</code>
+    — 34 checks that run the migrations against real Postgres: the mint refuses a browser, the
+    reward pays once per source, a second visit in a day does not inflate the run, a missed day
+    resets it, and every seventh day banks exactly one freeze up to the cap of two. Run
+    <code>npm run test:engagement</code>, <code>test:engagement-merge</code> and
+    <code>test:engagement-db</code>.
   </p>
 </section>
 
@@ -252,7 +277,7 @@
   <h2>Desktop</h2>
   <p class="sub">Table 13's bug A — a floating phone tab bar rendering alongside the rail — was
   already absent, so it needed no code change; this capture is the proof. The rail now carries the
-  same amber create action and 22px panel radius as the dock.</p>
+  same yellow create action and 22px panel radius as the dock.</p>
   <figure>
     <img src="chats-desktop-light.jpg" alt="Chats on desktop at 1366 by 900">
     <figcaption>1366 × 900, light. No dock on desktop; rail pinned to the left edge.</figcaption>
@@ -260,45 +285,62 @@
 </section>
 
 <section>
-  <h2>Three spec values failed WCAG AA</h2>
+  <h2>Where the palette has to disagree with itself</h2>
   <p class="sub">
-    The specification names AA as an acceptance criterion in Chapter 10, and also names hex values
-    that miss it. Where the two conflict I honoured the criterion, moving only the lightness step
-    and keeping every hue.
+    Both references name AA as a criterion and both name hex values that miss it. The pattern is
+    always the same: the colour is fine as a shape and fails the moment it carries body text, so it
+    is split into a fill and a readable twin rather than dulled everywhere.
   </p>
   <table>
     <thead>
-      <tr><th>Token</th><th>Spec value</th><th>Measured</th><th>Shipped</th><th>Now</th></tr>
+      <tr><th>Token</th><th>As drawn</th><th>Measured</th><th>Readable twin</th><th>Now</th></tr>
     </thead>
     <tbody>
       <tr>
-        <td><code>gsu-green</code></td><td>#0e8a5f</td>
-        <td><span class="fail">3.80:1</span> on tint<br><span class="fail">4.36:1</span> behind white</td>
-        <td>#0c7a53</td><td><span class="pass">4.66:1 / 5.35:1</span></td>
+        <td><code>yellow</code></td><td>#ffd23f</td>
+        <td><span class="fail">1.44:1</span> on white, so never text</td>
+        <td>#8a6200 <em>(accent-deep)</em></td><td><span class="pass">6.86:1</span></td>
       </tr>
       <tr>
-        <td><code>coral</code></td><td>#e8392f</td>
-        <td><span class="fail">3.42:1</span> on tint</td>
-        <td>#c41f1a</td><td><span class="pass">4.87:1</span></td>
+        <td><code>coral</code></td><td>#ff5a4e</td>
+        <td><span class="fail">3.08:1</span> on white</td>
+        <td>#c62828</td><td><span class="pass">5.62:1</span></td>
       </tr>
       <tr>
-        <td><code>amber</code> as text</td><td>#b45309</td>
-        <td><span class="fail">4.44:1</span> on tint</td>
-        <td>#8a4a06 <em>(accent-deep)</em></td><td><span class="pass">6.06:1</span></td>
+        <td><code>sky</code></td><td>#2f7df6</td>
+        <td><span class="fail">3.90:1</span> on white</td>
+        <td>#1557b8</td><td><span class="pass">6.80:1</span></td>
+      </tr>
+      <tr>
+        <td><code>brand</code></td><td>#087a48</td>
+        <td><span class="pass">5.40:1</span> — no change needed</td>
+        <td>—</td><td><span class="pass">4.93:1 on canvas</span></td>
       </tr>
     </tbody>
   </table>
+  <p class="sub" style="margin-top:16px">
+    <code>tests/palette.test.ts</code> holds the line: it reads the stylesheet, recomputes every
+    contrast ratio, and fails if any source file ever puts the yellow under text. Its first
+    assertion is that the fill really is too light to be text, so the test cannot quietly become
+    true by accident.
+  </p>
 </section>
 
 <div class="note">
-  <h3>What Phase 1 deliberately did not do</h3>
+  <h3>Scope: what changed, and what deliberately did not</h3>
   <ul>
-    <li><strong>No schema change.</strong> Points, streaks and badges are derived from existing
-    rows; the persistence layer the spec describes is still a migration you would need to approve.</li>
+    <li><strong>New tables, no altered ones.</strong> Four tables were added for engagement. No
+    existing table, column, policy, query or auth flow was modified; the one trigger on
+    <code>announcements</code> is additive and pays its author on insert.</li>
     <li><strong>No screen content rewritten.</strong> Structure B moved containers; the notice,
     Gist and chat content is untouched.</li>
-    <li><strong>Auth untouched.</strong> No Supabase query, RLS rule, auth flow or role
-    permission was modified.</li>
+    <li><strong>Auth untouched.</strong> No Supabase query, RLS rule, auth flow or role permission
+    was modified. The engagement tables grant <code>select</code> to the signed-in role and nothing
+    else — there is no write grant to give back.</li>
+    <li><strong>One repair, disclosed.</strong> Verifying the points trigger meant disabling
+    <code>announcements_audience_guard</code> inside a transaction that committed. It was turned
+    back on and confirmed to refuse again; the repair is the last statement of
+    <code>supabase/ops/campus_engagement_apply.sql</code> rather than an undocumented manual step.</li>
   </ul>
 </div>
 
