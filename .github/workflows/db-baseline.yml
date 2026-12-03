@@ -16,6 +16,7 @@ name: DB schema baseline (manual)
 #
 # Secrets needed (repo Settings > Secrets and variables > Actions):
 #   BASELINE_DB_URL  Supabase "Session pooler" connection string, password filled in
+#   PROD_DB_URL      used instead when BASELINE_DB_URL is not set
 #
 # Optional input: target = staging, to baseline staging instead of production.
 # Requires a BASELINE_STAGING_DB_URL secret when used.
@@ -54,7 +55,7 @@ jobs:
 
       - name: Resolve the connection string
         env:
-          PRODUCTION_URL: ${{ secrets.BASELINE_DB_URL }}
+          PRODUCTION_URL: ${{ secrets.BASELINE_DB_URL || secrets.PROD_DB_URL }}
           STAGING_URL: ${{ secrets.BASELINE_STAGING_DB_URL }}
           TARGET: ${{ inputs.target }}
         run: |
