@@ -339,7 +339,7 @@ async function removeStorageObjectBestEffort(
 }
 
 async function signPrivateObject(
-  bucket: 'chat-files' | 'id-cards', storagePath: string
+  bucket: 'chat-files' | 'id-cards' | 'notice-attachments', storagePath: string
 ): Promise<string> {
   const clean = storagePath.trim();
   if (!clean) return '';
@@ -384,6 +384,33 @@ export async function getSignedIdCardUrl(idCardPath: string): Promise<string> {
  *     signature that has nothing to sign.
  * That is what lets the flag be switched on without backfilling old media.
  */
+/**
+ * Notice attachments are private. A row may hold an object path (new rows) or
+ * a legacy public URL (rows written before the bucket was closed), and both
+ * resolve to a short-lived signed link. A link on another host, such as the B2
+ * media domain, is returned unchanged.
+ */
+export async function noticeAttachmentUrlForDisplay(
+  stored: string | null | undefined
+): Promise<string> {
+  const value = (stored || '').trim();
+  if (!value) return '';
+  if (value.startsWith('data:')) return value;
+  const objectPath = /^https?:\/\//i.test(value)
+    ? extractPublicUrlObjectPath(value, 'notice-attachments')
+    : value;
+  if (!objectPath) return value;
+  try {
+    return await signPrivateObject('notice-attachments', objectPath);
+  } catch (err) {
+    console.warn(
+      'Notice attachment signing failed:',
+      err instanceof Error ? err.message : err
+    );
+    return '';
+  }
+}
+
 export async function campusMediaUrlForDisplay(
   stored: string | null | undefined
 ): Promise<string> {
@@ -3236,8 +3263,10 @@ export async function uploadNoticeAttachment(
   const ext = isPdf ? 'pdf' : rawExt || 'jpg';
   const path = `${authorId}/${crypto.randomUUID()}.${ext}`;
   await uploadToStorageBucket('notice-attachments', path, file, file.type || undefined);
+  // The bucket is private, so the row stores the object path. Readers get a
+  // short-lived signed link from noticeAttachmentUrlForDisplay().
   return {
-    url: getPublicStorageUrl('notice-attachments', path),
+    url: path,
     type: isPdf ? 'pdf' : 'image',
   };
 }
