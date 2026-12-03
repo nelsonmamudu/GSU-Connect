@@ -1665,15 +1665,30 @@ html.dark .policy-scrim {
 
 /* ---- Fallbacks ---------------------------------------------------------- */
 
+/*
+ * Reduced motion.
+ *
+ * The spec is absolute: the media query "collapses all springs". The previous
+ * version named seven classes by hand, which meant every animation added later
+ * silently escaped it — gx-pill-in and gx-glide-pop were both still running
+ * under reduce, and the glide is the most springy thing in the app.
+ *
+ * So this stops animation everywhere, then makes exceptions rather than keeping
+ * a list in sync. Durations go to a hair above zero instead of `none` so a
+ * transition that ends a state (a sheet closing) still resolves its events;
+ * `none` can leave an exit handler waiting for transitionend that never fires.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter,
-  .auth-rise,
-  .sheet-rise,
-  .scrim,
-  .scrim-soft,
-  .neo-stagger > *,
-  .drawer-in {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-timing-function: linear !important;
+    transition-timing-function: linear !important;
   }
   *,
   *::before,
