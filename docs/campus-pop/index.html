@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GSU Connect — Campus Pop, Phase 1</title>
+<title>GSU Connect — Campus Pop, Phases 1–2</title>
 <style>
   :root {
     --paper: #faf4e8;
@@ -88,12 +88,12 @@
 <body>
 
 <header>
-  <p class="eyebrow">Phase 1 of 4 · foundations</p>
+  <p class="eyebrow">Phases 1–2 of 4 · foundations + structure</p>
   <h1>Campus&nbsp;Pop</h1>
   <p class="lede">
-    The foundations chapter of the redesign specification, implemented: type, colour tokens,
-    shape language and the dock. <strong>No screen content changed</strong> — this is the layer
-    Phases 2–4 compose from. Every frame below is a capture of the real components.
+    Two phases of the redesign specification, implemented: the foundations (type, colour tokens,
+    shape, dock) and the information-architecture switch to <strong>Structure B</strong>. Every
+    frame below is a capture of the real components, not a mockup.
   </p>
 </header>
 
@@ -154,6 +154,33 @@
 </section>
 
 <section>
+  <h2>Structure B: the dock re-cut around daily habit</h2>
+  <p class="sub">
+    The spec's recommendation, executed: <code>Home · Chats · + · Gist · Me</code>, with Campus
+    demoted from a destination to a sheet. The argument is in Table 5 — a tab spent on an action
+    (Create) and a tab holding academics students must remember to visit both waste the two most
+    valuable slots, while Gist had no home at all.
+  </p>
+  <figure>
+    <img src="feed-phone-light.jpg" alt="Home on a phone with the Today strip and the new dock">
+    <figcaption>
+      430 × 900, light. The <strong>Today strip</strong> answers the morning question before the
+      feed starts — what is on, a live <em>NOW</em> chip while a class is in session, and a
+      countdown to the nearest assessed event. It reads the <code>calendarEvents</code> the app
+      already loads, so no query and no table were added.
+    </figcaption>
+  </figure>
+  <figure style="margin-top:26px">
+    <img src="campus-sheet-phone-light.jpg" alt="The Campus hub sheet open over Home">
+    <figcaption>
+      The Campus hub is now a sheet, opened from the strip's <em>Open Campus</em> door. Its two
+      doors and their copy are unchanged — only the container moved. Opening a door closes the
+      sheet first, so the destination is never buried under the overlay.
+    </figcaption>
+  </figure>
+</section>
+
+<section>
   <h2>Desktop</h2>
   <p class="sub">Table 13's bug A — a floating phone tab bar rendering alongside the rail — was
   already absent, so it needed no code change; this capture is the proof. The rail now carries the
@@ -198,12 +225,10 @@
 <div class="note">
   <h3>What Phase 1 deliberately did not do</h3>
   <ul>
-    <li><strong>No information-architecture change.</strong> The spec recommends Structure B
-    (<code>Home · Chats · + · Gist · Me</code>, with Campus folding into a Home strip). That is
-    Phase 2 and needs your sign-off — it moves a destination students use today.</li>
     <li><strong>No engagement system.</strong> Streaks, Campus Points, badges and the leaderboard
     are Phase 3, and they need backend tables I am not permitted to add.</li>
-    <li><strong>No screen content rewritten.</strong> Only the layer beneath it.</li>
+    <li><strong>No screen content rewritten.</strong> Structure B moved containers; the notice,
+    Gist and chat content is untouched.</li>
     <li><strong>Auth untouched.</strong> No Supabase query, RLS rule, auth flow or role
     permission was modified.</li>
   </ul>
