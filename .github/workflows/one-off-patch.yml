@@ -34,18 +34,17 @@ jobs:
         run: |
           set -euo pipefail
           branch="fix/own-message-unread-and-gist-defaults"
+          body="Sending a message no longer leaves its thread badged as unread. The unread fallback compares chats.last_message_at with the local read floor (gsu_chat_reads_uid), and a chat row loaded from the database carries no sender name, so the name guard could not catch your own message. The floor now advances to the moment you send. Also here: the Gist composer takes its starting category and identity from the entry point, so the Feed's Open Gist action and Create to Gist open on Campus Gist under your own name while opening the tab any other way keeps the Confession and anonymous defaults."
           git config user.name "gsu-connect-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git rm -r --quiet one-off .github/workflows/one-off-patch.yml
           git commit -q \
             -m "fix: stop your own message badging its thread unread" \
-            -m "The unread fallback compares chats.last_message_at against the local read floor, and a reloaded chat row carries no sender, so a message you had just sent came back as 1 unread until you reopened the thread. Sending now advances that floor. The Gist composer also takes its category and identity from the entry point, so Open Gist and Create to Gist start on Campus Gist under your own name instead of Confession and anonymous."
+            -m "The unread fallback compares chats.last_message_at against the local read floor, and a reloaded chat row carries no sender, so a message you had just sent came back as 1 unread until you reopened the thread. Sending now advances that floor. The Gist composer also takes its category and identity from the entry point."
           git push origin "$branch"
           gh pr create \
             --base main \
             --head "$branch" \
             --title "fix: own-message unread badge, and Gist composer defaults per entry point" \
-            --body "Sending a message no longer leaves its thread badged as unread. The unread fallback compares \`chats.last_message_at\` with the local read floor (\`gsu_chat_reads_<uid>\`), and a chat row loaded from the database carries no sender name, so the name guard could not catch your own message. The floor now advances to the moment you send.
-
-Also here: the Gist composer takes its starting category and identity from the entry point. The Feed's Open Gist action and Create to Gist open on Campus Gist under your own name; opening the tab any other way keeps the Confession and anonymous defaults."
+            --body "$body"
