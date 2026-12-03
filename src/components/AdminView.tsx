@@ -1155,8 +1155,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   pendingRoleMap[user.uid] || getDefaultApprovalRole(user);
 
                 return (
-                  <Card key={user.uid} padding={5} className="space-y-4">
-                    <div className="flex items-start gap-3">
+                  <Card key={user.uid} className="overflow-hidden !p-0">
+                    {/* A todo strip: every unverified sign-up reads as work waiting. */}
+                    <div className="flex items-center justify-between gap-2 border-b border-line bg-warn-bg/60 px-4 py-2">
+                      <span className="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-warn">
+                        <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
+                        Awaiting review
+                      </span>
+                      <span className="text-[10px] font-semibold text-ink-muted">
+                        {formatDateTime(user.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start gap-3 p-4 pb-0">
                       <UserAvatar
                         name={user.fullName}
                         photoURL={user.photoURL}
@@ -1201,18 +1212,16 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </p>
 
                         <p
-                          className="text-[12px] text-ink-muted font-mono truncate"
+                          className="text-[11.5px] font-mono text-ink-muted truncate"
                           title={user.email || undefined}
                         >
-                          Email:{' '}
-                          <span className="text-ink-soft">
-                            {user.email || '—'}
-                          </span>
+                          {user.email || '—'}
                         </p>
                       </div>
                     </div>
 
-                    {!isLecturerReq && <><p className="text-sm font-medium">Student requested {formatLevelLabel(user.level, user.is_alumni)}</p>{cohortPicker(user)}</>}
+                    <div className="space-y-3 p-4">
+                    {!isLecturerReq && <><p className="text-[12px] font-semibold text-ink-soft">Student requested {formatLevelLabel(user.level, user.is_alumni)}</p>{cohortPicker(user)}</>}
                     {isAdmin && (
                       <div className="flex items-center justify-between gap-3 bg-sunken dark:bg-sunken/70 rounded-2xl px-3.5 py-2 border border-line dark:border-line/80">
                         <label
@@ -1241,12 +1250,27 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </div>
                     )}
 
-                    <p className="text-xs text-ink-body dark:text-ink-soft">
-                      <span className="font-semibold text-ink-muted">Evidence: </span>
-                      {user.proofMethod
-                        ? <>{user.proofMethod}{user.proofDetail && ` · ${user.proofDetail}`}</>
-                        : 'No proof uploaded yet'}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-sunken/70 px-3 py-2">
+                      <span className="min-w-0">
+                        <span className="block text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-ink-muted">
+                          Evidence
+                        </span>
+                        <span className="mt-0.5 block truncate text-[12px] font-semibold text-ink-soft">
+                          {user.proofMethod
+                            ? <>{user.proofMethod}{user.proofDetail && ` · ${user.proofDetail}`}</>
+                            : 'No proof uploaded yet'}
+                        </span>
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.05em] ${
+                          user.proofMethod
+                            ? 'bg-success-bg text-success'
+                            : 'bg-warn-bg text-warn'
+                        }`}
+                      >
+                        {user.proofMethod ? 'Provided' : 'Missing'}
+                      </span>
+                    </div>
                     {!!user.proofMethod && ['Uploaded document','Staff ID photo'].includes(user.proofMethod) && (
                       <Button
                         type="button"
@@ -1352,6 +1376,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </Button>
                       </div>
                     )}
+                    </div>
                   </Card>
                 );
               })}

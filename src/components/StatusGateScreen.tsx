@@ -479,9 +479,6 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     : isRejected
       ? XCircle
       : Clock;
-  const iconTone =
-    isSuspended || isRejected ? 'text-danger dark:text-danger' : 'text-warn dark:text-warn';
-
   const title = isSuspended
     ? 'Account Suspended'
     : isRejected
@@ -542,21 +539,60 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     return true;
   });
 
+  // One tone set drives the band, the seal and the status label, so the three
+  // gates can never drift apart visually.
+  const gateTone = isSuspended || isRejected ? 'danger' : hasIdCard ? 'brand' : 'warn';
+  const gateLabel = isSuspended
+    ? 'Account suspended'
+    : isRejected
+      ? 'Action needed'
+      : hasIdCard
+        ? 'In review'
+        : 'Setup incomplete';
+
   return (
-    <div className="min-h-screen app-shell flex items-center justify-center bg-transparent px-4 py-10">
-      <div className="glass-hero w-full max-w-lg p-5 sm:p-7 space-y-5">
-        <div className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-              isSuspended || isRejected ? 'bg-danger-bg' : 'bg-warn-bg'
-            }`}
-          >
-            <Icon className={`w-5 h-5 ${iconTone}`} />
+    <div className="app-shell flex min-h-[100dvh] items-center justify-center bg-transparent px-4 py-10">
+      <div
+        className="gx-status-card w-full max-w-lg space-y-5 p-5 pt-6 sm:p-7 sm:pt-8"
+        data-tone={gateTone}
+        style={
+          {
+            '--gx-status-tone':
+              gateTone === 'danger'
+                ? 'var(--color-danger)'
+                : gateTone === 'warn'
+                  ? 'var(--color-warn)'
+                  : 'var(--color-brand)',
+            '--gx-status-wash':
+              gateTone === 'danger'
+                ? 'var(--color-danger-bg)'
+                : gateTone === 'warn'
+                  ? 'var(--color-warn-bg)'
+                  : 'var(--color-brand-subtle)',
+            '--gx-status-ink':
+              gateTone === 'danger'
+                ? 'var(--color-danger)'
+                : gateTone === 'warn'
+                  ? 'var(--color-warn)'
+                  : 'var(--color-brand)',
+          } as React.CSSProperties
+        }
+      >
+        <div className="flex items-start gap-3.5">
+          <span aria-hidden="true" className="gx-status-seal">
+            <Icon className="h-5 w-5" />
           </span>
-          <div className="min-w-0 space-y-1.5">
-            <h1 className="font-display text-[22px] leading-tight font-bold tracking-tight text-ink">{title}</h1>
-            <p className="text-[13px] text-ink-body leading-relaxed">{description}</p>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p
+              className="text-[10px] font-extrabold uppercase tracking-[0.1em]"
+              style={{ color: 'var(--gx-status-ink)' }}
+            >
+              {gateLabel}
+            </p>
+            <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[24px]">
+              {title}
+            </h1>
+            <p className="text-[13px] leading-relaxed text-ink-body">{description}</p>
           </div>
         </div>
 
@@ -598,10 +634,22 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
         {(isRejected || isSuspended) && (
           <div className="space-y-2.5 text-left">
             {user.rejectionReason && (
-              <Alert variant="error">
-                <span className="font-bold">Reason provided:</span>
-                <span className="block">{user.rejectionReason}</span>
-              </Alert>
+              <div
+                role="note"
+                className="rounded-xl border border-danger-line bg-danger-bg p-3.5"
+              >
+                <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-danger">
+                  {isSuspended ? (
+                    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <XCircle className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  {isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
+                </p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink">
+                  {user.rejectionReason}
+                </p>
+              </div>
             )}
             <p className="text-[13px] text-ink-body text-center leading-relaxed">
               Think this is a mistake? Contact support at{' '}

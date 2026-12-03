@@ -691,6 +691,82 @@ html.dark {
   box-shadow: inset 1px 0 0 var(--color-line);
 }
 
+/* ---- Status cards -------------------------------------------------------- */
+
+/*
+ * The gate screens (pending / rejected / suspended) and the ID card share one
+ * idea: a semantic band at the top, an icon seal, and body content that never
+ * competes with the headline. Depth comes from a solid surface and a hairline —
+ * the tint is the only signal, so it must stay legible in both themes.
+ */
+.gx-status-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: var(--gx-shadow);
+}
+
+/* The semantic band. Drawn as a pseudo-element so the card keeps its padding. */
+.gx-status-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--gx-status-tone, var(--color-brand));
+}
+
+.gx-status-banner {
+  border-radius: 14px;
+  padding: 0.75rem 0.875rem;
+  background: var(--gx-status-wash, var(--color-brand-subtle));
+  color: var(--gx-status-ink, var(--color-brand));
+  border: 1px solid color-mix(in srgb, var(--gx-status-tone, var(--color-brand)) 28%, transparent);
+}
+
+/* The seal: one circular icon plate, sized once and reused by every gate. */
+.gx-status-seal {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--gx-status-wash, var(--color-brand-subtle));
+  color: var(--gx-status-ink, var(--color-brand));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gx-status-tone, var(--color-brand)) 24%, transparent);
+}
+
+/*
+ * The digital student card.
+ *
+ * A real credential reads as a document, not a widget: a fixed header strip,
+ * a monospaced identifier, and a metadata grid on a hairline-separated row.
+ */
+.gx-id-card {
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--color-brand) 7%, var(--color-surface)) 0%,
+      var(--color-surface) 46%
+    );
+  overflow: hidden;
+}
+
+/* A faint guilloche, the way a printed credential carries pattern. */
+.gx-id-card-pattern {
+  background-image: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--color-brand) 9%, transparent) 0px,
+    color-mix(in srgb, var(--color-brand) 9%, transparent) 1px,
+    transparent 1px,
+    transparent 9px
+  );
+}
+
 /* ---- Wells: inputs, selects, inset panels -------------------------------- */
 
 .glass-field {

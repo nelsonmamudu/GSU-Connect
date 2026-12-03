@@ -43,32 +43,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import {
-  AlertTriangle,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  GraduationCap,
-  Hourglass,
-  House,
-  Compass,
-  Mail,
-  Megaphone,
-  Menu,
-  MessageSquare,
-  Moon,
-  Plus,
-  ArrowUpRight,
-  Radio,
-  Shield,
-  Sparkles,
-  Sun,
-  User as UserIcon,
-  Users,
-  WifiOff,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -2243,13 +2218,21 @@ function MainApp() {
 
           {adminPanelOpen && hasAdminTab && (
             <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => setAdminPanelOpen(false)}
-                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-              >
-                ← Back to Profile
-              </button>
+              {/* Workspace bar: the way out is explicit and always in the same place. */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-2 py-1.5 shadow-resting">
+                <button
+                  type="button"
+                  onClick={() => setAdminPanelOpen(false)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-ink-soft transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  Back to Profile
+                </button>
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-subtle px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-brand">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  {isFounder ? 'Founder workspace' : 'Admin workspace'}
+                </span>
+              </div>
               <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
