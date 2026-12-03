@@ -16,6 +16,26 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const TOUR = path.join(ROOT, process.env.TOUR_OUT || 'qa-tour');
+
+/**
+ * The release the tour was captured from.
+ *
+ * `dist/version.json` is written by scripts/write-version.mjs after every build,
+ * so reading it here means the cover can never disagree with the build that
+ * produced the screenshots (it previously hard-coded a commit and drifted).
+ */
+async function resolveRelease() {
+  if (process.env.TOUR_RELEASE) return process.env.TOUR_RELEASE;
+  try {
+    const raw = await readFile(path.join(ROOT, 'dist', 'version.json'), 'utf8');
+    const release = JSON.parse(raw).release;
+    if (typeof release === 'string' && release.trim()) return release.trim();
+  } catch {
+    // No build present: fall back to an honest label rather than a stale hash.
+  }
+  return null;
+}
+const release = await resolveRelease();
 const PDF = process.env.TOUR_PDF || path.join(ROOT, 'GSU-Connect-interface-tour.pdf');
 const HTML = path.join(TOUR, 'tour.html');
 
@@ -336,7 +356,7 @@ const html = `<!doctype html>
     <div><span class="k">Captured</span><span class="v">${esc(capturedLabel)}</span></div>
   </div>
   <p class="foot">
-    Captured from build <span class="mono">08b226e</span> at phone width (430 × 900) and desktop width (1366 × 900).
+    Captured from ${release ? `build <span class="mono">${esc(release)}</span>` : 'a local build'} at phone width (430 × 900) and desktop width (1366 × 900).
     The sandbox could not reach the real Supabase project, so the app ran against a local double that answers the same
     REST, Auth and Storage routes. Every screen, component and interaction is the real one; the people, messages and
     notices are sample data. Tall screens were captured by growing the capture window to the height of the content, which

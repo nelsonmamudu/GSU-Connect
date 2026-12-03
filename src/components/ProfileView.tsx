@@ -1160,7 +1160,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-semibold text-ink">Appearance</span>
               <span className="block truncate text-[12px] text-ink-muted">
-                {isDark ? 'Dark' : 'Light'} theme · glass tint
+                {isDark ? 'Dark' : 'Light'} theme · follows your device
               </span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -1363,7 +1363,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         open={profileSheet === 'appearance'}
         onClose={() => setProfileSheet(null)}
         title="Appearance"
-        subtitle="Theme and how much tint the glass carries."
+        subtitle="Pick a theme, or follow your device."
       >
 
       {/* Appearance / Theme Toggle */}

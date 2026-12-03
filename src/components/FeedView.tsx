@@ -86,7 +86,7 @@ function NoticeCard({
 
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-2.5">
           <span className="min-w-0">
-            <span className="block truncate text-[12px] font-bold leading-tight text-ink-soft">
+            <span className="block line-clamp-2 text-[12px] font-bold leading-tight text-ink-soft">
               {announcement.authorName}
             </span>
             <span className="block text-[10.5px] font-semibold uppercase tracking-[0.05em] text-ink-muted">

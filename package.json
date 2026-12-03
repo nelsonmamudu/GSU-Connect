@@ -51,6 +51,7 @@
     "capture:auth": "node scripts/capture-auth-shots.mjs",
     "capture:tour": "node scripts/capture-app-tour.mjs",
     "capture:tour:states": "node qa-harness/capture-signup-final.mjs",
+    "capture:tour:shrink": "node qa-harness/shrink-shots.mjs",
     "capture:tour:pdf": "node scripts/make-tour-pdf.mjs"
   },
   "dependencies": {

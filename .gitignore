@@ -32,3 +32,6 @@ GSU-Connect-interface-tour.pdf
 
 # Supabase CLI bookkeeping, not source
 supabase/.temp/
+
+# Generated interface tour reports (docs/interface-tour.pdf is the published copy)
+GSU-Connect-interface-tour*.pdf

@@ -218,9 +218,34 @@ async function dismissTransient(page) {
   }
 }
 
+/**
+ * Switch primary section.
+ *
+ * The destination set is the same at every width but the container is not: below
+ * `md` it is the bottom bar (a labelled <nav>), at `md` and above it is the left
+ * rail (an <aside>). Asking only for the nav silently timed out on every desktop
+ * chapter, so both hosts are searched and whichever is visible wins.
+ */
 const tab = async (page, name) => {
-  await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name, exact: true }).first().click();
-  await page.waitForTimeout(1100);
+  // Match on the label text, not the accessible name: a destination that carries
+  // an unread badge announces itself as "Chats8", so an exact role-name match
+  // never resolves. The rail's own "Create" button is the only other label that
+  // can collide, and it is excluded by the anchored pattern below.
+  const pattern = new RegExp(`^\s*${name}\s*(\d+)?\s*$`);
+  const groups = [
+    page.locator('aside.app-rail'),
+    page.getByRole('navigation', { name: 'Primary navigation' }),
+  ];
+  for (const group of groups) {
+    const el = group.locator('button').filter({ hasText: pattern }).first();
+    if (await el.count() && await el.isVisible().catch(() => false)) {
+      await el.scrollIntoViewIfNeeded().catch(() => {});
+      await el.click();
+      await page.waitForTimeout(1100);
+      return;
+    }
+  }
+  throw new Error(`tab: no visible "${name}" destination`);
 };
 
 /** Segmented controls render as a labelled tablist. */
@@ -582,9 +607,11 @@ async function chapterFeed(browser) {
   await shootDark(page, '04-04-feed-dark', 'Feed · dark theme', 'The feed in dark theme.', ['feed']);
   await segment(page, 'Feed scope', 'Campus');
 
-  // Your own Gist card carries the "Open Gist" door.
+  // Every Gist card routes to the Gist screen from its action bar. The old
+  // single "Open Gist" CTA was replaced by Like / Comment / Share, so the tour
+  // follows the Comment action — same destination, real control.
   await segment(page, 'Feed scope', 'My Class');
-  const gistCard = page.getByRole('button', { name: /Open Gist/i }).first();
+  const gistCard = page.locator('button.gx-action').filter({ hasText: /^Comment$/ }).first();
   if (await gistCard.count()) {
     await gistCard.scrollIntoViewIfNeeded().catch(() => {});
     await gistCard.click();

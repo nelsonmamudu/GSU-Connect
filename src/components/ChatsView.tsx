@@ -2963,7 +2963,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const canPostNotice = isNoticePublisherRole(currentUser.dbRole || currentUser.role);
 
   return (
-    <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(300px,34%)_minmax(0,1fr)]">
+    <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
         className={`flex flex-col gap-3 min-w-0 ${

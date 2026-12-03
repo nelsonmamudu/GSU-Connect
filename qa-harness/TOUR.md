@@ -10,7 +10,7 @@ actual component rendering actual state — not a rebuilt mock.
 | --- | --- | --- |
 | Supabase double | `qa-harness/mock-supabase.mjs` | Answers the REST, Auth, Storage and Edge Function routes the browser SDK calls, with realistic fixture data. Persona is switched at runtime. |
 | Tour | `scripts/capture-app-tour.mjs` | Walks the nine chapters and writes `qa-tour/*.png` plus `manifest.json`. |
-| Edge states | `qa-harness/capture-signup-final.mjs` | The two states a signed-in persona cannot reach: the post-sign-up card and the suspended gate. |
+| Edge states | `qa-harness/capture-signup-final.mjs` | The one state a signed-in persona cannot reach: the post-sign-up completion card. The pending/rejected/suspended gates are captured in chapter 2 by switching the mock persona. |
 | PDF | `scripts/make-tour-pdf.mjs` | Renders the manifest into the captioned, paginated report. |
 | PDF check | `qa-harness/pdf-preview.mjs` | Renders given pages of the PDF back to PNG, for reviewing pagination. |
 
@@ -24,10 +24,16 @@ node qa-harness/mock-supabase.mjs            # 127.0.0.1:54321
 npm run dev                                   # 0.0.0.0:3000
 
 # 3. Capture, then build the report (terminal 3)
-npm run capture:tour          # chapters 1–9
+npm run capture:tour           # chapters 1–9
 npm run capture:tour:states    # sign-up completion, suspended gate
+npm run capture:tour:shrink    # print-scale JPEGs (keeps the PDF ~8 MB)
 npm run capture:tour:pdf       # writes GSU-Connect-interface-tour.pdf
 ```
+
+The shrink step is not optional if the PDF is going to be shared: printing the
+full 2× captures produces an ~18 MB file, while the `qa-tour/web` copies bring it
+down to roughly 8 MB. `capture:tour:pdf` picks them up automatically when
+`qa-tour/web` exists.
 
 A single chapter can be re-shot with `TOUR_ONLY=chats`, `TOUR_ONLY=campus,me`,
 and so on; the manifest merges the result into what is already there.
@@ -53,7 +59,8 @@ export LD_LIBRARY_PATH=/tmp/al2023/lib
   frame. The PDF slices anything over 2400px into labelled parts.
 - **Overlays** (sheets, dialogs) are captured at normal viewport height, because
   they are anchored to the window.
-- **Nothing is committed**: `qa-tour/` and the PDF are ignored.
+- **Nothing is committed**: `qa-tour/` and the generated PDFs are ignored.
+  The one exception is `docs/interface-tour.pdf`, which is the published copy.
 
 ## Output
 

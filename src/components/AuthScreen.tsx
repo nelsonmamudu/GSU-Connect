@@ -161,12 +161,6 @@ function StepProgress({ step }: { step: SignupStep }) {
           );
         })}
       </ol>
-
-      <p className="mt-2 text-[11.5px] leading-snug text-ink-muted">
-        {step === 1 && 'Your identity, department and level.'}
-        {step === 2 && 'A password you have not used elsewhere.'}
-        {step === 3 && 'Proof of status for a reviewer in your department.'}
-      </p>
     </div>
   );
 }
@@ -176,7 +170,7 @@ function WelcomeStack() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto mb-5 h-[268px] w-full max-w-[352px] select-none sm:h-[292px] lg:mb-0 lg:h-[420px] lg:max-w-[440px] lg:scale-[1.16]"
+      className="relative mx-auto mb-5 h-[286px] w-full max-w-[352px] select-none sm:h-[300px] lg:mb-0 lg:h-[430px] lg:max-w-[440px] lg:scale-[1.16]"
     >
       <div className="auth-float-a absolute left-0 top-0 w-[82%]">
         <div className="auth-stack-card p-3.5">
@@ -190,7 +184,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-b absolute right-0 top-[88px] w-[88%] lg:top-[124px]">
+      <div className="auth-float-b absolute right-0 top-[100px] w-[88%] lg:top-[136px]">
         <div className="auth-stack-card p-3.5">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
             <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
@@ -206,7 +200,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-c absolute bottom-0 left-[3%] w-[70%] lg:bottom-[26px]">
+      <div className="auth-float-c absolute bottom-[8px] left-[3%] w-[70%] lg:bottom-[30px]">
         <div className="auth-stack-card flex items-center gap-3 p-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-subtle/80 text-brand ring-1 ring-brand/15">
             <FileText className="h-4 w-4" />
@@ -1232,7 +1226,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 return (
                   <label
                     key={value}
-                    className={`relative flex min-h-[56px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13.5px] font-bold transition-colors ${
+                    className={`relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center rounded-xl border text-[13px] font-bold transition-colors ${
                       selected
                         ? 'border-brand bg-brand text-on-brand shadow-resting'
                         : 'border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-sunken/60'
@@ -1271,8 +1265,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {fieldErrors.level && (
             <p id="level-error" className={errorTextClass}>{fieldErrors.level}</p>
           )}
-          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
-            Pick your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
+          <p className="mt-1.5 text-[11.5px] leading-snug text-ink-muted">
+            Your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
           </p>
         </div>
       )}
@@ -1623,7 +1617,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         ) : (
           <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
             <main
-              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain py-4 [mask-image:linear-gradient(to_bottom,transparent_0,black_14px,black_calc(100%-14px),transparent_100%)]"
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-1 pt-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent_100%)]"
               style={safeAreaX}
             >
               {mode === 'login' && (
