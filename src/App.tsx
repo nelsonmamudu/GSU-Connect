@@ -1,5 +1,7 @@
 import { FeedView } from './components/FeedView';
 import type { CreateAction } from './components/CreateSheet';
+import { StreakCard } from './components/StreakCard';
+import { computeBadges, computePoints, computeStreak } from './lib/engagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
 const LazyStaffVouchInbox = React.lazy(() =>
@@ -1172,6 +1174,27 @@ function MainApp() {
   }, [announcements, currentUser, effectiveDepartments]);
 
   /**
+   * Engagement is derived, never stored: every point, streak day and badge is
+   * computed from rows the app already holds (lib/engagement.ts). Nothing here
+   * costs a query.
+   */
+  const engagement = useMemo(() => {
+    if (!currentUser) {
+      return {
+        streak: { current: 0, longest: 0, activeToday: false, activeDays: [] },
+        points: { total: 0, awards: [] },
+        badges: [],
+      };
+    }
+    const streak = computeStreak(currentUser, announcements, confessions);
+    return {
+      streak,
+      points: computePoints(currentUser, announcements, confessions),
+      badges: computeBadges(currentUser, announcements, confessions, streak),
+    };
+  }, [currentUser, announcements, confessions]);
+
+  /**
    * Unread notice counts per tier, so the Chats tab can badge each entry point
    * instead of asking people to open the board and re-filter to find out whether
    * anything arrived. Uses the same read floor as the Notices tab badge.
@@ -2218,6 +2241,13 @@ function MainApp() {
                 }}
                 onProfileUpdated={refreshOwnProfile}
                 onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+                engagement={
+                  <StreakCard
+                    streak={engagement.streak}
+                    points={engagement.points}
+                    badges={engagement.badges}
+                  />
+                }
               />
             </React.Suspense>
           )}

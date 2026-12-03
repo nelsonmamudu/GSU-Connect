@@ -123,6 +123,8 @@ interface ProfileViewProps {
   onOpenAdminPanel?: () => void;
   /** Counts supplied by the shell so the profile does not load chats twice. */
   stats?: { connections?: number };
+  /** Derived engagement: streak, points and badges (see lib/engagement.ts). */
+  engagement?: React.ReactNode;
 }
 
 
@@ -183,6 +185,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   currentUser,
   theme,
   starredMessages = [],
+  engagement,
   onToggleTheme,
   onJumpToMessage,
   onProfileUpdated,
@@ -902,6 +905,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </dl>
             </div>
           </div>
+
+          {engagement && <div className="mt-3">{engagement}</div>}
 
           {(currentUser.studyCourses?.length || currentUser.studySpot) && (
             <div className="mt-2.5 rounded-2xl border border-line bg-sunken/50 p-3">
