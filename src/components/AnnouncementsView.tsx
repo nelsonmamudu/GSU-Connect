@@ -21,6 +21,7 @@ import {
   fetchNoticeAckState,
   fetchNoticeAcknowledgers,
   reviewAnnouncement,
+  noticeAttachmentUrlForDisplay,
   uploadNoticeAttachment,
   type NoticeAckState,
   type NoticeAcknowledger,
@@ -187,7 +188,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     const missing = announcements.filter((a) => a.mediaUrl && !(a.id in attachmentUrls));
     if (missing.length === 0) return;
     void Promise.all(
-      missing.map(async (a) => [a.id, await campusMediaUrlForDisplay(a.mediaUrl)] as const)
+      missing.map(async (a) => [a.id, await noticeAttachmentUrlForDisplay(a.mediaUrl)] as const)
     ).then((entries) => {
       if (cancelled) return;
       setAttachmentUrls((prev) => {
@@ -219,6 +220,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [attachment, setAttachment] = useState<{ url: string; type: 'image' | 'pdf' } | null>(null);
+  // The stored value is an object path in a private bucket; the preview needs
+  // a signed link of its own.
+  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
@@ -480,6 +484,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     try {
       const uploaded = await uploadNoticeAttachment(file, currentUser.uid);
       setAttachment(uploaded);
+      setAttachmentPreview(await noticeAttachmentUrlForDisplay(uploaded.url));
       setAttachmentName(file.name);
     } catch (err) {
       setAttachmentError(err instanceof Error ? err.message : 'Could not upload that file.');
@@ -1161,7 +1166,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   <div className="flex items-center gap-2 rounded-lg border border-line bg-sunken p-2">
                     {attachment.type === 'image' ? (
                       <img
-                        src={attachment.url}
+                        src={attachmentPreview || ''}
                         alt="Attachment preview"
                         className="h-12 w-12 rounded border border-line object-cover"
                       />
@@ -1177,6 +1182,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       type="button"
                       onClick={() => {
                         setAttachment(null);
+                        setAttachmentPreview(null);
                         setAttachmentName(null);
                       }}
                       aria-label="Remove attachment"
