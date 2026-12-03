@@ -50,7 +50,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Add a Moment',
       hint: 'A photo that disappears after 24 hours',
       icon: Camera,
-      tone: 'bg-accent-subtle text-accent',
+      tone: 'bg-accent-subtle text-accent-deep',
     },
     {
       key: 'chat',

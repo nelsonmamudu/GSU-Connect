@@ -124,6 +124,12 @@ async function describe(page) {
       canvas,
       bricolage: document.fonts.check('800 32px "Bricolage Grotesque"'),
       dm: document.fonts.check('600 15px "DM Sans"'),
+      // Only meaningful if the screen actually renders mono text. A font face is
+      // not fetched until something uses it, so document.fonts.check() returns
+      // false on a screen with no mono elements even though the font is fine.
+      monoNeeded: !!Array.from(document.querySelectorAll('*')).find(
+        (el) => getComputedStyle(el).fontFamily.includes('JetBrains Mono'),
+      ),
       mono: (() => {
         try {
           return document.fonts.check('400 13px "JetBrains Mono"');
@@ -144,11 +150,12 @@ async function shoot(page, file, theme) {
   const f = await describe(page);
   await page.screenshot({ path: file, type: 'png' });
 
-  const ok = f.dark === (theme === 'dark') && f.bricolage && f.dm && f.mono;
+  const monoOk = f.mono || !f.monoNeeded;
+  const ok = f.dark === (theme === 'dark') && f.bricolage && f.dm && monoOk;
   log(
     `  ${ok ? 'ok  ' : 'BAD '} ${path.basename(file).padEnd(34)} ` +
       `display=${f.h1Font} body=${f.bodyFont} canvas=${f.canvas} ` +
-      `font=${f.bricolage && f.dm && f.mono ? 'all' : `brc=${f.bricolage} dm=${f.dm} mono=${f.mono}`} ` +
+      `font=${f.bricolage && f.dm && monoOk ? (f.monoNeeded ? 'all' : 'all (no mono on screen)') : `brc=${f.bricolage} dm=${f.dm} mono=${f.mono}`} ` +
       `| ${f.title}`,
   );
   return ok;

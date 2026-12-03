@@ -23,6 +23,7 @@
     "test:collapsed-cards": "tsx --test tests/collapsed-cards.test.ts",
     "test:engagement": "tsx --test tests/engagement.test.ts",
     "test:engagement-db": "node supabase/tests/campus-engagement.mjs",
+    "test:palette": "tsx --test tests/palette.test.ts",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",
     "emit:capability-seed": "tsx scripts/emit-capability-seed.mjs --write",
     "test:cors": "tsx --test tests/cors.test.ts tests/api-cors.test.mjs",

@@ -1784,7 +1784,7 @@ function MainApp() {
             <span
               className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${
                 isFounder || isAdminUser(currentUser)
-                  ? 'bg-accent-subtle text-accent'
+                  ? 'bg-accent-subtle text-accent-deep'
                   : 'bg-sunken text-ink-muted'
               }`}
             >
@@ -2333,7 +2333,7 @@ function MainApp() {
                   data-slot="create"
                   className="gx-tab relative min-w-0"
                 >
-                  <span className="grid h-10 w-14 place-items-center rounded-[14px] bg-accent-subtle text-accent-deep shadow-resting ring-1 ring-accent-line">
+                  <span className="grid h-10 w-14 place-items-center rounded-[14px] bg-accent text-on-accent shadow-resting ring-1 ring-accent-line">
                     <Plus className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
                   </span>
                   <span className="text-[11px] font-bold leading-none text-ink">Create</span>

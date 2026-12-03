@@ -144,44 +144,62 @@
    * are deliberately wider than one perceptual step; a card on canvas is
    * obvious at a glance, and a field inside a card still separates.
    */
-  --color-canvas: #faf4e8;
+  --color-canvas: #f4f5f0;
   --color-surface: #ffffff;
-  --color-sunken: #f2ecdf;
-  --color-line: #ede3d2;
-  --color-line-strong: #d9cbb2;
-  --color-ink: #201a14;
-  --color-ink-soft: #3b342b;
-  --color-ink-body: #514838;
-  --color-ink-muted: #6b6257;
-  /* #0e8a5f is the spec's green but only clears 3.80:1 on its own tint and
-     4.36:1 behind white text, so the interactive green is one step deeper:
-     4.66:1 on the tint and 5.35:1 behind white. Same hue, AA both ways. */
-  --color-brand: #0c7a53;
-  --color-brand-strong: #0a5c3e;
-  --color-brand-subtle: #e3f3ec;
+  --color-sunken: #e9ece4;
+  --color-line: #e2e6dd;
+  --color-line-strong: #cdd3c8;
+  --color-ink: #101a14;
+  --color-ink-soft: #2c3a31;
+  --color-ink-body: #47544b;
+  --color-ink-muted: #66726a;
+  /* The prototype's green, and it needs no adjustment: 5.40:1 on white and
+     4.93:1 on the canvas, so it carries body text and white text both ways.
+     brand-strong is the deeper one from the prototype, 7.66:1. */
+  --color-brand: #087a48;
+  --color-brand-strong: #06603a;
+  --color-brand-subtle: #e2f2e8;
   --color-on-brand: #ffffff;
-  --color-focus: #0c7a53;
+  --color-focus: #087a48;
   --color-bubble-out: #047857;
   --color-on-bubble-out: #ffffff;
 
   /* Role colours. Each always means the same thing on every screen. */
-  /* amber: streaks, campus points, countdowns, reward stickers */
-  --color-accent: #b45309;
-  --color-accent-deep: #8a4a06;
-  --color-accent-subtle: #fff1bd;
-  --color-accent-line: #f2d98a;
-  /* coral: reactions, unread dots, destructive actions */
-  --color-coral: #c41f1a;
+  /* Yellow, the prototype's signature. It is a *fill*: on white it is 1.44:1,
+     so it never carries text and never sits under white text. Three jobs, three
+     tokens, so a class can only pick the one that is legible:
+       accent        the fill itself: the centre +, the marker underline, the
+                     streak flame, highlight blocks. Put ink on it (12.33:1).
+       accent-deep   the readable version, for any text or icon that needs to
+                     read as "this is the reward colour". 6.86:1 on white,
+                     6.01:1 on the tint. Was #8a4a06, now the prototype's
+                     amber taken deep enough to stay AA.
+       accent-subtle the tint behind a card or pill; ink and accent-deep both
+                     clear 4.5:1 on it. */
+  --color-accent: #ffd23f;
+  --color-accent-deep: #8a6200;
+  --color-accent-subtle: #fff0b8;
+  --color-accent-line: #f0d98a;
+  /* The yellow fill is light in *both* themes, so anything set on top of it is
+     always dark. This is the one token that does not flip with the theme, which
+     is why it has its own name rather than reusing ink: ink is near-white in the
+     dark theme and would land at 1.44:1 on the yellow. 12.33:1, either theme. */
+  --color-on-accent: #101a14;
+  /* coral: reactions, unread dots, destructive actions. The prototype's
+     #ff5a4e is 3.08:1 on white, so it is the line and the icon weight; the
+     readable coral is #c62828 at 5.62:1. */
+  --color-coral: #c62828;
   --color-coral-subtle: #ffe3e0;
   --color-coral-line: #ffc9c4;
-  /* violet: Gist only, never anywhere else */
+  /* violet: Gist only, never anywhere else. Already 5.59:1, unchanged. */
   --color-violet: #6b46f0;
   --color-violet-subtle: #ece6ff;
   --color-violet-line: #d3c7fb;
-  /* sky: events, materials, directory, DM accents */
-  --color-sky: #04709b;
-  --color-sky-subtle: #dcf3fc;
-  --color-sky-line: #b3e4f5;
+  /* sky: events, materials, directory, DM accents. The prototype's #2f7df6 is
+     3.90:1, so the readable sky is #1557b8 at 6.80:1. */
+  --color-sky: #1557b8;
+  --color-sky-subtle: #dceaf9;
+  --color-sky-line: #b6cff0;
 
   --color-success: #047857;
   --color-success-bg: #d9f2e6;
@@ -202,11 +220,11 @@
   --color-success-on: #e8f4ee;
   --color-info-on: #e0e9fd;
 
-  --color-selection: #b7e5cd;
-  --color-selection-ink: #0f2a20;
+  --color-selection: #bfe8d2;
+  --color-selection-ink: #06281a;
   --color-caret: #047857;
-  --color-scrollbar-thumb: #dcd6c8;
-  --color-scrollbar-thumb-hover: #c6bfac;
+  --color-scrollbar-thumb: #d3d8cd;
+  --color-scrollbar-thumb-hover: #bcc3b6;
 }
 
 @theme inline {
@@ -228,36 +246,39 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #14110c;
-    --color-surface: #1f1a12;
-    --color-sunken: #2b251a;
-    --color-line: #332c21;
-    --color-line-strong: #4d4334;
-    --color-ink: #f5efe4;
-    --color-ink-soft: #ded6c6;
-    --color-ink-body: #c6bca8;
-    --color-ink-muted: #9a9081;
+    --color-canvas: #0a0f0c;
+    --color-surface: #141b16;
+    --color-sunken: #1b241e;
+    --color-line: #25302a;
+    --color-line-strong: #37453c;
+    --color-ink: #f0f5ee;
+    --color-ink-soft: #d6e0d9;
+    --color-ink-body: #bcc7c0;
+    --color-ink-muted: #8d9a92;
     --color-brand: #2fd687;
     --color-brand-strong: #6ee8ac;
-    --color-brand-subtle: #113625;
+    --color-brand-subtle: #10301f;
     --color-on-brand: #04281c;
     --color-focus: #34d399;
     --color-bubble-out: #0f5138;
     --color-on-bubble-out: #eafff5;
 
-    --color-accent: #ffc247;
-    --color-accent-deep: #ffd98a;
-    --color-accent-subtle: #3a2f10;
-    --color-accent-line: #6b551f;
+    /* In the dark the yellow can sit under ink as well as on it, but keeping
+       the same three jobs keeps every class legible without a conditional. */
+    --color-accent: #ffd23f;
+    --color-accent-deep: #ffdf7a;
+    --color-accent-subtle: #3a3212;
+    --color-accent-line: #6b5a1f;
+    --color-on-accent: #101a14;
     --color-coral: #ff8078;
     --color-coral-subtle: #3b1a18;
     --color-coral-line: #6d302b;
     --color-violet: #a68eff;
     --color-violet-subtle: #221a45;
     --color-violet-line: #3f3277;
-    --color-sky: #5cc7ee;
-    --color-sky-subtle: #0d2b38;
-    --color-sky-line: #1d5063;
+    --color-sky: #7cb2ff;
+    --color-sky-subtle: #0d2238;
+    --color-sky-line: #1d4463;
 
     --color-success: #34d399;
     --color-success-bg: #0f3a2b;
@@ -280,8 +301,8 @@
     --color-selection: #146048;
     --color-selection-ink: #e8f4ee;
     --color-caret: #6ee7b7;
-    --color-scrollbar-thumb: #34302a;
-    --color-scrollbar-thumb-hover: #463f36;
+    --color-scrollbar-thumb: #2a352d;
+    --color-scrollbar-thumb-hover: #3a453c;
   }
 
   html,

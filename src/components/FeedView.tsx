@@ -122,7 +122,7 @@ function NoticeCard({
 
 /* Category pills carry their own tone so a confession never looks like a notice. */
 const GIST_CATEGORY_TONE: Record<string, string> = {
-  confession: 'bg-accent-subtle text-accent',
+  confession: 'bg-accent-subtle text-accent-deep',
   gist: 'bg-brand-subtle text-brand',
   'campus gist': 'bg-brand-subtle text-brand',
   'lecture hall': 'bg-info-bg text-info',
@@ -215,7 +215,7 @@ function GistCard({
           className="gx-action cursor-pointer"
         >
           <Flame
-            className={`h-4 w-4 ${confession.upvotedByMe ? 'fill-current text-accent' : ''}`}
+            className={`h-4 w-4 ${confession.upvotedByMe ? 'fill-current text-accent-deep' : ''}`}
             aria-hidden="true"
           />
           <span className="tabular-nums">{confession.upvoteCount || 'Like'}</span>
