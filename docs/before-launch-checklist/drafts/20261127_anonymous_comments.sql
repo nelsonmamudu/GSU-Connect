@@ -1,6 +1,6 @@
 -- DRAFT ONLY: not an active migration. Apply only after schema reconciliation,
 -- independent security review, retention/incident procedures, and staging E2E.
--- Depends on public.confessions(id,status), public.is_approved(), public.is_admin(),
+-- Depends on public.confessions(id,status), public.is_approved(), public.is_admin(), public.is_founder(),
 -- auth.uid(), phase1_private. This protects NEW comments, not legacy post APIs.
 -- Pilot enrollment is deliberately private and has no client write endpoint.
 begin;
@@ -116,7 +116,7 @@ create function public.review_anonymous_comment(p_comment uuid,p_decision text) 
 language plpgsql volatile security definer set search_path = '' as $$
 declare old_status text; parent_id uuid;
 begin
-  if not coalesce(public.is_admin(),false) then raise exception 'Authorized admin required' using errcode='42501'; end if;
+  if not coalesce(public.is_founder(),false) then raise exception 'Founder authorization required' using errcode='42501'; end if;
   if p_decision is null or p_decision not in ('approve','reject','remove','dismiss_reports') then raise exception 'Invalid decision' using errcode='22023'; end if;
   select c.status,c.post_id into old_status,parent_id from phase1_private.anonymous_comments c where c.id=p_comment for update;
   if not found then raise exception 'Comment unavailable' using errcode='22023'; end if;
@@ -139,7 +139,7 @@ create function public.reveal_anonymous_comment_author(p_comment uuid,p_reason t
 language plpgsql volatile security definer set search_path = '' as $$
 declare author uuid;
 begin
-  if not coalesce(public.is_admin(),false) then raise exception 'Authorized admin required' using errcode='42501'; end if;
+  if not coalesce(public.is_founder(),false) then raise exception 'Founder authorization required' using errcode='42501'; end if;
   if p_reason is null or p_reason not in ('credible_threat','harassment_or_doxxing','minor_safety','other_serious_safety') then raise exception 'Select a serious safety reason' using errcode='22023'; end if;
   select c.author_id into author from phase1_private.anonymous_comments c where c.id=p_comment;
   if not found then return null; end if;

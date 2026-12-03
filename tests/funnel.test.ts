@@ -30,10 +30,10 @@ function user(overrides: Partial<AppUser>): AppUser {
 test('password strength is advisory and never blocks the 8-character minimum', async () => {
   const { passwordStrength, passwordError } = await import('../src/utils/entryRules');
   assert.equal(passwordError('1234567'), 'Password must be at least 8 characters.');
-  assert.equal(passwordError('12345678'), '');
+  assert.equal(passwordError('12345678'), 'Password must include at least one letter.');
   assert.equal(passwordStrength('').score, 0);
-  assert.equal(passwordStrength('abcdefgh').score, 1);
-  assert.equal(passwordStrength('Password1!').score, 4);
+  assert.equal(passwordStrength('gsuconne').score, 1);
+  assert.equal(passwordStrength('Gsu2026!Connect').score, 4);
   assert.equal(passwordStrength('password').score, 0);
 });
 

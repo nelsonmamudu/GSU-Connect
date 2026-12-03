@@ -21,6 +21,7 @@
 //     cross-account and replayed links.
 
 import {verifyTurnstile} from './turnstile.ts';
+import {isNativeAppRequest} from '../_shared/native-request.ts';
 
 interface Dependencies {
   identify(jwt: string): Promise<string | null>;
@@ -55,14 +56,26 @@ async function waitResponseFloor(startedAt: number): Promise<void> {
   }
 }
 
+/**
+ * Client IP, using the same order as password-reset (where the bug was fixed):
+ *   - a forged cf-connecting-ip is rejected by Cloudflare before it reaches the
+ *     function, so that header can only come from Cloudflare itself;
+ *   - a forged x-forwarded-for does NOT win: Cloudflare appends the real peer
+ *     address, so the RIGHTMOST entry is the trusted one. Taking the first
+ *     entry (as this function used to) lets a caller rotate the header and walk
+ *     past the per-IP quota.
+ */
 function extractClientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for');
-  if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first && first.length <= 64) return first;
-  }
   const cfIp = req.headers.get('cf-connecting-ip')?.trim();
   if (cfIp && cfIp.length <= 64) return cfIp;
+
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff.split(',').map((part) => part.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last && last.length <= 64) return last;
+  }
+
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp && realIp.length <= 64) return realIp;
   return '';
@@ -176,6 +189,13 @@ const INVALID_LINK = 'Link invalid, expired or already used. Request a fresh lin
 
 const EMAIL_RE = /^[a-z0-9][a-z0-9._+-]*@[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/;
 
+/**
+ * The installed app's own link, matching the gsuconnect:// intent filter.
+ * A constant: the mailed address can only ever be this registered callback,
+ * never something assembled from the request.
+ */
+const NATIVE_RECOVERY_LINK = 'gsuconnect://auth/recovery';
+
 export function recoveryEmailHandler(deps: Dependencies) {
   return async (req: Request) => {
     if (req.method === 'OPTIONS') return new Response(null, { headers });
@@ -232,7 +252,10 @@ export function recoveryEmailHandler(deps: Dependencies) {
       // Turnstile BEFORE any RPC or quota charge — same generic-failure shape
       // and timing floor as password-reset. Failure returns the same 200 body
       // as success: nothing is sent, counted or looked up.
-      if (!await verifyTurnstile((input as {captchaToken?:unknown}).captchaToken, deps.turnstileSecret())) {
+      // The installed app cannot render Turnstile (see _shared/native-request.ts),
+      // so it is exempt; the per-account and per-IP limits still apply to it.
+      const nativeApp = isNativeAppRequest(req, (input as {platform?:unknown}).platform);
+      if (!nativeApp && !await verifyTurnstile((input as {captchaToken?:unknown}).captchaToken, deps.turnstileSecret())) {
         await waitResponseFloor(startedAt);
         return reply(200, 'Check your inbox. The link expires in 60 minutes.');
       }
@@ -255,8 +278,12 @@ export function recoveryEmailHandler(deps: Dependencies) {
         );
       }
 
-      const link = new URL('/', deps.appUrl());
-      if (link.protocol !== 'https:') return reply(503, 'Email delivery unavailable');
+      // The app asks for its own scheme (platform: 'native'); a browser gets the
+      // configured https app. Without this, a link opened on the phone always
+      // lands in the browser and the app never sees the token.
+      const wantsNativeApp = (input as { platform?: unknown }).platform === 'native';
+      const link = wantsNativeApp ? new URL(NATIVE_RECOVERY_LINK) : new URL('/', deps.appUrl());
+      if (!wantsNativeApp && link.protocol !== 'https:') return reply(503, 'Email delivery unavailable');
 
       const token = hex(crypto.getRandomValues(new Uint8Array(32)));
       link.hash = `recovery-confirm=${token}`;

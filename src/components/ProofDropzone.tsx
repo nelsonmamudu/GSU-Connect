@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IdCard, Upload, X } from 'lucide-react';
+import { Camera, IdCard, Upload, X } from 'lucide-react';
 import { formatFileSize } from '../types';
 import { Button } from './ui/Button';
 
@@ -42,6 +42,7 @@ export function ProofDropzone({
   const [dragOver, setDragOver] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (file && file.type.startsWith('image/')) {
@@ -127,6 +128,18 @@ export function ProofDropzone({
         onChange={handleInput}
         className="hidden"
       />
+      {/* Same handler, camera first: the phone opens its camera app, desktop
+          browsers never see this input because the button is hidden there. */}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleInput}
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden="true"
+      />
 
       {file ? (
         <div className="flex items-start gap-3">
@@ -137,7 +150,9 @@ export function ProofDropzone({
               className="h-24 w-24 rounded-xl border border-line object-cover shrink-0"
             />
           ) : (
-            <div className="h-24 w-24 rounded-xl border border-line/80 glass-card flex flex-col items-center justify-center gap-1 shrink-0">
+            <div className={`h-24 w-24 rounded-xl border border-line/80 flex flex-col items-center justify-center gap-1 shrink-0 ${
+              variant === 'hero' ? 'bg-surface' : 'glass-card'
+            }`}>
               <IdCard className="w-6 h-6 text-ink-muted" />
               <span className="text-xs font-semibold text-ink-muted">PDF</span>
             </div>
@@ -164,7 +179,7 @@ export function ProofDropzone({
         <div className={`rounded-2xl border border-dashed transition-colors ${
             dragOver
               ? 'border-brand bg-brand-subtle/70'
-              : 'border-line-strong/80 bg-surface/25'
+              : 'border-line-strong/80 bg-surface'
           }`}>
           <button
             type="button"
@@ -182,7 +197,7 @@ export function ProofDropzone({
               <span className="block text-[15px] font-semibold text-ink">Choose photo or PDF</span>
               <span className="block text-[12px] text-ink-muted">{acceptHint}</span>
             </span>
-            <span className="text-[11.5px] leading-relaxed text-ink-muted">
+            <span className="text-[12px] leading-relaxed text-ink-muted">
               Tap to browse, or drop a file here. Redact unrelated details.
             </span>
           </button>
@@ -216,8 +231,24 @@ export function ProofDropzone({
         </div>
       )}
 
+      <button
+        type="button"
+        onClick={() => {
+          if (!disabled) cameraRef.current?.click();
+        }}
+        disabled={disabled}
+        className="camera-only min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
+      >
+        <Camera className="w-4 h-4 text-brand" />
+        Take photo
+      </button>
+
       {note && (
-        <p className="text-[13px] text-ink-muted leading-relaxed">{note}</p>
+        // OCR progress is spoken, not just seen: a polite region announces each
+        // stage without interrupting the person mid-sentence.
+        <p role="status" aria-live="polite" className="text-[13px] text-ink-muted leading-relaxed">
+          {note}
+        </p>
       )}
       {error && (
         <p id="proof-error" className="text-[13px] font-medium text-danger">

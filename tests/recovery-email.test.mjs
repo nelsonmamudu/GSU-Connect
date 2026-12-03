@@ -107,10 +107,25 @@ test('the client IP is salted (HMAC, keyed by the Turnstile secret) before it re
   const {post, calls} = harness();
   const res = await post({action: 'send', email: 'a@example.com', captchaToken: VALID}, 'valid-a', {'x-forwarded-for': '203.0.113.9, 10.0.0.1'});
   assert.equal(res.status, 200);
+  // Cloudflare appends the real peer address, so the RIGHTMOST entry is the one
+  // that counts; the leftmost is caller-controlled and must be ignored.
   // Salted with the existing TURNSTILE_SECRET_KEY ('test-secret' here), domain-separated.
+  assert.equal(calls[1].args.ip_hash, hmacSha256('test-secret', 'recovery-ip:10.0.0.1'));
+  assert.notEqual(calls[1].args.ip_hash, hmacSha256('test-secret', 'recovery-ip:203.0.113.9'), 'a forged first entry must not win');
+  assert.notEqual(calls[1].args.ip_hash, sha256('10.0.0.1'));
+  assert.ok(!JSON.stringify(calls[1]).includes('10.0.0.1'));
+});
+
+test('the Cloudflare peer header wins over a forged x-forwarded-for', async (t) => {
+  mockCaptcha(t, true);
+  const {post, calls} = harness();
+  const res = await post(
+    {action: 'send', email: 'b@example.com', captchaToken: VALID},
+    'valid-a',
+    {'x-forwarded-for': '198.51.100.7', 'cf-connecting-ip': '203.0.113.9'}
+  );
+  assert.equal(res.status, 200);
   assert.equal(calls[1].args.ip_hash, hmacSha256('test-secret', 'recovery-ip:203.0.113.9'));
-  assert.notEqual(calls[1].args.ip_hash, sha256('203.0.113.9'));
-  assert.ok(!JSON.stringify(calls[1]).includes('203.0.113.9'));
 });
 
 test('database cap errors (including per-IP) map to a generic 429', async (t) => {

@@ -1,0 +1,144 @@
+// The push-send edge function, exercised without Deno or Firebase.
+//
+// What matters here is that one bad request cannot fan out: the token check comes
+// first, a user with no device is skipped, an unregistered FCM token is disabled
+// rather than retried forever, and a group of notifications produces one message per
+// device.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handlePushSend, buildFcmPayload, signServiceAccountJwt } from '../supabase/functions/push-send/handler.ts';
+
+const TOKEN = 'test-function-token';
+
+async function serviceAccount() {
+  const { subtle } = globalThis.crypto;
+  const pair = await subtle.generateKey(
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify']
+  );
+  const pkcs8 = new Uint8Array(await subtle.exportKey('pkcs8', pair.privateKey));
+  const base64 = Buffer.from(pkcs8).toString('base64').replace(/(.{64})/g, '$1\n');
+  return {
+    client_email: 'push@gsu-connect.test',
+    project_id: 'gsu-connect-test',
+    private_key: `-----BEGIN PRIVATE KEY-----\n${base64}\n-----END PRIVATE KEY-----\n`,
+  };
+}
+
+function request(body, auth = `Bearer ${TOKEN}`) {
+  return new Request('https://example.test/push-send', {
+    method: 'POST',
+    headers: auth ? { authorization: auth, 'content-type': 'application/json' } : {},
+    body: JSON.stringify(body),
+  });
+}
+
+function makeDeps(overrides = {}) {
+  const calls = { sent: [], disabled: [], pushed: [] };
+  const deps = {
+    now: () => 1_800_000_000_000,
+    serviceAccount: () => account,
+    functionToken: () => TOKEN,
+    loadNotifications: async (ids) =>
+      ids
+        .map((id) => notifications.find((n) => n.id === id))
+        .filter(Boolean),
+    loadDevices: async (userIds) => devices.filter((d) => userIds.includes(d.user_id)),
+    disableDevices: async (tokens) => calls.disabled.push(...tokens),
+    markPushed: async (ids) => calls.pushed.push(...ids),
+    fetch: async (url, init) => {
+      if (String(url).includes('oauth2.googleapis.com')) {
+        return new Response(JSON.stringify({ access_token: 'ya29.test' }), { status: 200 });
+      }
+      const body = JSON.parse(init.body);
+      calls.sent.push(body.message);
+      if (body.message.token === 'dead-token') {
+        return new Response(JSON.stringify({ error: { status: 'UNREGISTERED' } }), { status: 404 });
+      }
+      return new Response(JSON.stringify({ name: 'projects/x/messages/1' }), { status: 200 });
+    },
+    ...overrides,
+  };
+  return { deps, calls };
+}
+
+let account;
+const notifications = [
+  { id: 'n1', user_id: 'u1', kind: 'notice', title: 'Exam timetable', body: 'Out now', link: '?notice=abc' },
+  { id: 'n2', user_id: 'u2', kind: 'chat', title: 'Aisha', body: 'hello', link: '?chat=def' },
+];
+const devices = [
+  { token: 'live-token', user_id: 'u1' },
+  { token: 'dead-token', user_id: 'u1' },
+];
+
+test.before(async () => {
+  account = await serviceAccount();
+});
+
+test('a request without the shared token is rejected before anything fan out', async () => {
+  const { deps, calls } = makeDeps();
+  const response = await handlePushSend(request({ notification_ids: ['n1'] }, 'Bearer wrong'), deps);
+  assert.equal(response.status, 401);
+  assert.equal(calls.sent.length, 0);
+});
+
+test('an unconfigured function refuses cleanly instead of throwing', async () => {
+  const { deps } = makeDeps({ functionToken: () => null });
+  const response = await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  assert.equal(response.status, 503);
+});
+
+test('one message per device, and a user without a device is skipped', async () => {
+  const { deps, calls } = makeDeps();
+  const response = await handlePushSend(request({ notification_ids: ['n1', 'n2'] }), deps);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.sent, 1, 'u1 has one live device');
+  assert.equal(body.failed, 1, 'and one token FCM no longer knows');
+  assert.equal(body.skipped, 1, 'u2 has no registered device');
+  assert.deepEqual(calls.pushed.sort(), ['n1', 'n2']);
+});
+
+test('an unregistered device token is disabled, not retried forever', async () => {
+  const { deps, calls } = makeDeps();
+  await handlePushSend(request({ notification_ids: ['n1'] }), deps);
+  assert.deepEqual(calls.disabled, ['dead-token']);
+});
+
+test('the payload carries the deep link in both data and webpush', () => {
+  const payload = buildFcmPayload(notifications[0], 'live-token', 'https://gsuconnect.com');
+  assert.equal(payload.message.data.link, '?notice=abc');
+  assert.equal(payload.message.data.kind, 'notice');
+  assert.equal(payload.message.webpush.fcm_options.link, 'https://gsuconnect.com/?notice=abc');
+});
+
+test('the payload also tells Android to draw its own tray notification', () => {
+  const payload = buildFcmPayload(notifications[0], 'live-token', 'https://gsuconnect.com');
+  assert.equal(payload.message.android.priority, 'high');
+  assert.equal(payload.message.android.notification.sound, 'default');
+  assert.equal(payload.message.notification.title, 'Exam timetable');
+});
+
+test('nothing to send is a no-op, not an error', async () => {
+  const { deps, calls } = makeDeps();
+  const response = await handlePushSend(request({ notification_ids: [] }), deps);
+  assert.equal(response.status, 200);
+  assert.equal(calls.sent.length, 0);
+});
+
+test('the signed assertion is a three-part RS256 JWT for the messaging scope', async () => {
+  const jwt = await signServiceAccountJwt(account, 1_800_000_000_000);
+  const [header, claims, signature] = jwt.split('.');
+  assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, 'RS256');
+  const parsed = JSON.parse(Buffer.from(claims, 'base64url').toString());
+  assert.equal(parsed.iss, account.client_email);
+  assert.match(parsed.scope, /firebase\.messaging/);
+  assert.ok(signature.length > 100);
+});

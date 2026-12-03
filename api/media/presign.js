@@ -13,6 +13,16 @@
 // stay on Supabase Storage: those objects are private, read through short-lived
 // signed URLs and RLS, and this B2 bucket is served publicly by the Worker.
 //
+// Two rules decide what a caller may sign:
+//   * Ownership. The first path segment of the object key is always the
+//     caller's own user id. A path that names somebody else's folder is moved
+//     under the caller's folder, so no account can overwrite another account's
+//     avatar, chat media or resource file.
+//   * Approval. `is_approved()` is asked of the database with the caller's own
+//     token (the same check every RLS policy uses). A pending, rejected,
+//     suspended or expired account may only write to its own `avatars/` folder,
+//     which is all sign-up needs; every other bucket is refused.
+//
 // Production only. Signing uploads requires the B2 write credentials, which must
 // not be usable from a preview build; see ../_lib/deploymentGuard.js. A preview
 // deployment answers 503 instead of minting a live write URL.
@@ -27,6 +37,7 @@ import {
   deploymentLabel,
   refuseOutsideProduction,
 } from '../_lib/deploymentGuard.js';
+import { applyCors } from '../_lib/cors.js';
 
 const ALGORITHM = 'AWS4-HMAC-SHA256';
 const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD';
@@ -78,19 +89,34 @@ function sanitizeSegment(value) {
     .slice(0, MAX_SEGMENT_LENGTH);
 }
 
-function resolveKey(bucket, path, filename) {
+/**
+ * Builds the object key, with the caller's user id as the first segment.
+ *
+ * A caller-supplied path is sanitised segment by segment and then forced under
+ * the caller's own folder: if the first segment is not their user id it is
+ * pushed in front. That keeps a path like `someone-else/avatar.jpg` from ever
+ * signing a URL that could replace another account's file, without breaking a
+ * path that has no folder of its own.
+ */
+function resolveKey(bucket, path, filename, userId) {
+  const owner = sanitizeSegment(userId);
+  if (!owner) return null;
+
+  let segments;
   if (typeof path === 'string' && path.trim()) {
-    const segments = path
+    segments = path
       .split('/')
       .map(sanitizeSegment)
-      .filter(Boolean)
-      .slice(0, MAX_SEGMENTS);
+      .filter(Boolean);
     if (segments.length === 0) return null;
-    return `${bucket}/${segments.join('/')}`;
+  } else {
+    const safeName = sanitizeSegment(filename);
+    if (!safeName) return null;
+    segments = [`${randomUUID()}-${safeName}`];
   }
-  const safeName = sanitizeSegment(filename);
-  if (!safeName) return null;
-  return `${bucket}/${randomUUID()}-${safeName}`;
+
+  if (segments[0] !== owner) segments.unshift(owner);
+  return `${bucket}/${segments.slice(0, MAX_SEGMENTS).join('/')}`;
 }
 
 /**
@@ -181,9 +207,40 @@ async function verifySession(req) {
     if (!user || typeof user.id !== 'string') {
       return { ok: false, status: 401, error: 'Sign in to upload files' };
     }
-    return { ok: true, userId: user.id };
+    return { ok: true, userId: user.id, token, auth: { supabaseUrl, anonKey } };
   } catch {
     return { ok: false, status: 503, error: 'Could not verify your session' };
+  }
+}
+
+/**
+ * Whether this account may upload at all.
+ *
+ * Asked of the database rather than inferred here, because `is_approved()` is
+ * the same function every RLS policy relies on: it knows about pending,
+ * rejected, suspended and expired-session accounts. The call carries the
+ * caller's own token so the database answers for that user, and a failure to
+ * answer is treated as "no" — signing without knowing the answer would defeat
+ * the check.
+ */
+async function verifyApproval(auth, token) {
+  try {
+    const response = await fetch(`${auth.supabaseUrl}/rest/v1/rpc/is_approved`, {
+      method: 'POST',
+      headers: {
+        apikey: auth.anonKey,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!response.ok) {
+      console.error(JSON.stringify({ stage: 'verify-approval', status: response.status }));
+      return { ok: false, status: 503, error: 'Could not verify your account' };
+    }
+    return { ok: true, approved: (await response.json()) === true };
+  } catch {
+    return { ok: false, status: 503, error: 'Could not verify your account' };
   }
 }
 
@@ -270,7 +327,10 @@ export function presignPut({ endpoint, region, accessKeyId, secretAccessKey, buc
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method === 'OPTIONS') {
+  // CORS first: the installed app calls this route from its own WebView origin
+  // (https://localhost), and a preflight must be answered before authentication.
+  const cors = applyCors(req, res, { methods: 'POST, OPTIONS' });
+  if (cors.preflight) {
     res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(204).end();
   }
@@ -319,7 +379,18 @@ export default async function handler(req, res) {
     return sendJson(res, 400, { error: 'A valid contentType is required' });
   }
 
-  const key = resolveKey(bucket, body.path, filename);
+  const approval = await verifyApproval(session.auth, session.token);
+  if (!approval.ok) {
+    return sendJson(res, approval.status, { error: approval.error });
+  }
+  // Not approved: the profile photo in their own folder is the only thing
+  // sign-up needs. Verification proofs never come through this route (they use
+  // private Supabase Storage), so nothing else is allowed.
+  if (!approval.approved && bucket !== 'avatars') {
+    return sendJson(res, 403, { error: 'Your account is not approved for uploads yet' });
+  }
+
+  const key = resolveKey(bucket, body.path, filename, session.userId);
   if (!key) {
     return sendJson(res, 400, { error: 'Could not derive an object key' });
   }
@@ -327,7 +398,9 @@ export default async function handler(req, res) {
   const accessKeyId = (process.env.B2_WRITE_ACCESS_KEY_ID || '').trim();
   const secretAccessKey = (process.env.B2_WRITE_SECRET_ACCESS_KEY || '').trim();
   if (!accessKeyId || !secretAccessKey) {
-    return sendJson(res, 503, { error: 'Media storage is not configured' });
+    return sendJson(res, 503, {
+      error: 'Media uploads are temporarily disabled until storage is connected',
+    });
   }
 
   const bucketName = envValue('B2_BUCKET_NAME', DEFAULT_BUCKET);

@@ -1,6 +1,9 @@
 import {useTurnstile} from './Turnstile';
 import { maskEmail } from '../utils/maskEmail';
 import { SUPPORT_EMAIL } from '../lib/constants';
+import { saveFileToDevice } from '../lib/saveFile';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import {friendlyEntryError} from '../utils/entryErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -23,14 +26,18 @@ import {
   Moon,
   RotateCcw,
   Shield,
+  Sparkles,
   Star,
   Sun,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import {
   changeOwnPassword,
+  fetchMoments,
+  fetchMyConfessions,
   fetchMyDataExport,
   fetchMyRecoveryStatus,
   fetchOwnRecoveryEmail,
@@ -48,16 +55,60 @@ import {
   AppUser,
   formatCompactLevelLabel,
   formatLevelLabel,
+  isAdminUser,
   MAX_AVATAR_BYTES,
   PRESET_AVATARS,
   StarredMessage,
+  CampusConfession,
+  Moment,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
+import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+  type NotificationPreferences,
+} from '../services/notifications';
+import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
 import { renderPresetAvatarIcon, UserAvatar } from './UserAvatar';
 
 export type { AppTheme };
+
+/** One row of the notification sheet: label, hint and a real switch. */
+const NotificationToggle: React.FC<{
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+}> = ({ label, hint, checked, disabled = false, onChange }) => (
+  <div className="flex items-center justify-between gap-4 py-1.5">
+    <div className="min-w-0">
+      <p className="text-[13.5px] font-semibold text-ink">{label}</p>
+      {hint && <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">{hint}</p>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
+        checked ? 'bg-brand border-brand' : 'glass-toggle border-line'
+      }`}
+    >
+      <span
+        className={`inline-flex h-5 w-5 transform items-center justify-center rounded-full bg-white shadow-resting transition-transform ${
+          checked ? 'translate-x-6' : 'translate-x-1'
+        }`}
+      />
+    </button>
+  </div>
+);
 
 interface ProfileViewProps {
   currentUser: AppUser;
@@ -66,6 +117,10 @@ interface ProfileViewProps {
   onToggleTheme: () => void;
   onJumpToMessage?: (chatId: string, messageId: string) => void;
   onProfileUpdated?: () => void;
+  /** Shown for approvers and class reps; opens the scoped verification panel. */
+  onOpenAdminPanel?: () => void;
+  /** Counts supplied by the shell so the profile does not load chats twice. */
+  stats?: { connections?: number };
 }
 
 
@@ -129,13 +184,113 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onToggleTheme,
   onJumpToMessage,
   onProfileUpdated,
+  onOpenAdminPanel,
+  stats,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
+  // Lite Mode is a device preference, not an account one: it is about this
+  // phone's data, and it defaults from what the browser reports about the link.
+  const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const [profileSheet, setProfileSheet] = useState<
+    'security' | 'privacy' | 'appearance' | 'notifications' | 'data' | 'support' | null
+  >(null);
+  // Notification settings are real: the toggles write to the database and the
+  // notice/message fan-out reads them, so switching one off stops the row existing.
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences | null>(null);
+  const [notifBusy, setNotifBusy] = useState<string | null>(null);
+  const [notifNotice, setNotifNotice] = useState<string | null>(null);
+  const [pushState, setPushState] = useState<PushState>(currentPushState());
+  const [quietStart, setQuietStart] = useState('');
+  const [quietEnd, setQuietEnd] = useState('');
+
+  useEffect(() => {
+    if (profileSheet !== 'notifications') return;
+    let alive = true;
+    setPushState(currentPushState());
+    setNotifNotice(null);
+    fetchNotificationPreferences()
+      .then((prefs) => {
+        if (!alive) return;
+        setNotifPrefs(prefs);
+        setQuietStart(prefs.quietHoursStart ?? '');
+        setQuietEnd(prefs.quietHoursEnd ?? '');
+      })
+      .catch(() => {
+        if (alive) setNotifNotice('Notification settings could not be loaded.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [profileSheet]);
+
+  const applyNotificationPrefs = async (
+    patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
+    label: string
+  ) => {
+    setNotifBusy(label);
+    setNotifNotice(null);
+    try {
+      const next = await saveNotificationPreferences(patch);
+      setNotifPrefs(next);
+      setQuietStart(next.quietHoursStart ?? '');
+      setQuietEnd(next.quietHoursEnd ?? '');
+    } catch {
+      setNotifNotice('That change did not save. Try again.');
+    } finally {
+      setNotifBusy(null);
+    }
+  };
+
+  const togglePushNotifications = async () => {
+    if (!notifPrefs) return;
+
+    if (notifPrefs.pushEnabled) {
+      setNotifBusy('push');
+      await disablePush();
+      await applyNotificationPrefs({ pushEnabled: false }, 'push');
+      setPushState(currentPushState());
+      return;
+    }
+
+    const state = currentPushState();
+    setPushState(state);
+    if (state === 'unsupported') {
+      setNotifNotice('This browser cannot receive push. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'not_configured') {
+      setNotifNotice('Push is not set up for this campus yet. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'denied') {
+      setNotifNotice('Notifications are blocked in your browser settings.');
+      return;
+    }
+
+    const result = await enablePush();
+    setPushState(currentPushState());
+    if (!result.ok) {
+      setNotifNotice(
+        result.reason === 'denied'
+          ? 'Notifications are blocked in your browser settings.'
+          : 'Push could not be enabled on this device.'
+      );
+      return;
+    }
+    await applyNotificationPrefs({ pushEnabled: true }, 'push');
+  };
+  const [postCount, setPostCount] = useState(0);
+  const [momentCount, setMomentCount] = useState(0);
+  // The same two fetches also keep the profile feed's grid populated.
+  const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
+  const [myMoments, setMyMoments] = useState<Moment[]>([]);
+  const [meTab, setMeTab] = useState<'posts' | 'moments' | 'achievements'>('posts');
   const [starredOpen, setStarredOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(currentUser.fullName);
@@ -143,7 +298,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
   const savedTimerRef = useRef<number | null>(null);
-
   // Recovery email
   const [recoveryEmail, setRecoveryEmail] = useState('');
   const [recoveryStatus, setRecoveryStatus] = useState<{ verified: boolean; maskedEmail: string | null } | null>(null);
@@ -170,9 +324,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
 
-  // Terms & Privacy Policy modals
-  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
-
   // Delete account modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -192,9 +343,37 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setDeleteError(null);
   };
 
-  const canEditOwnName = currentUser.role === 'admin' || currentUser.status !== 'approved';
+  // Android back closes the dialog on top instead of leaving the app.
+  const closeTopDialog = (): boolean => {
+    if (deleteModalOpen) {
+      closeDeleteModal();
+      return true;
+    }
+    if (passwordModalOpen) {
+      setPasswordModalOpen(false);
+      setPasswordError(null);
+      return true;
+    }
+    if (avatarModalOpen) {
+      setAvatarModalOpen(false);
+      return true;
+    }
+    if (starredOpen) {
+      setStarredOpen(false);
+      return true;
+    }
+    return false;
+  };
+  const anyDialogOpen = Boolean(
+    deleteModalOpen || passwordModalOpen || avatarModalOpen || starredOpen
+  );
+  useAndroidBack(anyDialogOpen, closeTopDialog);
+  useBodyScrollLock(anyDialogOpen);
+
+  const hasAdminRole = isAdminUser(currentUser);
+  const canEditOwnName = hasAdminRole || currentUser.status !== 'approved';
   const availablePresetAvatars = PRESET_AVATARS.filter(
-    (preset) => !preset.adminOnly || currentUser.role === 'admin'
+    (preset) => !preset.adminOnly || hasAdminRole
   );
 
   useEffect(() => {
@@ -229,6 +408,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [currentUser.uid]);
 
   const isDark = theme === 'dark';
+
+  // Post and moment counts are fetched once, client-side, from the same sources
+  // the Campus feed uses; nothing is invented for display.
+  useEffect(() => {
+    let alive = true;
+    void Promise.all([
+      fetchMyConfessions().catch(() => []),
+      fetchMoments().catch(() => []),
+    ]).then(([posts, moments]) => {
+      if (!alive) return;
+      const mine = moments.filter((m) => m.authorId === currentUser.uid);
+      setMyPosts(posts);
+      setMyMoments(mine);
+      setPostCount(posts.length);
+      setMomentCount(mine.length);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [currentUser.uid]);
+
 
   const showSavedToast = (message = 'Profile updated.') => {
     setSavedBannerText(message);
@@ -340,17 +540,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     try {
       const data = await fetchMyDataExport(currentUser);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
       const safeId = (currentUser.idNumber || 'account').replace(/[^A-Za-z0-9]+/g, '-');
-      link.href = url;
-      link.download = `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const outcome = await saveFileToDevice({
+        blob,
+        fileName: `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`,
+      });
+      const summary = `${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials`;
       setExportNotice(
-        `Downloaded: ${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials.`
+        outcome === 'shared'
+          ? `Ready: ${summary}. Choose where to save the file.`
+          : `Downloaded: ${summary}.`
       );
     } catch (err) {
       setExportNotice(
@@ -405,7 +604,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { file: compressedBlob, avatarId: null },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Profile photo updated.');
@@ -424,7 +623,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { photoURL: null, avatarId },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Avatar updated.');
@@ -443,7 +642,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       await updateOwnAvatar(
         currentUser.uid,
         { photoURL: null, avatarId: null },
-        { isAdmin: currentUser.role === 'admin' }
+        { isAdmin: hasAdminRole }
       );
       setAvatarModalOpen(false);
       showSavedToast('Avatar reset to initials.');
@@ -456,29 +655,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const permissionsList = (() => {
     switch (currentUser.role) {
-      case 'admin':
+      case 'founder':
         return [
-          'Approve or reject sign-ups across all departments',
-          'Assign user roles and suspend accounts',
-          'Review message reports and delete messages',
-          'Post campus-wide and department announcements',
+          'Full school-wide governance and verification access',
+          'Assign administrative and academic roles',
+          'Review reports and moderate campus content',
+          'Publish notices to every audience tier',
         ];
-      case 'classRep':
+      case 'faculty_admin':
         return [
-          `Approve or reject pending sign-ups in ${currentUser.department}`,
-          'Post notices to your level, or ask a reviewer for anything wider',
-          'Participate in GSU General, cohort group, and DMs',
+          'Approve students and staff within your faculty',
+          'Assign permitted roles and manage scoped accounts',
+          'Review reports and moderate faculty content',
+          'Publish faculty, department, and level notices',
         ];
-      case 'deptHelper':
+      case 'dept_admin':
         return [
-          `Approve or reject pending sign-ups in ${currentUser.department}`,
-          'Post notices to your department or its levels, or ask a reviewer for faculty and school-wide',
+          `Approve or reject eligible sign-ups in ${currentUser.department}`,
+          'Assign class reps and manage department accounts',
+          'Publish department and level notices',
+          'Participate in GSU General, department groups, and DMs',
+        ];
+      case 'class_rep':
+        return [
+          `Review eligible student sign-ups for ${currentUser.department} at your level`,
+          'Publish notices to your level',
           'Participate in GSU General, cohort group, and DMs',
         ];
       case 'lecturer':
         return [
-          'Post notices to your faculty, department or level, or ask an admin for school-wide',
+          'Publish notices to your department or its levels',
+          'Manage timetable and live-class updates within your scope',
           'Participate in GSU General, Staff group, and DMs',
+        ];
+      case 'alumni':
+        return [
+          'Alumni member of the GSU Connect community',
+          'Start private chats with approved students, staff, and alumni',
+          'Report inappropriate messages for admin review',
         ];
       default:
         return [
@@ -495,16 +709,41 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     `Hello GSU Connect Support,\n\nUnder the Nigeria Data Protection Act (NDPA), please permanently delete my GSU Connect account and associated personal data.\n\nFull Name: ${currentUser.fullName}\nMatric / Staff ID: ${currentUser.idNumber}\nDepartment: ${currentUser.department}\n\nThank you.`
   )}`;
 
+  const connections = stats?.connections ?? 0;
+  const openTo = [
+    ...(currentUser.studyCourses?.length
+      ? [{ label: 'Study partner', Icon: BookOpen }]
+      : []),
+    ...(currentUser.studySpot
+      ? [{ label: `Campus meetups · ${currentUser.studySpot}`, Icon: MapPin }]
+      : []),
+  ];
+  const achievements: { icon: React.ComponentType<{ className?: string }>; label: string }[] = [
+    ...(currentUser.status === 'approved'
+      ? [{ icon: Shield, label: 'Verified member' as const }]
+      : []),
+    ...(isAdminUser(currentUser) || isFounder
+      ? [{ icon: Shield, label: 'Campus moderator' as const }]
+      : []),
+    ...(currentUser.studyCourses?.length
+      ? [{ icon: BookOpen, label: 'Study partner' as const }]
+      : []),
+    ...(postCount >= 5 ? [{ icon: Sparkles, label: 'Top contributor' as const }] : []),
+    ...(currentUser.is_alumni
+      ? [{ icon: Star, label: formatCompactLevelLabel(currentUser.level, true) }]
+      : [{ icon: Star, label: formatCompactLevelLabel(currentUser.level, false) }]),
+  ];
+
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      {/* Identity Card */}
-      <div className="glass-hero relative overflow-hidden p-6 space-y-5">
+    <div className="max-w-2xl mx-auto space-y-4 bg-transparent">
+      {/* Avatar hero — fades into the glass header between tabs */}
+      <div className="gx-card relative overflow-hidden rounded-[26px]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-brand/20 blur-3xl"
+          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#d9f2e6_0%,#e9f5ef_45%,#fffdf8_100%)] dark:bg-[radial-gradient(120%_160%_at_15%_0%,#0f3a2b_0%,#17291f_50%,#1d1b17_100%)]"
         />
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex flex-col items-center gap-3 min-w-0">
+        <div className="relative -mt-12 px-4 pb-4 sm:px-5">
+          <div className="flex items-end justify-between gap-3">
             <button
               type="button"
               onClick={() => {
@@ -512,7 +751,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setAvatarModalOpen(true);
               }}
               aria-label="Change profile picture or avatar"
-              className="relative shrink-0 group cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-focus/40"
+              className="gx-press relative shrink-0 rounded-full bg-[var(--gx-card-solid)] p-1 shadow-resting"
             >
               <UserAvatar
                 name={currentUser.fullName}
@@ -522,37 +761,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 roundedClass="rounded-full"
                 fallbackClassName="bg-brand text-on-brand"
               />
-              <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-slate-900 dark:bg-brand text-on-brand border-2 border-white dark:border-line flex items-center justify-center shadow-resting group-hover:scale-105 transition-transform">
-                <Camera className="w-3.5 h-3.5" />
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-[var(--gx-card-solid)] bg-brand text-on-brand">
+                <Camera className="h-3.5 w-3.5" />
               </span>
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                <h2 className="text-xl font-bold text-ink leading-snug line-clamp-2 break-words">
-                  {currentUser.fullName}
-                </h2>
-                <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
-              </div>
-              <p className="text-sm font-mono text-ink-muted mt-0.5 break-words">
-                {currentUser.idNumber}
-              </p>
-              {!canEditOwnName && (
-                <p className="text-[12px] text-ink-muted mt-1">
-                  Contact an admin to change your name.
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setAvatarError(null);
-                  setAvatarModalOpen(true);
-                }}
-                className="mt-1.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
-              >
-                Change photo
-              </button>
+            <div className="mb-1 flex items-center gap-1.5">
+              <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
             </div>
           </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+              {currentUser.fullName}
+            </h2>
+          </div>
+          <p className="text-[12.5px] text-ink-muted">
+            <span className="font-mono">@{currentUser.idNumber.toLowerCase()}</span>
+            <span aria-hidden="true"> · </span>
+            {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
+            <span aria-hidden="true"> · </span>
+            {currentUser.department}
+          </p>
 
           {canEditOwnName && !editingName && (
             <button
@@ -562,36 +791,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="glass-field min-h-[40px] px-3 rounded-xl border border-line/80 hover:border-line-strong text-xs font-semibold text-ink-soft inline-flex items-center justify-center gap-1.5 shrink-0 self-center cursor-pointer"
+              className="gx-chip gx-press mt-2.5 inline-flex min-h-[34px] items-center gap-1.5 px-3 text-[12px] font-semibold text-ink-soft"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Name</span>
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit name
             </button>
           )}
-        </div>
 
-        {canEditOwnName && editingName && (
-          <form onSubmit={handleSaveName} className="space-y-2 pt-1">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                required
-                minLength={2}
-                maxLength={100}
-                value={nameInput}
-                onChange={(e) => {
-                  setNameInput(e.target.value);
-                  setNameError(null);
-                }}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl glass-field border border-line/80 text-sm text-ink focus:outline-none focus:border-brand"
-              />
+          {canEditOwnName && editingName && (
+            <form onSubmit={handleSaveName} className="mt-2.5 space-y-2">
               <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={nameInput}
+                  onChange={(e) => {
+                    setNameInput(e.target.value);
+                    setNameError(null);
+                  }}
+                  className="min-h-[42px] flex-1 rounded-full border border-line bg-sunken/70 px-4 text-sm text-ink focus:border-brand focus:outline-none"
+                />
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold cursor-pointer"
+                  className="min-h-[42px] rounded-full bg-brand px-4 text-xs font-bold text-on-brand"
                 >
-                  {saving ? 'Saving...' : 'Save'}
+                  {saving ? 'Saving…' : 'Save'}
                 </button>
                 <button
                   type="button"
@@ -599,140 +826,550 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setEditingName(false);
                     setNameError(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
+                  className="gx-chip min-h-[42px] px-3 text-xs font-semibold text-ink-soft"
                 >
                   Cancel
                 </button>
               </div>
-            </div>
-            {nameError && (
-              <p className="text-xs text-danger">{nameError}</p>
-            )}
-          </form>
-        )}
+              {nameError && <p className="text-xs text-danger">{nameError}</p>}
+              {!canEditOwnName && (
+                <p className="text-[12px] text-ink-muted">
+                  Contact an admin to change your name.
+                </p>
+              )}
+            </form>
+          )}
 
-        {savedBannerText && (
+          {/* Student card */}
+          <div className="mt-3 rounded-[18px] border border-line bg-sunken/60 p-3.5">
+            <div className="flex items-center justify-between text-[12px] font-bold uppercase tracking-[0.16em] text-brand">
+              <span>{currentUser.accountType === 'staff' ? 'Staff card' : 'Student card'}</span>
+              <span>Gombe State University</span>
+            </div>
+            <p className="mt-1 font-mono text-[15px] font-bold text-ink">{currentUser.idNumber}</p>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-ink-muted">Programme</p>
+                <p className="truncate text-[12px] font-semibold text-ink" title={currentUser.department}>
+                  {currentUser.department}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-ink-muted">
+                  {currentUser.is_alumni ? 'Graduated' : 'Year'}
+                </p>
+                <p className="truncate text-[12px] font-semibold text-ink">
+                  {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[12px] font-medium text-ink-muted">Campus</p>
+                <p className="truncate text-[12px] font-semibold text-ink">Gombe</p>
+              </div>
+            </div>
+          </div>
+
+          {(currentUser.studyCourses?.length || currentUser.studySpot) && (
+            <div className="mt-2.5 rounded-[16px] border border-line bg-sunken/60 p-3">
+              <p className="flex items-center gap-1.5 text-[12px] font-bold text-brand">
+                <BookOpen className="h-3.5 w-3.5" />
+                Study partner profile
+              </p>
+              {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
+                <p className="mt-1 text-[12px] text-ink-soft">
+                  <span className="font-semibold">Courses:</span>{' '}
+                  {currentUser.studyCourses.join(', ')}
+                </p>
+              )}
+              {currentUser.studySpot && (
+                <p className="mt-1 flex items-center gap-1 text-[12px] text-ink-soft">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+                  {currentUser.studySpot}
+                </p>
+              )}
+            </div>
+          )}
+
+          {savedBannerText && (
+            <div
+              role="status"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-subtle px-3 py-1.5 text-[12px] font-medium text-brand"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {savedBannerText}
+            </div>
+          )}
+
+          {/* Stat tiles — numbers, not a scoreboard */}
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              { label: 'Posts', value: postCount, Icon: FileText },
+              { label: 'Moments', value: momentCount, Icon: Camera },
+              { label: 'Connections', value: connections, Icon: Users },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-[16px] border border-line/80 bg-surface/70 p-2.5"
+              >
+                <stat.Icon className="h-3.5 w-3.5 text-brand" />
+                <p className="mt-1 font-display text-[17px] font-extrabold tabular-nums leading-none text-ink">
+                  {stat.value}
+                </p>
+                <p className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Open to — turns the profile into a signal */}
+          {openTo.length > 0 && (
+            <div className="mt-3">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                Open to
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {openTo.map(({ label, Icon }) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle/60 px-2.5 py-1 text-[12px] font-semibold text-brand dark:bg-brand-subtle/40"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Profile as feed — Posts · Moments · Achievements */}
+      <div className="space-y-2 pt-1">
+        <div
+          role="tablist"
+          aria-label="Profile sections"
+          className="flex gap-1 rounded-full border border-line/80 bg-surface/60 p-1"
+        >
+          {(
+            [
+              { key: 'posts', label: `Posts ${postCount}` },
+              { key: 'moments', label: `Moments ${momentCount}` },
+              { key: 'achievements', label: 'Achievements' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={meTab === tab.key}
+              onClick={() => setMeTab(tab.key)}
+              className={`min-h-[36px] flex-1 rounded-full px-2 text-[12px] font-semibold transition-colors ${
+                meTab === tab.key
+                  ? 'bg-brand text-on-brand'
+                  : 'text-ink-soft hover:bg-sunken/60'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {meTab === 'posts' &&
+          (myPosts.length > 0 ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {myPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-surface/70 p-2"
+                >
+                  {post.mediaUrl ? (
+                    <img
+                      src={post.mediaUrl}
+                      alt=""
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <p className="line-clamp-5 text-[12px] leading-snug text-ink-soft">
+                      {post.text}
+                    </p>
+                  )}
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white">
+                    {post.category}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
+              Posts you write in Campus stay here, even after they leave the feed.
+            </p>
+          ))}
+
+        {meTab === 'moments' &&
+          (myMoments.length > 0 ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {myMoments.map((moment) => (
+                <div
+                  key={moment.id}
+                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-sunken"
+                >
+                  {moment.posterUrl ? (
+                    <img
+                      src={moment.posterUrl}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center text-ink-muted">
+                      <Camera className="h-5 w-5" />
+                    </div>
+                  )}
+                  <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[12px] font-bold text-white">
+                    {moment.durationSeconds}s
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
+              Moments you share show up here while they last.
+            </p>
+          ))}
+
+        {meTab === 'achievements' && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {achievements.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2 rounded-xl border border-line/80 bg-surface/70 px-2.5 py-2"
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/50">
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="min-w-0 truncate text-[12px] font-semibold text-ink-soft">
+                    {item.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Grouped settings list — each row opens a glass sheet */}
+      <div className="space-y-2 pt-1">
+        <h2 className="gx-label">Your account</h2>
+        <div className="gx-group">
+          <button type="button" onClick={() => setProfileSheet('security')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <KeyRound className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Account security</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Recovery email, password, permissions
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('privacy')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <Eye className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Privacy &amp; access</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Who can see what, what your role allows
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('notifications')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <Bell className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Notifications</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Push, quiet hours, what reaches you
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('appearance')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Appearance</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                {isDark ? 'Dark' : 'Light'} theme · glass tint
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setStarredOpen(true)} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warn-bg text-warn">
+              <Star className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Saved messages</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                {starredMessages.length === 0
+                  ? 'Bookmark notices and timetables'
+                  : `${starredMessages.length} saved`}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="gx-label">Data &amp; help</h2>
+        <div className="gx-group">
+          <button type="button" onClick={() => setProfileSheet('data')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-info-bg text-info dark:bg-info-bg/60">
+              <Download className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Data &amp; storage</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Download your data, delete your account
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          <button type="button" onClick={() => setProfileSheet('support')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <HelpCircle className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold text-ink">Help &amp; support</span>
+              <span className="block truncate text-[12px] text-ink-muted">
+                Contact us, terms, privacy policy
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
+          {onOpenAdminPanel && (
+            <button type="button" onClick={onOpenAdminPanel} className="gx-row">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                <Shield className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold text-ink">
+                  Verification &amp; admin
+                </span>
+                <span className="block truncate text-[12px] text-ink-muted">
+                  Review sign-ups and reports
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <GlassSheet
+        open={profileSheet === 'notifications'}
+        onClose={() => setProfileSheet(null)}
+        title="Notifications"
+        subtitle="What reaches you, and when."
+        size="tall"
+      >
+        {notifNotice && (
           <div
             role="status"
-            className="rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 border border-success-line dark:border-success-line/70 px-3 py-2 text-xs text-brand inline-flex items-center gap-1.5"
+            className="mb-3 rounded-xl bg-warn-bg px-3 py-2 text-[12px] font-medium text-warn dark:bg-warn-bg/60"
           >
-            <Check className="w-4 h-4 text-brand" />
-            <span>{savedBannerText}</span>
+            {notifNotice}
           </div>
         )}
 
-        {/* Department & Level Grid (Role omitted as shown by header badge) */}
-        <div className="divide-y divide-line border-t border-line pt-1">
-          <div className="py-3">
-            <p className="text-[12px] font-medium text-ink-muted">Department</p>
-            <p className="text-sm font-semibold text-ink mt-0.5">
-              {currentUser.department}
-            </p>
-            <p className="text-[12px] text-ink-muted mt-1">
-              Contact an admin to change your department.
-            </p>
-          </div>
-          <div className="py-3">
-            <p className="text-[12px] font-medium text-ink-muted">Level</p>
-            <p className="text-sm font-semibold text-ink mt-0.5 tabular-nums">
-              {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
-            </p>
-            <p className="text-[12px] text-ink-muted mt-1">
-              To change your level, contact an admin. Level changes require document verification.
-            </p>
-          </div>
-        </div>
+        {!notifPrefs ? (
+          <p className="py-8 text-center text-sm text-ink-muted">Loading…</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="glass-card p-4">
+              <NotificationToggle
+                label="Push notifications"
+                hint={
+                  pushState === 'granted'
+                    ? 'On for this device'
+                    : pushState === 'denied'
+                      ? 'Blocked in your browser settings'
+                      : pushState === 'not_configured'
+                        ? 'Not set up for this campus yet'
+                        : pushState === 'unsupported'
+                          ? 'This browser cannot receive push'
+                          : 'Get notified when the app is closed'
+                }
+                checked={notifPrefs.pushEnabled}
+                disabled={notifBusy === 'push'}
+                onChange={() => void togglePushNotifications()}
+              />
+            </div>
 
-        {(currentUser.studyCourses?.length || currentUser.studySpot) && (
-          <div className="rounded-2xl bg-brand-subtle/70 dark:bg-brand-subtle/35 border border-success-line/70 dark:border-success-line/60 p-3.5 space-y-1.5">
-            <p className="text-[12px] font-semibold text-brand flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Study Partner Profile</span>
-            </p>
-            {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
-              <p className="text-xs text-ink-soft">
-                <span className="font-semibold">Courses:</span>{' '}
-                {currentUser.studyCourses.join(', ')}
-              </p>
-            )}
-            {currentUser.studySpot && (
-              <p className="text-xs text-ink-body dark:text-ink-soft flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-brand shrink-0" />
-                <span>Preferred spot: {currentUser.studySpot}</span>
-              </p>
-            )}
+            <div className="glass-card space-y-1 p-4">
+              <p className="gx-label mb-1">In the app</p>
+              <NotificationToggle
+                label="Notices"
+                hint="New notices addressed to your level, department or faculty"
+                checked={notifPrefs.notices}
+                disabled={notifBusy === 'notices'}
+                onChange={() =>
+                  void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices')
+                }
+              />
+              <NotificationToggle
+                label="Chat messages"
+                hint="Messages in groups you have not muted"
+                checked={notifPrefs.chats}
+                disabled={notifBusy === 'chats'}
+                onChange={() => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats')}
+              />
+              <NotificationToggle
+                label="Moderation"
+                hint="Decisions about your reports and submissions"
+                checked={notifPrefs.moderation}
+                disabled={notifBusy === 'moderation'}
+                onChange={() =>
+                  void applyNotificationPrefs(
+                    { moderation: !notifPrefs.moderation },
+                    'moderation'
+                  )
+                }
+              />
+            </div>
+
+            <div className="glass-card space-y-3 p-4">
+              <div>
+                <p className="text-[13.5px] font-semibold text-ink">Quiet hours</p>
+                <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+                  No push between these times. Your inbox still fills, and nothing is lost.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="time"
+                  aria-label="Quiet hours start"
+                  value={quietStart}
+                  onChange={(event) => setQuietStart(event.target.value)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                />
+                <span className="text-xs text-ink-muted">to</span>
+                <input
+                  type="time"
+                  aria-label="Quiet hours end"
+                  value={quietEnd}
+                  onChange={(event) => setQuietEnd(event.target.value)}
+                  className="min-h-[44px] flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={!quietStart || !quietEnd || notifBusy === 'quiet'}
+                  onClick={() =>
+                    void applyNotificationPrefs(
+                      { quietHoursStart: quietStart, quietHoursEnd: quietEnd },
+                      'quiet'
+                    )
+                  }
+                  className="min-h-[44px] rounded-xl bg-brand px-4 text-[13px] font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-50"
+                >
+                  Save quiet hours
+                </button>
+                {notifPrefs.quietHoursStart || notifPrefs.quietHoursEnd ? (
+                  <button
+                    type="button"
+                    disabled={notifBusy === 'quiet'}
+                    onClick={() =>
+                      void applyNotificationPrefs({ clearQuietHours: true }, 'quiet')
+                    }
+                    className="min-h-[44px] rounded-xl border border-line px-4 text-[13px] font-semibold text-ink-soft hover:bg-sunken disabled:opacity-50"
+                  >
+                    Turn off
+                  </button>
+                ) : null}
+              </div>
+            </div>
           </div>
         )}
-      </div>
+      </GlassSheet>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Settings</h2>
+      <GlassSheet
+        open={profileSheet === 'appearance'}
+        onClose={() => setProfileSheet(null)}
+        title="Appearance"
+        subtitle="Theme and how much tint the glass carries."
+      >
+
       {/* Appearance / Theme Toggle */}
-      <div className="glass-card p-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
-            {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+      <div className="glass-card p-5 space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-sunken text-ink-soft dark:text-warn flex items-center justify-center shrink-0">
+              {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink">
+                Appearance
+              </p>
+              <p className="text-xs text-ink-muted">
+                {isDark ? 'Dark mode enabled' : 'Light mode enabled'}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">
-              Appearance
-            </p>
-            <p className="text-xs text-ink-muted">
-              {isDark ? 'Dark mode enabled' : 'Light mode enabled'}
-            </p>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isDark}
-          aria-label="Toggle dark mode"
-          onClick={onToggleTheme}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
-            isDark
-              ? 'bg-brand border-brand'
-              : 'glass-toggle border-line'
-          }`}
-        >
-          <span
-            className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
-              isDark ? 'translate-x-7' : 'translate-x-1'
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isDark}
+            aria-label="Toggle dark mode"
+            onClick={onToggleTheme}
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
+              isDark
+                ? 'bg-brand border-brand'
+                : 'glass-toggle border-line'
             }`}
           >
-            {isDark ? (
-              <Moon className="w-3.5 h-3.5 text-brand" />
-            ) : (
-              <Sun className="w-3.5 h-3.5 text-warn" />
-            )}
-          </span>
-        </button>
+            <span
+              className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
+                isDark ? 'translate-x-7' : 'translate-x-1'
+              }`}
+            >
+              {isDark ? (
+                <Moon className="w-3.5 h-3.5 text-brand" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-warn" />
+              )}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Saved / Starred Messages */}
-      <button
-        type="button"
-        onClick={() => setStarredOpen(true)}
-        className="w-full glass-card hover:border-warn hover:border-warn/80 p-5 flex items-center justify-between gap-4 text-left transition-colors cursor-pointer"
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-warn-bg dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
-            <Star className="w-5 h-5 fill-current" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-ink">
-              Starred Messages
-            </p>
-            <p className="text-xs text-ink-muted tabular-nums">
-              {starredMessages.length === 0
-                ? 'Bookmark important notes & timetables'
-                : `${starredMessages.length} saved ${starredMessages.length === 1 ? 'message' : 'messages'}`}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="w-5 h-5 text-ink-muted shrink-0" />
-      </button>
+      </GlassSheet>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Account</h2>
+      <GlassSheet
+        open={profileSheet === 'security'}
+        onClose={() => setProfileSheet(null)}
+        title="Account security"
+        subtitle="Recovery email, password and what your role can do."
+      >
+      <h2 className="gx-label">Security</h2>
       {/* Security & Recovery */}
       <div className="glass-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2 text-ink">
@@ -771,7 +1408,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             ) : recoveryStatus?.verified ? (
               <p className="text-xs font-semibold text-ink flex flex-wrap items-center gap-2">
                 <span className="break-all">{recoveryStatus.maskedEmail}</span>
-                <span className="inline-flex items-center rounded-full bg-brand-subtle dark:bg-brand-subtle/40 text-brand px-2 py-0.5 text-[10px] font-semibold">
+                <span className="inline-flex items-center rounded-full bg-brand-subtle dark:bg-brand-subtle/40 text-brand px-2 py-0.5 text-[12px] font-semibold">
                   Verified
                 </span>
               </p>
@@ -779,7 +1416,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <>
                 <p className="text-xs font-semibold text-ink flex flex-wrap items-center gap-2">
                   <span className="break-all">{maskEmail(recoveryEmail)}</span>
-                  <span className="inline-flex items-center rounded-full bg-warn-line dark:bg-warn/40 text-warn px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="inline-flex items-center rounded-full bg-warn-line dark:bg-warn/40 text-warn px-2 py-0.5 text-[12px] font-semibold">
                     Not verified
                   </span>
                 </p>
@@ -895,7 +1532,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </button>
       </div>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Privacy</h2>
+      </GlassSheet>
+
+      <GlassSheet
+        open={profileSheet === 'privacy'}
+        onClose={() => setProfileSheet(null)}
+        title="Privacy & access"
+        subtitle="What other members can see, and what your role allows."
+      >
+      <h2 className="gx-label">Visibility</h2>
       {/* Who Can See My Info */}
       <div className="glass-card p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 text-ink">
@@ -934,7 +1579,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </ul>
       </div>
 
-      <h2 className="px-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Support</h2>
+      </GlassSheet>
+
+      <GlassSheet
+        open={profileSheet === 'support'}
+        onClose={() => setProfileSheet(null)}
+        title="Help & support"
+        subtitle="Support, terms of use and privacy policy."
+      >
+      <h2 className="gx-label">Support</h2>
       {/* Support & Legal */}
       <div className="glass-card p-5 sm:p-6 space-y-2">
         <h3 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
@@ -955,30 +1608,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
         </a>
 
-        <button
-          type="button"
-          onClick={() => setLegalModal('terms')}
-          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+        <a
+          href="#sheet-terms"
+          data-sheet="terms"
+          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors"
         >
           <span className="flex items-center gap-2.5">
             <FileText className="w-4 h-4 text-ink-muted" />
             <span>Terms of Use</span>
           </span>
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-        </button>
+        </a>
 
-        <button
-          type="button"
-          onClick={() => setLegalModal('privacy')}
-          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+        <a
+          href="#sheet-privacy"
+          data-sheet="privacy"
+          className="w-full min-h-[44px] px-3.5 rounded-2xl hover:bg-sunken flex items-center justify-between gap-3 text-xs font-semibold text-ink-soft transition-colors"
         >
           <span className="flex items-center gap-2.5">
             <Shield className="w-4 h-4 text-ink-muted" />
             <span>Privacy Policy</span>
           </span>
           <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-        </button>
+        </a>
       </div>
+
+      </GlassSheet>
 
       {/* Sign Out */}
       <button
@@ -1001,6 +1656,32 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <LogOut className="w-4 h-4" />
         <span>Sign out of all devices</span>
       </button>
+
+      <GlassSheet
+        open={profileSheet === 'data'}
+        onClose={() => setProfileSheet(null)}
+        title="Data & storage"
+        subtitle="How much data the app uses, a copy of yours, and erasing it."
+      >
+      {/* Lite Mode */}
+      <div className="glass-card space-y-3 p-4">
+        <div>
+          <p className="text-[13.5px] font-semibold text-ink">Lite Mode</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+            {liteModeReason(liteSetting)}. Photos wait for a tap and previews stay off.
+          </p>
+        </div>
+        <GlassSegmented<LiteModeSetting>
+          label="Lite Mode"
+          value={liteSetting}
+          onChange={(value) => setLiteSetting(value)}
+          items={[
+            { key: 'auto', label: 'Auto' },
+            { key: 'on', label: 'On' },
+            { key: 'off', label: 'Off' },
+          ]}
+        />
+      </div>
 
       {/* Download My Data */}
       <div className="glass-card p-5 space-y-2.5">
@@ -1056,6 +1737,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
       </div>
+
+      </GlassSheet>
 
       {starredOpen && (
         <StarredMessagesModal
@@ -1122,6 +1805,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <span>{avatarSaving ? 'Saving...' : 'Upload Photo'}</span>
                 </button>
 
+                <button
+                  type="button"
+                  disabled={avatarSaving}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="camera-only min-h-[42px] px-4 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-ink-soft text-xs font-semibold items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-brand" />
+                  <span>Take photo</span>
+                </button>
+
                 {(currentUser.photoURL || currentUser.avatarId) && (
                   <button
                     type="button"
@@ -1140,6 +1833,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleUploadPhoto}
                 className="hidden"
+              />
+              {/* Camera-first picker, same validation as the upload button. */}
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleUploadPhoto}
+                className="hidden"
+                tabIndex={-1}
+                aria-hidden="true"
               />
             </div>
 
@@ -1175,7 +1879,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       >
                         {renderPresetAvatarIcon(preset.iconKey, 'w-5 h-5')}
                       </div>
-                      <span className="text-[10px] font-semibold text-ink-soft text-center leading-tight line-clamp-2 break-words w-full">
+                      <span className="text-[12px] font-semibold text-ink-soft text-center leading-tight line-clamp-2 break-words w-full">
                         {preset.label}
                       </span>
                       {selected && (
@@ -1299,113 +2003,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Legal Modals (Terms / Privacy Policy) */}
-      {legalModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={legalModal === 'terms' ? 'Terms of Use' : 'Privacy Policy'}
-          onClick={() => setLegalModal(null)}
-          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[85vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-ink">
-                  {legalModal === 'terms' ? 'GSU Connect Terms of Use' : 'GSU Connect Privacy Policy'}
-                </h3>
-                <p className="text-[12px] text-ink-muted mt-0.5">
-                  Last updated: November 17, 2026
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                aria-label="Close legal information"
-                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {legalModal === 'terms' ? (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
-                <p>
-                  <strong className="text-ink">Who Operates GSU Connect:</strong>{' '}
-                  GSU Connect is an independent, student-built community for Gombe State University students, created without an official relationship with the university. It is not operated, endorsed or supervised by GSU, and notices posted in the app are not official university communications unless a verified source is shown. For support or inquiries, contact{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    className="font-semibold text-brand underline"
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
-                </p>
-                <p>
-                  <strong className="text-ink">Eligibility &amp; Minimum Age:</strong>{' '}
-                  To register and use GSU Connect, you must be at least 16 years old and a current or former student, graduate/alumnus, or staff member of Gombe State University.
-                </p>
-                <p>
-                  <strong className="text-ink">Accurate Identity:</strong>{' '}
-                  You agree to register with your real name, Matric/Staff ID, department, and academic level. Impersonation, falsified verification documents, or misrepresenting your role or cohort is prohibited and may result in suspension or removal.
-                </p>
-                <p>
-                  <strong className="text-ink">Campus Conduct &amp; Moderation:</strong>{' '}
-                  Harassment, spam, scams, hate speech, and unauthorized sharing of private student or staff data are forbidden across chats, study spaces and other enabled features. App admins and authorized moderators may review reported content and suspend accounts that violate these rules.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3 text-xs text-ink-body dark:text-ink-soft leading-relaxed">
-                <p>
-                  <strong className="text-ink">Operator &amp; Scope:</strong>{' '}
-                  GSU Connect is an independent, student-built app for verified GSU students, alumni and staff (minimum age 16+). It has no official relationship with Gombe State University, which does not operate or endorse it. We process personal data in line with the{' '}
-                  <strong className="text-ink">
-                    Nigeria Data Protection Act (NDPA)
-                  </strong>{' '}
-                  to verify campus eligibility and run community features.
-                </p>
-                <p>
-                  <strong className="text-ink">Information Collected:</strong>{' '}
-                  Full name, Matric/Staff ID, department, academic level, recovery email, optional phone number, profile avatar/photo, and verification ID documents uploaded during onboarding.
-                </p>
-                <p>
-                  <strong className="text-ink">Cloud Storage &amp; Visibility:</strong>{' '}
-                  Account data, messages, and shared files are stored in Supabase. Chats are access-controlled, not end-to-end encrypted; authorized administrative moderation is possible. Phone numbers and recovery emails are kept private, and student IDs are visible only to the applicant and authorized reviewers. Staff applications and their proof are restricted to the applicant and admins. A colleague asked to vouch sees the applicant’s name and department, not the application or its files. GPA calculator entries are saved to your account and can be read only by you.
-                </p>
-                <p>
-                  <strong className="text-ink">Data Retention:</strong>{' '}
-                  Verification ID documents are scheduled for deletion within 24 hours after your account is approved. Contact support if you need confirmation that a document was removed. Active account profile and community data are retained while your account remains active and removed upon verified account deletion.
-                </p>
-                <p>
-                  <strong className="text-ink">Your NDPA Rights:</strong>{' '}
-                  Under the Nigeria Data Protection Act (NDPA), you may request access, correction, or erasure of your personal data at any time from your Profile or by emailing{' '}
-                  <a
-                    href={`mailto:${SUPPORT_EMAIL}`}
-                    className="font-semibold text-brand underline"
-                  >
-                    {SUPPORT_EMAIL}
-                  </a>
-                  .
-                </p>
-              </div>
-            )}
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="min-h-[40px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
           </div>
         </div>
       )}

@@ -26,8 +26,10 @@ test('missing and bogus Turnstile tokens return after the floor without spending
     const start = Date.now();
     const response = await handler(new Request('https://example.invalid/reset',{method:'POST',
       headers:{'x-forwarded-for':'192.0.2.1'},body:JSON.stringify({identifier:'qa@example.invalid',captchaToken})}));
-    assert.equal(response.status,200);
-    assert.deepEqual(await response.json(),{ok:true});
+    // A failed security check is its own answer (403 captcha_failed), decided
+    // before any account lookup, so it can never be read as "account exists".
+    assert.equal(response.status,403);
+    assert.deepEqual(await response.json(),{error:'Security check failed, refresh and try again.',code:'captcha_failed'});
     assert.ok(Date.now()-start >= 350);
   }
   assert.equal(fetch.mock.callCount(),1);
@@ -36,4 +38,85 @@ test('missing and bogus Turnstile tokens return after the floor without spending
   // One allowlist read per request for CORS at the boundary, then the Turnstile
   // secret from the handler itself. Nothing else is touched before the decision.
   assert.deepEqual(envReads,['ALLOWED_APP_ORIGINS','TURNSTILE_SECRET_KEY','ALLOWED_APP_ORIGINS','TURNSTILE_SECRET_KEY']);
+});
+
+test('reset resolves only matric, staff ID, or verified email and keeps one generic account outcome', async t => {
+  let handler;
+  const rpcCalls = [], generated = [], deliveries = [];
+  const accounts = new Map([
+    ['UG21/CS/1001', {auth_email:'ug21cs1001@gsuconnect.app',owner_id:'owner-student',recovery_email:'verified.student@example.com'}],
+    ['GSU/STF/1042', {auth_email:'gsustf1042@gsuconnect.app',owner_id:'owner-staff',recovery_email:'verified.staff@example.com'}],
+    ['verified@example.com', {auth_email:'ug21cs1001@gsuconnect.app',owner_id:'owner-student',recovery_email:'verified.student@example.com'}],
+  ]);
+  const api = {
+    async rpc(name,args) {
+      rpcCalls.push([name,args]);
+      if (name === 'consume_password_reset_rate_limit') return {data:true,error:null};
+      if (name === 'resolve_password_reset_account') {
+        const account = accounts.get(args.identifier);
+        return {data:account ? [account] : [],error:null};
+      }
+      throw Error(`Unexpected RPC ${name}`);
+    },
+    auth:{admin:{async generateLink(input){
+      generated.push(input);
+      return {data:{properties:{hashed_token:`token-${generated.length}`}},error:null};
+    }}},
+    from(table) { throw Error(`Password reset must not query public table ${table}`); },
+  };
+  globalThis.resetTestClient = api;
+  globalThis.Deno = {
+    serve(fn){ handler = fn; },
+    env:{get(name){
+      return ({
+        ALLOWED_APP_ORIGINS:'https://app.example',
+        APP_URL:'https://app.example',
+        TURNSTILE_SECRET_KEY:'turnstile-secret',
+        RATE_LIMIT_PEPPER:'rate-pepper',
+        SUPABASE_URL:'https://project.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY:'service-role',
+        BREVO_API_KEY:'brevo-key',
+        BREVO_SENDER_EMAIL:'sender@example.com',
+      })[name];
+    }},
+  };
+  const hooks = registerHooks({resolve(specifier, context, next) {
+    if (specifier === 'jsr:@supabase/supabase-js@2') return {url:'data:text/javascript,export const createClient=()=>globalThis.resetTestClient;',shortCircuit:true};
+    return next(specifier,context);
+  }});
+  t.after(()=>{hooks.deregister();delete globalThis.Deno;delete globalThis.resetTestClient;});
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({success:true});
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      deliveries.push(JSON.parse(options.body));
+      return new Response('',{status:202});
+    }
+    throw Error(`Unexpected fetch ${url}`);
+  });
+  await import(`${new URL('../supabase/functions/password-reset/index.ts', import.meta.url).href}?resolution`);
+
+  const submit = async identifier => {
+    const response = await handler(new Request('https://app.example/reset',{
+      method:'POST',headers:{origin:'https://app.example','x-forwarded-for':'192.0.2.9'},
+      body:JSON.stringify({identifier,captchaToken:'valid-token'})
+    }));
+    assert.equal(response.status,200,identifier);
+    assert.deepEqual(await response.json(),{ok:true},identifier);
+  };
+
+  for (const identifier of ['UG21/CS/1001','GSU/STF/1042','verified@example.com','unverified@example.com','unknown@example.com','08031234567']) {
+    await submit(identifier);
+  }
+
+  assert.deepEqual(
+    rpcCalls.filter(([name])=>name==='resolve_password_reset_account').map(([,args])=>args.identifier),
+    ['UG21/CS/1001','GSU/STF/1042','verified@example.com','unverified@example.com','unknown@example.com','08031234567']
+  );
+  assert.deepEqual(generated.map(item=>item.email),[
+    'ug21cs1001@gsuconnect.app','gsustf1042@gsuconnect.app','ug21cs1001@gsuconnect.app'
+  ]);
+  assert.deepEqual(deliveries.map(item=>item.to[0].email),[
+    'verified.student@example.com','verified.staff@example.com','verified.student@example.com'
+  ]);
+  assert.equal(rpcCalls.filter(([name])=>name==='consume_password_reset_rate_limit').length,6);
 });

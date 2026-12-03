@@ -59,7 +59,7 @@ export function AnonymousComments({postId}:{postId:string}) {
   }
   return <section className="space-y-3 border-t border-line pt-3" aria-label="Anonymous comments">
     <h4 className="text-sm font-bold text-ink">Comments</h4>
-    <p className="text-xs text-ink-muted">Your name and photo are never shown. Everyone else sees only a pseudonym like “Anonymous 2”, and that pseudonym is different under each post. Moderators can identify authors.</p>
+    <p className="text-xs text-ink-muted">Your name and photo are never shown. Everyone else sees only a pseudonym like “Anonymous 2”, and that pseudonym is different under each post. Only the founder can identify authors in a recorded serious-safety lookup.</p>
     {pilot==='checking' && <p className="text-xs text-ink-muted">Checking comment access…</p>}
     {pilot==='denied' && <p className="text-xs text-ink-muted">Comments are open to approved students.</p>}
     {error && <p role="alert" className="text-xs text-danger">{error}</p>}
@@ -69,7 +69,7 @@ export function AnonymousComments({postId}:{postId:string}) {
     <ul className="space-y-2">
       {rows.map(row=><li key={row.id} className="rounded-xl bg-sunken p-3 text-sm text-ink">
         <div className="flex justify-between gap-2"><span className="font-semibold">{row.alias || 'Anonymous'}</span><span className="text-xs text-ink-muted">{formatShortTime(row.createdAt)}</span></div>
-        {row.parentAlias && <p className="mt-0.5 text-[11px] text-ink-muted">Replying to {row.parentAlias}</p>}
+        {row.parentAlias && <p className="mt-0.5 text-[12px] text-ink-muted">Replying to {row.parentAlias}</p>}
         <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
         {row.status!=='approved' && <p className="mt-1 text-xs text-ink-muted">{row.status==='pending'?'Pending review — only you can see this.':'Not approved — only you can see this.'}</p>}
         {row.status==='approved' && !row.mine && <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@ export function AnonymousComments({postId}:{postId:string}) {
       {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="underline underline-offset-2">Cancel</button></p>}
       <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
       <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line/80 glass-card p-2 text-sm" />
-      <p id={`comment-count-${postId}`} className="text-[11px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>
+      <p id={`comment-count-${postId}`} className="text-[12px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>
       <button disabled={busy||!text.trim()} type="submit" className="min-h-[44px] rounded-xl bg-brand px-4 text-xs font-semibold text-on-brand disabled:opacity-50">{busy?'Posting…':'Post comment'}</button>
     </form>}
   </section>;

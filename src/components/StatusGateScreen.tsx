@@ -45,6 +45,7 @@ import { Select } from './ui/Select';
 import { errorTextClass } from './ui/styles';
 import { trackFunnel } from '../services/funnel';
 import { graduationLevelLabel, isGraduateLevel } from '../utils/graduationClass';
+import { statusGateBackAction, useAndroidBack } from '../lib/backButton';
 
 interface StatusGateScreenProps {
   user: AppUser;
@@ -124,7 +125,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   const [compressionNote, setCompressionNote] = useState('');
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [proofPreviewLoading, setProofPreviewLoading] = useState(false);
-
+  const backSignOutInFlight = useRef(false);
 
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -508,12 +509,41 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
         ? 'danger'
         : 'warn';
 
+  // The status gate has no browser history, so an unclaimed hardware Back used
+  // to close the app. Close inline work first; at the gate root, mirror the
+  // visible Sign out action and return to authentication instead.
+  useAndroidBack(true, () => {
+    const action = statusGateBackAction({
+      editingRecovery,
+      editingDetails,
+      choosingReplacement,
+      busy: uploadingIdCard || savingDetails || savingRecovery || checking,
+    });
+    if (action === 'close-recovery') {
+      setEditingRecovery(false);
+      setRecoveryPassword('');
+      setRecoveryError(null);
+    } else if (action === 'close-details') {
+      setEditingDetails(false);
+      setDetailsError(null);
+    } else if (action === 'close-proof-picker') {
+      setChoosingReplacement(false);
+      setFeedback(null);
+    } else if (action === 'sign-out' && !backSignOutInFlight.current) {
+      backSignOutInFlight.current = true;
+      void updateUserLastSeen(user.uid)
+        .catch(() => undefined)
+        .then(() => signOutUser())
+        .catch(() => {
+          backSignOutInFlight.current = false;
+          setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
+        });
+    }
+    return true;
+  });
+
   return (
-    <div className="min-h-screen app-shell flex items-center justify-center px-4 py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="liquid-orb absolute -left-24 top-10 h-72 w-72 rounded-full opacity-50" />
-        <div className="liquid-orb absolute -right-20 bottom-0 h-80 w-80 rounded-full opacity-35" />
-      </div>
+    <div className="min-h-screen app-shell flex items-center justify-center bg-transparent px-4 py-10">
       <div className="glass-hero w-full max-w-lg p-5 sm:p-7 space-y-5">
         <div className="flex items-start gap-3">
           <span
@@ -658,7 +688,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             {uploadStep && <p role="status" className="text-sm font-semibold">{uploadStep}</p>}
             {compressionNote && <p role="status" className="text-xs text-ink-muted">{compressionNote}</p>}
             {showPickers && <p className="text-xs text-ink-muted leading-relaxed">
-              Private verification file. Deleted within 24 hours after approval; replaced copies too.
+              Private verification file. Scheduled for deletion within 24 hours after approval; replaced copies too.
             </p>}
           </section>
         )}

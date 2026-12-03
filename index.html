@@ -2,38 +2,174 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- interactive-widget: on Android the keyboard shrinks the page (so the
+         message box stays visible) instead of covering it. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <title>GSU Connect</title>
     <meta name="description" content="An independent, student-built community for Gombe State University students to connect with classmates, find notices and share study materials. Not affiliated with or endorsed by GSU." />
     <meta property="og:title" content="GSU Connect" />
     <meta property="og:description" content="An independent, student-built community for Gombe State University students. Not affiliated with or endorsed by GSU." />
     <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://gsuconnect.com/" />
+    <meta property="og:url" content="https://gsuconnect.com/" />
+    <meta property="og:site_name" content="GSU Connect" />
+    <meta property="og:image" content="https://gsuconnect.com/og-image.jpg" />
+    <meta property="og:image:width" content="1392" />
+    <meta property="og:image:height" content="752" />
+    <meta property="og:image:alt" content="GSU Connect" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-    <!-- Liquid Glass engine. Its stylesheet is imported by src/main.tsx after the
-         app's own CSS so it wins the cascade; the engine itself is deferred. -->
-    <script src="/liquid-glass.js" defer></script>
+    <meta name="twitter:image" content="https://gsuconnect.com/og-image.jpg" />
+    <link rel="icon" href="/icon.png" type="image/png" sizes="1024x1024" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- The browser bar follows the theme instead of staying one fixed colour. -->
+    <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141310" media="(prefers-color-scheme: dark)" />
   </head>
   <body
-    class="bg-canvas text-ink antialiased selection:bg-brand-subtle selection:text-brand"
+    class="text-ink antialiased selection:bg-brand-subtle selection:text-brand"
   >
     <div id="root"></div>
+    <noscript>
+      <div style="max-width: 34rem; margin: 3rem auto; padding: 1.5rem; font: 16px/1.5 system-ui, sans-serif; color: #1a1814; background: #faf8f4; border: 1px solid #e3ded4; border-radius: 12px;">
+        <h1 style="font-size: 1.25rem; margin: 0 0 0.75rem;">GSU Connect needs JavaScript</h1>
+        <p style="margin: 0 0 0.75rem;">
+          This app runs in the browser and cannot start with JavaScript turned off or blocked.
+          Enable it, or email
+          <a style="color: #047857;" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>
+          if you need help.
+        </p>
+        <p style="margin: 0;">
+          Not affiliated with or endorsed by Gombe State University.
+        </p>
+      </div>
+    </noscript>
 
-    <!-- Slow refraction used by the decorative orbs behind the welcome screen.
-         It bends light, never text, and pauses under reduced motion. -->
-    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position: absolute">
-      <defs>
-        <filter id="liquid-glass" x="-20%" y="-20%" width="140%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="2" seed="4" result="noise">
-            <animate attributeName="baseFrequency" dur="26s" values="0.009 0.013;0.013 0.009;0.009 0.013" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-    </svg>
+    <div class="policy-scrim" id="sheet-privacy" hidden>
+      <section class="policy-sheet" role="dialog" aria-modal="true" aria-labelledby="t-privacy" tabindex="-1">
+        <header class="policy-head">
+          <h2 id="t-privacy">GSU Connect Privacy Policy</h2>
+          <button class="policy-x" data-close>Close</button>
+          <small>Last updated: November 22, 2026</small>
+        </header>
+        <div class="policy-body">
+          <p><b>Operator and purpose:</b> GSU Connect is an independent app with no official relationship with or endorsement by Gombe State University. Account information is used to review campus eligibility and provide enabled app features.</p>
+          <p><b>Information:</b> Depending on the features you use, the app may process your name, student or staff identifier, department, academic level, recovery contact details, profile image, verification documents, messages and shared files. No date of birth is collected: we ask only for a yes/no confirmation that you are 18 or older.</p>
+          <p><b>Consent record:</b> The fact that you confirmed you are 18 or older, the fact that you accepted these policies, the policy version and the time of acceptance are stored privately against your account. They are not visible to other users.</p>
+          <p><b>Who processes it:</b> Supabase (database, sign-in and files); Backblaze B2 for media, stored in the United States; Cloudflare for DNS, the media domain and Turnstile; Firebase Cloud Messaging for push; Brevo for the emails we send you (password resets and review decisions); Vercel for hosting and the serverless endpoints. Each one handles only the data needed for its part.</p>
+          <p><b>Access and security:</b> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorized administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorized reviewers according to the app's access controls.</p>
+          <p><b>Security checks:</b> Sign-in and sign-up use encrypted transport and service rate limits. Password resets and recovery-email changes are protected by Cloudflare Turnstile, which runs a browser check and processes limited data to tell people from automated traffic. Cloudflare's Turnstile Privacy Addendum (<a class="font-semibold text-brand underline" href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">cloudflare.com/turnstile-privacy-policy</a>) applies to that check.</p>
+          <p><b>Retention:</b> Verification documents are scheduled for deletion within 48 hours after review; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
+          <p><b>Your requests:</b> You may request access to, correction of, or deletion of personal information through Profile or by emailing <a class="font-semibold text-brand underline" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>. Privacy questions: <a class="font-semibold text-brand underline" href="mailto:privacy@mail.gsuconnect.com">privacy@mail.gsuconnect.com</a>. The app is not a substitute for qualified legal advice about your rights.</p>
+        </div>
+      </section>
+    </div>
+
+    <div class="policy-scrim" id="sheet-terms" hidden>
+      <section class="policy-sheet" role="dialog" aria-modal="true" aria-labelledby="t-terms" tabindex="-1">
+        <header class="policy-head">
+          <h2 id="t-terms">GSU Connect Terms of Use</h2>
+          <button class="policy-x" data-close>Close</button>
+          <small>Last updated: November 22, 2026</small>
+        </header>
+        <div class="policy-body">
+          <p><b>Who runs this app:</b> GSU Connect is independently operated and student-built. It has no official relationship with, and is not operated or endorsed by, Gombe State University. Notices are not official university communications unless a verified source is shown.</p>
+          <p><b>Eligibility:</b> Use is for current or former Gombe State University students, graduates and staff who are at least 18 years old and complete the applicable account review. Accounts are not created for anyone under 18.</p>
+          <p><b>Your acceptance:</b> When you create an account you confirm that you are 18 or older and that you accept these Terms and the Privacy Policy. The date and the policy version you accepted are recorded with your account.</p>
+          <p><b>Account and conduct:</b> Provide accurate account and verification information. Impersonation, falsified documents, harassment, spam, scams, hate speech and unauthorized sharing of private information are not allowed. Reported content may be reviewed by authorized app moderators, and violations may lead to account restrictions.</p>
+          <p><b>Availability:</b> This independent service is provided without a promise of uninterrupted access. Do not rely on it for urgent or time-critical messages.</p>
+          <p><b>Questions or support:</b> <a class="font-semibold text-brand underline" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>. Legal notices: <a class="font-semibold text-brand underline" href="mailto:legal@mail.gsuconnect.com">legal@mail.gsuconnect.com</a>.</p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // The two policy sheets are plain HTML so they open before React mounts and
+      // stay reachable from any screen. Solid surfaces, no glass engine needed.
+      (function () {
+        var open = null;
+        var opener = null;
+        var root = document.getElementById('root');
+        function close() {
+          if (!open) return;
+          open.hidden = true;
+          open = null;
+          document.body.style.overflow = '';
+          // The page behind is interactive again, and focus goes back where it came from,
+          // so a keyboard or screen-reader user is not dropped at the top of the document.
+          if (root) root.removeAttribute('inert');
+          if (opener && typeof opener.focus === 'function') opener.focus();
+          opener = null;
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+        }
+        function show(el) {
+          if (!el || el === open) return;
+          close();
+          opener = document.activeElement;
+          open = el;
+          el.hidden = false;
+          document.body.style.overflow = 'hidden';
+          // Assistive tech should see only the sheet: the app behind it is inert.
+          if (root) root.setAttribute('inert', '');
+          var panel = el.querySelector('.policy-body');
+          if (panel) panel.scrollTop = 0;
+          el.querySelector('.policy-sheet').focus();
+        }
+        // Tab stays inside the open sheet instead of wandering into the page behind it.
+        function trapTab(sheet, event) {
+          var focusable = sheet.querySelectorAll(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          );
+          if (focusable.length === 0) return;
+          var first = focusable[0];
+          var last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        function fromHash() {
+          var id = (location.hash || '').replace('#', '');
+          if (id === 'sheet-privacy' || id === 'sheet-terms') show(document.getElementById(id));
+        }
+        document.addEventListener('click', function (event) {
+          var trigger = event.target.closest('a[href="#sheet-privacy"], a[href="#sheet-terms"], [data-sheet]');
+          if (trigger) {
+            event.preventDefault();
+            var name = trigger.getAttribute('data-sheet');
+            var id = name ? 'sheet-' + name : (trigger.getAttribute('href') || '').replace('#', '');
+            show(document.getElementById(id));
+            return;
+          }
+          if (event.target.closest('[data-close]')) close();
+          else if (open && event.target === open) close();
+        });
+        document.addEventListener('keydown', function (event) {
+          if (!open) return;
+          if (event.key === 'Escape') {
+            close();
+            return;
+          }
+          if (event.key === 'Tab') {
+            var sheet = open.querySelector('.policy-sheet');
+            if (sheet) trapTab(sheet, event);
+          }
+        });
+        window.addEventListener('hashchange', fromHash);
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', fromHash);
+        } else {
+          fromHash();
+        }
+      })();
+    </script>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

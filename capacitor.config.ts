@@ -5,11 +5,9 @@ const config: CapacitorConfig = {
   appName: 'GSU Connect',
   webDir: 'dist',
   backgroundColor: '#047857',
-  server: {
-    // New APKs require the custom domain DNS, HTTPS and Turnstile setup to be complete.
-    url: 'https://gsuconnect.com',
-    cleartext: false,
-  },
+  // No `server.url`: the app must launch the screens bundled in `dist`.
+  // Pointing this at https://gsuconnect.com turned every build into a WebView
+  // wrapper around the live site.
   plugins: {
     SplashScreen: {
       backgroundColor: '#047857',

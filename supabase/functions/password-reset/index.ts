@@ -1,9 +1,9 @@
 import {verifyTurnstile} from './turnstile.ts';
-import {resetOrigin} from './redirect.ts';
+import {NATIVE_AUTH_REDIRECT, resetRedirect} from './redirect.ts';
 // GSU Connect — Password Reset Edge Function (Hardened)
-// Resolves a Matric Number / Staff ID / Phone Number / GSU email to an account,
-// looks up the recovery email on file, generates a Supabase recovery link, and
-// emails it via Brevo.
+// Resolves a Matric Number / Staff ID / verified recovery email to an account,
+// uses only that account's verified recovery destination, generates a Supabase
+// recovery link, and emails it via Brevo.
 //
 // Security properties:
 //   - Strict POST-only & input validation (before any DB lookup)
@@ -20,6 +20,7 @@ import {resetOrigin} from './redirect.ts';
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { parseAllowedOrigins, withCorsPolicy } from '../_shared/cors.ts';
+import { isNativeAppRequest } from '../_shared/native-request.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -79,21 +80,60 @@ async function normHash(txt: string): Promise<string> {
     .join('');
 }
 
-// Mirrors public.norm_phone: digits-only, leading 0 -> 234...
-function normPhone(txt: string): string {
-  const digits = txt.trim().replace(/\D/g, '');
-  if (digits.startsWith('0')) return `234${digits.slice(1)}`;
-  return digits;
+/**
+ * Keyed digest for the IP rate-limit ledger. A bare SHA-256 of an IPv4 address
+ * is trivially reversible (~32 bits of entropy) if the ledger ever leaks, so
+ * the IP is HMAC'd with a server secret and domain-separated by a prefix — the
+ * same treatment recovery-email gives its own ledger.
+ */
+async function hmacSha256(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(signature))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
+/**
+ * The key for the IP digest. RATE_LIMIT_PEPPER is the purpose-built secret;
+ * TURNSTILE_SECRET_KEY is accepted because it is the one secret guaranteed to
+ * be configured wherever a browser request gets this far. With neither, the
+ * previous unsalted digest is used so the rate limit keeps working rather than
+ * silently switching itself off.
+ */
+function ipHashSecret(): string {
+  return (
+    Deno.env.get('RATE_LIMIT_PEPPER')?.trim() ||
+    Deno.env.get('TURNSTILE_SECRET_KEY')?.trim() ||
+    ''
+  );
+}
+
+/**
+ * Client IP. Verified empirically on 2026-11-25 against the live project:
+ *   - a forged cf-connecting-ip is rejected by Cloudflare before it reaches the
+ *     function (HTTP 403), so the header can only come from Cloudflare itself;
+ *   - a forged x-forwarded-for does *not* win: Cloudflare appends the real peer
+ *     address, so the RIGHTMOST entry is the trusted one. The old code took the
+ *     first entry, which the caller controls — that is the bug this fixes.
+ */
 function extractClientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for');
-  if (xff) {
-    const first = xff.split(',')[0]?.trim();
-    if (first && first.length <= 64) return first;
-  }
   const cfIp = req.headers.get('cf-connecting-ip')?.trim();
   if (cfIp && cfIp.length <= 64) return cfIp;
+
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff.split(',').map((part) => part.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last && last.length <= 64) return last;
+  }
+
   const realIp = req.headers.get('x-real-ip')?.trim();
   if (realIp && realIp.length <= 64) return realIp;
   return '';
@@ -168,31 +208,41 @@ const handler = async (req: Request): Promise<Response> => {
     const identifier = validateIdentifier((parsedBody as { identifier?: unknown }).identifier);
     if (!identifier) {
       return json(
-        { error: 'Please enter a valid Matric Number, Staff ID, phone number, or email.' },
+        { error: 'Please enter a valid Matric Number, Staff ID, or email.' },
         400
       );
     }
 
-    if (!await verifyTurnstile((parsedBody as {captchaToken?:unknown}).captchaToken, Deno.env.get('TURNSTILE_SECRET_KEY'))) {
+    // Change 1: a failed security check is its own answer, decided before any
+    // account lookup, so it can never be read as "account exists / does not".
+    // The installed app cannot render Turnstile, so it is exempt here and the
+    // durable rate limits below are what bound it. Browsers keep the challenge.
+    const nativeApp = isNativeAppRequest(req, (parsedBody as {platform?:unknown}).platform);
+    if (!nativeApp && !await verifyTurnstile((parsedBody as {captchaToken?:unknown}).captchaToken, Deno.env.get('TURNSTILE_SECRET_KEY'))) {
       await waitResponseFloor(startedAt);
-      return genericSuccess();
+      return json(
+        { error: 'Security check failed, refresh and try again.', code: 'captcha_failed' },
+        403
+      );
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const brevoKey = Deno.env.get('BREVO_API_KEY');
     const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL');
-    const appUrl = Deno.env.get('APP_URL');
+    const appUrl = (Deno.env.get('APP_URL') || 'https://gsuconnect.com').trim();
 
     const clientIp = extractClientIp(req);
-    const ipHash = clientIp ? await normHash(clientIp) : '';
+    const ipSecret = ipHashSecret();
+    const ipHash = clientIp
+      ? ipSecret
+        ? await hmacSha256(ipSecret, `password-reset-ip:${clientIp}`)
+        : await normHash(clientIp)
+      : '';
 
-    const normalizedPhone = !identifier.includes('@') ? normPhone(identifier) : '';
-    const canonicalForRateLimit =
-      normalizedPhone.length >= 7 && !/[a-zA-Z]/.test(identifier)
-        ? normalizedPhone
-        : identifier.toLowerCase();
-    const identifierRateHash = await normHash(canonicalForRateLimit);
+    // One canonical rate-limit key for every supported identifier. Phone-specific
+    // normalization is intentionally absent: phone is no longer an auth path.
+    const identifierRateHash = await normHash(identifier.toLowerCase());
 
     // Enforce rate limit BEFORE checking secrets or looking up any account.
     if (supabaseUrl && serviceKey) {
@@ -236,54 +286,52 @@ const handler = async (req: Request): Promise<Response> => {
         );
       }
 
-      if (!brevoKey || !senderEmail || !appUrl) {
+      if (!brevoKey || !senderEmail) {
         console.error('password-reset: missing email or app configuration');
         await waitResponseFloor(startedAt);
         return genericSuccess();
       }
 
-      const safeAppUrl = resetOrigin(appUrl, Deno.env.get('ALLOWED_APP_ORIGINS'));
+      // Where the link returns to. The website uses the configured APP_URL, which
+      // must appear in ALLOWED_APP_ORIGINS; the installed app asks for its own
+      // callback explicitly (platform: 'native') and gets that fixed scheme.
+      // Anything else is treated as a configuration error, not trusted.
+      const configuredOrigins = (Deno.env.get('ALLOWED_APP_ORIGINS') || '').trim();
+      const wantsNativeApp = (parsedBody as { platform?: unknown }).platform === 'native';
+      const safeAppUrl = resetRedirect(
+        wantsNativeApp ? NATIVE_AUTH_REDIRECT : appUrl,
+        configuredOrigins || appUrl
+      );
       if (!safeAppUrl) {
         console.error('password-reset: invalid APP_URL configuration');
         await waitResponseFloor(startedAt);
         return genericSuccess();
       }
 
-      // 1. Resolve the identifier to an account via public_lookups hashes.
-      const lookupHashes = [await normHash(identifier)];
-      if (normalizedPhone.length >= 7) {
-        const phoneHash = await normHash(normalizedPhone);
-        if (!lookupHashes.includes(phoneHash)) lookupHashes.push(phoneHash);
-      }
+      // 1. Resolve matric/staff IDs by their existing digest, or a verified
+      // recovery email by the database-private keyed HMAC. This service-role RPC
+      // also returns only the currently verified destination for that account.
+      const { data: resolvedRows, error: resolveError } = await admin.rpc(
+        'resolve_password_reset_account',
+        { identifier }
+      );
+      const resolved = Array.isArray(resolvedRows) ? resolvedRows[0] : resolvedRows;
+      const account = resolved && typeof resolved === 'object'
+        ? resolved as { auth_email?: unknown; owner_id?: unknown; recovery_email?: unknown }
+        : null;
+      const authEmail = typeof account?.auth_email === 'string' ? account.auth_email : '';
+      const ownerId = typeof account?.owner_id === 'string' ? account.owner_id : '';
+      const toEmail = typeof account?.recovery_email === 'string' ? account.recovery_email : '';
 
-      const { data: lookup } = await admin
-        .from('public_lookups')
-        .select('auth_email, owner_id')
-        .in('hash_id', lookupHashes)
-        .limit(1)
-        .maybeSingle();
-
-      if (!lookup?.auth_email || !lookup?.owner_id) {
+      if (resolveError || !authEmail || !ownerId || !toEmail) {
         await waitResponseFloor(startedAt);
         return genericSuccess();
       }
 
-      // 2. Get the recovery email stored for this account.
-      const { data: recovery } = await admin
-        .from('account_recovery')
-        .select('email')
-        .eq('user_id', lookup.owner_id)
-        .maybeSingle();
-      const toEmail = recovery?.email;
-      if (!toEmail) {
-        await waitResponseFloor(startedAt);
-        return genericSuccess();
-      }
-
-      // 3. Generate a Supabase password-recovery link for the auth account.
+      // 2. Generate a Supabase password-recovery link for the auth account.
       const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
         type: 'recovery',
-        email: lookup.auth_email,
+        email: authEmail,
         options: { redirectTo: safeAppUrl },
       });
       if (linkError || !linkData?.properties?.hashed_token) {
@@ -296,7 +344,7 @@ const handler = async (req: Request): Promise<Response> => {
         `${supabaseUrl}/auth/v1/verify?token=${encodeURIComponent(linkData.properties.hashed_token)}` +
         `&type=recovery&redirect_to=${encodeURIComponent(safeAppUrl)}`;
 
-      // 4. Email the link to the recovery address via Brevo.
+      // 3. Email the link to the verified recovery address via Brevo.
       const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {

@@ -4,6 +4,13 @@ interface PasswordStrengthMeterProps {
   value: string;
   /** Show the textual label ("Strong") next to the bars. */
   showLabel?: boolean;
+  /** Keep the empty-state bars and “Too weak” label visible. */
+  showWhenEmpty?: boolean;
+  /**
+   * Id for the label text. Point the password field's `aria-describedby` at it
+   * so the rating is announced as it changes; the bars themselves stay silent.
+   */
+  labelId?: string;
   className?: string;
 }
 
@@ -14,9 +21,11 @@ interface PasswordStrengthMeterProps {
 export function PasswordStrengthMeter({
   value,
   showLabel = true,
+  showWhenEmpty = false,
+  labelId,
   className = '',
 }: PasswordStrengthMeterProps) {
-  if (!value) return null;
+  if (!value && !showWhenEmpty) return null;
   const strength = passwordStrength(value);
   const barTone = (filled: boolean) =>
     !filled
@@ -34,8 +43,8 @@ export function PasswordStrengthMeter({
         : 'text-brand';
 
   return (
-    <div className={`flex items-center gap-2 ${className}`} aria-hidden="true">
-      <div className="flex gap-1 flex-1">
+    <div className={`flex items-center gap-2 ${className}`}>
+      <div className="flex gap-1 flex-1" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <span
             key={i}
@@ -44,7 +53,13 @@ export function PasswordStrengthMeter({
         ))}
       </div>
       {showLabel && (
-        <span className={`text-[11px] font-semibold ${labelTone}`}>{strength.label}</span>
+        <span
+          id={labelId}
+          aria-live="polite"
+          className={`text-[12px] font-semibold ${labelTone}`}
+        >
+          {strength.label}
+        </span>
       )}
     </div>
   );

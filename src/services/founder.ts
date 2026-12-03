@@ -1,7 +1,6 @@
-// Read-only founder badge lookup. The account is decided by the protected
-// phase1_private.app_owner row on the server; the client cannot choose it.
-// If the public lookup has not been deployed or the call fails, no badge is
-// shown and the account keeps its normal role label.
+// Read-only founder identity lookup. Canonical profile rows now preserve the
+// `founder` role directly; this protected lookup remains a fail-closed fallback
+// for stale cached profiles and owner-only workspace checks.
 import { supabase } from '../lib/supabase';
 
 let founderPromise: Promise<string | null> | null = null;

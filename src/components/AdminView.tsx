@@ -1,5 +1,8 @@
 import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/entryRules';
 import { supabase } from '../lib/supabase';
+import { usePermissions } from '../config/permissions';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -43,6 +46,7 @@ import {
 } from '../services/supabaseService';
 import {
   AppUser,
+  ASSIGNABLE_USER_ROLES,
   ChatThread,
   DEFAULT_ALLOWED_EMAIL_DOMAIN,
   DepartmentItem,
@@ -51,12 +55,15 @@ import {
   formatFacultyLabel,
   formatLevelLabel,
   GSU_FACULTIES,
+  isAdminRole,
+  isAdminUser,
   ModerationReport,
   ROLE_LABELS,
   UserRole,
 } from '../types';
 import { CreateGroupModal } from './CreateGroupModal';
 import { RoleBadge } from './RoleBadge';
+import { RolesView } from './RolesView';
 import { UserAvatar } from './UserAvatar';
 import { Alert } from './ui/Alert';
 import { Badge } from './ui/Badge';
@@ -68,6 +75,7 @@ import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
 import { Tabs } from './ui/Tabs';
+import { CrashLogPanel } from './CrashLogPanel';
 import type { TabItem } from './ui/Tabs';
 import {
   filterPending,
@@ -95,9 +103,19 @@ interface AdminViewProps {
   onOpenGroup?: (chatId: string) => void;
   /** Founder has full admin rights plus protection from demotion. */
   isFounder?: boolean;
+  /** Called after a capability grant or revoke, so App can refresh its own. */
+  onGrantsChanged?: () => void;
 }
 
-type AdminSubTab = 'pending' | 'reports' | 'users' | 'groups' | 'departments' | 'settings';
+type AdminSubTab =
+  | 'pending'
+  | 'reports'
+  | 'users'
+  | 'roles'
+  | 'groups'
+  | 'departments'
+  | 'settings'
+  | 'crashes';
 
 function reviewFailure(err: unknown): string {
   const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
@@ -125,8 +143,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
   onLoadMore,
   onOpenGroup,
   isFounder = false,
+  onGrantsChanged,
 }) => {
-  const isAdmin = currentUser.role === 'admin' || isFounder;
+  const isAdmin = usePermissions(currentUser).canAccessAdminPanel || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [userSearch, setUserSearch] = useState('');
@@ -192,6 +211,56 @@ export const AdminView: React.FC<AdminViewProps> = ({
     () => new Set()
   );
   const [confirmId, setConfirmId] = useState<string | null>(null);
+
+  // Android back closes the dialog on top, newest layer first.
+  const closeTopModal = (): boolean => {
+    if (idCardModal) {
+      setIdCardModal(null);
+      return true;
+    }
+    if (rejectTarget) {
+      setRejectTarget(null);
+      setRejectionReasonInput('');
+      return true;
+    }
+    if (expireTarget) {
+      setExpireTarget(null);
+      return true;
+    }
+    if (deleteDeptTarget) {
+      setDeleteDeptTarget(null);
+      return true;
+    }
+    if (deptModalOpen) {
+      setDeptModalOpen(false);
+      return true;
+    }
+    if (pendingUserChange) {
+      setPendingUserChange(null);
+      return true;
+    }
+    if (createGroupOpen) {
+      setCreateGroupOpen(false);
+      return true;
+    }
+    if (confirmDeleteGroupId) {
+      setConfirmDeleteGroupId(null);
+      return true;
+    }
+    return false;
+  };
+  const anyModalOpen = Boolean(
+    idCardModal ||
+      rejectTarget ||
+      expireTarget ||
+      deleteDeptTarget ||
+      deptModalOpen ||
+      pendingUserChange ||
+      createGroupOpen ||
+      confirmDeleteGroupId
+  );
+  useAndroidBack(anyModalOpen, closeTopModal);
+  useBodyScrollLock(anyModalOpen);
   const [decisionMessage, setDecisionMessage] = useState<{uid:string; text:string; error?:boolean} | null>(null);
   const decisionLock = useRef(false);
 
@@ -202,7 +271,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [adminError, setAdminError] = useState<string | null>(null);
   const [cohortNotice, setCohortNotice] = useState('');
   const [draftLevels,setDraftLevels]=useState<Record<string,string>>({});
-  const levelChoices = (user: AppUser) => currentUser.role === 'classRep' ? [currentUser.level]
+  const levelChoices = (user: AppUser) => currentUser.role === 'class_rep' ? [currentUser.level]
     : isGraduateLevel(user.level) ? [user.level] : ['100','200','300','400','500','600',graduationLevelLabel()];
   const selectedLevel = (user: AppUser) => draftLevels[user.uid] ?? (user.status !== 'pending' && levelChoices(user).includes(user.level) ? user.level : '');
   const confirmLevel = async (user: AppUser) => {
@@ -284,10 +353,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const scopedPending = useMemo(() => {
     const visiblePending = pendingUsers.filter((u) => !committedDecisionIds.has(u.uid));
     if (isAdmin) return visiblePending;
-    // Class reps & dept helpers can only view and approve students in their own department
+    // Class reps see only pending student accounts in their own department
+    // and level. Dept helpers remain department-scoped.
+    const sameDept = (u: AppUser) =>
+      u.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase();
+    if (currentUser.role === 'class_rep') {
+      return visiblePending.filter(
+        (u) =>
+          sameDept(u) &&
+          u.accountType === 'student' &&
+          !u.is_alumni &&
+          u.level.trim().toLowerCase() === currentUser.level.trim().toLowerCase() &&
+          (!u.requestedRole || u.requestedRole === 'student')
+      );
+    }
     return visiblePending.filter(
       (u) =>
-        u.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase() &&
+        sameDept(u) &&
         u.accountType === 'student' &&
         (!u.requestedRole || u.requestedRole === 'student')
     );
@@ -338,14 +420,21 @@ export const AdminView: React.FC<AdminViewProps> = ({
       items.push(
         { key: 'reports', label: 'Reports', count: openReportsCount },
         { key: 'users', label: 'Roles & Users' },
+        { key: 'roles', label: 'Access', icon: ShieldCheck },
         { key: 'groups', label: 'Groups', count: allGroups.length },
         { key: 'departments', label: 'Departments', count: departments.length },
         { key: 'settings', label: 'Settings', icon: Settings }
       );
     }
+    // Crash reports are founder-only: the database refuses anyone else, so the
+    // tab is not offered to anyone else either.
+    if (isFounder) {
+      items.push({ key: 'crashes', label: 'Crashes' });
+    }
     return items;
   }, [
     isAdmin,
+    isFounder,
     scopedPending.length,
     openReportsCount,
     allGroups.length,
@@ -585,10 +674,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     targetUser: AppUser,
     actionVerb: 'demote' | 'suspend'
   ): Promise<boolean> => {
-    if (targetUser.role !== 'admin') return true;
+    if (!isAdminUser(targetUser)) return true;
     const localAdmins = new Set<string>();
     [currentUser, ...approvedUsers, ...allUsers].forEach((u) => {
-      if (u.role === 'admin' && u.status === 'approved' && !isUserExpired(u)) {
+      if (isAdminUser(u) && u.status === 'approved' && !isUserExpired(u)) {
         localAdmins.add(u.uid);
       }
     });
@@ -617,7 +706,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     if (nextRole === user.role) return;
     setAdminError(null);
     setUserError(null);
-    if (user.role === 'admin' && nextRole !== 'admin') {
+    if (isAdminUser(user) && !isAdminRole(nextRole)) {
       setBusyId(user.uid);
       const allowed = await ensureNotLastAdmin(user, 'demote');
       setBusyId(null);
@@ -641,7 +730,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setBusyId(change.user.uid);
     try {
       if (change.kind === 'role') {
-        if (change.user.role === 'admin' && change.nextRole !== 'admin') {
+        if (isAdminUser(change.user) && !isAdminRole(change.nextRole)) {
           const allowed = await ensureNotLastAdmin(change.user, 'demote');
           if (!allowed) {
             setPendingUserChange(null);
@@ -651,7 +740,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
         await updateUserRoleAndStatus(change.user.uid, { role: change.nextRole });
         setRemoteUserResults((prev) =>
           prev.map((u) =>
-            u.uid === change.user.uid ? { ...u, role: change.nextRole } : u
+            u.uid === change.user.uid
+              ? { ...u, role: change.nextRole, dbRole: change.nextRole }
+              : u
           )
         );
         setUserBanner(
@@ -693,7 +784,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setBusyId(user.uid);
     try {
       const nextStatus = user.status === 'suspended' ? 'approved' : 'suspended';
-      if (nextStatus === 'suspended' && user.role === 'admin') {
+      if (nextStatus === 'suspended' && isAdminUser(user)) {
         const allowed = await ensureNotLastAdmin(user, 'suspend');
         if (!allowed) return;
       }
@@ -928,7 +1019,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           onChange={setSubTab}
           tabs={adminTabs}
         />
-        {currentUser.role==='classRep' && (
+        {currentUser.role==='class_rep' && (
           <div className="space-y-2">
             <Button type="button" variant="secondary" onClick={issueInvite}>
               Generate a 7-day department invite (replaces previous link)
@@ -960,6 +1051,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
           </p>
         )}
       </div>
+
+      {subTab === 'crashes' && isFounder && <CrashLogPanel />}
 
       {/* Pending Sign-ups */}
       {subTab === 'pending' && (
@@ -1108,7 +1201,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </p>
 
                         <p
-                          className="text-[11px] text-ink-muted font-mono truncate"
+                          className="text-[12px] text-ink-muted font-mono truncate"
                           title={user.email || undefined}
                         >
                           Email:{' '}
@@ -1139,7 +1232,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             }))
                           }
                         >
-                          {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                          {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                             <option key={roleKey} value={roleKey}>
                               {ROLE_LABELS[roleKey]}
                             </option>
@@ -1168,7 +1261,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     {!user.proofMethod && (
                       <div className="rounded-2xl border border-dashed border-line dark:border-line/80 px-3.5 py-2.5 space-y-2">
                         <p
-                          className={`text-[11px] ${
+                          className={`text-[12px] ${
                             nudgeState[user.uid]?.status === 'error' ? 'text-danger' : 'text-ink-muted'
                           }`}
                         >
@@ -1488,23 +1581,23 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </span>
                         <RoleBadge role={user.role} showStudent />
                         {user.is_alumni && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-info-bg dark:bg-info-bg/60 text-info border border-info-line/70 dark:border-info/70">
                             <Award className="w-3 h-3" />
                             <span>Alumni</span>
                           </span>
                         )}
                         {user.is_alumni && user.is_exempt && !expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-brand-subtle dark:bg-brand-subtle/60 text-brand border border-success-line/70">
                             Exempt
                           </span>
                         )}
                         {verifyPending && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-warn-bg dark:bg-warn-bg/60 text-warn border border-warn-line/70 dark:border-warn/70">
                             Verify pending
                           </span>
                         )}
                         {expired && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold bg-danger-bg dark:bg-danger-bg/60 text-danger border border-danger-line/70 dark:border-danger/70">
                             Expired
                           </span>
                         )}
@@ -1579,7 +1672,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           </div>
                         )
                       )}
-                      {canDecide && user.role==='classRep' && (
+                      {canDecide && user.role==='class_rep' && (
                         <Button
                           type="button"
                           variant="secondary"
@@ -1598,7 +1691,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           Replace department invite
                         </Button>
                       )}
-                      {isAdmin && user.role==='classRep' && cohortPicker(user, true)}
+                      {isAdmin && user.role==='class_rep' && cohortPicker(user, true)}
                       <select
                         aria-label={`Change department for ${user.fullName}`}
                         value={user.department}
@@ -1623,7 +1716,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         onChange={(e) => handleRequestRoleChange(user, e.target.value as UserRole)}
                         className="min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
-                        {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                        {user.role === 'founder' && (
+                          <option value="founder" disabled>Founder</option>
+                        )}
+                        {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                           <option key={roleKey} value={roleKey}>
                             {ROLE_LABELS[roleKey]}
                           </option>
@@ -1833,7 +1929,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => handleDeleteGroup(group)}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {busyId === group.id ? 'Deleting...' : 'Confirm'}
                           </button>
@@ -1841,7 +1937,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => setConfirmDeleteGroupId(null)}
-                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[11px] font-semibold cursor-pointer"
+                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[12px] font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1978,6 +2074,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {/* Auth Domain Settings (Admins only) */}
+      {isAdmin && subTab === 'roles' && (
+        <RolesView
+          currentUser={currentUser}
+          candidates={approvedUsers}
+          onGrantsChanged={onGrantsChanged}
+        />
+      )}
+
       {isAdmin && subTab === 'settings' && (
         <div className="glass-hero p-6 max-w-xl space-y-4">
           <div className="flex items-start gap-3">

@@ -2,10 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {resolveRelease} from './scripts/release.mjs';
 
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // The release this bundle was built from, compared with dist/version.json at
+    // runtime so a stale tab can offer a reload instead of quietly breaking.
+    define: {
+      __RELEASE__: JSON.stringify(resolveRelease()),
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
@@ -18,7 +24,7 @@ export default defineConfig(() => {
             // Tesseract appends /eng.traineddata.gz to langPath.
             return asset.names.includes('eng.traineddata.gz') ? 'assets/ocr/[name][extname]' : 'assets/[name]-[hash][extname]';
           },
-          manualChunks(id) {
+                    manualChunks(id) {
             if (id.includes('node_modules/@supabase/')) {
               return 'vendor-supabase';
             }
@@ -29,9 +35,9 @@ export default defineConfig(() => {
             ) {
               return 'vendor-react';
             }
-            if (id.includes('node_modules/lucide-react/')) {
-              return 'vendor-icons';
-            }
+            // Icons are deliberately not hoisted into a shared chunk. Most of
+            // them belong to lazy screens; a vendor chunk would pull every one
+            // of them into the first load, where only the shell's own are used.
           },
         },
       },

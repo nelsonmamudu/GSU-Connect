@@ -73,11 +73,34 @@ export const funnel: FunnelBuffer = createFunnelBuffer({
     load: loadPendingEvents,
     save: savePendingEvents,
   },
+  // The batch goes through a database function that ignores a duplicate of the
+  // server's dedupe key (event + session + step), so a batch resent after a lost
+  // response cannot count twice. It is a function rather than an upsert because
+  // the analytics table grants no reads to ordinary accounts, and PostgREST's
+  // upsert would need one.
   send: async (batch) => {
-    const { error } = await supabase.from('funnel_events').insert(batch.map(toRow));
+    const { error } = await supabase.rpc('record_funnel_events', {
+      events: batch.map(toRow),
+    });
     if (error) throw error;
   },
 });
+
+/**
+ * A batch leaves the browser shortly after it is recorded, not only when the
+ * tab is hidden: a flush started on pagehide is cancelled by the navigation
+ * that triggered it, so in practice the queue grew forever and nothing was ever
+ * recorded. One timer per burst, cleared before it fires again.
+ */
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleFlush(): void {
+  if (typeof window === 'undefined' || flushTimer !== null) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    void funnel.flush();
+  }, 1200);
+}
 
 /** Fire-and-forget tracking. Never throws. */
 export function trackFunnel(
@@ -87,6 +110,7 @@ export function trackFunnel(
 ): void {
   try {
     funnel.push(event, meta, subject);
+    scheduleFlush();
   } catch {
     // Analytics must not affect the flow it measures.
   }

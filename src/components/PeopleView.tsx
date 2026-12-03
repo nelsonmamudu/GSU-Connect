@@ -19,12 +19,14 @@ import {
 } from '../services/supabaseService';
 import {
   AppUser,
-  canViewMemberIdNumber,
+  ASSIGNABLE_USER_ROLES,
   ChatThread,
   formatCompactLevelLabel,
+  isAdminUser,
   isUserOnline,
   ROLE_LABELS,
   STUDENT_LEVELS,
+  USER_ROLES,
   UserRole,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
@@ -69,7 +71,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   onStartVoiceCall,
   initialSegment = 'all',
 }) => {
-  const isAdmin = currentUser.role === 'admin';
+  const isAdmin = isAdminUser(currentUser);
   const founderUid = useFounderAccount();
   const [search, setSearch] = useState('');
   const [remoteSearchUsers, setRemoteSearchUsers] = useState<AppUser[] | null>(null);
@@ -77,6 +79,9 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>(initialSegment);
   const [studyCourseFilter, setStudyCourseFilter] = useState('');
   const [studyLevelFilter, setStudyLevelFilter] = useState<string>('All');
+  // Directory filters: name search only; no ID-number queries or columns.
+  const [facultyFilter, setFacultyFilter] = useState('All');
+  const [roleFilter, setRoleFilter] = useState('All');
 
   const [myCourses, setMyCourses] = useState<string[]>(currentUser.studyCourses || []);
   const [newCourseInput, setNewCourseInput] = useState('');
@@ -159,7 +164,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       .filter((u) => {
         if (segment === 'dept') return u.department === currentUser.department;
         if (segment === 'staff') {
-          return u.accountType === 'staff' || u.role === 'lecturer' || u.role === 'admin';
+          return u.accountType === 'staff' || u.role === 'lecturer' || isAdminUser(u);
         }
         if (segment === 'study') {
           if (u.accountType === 'staff' && (!u.studyCourses || u.studyCourses.length === 0)) {
@@ -179,20 +184,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         return true;
       })
       .filter((u) => {
+        if (facultyFilter !== 'All' && (u.faculty || '') !== facultyFilter) return false;
+        if (roleFilter !== 'All' && u.role !== roleFilter) return false;
         if (!q) return true;
-        const coursesStr = (u.studyCourses || []).join(' ').toLowerCase();
-        const spotStr = (u.studySpot || '').toLowerCase();
-        const canSeeId = canViewMemberIdNumber(currentUser, u.uid);
-        const normalizedQ = q.replace(/[^a-z0-9]/g, '');
-        return (
-          u.fullName.toLowerCase().includes(q) ||
-          (canSeeId &&
-            (u.idNumber.toLowerCase().includes(q) ||
-              (normalizedQ.length > 0 && u.idNumberNormalized.includes(normalizedQ)))) ||
-          u.department.toLowerCase().includes(q) ||
-          coursesStr.includes(q) ||
-          spotStr.includes(q)
-        );
+        return u.fullName.toLowerCase().includes(q);
       });
 
     if (segment === 'study') {
@@ -221,6 +216,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     segment,
     studyCourseFilter,
     studyLevelFilter,
+    facultyFilter,
+    roleFilter,
     myCourseSet,
   ]);
 
@@ -327,11 +324,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              segment === 'study'
-                ? 'Search name, course or study spot'
-                : 'Search name, matric or staff ID'
-            }
+            placeholder="Search by name"
             className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15"
           />
           {search && (
@@ -344,6 +337,41 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               <X className="w-4 h-4" />
             </button>
           )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Filter directory by faculty"
+            value={facultyFilter}
+            onChange={(e) => setFacultyFilter(e.target.value)}
+            className="min-h-[40px] rounded-xl border border-line bg-sunken px-3 text-xs font-semibold text-ink-soft focus:outline-none focus:border-brand cursor-pointer"
+          >
+            <option value="All">All faculties</option>
+            {Array.from(
+              new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
+            )
+              .sort()
+              .map((faculty) => (
+                <option key={faculty} value={faculty}>
+                  {faculty}
+                </option>
+              ))}
+          </select>
+          <select
+            aria-label="Filter directory by role"
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="min-h-[40px] rounded-xl border border-line bg-sunken px-3 text-xs font-semibold text-ink-soft focus:outline-none focus:border-brand cursor-pointer"
+          >
+            <option value="All">All roles</option>
+            {USER_ROLES.map(
+              (role) => (
+                <option key={role} value={role}>
+                  {ROLE_LABELS[role]}
+                </option>
+              )
+            )}
+          </select>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -557,7 +585,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           <p className="text-sm text-ink-muted">
             {segment === 'study'
               ? 'No students matched that course code or level yet. Try clearing filters or add your own study courses above!'
-              : 'Try searching another name, matric number, or Staff ID.'}
+              : 'Try another name, or change the faculty or role filter.'}
           </p>
         </div>
       ) : (
@@ -618,12 +646,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         <span>
                           {formatCompactLevelLabel(person.level, person.is_alumni)}
                         </span>
-                        {canViewMemberIdNumber(currentUser, person.uid) && person.idNumber && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span className="font-mono">{person.idNumber}</span>
-                          </>
-                        )}
                       </p>
                       <div className="flex items-center gap-1.5 mt-1 text-xs">
                         <span
@@ -663,7 +685,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         onChange={(e) => handleRoleChange(person.uid, e.target.value as UserRole)}
                         className="min-h-[42px] px-2.5 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
-                        {(Object.keys(ROLE_LABELS) as UserRole[]).map((roleKey) => (
+                        {person.role === 'founder' && (
+                          <option value="founder" disabled>Founder</option>
+                        )}
+                        {ASSIGNABLE_USER_ROLES.map((roleKey) => (
                           <option key={roleKey} value={roleKey}>
                             {ROLE_LABELS[roleKey]}
                           </option>

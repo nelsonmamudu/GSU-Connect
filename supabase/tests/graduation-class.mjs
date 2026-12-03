@@ -178,7 +178,7 @@ await sql(`rollback`);
 await sql(patchedSignup);
 
 // ---- Rollback restores the literals ----
-await sql(readFileSync(new URL('../rollback/20261128_graduation_class_config.sql', import.meta.url), 'utf8'));
+await sql(readFileSync(new URL('../rollbacks/20261128_graduation_class_config.sql', import.meta.url), 'utf8'));
 const restored = (await db.query(`select pg_get_functiondef('public.handle_new_user()'::regprocedure) as d`)).rows[0].d;
 assert.ok(restored.includes(`v_grad_year <> 2026 or v_role <> 'student'`), 'literal restored');
 const restoredScope = (

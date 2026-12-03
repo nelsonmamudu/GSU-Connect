@@ -2,27 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { CampusHubView, TodayView, StudyHubView } from '../src/components/WorkspaceHomeViews';
-import { PreSignupLegal } from '../src/components/PreSignupLegal';
-import type { AppUser } from '../src/types';
-
-const props = {
-  currentUser: { uid: 'fixture', fullName: 'Test Student', department: 'Test' } as AppUser,
-  calendarEvents: [], announcements: [], chats: [], unreadCounts: {}, resources: [], statuses: [],
-  onNavigate: () => {},
-};
-
-test('campus and home hubs do not offer the deferred commerce features', () => {
-  for (const View of [CampusHubView, TodayView, StudyHubView]) {
-    const markup = renderToStaticMarkup(<View {...props} />);
-    assert.doesNotMatch(markup, /marketplace|rides|errands/i);
-  }
-  const campus = renderToStaticMarkup(<CampusHubView {...props} />);
-  assert.match(campus, /Student updates/);
-  assert.match(campus, /Campus updates/);
-});
 
 test('app shell has no marketplace or rides tabs or screen entry points', () => {
   const source = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -38,8 +17,6 @@ test('unready anonymous feed and voice calls are not exposed through the current
   assert.doesNotMatch(source, /onStartVoiceCall\s*=/);
   assert.doesNotMatch(source, /<LazyVoiceCallModal/);
   assert.match(source, /onIncomingCalls:\s*\(\)\s*=>\s*\{\}/);
-  const campus = renderToStaticMarkup(<CampusHubView {...props} />);
-  assert.doesNotMatch(campus, /Confessions|campus gist/i);
 });
 
 test('entry copy reflects the approved product promise', () => {
@@ -59,9 +36,9 @@ test('repository metadata and entry copy do not claim an official GSU relationsh
   assert.match(html, /independent, student-built/i);
   assert.match(html, /not affiliated with or endorsed by GSU/i);
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /not an official GSU service/i);
+  assert.match(auth, /not affiliated with or endorsed by Gombe State University/i);
+  assert.match(html, /no official relationship with or endorsement by Gombe State University/i);
   const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(profile, /no official relationship with Gombe State University/i);
   assert.doesNotMatch(profile, /marketplace, and confessions/i);
 });
 
@@ -84,23 +61,32 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
 });
 
 test('terms, privacy and support are reachable before signup', () => {
-  const markup = renderToStaticMarkup(<PreSignupLegal />);
-  assert.match(markup, /Policies and support before signup/);
-  assert.match(markup, /Terms of Use/);
-  assert.match(markup, /Privacy Policy/);
-  assert.match(markup, /Contact support/);
-  assert.match(markup, /mailto:support@gsuconnect.com/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /<PreSignupLegal \/>/);
+  assert.match(auth, /Policies and support before signup/);
+  assert.match(auth, /href="#sheet-terms"\s+data-sheet="terms"/);
+  assert.match(auth, /href="#sheet-privacy"\s+data-sheet="privacy"/);
+  assert.match(auth, /Contact support/);
+  assert.match(auth, /SUPPORT_MAILTO/);
+  assert.match(html, /id="sheet-terms" hidden/);
+  assert.match(html, /id="sheet-privacy" hidden/);
+  assert.match(html, /mailto:support@gsuconnect.com/);
 });
 
 test('pre-signup privacy copy explains independent operation and data handling', () => {
-  const policy = readFileSync(new URL('../src/components/PreSignupLegal.tsx', import.meta.url), 'utf8');
+  const policy = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(policy, /no official relationship with, and is not operated or endorsed by/);
   assert.match(policy, /not end-to-end encrypted/);
-  assert.match(policy, /scheduled for deletion within 24 hours/);
+  // The promise has to match what the daily cleanup cron can actually deliver.
+  assert.match(policy, /scheduled for deletion within 48 hours/);
   assert.match(policy, /failed cleanup or backups may affect actual deletion timing/);
-  assert.match(policy, /at least 16 years old/);
+  assert.match(policy, /at least 18 years old/);
+  // Every external service the stack touches must be named, not just Supabase.
+  assert.match(policy, /Who processes it:/);
+  assert.match(policy, /Backblaze B2/);
+  assert.match(policy, /Firebase Cloud Messaging/);
+  assert.match(policy, /Brevo/);
+  assert.match(policy, /Vercel/);
 });
 
 test('GPA calculator clearly labels estimates as unofficial', () => {

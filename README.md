@@ -14,7 +14,9 @@ connect with classmates, find notices and share study materials.
   minted by `/api/media/presign` and served through the Cloudflare Worker on
   `media.gsuconnect.com`. See [docs/b2-media-migration.md](docs/b2-media-migration.md).
 - **Hosting:** Vercel (static build + serverless `api/` routes).
-- **Mobile:** Capacitor Android shell pointed at the production origin.
+- **Mobile:** Capacitor Android shell that loads the app's own bundled build
+  (`dist/`); `capacitor.config.ts` sets no server URL, so the APK never depends on
+  the live website and updates only when a new build is installed.
 
 ## Run locally
 

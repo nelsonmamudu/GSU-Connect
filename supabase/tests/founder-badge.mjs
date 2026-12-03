@@ -14,7 +14,7 @@ try {
     create table phase1_private.app_owner(singleton boolean primary key default true check(singleton), account uuid unique not null references public.profiles(id) on delete restrict);
     insert into phase1_private.app_owner(account) values('${owner}');
     revoke all on phase1_private.app_owner from public,anon,authenticated;`);
-  await exec(readFileSync(new URL('../../docs/before-launch-checklist/drafts/20261130_founder_badge.sql',import.meta.url),'utf8'));
+  await exec(readFileSync(new URL('../../supabase/migrations/20261121191043_founder_badge.sql',import.meta.url),'utf8'));
   const act=async who=>exec(`reset role;set role authenticated;set request.jwt.claims='${JSON.stringify({sub:who,role:'admin',aal:'aal2'})}'`);
   await exec('set role anon');
   await assert.rejects(query('select * from public.founder_account()'),/permission denied/);

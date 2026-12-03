@@ -1,3 +1,5 @@
+import { saveFileToDevice } from '../lib/saveFile';
+
 export type FilePreviewKind = 'image' | 'pdf' | 'text' | null;
 
 export function getFilePreviewKind(
@@ -38,28 +40,13 @@ export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   return await response.blob();
 }
 
+// Saving goes through one helper so the Android app can hand the file to the
+// share sheet instead of the download link its WebView ignores.
 export async function downloadDataUrl(dataUrl: string, fileName: string): Promise<void> {
   if (!dataUrl) {
     throw new Error('File data is unavailable.');
   }
-  try {
-    const blob = await dataUrlToBlob(dataUrl);
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = fileName || 'gsu-connect-file';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 15_000);
-  } catch {
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = fileName || 'gsu-connect-file';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  await saveFileToDevice({ dataUrl, fileName: fileName || 'gsu-connect-file' });
 }
 
 export function decodeDataUrlText(dataUrl: string): string {
@@ -96,7 +83,7 @@ function formatIcsDateTime(dateStr: string, timeStr: string): string | null {
   return `${dateParts[0]}${pad(dateParts[1])}${pad(dateParts[2])}T${pad(hh)}${pad(mm)}00`;
 }
 
-export function downloadCalendarEventIcs(ev: {
+export async function downloadCalendarEventIcs(ev: {
   id: string;
   title: string;
   description?: string;
@@ -106,7 +93,7 @@ export function downloadCalendarEventIcs(ev: {
   venue?: string;
   courseCode?: string;
   department?: string;
-}): void {
+}): Promise<void> {
   const dtStart = formatIcsDateTime(ev.date, ev.startTime);
   if (!dtStart) return;
 
@@ -143,13 +130,6 @@ export function downloadCalendarEventIcs(ev: {
   ].filter(Boolean);
 
   const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
   const safeSlug = summary.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  link.href = objectUrl;
-  link.download = `${safeSlug || 'gsu-event'}.ics`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 15_000);
+  await saveFileToDevice({ blob, fileName: `${safeSlug || 'gsu-event'}.ics` });
 }

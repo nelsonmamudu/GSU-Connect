@@ -16,7 +16,14 @@ import {
   createAcademicResource,
   deleteAcademicResource,
   incrementResourceDownload,
+  reviewScopedItem,
 } from '../services/supabaseService';
+import {
+  canReviewScopedItem,
+  getScopedPublishMode,
+  ScopeTier,
+  usePermissions,
+} from '../config/permissions';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
 import { FilePreviewModal } from './FilePreviewModal';
 import {
@@ -27,9 +34,11 @@ import {
   formatFacultyLabel,
   formatShortTime,
   GSU_FACULTIES,
+  isAdminUser,
   MAX_RESOURCE_FILE_BYTES,
   RESOURCE_CATEGORIES,
   RESOURCE_LEVELS,
+  roleLabel,
   ResourceCategory,
   ResourceLevel,
 } from '../types';
@@ -58,6 +67,9 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [sortBy, setSortBy] = useState<'newest' | 'downloads' | 'courseCode'>('newest');
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<AcademicResource | null>(null);
@@ -73,6 +85,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   );
 
   const [title, setTitle] = useState('');
+  const [uploadScopeTier, setUploadScopeTier] = useState<ScopeTier>('department');
   const [courseCode, setCourseCode] = useState('');
   const [category, setCategory] = useState<ResourceCategory>('Past Questions');
   const [uploadFaculty, setUploadFaculty] = useState<string>(
@@ -108,9 +121,41 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     return matching.length > 0 ? matching : departments;
   }, [departments, uploadFaculty]);
 
+  const permissions = usePermissions(currentUser);
+
+  const scopedItemFor = (item: AcademicResource) => ({
+    scopeTier: item.scopeTier || 'department',
+    targetFaculty: item.targetFaculty || item.faculty,
+    targetDepartment: item.targetDepartment || item.department,
+    targetLevel: item.targetLevel || (item.level === 'General' ? null : item.level),
+  });
+  const isPendingMaterial = (item: AcademicResource) =>
+    item.approvalStatus === 'pending';
+  const isRejectedMaterial = (item: AcademicResource) =>
+    item.approvalStatus === 'rejected';
+  const canReviewMaterial = (item: AcademicResource) =>
+    isPendingMaterial(item) && canReviewScopedItem(currentUser, scopedItemFor(item));
+
+  const reviewQueue = useMemo(
+    () => resources.filter(canReviewMaterial),
+    // canReviewMaterial depends on these profile fields.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [resources, currentUser.role, currentUser.department, currentUser.level, currentUser.faculty]
+  );
+
+  const publishMode = getScopedPublishMode(currentUser, uploadScopeTier, {
+    targetFaculty: uploadFaculty,
+    targetDepartment: uploadDepartment,
+    targetLevel: uploadLevel === 'General' ? null : uploadLevel,
+  });
+
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = resources.filter((item) => {
+      if (onlyMine && item.authorId !== currentUser.uid) return false;
+      if (isPendingMaterial(item) || isRejectedMaterial(item)) {
+        if (item.authorId !== currentUser.uid && !canReviewMaterial(item)) return false;
+      }
       if (selectedFaculty !== 'All' && item.faculty !== selectedFaculty) return false;
       if (selectedDepartment !== 'All' && item.department !== selectedDepartment) return false;
       if (selectedLevel !== 'All' && item.level !== selectedLevel) return false;
@@ -141,6 +186,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     selectedLevel,
     selectedCategory,
     sortBy,
+    onlyMine,
+    currentUser.uid,
   ]);
 
   const myDeptFaculty = userDeptObj?.faculty || 'All';
@@ -165,6 +212,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     setSelectedLevel('All');
     setSelectedCategory('All');
     setSortBy('newest');
+    setOnlyMine(false);
   };
 
   const toggleMyDeptLevel = () => {
@@ -195,6 +243,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     setDescription('');
     setSelectedFile(null);
     setFormError(null);
+    setUploadNotice(null);
+    setUploadScopeTier('department');
     setUploadOpen(true);
   };
 
@@ -250,7 +300,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
     setUploading(true);
     try {
-      await createAcademicResource(currentUser, {
+      const outcome = await createAcademicResource(currentUser, {
         title,
         description,
         category,
@@ -259,7 +309,13 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         level: uploadLevel,
         courseCode,
         file: selectedFile,
+        scopeTier: uploadScopeTier,
       });
+      setUploadNotice(
+        outcome === 'pending'
+          ? 'Sent to the approval queue. It will appear for others once reviewed.'
+          : 'Published instantly to the selected scope.'
+      );
       setUploadOpen(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to upload resource.');
@@ -281,6 +337,19 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       setBannerError(err instanceof Error ? err.message : 'Could not complete download.');
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleReview = async (item: AcademicResource, decision: 'approve' | 'reject') => {
+    if (reviewingId) return;
+    setBannerError(null);
+    setReviewingId(item.id);
+    try {
+      await reviewScopedItem('resource', item.id, decision);
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Unable to review this material.');
+    } finally {
+      setReviewingId(null);
     }
   };
 
@@ -311,14 +380,28 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openUploadModal}
-          className="min-h-[44px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
-        >
-          <Upload className="w-4 h-4" />
-          <span>Upload Material</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyMine((v) => !v)}
+            aria-pressed={onlyMine}
+            className={`min-h-[44px] px-3 rounded-2xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              onlyMine
+                ? 'border-brand bg-brand-subtle text-brand'
+                : 'border-line text-ink-soft hover:bg-sunken'
+            }`}
+          >
+            My Uploads
+          </button>
+          <button
+            type="button"
+            onClick={openUploadModal}
+            className="min-h-[44px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload Material</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter & Search Bar */}
@@ -487,6 +570,65 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         </div>
       )}
 
+      {uploadNotice && (
+        <div
+          role="status"
+          className="rounded-2xl border border-brand-line bg-brand-subtle px-4 py-3 text-xs text-brand flex items-center justify-between gap-2"
+        >
+          <span>{uploadNotice}</span>
+          <button
+            type="button"
+            onClick={() => setUploadNotice(null)}
+            aria-label="Dismiss upload message"
+            className="text-brand hover:text-brand cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {reviewQueue.length > 0 && (
+        <section
+          aria-label="Pending Materials review queue"
+          className="space-y-2 rounded-2xl border border-line/80 glass-card p-4"
+        >
+          <h3 className="text-[13px] font-semibold text-ink">
+            Pending Materials ({reviewQueue.length})
+          </h3>
+          {reviewQueue.slice(0, 3).map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken/50 px-3 py-2"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-ink">{item.title}</p>
+                <p className="text-[12px] text-ink-muted">
+                  {item.authorName} · {item.courseCode}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={reviewingId === item.id}
+                  onClick={() => handleReview(item, 'approve')}
+                  className="min-h-[36px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  disabled={reviewingId === item.id}
+                  onClick={() => handleReview(item, 'reject')}
+                  className="min-h-[36px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
       {/* Resources List */}
       {filteredResources.length === 0 ? (
         <div className="glass-card p-10 text-center space-y-2.5">
@@ -526,7 +668,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredResources.map((item) => {
             const canDelete =
-              item.authorId === currentUser.uid || currentUser.role === 'admin';
+              item.authorId === currentUser.uid || isAdminUser(currentUser);
             const isPreviewable =
               getFilePreviewKind(item.mimeType, item.fileName, item.fileData) !== null;
             return (
@@ -642,12 +784,28 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted px-0.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted px-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span className="truncate font-medium text-ink-soft">
-                        {item.authorName}
+                        Uploaded by {item.authorName}
                       </span>
                       <RoleBadge role={item.authorRole} showStudent={true} />
+                      {isPendingMaterial(item) && (
+                        <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
+                          Pending review
+                        </span>
+                      )}
+                      {isRejectedMaterial(item) && (
+                        <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
+                          Rejected
+                        </span>
+                      )}
+                      {item.approvalStatus === 'approved' && item.reviewedByName && (
+                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5">
+                          Approved by {item.reviewedByName} ·{' '}
+                          {item.reviewedByRole ? roleLabel(item.reviewedByRole) : 'Reviewer'}
+                        </span>
+                      )}
                     </div>
                     <span className="font-mono shrink-0">
                       {formatShortTime(item.createdAt)}
@@ -788,6 +946,35 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   placeholder="e.g., Quantum Mechanics Past Questions (2021–2024)"
                   className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
                 />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="resScopeTier"
+                  className="block text-xs font-semibold text-ink-soft mb-1"
+                >
+                  Scope tier
+                </label>
+                <select
+                  id="resScopeTier"
+                  value={uploadScopeTier}
+                  onChange={(e) => setUploadScopeTier(e.target.value as ScopeTier)}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                >
+                  <option value="global">University-wide</option>
+                  <option value="faculty">Faculty</option>
+                  <option value="department">Department</option>
+                  <option value="level">Level</option>
+                </select>
+                <p
+                  className={`mt-1.5 text-[12px] font-medium ${
+                    publishMode === 'queue' ? 'text-warn' : 'text-brand'
+                  }`}
+                >
+                  {publishMode === 'queue'
+                    ? 'Approval queue — an approver must review this upload.'
+                    : 'Instant publish — your role covers this tier.'}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

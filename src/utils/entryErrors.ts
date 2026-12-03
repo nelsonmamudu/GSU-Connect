@@ -1,7 +1,7 @@
 import {graduateError} from './entryRules';
 
 // Only exact, application-owned copy may pass through; never append backend detail.
-const allowed = new Set(['Please complete the security check, then try again.',
+const allowed = new Set(['The security check didn’t finish. Please try again.',
   "An account with this Matric Number / Staff ID already exists. Try signing in instead.",
   "Attach proof of staff status or choose email or vouching.",
   "Attach your selected proof of staff status, or choose email or vouching.",
@@ -20,13 +20,23 @@ const allowed = new Set(['Please complete the security check, then try again.',
   "PDF exceeds the 3 MB limit. Choose a smaller PDF.",
   "Password is incorrect.",
   "Password must be at least 8 characters.",
+  "Password must include at least one letter.",
+  "Password must include at least one number.",
+  "That password is too common. Choose something less guessable.",
+  "Password cannot be your name.",
+  "Password cannot be your ID number.",
+  "Password cannot be your phone number.",
+  "Password cannot be your email address.",
+  "Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.",
+  "We couldn't complete registration with those details. Check your entries or contact support.",
+  "Security check failed, refresh and try again.",
   "Photo is too large",
-  "Please enter a valid Matric Number, Staff ID or registered phone number.",
+  "Please enter a valid Matric Number, Staff ID or email.",
   "Please enter a valid email address.",
   "Please enter a valid email address. Password reset links are sent there.",
   "Please enter a valid matric number or staff ID.",
   "Please enter a valid phone number (e.g. 0803 123 4567).",
-  "Please enter your Matric Number, Staff ID or registered phone number.",
+  "Enter your Matric Number, Staff ID or email.",
   "Please enter your current password.",
   "Please select or enter your department (at least 2 characters).",
   "Please select or enter your department or office (at least 2 characters).",
@@ -39,7 +49,7 @@ const allowed = new Set(['Please complete the security check, then try again.',
   "Storage rejected the upload. Please try again, and contact support if it keeps failing.",
   "The upload could not reach storage. Check your connection and try again.",
   "Upload failed. Please try again.",
-  "Uploads are not available right now. Please try again later.",
+  "Media uploads are temporarily disabled until storage is connected",
   "Your session expired. Sign in again to upload this file.",
   "Verification file exceeds the 3 MB limit. Please choose a smaller file.",
   "Verification file exceeds the 3 MB limit. Please pick a smaller image.",
@@ -68,7 +78,9 @@ export function formatAuthError(err: unknown): string {
   if (err instanceof ClientCooldownError) return `Please wait about ${err.seconds} second${err.seconds === 1 ? '' : 's'} before trying again.`;
   const raw = err instanceof Error ? err.message : String(err);
   const lower = raw.toLowerCase();
-  if (/captcha|turnstile/.test(lower)) return 'Please complete the security check, then try again.';
+  if (/captcha|turnstile|security check/.test(lower)) {
+    return 'The security check didn’t finish. Please try again.';
+  }
   if (/invalid graduation year|graduation year is required|graduate status/.test(lower)) return graduateError();
   if (lower.includes('already registered') || lower.includes('already exists') || lower.includes('duplicate')) {
     return 'An account with this Matric Number / Staff ID already exists. Try signing in instead.';
@@ -89,7 +101,7 @@ export function formatAuthError(err: unknown): string {
     return 'Please wait before trying again.';
   }
   if (lower.includes('rate limit') || lower.includes('too many')) {
-    return 'Too many attempts. Please wait a moment and try again.';
+    return 'Too many attempts. Try again in a few minutes.';
   }
   if (
     lower.includes('failed to fetch') ||

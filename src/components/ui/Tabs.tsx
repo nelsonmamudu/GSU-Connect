@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { focusRing } from './styles';
 
 export interface TabItem<T extends string> {
@@ -19,9 +18,9 @@ export interface TabsProps<T extends string> {
 }
 
 /**
- * Segmented control on a frosted track. The selected pill is one element that
- * morphs between positions rather than two fading backgrounds, so switching
- * reads as one object sliding — the same continuity a physical control has.
+ * Segmented control on a soft track. The selected pill fades in where the tab
+ * actually is, which keeps the selected section unmistakable without a
+ * layout animation library on the entry path.
  *
  * The row wraps on narrow screens so every section stays reachable without a
  * hidden horizontal scroll, and counts are tabular so a changing number does
@@ -34,7 +33,6 @@ export function Tabs<T extends string>({
   label,
   className = '',
 }: TabsProps<T>) {
-  const layoutGroup = React.useId();
   return (
     <div className={`w-full ${className}`}>
       <div
@@ -57,11 +55,9 @@ export function Tabs<T extends string>({
               }`}
             >
               {active && (
-                <motion.span
-                  layoutId={`tab-pill-${layoutGroup}`}
+                <span
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-xl bg-surface/85 shadow-resting"
-                  transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                  className="gx-pill-in absolute inset-0 rounded-xl bg-surface/85 shadow-resting"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">

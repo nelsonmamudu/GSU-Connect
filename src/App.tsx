@@ -1,9 +1,48 @@
-import {StaffVouchInbox} from './components/StaffVerification';
-import {RecoveryEmailConfirm} from './components/RecoveryEmailConfirm';
-import {RecoveryEmailPrompt} from './components/RecoveryEmailPrompt';
+import { FeedView } from './components/FeedView';
+import type { CreateAction } from './components/CreateSheet';
+// Recovery prompts and the staff vouch inbox are conditional screens: a student
+// who is not recovering an email never needs their code.
+const LazyStaffVouchInbox = React.lazy(() =>
+  import('./components/StaffVerification').then((m) => ({ default: m.StaffVouchInbox }))
+);
+const LazyRecoveryEmailConfirm = React.lazy(() =>
+  import('./components/RecoveryEmailConfirm').then((m) => ({ default: m.RecoveryEmailConfirm }))
+);
+const LazyRecoveryEmailPrompt = React.lazy(() =>
+  import('./components/RecoveryEmailPrompt').then((m) => ({ default: m.RecoveryEmailPrompt }))
+);
+import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
-import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+
+const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
+
+/** The theme the student chose last time, or null if they never did. */
+function readStoredTheme(): AppTheme | null {
+  try {
+    const saved = localStorage.getItem('gsu_theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
+
+function prefersDarkMode(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(DARK_MODE_QUERY).matches
+  );
+}
+import { useAndroidBack } from './lib/backButton';
+import { useBodyScrollLock } from './lib/scrollLock';
+import { useFocusMode } from './hooks/useFocusMode';
+import { FocusModeBar } from './components/FocusModeBar';
+import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NotificationCentre } from './components/NotificationCentre';
+import { reportCrash } from './lib/crash';
+import { useAppUpdate } from './lib/appUpdate';
+import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
 import {
   AlertTriangle,
   BookOpen,
@@ -11,6 +50,7 @@ import {
   CheckCircle2,
   ChevronRight,
   GraduationCap,
+  Hourglass,
   House,
   Compass,
   Mail,
@@ -18,6 +58,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Plus,
   Radio,
   Shield,
   Sparkles,
@@ -58,6 +99,8 @@ import {
   DEFAULT_GSU_DEPARTMENTS,
   DepartmentItem,
   formatCompactLevelLabel,
+  isAdminRole,
+  isAdminUser,
   MarketplaceListing,
   ModerationReport,
   MyAccountStatus,
@@ -71,6 +114,15 @@ import { UserAvatar } from './components/UserAvatar';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
+import { fetchMyGrantRoles } from './services/grants';
+import { usePermissions } from './config/permissions';
+import { TabGlide } from './components/ui/Glass';
+
+// The create sheet only exists once the composer has been opened; keeping it out
+// of the entry chunk saves its code from every cold start that never composes.
+const LazyCreateSheet = React.lazy(() =>
+  import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
+);
 
 const LazyAuthScreen = React.lazy(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
@@ -96,7 +148,11 @@ const LazyPeopleView = React.lazy(() =>
 const LazyGpaCalculatorScreen = React.lazy(() =>
   import('./components/GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
 );
-import { AcademicsView } from './components/AcademicsView';
+// A whole screen that is only reached from Campus: it does not belong on the
+// first load.
+const LazyAcademicsView = React.lazy(() =>
+  import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
+);
 import { CampusView } from './components/CampusView';
 import { isCurrentUserFounder } from './services/founder';
 
@@ -128,17 +184,26 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
 };
 
 type AppTab =
+  // The four primary destinations. The centre ＋ is an action, not a tab.
+  | 'feed'
+  | 'chats'
+  | 'campus'
+  | 'profile'
+  // Sections of the Campus hub. They keep their own history entry so back and
+  // links behave, but they never appear in the bottom bar.
+  | 'announcements'
+  | 'academics'
+  // The Gist's one door: reached from the feed, never a primary tab.
+  | 'gist'
+  // Internal overlay, reached from Profile, never a primary tab.
+  | 'admin'
+  // Backwards-compatible aliases.
   | 'today'
   | 'courses'
-  | 'chats'
   | 'study'
-  | 'campus'
-  | 'repository'
   | 'calendar'
-  | 'announcements'
-  | 'people'
-  | 'profile'
-  | 'admin';
+  | 'repository'
+  | 'people';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -154,6 +219,9 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('GSU Connect ErrorBoundary:', error, info);
+    // A render crash is the one that blanks the app: report it, then let the
+    // recovery screen below offer a reload.
+    reportCrash('render', error);
   }
 
   render() {
@@ -181,18 +249,42 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
+  // A successful sign-up can emit SIGNED_IN before AuthScreen has rendered its
+  // completion card. Hold that one session until “Sign in to continue” (or
+  // Back) acknowledges the card; ordinary sign-ins still route immediately.
+  const holdSignupSessionRef = useRef(false);
+  const deferredSignupUserRef = useRef<SupabaseAuthUser | null>(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
+  /** Set after a password change so the sign-in screen can say so. */
+  const [authNotice, setAuthNotice] = useState('');
+  /** True when the URL says the reset link expired or was already used. */
+  const [resetLinkExpired, setResetLinkExpired] = useState(false);
+  const [offerForgot, setOfferForgot] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [userLoading, setUserLoading] = useState(true);
+  /** Set when the profile read failed on the server (not when the row is absent). */
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
+  /** The lifecycle check failed (server error or timeout). Never treated as "active". */
+  const [accountStatusError, setAccountStatusError] = useState<string | null>(null);
+  const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [accountStatus, setAccountStatus] = useState<MyAccountStatus | null>(null);
   const [accountStatusCheckedUid, setAccountStatusCheckedUid] = useState<string | null>(null);
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
+  // Grant-only roles (moderator, office staff, ...) arrive from role_grants and
+  // widen the stored role for this session. They never replace it.
+  const [grantRoles, setGrantRoles] = useState<string[]>([]);
+  const permissions = usePermissions(
+    currentUser ? { ...currentUser, grants: grantRoles } : currentUser
+  );
 
   const [isFounder, setIsFounder] = useState(false);
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>('chats');
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  // A notice a notification pointed at: the board scrolls to it and rings it once.
+  const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
   const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
   const activeChatIdRef = useRef<string | null>(null);
 
@@ -204,12 +296,14 @@ function MainApp() {
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [announcementFilterPreset, setAnnouncementFilterPreset] = useState<{
-    scope: 'all' | 'department';
+    scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
     nonce: number;
   } | null>(null);
   const [resources, setResources] = useState<AcademicResource[]>([]);
   const [, setMarketplaceListings] = useState<MarketplaceListing[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  // Class-time Focus Mode: on while today's timetable covers the current minute.
+  const focusMode = useFocusMode(calendarEvents);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
   const [confessions, setConfessions] = useState<CampusConfession[]>([]);
   const [radarToast, setRadarToast] = useState<{
@@ -225,6 +319,16 @@ function MainApp() {
     nonce: number;
   } | null>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  // Declared with the other hooks: the shell returns early while auth resolves, so a
+  // hook placed after those returns changes the hook count on the first signed-in
+  // render (React #310).
+  const [createOpen, setCreateOpen] = useState(false);
+  // Stays true after the first open so the sheet can play its exit transition.
+  const [createMounted, setCreateMounted] = useState(false);
+
+  useEffect(() => {
+    if (createOpen) setCreateMounted(true);
+  }, [createOpen]);
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
@@ -239,6 +343,9 @@ function MainApp() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  // A newer build is on the server: offer the reload rather than leave an old
+  // bundle running until the next cold start.
+  const { updateReady, reload: reloadForUpdate, dismiss: dismissUpdate } = useAppUpdate();
   const [presenceNowMs, setPresenceNowMs] = useState<number>(() => Date.now());
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
@@ -246,15 +353,15 @@ function MainApp() {
     useState<WorkspacePaginationState>(DEFAULT_PAGINATION_STATE);
   const [loadingMoreKey, setLoadingMoreKey] =
     useState<keyof WorkspacePaginationState | null>(null);
+  // Until the student picks a theme themselves, the app follows the phone (or
+  // browser). Only an explicit choice is remembered, so someone who has never
+  // touched the toggle stays in step with their device.
   const [theme, setTheme] = useState<AppTheme>(() => {
-    try {
-      const saved = localStorage.getItem('gsu_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // Ignore storage access errors
-    }
-    return 'light';
+    const saved = readStoredTheme();
+    if (saved) return saved;
+    return prefersDarkMode() ? 'dark' : 'light';
   });
+  const themeChosenRef = useRef<boolean>(readStoredTheme() !== null);
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
@@ -263,11 +370,11 @@ function MainApp() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    root.classList.toggle('dark', theme === 'dark');
+    // The policy sheets in index.html and the native shell both read the
+    // explicit choice, so write it down as well as applying the class.
+    root.dataset.theme = theme;
+    if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
     } catch {
@@ -275,12 +382,34 @@ function MainApp() {
     }
   }, [theme]);
 
+  // While no choice has been made, keep following the device if it changes.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(DARK_MODE_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!themeChosenRef.current) setTheme(event.matches ? 'dark' : 'light');
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  // A stalled initial session read must never leave the splash spinning: after
+  // the timeout the app falls back to the signed-out Welcome screen.
+  useEffect(() => {
+    if (authReady) return;
+    const timer = window.setTimeout(() => setAuthReady(true), SESSION_STARTUP_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [authReady]);
+
   // Flush queued funnel events when the tab is hidden or the page unloads.
   useEffect(() => bindFunnelFlush(), []);
 
   // Load the graduate class year once for the whole session so reviewers and
   // the status gate see the same configured cohort as the signup screen.
   useEffect(() => {
+    // `entry_config` is authenticated-only. While signed out the entry screens
+    // keep the bundled class-year default instead of calling it.
+    if (!authUser) return;
     let active = true;
     const load = async () => {
       const config = await fetchEntryConfig();
@@ -291,9 +420,11 @@ function MainApp() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUser]);
 
   const handleToggleTheme = () => {
+    // From here on the student's choice wins over the device setting.
+    themeChosenRef.current = true;
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
@@ -321,11 +452,38 @@ function MainApp() {
     activeChatIdRef.current = activeChatId;
   }, [activeChatId]);
 
+  const handleSignupSessionState = (state: 'submitting' | 'complete' | 'idle') => {
+    if (state === 'submitting') {
+      deferredSignupUserRef.current = null;
+      holdSignupSessionRef.current = true;
+      return;
+    }
+    if (state === 'complete') {
+      holdSignupSessionRef.current = true;
+      return;
+    }
+
+    holdSignupSessionRef.current = false;
+    const deferredUser = deferredSignupUserRef.current;
+    deferredSignupUserRef.current = null;
+    if (deferredUser) {
+      setAccountExpiredGate(false);
+      setAuthReady(true);
+      setUserLoading(true);
+      setAuthUser(deferredUser);
+    }
+  };
+
   // 1. Auth state listener (Supabase Auth)
   useEffect(() => {
     let previousUid: string | undefined;
     const unsub = subscribeToAuthState((event, session) => {
       const user = session?.user ?? null;
+      if (user && holdSignupSessionRef.current) {
+        deferredSignupUserRef.current = user;
+        setAuthReady(true);
+        return;
+      }
       setAuthUser(user);
       setAuthReady(true);
       if (event === 'PASSWORD_RECOVERY') {
@@ -337,7 +495,11 @@ function MainApp() {
       if (!user) {
         setCurrentUser(null);
         setUserLoading(false);
+        // Never let the next account inherit the previous one's open conversation.
+        setActiveChatId(null);
+        setProfileLoadError(null);
         setAccountStatus(null);
+        setAccountStatusError(null);
         setAccountStatusCheckedUid(null);
         setVerifyingAlumni(false);
         setVerifyAlumniError(null);
@@ -349,9 +511,62 @@ function MainApp() {
     return () => unsub();
   }, []);
 
+  // Change 11: a used or expired recovery link arrives with error_code=otp_expired
+  // in the query or hash. Show real copy instead of a blank screen, and strip the
+  // parameters so a refresh does not replay the error.
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const code = query.get('error_code') || hash.get('error_code') || '';
+    const description = query.get('error_description') || hash.get('error_description') || '';
+    const isExpired =
+      code === 'otp_expired' ||
+      /expired|already been used|invalid/i.test(description.replace(/\+/g, ' '));
+    if (isExpired) {
+      setResetLinkExpired(true);
+      try {
+        history.replaceState(null, '', location.pathname);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const finishPasswordReset = () => {
+    void completePasswordChange()
+      .then(({ othersRevoked }) => {
+        // Say it plainly when the other-device sign-out did not happen: the
+        // person can then end those sessions themselves.
+        setAuthNotice(
+          othersRevoked
+            ? 'Password changed, please sign in.'
+            : 'Password changed, please sign in. Other devices may still be signed in—sign out elsewhere if needed.',
+        );
+      })
+      .catch(() => setAuthNotice('Password changed, please sign in.'))
+      .finally(() => {
+        setPasswordRecovery(false);
+        setCurrentUser(null);
+        setAuthUser(null);
+        setAccountStatus(null);
+        setAccountStatusCheckedUid(null);
+      });
+  };
+
+  // 2b. A password-recovery link opened inside the installed app arrives as this
+  // event: nativeAuthLinks has already set the session from gsuconnect://auth,
+  // so show the set-password screen instead of leaving the person on sign-in.
+  useEffect(() => {
+    const onRecoveryLink = () => setPasswordRecovery(true);
+    window.addEventListener('gsu:password-recovery', onRecoveryLink);
+    return () => window.removeEventListener('gsu:password-recovery', onRecoveryLink);
+  }, []);
+
   // 2a. Account lifecycle check (expired / verify_pending / alumni / active) after sign-in & profile load
   useEffect(() => {
     if (!authReady || !authUser || userLoading || !currentUser) return;
+    // A failed or timed-out check stops here: the retry screen owns the next move.
+    if (accountStatusError) return;
     if (accountStatusCheckedUid === authUser.id) return;
 
     let active = true;
@@ -359,6 +574,7 @@ function MainApp() {
       .then((res) => {
         if (!active) return;
         setAccountStatus(res);
+        setAccountStatusError(null);
         setAccountStatusCheckedUid(authUser.id);
         if (res.status === 'expired') {
           setAccountExpiredGate(true);
@@ -368,21 +584,19 @@ function MainApp() {
       .catch((err) => {
         if (!active) return;
         console.warn('Account status check failed:', err);
-        setAccountStatus({
-          status: 'active',
-          is_alumni: Boolean(currentUser.is_alumni),
-          is_exempt: Boolean(currentUser.is_exempt),
-          verify_deadline: currentUser.verify_deadline ?? null,
-          alumni_verified_at: currentUser.alumni_verified_at ?? null,
-          expires_at: currentUser.expires_at ?? null,
-        });
-        setAccountStatusCheckedUid(authUser.id);
+        // Fail closed. Assuming 'active' here is how an expired or unverified
+        // account could slip past the gate on a bad network: the check is
+        // retried by the person instead, and nothing is marked as checked.
+        setAccountStatus(null);
+        setAccountStatusError(
+          err instanceof Error ? err.message : 'Your account status could not be loaded.',
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [authReady, authUser, userLoading, currentUser, accountStatusCheckedUid]);
+  }, [authReady, authUser, userLoading, currentUser, accountStatusCheckedUid, accountStatusError]);
 
   const isAccountStatusReady =
     Boolean(authUser?.id) && accountStatusCheckedUid === authUser?.id;
@@ -394,6 +608,53 @@ function MainApp() {
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
+
+  // Deep links. A push payload, a shared URL and the notification centre all speak
+  // the same ?chat= / ?notice= shape, and the jump only happens once the session is
+  // trusted, so a signed-out visitor cannot land on a half-loaded screen.
+  const handleDeepLink = useCallback((link: string | null) => {
+    const target = parseNotificationLink(link);
+    if (!target) return;
+    if (target.kind === 'chat') {
+      setAdminPanelOpen(false);
+      setActiveTab('chats');
+      setActiveChatId(target.chatId);
+      return;
+    }
+    if (target.kind === 'notice') {
+      setAdminPanelOpen(false);
+      setActiveChatId(null);
+      setFocusedNoticeId(target.noticeId);
+      setActiveTab('announcements');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isApproved) return;
+    const target = parseDeepLink(window.location.search, window.location.hash);
+    if (target) handleDeepLink(deepLinkToQuery(target));
+  }, [isApproved, handleDeepLink]);
+
+  // A notification tapped inside the installed app arrives as an event rather
+  // than a URL, and opens exactly the screen its stored link names.
+  useEffect(() => {
+    const onPushOpen = (event: Event) => {
+      handleDeepLink((event as CustomEvent<string | null>).detail ?? null);
+    };
+    window.addEventListener('gsu:push-open', onPushOpen);
+    return () => window.removeEventListener('gsu:push-open', onPushOpen);
+  }, [handleDeepLink]);
+
+  // Back and forward move between the screens a link opened.
+  useEffect(() => {
+    if (!isApproved) return;
+    const onPop = () => {
+      const target = parseDeepLink(window.location.search, window.location.hash);
+      if (target) handleDeepLink(deepLinkToQuery(target));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [isApproved, handleDeepLink]);
 
   // The founder is decided server-side by the owner account, never by profile data.
   useEffect(() => {
@@ -432,18 +693,59 @@ function MainApp() {
   // 2. Real-time listener for current user's profile row
   useEffect(() => {
     if (!authReady || !authUid) return;
-    const unsub = subscribeToOwnProfile(authUid, (profile) => {
-      setCurrentUser(profile);
-      setUserLoading(false);
-    });
+    const unsub = subscribeToOwnProfile(
+      authUid,
+      (profile) => {
+        setCurrentUser(profile);
+        setUserLoading(false);
+        setProfileLoadError(null);
+      },
+      (message) => {
+        // Signed in, but the profile could not be read. Keep the session and
+        // offer a retry instead of pretending the user is signed out.
+        setUserLoading(false);
+        setProfileLoadError(message);
+      }
+    );
     return () => unsub();
-  }, [authReady, authUid]);
+  }, [authReady, authUid, profileReloadKey]);
+
+  // 3. Live capability grants for this account. A failure just means no grants:
+  // the stored role still governs, and the Access tab explains what is missing.
+  const grantsForUid = currentUser?.uid;
+  useEffect(() => {
+    let active = true;
+    setGrantRoles([]);
+    if (!grantsForUid) return;
+    fetchMyGrantRoles(grantsForUid)
+      .then((roles) => {
+        if (active) setGrantRoles(roles);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [grantsForUid]);
+
+  const retryProfileLoad = () => {
+    setProfileLoadError(null);
+    setUserLoading(true);
+    setProfileReloadKey((key) => key + 1);
+  };
+
+  const retryAccountStatus = () => {
+    setAccountStatusError(null);
+    setAccountStatusCheckedUid(null);
+  };
 
   const refreshOwnProfile = () => {
     if (!authUser?.id) return;
     fetchProfileById(authUser.id)
       .then((profile) => {
-        if (profile) setCurrentUser(profile);
+        if (profile) {
+          setCurrentUser(profile);
+          setProfileLoadError(null);
+        }
       })
       .catch(() => undefined);
   };
@@ -498,7 +800,7 @@ function MainApp() {
   useEffect(() => {
     if (
       isApproved &&
-      userRole === 'admin' &&
+      isAdminRole(userRole) &&
       departmentsLoaded &&
       departmentDirectory.length === 0
     ) {
@@ -509,7 +811,7 @@ function MainApp() {
   }, [isApproved, userRole, departmentsLoaded, departmentDirectory.length]);
 
   useEffect(() => {
-    if (isApproved && userRole === 'admin' && authConfigLoaded && !authConfigExists) {
+    if (isApproved && isAdminRole(userRole) && authConfigLoaded && !authConfigExists) {
       seedDefaultAuthConfigIfMissing().catch((err) => {
         console.error('Failed auto-seeding auth config:', err);
       });
@@ -768,12 +1070,18 @@ function MainApp() {
   // actually belong to; other groups stay reachable from the admin workspace.
   const chatsForList = useMemo(() => {
     if (!currentUser) return chats;
-    const seesEverything = currentUser.role === 'admin' || isFounder;
+    const seesEverything = isAdminUser(currentUser) || isFounder;
     if (!seesEverything) return chats;
+    // Admins and the founder can read every chat, so the list is trimmed to the
+    // ones they actually belong to. Membership has to be checked explicitly:
+    // department and cohort chats carry no participantIds, so testing those
+    // alone silently dropped the admin's own channels, including the cohorts
+    // they had just been provisioned into.
     return chats.filter(
       (chat) =>
         chat.type === 'general' ||
         chat.type === 'dm' ||
+        chat.isMember === true ||
         (chat.participantIds || []).includes(currentUser.uid)
     );
   }, [chats, currentUser, isFounder]);
@@ -804,14 +1112,10 @@ function MainApp() {
     [unreadCounts]
   );
 
-  // Admins and the founder get the full moderation workspace. Class reps and
-  // department helpers no longer see the campus queue or any campus moderation
-  // controls; they keep their sign-up approvals for their own department/level.
+  // The permission matrix is the single source of truth for the verification
+  // panel. Class reps reach it too, but only for level-scoped student checks.
   const hasAdminTab =
-    currentUser?.role === 'admin' ||
-    isFounder ||
-    currentUser?.role === 'classRep' ||
-    currentUser?.role === 'deptHelper';
+    permissions.canAccessAdminPanel || permissions.canAccessVerificationQueue || isFounder;
 
   const openReportsCount = useMemo(
     () => reports.filter((r) => r.status === 'open').length,
@@ -819,15 +1123,22 @@ function MainApp() {
   );
 
   const adminBadgeCount =
-    currentUser?.role === 'admin' || isFounder
+    isAdminUser(currentUser) || isFounder
       ? pendingUsers.length + openReportsCount
       : pendingUsers.length;
 
   useEffect(() => {
-    if (!hasAdminTab && activeTab === 'admin') {
-      setActiveTab('chats');
-    }
-  }, [hasAdminTab, activeTab]);
+    if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
+  }, [hasAdminTab, adminPanelOpen]);
+
+  // Android hardware back. Handlers run newest first, so this order means the
+  // drawer closes before the admin panel, which closes before the open chat;
+  // only at the top level does the press reach the app and exit.
+  useAndroidBack(activeTab === 'chats' && activeChatId !== null, () => setActiveChatId(null));
+  useAndroidBack(Boolean(adminPanelOpen && hasAdminTab), () => setAdminPanelOpen(false));
+  useAndroidBack(mobileDrawerOpen, () => setMobileDrawerOpen(false));
+
+  useBodyScrollLock(mobileDrawerOpen);
 
 
 
@@ -860,6 +1171,31 @@ function MainApp() {
     });
   }, [announcements, currentUser, effectiveDepartments]);
 
+  /**
+   * Unread notice counts per tier, so the Chats tab can badge each entry point
+   * instead of asking people to open the board and re-filter to find out whether
+   * anything arrived. Uses the same read floor as the Notices tab badge.
+   */
+  const noticeCounts = useMemo(() => {
+    const floor = Math.max(
+      chatReadsMap[ANNOUNCEMENTS_READ_KEY] ?? 0,
+      localReadFloorMap[ANNOUNCEMENTS_READ_KEY] ?? 0
+    );
+    const counts = { global: 0, faculty: 0, department: 0, level: 0 };
+    if (!uid) return counts;
+    for (const notice of myAnnouncements) {
+      if (notice.authorId === uid) continue;
+      const ms = notice.createdAt?.toMillis() ?? 0;
+      if (ms <= floor) continue;
+      const kind = notice.audienceKind || 'school';
+      if (kind === 'school') counts.global += 1;
+      else if (kind === 'faculty') counts.faculty += 1;
+      else if (kind === 'department') counts.department += 1;
+      else if (kind === 'level') counts.level += 1;
+    }
+    return counts;
+  }, [myAnnouncements, uid, chatReadsMap, localReadFloorMap]);
+
   const handleVerifyAlumni = async () => {
     if (verifyingAlumni) return;
     setVerifyingAlumni(true);
@@ -885,6 +1221,59 @@ function MainApp() {
     }
   };
 
+  if (resetLinkExpired) {
+    return (
+      <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
+        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-transparent px-5 pt-safe sm:px-6">
+          <main className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-surface text-warn shadow-sm">
+              <Hourglass className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h1 className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+              This link has expired
+            </h1>
+            <p className="mt-3 max-w-[36ch] text-[14.5px] leading-relaxed text-ink-muted">
+              Reset links can only be used once and expire after an hour. Request a new one and it will arrive in the same inbox.
+            </p>
+          </main>
+
+          <div className="sticky bottom-0 z-20 -mx-5 mt-auto space-y-1 bg-transparent px-5 pb-safe-3 pt-5 sm:-mx-6 sm:px-6">
+            <button
+              type="button"
+              onClick={() => {
+                setResetLinkExpired(false);
+                setOfferForgot(true);
+              }}
+              className="lg lg-prim flex min-h-[52px] w-full items-center justify-center rounded-full px-5 text-[15px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            >
+              Request a new link
+            </button>
+            <p className="text-center text-[12.5px] text-ink-muted">
+              <a
+                href={SUPPORT_MAILTO}
+                className="inline-flex min-h-[40px] items-center justify-center font-semibold text-brand underline underline-offset-2"
+              >
+                Contact {SUPPORT_EMAIL}
+              </a>
+            </p>
+            <p className="text-center text-[12.5px] text-ink-muted">
+              <button
+                type="button"
+                onClick={() => {
+                  setResetLinkExpired(false);
+                  setOfferForgot(false);
+                }}
+                className="min-h-[40px] font-semibold text-brand hover:underline cursor-pointer"
+              >
+                Back to sign in
+              </button>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (passwordRecovery) {
     return (
       <React.Suspense
@@ -894,7 +1283,7 @@ function MainApp() {
           </div>
         }
       >
-        <LazySetPasswordScreen onComplete={() => setPasswordRecovery(false)} />
+        <LazySetPasswordScreen onComplete={finishPasswordReset} />
       </React.Suspense>
     );
   }
@@ -996,6 +1385,60 @@ function MainApp() {
     );
   }
 
+  // Signed in, but a read the app needs before it can trust the session failed.
+  // Neither case is a signed-out state: keep the session, explain the problem
+  // and let the person retry.
+  const loadFailure =
+    authUser && !currentUser && profileLoadError
+      ? {
+          title: "We couldn't load your profile",
+          body: "You are still signed in, but GSU Connect couldn't fetch your details. This is usually a connection or server problem, and your account is safe.",
+        }
+      : authUser && accountStatusError
+        ? {
+            title: "We couldn't confirm your account",
+            body: "You are still signed in, but GSU Connect couldn't check your account status. This is usually a connection or server problem, and nothing has changed on your account.",
+          }
+        : null;
+
+  if (loadFailure) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg dark:bg-warn-bg/60 text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-ink">
+              {loadFailure.title}
+            </h1>
+            <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
+              {loadFailure.body}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={authUser && !currentUser ? retryProfileLoad : retryAccountStatus}
+              className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                signOutUser().catch(() => undefined);
+              }}
+              className="flex-1 min-h-[46px] rounded-2xl border border-line hover:bg-sunken text-ink-soft text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!authUser || !currentUser) {
     return (
       <React.Suspense
@@ -1005,7 +1448,12 @@ function MainApp() {
           </div>
         }
       >
-        <LazyAuthScreen departments={effectiveDepartments} />
+        <LazyAuthScreen
+          departments={effectiveDepartments}
+          notice={authNotice || undefined}
+          startInForgot={offerForgot}
+          onSignupSessionState={handleSignupSessionState}
+        />
       </React.Suspense>
     );
   }
@@ -1027,10 +1475,57 @@ function MainApp() {
             departments={effectiveDepartments}
           />
         </React.Suspense>
-        {authUser && <RecoveryEmailConfirm />}
+        {authUser && (
+          <React.Suspense fallback={null}>
+            <LazyRecoveryEmailConfirm />
+          </React.Suspense>
+        )}
         {/* The status gate already has an inline recovery-email editor; the
             floating verification prompt only appears once the account is approved. */}
       </>
+    );
+  }
+
+  // Amendment A: an account whose server status we do not recognise never reaches
+  // the app shell. pending / rejected already have their own gate above; anything
+  // else (suspended, inactive, no_profile, a failed refresh) lands here.
+  if (
+    currentUser.status === 'approved' &&
+    !['active', 'alumni', 'verify_pending'].includes(accountStatus?.status ?? '')
+  ) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-bold text-ink">Account not available</h1>
+            <p className="text-sm text-ink-body leading-relaxed">
+              We&apos;re signed in, but this account is not in a state the app can open. Contact
+              support and we will sort it out.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <a
+              href={SUPPORT_MAILTO}
+              className="flex w-full min-h-[46px] items-center justify-center rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors"
+            >
+              Contact {SUPPORT_EMAIL}
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                void signOutUser().catch(() => undefined);
+                setCurrentUser(null);
+              }}
+              className="w-full min-h-[46px] rounded-2xl border border-line hover:bg-sunken text-ink-soft text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -1041,59 +1536,73 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
+    { id: 'feed', label: 'Feed', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'courses', label: 'Academics', icon: BookOpen },
-    { id: 'announcements', label: 'Notices', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'campus', label: 'Campus', icon: Compass },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  if (hasAdminTab) {
-    navItems.push({
-      id: 'admin',
-      label: isFounder ? 'Founder' : currentUser.role === 'admin' ? 'Admin' : 'Approvals',
-      icon: Shield,
-      badge: adminBadgeCount,
-    });
-  }
-
-  const primaryTabs: AppTab[] = ['chats', 'courses', 'announcements', 'campus', 'profile'];
+  // Four destinations and a centre create action: five slots in the bar.
+  // Admin/verification is an overlay from Me, so it is never a tab.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  // Calendar, repository, notices and people now live inside Academics and
-  // Campus. Only the moderation/founder workspace remains in the drawer.
-  const mobileDrawerSecondaryTabs: AppTab[] = hasAdminTab ? ['admin'] : [];
-  const drawerHasAttention = hasUnreadAnnouncements || adminBadgeCount > 0;
-  const drawerAttentionCount = adminBadgeCount;
+  // Column each destination occupies. The create action owns column 2, so the
+  // Campus sections (which share the Campus column) glide to slot 3.
+  const tabSlots: Partial<Record<AppTab, number>> = {
+    feed: 0,
+    chats: 1,
+    campus: 3,
+    announcements: 3,
+    academics: 3,
+    profile: 4,
+  };
+  const activeTabIndex = tabSlots[activeTab] ?? 0;
+  // The bar's five columns, in order. The create action sits in the middle.
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const mobileDrawerSecondaryTabs: AppTab[] = [];
+  const drawerHasAttention = hasUnreadAnnouncements;
+  const drawerAttentionCount = 0;
 
-  const pageTitles: Record<Exclude<AppTab, 'admin'>, string> = {
-    today: 'Today',
+  const pageTitles: Record<AppTab, string> = {
+    feed: 'Feed',
     chats: 'Chats',
+    announcements: 'Campus · Notices',
+    campus: 'Campus',
+    academics: 'Campus · Academics',
+    gist: 'Campus · Gist',
+    profile: 'Me',
+    admin: 'Verification & Admin',
+    today: 'Chats',
     courses: 'Academics',
     study: 'Academics',
-    campus: 'Campus',
-    repository: 'Academics · Materials',
     calendar: 'Academics · Timetable',
-    announcements: 'Notices',
-    people: 'Campus · Study partners',
-    profile: 'Profile',
+    repository: 'Academics · Materials',
+    people: 'Campus · Directory',
   };
-  const pageTitle = activeTab === 'admin'
-    ? isFounder
-      ? 'Founder workspace'
-      : currentUser.role === 'admin'
-        ? 'Admin & Moderation'
-        : 'Department Approvals'
+  const pageTitle = adminPanelOpen
+    ? permissions.canAccessVerificationQueue && !permissions.canAccessAdminPanel
+      ? 'Verification panel'
+      : isFounder
+        ? 'Founder workspace'
+        : 'Verification & Admin Panel'
     : pageTitles[activeTab];
 
   const hideMobileBottomBar = activeTab === 'chats' && activeChatId !== null;
 
   const handleSelectTab = (tabId: AppTab) => {
     setMobileDrawerOpen(false);
-    // Destinations that no longer exist are folded into the four live tabs so
-    // older in-app links can never land on a blank screen.
+    setAdminPanelOpen(false);
+    // Older in-app links fold into the five live destinations.
     const tabAliases: Partial<Record<AppTab, AppTab>> = {
       today: 'chats',
-      study: 'courses',
+      courses: 'academics',
+      study: 'academics',
+      calendar: 'academics',
+      repository: 'academics',
+      people: 'campus',
+      admin: 'profile',
+      // The old Notice Board tab is now a Campus section.
+      announcements: 'announcements',
     };
     const target = tabAliases[tabId] ?? tabId;
     setActiveTab(target);
@@ -1101,7 +1610,7 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen app-shell flex flex-col md:flex-row">
+    <div className="min-h-screen app-shell flex flex-col bg-transparent md:flex-row">
       {/* Desktop / Tablet Left Navigation Rail */}
       <aside className="glass-chrome hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:inset-y-0 border-r border-line/60 p-4 justify-between z-30">
         <div className="space-y-6">
@@ -1113,6 +1622,15 @@ function MainApp() {
               GSU Connect
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-bold text-on-brand hover:bg-brand-strong"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Create
+          </button>
 
           <nav aria-label="Primary navigation" className="space-y-1">
           {primaryTabs.map((tabId) => {
@@ -1130,11 +1648,9 @@ function MainApp() {
                   }`}
                 >
                   {isActive && (
-                    <motion.span
-                      layoutId="rail-active"
+                    <span
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
-                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
+                      className="gx-pill-in absolute inset-0 rounded-xl bg-brand-subtle/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-1px_0_rgba(11,99,67,0.08)] dark:bg-brand-subtle/55 dark:shadow-none"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-3">
@@ -1146,7 +1662,7 @@ function MainApp() {
                     <span className="whitespace-nowrap">{item.label}</span>
                   </span>
                   {item.badge !== undefined && item.badge > 0 ? (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   ) : (
@@ -1160,32 +1676,6 @@ function MainApp() {
                 </button>
               );
             })}
-            {hasAdminTab && (() => {
-              const item = navItems.find((navItem) => navItem.id === 'admin')!;
-              const Icon = item.icon;
-              const isActive = activeTab === 'admin';
-              return (
-                <button
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectTab('admin')}
-                  className={`relative mt-4 w-full min-h-[44px] px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer ${
-                    isActive ? 'text-brand' : 'text-ink-body hover:text-ink'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="rail-active"
-                      aria-hidden="true"
-                      className="absolute inset-0 rounded-xl bg-brand-subtle/90 dark:bg-brand-subtle/55"
-                      transition={{ type: 'spring', bounce: 0, duration: 0.32 }}
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-3"><Icon className="w-5 h-5 text-ink-muted" /><span>{item.label}</span></span>
-                  {item.badge ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono font-bold flex items-center justify-center">{item.badge > 99 ? '99+' : item.badge}</span> : null}
-                </button>
-              );
-            })()}
           </nav>
         </div>
 
@@ -1212,7 +1702,7 @@ function MainApp() {
               <p className="text-xs font-bold text-ink truncate">
                 {currentUser.fullName}
               </p>
-              <p className="text-[11px] text-ink-muted truncate">
+              <p className="text-[12px] text-ink-muted truncate">
                 {currentUser.department} ·{' '}
                 {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
               </p>
@@ -1235,20 +1725,20 @@ function MainApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen">
+      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen bg-transparent">
         {/* Compact Sticky Mobile & Page Header */}
         <header
           className={`sticky top-0 z-20 pt-safe ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
           } ${
-            activeTab === 'chats'
-              ? 'px-3 py-2'
-              : 'min-h-14 px-3 sm:px-6 border-b border-line/60 glass-chrome'
+            activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
           }`}
         >
           <div
             className={`flex-1 flex items-center justify-between gap-2 ${
-              activeTab === 'chats' ? 'lg min-h-14 rounded-[28px] px-3' : 'min-w-0'
+              activeTab === 'chats'
+                ? 'lg min-h-14 rounded-[28px] px-3'
+                : 'gx-capsule min-h-14 min-w-0 px-3.5'
             }`}
           >
           <div className="flex items-center gap-2 min-w-0">
@@ -1278,12 +1768,22 @@ function MainApp() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
             <span className="text-xs text-ink-muted font-mono truncate hidden sm:inline">
               {currentUser.idNumber}
             </span>
           </div>
           </div>
         </header>
+
+        <FocusModeBar
+          active={focusMode.active}
+          sessionTitle={focusMode.session?.title ?? null}
+          endsAtLabel={focusMode.endsAtLabel}
+          simulating={focusMode.simulating}
+          canSimulate={isAdminUser(currentUser) || isFounder}
+          onToggleSimulation={focusMode.toggleSimulation}
+        />
 
         {!isOnline && (
           <div
@@ -1292,6 +1792,29 @@ function MainApp() {
           >
             <WifiOff className="w-3.5 h-3.5 text-warn shrink-0" />
             <span>Offline · Showing cached chats. Messages will send when you reconnect.</span>
+          </div>
+        )}
+
+        {updateReady && (
+          <div
+            role="status"
+            className="bg-brand-subtle dark:bg-brand-subtle/40 border-b border-success-line dark:border-success-line/70 text-brand px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-3"
+          >
+            <span>A new version of GSU Connect is ready.</span>
+            <button
+              type="button"
+              onClick={reloadForUpdate}
+              className="min-h-[28px] rounded-full bg-brand px-3 text-[12px] font-bold text-on-brand"
+            >
+              Reload
+            </button>
+            <button
+              type="button"
+              onClick={dismissUpdate}
+              className="text-[12px] font-semibold text-brand/80 underline"
+            >
+              Later
+            </button>
           </div>
         )}
 
@@ -1315,7 +1838,7 @@ function MainApp() {
                     {daysRemaining === 1 ? 'day' : 'days'} to keep access.
                   </p>
                   {verifyAlumniError && (
-                    <p className="text-[11px] text-danger font-medium">
+                    <p className="text-[12px] text-danger font-medium">
                       {verifyAlumniError}
                     </p>
                   )}
@@ -1357,7 +1880,7 @@ function MainApp() {
                   setActiveChatId(targetChatId);
                   setActiveTab('chats');
                 }}
-                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[11px] hover:bg-brand-subtle cursor-pointer"
+                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[12px] hover:bg-brand-subtle cursor-pointer"
               >
                 View Chat
               </button>
@@ -1386,7 +1909,7 @@ function MainApp() {
                   setWorkspaceError(null);
                   workspaceHandleRef.current?.retryAll();
                 }}
-                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[11px] cursor-pointer"
+                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[12px] cursor-pointer"
               >
                 Retry
               </button>
@@ -1404,15 +1927,20 @@ function MainApp() {
 
         <main
           key={activeTab}
-          className={`page-enter flex-1 max-w-6xl w-full mx-auto ${
+          className={`page-enter flex-1 max-w-6xl w-full mx-auto bg-transparent ${
             hideMobileBottomBar
               ? 'p-0 lg:px-6 lg:py-4 lg:pb-6'
-              : 'px-3 sm:px-6 py-4 pb-24 md:pb-6'
+              : 'px-3 sm:px-6 py-4 pb-28 md:pb-6'
           }`}
         >
-          {currentUser.accountType==='staff' && <StaffVouchInbox key={currentUser.uid}/>}
-          {activeTab === 'courses' && (
-            <AcademicsView
+          {currentUser.accountType==='staff' && (
+            <React.Suspense fallback={null}>
+              <LazyStaffVouchInbox key={currentUser.uid} />
+            </React.Suspense>
+          )}
+          {activeTab === 'academics' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading academics…</div>}>
+            <LazyAcademicsView
               currentUser={currentUser}
               resourceCount={resources.length}
               upcomingCount={calendarEvents.filter((event) => event.date >= new Date().toISOString().slice(0, 10)).length}
@@ -1470,19 +1998,50 @@ function MainApp() {
                 </React.Suspense>
               }
             />
+            </React.Suspense>
+          )}
+          {activeTab === 'feed' && (
+            <FeedView
+              currentUser={currentUser}
+              announcements={myAnnouncements}
+              confessions={confessions}
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenGist={() => setActiveTab('gist')}
+            />
+          )}
+          {activeTab === 'gist' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading Gist...</div>}>
+              <LazyConfessionsView
+                currentUser={currentUser}
+                confessions={confessions}
+                isFounder={isFounder}
+                hasMore={paginationState.hasMoreConfessions}
+                loadingMore={loadingMoreKey === 'hasMoreConfessions'}
+                onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+              />
+            </React.Suspense>
           )}
           {activeTab === 'campus' && (
             <CampusView
               currentUserId={currentUser.uid}
-              feed={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus feed...</div>}>
-                  <LazyConfessionsView
+              onOpenNotices={() => setActiveTab('announcements')}
+              onOpenAcademics={() => setActiveTab('academics')}
+              directory={
+                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
+                  <LazyPeopleView
                     currentUser={currentUser}
-                    confessions={confessions}
-                    isFounder={isFounder}
-                    hasMore={paginationState.hasMoreConfessions}
-                    loadingMore={loadingMoreKey === 'hasMoreConfessions'}
-                    onLoadMore={() => handleLoadMore('hasMoreConfessions')}
+                    approvedUsers={approvedUsers}
+                    chats={chatsForView}
+                    nowMs={presenceNowMs}
+                    onlineUserIds={onlineUserIds}
+                    hasMore={paginationState.hasMoreApprovedUsers}
+                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                    initialSegment="all"
+                    onStartDm={(chatId) => {
+                      setActiveChatId(chatId);
+                      setActiveTab('chats');
+                    }}
                   />
                 </React.Suspense>
               }
@@ -1504,57 +2063,24 @@ function MainApp() {
                 onlineUserIds={onlineUserIds}
                 departments={effectiveDepartments}
                 calendarEvents={calendarEvents}
+                focusMode={{
+                  active: focusMode.active,
+                  endsAtLabel: focusMode.endsAtLabel,
+                }}
                 announcements={myAnnouncements}
+                noticeCounts={noticeCounts}
                 starredMessages={starredMessages}
                 jumpToMessage={jumpToMessage}
                 onClearJumpToMessage={() => setJumpToMessage(null)}
                 activeChatId={activeChatId}
                 nowMs={presenceNowMs}
                 onSelectChat={setActiveChatId}
-                onBrowsePeople={() => setActiveTab('courses')}
+                onBrowsePeople={() => setActiveTab('campus')}
                 onOpenAnnouncements={(scope) => {
                   setAnnouncementFilterPreset({ scope, nonce: Date.now() });
                   setActiveChatId(null);
                   setActiveTab('announcements');
                 }}
-              />
-            </React.Suspense>
-          )}
-
-          {activeTab === 'repository' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading repository...
-                </div>
-              }
-            >
-              <LazyRepositoryView
-                currentUser={currentUser}
-                resources={resources}
-                departments={effectiveDepartments}
-                hasMore={paginationState.hasMoreResources}
-                loadingMore={loadingMoreKey === 'hasMoreResources'}
-                onLoadMore={() => handleLoadMore('hasMoreResources')}
-              />
-            </React.Suspense>
-          )}
-
-          {activeTab === 'calendar' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading calendar...
-                </div>
-              }
-            >
-              <LazyCalendarView
-                currentUser={currentUser}
-                events={calendarEvents}
-                departments={effectiveDepartments}
-                hasMore={paginationState.hasMoreCalendarEvents}
-                loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
-                onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
               />
             </React.Suspense>
           )}
@@ -1573,31 +2099,7 @@ function MainApp() {
                 loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
                 onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
                 isFounder={isFounder}
-              />
-            </React.Suspense>
-          )}
-
-          {activeTab === 'people' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading people...
-                </div>
-              }
-            >
-              <LazyPeopleView
-                currentUser={currentUser}
-                approvedUsers={approvedUsers}
-                chats={chats}
-                nowMs={presenceNowMs}
-                onlineUserIds={onlineUserIds}
-                hasMore={paginationState.hasMoreApprovedUsers}
-                loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                onStartDm={(chatId) => {
-                  setActiveChatId(chatId);
-                  setActiveTab('chats');
-                }}
+                focusNoticeId={focusedNoticeId}
               />
             </React.Suspense>
           )}
@@ -1613,6 +2115,9 @@ function MainApp() {
               <LazyProfileView
                 currentUser={currentUser}
                 theme={theme}
+                stats={{
+                  connections: chatsForView.filter((chat) => chat.type === 'dm').length,
+                }}
                 onToggleTheme={handleToggleTheme}
                 starredMessages={starredMessages}
                 onJumpToMessage={(chatId, messageId) => {
@@ -1621,12 +2126,21 @@ function MainApp() {
                   setJumpToMessage({ chatId, messageId, nonce: Date.now() });
                 }}
                 onProfileUpdated={refreshOwnProfile}
+                onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
               />
             </React.Suspense>
           )}
 
-          {activeTab === 'admin' && hasAdminTab && (
-            <React.Suspense
+          {adminPanelOpen && hasAdminTab && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setAdminPanelOpen(false)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+              >
+                ← Back to Profile
+              </button>
+              <React.Suspense
               fallback={
                 <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
                   Loading admin panel...
@@ -1634,7 +2148,14 @@ function MainApp() {
               }
             >
               <LazyAdminView
-                currentUser={currentUser}
+                currentUser={{ ...currentUser, grants: grantRoles }}
+                onGrantsChanged={() => {
+                  if (grantsForUid) {
+                    fetchMyGrantRoles(grantsForUid)
+                      .then(setGrantRoles)
+                      .catch(() => undefined);
+                  }
+                }}
                 isFounder={isFounder}
                 pendingUsers={pendingUsers}
                 allUsers={allUsers}
@@ -1659,19 +2180,37 @@ function MainApp() {
                   setActiveTab('chats');
                 }}
               />
-            </React.Suspense>
+              </React.Suspense>
+            </div>
           )}
         </main>
       </div>
 
-      {/* Fixed Mobile Bottom Tab Bar — Chats · Academics · Notices · Campus · Profile */}
+      {/* Floating glass tab capsule — 5 slots, sliding highlight that stretches */}
       {!hideMobileBottomBar && (
         <nav
           aria-label="Primary navigation"
-          className="lg md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe grid grid-cols-5 min-h-[4rem] px-0.5"
+          className="gx-tabbar md:hidden"
         >
-          {mobileCoreTabs.map((tabId) => {
-            const item = navItems.find((n) => n.id === tabId)!;
+          <TabGlide index={activeTabIndex} />
+          {tabBarSlots.map((slot) => {
+            if (slot === 'create') {
+              return (
+                <button
+                  key="create"
+                  type="button"
+                  aria-label="Create"
+                  onClick={() => setCreateOpen(true)}
+                  className="gx-tab relative min-w-0 text-on-brand"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-[12px] font-semibold leading-none">Create</span>
+                </button>
+              );
+            }
+            const item = navItems.find((n) => n.id === slot)!;
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -1681,37 +2220,58 @@ function MainApp() {
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center min-w-0 min-h-[44px] px-0.5 transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-brand'
-                    : 'text-ink-muted hover:text-ink dark:hover:text-ink-soft'
+                className={`gx-tab relative min-w-0 ${
+                  isActive ? 'text-brand' : 'text-ink-muted'
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="tab-active"
-                    aria-hidden="true"
-                    className="absolute inset-x-1.5 top-1.5 bottom-1.5 rounded-2xl bg-brand-subtle/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(11,99,67,0.07)] dark:bg-brand-subtle/45 dark:shadow-none"
-                    transition={{ type: 'spring', bounce: 0, duration: 0.34 }}
+                <span className="relative inline-flex">
+                  <Icon
+                    className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : ''}`}
                   />
-                )}
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="relative">
-                    <Icon className="w-[20px] h-[20px]" />
-                    {item.badge !== undefined && item.badge > 0 && (
-                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[9.5px] font-bold font-mono flex items-center justify-center tabular-nums">
-                        {item.badge > 99 ? '99+' : item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[12px] font-semibold leading-none mt-1 whitespace-nowrap truncate max-w-full">
-                    {item.label}
-                  </span>
-                </div>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[12px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
+                  {item.dot && (
+                    <span
+                      aria-label="Unread updates"
+                      className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warn ring-2 ring-white/70 dark:ring-black/40"
+                    />
+                  )}
+                </span>
+                <span
+                  className={`text-[12px] leading-none whitespace-nowrap transition-opacity ${
+                    isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
+                  }`}
+                >
+                  {item.label === 'Notice Board' ? 'Notices' : item.label}
+                </span>
               </button>
             );
           })}
         </nav>
+      )}
+
+      {createMounted && (
+        <React.Suspense fallback={null}>
+          <LazyCreateSheet
+            open={createOpen}
+            onClose={() => setCreateOpen(false)}
+            canPublishNotice={Boolean(
+              permissions.canPostGlobalNotice ||
+                permissions.canPostFacultyNotice ||
+                permissions.canPostDeptNotice ||
+                currentUser.role === 'class_rep'
+            )}
+            onPick={(action: CreateAction) => {
+              if (action === 'notice') setActiveTab('announcements');
+              else if (action === 'chat' || action === 'group') setActiveTab('chats');
+              else if (action === 'gist') setActiveTab('gist');
+              else setActiveTab('campus');
+            }}
+          />
+        </React.Suspense>
       )}
 
       {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
@@ -1765,14 +2325,14 @@ function MainApp() {
                     </p>
                     <RoleBadge role={currentUser.role} founder={isFounder} />
                   </div>
-                  <p className="text-[11px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
+                  <p className="text-[12px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
                     <span className="truncate">{currentUser.department}</span>
                     <span aria-hidden="true">·</span>
                     <span className="shrink-0">
                       {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
                     </span>
                   </p>
-                  <p className="text-[11px] font-mono text-ink-muted truncate">
+                  <p className="text-[12px] font-mono text-ink-muted truncate">
                     {currentUser.idNumber}
                   </p>
                 </div>
@@ -1781,11 +2341,11 @@ function MainApp() {
               {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                     More campus tools
                   </p>
                   {drawerAttentionCount > 0 && (
-                    <span className="text-[11px] font-mono font-bold text-brand">
+                    <span className="text-[12px] font-mono font-bold text-brand">
                       {drawerAttentionCount} new
                     </span>
                   )}
@@ -1819,7 +2379,7 @@ function MainApp() {
                         </span>
                         <span className="flex items-center gap-2">
                           {item.badge !== undefined && item.badge > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                               {item.badge > 99 ? '99+' : item.badge}
                             </span>
                           ) : (
@@ -1840,7 +2400,7 @@ function MainApp() {
 
               {/* Core Campus Sections Quick Jump */}
               <div className="space-y-1.5 pt-2 border-t border-line">
-                <p className="px-2 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <p className="px-2 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
                   Campus Hub
                 </p>
                 <div className="space-y-1">
@@ -1871,7 +2431,7 @@ function MainApp() {
                           <span>{item.label}</span>
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[11px] font-mono tabular-nums font-bold flex items-center justify-center">
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
                             {item.badge > 99 ? '99+' : item.badge}
                           </span>
                         )}
@@ -1903,8 +2463,16 @@ function MainApp() {
         </div>
       )}
 
-      {authUser && <RecoveryEmailConfirm />}
-      {authUser && <RecoveryEmailPrompt />}
+      {authUser && (
+        <React.Suspense fallback={null}>
+          <LazyRecoveryEmailConfirm />
+        </React.Suspense>
+      )}
+      {authUser && (
+        <React.Suspense fallback={null}>
+          <LazyRecoveryEmailPrompt />
+        </React.Suspense>
+      )}
 
     </div>
   );

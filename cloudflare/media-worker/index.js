@@ -9,7 +9,10 @@
 // Adapted from Backblaze's Apache-2.0/MIT sample
 // https://github.com/backblaze-b2-samples/cloudflare-b2 (index.js), with three
 // project-specific changes:
-//   1. `private/` keys (entry/verification evidence) are never served.
+//   1. A prefix guard that refuses `private/` and `id-cards/` keys. Those
+//      objects are NOT in this bucket (verification evidence stays in private
+//      Supabase Storage); the guard is a cheap backstop so a mistaken upload
+//      here could never be served publicly.
 //   2. Optional edge caching via the Cache API, so repeat views cost one B2
 //      read instead of one per visitor.
 //   3. An explicit allowlist header so a misconfigured deployment cannot leak
@@ -38,7 +41,13 @@ const HTTPS_PROTOCOL = 'https:';
 const HTTPS_PORT = '443';
 const RANGE_RETRY_ATTEMPTS = 3;
 
-/** Key prefixes that must never be reachable through this host. */
+/**
+ * Key prefixes that must never be reachable through this host.
+ *
+ * Backstop only: private evidence lives in Supabase Storage, not in this bucket,
+ * so these prefixes cannot appear in normal operation. If an object with one of
+ * them were ever uploaded here by mistake, the public CDN must not serve it.
+ */
 const DENIED_PREFIXES = ['private/', 'id-cards/'];
 
 function filterHeaders(headers, env) {

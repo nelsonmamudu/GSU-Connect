@@ -122,7 +122,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       aria-modal="true"
       aria-label={`Preview ${file.fileName}`}
       onClick={onClose}
-      className="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[70] bg-slate-950/85 flex flex-col items-center justify-center p-3 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -138,7 +138,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
                 {file.fileName}
               </h3>
               {file.subtitle && (
-                <p className="text-[11px] text-ink-muted truncate">
+                <p className="text-[12px] text-ink-muted truncate">
                   {file.subtitle}
                 </p>
               )}

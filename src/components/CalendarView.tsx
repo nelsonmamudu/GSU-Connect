@@ -25,8 +25,10 @@ import {
   CalendarEventType,
   CalendarLevel,
   DepartmentItem,
+  isAdminUser,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { usePermissions } from '../config/permissions';
 
 interface CalendarViewProps {
   currentUser: AppUser;
@@ -105,8 +107,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   loadingMore = false,
   onLoadMore,
 }) => {
-  const canManage = ['admin', 'classRep', 'deptHelper', 'lecturer'].includes(currentUser.role);
-  const isAdmin = currentUser.role === 'admin';
+  const canManage = usePermissions(currentUser).canEditTimetable;
+  const isAdmin = isAdminUser(currentUser);
 
   const [scopeTab, setScopeTab] = useState<'all' | 'mine' | 'exams'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | CalendarEventType>('all');
@@ -497,7 +499,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={() => downloadCalendarEventIcs(ev)}
+                              onClick={() => {
+                                void downloadCalendarEventIcs(ev).catch(() => undefined);
+                              }}
                               aria-label={`Add ${ev.title} to device calendar (.ics)`}
                               title="Save to device calendar (.ics)"
                               className="min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand hover:bg-white/80 dark:hover:bg-sunken/80 cursor-pointer"

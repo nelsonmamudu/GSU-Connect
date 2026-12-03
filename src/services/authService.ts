@@ -1,9 +1,12 @@
 import {ClientCooldownError} from '../utils/entryErrors';
 import {passwordError, validateGraduate} from '../utils/entryRules';
-import { proofTypes } from '../utils/proof';
+import {proofTypes} from '../utils/proof';
+import {withTimeout} from '../utils/timeout';
+import {RESET_IDENTIFIER_KEY, SIGNUP_DRAFT_KEY} from '../utils/signupDraft';
 import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { isNativeShell } from '../lib/platform';
 import {
   AcademicLevel,
   AccountType,
@@ -30,6 +33,39 @@ export interface SignUpInput {
   inviteToken?: string;
   isGraduate?: boolean;
   graduationClassYear?: number;
+  /** Required: the person ticked "I am 18 or older". */
+  ageConfirmed?: boolean;
+  /** Required: the person accepted the Terms of Use and Privacy Policy. */
+  termsAccepted?: boolean;
+  /** Version of the policy pair they accepted, from app_settings.policy_version. */
+  policyVersion?: string;
+}
+
+/** Copy shown while the server-side consent check is not yet enforced. */
+export const CONSENT_REQUIRED_MESSAGE =
+  'Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.';
+
+/** Used only if app_settings.policy_version could not be fetched. */
+export const SIGNUP_POLICY_FALLBACK_VERSION = '2026-11-22';
+
+/**
+ * Maps an auth-server sign-up failure to app copy. Duplicate phone or recovery
+ * email must not reveal that the value belongs to an existing account, so those
+ * two share one neutral sentence; a duplicate matric/staff ID keeps its plain
+ * message because the person needs to know to sign in instead (rate limited).
+ */
+function signUpErrorMessage(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (/already registered|already exists|duplicate/.test(lower)) {
+    if (/matric|staff|id number|id_number/.test(lower)) {
+      return 'An account with this Matric Number / Staff ID already exists. Try signing in instead.';
+    }
+    return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  if (/phone|email/.test(lower) && /(taken|in use|used|exists)/.test(lower)) {
+    return "We couldn't complete registration with those details. Check your entries or contact support.";
+  }
+  return '';
 }
 
 export type SupabaseAuthUser = User;
@@ -94,8 +130,7 @@ function clearClientThrottle(bucket: string): void {
   }
 }
 
-export function clearCachedWorkspaceStorage(): void {
-  try {
+export function clearCachedWorkspaceStorage(): void {  try {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
       const k = localStorage.key(i);
@@ -170,6 +205,19 @@ export async function uploadIdCardFile(uid: string, file: File, kind?:'email'|'i
 }
 
 /**
+ * Raised by the database rate limiter (phase1_private.hit_rate_limit).
+ * It must never be shown as "account not found" or "ID available".
+ */
+export const RATE_LIMIT_MESSAGE = 'Too many attempts. Try again in a few minutes.';
+
+function isRateLimitedError(
+  error: { message?: string | null; code?: string | null } | null | undefined
+): boolean {
+  if (!error) return false;
+  return /RATE_LIMITED/i.test(error.message || '');
+}
+
+/**
  * Resolves a Matric Number, Staff ID or email via the
  * `resolve_login` RPC (returns only the minimal internal auth email).
  */
@@ -185,7 +233,7 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     if (emailLower.length < 5 || !emailLower.includes('.')) {
       throw new Error('Please enter a valid email address.');
     }
-  } else if (normalizeIdNumber(trimmed).length < 3 || (/^[+\d\s().-]+$/.test(trimmed) && trimmed.replace(/\D/g,'').length >= 10)) {
+  } else if (normalizeIdNumber(trimmed).length < 3) {
     throw new Error('Please enter a valid matric number or staff ID.');
   }
 
@@ -195,22 +243,34 @@ export async function resolveLoginEmail(rawIdentifier: string): Promise<string> 
     windowMs: 120_000,
   });
 
-  if (isEmailInput) {
-    return trimmed.toLowerCase();
-  }
-
+  let resolved: string | null = null;
+  let rpcError: { message?: string | null; code?: string | null } | null = null;
   try {
-    const { data, error } = await supabase.rpc('resolve_login', {
-      identifier: trimmed,
-    });
-    if (!error && typeof data === 'string' && data.includes('@')) {
-      return data.trim().toLowerCase();
-    }
+    // A stalled lookup must not hold the sign-in button forever.
+    const { data, error } = await withTimeout(
+      supabase.rpc('resolve_login', {
+        identifier: trimmed,
+      }),
+    );
+    resolved = typeof data === 'string' ? data : null;
+    rpcError = error;
   } catch {
-    // Fall back below if RPC does not return a mapped email
+    // Fall back below if RPC does not return a mapped email.
   }
 
-  return idToInternalEmail(trimmed);
+  // Throttled lookups surface as themselves, not as an unknown account.
+  if (isRateLimitedError(rpcError)) {
+    throw new Error(RATE_LIMIT_MESSAGE);
+  }
+  if (resolved && resolved.includes('@')) {
+    return resolved.trim().toLowerCase();
+  }
+
+  // IDs retain their deterministic pre-RPC fallback. Email must never be sent
+  // directly to Auth: only resolve_login may map a verified recovery address.
+  // A fixed unreachable address makes unknown and unverified email fail through
+  // the same Auth error path as a wrong password without probing that address.
+  return isEmailInput ? 'unresolved-login@gsuconnect.invalid' : idToInternalEmail(trimmed);
 }
 
 /**
@@ -244,10 +304,15 @@ export async function checkIdentifierExists(
         lookup_type: lookupType,
         value: clean,
       });
+      // A throttled check must never be reported as "ID available".
+      if (isRateLimitedError(error)) {
+        throw new Error(RATE_LIMIT_MESSAGE);
+      }
       if (!error && typeof data === 'boolean') {
         if (!data) return true;
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message === RATE_LIMIT_MESSAGE) throw err;
       // Try next lookup type
     }
   }
@@ -273,8 +338,18 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (department.length < 2) {
     throw new Error('Department or office must be at least 2 characters.');
   }
-  const weakPassword = passwordError(input.password);
+  const weakPassword = passwordError(input.password, {
+    name: fullName,
+    idNumber,
+    email: cleanRecoveryEmail,
+    phone: cleanPhone,
+  });
   if (weakPassword) throw new Error(weakPassword);
+  if (input.ageConfirmed !== true || input.termsAccepted !== true) {
+    throw new Error(CONSENT_REQUIRED_MESSAGE);
+  }
+  const policyVersion =
+    (input.policyVersion || '').trim() || SIGNUP_POLICY_FALLBACK_VERSION;
   if (
     cleanRecoveryEmail.length < 5 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanRecoveryEmail)
@@ -290,9 +365,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     }
   }
   if(input.accountType==='staff') {
+    // Proof is optional for every account type: step 3 promises it can be skipped
+    // and added later from the status screen, so a missing file never blocks
+    // account creation (it only changes what the pending screen asks for).
     if(!input.staffPath || !['id','document','vouch','email'].includes(input.staffPath))throw new Error('Choose a staff verification method.');
-    if((input.staffPath==='id'||input.staffPath==='document') && !input.idCardFile)throw new Error('Attach proof of staff status or choose email or vouching.');
-    if(input.staffPath==='id' && !input.idCardFile?.type.startsWith('image/'))throw new Error('Choose a staff ID photo.');
+    if(input.staffPath==='id' && input.idCardFile && !input.idCardFile.type.startsWith('image/'))throw new Error('Choose a staff ID photo.');
   }
   if (input.idCardFile && input.idCardFile.size > MAX_ID_CARD_BYTES) {
     throw new Error('Verification file exceeds the 3 MB limit. Please pick a smaller image.');
@@ -326,6 +403,11 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
     ...(input.inviteToken && input.accountType === 'student' ? {entry_invite: input.inviteToken} : {}),
     recovery_email: cleanRecoveryEmail,
     phone: cleanPhone || null,
+    // Written to phase1_private.signup_consent by handle_new_user(). Sent now so
+    // the account carries the flags even before the enforcement migration runs.
+    age_confirmed: true,
+    terms_accepted: true,
+    policy_version: policyVersion,
   };
 
   if (isGraduate && graduationClassYear !== undefined) {
@@ -344,7 +426,7 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   });
 
   if (signUpError) {
-    throw new Error(signUpError.message);
+    throw new Error(signUpErrorMessage(signUpError.message) || signUpError.message);
   }
   const authUser = signUpData.user;
   if (!authUser) {
@@ -396,15 +478,17 @@ export async function verifyOwnPassword(
   if (!currentPassword) {
     throw new Error('Please enter your current password.');
   }
-  const { data: userData, error: userErr } = await supabase.auth.getUser();
+  const { data: userData, error: userErr } = await withTimeout(supabase.auth.getUser());
   if (userErr || !userData.user?.email) {
     throw new Error(`Please sign in again before ${action}.`);
   }
   if (userData.user.email) {
-    const { error: verifyErr } = await supabase.auth.signInWithPassword({
-      email: userData.user.email,
-      password: currentPassword, options:{captchaToken},
-    });
+    const { error: verifyErr } = await withTimeout(
+      supabase.auth.signInWithPassword({
+        email: userData.user.email,
+        password: currentPassword, options:{captchaToken},
+      }),
+    );
     if (verifyErr) {
       throw new Error('Password is incorrect.');
     }
@@ -413,10 +497,12 @@ export async function verifyOwnPassword(
 
 export async function signInUser(identifier: string, password: string, captchaToken?: string): Promise<void> {
   const authEmail = await resolveLoginEmail(identifier);
-  const { error } = await supabase.auth.signInWithPassword({
-    email: authEmail,
-    password, options:{captchaToken},
-  });
+  const { error } = await withTimeout(
+    supabase.auth.signInWithPassword({
+      email: authEmail,
+      password, options:{captchaToken},
+    }),
+  );
 
   if (error) {
     throw new Error(error.message);
@@ -425,26 +511,26 @@ export async function signInUser(identifier: string, password: string, captchaTo
 }
 
 /**
- * Requests a password reset for a Matric Number, Staff ID, Phone Number, or
- * Email. The `password-reset` edge function resolves the account, looks up
+ * Requests a password reset for a Matric Number, Staff ID, or email. The
+ * `password-reset` edge function resolves the account, looks up
  * the recovery email on file, and sends a reset link there. It always
  * returns success so the form cannot be used to probe for registered
  * accounts.
  */
 export async function requestPasswordReset(identifier: string, captchaToken?: string): Promise<void> {
   if (/[\x00-\x1F\x7F]/.test(identifier)) {
-    throw new Error('Please enter a valid Matric Number, Staff ID or registered phone number.');
+    throw new Error('Please enter a valid Matric Number, Staff ID or email.');
   }
   const trimmed = identifier.trim();
   if (trimmed.length < 3 || trimmed.length > 120) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
   if (trimmed.includes('@')) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
       throw new Error('Please enter a valid email address.');
     }
   } else if (normalizeIdNumber(trimmed).length < 3) {
-    throw new Error('Please enter your Matric Number, Staff ID or registered phone number.');
+    throw new Error('Enter your Matric Number, Staff ID or email.');
   }
 
   assertClientThrottle('password_reset', {
@@ -453,13 +539,23 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
     windowMs: 120_000,
   });
 
-  const { error } = await supabase.functions.invoke('password-reset', {
-    body: { identifier: trimmed, captchaToken },
-  });
+  const { error } = await withTimeout(
+    supabase.functions.invoke('password-reset', {
+      // `platform` only chooses between the website and the app's own callback for
+      // the emailed link; both are fixed URLs the server already knows.
+      body: { identifier: trimmed, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
+    }),
+  );
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
+    const code = await functionsErrorCode(error);
+    // The function checks Turnstile before it looks at any account, so this is
+    // the only thing a failed security check can return.
+    if (code === 'captcha_failed') {
+      throw new Error('Security check failed, refresh and try again.');
+    }
     if (status === 429) {
-      throw new Error('Too many password reset requests. Please wait a few minutes and try again.');
+      throw new Error(RATE_LIMIT_MESSAGE);
     }
     throw new Error('Could not send the reset email. Please check your connection and try again.');
   }
@@ -502,7 +598,7 @@ export async function requestRecoveryEmailVerification(
   }
   await verifyOwnPassword(currentPassword, 'verifying a recovery email', captchaToken);
   const { error } = await supabase.functions.invoke('recovery-email', {
-    body: { action: 'send', email: clean, captchaToken },
+    body: { action: 'send', email: clean, captchaToken, platform: isNativeShell() ? 'native' : 'web' },
   });
   if (error) {
     const status = (error as { context?: { status?: number } })?.context?.status;
@@ -558,26 +654,114 @@ export async function functionsErrorCode(error: unknown): Promise<string | undef
   return undefined;
 }
 
+/**
+ * Clears everything this device holds about a signed-in identity: the Supabase
+ * session key, cached profile/status rows, the sign-up draft and the cached
+ * workspace lists. Non-auth preferences (theme, read receipts) are left alone.
+ * Called on sign-out and whenever a session refresh fails, so a half-dead
+ * session can never re-enter the app.
+ */
+export function clearAuthLocalState(): void {
+  const authKey = /^sb-.*-auth-token/;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        authKey.test(k) ||
+        k.startsWith('gsu_cached_profile_') ||
+        k.startsWith('gsu_cached_chats_') ||
+        k === SIGNUP_DRAFT_KEY ||
+        k === 'gsu_throttle_login' ||
+        k === 'gsu_throttle_signup_check' ||
+        k === 'gsu_throttle_password_reset'
+      ) {
+        keys.push(k);
+      }
+    }
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {
+    // ignore
+  }
+  try {
+    for (const k of [SIGNUP_DRAFT_KEY, RESET_IDENTIFIER_KEY, 'gsu_signup_recovery']) {
+      sessionStorage.removeItem(k);
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Ends a completed password reset the way amendment C asks: revoke the other
+ * devices first (that needs the current token), then sign this device out and
+ * drop every local trace. The caller then shows the sign-in screen.
+ *
+ * `othersRevoked` reports whether the server actually accepted the revocation,
+ * so the sign-in notice can admit it when other devices may still be signed in.
+ * This device is always signed out, whatever happens above.
+ */
+export async function completePasswordChange(): Promise<{ othersRevoked: boolean }> {
+  let othersRevoked = false;
+  try {
+    // Must happen first: a local sign-out drops the token this call needs.
+    const { error } = await withTimeout(supabase.auth.signOut({ scope: 'others' }));
+    othersRevoked = !error;
+  } catch {
+    // Best effort; the password has already changed either way.
+  }
+  try {
+    await signOutUser('local');
+  } catch {
+    // ignore: local keys are cleared inside signOutUser
+  }
+  return { othersRevoked };
+}
+
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
   clearCachedWorkspaceStorage();
+  clearAuthLocalState();
   const { error } = await supabase.auth.signOut({ scope });
   if (error) {
     throw new Error(error.message);
   }
 }
 
+/** How long the first session read may take before the app shows Welcome. */
+export const SESSION_STARTUP_TIMEOUT_MS = 8000;
+
+/**
+ * The first `getSession()` read resolves the splash screen. On a stalled
+ * network it can hang forever, so it is raced against a deadline: a timeout
+ * answers "signed out", which is the same clean state a failed read gives.
+ */
+function readInitialSession(): Promise<Session | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (session: Session | null) => {
+      if (settled) return;
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      resolve(session);
+    };
+    timer = setTimeout(() => finish(null), SESSION_STARTUP_TIMEOUT_MS);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => finish(data.session ?? null))
+      .catch(() => finish(null));
+  });
+}
+
 export function subscribeToAuthState(
   callback: (event: AuthChangeEvent | 'INITIAL', session: Session | null) => void
 ): () => void {
   let active = true;
-  supabase.auth
-    .getSession()
-    .then(({ data }) => {
-      if (active) callback('INITIAL', data.session);
-    })
-    .catch(() => {
-      if (active) callback('INITIAL', null);
-    });
+  void readInitialSession().then((session) => {
+    if (active) callback('INITIAL', session);
+  });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {

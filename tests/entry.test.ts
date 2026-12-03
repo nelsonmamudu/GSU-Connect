@@ -49,9 +49,12 @@ test('only Class of 2026 is graduate; 500 is available only for sufficiently lon
   assert.equal(levelsForDuration(4).includes('500'),false);
   assert.equal(levelsForDuration(5).includes('500'),true);
 });
-test('signup and reset password policy rejects seven and accepts eight characters', () => {
+test('signup and reset password policy requires eight characters with a letter and a number', () => {
   assert.equal(passwordError('1234567'),'Password must be at least 8 characters.');
-  assert.equal(passwordError('12345678'),'');
+  assert.equal(passwordError('12345678'),'Password must include at least one letter.');
+  assert.equal(passwordError('abcdefgh'),'Password must include at least one number.');
+  assert.equal(passwordError('password1'),'That password is too common. Choose something less guessable.');
+  assert.equal(passwordError('Gsu2026pa'),'');
 });
 test('choosing a level clears only that card’s level warning and flags a changed level', () => {
   const warning={uid:'student',text:chooseLevelMessage};
@@ -68,7 +71,7 @@ test('proof viewer displays only the filename without the storage UUID prefix', 
   assert.equal(proofFileName('owner/document.pdf'),'document.pdf');
 });
 
-import {resetOrigin} from '../supabase/functions/password-reset/redirect';
+import {resetRedirect, resetOrigin} from '../supabase/functions/password-reset/redirect';
 import {maskEmail} from '../src/utils/maskEmail';
 import {ClientCooldownError, friendlyEntryError, formatAuthError} from '../src/utils/entryErrors';
 test('reset mail requires an exact configured HTTPS origin', () => {
@@ -76,6 +79,14 @@ test('reset mail requires an exact configured HTTPS origin', () => {
   assert.equal(resetOrigin('https://two.example/',allowed),'https://two.example/');
   for (const url of ['http://one.example','https://one.example.other','https://user@one.example','https://one.example/path','bad']) assert.equal(resetOrigin(url,allowed),null);
   assert.equal(resetOrigin('https://one.example',undefined),null);
+});
+test('a reset link may return to the app callback, and nowhere else', () => {
+  const allowed = 'https://one.example';
+  assert.equal(resetRedirect('https://one.example', allowed),'https://one.example/');
+  assert.equal(resetRedirect('gsuconnect://auth/callback', allowed),'gsuconnect://auth/callback');
+  for (const url of ['gsuconnect://auth/other','gsuconnect://auth/callback?next=evil','evil://auth/callback','https://evil.example']) {
+    assert.equal(resetRedirect(url, allowed),null, url);
+  }
 });
 test('entry feedback never echoes backend diagnostics, even alongside familiar keywords', () => {
   for(const message of ['SQLSTATE owner/private-document.pdf','Please wait 3 seconds owner/private-document.pdf','duplicate owner/private-document.pdf']) {
@@ -88,6 +99,38 @@ test('password-reset generates recovery links through the Auth admin API', () =>
   const source = readFileSync(new URL('../supabase/functions/password-reset/index.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /\.auth\s*\.generateLink\s*\(/);
   assert.match(source, /\.auth\s*\.admin\s*\.generateLink\s*\(/);
+});
+
+test('authentication entry copy and identifier paths exclude phone and include verified email', () => {
+  const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  const service = readFileSync(new URL('../src/services/authService.ts', import.meta.url), 'utf8');
+  const reset = readFileSync(new URL('../supabase/functions/password-reset/index.ts', import.meta.url), 'utf8');
+  const migration = readFileSync(new URL('../supabase/migrations/20261214_verified_email_auth_identifiers.sql', import.meta.url), 'utf8');
+  const returnTypeFix = readFileSync(new URL('../supabase/migrations/20261215_password_reset_account_return_types.sql', import.meta.url), 'utf8');
+
+  for (const copy of [
+    'Sign in with your matric number, staff ID or email.',
+    'Matric number, staff ID or email',
+    'UG21/CS/1001 or you@gmail.com',
+    'Enter your Matric Number, Staff ID or email.',
+    'Enter your matric number, staff ID or email. We’ll send a link to your recovery email.',
+    'If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.',
+  ]) assert.ok(screen.includes(copy), copy);
+
+  assert.doesNotMatch(screen, /registered phone|staff ID or phone number/i);
+  assert.doesNotMatch(service, /return trimmed\.toLowerCase\(\)/);
+  assert.match(service, /unresolved-login@gsuconnect\.invalid/);
+  assert.doesNotMatch(reset, /normPhone|account_recovery|\.from\(['"]public_lookups/);
+  assert.match(reset, /resolve_password_reset_account/);
+  assert.match(migration, /extensions\.hmac\(/);
+  assert.match(migration, /l\.lookup_type in \('matric', 'staff_id'\)/);
+  assert.match(returnTypeFix, /u\.email::text/);
+});
+
+test('unknown or unverified email uses the same wrong-password copy', () => {
+  const wrongPassword = formatAuthError(new Error('Invalid login credentials'));
+  assert.equal(wrongPassword, 'Incorrect Matric Number, Staff ID, or password.');
+  assert.equal(formatAuthError(new Error('Invalid login credentials')), wrongPassword);
 });
 
 import {verifyTurnstile} from '../supabase/functions/password-reset/turnstile';
@@ -117,4 +160,25 @@ test('maskEmail stubs local part and host, keeps the TLD', () => {
   assert.equal(maskEmail('a@sub.example.co.uk'), 'a***@su***.uk');
   assert.equal(maskEmail('ab@cd.io'), 'a***@c***.io');
   assert.equal(maskEmail('not-an-email'), '•••');
+});
+
+test('signup returns duplicate IDs to Details and has proof-sensitive completion copy', () => {
+  const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
+  assert.match(screen, /focusDuplicateIdRef\.current = true;[\s\S]*setStep\(1\);/);
+  assert.match(screen, /setFieldErrors\(\(current\) => \(\{ \.\.\.current, idNumber: message \}\)\)/);
+  assert.match(screen, /idField\?\.focus\(\);[\s\S]*idField\?\.scrollIntoView/);
+  assert.match(screen, /Your proof is attached and your account is ready for review/);
+  assert.match(screen, /You created your account without uploaded proof/);
+  assert.match(screen, /Account created/);
+  assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
+  assert.match(screen, /setSignupComplete\([\s\S]*onSignupSessionState\?\.\('complete'\)/);
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
+  assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
+});
+
+test('Appearance offers a theme toggle and no dead glass control', () => {
+  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
+  assert.match(profile, /aria-label="Toggle dark mode"/);
+  assert.doesNotMatch(profile, /liquid-glass-level|setLevel|LiquidGlass/);
 });
