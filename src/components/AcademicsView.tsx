@@ -111,11 +111,16 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
 
   return (
     <div className="space-y-4 bg-transparent">
-      <div className="min-w-0 px-1">
-        <h1 className="type-page-title">
+      <div className="relative overflow-hidden rounded-[22px] bg-[#06603a] px-4 py-4 text-white">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/65">
+          Campus · Academics
+        </p>
+        <h1 className="mt-1 font-display text-[22px] font-extrabold leading-tight">
           {currentUser.department || 'Your department'}
         </h1>
-        <p className="text-[13px] text-ink-muted">{levelLabel}</p>
+        <p className="mt-0.5 text-[12.5px] font-medium text-white/80">
+          {levelLabel} · Timetable and materials
+        </p>
       </div>
 
       <div className="neo-stagger grid grid-cols-2 gap-2.5" role="tablist" aria-label="Academic tools">
@@ -128,7 +133,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
               role="tab"
               aria-selected={t.active}
               onClick={t.onClick}
-              className={`group flex items-center gap-2.5 rounded-2xl border p-2.5 text-left shadow-resting transition-colors active:scale-[0.99] cursor-pointer ${
+              className={`group flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-colors active:scale-[0.99] cursor-pointer ${
                 t.active
                   ? 'border-brand/50 bg-brand-subtle'
                   : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40'
