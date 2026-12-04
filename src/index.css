@@ -704,22 +704,22 @@ html.dark {
  * surface. Unlayered on purpose so it beats the surface utilities on the
  * element itself.
  */
+/*
+ * Phones open on the prototype's own header: the logo, the GSUconnect
+ * wordmark, then the round search and bell buttons. No green bar, no page
+ * title — the prototype names the screen in the body instead.
+ */
 @media (width < 48rem) {
   .gx-appbar {
-    background: #06603a;
-    border-color: #06603a;
+    background: transparent;
+    border-color: transparent;
   }
-  .gx-appbar .gx-appbar-ink,
-  .gx-appbar .gx-appbar-soft,
-  .gx-appbar .gx-appbar-soft * {
-    color: #fff;
-  }
-  .gx-appbar .gx-appbar-soft:hover {
-    background: rgb(255 255 255 / 0.14);
-  }
-  .gx-appbar .gx-appbar-mark {
-    background: rgb(255 255 255 / 0.16);
-    color: #fff;
+  .gx-appbar .gx-appbar-soft > button {
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    min-width: 2.5rem;
+    min-height: 2.5rem;
   }
 }
 
@@ -1203,24 +1203,21 @@ html[data-rail] .app-rail,
  */
 .gx-tabbar {
   position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: none;
   z-index: 40;
-  width: min(26rem, calc(100vw - 1.5rem));
-  padding: 8px 10px;
+  width: 100%;
+  padding: 8px 12px max(14px, env(safe-area-inset-bottom, 0px));
   gap: 0;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border-radius: 999px;
+  align-items: center;
+  border-radius: 0;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  box-shadow:
-    0 2px 8px -4px rgba(26, 24, 20, 0.12),
-    0 18px 36px -18px rgba(26, 24, 20, 0.32);
-}
-
-html.dark .gx-tabbar {
-  box-shadow: 0 -6px 22px -16px rgba(0, 0, 0, 0.9);
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  box-shadow: none;
 }
 
 /*
@@ -1240,11 +1237,6 @@ html.dark .gx-tabbar {
   }
 }
 
-html.dark .gx-tabbar {
-  box-shadow:
-    0 2px 8px -2px rgba(0, 0, 0, 0.5),
-    0 20px 44px -18px rgba(0, 0, 0, 0.85);
-}
 
 .gx-tab {
   position: relative;

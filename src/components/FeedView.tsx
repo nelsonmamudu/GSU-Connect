@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, BadgeCheck, Flame, Megaphone, MessageCircle, Share2, UserRound } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, ChevronRight, Flame, MessageCircle, Share2, UserRound } from 'lucide-react';
 import {
   Announcement,
   AppUser,
@@ -7,9 +7,7 @@ import {
   CampusConfession,
   formatShortTime,
 } from '../types';
-import { GlassSegmented } from './ui/Glass';
 import { MomentsStrip } from './MomentsStrip';
-import { TodayStrip } from './TodayStrip';
 
 type Segment = 'campus' | 'class' | 'official';
 
@@ -69,52 +67,45 @@ function NoticeCard({
   onOpen: () => void;
 }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong">
-      {/* Institutional accent: a fixed colour band, so a notice never reads as a social post. */}
-      <div className="h-[3px] w-full bg-brand" aria-hidden="true" />
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-brand-subtle px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.07em] text-brand">
-            <BadgeCheck className="h-3 w-3" aria-hidden="true" />
-            Notice
+    /* Full-bleed row with a hairline, the way the prototype's feed reads: no box
+       inside a box, just the page and a divider. */
+    <article className="border-b border-line bg-surface px-4 pt-4 pb-3">
+      <div className="flex items-center gap-2">
+        <span className="inline-flex items-center gap-1 rounded-md bg-brand-subtle px-2 py-1 text-[10px] font-extrabold uppercase tracking-[0.07em] text-brand">
+          <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+          Notice
+        </span>
+        <span className="truncate text-[12px] font-semibold text-ink-muted">
+          {scopeLabel(announcement)}
+        </span>
+        {announcement.createdAt && (
+          <span className="ml-auto shrink-0 text-[11.5px] font-medium text-ink-muted">
+            {formatShortTime(announcement.createdAt)}
           </span>
-          <span className="truncate rounded-md bg-sunken px-2 py-1 text-[10.5px] font-bold uppercase tracking-[0.05em] text-ink-muted">
-            {scopeLabel(announcement)}
-          </span>
-          {announcement.createdAt && (
-            <span className="type-timestamp ml-auto shrink-0">
-              {formatShortTime(announcement.createdAt)}
-            </span>
-          )}
-        </div>
-
-        <h2 className="type-card-title text-[15.5px] leading-snug">
-          {announcement.title}
-        </h2>
-        {announcement.body && (
-          <p className="line-clamp-3 text-[13.5px] leading-relaxed text-ink-body">
-            {announcement.body}
-          </p>
         )}
+      </div>
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-2.5">
-          <span className="min-w-0">
-            <span className="block line-clamp-2 text-[12px] font-bold leading-tight text-ink-soft">
-              {announcement.authorName}
-            </span>
-            <span className="block text-[10.5px] font-semibold uppercase tracking-[0.05em] text-ink-muted">
-              Notice issuer
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={onOpen}
-            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-brand-subtle px-2.5 text-[12px] font-bold text-brand transition-colors hover:bg-brand hover:text-on-brand cursor-pointer"
-          >
-            Open notice board
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+      <h2 className="mt-2.5 font-display text-[17px] font-bold leading-snug tracking-tight text-ink">
+        {announcement.title}
+      </h2>
+      {announcement.body && (
+        <p className="mt-1.5 line-clamp-3 text-[15px] leading-[1.45] text-ink-body">
+          {announcement.body}
+        </p>
+      )}
+
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <span className="truncate text-[12px] font-semibold text-ink-muted">
+          {announcement.authorName}
+        </span>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-brand cursor-pointer"
+        >
+          Read notice
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
     </article>
   );
@@ -149,12 +140,11 @@ function GistCard({
   const named = !anonymous && Boolean(authorName);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong">
-      <div className="flex flex-1 flex-col gap-2.5 p-4">
+    <article className="border-b border-line bg-surface px-4 pt-4 pb-3">
         {/* Author line: named posts show a face, anonymous ones state the rule. */}
         <div className="flex items-center gap-2.5">
           {named ? (
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-subtle text-[11px] font-bold text-brand">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-[12px] font-bold text-brand">
               {authorName
                 .split(/\s+/)
                 .slice(0, 2)
@@ -163,20 +153,20 @@ function GistCard({
                 .toUpperCase()}
             </span>
           ) : (
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted">
-              <UserRound className="h-4 w-4" aria-hidden="true" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted">
+              <UserRound className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[12.5px] font-bold leading-tight text-ink">
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[15px] font-bold text-ink">
               {named ? authorName : 'Anonymous'}
             </p>
-            <p className="truncate text-[10.5px] font-medium leading-tight text-ink-muted">
+            <p className="truncate text-[11.5px] font-medium text-ink-muted">
               {named ? 'Posted with their name' : 'Name hidden from everyone'}
             </p>
           </div>
           {confession.createdAt && (
-            <span className="type-timestamp shrink-0">
+            <span className="shrink-0 text-[11.5px] font-medium text-ink-muted">
               {formatShortTime(confession.createdAt)}
             </span>
           )}
@@ -198,14 +188,13 @@ function GistCard({
         </p>
 
         {named ? null : (
-          <p className="text-[10.5px] font-medium leading-snug text-ink-muted">
+          <p className="text-[11px] font-medium leading-snug text-ink-muted">
             Posted anonymously — no name is shown on this post.
           </p>
         )}
-      </div>
 
       {/* Tactile action bar. Every control routes to the Gist screen that owns the real flow. */}
-      <div className="gx-action-bar px-1.5 pb-1.5">
+      <div className="gx-action-bar">
         <button
           type="button"
           onClick={onOpen}
@@ -248,8 +237,6 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onOpenNotices,
   onOpenGist,
   onComposeGist,
-  calendarEvents = [],
-  onOpenCampus,
 }) => {
   const [segment, setSegment] = useState<Segment>('campus');
 
@@ -284,30 +271,58 @@ export const FeedView: React.FC<FeedViewProps> = ({
         : 'Nothing on campus yet. Share the first Gist.';
 
   return (
-    <div className="space-y-4 bg-transparent">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="type-page-title">
-            Feed
-          </h1>
-          <p className="text-[12.5px] font-medium text-ink-muted">
-            {currentUser.department || 'Campus'} · scoped to you
-          </p>
-        </div>
-        <GlassSegmented
-          className="w-full sm:w-auto"
-          label="Feed scope"
-          items={[
-            { key: 'campus', label: 'Campus' },
-            { key: 'class', label: 'My Class' },
+    <div className="bg-transparent pb-4">
+      {/* One slim official strip — the only place notices leak into Home. */}
+      <button
+        type="button"
+        onClick={onOpenNotices}
+        className="mx-4 mb-3 flex items-center gap-2.5 rounded-2xl bg-brand-subtle px-3.5 py-2.5 text-left cursor-pointer"
+      >
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
+          {currentUser.department || 'Campus'}
+          {classNotices.length > 0
+            ? ` · ${classNotices.length} notice${classNotices.length === 1 ? '' : 's'} for your class`
+            : ' · scoped to you'}
+        </span>
+        <span className="flex shrink-0 items-center text-[12px] font-bold text-brand">
+          Notices
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </button>
+
+      <MomentsStrip currentUserId={currentUser.uid} />
+
+      {/* Underline segments: the prototype's Home tabs, not a pill switcher. */}
+      <div className="sticky top-14 z-10 flex border-b border-line bg-canvas px-2">
+        {(
+          [
+            { key: 'campus', label: 'For you' },
+            { key: 'class', label: 'My class' },
             { key: 'official', label: 'Notices' },
-          ]}
-          value={segment}
-          onChange={(next) => setSegment(next as Segment)}
-        />
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setSegment(item.key)}
+            aria-current={segment === item.key ? 'true' : undefined}
+            className="relative flex-1 py-3 text-[14px] font-bold cursor-pointer"
+          >
+            <span className={segment === item.key ? 'text-ink' : 'text-ink-muted'}>
+              {item.label}
+            </span>
+            {segment === item.key && (
+              <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />
+            )}
+          </button>
+        ))}
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5">
+      <button
+        type="button"
+        onClick={onComposeGist}
+        className="flex w-full items-center gap-3 border-b border-line bg-surface px-4 py-3 text-left cursor-pointer"
+      >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-[12px] font-bold text-brand">
           {currentUser.fullName
             .split(/\s+/)
@@ -316,37 +331,27 @@ export const FeedView: React.FC<FeedViewProps> = ({
             .join('')
             .toUpperCase()}
         </span>
-        <button
-          type="button"
-          onClick={onComposeGist}
-          className="min-h-[40px] flex-1 rounded-full bg-sunken px-4 text-left text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas cursor-pointer"
-        >
-          Share something with your campus…
-        </button>
-      </div>
-
-      <TodayStrip events={calendarEvents} onOpenCampus={onOpenCampus} />
-
-      <MomentsStrip currentUserId={currentUser.uid} />
+        <span className="flex-1 rounded-full bg-sunken px-4 py-2.5 text-left text-[14px] text-ink-muted">
+          What&apos;s happening on campus?
+        </span>
+      </button>
 
       {mixed.length === 0 ? (
-        <div className="rounded-xl border border-line bg-surface p-6 text-center">
-          <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-xl bg-brand-subtle text-brand">
-            <Megaphone className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <p className="text-[14px] font-semibold text-ink">{emptyCopy}</p>
+        <div className="px-8 py-16 text-center">
+          <div className="text-5xl">🪑</div>
+          <div className="mt-3 font-display text-lg font-bold text-ink">Quiet in the back row</div>
+          <p className="mt-1 text-sm text-ink-muted">{emptyCopy}</p>
           <button
             type="button"
             onClick={onComposeGist}
-            className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-brand px-4 text-[13px] font-bold text-on-brand"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand px-5 text-[13px] font-bold text-on-brand cursor-pointer"
           >
             Open Gist
           </button>
         </div>
       ) : (
-        /* Two columns once there is room: on a desktop the feed should use the
-           workspace it is given instead of stacking a phone-width column. */
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3 [&>*]:min-w-0">
+        /* Full-bleed rows on a phone; columns only once there is room. */
+        <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-3 md:px-3 2xl:grid-cols-3 [&>*]:min-w-0">
           {mixed.map((row) =>
             row.kind === 'notice' ? (
               <NoticeCard
@@ -362,8 +367,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
               />
             )
           )}
-          <p className="py-4 text-center text-[12.5px] font-medium text-ink-muted">
-            You&apos;re all caught up. Fresh posts only, no endless scroll.
+          <p className="col-span-full px-4 py-8 text-center text-xs font-medium text-ink-muted">
+            You&apos;re all caught up 🎉
           </p>
         </div>
       )}
