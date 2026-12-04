@@ -795,6 +795,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {currentUser.department}
           </p>
 
+          {/* The prototype's three centred figures, straight under the name. */}
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {[
+              { label: 'Posts', value: postCount },
+              { label: 'Moments', value: momentCount },
+              { label: 'Connections', value: connections },
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-2xl bg-surface p-3 text-center shadow-resting">
+                <p className="font-display text-xl font-extrabold leading-none tabular-nums text-ink">
+                  {stat.value}
+                </p>
+                <p className="mt-1 truncate text-xs font-semibold text-ink-muted">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+
           {canEditOwnName && !editingName && (
             <button
               type="button"
@@ -959,21 +975,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           )}
 
-          {/* Stat tiles — the prototype's three centred figures. */}
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { label: 'Posts', value: postCount },
-              { label: 'Moments', value: momentCount },
-              { label: 'Connections', value: connections },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl bg-surface p-3 text-center shadow-resting">
-                <p className="font-display text-xl font-extrabold leading-none tabular-nums text-ink">
-                  {stat.value}
-                </p>
-                <p className="mt-1 truncate text-xs font-semibold text-ink-muted">{stat.label}</p>
-              </div>
-            ))}
-          </div>
 
           {/* Open to — turns the profile into a signal */}
           {openTo.length > 0 && (
