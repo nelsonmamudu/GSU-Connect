@@ -191,6 +191,11 @@
      is why it has its own name rather than reusing ink: ink is near-white in the
      dark theme and would land at 1.44:1 on the yellow. 12.33:1, either theme. */
   --color-on-accent: #101a14;
+  /* The same yellow, as text on the deep-green welcome hero. It is held apart
+     from --color-accent so the palette guardrail (which bans `text-accent` on a
+     white surface) keeps its meaning, while the prototype's yellow headline
+     stays legible on green: 7.0:1 on #06603a. */
+  --color-accent-on-brand: #ffd23f;
   /* coral: reactions, unread dots, destructive actions. The prototype's
      #ff5a4e is 3.08:1 on white, so it is the line and the icon weight; the
      readable coral is #c62828 at 5.62:1. */
@@ -1461,6 +1466,29 @@ html.dark .scrim-soft {
 .auth-stack-card {
   border-radius: 16px;
   overflow: hidden;
+}
+
+/* The welcome screen is a green hero, as in the redesign prototype: the brand
+   deep green fills the viewport so the white product cards and the yellow
+   primary read as a poster before anyone is asked for a password. The palette
+   is frozen to its light values on purpose — the hero is a poster, so it must
+   look identical in light and dark mode rather than inverting to a light green
+   field with dark cards. */
+.auth-welcome-hero {
+  --color-canvas: #f4f5f0;
+  --color-surface: #ffffff;
+  --color-sunken: #e9ece4;
+  --color-line: #e2e6dd;
+  --color-line-strong: #cdd3c8;
+  --color-ink: #101a14;
+  --color-ink-soft: #2c3a31;
+  --color-ink-body: #47544b;
+  --color-ink-muted: #5f6b63;
+  --color-brand: #087a48;
+  --color-on-brand: #ffffff;
+  --color-accent: #ffd23f;
+  --color-on-accent: #101a14;
+  background: #06603a;
 }
 
 .auth-rise {

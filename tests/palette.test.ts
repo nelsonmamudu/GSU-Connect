@@ -65,6 +65,13 @@ test('yellow is a fill and never carries text', () => {
   );
 });
 
+test('the hero yellow clears AA on the deep-green welcome hero', () => {
+  // The one place yellow is text: the welcome headline, on #06603a rather than
+  // white. It has its own token so the fill guardrail above keeps its meaning.
+  const ratio = contrast(token('accent-on-brand'), '#06603a');
+  assert.ok(ratio >= 4.5, `accent-on-brand on the hero is ${ratio.toFixed(2)}`);
+});
+
 test('text on the yellow fill stays dark in both themes', () => {
   // The fill is light in the dark theme too, so on-accent must not follow ink,
   // which flips to near-white. This is the trap the token exists to avoid.

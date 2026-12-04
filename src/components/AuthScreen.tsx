@@ -172,7 +172,7 @@ function WelcomeStack() {
       aria-hidden="true"
       className="relative mx-auto mb-5 h-[286px] w-full max-w-[352px] select-none sm:h-[300px] lg:mb-0 lg:h-[430px] lg:max-w-[440px] lg:scale-[1.16]"
     >
-      <div className="auth-float-a absolute left-0 top-0 w-[82%]">
+      <div className="auth-float-a absolute left-0 top-0 w-[82%] -rotate-3">
         <div className="auth-stack-card p-3.5">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold text-brand">
             <BadgeCheck className="h-3.5 w-3.5" /> Verified notice
@@ -184,7 +184,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-b absolute right-0 top-[100px] w-[88%] lg:top-[136px]">
+      <div className="auth-float-b absolute right-0 top-[100px] w-[88%] rotate-2 lg:top-[136px]">
         <div className="auth-stack-card p-3.5">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-soft">
             <MessageSquare className="h-3.5 w-3.5 text-brand" /> Class group
@@ -200,7 +200,7 @@ function WelcomeStack() {
         </div>
       </div>
 
-      <div className="auth-float-c absolute bottom-[8px] left-[3%] w-[70%] lg:bottom-[30px]">
+      <div className="auth-float-c absolute bottom-[8px] left-[3%] w-[70%] rotate-1 lg:bottom-[30px]">
         <div className="auth-stack-card flex items-center gap-3 p-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-subtle/80 text-brand ring-1 ring-brand/15">
             <FileText className="h-4 w-4" />
@@ -1375,14 +1375,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         <span aria-hidden="true" />
       ) : mode === 'welcome' ? (
         <div className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-brand text-on-brand shadow-[0_10px_22px_-14px_rgba(6,61,43,0.9),inset_0_1px_0_rgba(255,255,255,0.28)]">
+          <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-white/15 text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             <GraduationCap className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-display text-[17px] font-extrabold leading-tight tracking-tight text-ink">
+            <p className="font-display text-[17px] font-extrabold leading-tight tracking-tight text-on-brand">
               GSU Connect
             </p>
-            <p className="text-[12px] text-ink-muted">Gombe State University</p>
+            <p className="text-[12px] text-on-brand/75">Gombe State University</p>
           </div>
         </div>
       ) : (
@@ -1445,7 +1445,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ) : null;
 
   return (
-    <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
+    <div
+      className={`app-shell relative min-h-[100dvh] overflow-x-clip ${
+        mode === 'welcome' ? 'auth-welcome-hero' : 'bg-transparent'
+      }`}
+    >
       <div
         className={`mx-auto flex w-full flex-col bg-transparent px-5 sm:px-6 ${
           mode === 'welcome'
@@ -1473,18 +1477,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <WelcomeStack />
               </div>
               <div className="auth-rise lg:order-1">
-                <p className="mb-3 hidden items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-brand lg:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                <p className="mb-3 hidden items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-on-brand/80 lg:inline-flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                   Verified campus network
                 </p>
                 <h1
                   ref={welcomeHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-ink outline-none sm:text-[38px] lg:text-[52px]"
+                  className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-on-brand outline-none sm:text-[38px] lg:text-[52px]"
                 >
-                  Your verified<br />GSU community.
+                  Your campus,<br /><span className="text-accent-on-brand">all in one place.</span>
                 </h1>
-                <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-ink-body lg:max-w-[36ch] lg:text-[15.5px]">
+                <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-on-brand/80 lg:max-w-[36ch] lg:text-[15.5px]">
                   Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
                 </p>
 
@@ -1497,9 +1501,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   ].map(({ Icon, label }) => (
                     <li
                       key={label}
-                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft"
+                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-on-brand/85"
                     >
-                      <Icon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                      <Icon className="h-3.5 w-3.5 text-accent-on-brand" aria-hidden="true" />
                       {label}
                     </li>
                   ))}
@@ -1519,14 +1523,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => switchMode('signup')}
-                  className="lg lg-prim relative flex h-[54px] w-full items-center justify-center rounded-full border-0 px-5 text-[15px] font-semibold cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="relative flex h-[54px] w-full items-center justify-center rounded-full border-0 bg-accent px-5 text-[15px] font-extrabold text-on-accent shadow-raised transition-transform active:scale-[0.99] cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   Create account
                 </button>
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  className="lg relative flex h-[54px] w-full items-center justify-center rounded-full border-0 px-5 text-[15px] font-semibold text-ink cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                  className="relative flex h-[54px] w-full items-center justify-center rounded-full border border-on-brand/30 bg-transparent px-5 text-[15px] font-semibold text-on-brand cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   Sign in
                 </button>
@@ -1534,12 +1538,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               <nav
                 aria-label="Policies and support before signup"
-                className="mt-1 flex min-h-11 items-center justify-center whitespace-nowrap text-[12px] leading-none text-ink-muted"
+                className="mt-1 flex min-h-11 items-center justify-center whitespace-nowrap text-[12px] leading-none text-on-brand/75"
               >
                 <a
                   href="#sheet-terms"
                   data-sheet="terms"
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-on-brand underline underline-offset-2"
                 >
                   Terms of Use
                 </a>
@@ -1547,20 +1551,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <a
                   href="#sheet-privacy"
                   data-sheet="privacy"
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-on-brand underline underline-offset-2"
                 >
                   Privacy Policy
                 </a>
                 <span aria-hidden="true">·</span>
                 <a
                   href={SUPPORT_MAILTO}
-                  className="inline-flex min-h-11 items-center px-2 font-semibold text-brand underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-on-brand underline underline-offset-2"
                 >
                   Contact support
                 </a>
               </nav>
 
-              <p className="mt-0.5 text-center text-[12px] leading-snug text-ink-muted">
+              <p className="mt-0.5 text-center text-[12px] leading-snug text-on-brand/70">
                 Independent and student-built. Not affiliated with or endorsed by Gombe State University.
               </p>
             </div>
