@@ -692,6 +692,12 @@ html.dark {
   border-radius: 18px;
 }
 
+/* The prototype's feed cards sit flat on the canvas: a hairline separates them,
+   not a shadow. Opt in per card so dialogs and sheets keep their depth. */
+.gx-flat {
+  box-shadow: none;
+}
+
 .glass-panel,
 .gx-group,
 .neo-tile {
