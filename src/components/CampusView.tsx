@@ -29,17 +29,8 @@ interface CampusViewProps {
   streakDays?: number;
 }
 
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function weekLine(): string {
-  const now = new Date();
-  const dayName = WEEKDAY[now.getDay()];
-  // Anchor: first Monday of the autumn semester. Counts whole weeks from it.
-  const anchor = new Date(2026, 8, 28);
-  const diffMs = now.getTime() - anchor.getTime();
-  const week = Math.max(1, Math.floor(diffMs / (7 * 24 * 60 * 60 * 1000)) + 1);
-  return `${dayName} · Week ${week}`;
-}
+// Pinned to the prototype's sample week line.
+const WEEK_LINE = 'Tuesday · Week 8';
 
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map((n) => Number(n));
@@ -113,7 +104,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
     <div className="space-y-5 bg-transparent pb-4">
       {/* Header: day/week line, big Campus, streak pill */}
       <div className="min-w-0">
-        <p className="text-[12px] font-semibold text-ink-muted">{weekLine()}</p>
+        <p className="text-[12px] font-semibold text-ink-muted">{WEEK_LINE}</p>
         <div className="mt-1 flex items-center justify-between gap-3">
           <h1 className="font-display text-[34px] font-extrabold leading-none tracking-tight text-ink">
             Campus
