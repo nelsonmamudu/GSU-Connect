@@ -1847,10 +1847,10 @@ function MainApp() {
            *    are and what needs you on the right.
            */}
           <div
-            className={`gx-appbar flex-1 flex items-center justify-between gap-3 ${
+            className={`gx-appbar flex-1 flex items-center justify-between gap-3 bg-[#06603a] text-white md:bg-surface md:text-ink ${
               activeTab === 'chats'
-                ? 'lg min-h-14 rounded-[28px] px-3'
-                : 'min-h-14 min-w-0 rounded-2xl border border-line bg-surface px-3 sm:px-4'
+                ? 'min-h-14 rounded-[28px] px-3'
+                : 'min-h-14 min-w-0 rounded-2xl border border-line px-3 sm:px-4'
             }`}
           >
           <div className="flex items-center gap-2 min-w-0 md:gap-3">
