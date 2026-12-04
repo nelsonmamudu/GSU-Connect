@@ -1463,6 +1463,29 @@ html.dark .scrim-soft {
   overflow: hidden;
 }
 
+/* The welcome screen is a green hero, as in the redesign prototype: the brand
+   deep green fills the viewport so the white product cards and the yellow
+   primary read as a poster before anyone is asked for a password. The palette
+   is frozen to its light values on purpose — the hero is a poster, so it must
+   look identical in light and dark mode rather than inverting to a light green
+   field with dark cards. */
+.auth-welcome-hero {
+  --color-canvas: #f4f5f0;
+  --color-surface: #ffffff;
+  --color-sunken: #e9ece4;
+  --color-line: #e2e6dd;
+  --color-line-strong: #cdd3c8;
+  --color-ink: #101a14;
+  --color-ink-soft: #2c3a31;
+  --color-ink-body: #47544b;
+  --color-ink-muted: #5f6b63;
+  --color-brand: #087a48;
+  --color-on-brand: #ffffff;
+  --color-accent: #ffd23f;
+  --color-on-accent: #101a14;
+  background: #06603a;
+}
+
 .auth-rise {
   animation: page-in 300ms var(--gx-ease) backwards;
 }
