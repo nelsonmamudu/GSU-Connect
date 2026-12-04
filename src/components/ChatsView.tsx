@@ -2833,7 +2833,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         <button
           type="button"
           onClick={() => onOpenAnnouncements?.(block.pill!.scope)}
-          className="w-full min-h-[54px] rounded-xl glass-card hover:border-success-line dark:hover:border-brand px-3 py-2 flex items-center gap-3 text-left transition-colors cursor-pointer"
+          className="w-full min-h-[54px] border-b border-line px-1 py-2 flex items-center gap-3 text-left transition-colors hover:bg-sunken/50 cursor-pointer"
         >
           <span className="w-9 h-9 rounded-xl bg-warn-line dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
             <Megaphone className="w-4 h-4" />
