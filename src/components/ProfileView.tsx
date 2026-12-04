@@ -742,10 +742,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div className="max-w-2xl mx-auto space-y-4 bg-transparent">
       {/* Avatar hero — fades into the glass header between tabs */}
-      <div className="gx-card relative overflow-hidden rounded-[26px]">
+      <div className="gx-card gx-flat relative overflow-hidden rounded-[26px]">
         <div
           aria-hidden="true"
-          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#d9f2e6_0%,#e9f5ef_45%,#fffdf8_100%)] dark:bg-[radial-gradient(120%_160%_at_15%_0%,#0f3a2b_0%,#17291f_50%,#1d1b17_100%)]"
+          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#0b7a4c_0%,#06603a_55%,#04432a_100%)]"
         />
         <div className="relative -mt-12 px-4 pb-4 sm:px-5">
           <div className="flex items-end justify-between gap-3">
@@ -961,7 +961,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-line bg-surface p-2.5 shadow-resting"
+                className="rounded-2xl border border-line bg-surface p-2.5"
               >
                 <div className="flex items-center justify-between gap-1">
                   <p className="font-display text-[20px] font-extrabold leading-none tabular-nums text-ink">
