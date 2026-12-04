@@ -698,6 +698,31 @@ html.dark {
   box-shadow: none;
 }
 
+/*
+ * The app bar: the prototype's green chrome on phones. At md and up the rail
+ * already carries the brand, so the bar goes back to the neutral workspace
+ * surface. Unlayered on purpose so it beats the surface utilities on the
+ * element itself.
+ */
+@media (width < 48rem) {
+  .gx-appbar {
+    background: #06603a;
+    border-color: #06603a;
+  }
+  .gx-appbar .gx-appbar-ink,
+  .gx-appbar .gx-appbar-soft,
+  .gx-appbar .gx-appbar-soft * {
+    color: #fff;
+  }
+  .gx-appbar .gx-appbar-soft:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .gx-appbar .gx-appbar-mark {
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+  }
+}
+
 .glass-panel,
 .gx-group,
 .neo-tile {

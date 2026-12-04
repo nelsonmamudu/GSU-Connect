@@ -1847,7 +1847,7 @@ function MainApp() {
            *    are and what needs you on the right.
            */}
           <div
-            className={`flex-1 flex items-center justify-between gap-3 ${
+            className={`gx-appbar flex-1 flex items-center justify-between gap-3 ${
               activeTab === 'chats'
                 ? 'lg min-h-14 rounded-[28px] px-3'
                 : 'min-h-14 min-w-0 rounded-2xl border border-line bg-surface px-3 sm:px-4'
@@ -1859,7 +1859,7 @@ function MainApp() {
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open campus menu"
               aria-expanded={mobileDrawerOpen}
-              className="md:hidden relative min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
+              className="gx-appbar-soft md:hidden relative min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
             >
               <span className="relative inline-flex">
                 <Menu className="w-5 h-5" />
@@ -1871,7 +1871,7 @@ function MainApp() {
                 )}
               </span>
             </button>
-            <div className="md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
+            <div className="gx-appbar-mark md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
               <GraduationCap className="w-4 h-4" />
             </div>
             {/* Desktop: an eyebrow over the title, so the workspace states its own context. */}
@@ -1883,7 +1883,7 @@ function MainApp() {
                 {pageTitle}
               </h1>
             </div>
-            <h1 className="truncate text-base font-bold text-ink md:hidden">
+            <h1 className="gx-appbar-ink truncate text-base font-bold text-ink md:hidden">
               {pageTitle}
             </h1>
           </div>
@@ -1908,8 +1908,10 @@ function MainApp() {
                 {currentUser.fullName}
               </span>
             </button>
-            <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
-            <span className="hidden text-[11px] font-mono truncate text-ink-muted sm:inline md:hidden lg:inline">
+            <span className="gx-appbar-soft inline-flex">
+              <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
+            </span>
+            <span className="gx-appbar-soft hidden text-[11px] font-mono truncate text-ink-muted sm:inline md:hidden lg:inline">
               {currentUser.idNumber}
             </span>
           </div>
