@@ -25,6 +25,7 @@
     "test:engagement-merge": "tsx --test tests/engagement-merge.test.ts",
     "test:engagement-db": "node supabase/tests/campus-engagement.mjs",
     "test:leaderboard": "tsx --test tests/leaderboard.test.ts",
+    "check:migrations": "node scripts/check-migrations.mjs",
     "test:palette": "tsx --test tests/palette.test.ts",
     "test:touch-targets": "node --test tests/touch-targets.test.mjs",
     "test:reduced-motion": "node --test tests/reduced-motion.test.mjs",
