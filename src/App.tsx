@@ -1834,7 +1834,7 @@ function MainApp() {
         <header
           className={`sticky top-0 z-20 pt-safe ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
-          } ${activeTab === 'profile' ? 'max-md:hidden' : ''} ${
+          } ${activeTab === 'profile' || activeTab === 'chats' ? 'max-md:hidden' : ''} ${
             activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
           }`}
         >

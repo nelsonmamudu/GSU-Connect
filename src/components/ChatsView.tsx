@@ -43,6 +43,7 @@ import {
   Radio,
   Reply,
   Search,
+  SquarePen,
   Send,
   ShieldCheck,
   SmilePlus,
@@ -2970,16 +2971,45 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           activeChat ? 'hidden xl:flex' : 'flex'
         }`}
       >
+        {/* The prototype's Chats header: a big title, the round new-chat action,
+            then a pill search field and flat filter chips. */}
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-display text-[32px] font-extrabold leading-none tracking-tight text-ink">
+            Chats
+          </h1>
+          <button
+            type="button"
+            onClick={() => setStarredModalOpen(true)}
+            aria-label={`Starred Messages (${starredMessages.length})`}
+            title="View Starred Messages"
+            className="gx-press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink ring-1 ring-line"
+          >
+            <Star
+              className={`h-[18px] w-[18px] ${
+                starredMessages.length > 0 ? 'text-warn fill-current' : 'text-ink-muted'
+              }`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onBrowsePeople}
+            aria-label="New chat"
+            className="gx-press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand"
+          >
+            <SquarePen className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
+        </div>
+
         <div className="flex items-center gap-2">
-              <div className="gx-capsule gx-rim relative flex min-w-0 flex-1 items-center">
-                <Search className="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted" />
+              <div className="relative flex min-w-0 flex-1 items-center">
+                <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-ink-muted" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search chats"
+                  placeholder="Search chats, people, groups"
                   aria-label="Search chats by name, department, or matric number"
-                  className="min-h-[44px] w-full rounded-full border-0 bg-transparent pl-11 pr-10 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+                  className="h-10 w-full rounded-full border-0 bg-sunken pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -2993,26 +3023,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setStarredModalOpen(true)}
-                aria-label={`Starred Messages (${starredMessages.length})`}
-                title="View Starred Messages"
-                className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3 text-ink-soft"
-              >
-                <Star
-                  className={`w-4 h-4 ${
-                    starredMessages.length > 0
-                      ? 'text-warn fill-current'
-                      : 'text-ink-muted'
-                  }`}
-                />
-                {starredMessages.length > 0 && (
-                  <span className="text-xs font-bold font-mono tabular-nums">
-                    {starredMessages.length}
-                  </span>
-                )}
-              </button>
             </div>
 
             <div
@@ -3029,17 +3039,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     aria-selected={active}
                     type="button"
                     onClick={() => setListFilter(chip.id)}
-                    className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${
+                    className={`gx-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
                       active
-                        ? 'bg-ink text-surface shadow-[0_6px_16px_-10px_rgba(20,20,20,0.45)]'
-                        : 'gx-chip text-ink-soft'
+                        ? 'bg-ink text-canvas'
+                        : 'bg-surface text-ink ring-1 ring-line'
                     }`}
                   >
                     {chip.label}
                     {chip.count ? (
                       <span
-                        className={`min-w-[18px] rounded-full px-1 font-mono text-[12px] font-bold tabular-nums ${
-                          active ? 'bg-surface/25 text-surface' : 'bg-brand-subtle text-brand'
+                        className={`min-w-[18px] rounded-full px-1.5 text-[12px] font-bold tabular-nums ${
+                          active ? 'bg-brand text-on-brand' : 'bg-brand-subtle text-brand'
                         }`}
                       >
                         {chip.count > 99 ? '99+' : chip.count}
@@ -3203,7 +3213,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         </span>
                       </h2>
                     </div>
-                    <div className="gx-group divide-y divide-line/60 overflow-hidden">
+                    <div className="divide-y divide-line">
                       {sortedChats.pinned.map(renderChatRow)}
                     </div>
                   </div>
@@ -3242,10 +3252,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             0
                           );
                           return (
-                            <div
-                              key={card.key}
-                              className="rounded-xl border border-line bg-sunken/60 p-2 space-y-2"
-                            >
+                            <div key={card.key} className="space-y-2 border-b border-line pb-2 last:border-b-0">
                               <button
                                 type="button"
                                 onClick={() => toggleCommunityCollapsed(card.key)}
@@ -3322,7 +3329,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="divide-y divide-line/60">{sortedChats.dms.map(renderChatRow)}</div>
+                      <div className="divide-y divide-line">{sortedChats.dms.map(renderChatRow)}</div>
                     )}
                   </div>
                 )}
