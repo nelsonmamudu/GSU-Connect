@@ -2,7 +2,8 @@ import { FeedView } from './components/FeedView';
 import type { CreateAction } from './components/CreateSheet';
 import { StreakCard } from './components/StreakCard';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
-import { useEngagement } from './lib/campusEngagement';
+import { useEngagement, useLeaderboard } from './lib/campusEngagement';
+import { LeaderboardCard } from './components/LeaderboardCard';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
 const LazyStaffVouchInbox = React.lazy(() =>
@@ -1178,6 +1179,13 @@ function MainApp() {
   // person's numbers on screen.
   const storedEngagement = useEngagement(currentUser?.uid ?? null);
 
+  // The weekly cohort board. Re-read whenever the streak moves, because scoring
+  // and standings move together.
+  const leaderboard = useLeaderboard(
+    currentUser?.uid ?? null,
+    storedEngagement.snapshot?.streak?.current ?? null,
+  );
+
   /**
    * Engagement, in two layers.
    *
@@ -2252,11 +2260,14 @@ function MainApp() {
                 onProfileUpdated={refreshOwnProfile}
                 onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
                 engagement={
-                  <StreakCard
-                    streak={engagement.streak}
-                    points={engagement.points}
-                    badges={engagement.badges}
-                  />
+                  <div className="space-y-2.5">
+                    <StreakCard
+                      streak={engagement.streak}
+                      points={engagement.points}
+                      badges={engagement.badges}
+                    />
+                    <LeaderboardCard state={leaderboard} />
+                  </div>
                 }
               />
             </React.Suspense>

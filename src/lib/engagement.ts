@@ -320,7 +320,7 @@ export interface EngagementSnapshot {
   streak: {
     current: number;
     longest: number;
-    /** Banked freezes, 0-2. */
+    /** Banked freezes. The spec allows one at a time (20261243). */
     freezes: number;
     /** True when the stored `last_active_on` is today. */
     activeToday: boolean;

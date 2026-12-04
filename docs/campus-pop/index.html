@@ -222,8 +222,10 @@
         <code>record_campus_activity()</code> takes the <em>caller's</em> local day, so a student in
         Kano is credited on their calendar and not on the database's UTC date. Calling it twice in
         a day is a no-op.</td>
-        <td>Freezes are earned and capped at two, but nothing spends one yet; there is no UI for
-        it.</td>
+        <td>A freeze is now <em>spent</em>. When the gap since the last counted day is exactly two
+        — one missed day — and a freeze is held, the chain continues and the bridged day is written
+        with <code>counted_by = 'freeze'</code>. A longer gap is a real break, and the freeze is
+        kept. The cap came down from two to the spec's one.</td>
       </tr>
       <tr>
         <td><strong>Badges</strong></td>
@@ -241,9 +243,13 @@
       </tr>
       <tr>
         <td><strong>Leaderboard</strong></td>
-        <td>—</td>
-        <td>Still no query, and none invented. The Monday cohort board needs a decision about
-        whether points are public before it can exist.</td>
+        <td><code>campus_cohort_leaderboard()</code>, a <code>security-definer</code> function. It
+        returns the top three of the caller's own department and level, plus the caller's row, and
+        nothing else — which is the answer to whether points are public: they are not. The window
+        starts at <code>campus_week_start()</code>, a Monday, so the board resets weekly by
+        construction rather than by a cron job.</td>
+        <td>Still narrow, on purpose. A cohort of one is not shown as a leaderboard, and a reader on
+        zero points is <code>4th</code>-less: their rank is null, not a made-up number.</td>
       </tr>
     </tbody>
   </table>
@@ -264,12 +270,17 @@
     authored-only points, unearned badges staying locked, a gap breaking a streak rather than
     bridging it, local day keys across midnight. <code>tests/engagement-merge.test.ts</code> — 11
     tests on the merge, including that an empty snapshot does not zero out real work and that a
-    held badge survives its notice being deleted. And <code>supabase/tests/campus-engagement.mjs</code>
-    — 34 checks that run the migrations against real Postgres: the mint refuses a browser, the
+    held badge survives its notice being deleted. <code>tests/leaderboard.test.ts</code> — 12 tests
+    on what the board is allowed to say: a reader inside the top three is not drawn twice, a reader
+    outside it is appended and marked, zero points reads as a dash rather than a rank, and an empty
+    or failed read never looks like a win. And <code>supabase/tests/campus-engagement.mjs</code>
+    — 68 checks that run the migrations against real Postgres: the mint refuses a browser, the
     reward pays once per source, a second visit in a day does not inflate the run, a missed day
-    resets it, and every seventh day banks exactly one freeze up to the cap of two. Run
-    <code>npm run test:engagement</code>, <code>test:engagement-merge</code> and
-    <code>test:engagement-db</code>.
+    resets it, one missed day <em>with a freeze held</em> does not, a gap of three is never
+    bridged, every seventh day banks exactly one freeze up to the spec's cap of one, and the board
+    returns four rows to a fourth-place reader and three to a student already on it. Run
+    <code>npm run test:engagement</code>, <code>test:engagement-merge</code>,
+    <code>test:leaderboard</code> and <code>test:engagement-db</code>.
   </p>
 </section>
 

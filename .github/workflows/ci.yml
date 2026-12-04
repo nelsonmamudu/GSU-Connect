@@ -48,6 +48,7 @@ jobs:
           npm run test:palette
           npm run test:engagement
           npm run test:engagement-merge
+          npm run test:leaderboard
           npm run test:capability-seed
           npm run test:crash
           npm run test:api-crash

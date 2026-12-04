@@ -18,6 +18,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { REASON_LABELS } from './engagement';
+import { shapeBoard } from './leaderboard';
+import type { BoardRow, Leaderboard } from './leaderboard';
 import type { BadgeFamily, EngagementSnapshot, PointReason, PointsBreakdown } from './engagement';
 
 export interface EngagementState {
@@ -48,6 +50,8 @@ export function forgetEngagement(): void {
   cached = null;
   cachedFor = null;
   loading = null;
+  boardCache = null;
+  boardFor = null;
   emit();
 }
 
@@ -242,3 +246,85 @@ export function useEngagement(uid: string | null): EngagementState {
   return state;
 }
 
+
+/* -------------------------------------------------------------- leaderboard */
+
+/**
+ * Where the weekly cohort board stands.
+ *
+ * `status` is deliberately three-valued. A read that has not happened yet, a
+ * read that failed, and a board with no scores are three different facts, and
+ * only the last one means "nobody has scored". Collapsing a failure into an
+ * empty board would show a student a blank ranking on a flaky connection and
+ * imply their cohort did nothing all week.
+ */
+export type BoardStatus = 'loading' | 'ready' | 'unavailable';
+
+export interface BoardState {
+  status: BoardStatus;
+  board: Leaderboard | null;
+}
+
+// Keyed by uid so signing out cannot leak the previous person's board, and
+// reset by forgetEngagement() alongside the rest of the cache.
+let boardCache: BoardState | null = null;
+let boardFor: string | null = null;
+
+/**
+ * Read the board once per sign-in.
+ *
+ * The function is stable `security definer` and returns only the rows the caller
+ * is allowed to see, so there is no filtering to do here — and nothing to widen.
+ */
+async function loadBoard(uid: string): Promise<BoardState> {
+  try {
+    const { data, error } = await supabase.rpc('campus_cohort_leaderboard');
+    if (error) {
+      // 42883 / PGRST202: the migration has not run on this project yet. That is
+      // the same situation as the tables being absent, not an error to show.
+      if (error.code === '42883' || error.code === 'PGRST202' || /does not exist/i.test(error.message || '')) {
+        return { status: 'unavailable', board: null };
+      }
+      return { status: 'unavailable', board: null };
+    }
+    return { status: 'ready', board: shapeBoard((data ?? []) as BoardRow[]) };
+  } catch {
+    return { status: 'unavailable', board: null };
+  }
+}
+
+/**
+ * The board for a signed-in person, kept in step with the rest of engagement.
+ *
+ * Refreshed when the engagement snapshot changes, because scoring and the board
+ * move together: a student who just earned a day's points should not have to
+ * reload to see where that put them.
+ */
+export function useLeaderboard(uid: string | null, refreshKey?: unknown): BoardState {
+  const [state, setState] = useState<BoardState>(() =>
+    boardFor === uid && boardCache ? boardCache : { status: 'loading', board: null },
+  );
+
+  useEffect(() => {
+    if (!uid) {
+      setState({ status: 'loading', board: null });
+      return;
+    }
+
+    let active = true;
+    setState((previous) => (previous.status === 'ready' ? previous : { status: 'loading', board: null }));
+
+    void loadBoard(uid).then((next) => {
+      if (!active) return;
+      boardCache = next;
+      boardFor = uid;
+      setState(next);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [uid, refreshKey]);
+
+  return state;
+}
