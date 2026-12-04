@@ -32,40 +32,45 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
 
   return (
     <section aria-label="Your engagement" className="space-y-2.5">
-      {/* Streak: amber-to-coral wash, the one place the two role colours meet. */}
-      <div className="relative overflow-hidden rounded-[22px] border border-accent-line bg-accent-subtle p-4">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-coral/10"
-        />
-        <div className="relative flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-coral/15 text-coral">
-            <Flame className="h-6 w-6" aria-hidden="true" />
+      {/* The prototype's dark "Scholar" card: yellow badge, points, flame and
+          one progress bar. Every figure is still a derived count, not a score. */}
+      <div className="rounded-3xl bg-[#131d17] p-4 text-white dark:bg-[#1b2a21]">
+        <div className="flex items-center gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-on-accent">
+            {unlocked.length}
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-accent-deep">
-              Streak
-            </p>
-            <p className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-ink">
-              {days === 0
-                ? streak.longest > 0
-                  ? `Best run: ${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}`
-                  : 'Start a streak today'
-                : `${days} ${days === 1 ? 'day' : 'days'} in a row`}
-            </p>
-            <p className="mt-0.5 text-[11.5px] font-medium leading-snug text-ink-muted">
-              {streak.activeToday
-                ? 'Counted today. See you tomorrow.'
-                : 'Open the app or post to count today.'}
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="font-display text-lg font-bold">Scholar</p>
+            <p className="mt-0.5 text-xs text-white/60">
+              {points.total} {points.total === 1 ? 'point' : 'points'} · {unlocked.length} of{' '}
+              {badges.length} badges
             </p>
           </div>
-          <div className="shrink-0 text-right">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.06em] text-ink-muted">
-              Points
-            </p>
-            <p className="font-mono text-[17px] font-bold tabular-nums text-ink">{points.total}</p>
-          </div>
+          <p className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold tabular-nums">
+            <Flame className="h-4 w-4 text-[#ff7066]" aria-hidden="true" fill="currentColor" />
+            {days}
+          </p>
         </div>
+        <div
+          role="progressbar"
+          aria-label="Badges unlocked"
+          aria-valuemin={0}
+          aria-valuemax={badges.length}
+          aria-valuenow={unlocked.length}
+          className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"
+        >
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#2fd687] to-[#ffd23f]"
+            style={{ width: `${badges.length ? Math.round((unlocked.length / badges.length) * 100) : 0}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[11.5px] font-medium leading-snug text-white/60">
+          {days === 0
+            ? 'Open the app or post to start your streak.'
+            : streak.activeToday
+              ? 'Counted today. See you tomorrow.'
+              : 'Open the app or post to count today.'}
+        </p>
       </div>
 
       {/* Points: only awards the schema can prove, each with its count. */}
