@@ -138,6 +138,9 @@ const LazyGpaCalculatorScreen = React.lazy(() =>
 const LazyAcademicsView = React.lazy(() =>
   import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
 );
+const LazyCampusView = React.lazy(() =>
+  import('./components/CampusView').then((m) => ({ default: m.CampusView }))
+);
 import { isCurrentUserFounder } from './services/founder';
 
 const LazyRepositoryView = React.lazy(() =>
@@ -1595,16 +1598,15 @@ function MainApp() {
     feed: 0,
     chats: 1,
     gist: 3,
-    // Campus is a sheet now; its sections keep the slot they open from so the
-    // bar still shows where the student came from.
-    campus: 0,
+    // Campus is a tab now (slot 3, where Gist used to sit).
+    campus: 3,
     announcements: 0,
     academics: 0,
     profile: 4,
   };
   const activeTabIndex = tabSlots[activeTab] ?? 0;
   // The bar's five columns, in order. The create action sits in the middle.
-  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'gist', 'profile'];
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
@@ -2176,6 +2178,38 @@ function MainApp() {
               calendarEvents={calendarEvents}
               onOpenCampus={() => setCampusSheetOpen(true)}
             />
+          )}
+          {activeTab === 'campus' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus…</div>}>
+              <LazyCampusView
+                currentUser={currentUser}
+                calendarEvents={calendarEvents}
+                approvedUsers={approvedUsers}
+                onOpenNotices={() => setActiveTab('announcements')}
+                onOpenAcademics={() => setActiveTab('academics')}
+                onBrowsePeople={() => setActiveTab('people')}
+                streakDays={engagement.streak.current}
+              />
+            </React.Suspense>
+          )}
+          {activeTab === 'people' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people…</div>}>
+              <LazyPeopleView
+                currentUser={currentUser}
+                approvedUsers={approvedUsers}
+                chats={chatsForView}
+                nowMs={presenceNowMs}
+                onlineUserIds={onlineUserIds}
+                hasMore={paginationState.hasMoreApprovedUsers}
+                loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                initialSegment="study"
+                onStartDm={(chatId) => {
+                  setActiveChatId(chatId);
+                  setActiveTab('chats');
+                }}
+              />
+            </React.Suspense>
           )}
           {activeTab === 'gist' && (
             <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading Gist...</div>}>
