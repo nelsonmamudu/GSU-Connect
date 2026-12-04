@@ -2811,7 +2811,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 {unread > 0 && (
                   <span
                     aria-label={`${unread} unread messages`}
-                    className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[10.5px] font-bold leading-none tabular-nums text-on-brand shadow-[0_1px_2px_rgba(4,120,87,0.35)]"
+                    className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-accent px-1.5 text-[10.5px] font-bold leading-none tabular-nums text-on-accent shadow-[0_1px_2px_rgba(120,90,0,0.28)]"
                   >
                     {unread > 99 ? '99+' : unread}
                   </span>
@@ -3031,7 +3031,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     onClick={() => setListFilter(chip.id)}
                     className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${
                       active
-                        ? 'bg-brand text-on-brand shadow-[0_6px_16px_-8px_rgba(6,61,43,0.65)]'
+                        ? 'bg-ink text-surface shadow-[0_6px_16px_-10px_rgba(20,20,20,0.45)]'
                         : 'gx-chip text-ink-soft'
                     }`}
                   >
@@ -3039,7 +3039,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     {chip.count ? (
                       <span
                         className={`min-w-[18px] rounded-full px-1 font-mono text-[12px] font-bold tabular-nums ${
-                          active ? 'bg-white/25 text-on-brand' : 'bg-brand-subtle text-brand'
+                          active ? 'bg-surface/25 text-surface' : 'bg-brand-subtle text-brand'
                         }`}
                       >
                         {chip.count > 99 ? '99+' : chip.count}

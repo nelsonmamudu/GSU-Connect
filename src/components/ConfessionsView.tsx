@@ -544,7 +544,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     const comments = commentCounts[post.id] || 0;
 
     return (
-      <article key={post.id} className="gx-card gx-post overflow-hidden">
+      <article key={post.id} className="gx-card gx-flat gx-post overflow-hidden">
         <div className="flex items-center justify-between gap-2 px-4 pt-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <div
@@ -803,7 +803,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       <button
         type="button"
         onClick={openComposer}
-        className="gx-card gx-press flex w-full items-center gap-3 rounded-[20px] p-3 text-left"
+        className="gx-card gx-flat gx-press flex w-full items-center gap-3 rounded-[20px] p-3 text-left"
       >
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand">
           {currentUser.fullName.trim().charAt(0).toUpperCase()}
@@ -816,7 +816,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             Text, photo or poll · named or anonymous
           </span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-3 py-2 text-[12px] font-bold text-on-brand">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-[12px] font-bold text-on-accent">
           <Plus className="h-4 w-4" />
           Post
         </span>
