@@ -316,6 +316,13 @@ export const FeedView: React.FC<FeedViewProps> = ({
             )}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={onOpenGist}
+          className="relative flex-1 py-3 text-[14px] font-bold cursor-pointer"
+        >
+          <span className="text-ink-muted">Gist</span>
+        </button>
       </div>
 
       <button
