@@ -69,7 +69,7 @@ function NoticeCard({
   onOpen: () => void;
 }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-resting transition-colors hover:border-line-strong">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong">
       {/* Institutional accent: a fixed colour band, so a notice never reads as a social post. */}
       <div className="h-[3px] w-full bg-brand" aria-hidden="true" />
       <div className="flex flex-1 flex-col gap-2.5 p-4">
@@ -149,7 +149,7 @@ function GistCard({
   const named = !anonymous && Boolean(authorName);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-resting transition-colors hover:border-line-strong">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-colors hover:border-line-strong">
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         {/* Author line: named posts show a face, anonymous ones state the rule. */}
         <div className="flex items-center gap-2.5">
@@ -305,6 +305,24 @@ export const FeedView: React.FC<FeedViewProps> = ({
           value={segment}
           onChange={(next) => setSegment(next as Segment)}
         />
+      </div>
+
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2.5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-[12px] font-bold text-brand">
+          {currentUser.fullName
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((w) => w.charAt(0))
+            .join('')
+            .toUpperCase()}
+        </span>
+        <button
+          type="button"
+          onClick={onComposeGist}
+          className="min-h-[40px] flex-1 rounded-full bg-sunken px-4 text-left text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas cursor-pointer"
+        >
+          Share something with your campus…
+        </button>
       </div>
 
       <TodayStrip events={calendarEvents} onOpenCampus={onOpenCampus} />
