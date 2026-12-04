@@ -1,8 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Flame, Megaphone, MessageCircle, Share2, UserRound } from 'lucide-react';
-import { Announcement, AppUser, CampusConfession, formatShortTime } from '../types';
+import {
+  Announcement,
+  AppUser,
+  CalendarEvent,
+  CampusConfession,
+  formatShortTime,
+} from '../types';
 import { GlassSegmented } from './ui/Glass';
 import { MomentsStrip } from './MomentsStrip';
+import { TodayStrip } from './TodayStrip';
 
 type Segment = 'campus' | 'class' | 'official';
 
@@ -14,6 +21,10 @@ interface FeedViewProps {
   onOpenGist: () => void;
   /** Opens the Gist screen with its composer ready for a campus Gist post. */
   onComposeGist: () => void;
+  /** The calendar events the app already loads, for the Today strip. */
+  calendarEvents?: CalendarEvent[];
+  /** Opens the Campus hub, which owns the timetable and the full calendar. */
+  onOpenCampus: () => void;
 }
 
 /** Timestamps arrive as ISO strings, epoch numbers or Date objects. */
@@ -111,7 +122,7 @@ function NoticeCard({
 
 /* Category pills carry their own tone so a confession never looks like a notice. */
 const GIST_CATEGORY_TONE: Record<string, string> = {
-  confession: 'bg-accent-subtle text-accent',
+  confession: 'bg-accent-subtle text-accent-deep',
   gist: 'bg-brand-subtle text-brand',
   'campus gist': 'bg-brand-subtle text-brand',
   'lecture hall': 'bg-info-bg text-info',
@@ -204,7 +215,7 @@ function GistCard({
           className="gx-action cursor-pointer"
         >
           <Flame
-            className={`h-4 w-4 ${confession.upvotedByMe ? 'fill-current text-accent' : ''}`}
+            className={`h-4 w-4 ${confession.upvotedByMe ? 'fill-current text-accent-deep' : ''}`}
             aria-hidden="true"
           />
           <span className="tabular-nums">{confession.upvoteCount || 'Like'}</span>
@@ -237,6 +248,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
   onOpenNotices,
   onOpenGist,
   onComposeGist,
+  calendarEvents = [],
+  onOpenCampus,
 }) => {
   const [segment, setSegment] = useState<Segment>('campus');
 
@@ -293,6 +306,8 @@ export const FeedView: React.FC<FeedViewProps> = ({
           onChange={(next) => setSegment(next as Segment)}
         />
       </div>
+
+      <TodayStrip events={calendarEvents} onOpenCampus={onOpenCampus} />
 
       <MomentsStrip currentUserId={currentUser.uid} />
 

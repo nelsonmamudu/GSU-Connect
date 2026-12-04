@@ -1,0 +1,132 @@
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '../../src/index.css';
+import { GlassSegmented } from '../../src/components/ui/Glass';
+
+/**
+ * A fixture for the 44-point target guardrail.
+ *
+ * It renders the shared controls that the audit found undersized, at their real
+ * shape, so a regression is caught by a browser test rather than by eye. The
+ * point of the test is the *target*, not the glyph: a 16px icon inside a 44px
+ * button is fine, and a 34px pill with 12px text is not.
+ *
+ * Every element here is a control a student can tap. If a new shared control is
+ * added and it is too small, add it to this list.
+ */
+function Fixture() {
+  const [seg, setSeg] = useState('for-you');
+  const [chip, setChip] = useState('all');
+
+  return (
+    <div className="p-4 space-y-3">
+      <GlassSegmented
+        label="Feed scope"
+        items={[
+          { key: 'for-you', label: 'For you' },
+          { key: 'following', label: 'Following' },
+        ]}
+        value={seg}
+        onChange={setSeg}
+      />
+
+      <div role="tablist" aria-label="Filter conversations" className="flex items-center gap-1.5">
+        {[
+          { id: 'all', label: 'All' },
+          { id: 'unread', label: 'Unread' },
+          { id: 'groups', label: 'Groups' },
+          { id: 'campus', label: 'Campus' },
+        ].map((c) => (
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={chip === c.id}
+            type="button"
+            onClick={() => setChip(c.id)}
+            className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${
+              chip === c.id ? 'bg-brand text-on-brand' : 'gx-chip text-ink-soft'
+            }`}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tablist" aria-label="Profile sections" className="flex gap-1 rounded-full border border-line bg-surface p-1">
+        {['Posts', 'Moments', 'Achievements'].map((label) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={false}
+            className="min-h-[44px] flex-1 rounded-full px-2 text-[12px] font-semibold text-ink-soft"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Search campus posts"
+          className="gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center text-ink-muted"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
+        >
+          Newest
+        </button>
+        <button
+          type="button"
+          className="gx-chip gx-press mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
+        >
+          Edit name
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-ink-soft"
+        >
+          Like
+        </button>
+        <button
+          type="button"
+          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-ink-soft"
+        >
+          Comment
+        </button>
+        <button
+          type="button"
+          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-ink-soft"
+        >
+          Share
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Switch to dark mode"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Dismiss class radar alert"
+          className="h-11 w-11 rounded-lg flex items-center justify-center"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<Fixture />);

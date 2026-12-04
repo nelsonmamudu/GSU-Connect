@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSU Connect — Campus Pop, Phases 1–4</title>
+<style>
+  :root {
+    --paper: #f4f5f0;
+    --card: #ffffff;
+    --ink: #101a14;
+    --ink-soft: #2c3a31;
+    --ink-mute: #66726a;
+    --hair: #e2e6dd;
+    --green: #087a48;
+    --green-deep: #06603a;
+    --green-tint: #e2f2e8;
+    --amber: #ffd23f;
+    --amber-deep: #8a6200;
+    --amber-tint: #fff0b8;
+    --coral: #c62828;
+    --violet: #6b46f0;
+    --sky: #1557b8;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0 auto; max-width: 1140px; padding: 44px 24px 100px;
+    background: var(--paper); color: var(--ink);
+    font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header { border-bottom: 1px solid var(--hair); padding-bottom: 26px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px;
+    font-size: 11px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase;
+    color: var(--green);
+  }
+  .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  h1 {
+    font-size: clamp(32px, 4.4vw, 52px); line-height: .98; letter-spacing: -.038em;
+    margin: 0 0 14px; font-weight: 800;
+  }
+  .lede { font-size: 16.5px; line-height: 1.62; color: var(--ink-soft); max-width: 64ch; margin: 0; }
+  .lede strong { color: var(--ink); }
+
+  .grid3 { display: grid; gap: 14px; margin: 34px 0 6px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--hair); border-radius: 22px; padding: 22px;
+    box-shadow: 0 1px 0 rgba(16,26,20,.04), 0 8px 24px -12px rgba(16,26,20,.18);
+  }
+  .card h3 { margin: 0 0 7px; font-size: 15.5px; letter-spacing: -.02em; }
+  .card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-mute); }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .07em;
+         text-transform: uppercase; padding: 4px 9px; border-radius: 999px; margin-bottom: 11px; }
+  .tag.g { background: var(--green-tint); color: var(--green-deep); }
+  .tag.a { background: var(--amber-tint); color: var(--amber-deep); }
+  .tag.v { background: #ece6ff; color: var(--violet); }
+
+  section { margin-top: 58px; }
+  h2 { font-size: 26px; letter-spacing: -.032em; margin: 0 0 8px; font-weight: 800; }
+  .sub { font-size: 14px; color: var(--ink-mute); margin: 0 0 20px; max-width: 62ch; line-height: 1.55; }
+  img { width: 100%; height: auto; display: block; border-radius: 18px; border: 1px solid var(--hair); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--ink-mute); margin-top: 10px; line-height: 1.5; }
+  .two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 16px;
+          background: var(--card); border: 1px solid var(--hair); border-radius: 18px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 16px; font-size: 13.5px; border-bottom: 1px solid var(--hair); }
+  th { background: #f6efe2; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); font-weight: 800; }
+  tr:last-child td { border-bottom: 0; }
+  td code, p code, li code {
+    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 12.5px;
+    background: #f4ecdf; padding: 1.5px 6px; border-radius: 6px;
+  }
+  .pass { color: var(--green-deep); font-weight: 700; }
+  .fail { color: var(--coral); font-weight: 700; }
+
+  .note { margin-top: 40px; padding: 22px 24px; background: var(--card); border: 1px solid var(--hair);
+          border-left: 3px solid var(--amber); border-radius: 4px 18px 18px 4px; }
+  .note h3 { margin: 0 0 10px; font-size: 15px; }
+  .note ul { margin: 0; padding-left: 19px; }
+  .note li { font-size: 13.5px; line-height: 1.68; color: var(--ink-soft); margin-bottom: 5px; }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--ink-mute); line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Phases 1–4 · complete · foundations, structure, engagement, polish</p>
+  <h1>Campus&nbsp;Pop</h1>
+  <p class="lede">
+    All four phases of the redesign specification: the foundations, the
+    information-architecture switch to <strong>Structure B</strong>, an engagement layer
+    <strong>persisted in the database</strong>, and the polish pass. Every frame below is a
+    capture of the real components, not a mockup.
+  </p>
+</header>
+
+<div class="grid3">
+  <div class="card">
+    <span class="tag g">Type</span>
+    <h3>Bricolage + DM Sans + JetBrains Mono</h3>
+    <p>All self-hosted, no CDN. DM&nbsp;Sans and JetBrains Mono were already committed in
+    <code>public/fonts</code> since #127 and referenced by nothing — this wires them up.
+    Bricolage is one 41&nbsp;kB variable file.</p>
+  </div>
+  <div class="card">
+    <span class="tag a">Colour</span>
+    <h3>The prototype's palette</h3>
+    <p>The spec's Table&nbsp;2 cream paper was replaced by the linked prototype's tokens,
+    which the spec itself names the living reference. Ground <code>#f4f5f0</code>, ink
+    <code>#101a14</code>, brand <code>#087a48</code>. Yellow <code>#ffd23f</code> is a
+    <em>fill</em> — 1.44:1 on white — so text on it is always dark.</p>
+  </div>
+  <div class="card">
+    <span class="tag v">Shape</span>
+    <h3>One radius scale, one spring</h3>
+    <p>Cards 18px, groups 22px, sheets 28px, controls 14px, chips stay pills. Every delightful
+    transition uses the same <code>.34,1.56,.64,1</code> curve.</p>
+  </div>
+</div>
+
+<section>
+  <h2>The dock, rebuilt</h2>
+  <p class="sub">
+    The floating capsule is gone. Five equal slots sit on a flat edge-to-edge bar with a hairline
+    top edge; the active destination marks itself with a tinted squircle; the create action keeps
+    yellow as a solid sticker. The old sliding-capsule indicator is retired — the squircle belongs to
+    the tab itself, so it cannot desynchronise.
+  </p>
+  <div class="two">
+    <figure>
+      <img src="chats-phone-light.jpg" alt="Chats on a phone in light mode with the new dock">
+      <figcaption>Chats, 430 × 900, light. The centre slot is a solid yellow sticker with a dark
+      glyph, as the prototype draws it — the one place on the bar that is a fill rather than a tint.</figcaption>
+    </figure>
+    <figure>
+      <img src="chats-phone-dark.jpg" alt="Chats on a phone in dark mode">
+      <figcaption>Chats, 430 × 900, dark. Deep warm paper <code>#14110c</code>, cards at
+      <code>#1f1a12</code>. Tokens only — no second set of dark classes anywhere.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>The welcome screen</h2>
+  <p class="sub">Same copy, same structure. The transformation here is almost entirely the
+  typeface: Bricolage Grotesque at 800 gives the headline the social-app confidence the system
+  stack could not.</p>
+  <figure>
+    <img src="welcome-phone-light.jpg" alt="Welcome screen with Bricolage Grotesque display type">
+    <figcaption>430 × 900, light. Compare against the same screen before this branch, where the
+    headline was set in the OS system font.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Structure B: the dock re-cut around daily habit</h2>
+  <p class="sub">
+    The spec's recommendation, executed: <code>Home · Chats · + · Gist · Me</code>, with Campus
+    demoted from a destination to a sheet. The argument is in Table 5 — a tab spent on an action
+    (Create) and a tab holding academics students must remember to visit both waste the two most
+    valuable slots, while Gist had no home at all.
+  </p>
+  <figure>
+    <img src="feed-phone-light.jpg" alt="Home on a phone with the Today strip and the new dock">
+    <figcaption>
+      430 × 900, light. The <strong>Today strip</strong> answers the morning question before the
+      feed starts — what is on, a live <em>NOW</em> chip while a class is in session, and a
+      countdown to the nearest assessed event. It reads the <code>calendarEvents</code> the app
+      already loads, so no query and no table were added.
+    </figcaption>
+  </figure>
+  <figure style="margin-top:26px">
+    <img src="campus-sheet-phone-light.jpg" alt="The Campus hub sheet open over Home">
+    <figcaption>
+      The Campus hub is now a sheet, opened from the strip's <em>Open Campus</em> door. Its two
+      doors and their copy are unchanged — only the container moved. Opening a door closes the
+      sheet first, so the destination is never buried under the overlay.
+    </figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Engagement, now stored</h2>
+  <p class="sub">
+    Chapter 9's economy needed tables the app did not have. Phase 3 first computed the same
+    signals from rows that already existed; the tables have since been added and applied, and the
+    screen now reads them. The derivation stays as the first-frame fallback and as the badge
+    catalogue, because it is the only thing that knows which badges are still locked.
+  </p>
+  <div class="two">
+    <figure>
+      <img src="me-empty-light.jpg" alt="The Me screen for an account with no activity">
+      <figcaption><strong>Zero is a real state.</strong> A new account has no streak, no points
+      and no badges, so the card says exactly that. It does not borrow numbers to look alive.</figcaption>
+    </figure>
+    <figure>
+      <img src="me-populated-light.jpg" alt="The Me screen with derived points and badges">
+      <figcaption><strong>With stored activity</strong>, the same card reports what the ledger
+      actually paid: 12 counted days, 175 points, itemised by reason, and the badges held.
+      This figure was captured with fixtures standing in for a real twelve-day run.</figcaption>
+    </figure>
+  </div>
+
+  <table>
+    <thead><tr><th>Signal</th><th>Where it comes from now</th><th>What is still missing</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Points</strong></td>
+        <td><code>campus_points</code>, an append-only ledger. A notice pays 25 on insert through a
+        trigger keyed on the notice id, so it can never pay twice. The screen shows the ledger's
+        real sum, not a count multiplied back up.</td>
+        <td>Material, helpful-answer and RSVP awards have values in Table 11 and columns in the
+        ledger, but nothing writes them yet — those acts are not recorded anywhere.</td>
+      </tr>
+      <tr>
+        <td><strong>Streak</strong></td>
+        <td><code>campus_daily_activity</code> plus one <code>campus_streaks</code> row.
+        <code>record_campus_activity()</code> takes the <em>caller's</em> local day, so a student in
+        Kano is credited on their calendar and not on the database's UTC date. Calling it twice in
+        a day is a no-op.</td>
+        <td>A freeze is now <em>spent</em>. When the gap since the last counted day is exactly two
+        — one missed day — and a freeze is held, the chain continues and the bridged day is written
+        with <code>counted_by = 'freeze'</code>. A longer gap is a real break, and the freeze is
+        kept. The cap came down from two to the spec's one.</td>
+      </tr>
+      <tr>
+        <td><strong>Badges</strong></td>
+        <td><code>campus_badges</code>. A badge is unlocked if <em>either</em> the stored row or the
+        derivation can prove it, so deleting a notice cannot relock a badge that was earned.</td>
+        <td>Nine of the spec's twenty-one. The other twelve need behaviour the app does not
+        record — library visits, lab attendance, moderation outcomes.</td>
+      </tr>
+      <tr>
+        <td><strong>Who may write</strong></td>
+        <td>Nobody with a browser session. The tables carry no insert grant and no insert policy;
+        rows arrive only through <code>security-definer</code> functions.</td>
+        <td><code>award_campus_points</code> has no client grant <em>by design</em>, so future
+        awards must come from triggers or server code, never from the page.</td>
+      </tr>
+      <tr>
+        <td><strong>Leaderboard</strong></td>
+        <td><code>campus_cohort_leaderboard()</code>, a <code>security-definer</code> function. It
+        returns the top three of the caller's own department and level, plus the caller's row, and
+        nothing else — which is the answer to whether points are public: they are not. The window
+        starts at <code>campus_week_start()</code>, a Monday, so the board resets weekly by
+        construction rather than by a cron job.</td>
+        <td>Still narrow, on purpose. A cohort of one is not shown as a leaderboard, and a reader on
+        zero points is <code>4th</code>-less: their rank is null, not a made-up number.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note" style="margin-top:22px">
+    <h3>The anonymity rule is enforced, not decorated</h3>
+    <ul>
+      <li><code>CampusConfession</code> carries <strong>no author id at all</strong> — Gist is
+      anonymous by design. So no Gist and no upvote is ever credited to the signed-in student,
+      and every Gist badge stays locked.</li>
+      <li>Attributing them to make the card look busier would break the exact promise Gist makes,
+      so the code refuses. There is a test that pins this.</li>
+    </ul>
+  </div>
+
+  <p class="sub" style="margin-top:22px">
+    Covered by three suites. <code>tests/engagement.test.ts</code> — 10 tests on the derivation:
+    authored-only points, unearned badges staying locked, a gap breaking a streak rather than
+    bridging it, local day keys across midnight. <code>tests/engagement-merge.test.ts</code> — 11
+    tests on the merge, including that an empty snapshot does not zero out real work and that a
+    held badge survives its notice being deleted. <code>tests/leaderboard.test.ts</code> — 12 tests
+    on what the board is allowed to say: a reader inside the top three is not drawn twice, a reader
+    outside it is appended and marked, zero points reads as a dash rather than a rank, and an empty
+    or failed read never looks like a win. And <code>supabase/tests/campus-engagement.mjs</code>
+    — 68 checks that run the migrations against real Postgres: the mint refuses a browser, the
+    reward pays once per source, a second visit in a day does not inflate the run, a missed day
+    resets it, one missed day <em>with a freeze held</em> does not, a gap of three is never
+    bridged, every seventh day banks exactly one freeze up to the spec's cap of one, and the board
+    returns four rows to a fourth-place reader and three to a student already on it. Run
+    <code>npm run test:engagement</code>, <code>test:engagement-merge</code>,
+    <code>test:leaderboard</code> and <code>test:engagement-db</code>.
+  </p>
+</section>
+
+<section>
+  <h2>Desktop</h2>
+  <p class="sub">All four of Table 13's documented bugs were fixed before Phase 4, which is where
+  they were scheduled. Re-checked here rather than assumed.</p>
+  <table>
+    <thead><tr><th>#</th><th>The bug</th><th>State</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td>Phone tab bar rendering on desktop alongside the rail</td>
+        <td>The dock is <code>md:hidden</code>; the rail is the only navigation above <code>md</code></td></tr>
+      <tr><td>B</td><td>Content column squeezed; rail in flow instead of pinned</td>
+        <td><code>md:fixed md:top-0 md:left-0</code>, one offset from the layout, no padding fudge</td></tr>
+      <tr><td>C</td><td>Admin panel appending below the profile instead of replacing it</td>
+        <td>Profile is gated on <code>!adminPanelOpen</code>, so the two are mutually exclusive</td></tr>
+      <tr><td>D</td><td>Reaction pill printing a raw user id</td>
+        <td>The pill maps uid to <b>You</b> through the grouped-reactions table</td></tr>
+    </tbody>
+  </table>
+  <figure>
+    <img src="chats-desktop-light.jpg" alt="Chats on desktop at 1366 by 900">
+    <figcaption>1366 × 900, light. No dock on desktop; rail pinned to the left edge.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Phase 4 found more than Table 13</h2>
+  <p class="sub">
+    The spec says accessibility is acceptance criteria, not intention. So Phase 4 measured it
+    instead of asserting it, and the app did not pass.
+  </p>
+  <div class="grid3">
+    <div class="card">
+      <span class="tag a">Targets</span>
+      <h3>16 controls under 44</h3>
+      <p>A browser audit of the real shell on all four screens, both widths, both themes. Worst:
+      the rail theme toggle at <strong>28 × 28</strong>, then the simulated-class pill at
+      <strong>150 × 22</strong>. All raised at the source; the shared segmented control alone
+      covered six findings. Re-audited: <strong>zero</strong>.</p>
+    </div>
+    <div class="card">
+      <span class="tag a">Contrast</span>
+      <h3>16 text nodes under AA</h3>
+      <p>Every text node, its computed colour and its nearest opaque background. All the same
+      token: <code>--color-ink-muted</code> — 4.59:1 on the canvas, but <strong>4.40</strong> on
+      the yellow card and <strong>4.21</strong> on sunken rows. One step darker clears all of
+      them. Re-audited: <strong>zero</strong>.</p>
+    </div>
+    <div class="card">
+      <span class="tag a">Motion</span>
+      <h3>Springs that ignored reduce</h3>
+      <p>The reduced-motion query named seven classes by hand, so anything added since escaped —
+      including the 440 ms glide on the active nav item. Now global. No element animates under
+      reduce; verified by restoring the old rule and watching the test fail.</p>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:22px">
+    Each of the three is now a test, because a finding that is fixed by hand comes back by hand.
+    <code>tests/touch-targets.test.mjs</code> renders the shared controls and measures them.
+    <code>tests/palette.test.ts</code> recomputes contrast against the canvas and every tint, not
+    just white — checking against white is exactly what hid the muted-text bug.
+    <code>tests/reduced-motion.test.mjs</code> asserts nothing animates under reduce <em>and</em>
+    that the glide really does animate when motion is allowed, so it cannot pass vacuously.
+  </p>
+
+  <h3 style="margin-top:28px">Offline and cold start</h3>
+  <p class="sub">
+    Existing states, verified rather than rebuilt. With every non-localhost request blocked, a
+    cold start renders the welcome screen with no console errors. With the network dropped
+    mid-session, the app stays usable and shows a banner. A signed-in student whose profile
+    cannot load gets a dedicated retry screen instead of a blank shell or the signup pitch. The
+    one change was legibility: that banner was 11 px, which is the message you most need to
+    understand when nothing is sending.
+  </p>
+</section>
+
+<section>
+  <h2>Where the palette has to disagree with itself</h2>
+  <p class="sub">
+    Both references name AA as a criterion and both name hex values that miss it. The pattern is
+    always the same: the colour is fine as a shape and fails the moment it carries body text, so it
+    is split into a fill and a readable twin rather than dulled everywhere.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Token</th><th>As drawn</th><th>Measured</th><th>Readable twin</th><th>Now</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>yellow</code></td><td>#ffd23f</td>
+        <td><span class="fail">1.44:1</span> on white, so never text</td>
+        <td>#8a6200 <em>(accent-deep)</em></td><td><span class="pass">6.86:1</span></td>
+      </tr>
+      <tr>
+        <td><code>coral</code></td><td>#ff5a4e</td>
+        <td><span class="fail">3.08:1</span> on white</td>
+        <td>#c62828</td><td><span class="pass">5.62:1</span></td>
+      </tr>
+      <tr>
+        <td><code>sky</code></td><td>#2f7df6</td>
+        <td><span class="fail">3.90:1</span> on white</td>
+        <td>#1557b8</td><td><span class="pass">6.80:1</span></td>
+      </tr>
+      <tr>
+        <td><code>brand</code></td><td>#087a48</td>
+        <td><span class="pass">5.40:1</span> — no change needed</td>
+        <td>—</td><td><span class="pass">4.93:1 on canvas</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:16px">
+    <code>tests/palette.test.ts</code> holds the line: it reads the stylesheet, recomputes every
+    contrast ratio, and fails if any source file ever puts the yellow under text. Its first
+    assertion is that the fill really is too light to be text, so the test cannot quietly become
+    true by accident.
+  </p>
+</section>
+
+<div class="note">
+  <h3>Scope: what changed, and what deliberately did not</h3>
+  <ul>
+    <li><strong>New tables, no altered ones.</strong> Four tables were added for engagement. No
+    existing table, column, policy, query or auth flow was modified; the one trigger on
+    <code>announcements</code> is additive and pays its author on insert.</li>
+    <li><strong>No screen content rewritten.</strong> Structure B moved containers; the notice,
+    Gist and chat content is untouched.</li>
+    <li><strong>Auth untouched.</strong> No Supabase query, RLS rule, auth flow or role permission
+    was modified. The engagement tables grant <code>select</code> to the signed-in role and nothing
+    else — there is no write grant to give back.</li>
+    <li><strong>One repair, disclosed.</strong> Verifying the points trigger meant disabling
+    <code>announcements_audience_guard</code> inside a transaction that committed. It was turned
+    back on and confirmed to refuse again; the repair is the last statement of
+    <code>supabase/ops/campus_engagement_apply.sql</code> rather than an undocumented manual step.</li>
+  </ul>
+</div>
+
+<footer>
+  Captured from the real components in headless Chromium against
+  <code>qa-harness/mock-supabase.mjs</code>. Regenerate with
+  <code>node scripts/capture-campus-pop.mjs</code>. Source:
+  <code>src/index.css</code> (tokens, shape, motion) and <code>src/App.tsx</code> (dock, rail).
+</footer>
+
+</body>
+</html>

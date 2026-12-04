@@ -45,6 +45,10 @@ jobs:
           npm run test:release
           npm run test:launch-scope
           npm run test:collapsed-cards
+          npm run test:palette
+          npm run test:engagement
+          npm run test:engagement-merge
+          npm run test:leaderboard
           npm run test:capability-seed
           npm run test:crash
           npm run test:api-crash

@@ -733,7 +733,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <span
                       className={`rounded border px-1.5 py-0.5 font-semibold ${
                         isMyLevel
-                          ? 'border-accent-line bg-accent-subtle text-accent'
+                          ? 'border-accent-line bg-accent-subtle text-accent-deep'
                           : 'border-line bg-sunken text-ink-muted'
                       }`}
                     >

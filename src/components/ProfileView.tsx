@@ -123,6 +123,8 @@ interface ProfileViewProps {
   onOpenAdminPanel?: () => void;
   /** Counts supplied by the shell so the profile does not load chats twice. */
   stats?: { connections?: number };
+  /** Derived engagement: streak, points and badges (see lib/engagement.ts). */
+  engagement?: React.ReactNode;
 }
 
 
@@ -183,6 +185,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   currentUser,
   theme,
   starredMessages = [],
+  engagement,
   onToggleTheme,
   onJumpToMessage,
   onProfileUpdated,
@@ -793,7 +796,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="gx-chip gx-press mt-2.5 inline-flex min-h-[34px] items-center gap-1.5 px-3 text-[12px] font-semibold text-ink-soft"
+              className="gx-chip gx-press mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
             >
               <Edit3 className="h-3.5 w-3.5" />
               Edit name
@@ -902,6 +905,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </dl>
             </div>
           </div>
+
+          {engagement && <div className="mt-3">{engagement}</div>}
 
           {(currentUser.studyCourses?.length || currentUser.studySpot) && (
             <div className="mt-2.5 rounded-2xl border border-line bg-sunken/50 p-3">
@@ -1013,7 +1018,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               role="tab"
               aria-selected={meTab === tab.key}
               onClick={() => setMeTab(tab.key)}
-              className={`min-h-[36px] flex-1 rounded-full px-2 text-[12px] font-semibold transition-colors ${
+              className={`min-h-[44px] flex-1 rounded-full px-2 text-[12px] font-semibold transition-colors ${
                 meTab === tab.key
                   ? 'bg-brand text-on-brand'
                   : 'text-ink-soft hover:bg-sunken/60'

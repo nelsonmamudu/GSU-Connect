@@ -3,23 +3,111 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Solid Soft.
+ * The three faces, self-hosted. No CDN: a font request is the one thing an
+ * offline-first campus app cannot afford to lose.
  *
- * Warm paper surfaces, a 1px border, one soft shadow scale and one emerald
- * accent spent only on actions. There is no blur, no displacement filter and no
- * wallpaper: every surface is paint, so scrolling costs nothing and text always
- * sits on an opaque colour.
+ * DM Sans and Bricolage Grotesque are variable (one file each covers every
+ * weight the app uses); JetBrains Mono ships static per weight because the
+ * vendored copies predate the variable package.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+
+/*
+ * Campus Pop.
  *
- * Dark mode is a token swap, never a second set of `dark:` classes. Every pair
- * the app renders clears 4.5:1 for body text and 3:1 for large text and icons.
+ * The interface system specified in the redesign specification: warm paper
+ * surfaces, a 22px card radius, three role colours that always mean the same
+ * thing, and two elevation styles and no others. There is still no blur and no
+ * displacement filter — `scripts/check-no-glass.mjs` enforces it — so every
+ * surface is paint and scrolling costs nothing.
+ *
+ * Type: Bricolage Grotesque for display, DM Sans for body, JetBrains Mono for
+ * figures and handles. All three are self-hosted from public/fonts/, so the
+ * system stack is no longer the fastest option — but it is still the fallback.
+ *
+ * Dark mode is a token swap, never a second set of `dark:` classes.
  */
 @theme {
-  /* No web fonts: the system stack is the fastest font there is. */
-  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-sans: var(--font-display);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono",
-    monospace;
+  --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
 
   /* Warm neutrals, so they sit with the paper canvas. */
   --color-slate-50: #faf8f3;
@@ -56,27 +144,68 @@
    * are deliberately wider than one perceptual step; a card on canvas is
    * obvious at a glance, and a field inside a card still separates.
    */
-  --color-canvas: #efece3;
-  --color-surface: #fffefb;
-  --color-sunken: #f0ede5;
-  --color-line: #e0dbcd;
-  --color-line-strong: #c9c2af;
-  --color-ink: #16140f;
-  --color-ink-soft: #302c24;
-  --color-ink-body: #443f35;
-  --color-ink-muted: #6a6459;
-  --color-brand: #047857;
-  --color-brand-strong: #036546;
-  --color-brand-subtle: #d9f2e6;
+  --color-canvas: #f4f5f0;
+  --color-surface: #ffffff;
+  --color-sunken: #e9ece4;
+  --color-line: #e2e6dd;
+  --color-line-strong: #cdd3c8;
+  --color-ink: #101a14;
+  --color-ink-soft: #2c3a31;
+  --color-ink-body: #47544b;
+  /* #66726a is the prototype's mute and it is fine on the canvas (4.59:1) but
+     not on the tinted surfaces it also lands on: 4.40:1 on the yellow tint and
+     4.21:1 on sunken, both below AA for 12px text. The measured audit of the
+     rendered app caught the Me and Gist screens using it there. One step darker
+     clears every surface it is used on — the worst case is 4.66:1 — without
+     changing the hue or the muted feel. */
+  --color-ink-muted: #5f6b63;
+  /* The prototype's green, and it needs no adjustment: 5.40:1 on white and
+     4.93:1 on the canvas, so it carries body text and white text both ways.
+     brand-strong is the deeper one from the prototype, 7.66:1. */
+  --color-brand: #087a48;
+  --color-brand-strong: #06603a;
+  --color-brand-subtle: #e2f2e8;
   --color-on-brand: #ffffff;
-  --color-focus: #047857;
+  --color-focus: #087a48;
   --color-bubble-out: #047857;
   --color-on-bubble-out: #ffffff;
 
-  /* Amber is the one accent: pinned notices, moved classes, deadlines. */
-  --color-accent: #b45309;
-  --color-accent-subtle: #fdf0d9;
-  --color-accent-line: #efd8ae;
+  /* Role colours. Each always means the same thing on every screen. */
+  /* Yellow, the prototype's signature. It is a *fill*: on white it is 1.44:1,
+     so it never carries text and never sits under white text. Three jobs, three
+     tokens, so a class can only pick the one that is legible:
+       accent        the fill itself: the centre +, the marker underline, the
+                     streak flame, highlight blocks. Put ink on it (12.33:1).
+       accent-deep   the readable version, for any text or icon that needs to
+                     read as "this is the reward colour". 6.86:1 on white,
+                     6.01:1 on the tint. Was #8a4a06, now the prototype's
+                     amber taken deep enough to stay AA.
+       accent-subtle the tint behind a card or pill; ink and accent-deep both
+                     clear 4.5:1 on it. */
+  --color-accent: #ffd23f;
+  --color-accent-deep: #8a6200;
+  --color-accent-subtle: #fff0b8;
+  --color-accent-line: #f0d98a;
+  /* The yellow fill is light in *both* themes, so anything set on top of it is
+     always dark. This is the one token that does not flip with the theme, which
+     is why it has its own name rather than reusing ink: ink is near-white in the
+     dark theme and would land at 1.44:1 on the yellow. 12.33:1, either theme. */
+  --color-on-accent: #101a14;
+  /* coral: reactions, unread dots, destructive actions. The prototype's
+     #ff5a4e is 3.08:1 on white, so it is the line and the icon weight; the
+     readable coral is #c62828 at 5.62:1. */
+  --color-coral: #c62828;
+  --color-coral-subtle: #ffe3e0;
+  --color-coral-line: #ffc9c4;
+  /* violet: Gist only, never anywhere else. Already 5.59:1, unchanged. */
+  --color-violet: #6b46f0;
+  --color-violet-subtle: #ece6ff;
+  --color-violet-line: #d3c7fb;
+  /* sky: events, materials, directory, DM accents. The prototype's #2f7df6 is
+     3.90:1, so the readable sky is #1557b8 at 6.80:1. */
+  --color-sky: #1557b8;
+  --color-sky-subtle: #dceaf9;
+  --color-sky-line: #b6cff0;
 
   --color-success: #047857;
   --color-success-bg: #d9f2e6;
@@ -97,11 +226,11 @@
   --color-success-on: #e8f4ee;
   --color-info-on: #e0e9fd;
 
-  --color-selection: #b7e5cd;
-  --color-selection-ink: #0f2a20;
+  --color-selection: #bfe8d2;
+  --color-selection-ink: #06281a;
   --color-caret: #047857;
-  --color-scrollbar-thumb: #dcd6c8;
-  --color-scrollbar-thumb-hover: #c6bfac;
+  --color-scrollbar-thumb: #d3d8cd;
+  --color-scrollbar-thumb-hover: #bcc3b6;
 }
 
 @theme inline {
@@ -123,26 +252,42 @@
 
 @layer base {
   html.dark {
-    --color-canvas: #100f0d;
-    --color-surface: #1e1c18;
-    --color-sunken: #2a2620;
-    --color-line: #3a352d;
-    --color-line-strong: #524b40;
-    --color-ink: #f6f3ec;
-    --color-ink-soft: #e0dbd0;
-    --color-ink-body: #cfc9bc;
-    --color-ink-muted: #a49d8f;
-    --color-brand: #34d399;
-    --color-brand-strong: #6ee7b7;
-    --color-brand-subtle: #0f3a2b;
+    --color-canvas: #0a0f0c;
+    --color-surface: #141b16;
+    --color-sunken: #1b241e;
+    --color-line: #25302a;
+    --color-line-strong: #37453c;
+    --color-ink: #f0f5ee;
+    --color-ink-soft: #d6e0d9;
+    --color-ink-body: #bcc7c0;
+    /* Same fix as the light theme, and the same measurement behind it: 4.36:1
+       on the yellow tint was below AA for muted text. #97a49b clears every
+       surface in the dark theme, worst case 4.92:1. */
+    --color-ink-muted: #97a49b;
+    --color-brand: #2fd687;
+    --color-brand-strong: #6ee8ac;
+    --color-brand-subtle: #10301f;
     --color-on-brand: #04281c;
     --color-focus: #34d399;
     --color-bubble-out: #0f5138;
     --color-on-bubble-out: #eafff5;
 
-    --color-accent: #fbbf24;
-    --color-accent-subtle: #3a2c0c;
-    --color-accent-line: #6b511b;
+    /* In the dark the yellow can sit under ink as well as on it, but keeping
+       the same three jobs keeps every class legible without a conditional. */
+    --color-accent: #ffd23f;
+    --color-accent-deep: #ffdf7a;
+    --color-accent-subtle: #3a3212;
+    --color-accent-line: #6b5a1f;
+    --color-on-accent: #101a14;
+    --color-coral: #ff8078;
+    --color-coral-subtle: #3b1a18;
+    --color-coral-line: #6d302b;
+    --color-violet: #a68eff;
+    --color-violet-subtle: #221a45;
+    --color-violet-line: #3f3277;
+    --color-sky: #7cb2ff;
+    --color-sky-subtle: #0d2238;
+    --color-sky-line: #1d4463;
 
     --color-success: #34d399;
     --color-success-bg: #0f3a2b;
@@ -165,8 +310,8 @@
     --color-selection: #146048;
     --color-selection-ink: #e8f4ee;
     --color-caret: #6ee7b7;
-    --color-scrollbar-thumb: #34302a;
-    --color-scrollbar-thumb-hover: #463f36;
+    --color-scrollbar-thumb: #2a352d;
+    --color-scrollbar-thumb-hover: #3a453c;
   }
 
   html,
@@ -464,8 +609,12 @@
   --gx-r-xl: 20px;
   --gx-r-pill: 999px;
 
+  /* One spring for anything delightful, one ease for anything informational.
+     Timings stay between 150 and 340ms — see the motion table in the spec. */
   --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gx-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --gx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --gx-press: 150ms;
+  --gx-enter: 300ms;
 
   /* Surfaces */
   --gx-card: var(--color-surface);
@@ -529,18 +678,23 @@ html.dark {
 }
 
 .glass-card,
+/*
+ * Shape language. Cards 18px, groups/panels 22px, controls 14px, sheets open
+ * at 28px. Chips stay full pills. These are the only radii in the system —
+ * a component that needs another one is a component that needs to justify it.
+ */
 .gx-card {
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 .glass-panel,
 .gx-group,
 .neo-tile {
-  border-radius: 16px;
+  border-radius: 22px;
 }
 
 .glass-card {
-  border-radius: 12px;
+  border-radius: 18px;
 }
 
 /* A card nested in a card reads as a sunken block, not a second shadow. */
@@ -872,7 +1026,7 @@ html.dark .gx-sheet {
 /* Sheets and dialogs supply their own rounding; only fill in when they don't. */
 .glass-sheet:not([class*="rounded"]),
 .lg.lg-sheet:not([class*="rounded"]) {
-  border-radius: 16px;
+  border-radius: 28px;
 }
 
 /* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
@@ -977,6 +1131,15 @@ html.dark .gx-sheet {
   display: none;
 }
 
+/*
+ * The rail is the dock's desktop twin, so it speaks the same shape language:
+ * 22px panel, 16px rows, and a tinted lozenge on the active destination.
+ */
+html[data-rail] .app-rail,
+.app-rail .rail-panel {
+  border-radius: 22px;
+}
+
 /* Press feedback: transform only, and only when motion is allowed. */
 .gx-press {
   transition:
@@ -995,32 +1158,29 @@ html.dark .gx-sheet {
 
 /* ---- Floating tab bar --------------------------------------------------- */
 
+/*
+ * The dock. A flat bar pinned to the bottom edge rather than a floating
+ * capsule: five equal slots, a hairline top edge, and the active slot marked
+ * by a tinted squircle behind the icon. The centre slot is the create action
+ * and keeps the amber role colour, which is what makes it read as the hottest
+ * slot without out-shouting the active tab.
+ */
 .gx-tabbar {
   position: fixed;
-  left: 50%;
-  /* A real floor, not just the inset: the bar keeps 12px of air under it on
-     every phone, including the ones with a home indicator. */
-  bottom: calc(env(safe-area-inset-bottom, 0px) + max(0.625rem, 0.75rem));
-  transform: translateX(-50%);
+  inset-inline: 0;
+  bottom: 0;
   z-index: 40;
-  width: min(29rem, calc(100vw - 1.25rem));
-  border-radius: 999px;
-  padding: 7px;
-  gap: 2px;
+  width: 100%;
+  padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  gap: 0;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--color-surface);
-  border: 1px solid var(--color-line-strong);
-  box-shadow:
-    0 1px 2px -1px rgba(26, 24, 20, 0.06),
-    0 4px 12px -4px rgba(26, 24, 20, 0.1),
-    0 22px 44px -20px rgba(26, 24, 20, 0.34);
+  border-top: 1px solid var(--color-line);
+  box-shadow: 0 -6px 22px -18px rgba(26, 24, 20, 0.5);
 }
 
 html.dark .gx-tabbar {
-  box-shadow:
-    0 1px 2px -1px rgba(0, 0, 0, 0.5),
-    0 6px 16px -6px rgba(0, 0, 0, 0.55),
-    0 26px 52px -20px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 -6px 22px -16px rgba(0, 0, 0, 0.9);
 }
 
 /*
@@ -1053,13 +1213,45 @@ html.dark .gx-tabbar {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-height: 52px;
-  padding: 7px 2px 6px;
-  border-radius: 999px;
+  padding: 4px 2px 2px;
+  border-radius: 16px;
   transition:
-    color 160ms var(--gx-ease),
-    transform 160ms var(--gx-ease);
+    color var(--gx-press) var(--gx-ease),
+    transform var(--gx-press) var(--gx-ease);
+}
+
+/* The squircle: 40x56 tinted lozenge behind the active icon. */
+.gx-tab::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 46px;
+  height: 30px;
+  transform: translateX(-50%) scale(0.86);
+  border-radius: 12px;
+  background: var(--color-brand-subtle);
+  opacity: 0;
+  transition:
+    opacity var(--gx-press) var(--gx-ease),
+    transform var(--gx-press) var(--gx-sq, var(--gx-spring));
+}
+
+.gx-tab[aria-current="page"]::before {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* The create slot is not a destination, so it never takes the active squircle;
+   its own amber tile is the whole signal. */
+.gx-tab[data-slot="create"]::before {
+  display: none;
+}
+
+.gx-tab[aria-current="page"] > span:first-of-type {
+  transform: translateY(-1px);
 }
 
 .gx-tab:active {
@@ -1067,15 +1259,13 @@ html.dark .gx-tabbar {
 }
 
 /* One highlight that glides between slots. Its geometry is driven from App.tsx. */
+/*
+ * Retired: the sliding capsule. The active slot now marks itself with its own
+ * squircle (`.gx-tab::before`), which survives the bar losing its floating
+ * shape and cannot desynchronise from the active tab.
+ */
 .gx-tab-glide {
-  position: absolute;
-  top: 7px;
-  bottom: 7px;
-  left: 7px;
-  border-radius: 999px;
-  background: var(--color-brand-subtle);
-  border: 1px solid var(--color-success-line);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  display: none;
 }
 
 html.dark .gx-tab-glide {
@@ -1484,15 +1674,30 @@ html.dark .policy-scrim {
 
 /* ---- Fallbacks ---------------------------------------------------------- */
 
+/*
+ * Reduced motion.
+ *
+ * The spec is absolute: the media query "collapses all springs". The previous
+ * version named seven classes by hand, which meant every animation added later
+ * silently escaped it — gx-pill-in and gx-glide-pop were both still running
+ * under reduce, and the glide is the most springy thing in the app.
+ *
+ * So this stops animation everywhere, then makes exceptions rather than keeping
+ * a list in sync. Durations go to a hair above zero instead of `none` so a
+ * transition that ends a state (a sheet closing) still resolves its events;
+ * `none` can leave an exit handler waiting for transitionend that never fires.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .page-enter,
-  .auth-rise,
-  .sheet-rise,
-  .scrim,
-  .scrim-soft,
-  .neo-stagger > *,
-  .drawer-in {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    animation-timing-function: linear !important;
+    transition-timing-function: linear !important;
   }
   *,
   *::before,

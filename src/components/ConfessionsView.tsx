@@ -584,7 +584,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             type="button"
             onClick={() => setMenuPost(post)}
             aria-label={`Options for this post`}
-            className="gx-press grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted hover:text-ink"
           >
             <MoreHorizontal className="h-5 w-5" />
           </button>
@@ -661,7 +661,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               disabled={upvotingId === post.id}
               onClick={() => handleUpvote(post)}
               aria-pressed={hasUpvoted}
-              className={`gx-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold tabular-nums ${
+              className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold tabular-nums ${
                 hasUpvoted ? 'bg-brand text-on-brand' : 'text-ink-soft hover:bg-sunken'
               }`}
             >
@@ -681,7 +681,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <button
               type="button"
               onClick={() => setDetailPostId(post.id)}
-              className="gx-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-ink-soft hover:bg-sunken"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-ink-soft hover:bg-sunken"
             >
               <MessageCircle className="h-4 w-4" />
               {comments > 0 ? comments : 'Comment'}
@@ -692,7 +692,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <button
               type="button"
               onClick={() => void handleShare(post)}
-              className="gx-press inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-ink-soft hover:bg-sunken"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold text-ink-soft hover:bg-sunken"
             >
               <Share2 className="h-4 w-4" />
               Share
@@ -857,7 +857,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           onClick={() => setSearchOpen((open) => !open)}
           aria-label="Search campus posts"
           aria-expanded={searchOpen}
-          className={`gx-chip gx-press grid h-[42px] w-[42px] shrink-0 place-items-center ${
+          className={`gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center ${
             searchOpen ? 'text-brand' : 'text-ink-muted'
           }`}
         >
@@ -868,7 +868,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           onClick={() => setDensityPersisted(density === 'compact' ? 'comfortable' : 'compact')}
           aria-label={density === 'compact' ? 'Use comfortable density' : 'Use compact density'}
           title={density === 'compact' ? 'Comfortable' : 'Compact'}
-          className={`gx-chip gx-press grid h-[42px] w-[42px] shrink-0 place-items-center ${
+          className={`gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center ${
             density === 'compact' ? 'text-brand' : 'text-ink-muted'
           }`}
         >
@@ -893,7 +893,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-2 grid h-8 w-8 place-items-center rounded-full text-ink-muted"
+              className="absolute right-0.5 grid h-11 w-11 place-items-center rounded-full text-ink-muted"
             >
               <X className="h-4 w-4" />
             </button>
@@ -912,7 +912,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <button
             type="button"
             onClick={() => setSortBy((current) => (current === 'newest' ? 'top' : 'newest'))}
-            className="gx-chip gx-press inline-flex min-h-[34px] shrink-0 items-center gap-1.5 px-3 text-[12px] font-semibold text-ink-soft"
+            className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
           >
             <Flame className={`h-3.5 w-3.5 ${sortBy === 'top' ? 'text-warn' : ''}`} />
             {sortBy === 'top' ? 'Top' : 'Newest'}
@@ -923,7 +923,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             type="button"
             onClick={() => setCommentReviewOpen((open) => !open)}
             aria-expanded={commentReviewOpen}
-            className="gx-chip gx-press inline-flex min-h-[34px] shrink-0 items-center px-3 text-[12px] font-semibold text-ink-soft"
+            className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center px-3.5 text-[12px] font-semibold text-ink-soft"
           >
             {commentReviewOpen ? 'Close review' : 'Comments'}
           </button>
@@ -1079,7 +1079,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => handlePickImage(null)}
                 aria-label="Remove picture"
-                className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-slate-900/70 text-white"
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-slate-900/70 text-white"
               >
                 <X className="h-4 w-4" />
               </button>

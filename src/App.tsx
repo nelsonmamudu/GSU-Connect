@@ -1,5 +1,9 @@
 import { FeedView } from './components/FeedView';
 import type { CreateAction } from './components/CreateSheet';
+import { StreakCard } from './components/StreakCard';
+import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
+import { useEngagement, useLeaderboard } from './lib/campusEngagement';
+import { LeaderboardCard } from './components/LeaderboardCard';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
 const LazyStaffVouchInbox = React.lazy(() =>
@@ -43,7 +47,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -97,6 +101,10 @@ import { TabGlide } from './components/ui/Glass';
 
 // The create sheet only exists once the composer has been opened; keeping it out
 // of the entry chunk saves its code from every cold start that never composes.
+const LazyCampusSheet = React.lazy(() =>
+  import('./components/CampusSheet').then((m) => ({ default: m.CampusSheet }))
+);
+
 const LazyCreateSheet = React.lazy(() =>
   import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
 );
@@ -130,7 +138,6 @@ const LazyGpaCalculatorScreen = React.lazy(() =>
 const LazyAcademicsView = React.lazy(() =>
   import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
 );
-import { CampusView } from './components/CampusView';
 import { isCurrentUserFounder } from './services/founder';
 
 const LazyRepositoryView = React.lazy(() =>
@@ -300,6 +307,8 @@ function MainApp() {
   // hook placed after those returns changes the hook count on the first signed-in
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
+  // Campus is a sheet in Structure B: reached from the Home strip.
+  const [campusSheetOpen, setCampusSheetOpen] = useState(false);
   // Stays true after the first open so the sheet can play its exit transition.
   const [createMounted, setCreateMounted] = useState(false);
 
@@ -1166,6 +1175,43 @@ function MainApp() {
     });
   }, [announcements, currentUser, effectiveDepartments]);
 
+  // The persisted layer. Signed out, this clears rather than keeping the last
+  // person's numbers on screen.
+  const storedEngagement = useEngagement(currentUser?.uid ?? null);
+
+  // The weekly cohort board. Re-read whenever the streak moves, because scoring
+  // and standings move together.
+  const leaderboard = useLeaderboard(
+    currentUser?.uid ?? null,
+    storedEngagement.snapshot?.streak?.current ?? null,
+  );
+
+  /**
+   * Engagement, in two layers.
+   *
+   * The derived layer (lib/engagement.ts) needs no query and is always available,
+   * so the card renders something true on the first frame. The persisted layer
+   * (lib/campusEngagement.ts) then supersedes the counts with what the database
+   * actually awarded. Until it settles — or forever, if the tables are not there —
+   * the derived numbers stand on their own.
+   */
+  const engagement = useMemo(() => {
+    if (!currentUser) {
+      return {
+        streak: { current: 0, longest: 0, activeToday: false, activeDays: [] },
+        points: { total: 0, awards: [] },
+        badges: [],
+      };
+    }
+    const derivedStreak = deriveStreak(currentUser, announcements, confessions);
+    const derived = {
+      streak: derivedStreak,
+      points: computePoints(currentUser, announcements, confessions),
+      badges: computeBadges(currentUser, announcements, confessions, derivedStreak),
+    };
+    return mergeEngagement(derived, storedEngagement.snapshot);
+  }, [currentUser, announcements, confessions, storedEngagement.snapshot]);
+
   /**
    * Unread notice counts per tier, so the Chats tab can badge each entry point
    * instead of asking people to open the board and re-filter to find out whether
@@ -1531,29 +1577,34 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
-    { id: 'feed', label: 'Feed', icon: Megaphone, dot: hasUnreadAnnouncements },
+    { id: 'feed', label: 'Home', icon: Megaphone, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
+    { id: 'gist', label: 'Gist', icon: Ghost },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  // Four destinations and a centre create action: five slots in the bar.
-  // Admin/verification is an overlay from Me, so it is never a tab.
-  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
+  // Structure B: Home, Chats, Gist, Me around the centre create action, with
+  // Campus promoted to a sheet reached from the Home strip. Admin/verification
+  // stays an overlay from Me, so it is never a tab.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'gist', 'profile'];
   const mobileCoreTabs = primaryTabs;
   // Column each destination occupies. The create action owns column 2, so the
   // Campus sections (which share the Campus column) glide to slot 3.
   const tabSlots: Partial<Record<AppTab, number>> = {
     feed: 0,
     chats: 1,
-    campus: 3,
-    announcements: 3,
-    academics: 3,
+    gist: 3,
+    // Campus is a sheet now; its sections keep the slot they open from so the
+    // bar still shows where the student came from.
+    campus: 0,
+    announcements: 0,
+    academics: 0,
     profile: 4,
   };
   const activeTabIndex = tabSlots[activeTab] ?? 0;
   // The bar's five columns, in order. The create action sits in the middle.
-  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'gist', 'profile'];
   const mobileDrawerSecondaryTabs: AppTab[] = [];
   const drawerHasAttention = hasUnreadAnnouncements;
   const drawerAttentionCount = 0;
@@ -1645,11 +1696,11 @@ function MainApp() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl bg-brand pl-4 pr-3 text-left text-on-brand shadow-resting transition-[background-color,transform] hover:bg-brand-strong active:scale-[0.985] cursor-pointer"
+            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-[14px] bg-accent-subtle pl-4 pr-3 text-left text-ink ring-1 ring-accent-line shadow-resting transition-[background-color,transform] hover:bg-accent-subtle active:scale-[0.985] cursor-pointer"
           >
-            <Plus className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <Plus className="h-[18px] w-[18px] shrink-0 text-accent-deep" aria-hidden="true" />
             <span className="flex-1 text-[13.5px] font-bold tracking-[-0.01em]">Create</span>
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/12">
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent-deep">
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
           </button>
@@ -1751,7 +1802,7 @@ function MainApp() {
             <span
               className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${
                 isFounder || isAdminUser(currentUser)
-                  ? 'bg-accent-subtle text-accent'
+                  ? 'bg-accent-subtle text-accent-deep'
                   : 'bg-sunken text-ink-muted'
               }`}
             >
@@ -1765,7 +1816,7 @@ function MainApp() {
               onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="h-3.5 w-3.5 text-warn" />
@@ -1843,7 +1894,7 @@ function MainApp() {
               type="button"
               onClick={() => handleSelectTab('profile')}
               title="Open your profile"
-              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
+              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 min-h-[44px] py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
             >
               <UserAvatar
                 name={currentUser.fullName}
@@ -1877,9 +1928,9 @@ function MainApp() {
         {!isOnline && (
           <div
             role="status"
-            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2"
+            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-2 text-[12.5px] font-semibold leading-snug flex items-center justify-center gap-2 text-center"
           >
-            <WifiOff className="w-3.5 h-3.5 text-warn shrink-0" />
+            <WifiOff className="w-4 h-4 text-warn shrink-0" aria-hidden="true" />
             <span>Offline · Showing cached chats. Messages will send when you reconnect.</span>
           </div>
         )}
@@ -1977,7 +2028,7 @@ function MainApp() {
                 type="button"
                 onClick={() => setRadarToast(null)}
                 aria-label="Dismiss class radar alert"
-                className="w-7 h-7 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
+                className="h-11 w-11 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2006,7 +2057,7 @@ function MainApp() {
                 type="button"
                 onClick={() => setWorkspaceError(null)}
                 aria-label="Dismiss workspace error"
-                className="w-7 h-7 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
+                className="h-11 w-11 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2111,6 +2162,8 @@ function MainApp() {
               onOpenNotices={() => setActiveTab('announcements')}
               onOpenGist={() => setActiveTab('gist')}
               onComposeGist={openGistComposer}
+              calendarEvents={calendarEvents}
+              onOpenCampus={() => setCampusSheetOpen(true)}
             />
           )}
           {activeTab === 'gist' && (
@@ -2125,32 +2178,6 @@ function MainApp() {
                 composeIntent={gistComposeIntent}
               />
             </React.Suspense>
-          )}
-          {activeTab === 'campus' && (
-            <CampusView
-              currentUserId={currentUser.uid}
-              onOpenNotices={() => setActiveTab('announcements')}
-              onOpenAcademics={() => setActiveTab('academics')}
-              directory={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading directory...</div>}>
-                  <LazyPeopleView
-                    currentUser={currentUser}
-                    approvedUsers={approvedUsers}
-                    chats={chatsForView}
-                    nowMs={presenceNowMs}
-                    onlineUserIds={onlineUserIds}
-                    hasMore={paginationState.hasMoreApprovedUsers}
-                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                    initialSegment="all"
-                    onStartDm={(chatId) => {
-                      setActiveChatId(chatId);
-                      setActiveTab('chats');
-                    }}
-                  />
-                </React.Suspense>
-              }
-            />
           )}
           {activeTab === 'chats' && (
             <React.Suspense
@@ -2232,6 +2259,16 @@ function MainApp() {
                 }}
                 onProfileUpdated={refreshOwnProfile}
                 onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+                engagement={
+                  <div className="space-y-2.5">
+                    <StreakCard
+                      streak={engagement.streak}
+                      points={engagement.points}
+                      badges={engagement.badges}
+                    />
+                    <LeaderboardCard state={leaderboard} />
+                  </div>
+                }
               />
             </React.Suspense>
           )}
@@ -2314,12 +2351,13 @@ function MainApp() {
                   type="button"
                   aria-label="Create"
                   onClick={() => setCreateOpen(true)}
-                  className="gx-tab relative min-w-0 text-on-brand"
+                  data-slot="create"
+                  className="gx-tab relative min-w-0"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-full bg-brand shadow-resting">
-                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  <span className="grid h-10 w-14 place-items-center rounded-[14px] bg-accent text-on-accent shadow-resting ring-1 ring-accent-line">
+                    <Plus className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
                   </span>
-                  <span className="text-[12px] font-semibold leading-none">Create</span>
+                  <span className="text-[11px] font-bold leading-none text-ink">Create</span>
                 </button>
               );
             }
@@ -2365,6 +2403,15 @@ function MainApp() {
           })}
         </nav>
       )}
+
+      <React.Suspense fallback={null}>
+        <LazyCampusSheet
+          open={campusSheetOpen}
+          onClose={() => setCampusSheetOpen(false)}
+          onOpenNotices={() => setActiveTab('announcements')}
+          onOpenAcademics={() => setActiveTab('academics')}
+        />
+      </React.Suspense>
 
       {createMounted && (
         <React.Suspense fallback={null}>
