@@ -1,4 +1,7 @@
 import { FeedView } from './components/FeedView';
+import { BottomNav, type RedesignTab } from './components/redesign/BottomNav';
+import { RedesignHome } from './components/redesign/Home';
+import { ToastCtx } from './components/redesign/ui';
 import type { CreateAction } from './components/CreateSheet';
 import { StreakCard } from './components/StreakCard';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
@@ -2168,15 +2171,49 @@ function MainApp() {
             </React.Suspense>
           )}
           {activeTab === 'feed' && (
-            <FeedView
-              currentUser={currentUser}
-              announcements={myAnnouncements}
-              confessions={confessions}
-              onOpenNotices={() => setActiveTab('announcements')}
-              onOpenGist={() => setActiveTab('gist')}
-              onComposeGist={openGistComposer}
-              calendarEvents={calendarEvents}
-              onOpenCampus={() => setCampusSheetOpen(true)}
+            <RedesignHome
+              meName={currentUser.fullName}
+              meShort={currentUser.fullName.split(' ')[0] || 'Student'}
+              meAvatar={currentUser.photoURL}
+              pinnedNotice={myAnnouncements[0]?.title ?? 'Course registration & campus notices'}
+              unreadNotifs={unreadCounts.announcements ?? 0}
+              pending={currentUser.status !== 'approved'}
+              moments={[]}
+              seen={new Set()}
+              feed={myAnnouncements.map((a) => ({
+                id: a.id,
+                authorName: a.authorName || 'GSU Official',
+                authorTag:
+                  a.authorRole === 'founder' || a.authorRole === 'dept_admin'
+                    ? 'Official'
+                    : a.authorRole === 'lecturer'
+                      ? 'Lecturer'
+                      : a.authorRole === 'class_rep'
+                        ? 'Class Rep'
+                        : null,
+                time: a.createdAt ? new Date(String(a.createdAt)).toLocaleDateString() : 'Recently',
+                text: a.body,
+                scope: a.targetDepartment ? 'My class' : 'Everyone',
+                scopeLabel: a.targetDepartment || 'Everyone',
+                reacts: {},
+                comments: 0,
+              }))}
+              gistList={confessions.map((c) => ({
+                id: c.id,
+                tag: c.category || 'Campus Gist',
+                text: c.text,
+                up: c.upvoteCount ?? 0,
+                comments: 0,
+                time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Recently',
+                voted: false,
+              }))}
+              onOpenMoment={() => {}}
+              onCompose={(kind) => {
+                if (kind === 'gist') openGistComposer();
+                else setCreateOpen(true);
+              }}
+              onNotifs={() => setActiveTab('announcements')}
+              onGoNotices={() => setActiveTab('announcements')}
             />
           )}
           {activeTab === 'campus' && (
@@ -2381,72 +2418,30 @@ function MainApp() {
         </main>
       </div>
 
-      {/* Floating glass tab capsule — 5 slots, sliding highlight that stretches */}
+      {/* Redesigned 5-slot mobile bottom navigation */}
       {!hideMobileBottomBar && (
-        <nav
-          aria-label="Primary navigation"
-          className="gx-tabbar md:hidden"
-        >
-          <TabGlide index={activeTabIndex} />
-          {tabBarSlots.map((slot) => {
-            if (slot === 'create') {
-              return (
-                <button
-                  key="create"
-                  type="button"
-                  aria-label="Create"
-                  onClick={() => setCreateOpen(true)}
-                  data-slot="create"
-                  className="gx-tab relative min-w-0"
-                >
-                  <span className="grid h-12 w-14 place-items-center rounded-[18px] bg-accent text-on-accent shadow-[0_6px_16px_-4px_rgba(255,210,63,0.7)]">
-                    <Plus className="h-[26px] w-[26px] stroke-[3]" aria-hidden="true" />
-                  </span>
-                  <span className="text-[11px] font-bold leading-none text-ink">Create</span>
-                </button>
-              );
+        <div className="md:hidden">
+          <BottomNav
+            tab={
+              activeTab === 'feed'
+                ? 'home'
+                : activeTab === 'chats'
+                  ? 'chats'
+                  : activeTab === 'profile'
+                    ? 'me'
+                    : 'campus'
             }
-            const item = navItems.find((n) => n.id === slot)!;
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={item.label}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => handleSelectTab(item.id)}
-                className={`gx-tab relative min-w-0 ${
-                  isActive ? 'text-brand' : 'text-ink-muted'
-                }`}
-              >
-                <span className="relative inline-flex">
-                  <Icon
-                    className={`w-[23px] h-[23px] ${isActive ? 'stroke-[2.6]' : 'stroke-[2]'}`}
-                  />
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral text-white text-[11px] font-bold flex items-center justify-center tabular-nums ring-2 ring-surface">
-                      {item.badge > 99 ? '99+' : item.badge}
-                    </span>
-                  )}
-                  {item.dot && (
-                    <span
-                      aria-label="Unread updates"
-                      className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warn ring-2 ring-white/70 dark:ring-black/40"
-                    />
-                  )}
-                </span>
-                <span
-                  className={`text-[12px] leading-none whitespace-nowrap transition-opacity ${
-                    isActive ? 'font-bold opacity-100' : 'font-semibold opacity-80'
-                  }`}
-                >
-                  {item.label === 'Notice Board' ? 'Notices' : item.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+            onTab={(t: RedesignTab) => {
+              if (t === 'home') handleSelectTab('feed');
+              else if (t === 'chats') handleSelectTab('chats');
+              else if (t === 'me') handleSelectTab('profile');
+              else handleSelectTab('academics');
+            }}
+            onCreate={() => setCreateOpen(true)}
+            unreadChats={navItems.find((n) => n.id === 'chats')?.badge ?? 0}
+            campusBadge={navItems.find((n) => n.id === 'announcements')?.badge ?? 0}
+          />
+        </div>
       )}
 
       <React.Suspense fallback={null}>
