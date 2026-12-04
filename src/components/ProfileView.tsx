@@ -8,6 +8,7 @@ import {friendlyEntryError} from '../utils/entryErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BadgeCheck,
   Bell,
   BookOpen,
   CreditCard,
@@ -741,13 +742,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 bg-transparent">
-      {/* Avatar hero — fades into the glass header between tabs */}
-      <div className="gx-card gx-flat relative overflow-hidden rounded-[26px]">
+      {/* The prototype's Me: a dotted green cover closed by a yellow rule, with
+          the photo sitting on that line. No card around it. */}
+      <div className="relative -mx-3 sm:mx-0 sm:rounded-[26px] sm:overflow-hidden">
         <div
           aria-hidden="true"
-          className="h-24 w-full bg-[radial-gradient(120%_160%_at_15%_0%,#0b7a4c_0%,#06603a_55%,#04432a_100%)]"
-        />
-        <div className="relative -mt-12 px-4 pb-4 sm:px-5">
+          className="dotgrid relative h-32 w-full bg-gradient-to-br from-[#06603a] via-[#087a48] to-[#06603a]"
+        >
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-accent" />
+        </div>
+        <div className="relative -mt-11 px-4 pb-4 sm:px-5">
           <div className="flex items-end justify-between gap-3">
             <button
               type="button"
@@ -756,7 +760,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setAvatarModalOpen(true);
               }}
               aria-label="Change profile picture or avatar"
-              className="gx-press relative shrink-0 rounded-full bg-[var(--gx-card-solid)] p-1 shadow-resting"
+              className="gx-press relative shrink-0 rounded-full border-4 border-canvas bg-canvas"
             >
               <UserAvatar
                 name={currentUser.fullName}
@@ -775,12 +779,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h2 className="type-page-title">
+          <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <h2 className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink">
               {currentUser.fullName}
             </h2>
+            {currentUser.status === 'approved' && (
+              <BadgeCheck className="h-[21px] w-[21px] shrink-0 text-brand" aria-label="Verified" />
+            )}
           </div>
-          <p className="text-[12.5px] text-ink-muted">
+          <p className="mt-1 text-sm text-ink-muted">
             <span className="font-mono">@{currentUser.idNumber.toLowerCase()}</span>
             <span aria-hidden="true"> · </span>
             {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
@@ -796,7 +803,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="gx-chip gx-press mt-2.5 inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
+              className="gx-press mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-bold text-canvas"
             >
               <Edit3 className="h-3.5 w-3.5" />
               Edit name
@@ -952,26 +959,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
           )}
 
-          {/* Stat tiles — numbers, not a scoreboard */}
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          {/* Stat tiles — the prototype's three centred figures. */}
+          <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              { label: 'Posts', value: postCount, Icon: FileText },
-              { label: 'Moments', value: momentCount, Icon: Camera },
-              { label: 'Connections', value: connections, Icon: Users },
+              { label: 'Posts', value: postCount },
+              { label: 'Moments', value: momentCount },
+              { label: 'Connections', value: connections },
             ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-line bg-surface p-2.5"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <p className="font-display text-[20px] font-extrabold leading-none tabular-nums text-ink">
-                    {stat.value}
-                  </p>
-                  <stat.Icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-                </div>
-                <p className="mt-1 truncate text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-ink-muted">
-                  {stat.label}
+              <div key={stat.label} className="rounded-2xl bg-surface p-3 text-center shadow-resting">
+                <p className="font-display text-xl font-extrabold leading-none tabular-nums text-ink">
+                  {stat.value}
                 </p>
+                <p className="mt-1 truncate text-xs font-semibold text-ink-muted">{stat.label}</p>
               </div>
             ))}
           </div>
@@ -1003,13 +1002,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div
           role="tablist"
           aria-label="Profile sections"
-          className="flex gap-1 rounded-full border border-line/80 bg-surface/60 p-1"
+          className="flex border-b border-line px-2"
         >
           {(
             [
-              { key: 'posts', label: `Posts ${postCount}` },
-              { key: 'moments', label: `Moments ${momentCount}` },
-              { key: 'achievements', label: 'Achievements' },
+              { key: 'posts', label: 'Posts' },
+              { key: 'achievements', label: 'Badges' },
+              { key: 'moments', label: 'Moments' },
             ] as const
           ).map((tab) => (
             <button
@@ -1018,13 +1017,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               role="tab"
               aria-selected={meTab === tab.key}
               onClick={() => setMeTab(tab.key)}
-              className={`min-h-[44px] flex-1 rounded-full px-2 text-[12px] font-semibold transition-colors ${
-                meTab === tab.key
-                  ? 'bg-brand text-on-brand'
-                  : 'text-ink-soft hover:bg-sunken/60'
-              }`}
+              className="relative flex-1 py-3 text-[14px] font-bold"
             >
-              {tab.label}
+              <span className={meTab === tab.key ? 'text-ink' : 'text-ink-muted'}>{tab.label}</span>
+              {meTab === tab.key && (
+                <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />
+              )}
             </button>
           ))}
         </div>
