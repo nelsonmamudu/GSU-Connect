@@ -47,7 +47,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Search, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -1834,7 +1834,7 @@ function MainApp() {
         <header
           className={`sticky top-0 z-20 pt-safe ${
             hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
-          } ${
+          } ${activeTab === 'profile' ? 'max-md:hidden' : ''} ${
             activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
           }`}
         >
@@ -1847,33 +1847,33 @@ function MainApp() {
            *    are and what needs you on the right.
            */}
           <div
-            className={`gx-appbar flex-1 flex items-center justify-between gap-3 bg-[#06603a] text-white md:bg-surface md:text-ink ${
+            className={`gx-appbar flex-1 flex items-center justify-between gap-3 bg-canvas text-ink md:bg-surface ${
               activeTab === 'chats'
                 ? 'min-h-14 rounded-[28px] px-3'
                 : 'min-h-14 min-w-0 rounded-2xl border border-line px-3 sm:px-4'
-            }`}
+            } max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:px-4 max-md:pt-2 max-md:pb-2`}
           >
           <div className="flex items-center gap-2 min-w-0 md:gap-3">
+            {/* On phones the logo tile is the campus menu, so the prototype's
+                wordmark header keeps every destination reachable. */}
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
               aria-label="Open campus menu"
               aria-expanded={mobileDrawerOpen}
-              className="gx-appbar-soft md:hidden relative min-w-[44px] min-h-[44px] -ml-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
+              className="md:hidden relative -ml-0.5 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand text-on-brand transition-transform active:scale-95 cursor-pointer"
             >
-              <span className="relative inline-flex">
-                <Menu className="w-5 h-5" />
-                {drawerHasAttention && (
-                  <span
-                    aria-label="New campus updates or moderation items"
-                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-brand ring-2 ring-white dark:ring-surface"
-                  />
-                )}
-              </span>
+              <GraduationCap className="h-[21px] w-[21px]" aria-hidden="true" />
+              {drawerHasAttention && (
+                <span
+                  aria-label="New campus updates or moderation items"
+                  className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-coral ring-2 ring-canvas"
+                />
+              )}
             </button>
-            <div className="gx-appbar-mark md:hidden w-8 h-8 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
-              <GraduationCap className="w-4 h-4" />
-            </div>
+            <span className="md:hidden whitespace-nowrap font-display text-[22px] font-extrabold leading-none tracking-tight text-ink">
+              GSU<span className="text-brand">connect</span>
+            </span>
             {/* Desktop: an eyebrow over the title, so the workspace states its own context. */}
             <div className="hidden min-w-0 md:block">
               <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-ink-muted">
@@ -1883,12 +1883,17 @@ function MainApp() {
                 {pageTitle}
               </h1>
             </div>
-            <h1 className="gx-appbar-ink truncate text-base font-bold text-ink md:hidden">
-              {pageTitle}
-            </h1>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => handleSelectTab('people')}
+              aria-label="Search people and campus"
+              className="md:hidden grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink ring-1 ring-line transition-transform active:scale-95 cursor-pointer"
+            >
+              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+            </button>
             {/* Desktop identity chip */}
             <button
               type="button"
@@ -2086,7 +2091,11 @@ function MainApp() {
                Campus and Me read as a desktop page rather than a phone column. */
             hideMobileBottomBar
               ? 'max-w-none p-0 lg:px-6 lg:py-4 lg:pb-6'
-              : 'max-w-6xl px-3 py-4 pb-28 sm:px-6 md:max-w-[88rem] md:pb-8 lg:px-8'
+              : /* Feed is full-bleed on a phone: its rows carry their own padding
+                   and hairlines, as the prototype's do. */
+                activeTab === 'feed'
+                ? 'max-w-6xl px-0 py-0 pb-28 sm:px-6 sm:py-4 md:max-w-[88rem] md:px-3 md:pb-8 lg:px-8'
+                : 'max-w-6xl px-3 py-4 pb-28 sm:px-6 md:max-w-[88rem] md:pb-8 lg:px-8'
           }`}
         >
           {currentUser.accountType==='staff' && (
@@ -2356,10 +2365,10 @@ function MainApp() {
                   data-slot="create"
                   className="gx-tab relative min-w-0"
                 >
-                  <span className="absolute -top-6 grid h-[52px] w-[52px] place-items-center rounded-full bg-accent text-on-accent shadow-raised ring-4 ring-surface">
-                    <Plus className="h-6 w-6 stroke-[2.8]" aria-hidden="true" />
+                  <span className="grid h-12 w-14 place-items-center rounded-[18px] bg-accent text-on-accent shadow-[0_6px_16px_-4px_rgba(255,210,63,0.7)]">
+                    <Plus className="h-[26px] w-[26px] stroke-[3]" aria-hidden="true" />
                   </span>
-                  <span className="mt-6 text-[11px] font-bold leading-none text-ink">Create</span>
+                  <span className="text-[11px] font-bold leading-none text-ink">Create</span>
                 </button>
               );
             }
@@ -2379,10 +2388,10 @@ function MainApp() {
               >
                 <span className="relative inline-flex">
                   <Icon
-                    className={`w-[21px] h-[21px] ${isActive ? 'stroke-[2.4]' : ''}`}
+                    className={`w-[23px] h-[23px] ${isActive ? 'stroke-[2.6]' : 'stroke-[2]'}`}
                   />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[12px] font-bold font-mono flex items-center justify-center tabular-nums ring-2 ring-white/70 dark:ring-black/40">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-coral text-white text-[11px] font-bold flex items-center justify-center tabular-nums ring-2 ring-surface">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}
