@@ -47,7 +47,7 @@ import { NotificationCentre } from './components/NotificationCentre';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
 import {
   fetchProfileById,
   getMyAccountStatus,
@@ -101,8 +101,8 @@ import { TabGlide } from './components/ui/Glass';
 
 // The create sheet only exists once the composer has been opened; keeping it out
 // of the entry chunk saves its code from every cold start that never composes.
-const LazyCampusSheet = React.lazy(() =>
-  import('./components/CampusSheet').then((m) => ({ default: m.CampusSheet }))
+const LazyCampusView = React.lazy(() =>
+  import('./components/CampusSheet').then((m) => ({ default: m.CampusView }))
 );
 
 const LazyCreateSheet = React.lazy(() =>
@@ -173,11 +173,10 @@ type AppTab =
   | 'chats'
   | 'campus'
   | 'profile'
-  // Sections of the Campus hub. They keep their own history entry so back and
-  // links behave, but they never appear in the bottom bar.
+  // Sections opened from Campus or Home keep their own history entry.
   | 'announcements'
   | 'academics'
-  // The Gist's one door: reached from the feed, never a primary tab.
+  // Gist is reached from Home, never a primary tab.
   | 'gist'
   // Internal overlay, reached from Profile, never a primary tab.
   | 'admin'
@@ -307,9 +306,7 @@ function MainApp() {
   // hook placed after those returns changes the hook count on the first signed-in
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
-  // Campus is a sheet in Structure B: reached from the Home strip.
-  const [campusSheetOpen, setCampusSheetOpen] = useState(false);
-  // Stays true after the first open so the sheet can play its exit transition.
+  // Stays true after the first open so the create sheet can play its exit transition.
   const [createMounted, setCreateMounted] = useState(false);
 
   useEffect(() => {
@@ -1577,37 +1574,28 @@ function MainApp() {
     badge?: number;
     dot?: boolean;
   }[] = [
-    { id: 'feed', label: 'Home', icon: Megaphone, dot: hasUnreadAnnouncements },
+    { id: 'feed', label: 'Home', icon: House, dot: hasUnreadAnnouncements },
     { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'gist', label: 'Gist', icon: Ghost },
     { id: 'campus', label: 'Campus', icon: Compass },
     { id: 'profile', label: 'Me', icon: UserIcon },
   ];
 
-  // Structure B: Home, Chats, Gist, Me around the centre create action, with
-  // Campus promoted to a sheet reached from the Home strip. Admin/verification
-  // stays an overlay from Me, so it is never a tab.
-  const primaryTabs: AppTab[] = ['feed', 'chats', 'gist', 'profile'];
+  // Home, Chats, Campus and Me are the four destinations; Create is an action.
+  const primaryTabs: AppTab[] = ['feed', 'chats', 'campus', 'profile'];
   const mobileCoreTabs = primaryTabs;
-  // Column each destination occupies. The create action owns column 2, so the
-  // Campus sections (which share the Campus column) glide to slot 3.
+  // The create action owns column 2; Campus sections keep its selected slot.
   const tabSlots: Partial<Record<AppTab, number>> = {
     feed: 0,
+    gist: 0,
     chats: 1,
-    gist: 3,
-    // Campus is a sheet now; its sections keep the slot they open from so the
-    // bar still shows where the student came from.
-    campus: 0,
-    announcements: 0,
-    academics: 0,
+    campus: 3,
+    announcements: 3,
+    academics: 3,
     profile: 4,
   };
   const activeTabIndex = tabSlots[activeTab] ?? 0;
-  // The bar's five columns, in order. The create action sits in the middle.
-  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'gist', 'profile'];
-  const mobileDrawerSecondaryTabs: AppTab[] = [];
+  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
   const drawerHasAttention = hasUnreadAnnouncements;
-  const drawerAttentionCount = 0;
 
   const pageTitles: Record<AppTab, string> = {
     feed: 'Feed',
@@ -1615,7 +1603,7 @@ function MainApp() {
     announcements: 'Campus · Notices',
     campus: 'Campus',
     academics: 'Campus · Academics',
-    gist: 'Campus · Gist',
+    gist: 'Gist',
     profile: 'Me',
     admin: 'Verification & Admin',
     today: 'Chats',
@@ -1713,8 +1701,9 @@ function MainApp() {
               // and materials sub-views all belong to that rail entry.
               const isActive =
                 activeTab === item.id ||
+                (item.id === 'feed' && activeTab === 'gist') ||
                 (item.id === 'campus' &&
-                  ['announcements', 'academics', 'gist'].includes(activeTab));
+                  ['announcements', 'academics'].includes(activeTab));
               return (
                 <button
                   key={item.id}
@@ -2154,6 +2143,14 @@ function MainApp() {
             />
             </React.Suspense>
           )}
+          {activeTab === 'campus' && (
+            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus…</div>}>
+              <LazyCampusView
+                onOpenNotices={() => setActiveTab('announcements')}
+                onOpenAcademics={() => setActiveTab('academics')}
+              />
+            </React.Suspense>
+          )}
           {activeTab === 'feed' && (
             <FeedView
               currentUser={currentUser}
@@ -2163,7 +2160,7 @@ function MainApp() {
               onOpenGist={() => setActiveTab('gist')}
               onComposeGist={openGistComposer}
               calendarEvents={calendarEvents}
-              onOpenCampus={() => setCampusSheetOpen(true)}
+              onOpenCampus={() => setActiveTab('campus')}
             />
           )}
           {activeTab === 'gist' && (
@@ -2363,7 +2360,10 @@ function MainApp() {
             }
             const item = navItems.find((n) => n.id === slot)!;
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive =
+              activeTab === item.id ||
+              (item.id === 'feed' && activeTab === 'gist') ||
+              (item.id === 'campus' && ['announcements', 'academics'].includes(activeTab));
             return (
               <button
                 key={item.id}
@@ -2403,15 +2403,6 @@ function MainApp() {
           })}
         </nav>
       )}
-
-      <React.Suspense fallback={null}>
-        <LazyCampusSheet
-          open={campusSheetOpen}
-          onClose={() => setCampusSheetOpen(false)}
-          onOpenNotices={() => setActiveTab('announcements')}
-          onOpenAcademics={() => setActiveTab('academics')}
-        />
-      </React.Suspense>
 
       {createMounted && (
         <React.Suspense fallback={null}>
@@ -2498,70 +2489,10 @@ function MainApp() {
                 </div>
               </div>
 
-              {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-2">
-                  <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-                    More campus tools
-                  </p>
-                  {drawerAttentionCount > 0 && (
-                    <span className="text-[12px] font-mono font-bold text-brand">
-                      {drawerAttentionCount} new
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  {mobileDrawerSecondaryTabs.map((tabId) => {
-                    const item = navItems.find((n) => n.id === tabId);
-                    if (!item) return null;
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectTab(item.id)}
-                        className={`w-full min-h-[48px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
-                            : 'text-ink-soft hover:bg-sunken'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon
-                            className={`w-5 h-5 ${
-                              isActive
-                                ? 'text-brand'
-                                : 'text-ink-muted'
-                            }`}
-                          />
-                          <span>{item.label}</span>
-                        </span>
-                        <span className="flex items-center gap-2">
-                          {item.badge !== undefined && item.badge > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
-                              {item.badge > 99 ? '99+' : item.badge}
-                            </span>
-                          ) : (
-                            item.dot && (
-                              <span
-                                aria-label="Unread updates"
-                                className="w-2.5 h-2.5 rounded-full bg-brand shrink-0"
-                              />
-                            )
-                          )}
-                          <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Core Campus Sections Quick Jump */}
+              {/* Primary destinations remain available in the menu for keyboard and screen-reader navigation. */}
               <div className="space-y-1.5 pt-2 border-t border-line">
                 <p className="px-2 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-                  Campus Hub
+                  Go to
                 </p>
                 <div className="space-y-1">
                   {mobileCoreTabs.map((tabId) => {
