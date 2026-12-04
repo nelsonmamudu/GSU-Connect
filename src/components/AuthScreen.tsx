@@ -1486,7 +1486,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   tabIndex={-1}
                   className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-on-brand outline-none sm:text-[38px] lg:text-[52px]"
                 >
-                  Your campus,<br /><span className="text-accent">all in one place.</span>
+                  Your campus,<br /><span className="text-accent-on-brand">all in one place.</span>
                 </h1>
                 <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-on-brand/80 lg:max-w-[36ch] lg:text-[15.5px]">
                   Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
@@ -1503,7 +1503,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       key={label}
                       className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-on-brand/85"
                     >
-                      <Icon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                      <Icon className="h-3.5 w-3.5 text-accent-on-brand" aria-hidden="true" />
                       {label}
                     </li>
                   ))}
