@@ -2354,10 +2354,10 @@ function MainApp() {
                   data-slot="create"
                   className="gx-tab relative min-w-0"
                 >
-                  <span className="grid h-10 w-14 place-items-center rounded-[14px] bg-accent text-on-accent shadow-resting ring-1 ring-accent-line">
-                    <Plus className="h-5 w-5 stroke-[2.6]" aria-hidden="true" />
+                  <span className="absolute -top-6 grid h-[52px] w-[52px] place-items-center rounded-full bg-accent text-on-accent shadow-raised ring-4 ring-surface">
+                    <Plus className="h-6 w-6 stroke-[2.8]" aria-hidden="true" />
                   </span>
-                  <span className="text-[11px] font-bold leading-none text-ink">Create</span>
+                  <span className="mt-6 text-[11px] font-bold leading-none text-ink">Create</span>
                 </button>
               );
             }
