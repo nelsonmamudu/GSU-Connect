@@ -1,16 +1,23 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import {resolveRelease} from './scripts/release.mjs';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || env.supabaseviteanonkey || process.env.supabaseviteanonkey;
   return {
     plugins: [react(), tailwindcss()],
-    // The release this bundle was built from, compared with dist/version.json at
-    // runtime so a stale tab can offer a reload instead of quietly breaking.
+    // Reuse the existing project configuration; only the public anon key is
+    // exposed to the browser, never a service-role key.
     define: {
+      // Compared with dist/version.json so a stale tab can offer a safe reload.
       __RELEASE__: JSON.stringify(resolveRelease()),
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(
+        env.VITE_SUPABASE_URL || 'https://wctkyqydjoepgmlhfsiw.supabase.co'
+      ),
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey || ''),
     },
     resolve: {
       alias: {
