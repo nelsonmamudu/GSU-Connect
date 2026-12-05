@@ -122,8 +122,7 @@ async function describe(page) {
       h1Font: h1cs ? h1cs.fontFamily.split(',')[0].replace(/"/g, '') : '—',
       h1Size: h1cs ? h1cs.fontSize : '—',
       canvas,
-      bricolage: document.fonts.check('800 32px "Bricolage Grotesque"'),
-      dm: document.fonts.check('600 15px "DM Sans"'),
+      instrument: document.fonts.check('700 32px "Instrument Sans"') && document.fonts.check('400 15px "Instrument Sans"'),
       // Only meaningful if the screen actually renders mono text. A font face is
       // not fetched until something uses it, so document.fonts.check() returns
       // false on a screen with no mono elements even though the font is fine.
@@ -151,11 +150,11 @@ async function shoot(page, file, theme) {
   await page.screenshot({ path: file, type: 'png' });
 
   const monoOk = f.mono || !f.monoNeeded;
-  const ok = f.dark === (theme === 'dark') && f.bricolage && f.dm && monoOk;
+  const ok = f.dark === (theme === 'dark') && f.instrument && monoOk;
   log(
     `  ${ok ? 'ok  ' : 'BAD '} ${path.basename(file).padEnd(34)} ` +
       `display=${f.h1Font} body=${f.bodyFont} canvas=${f.canvas} ` +
-      `font=${f.bricolage && f.dm && monoOk ? (f.monoNeeded ? 'all' : 'all (no mono on screen)') : `brc=${f.bricolage} dm=${f.dm} mono=${f.mono}`} ` +
+      `font=${f.instrument && monoOk ? (f.monoNeeded ? 'all' : 'all (no mono on screen)') : `sans=${f.instrument} mono=${f.mono}`} ` +
       `| ${f.title}`,
   );
   return ok;

@@ -105,8 +105,9 @@ test('gold is a fill and never carries text', () => {
   );
 });
 
-test('the hero gold clears AA on the deep-green welcome hero', () => {
-  const ratio = contrast(token('accent-on-brand'), '#055a3d');
+test('the hero gold clears AA on the deep-green hero', () => {
+  const ratio = contrast(token('accent-on-brand'), token('brand-deep'));
+  assert.equal(token('brand-deep'), '#0b3d2e');
   assert.ok(ratio >= 4.5, `accent-on-brand on the hero is ${ratio.toFixed(2)}`);
 });
 
@@ -168,15 +169,40 @@ test('muted text clears AA on every tinted surface it is used on', () => {
   }
 });
 
-test('the brand green carries white text in light and reads on the canvas in both themes', () => {
+test('Final palette anchors match the Final Interface Blueprint', () => {
+  assert.equal(token('brand-fill', 'light'), '#0a7a4f');
+  assert.equal(token('brand-fill', 'dark'), '#0a7a4f', 'solid green buttons never turn neon mint in dark mode');
+  assert.equal(token('tint-2'), '#12a56c');
+  assert.equal(token('brand-deep'), '#0b3d2e');
+  assert.equal(token('gold', 'light'), '#f6b91a');
+  assert.equal(token('gold', 'dark'), '#f6b91a');
+  assert.equal(token('red', 'light'), '#ff3b30');
+  assert.equal(token('canvas', 'light'), '#f2f4f1');
+  assert.equal(token('surface', 'light'), '#ffffff');
+  assert.equal(token('canvas', 'dark'), '#070a08');
+  assert.equal(token('surface', 'dark'), '#151917');
+  assert.equal(token('sunken', 'dark'), '#1d2220');
+  assert.equal(token('brand', 'light'), '#0a7a4f');
+  assert.equal(token('brand', 'dark'), '#4be0a0', 'green tint text/icons brighten to #4BE0A0 in dark mode');
+});
+
+test('theme-adaptive brand text/icon green clears AA on canvas, surface and soft tint', () => {
   for (const theme of ['light', 'dark'] as const) {
     const brand = token('brand', theme);
-    const canvas = token('canvas', theme);
-    assert.ok(contrast(brand, canvas) >= 4.5, `${theme} brand on canvas is ${contrast(brand, canvas).toFixed(2)}`);
-    assert.ok(
-      contrast(token('on-brand', theme), brand) >= 4.5,
-      `${theme} on-brand on brand is ${contrast(token('on-brand', theme), brand).toFixed(2)}`,
-    );
+    for (const surface of ['canvas', 'surface', 'brand-soft'] as const) {
+      const ratio = contrast(brand, token(surface, theme));
+      assert.ok(ratio >= 4.5, `${theme} brand on ${surface} is ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
+test('solid brand fill and hover carry white on-brand text at AA in BOTH themes', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    assert.equal(token('on-brand', theme), '#ffffff');
+    for (const fill of ['brand-fill', 'brand-fill-hover'] as const) {
+      const ratio = contrast(token('on-brand', theme), token(fill, theme));
+      assert.ok(ratio >= 4.5, `${theme} on-brand on ${fill} is ${ratio.toFixed(2)}`);
+    }
   }
 });
 
@@ -218,13 +244,41 @@ test('the canvas, surface and sunken steps are ordered, not identical', () => {
   assert.notEqual(sunken, surface);
 });
 
-test('v2 typefaces are self-hosted and Plus Jakarta Sans is gone', () => {
+test('Final RULE 2: one SF-first sans for display and body; retired display faces are gone', () => {
   assert.match(tokensCss, /font-family:\s*"Instrument Sans"/);
   assert.match(tokensCss, /font-family:\s*"Newsreader"/);
   assert.match(tokensCss, /\/fonts\/instrument-sans-latin-wght-normal\.woff2/);
   assert.match(tokensCss, /\/fonts\/newsreader-latin-wght-italic\.woff2/);
-  assert.match(indexCss, /\/fonts\/bricolage-grotesque-latin-wght-normal\.woff2/);
-  assert.doesNotMatch(css, /Plus Jakarta Sans/i);
+  assert.match(indexCss, /\/fonts\/jetbrains-mono-latin-400-normal\.woff2/);
+
+  const sans = resolveVar('--font-sans', rootVars);
+  const display = resolveVar('--font-display', rootVars);
+  for (const stack of [sans, display]) {
+    assert.match(stack, /^-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro /);
+    assert.match(stack, /"Instrument Sans"/, 'offline cross-platform sans fallback stays self-hosted');
+    assert.doesNotMatch(stack, /Newsreader|Georgia|--font-serif/i);
+    assert.match(stack, /sans-serif$/);
+  }
+
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(stripped, /Bricolage Grotesque|DM Sans|Plus Jakarta Sans/i);
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|bricolage-grotesque/);
+});
+
+test('retired v2 palette hexes never come back in src styles or components', () => {
+  const retired = /#(?:067a52|ffb400|f3f1ec|0b0e0d)\b/i;
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(?:tsx?|css)$/.test(path)) {
+        const text = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        if (retired.test(text)) offenders.push(path.replace(root, ''));
+      }
+    }
+  };
+  walk(join(root, 'src'));
+  assert.deepEqual(offenders, [], `use Final tokens instead of retired v2 hexes in: ${offenders.join(', ')}`);
 });

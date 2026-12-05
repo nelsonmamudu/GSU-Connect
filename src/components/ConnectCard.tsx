@@ -25,7 +25,7 @@ export function ConnectCardFront({ user }: { user: AppUser }) {
       <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={DOT_TEXTURE} />
       {/* Decorative Harmattan gold stays tucked into the bottom-right corner,
           behind no text so every label on the deep green keeps AAA contrast. */}
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-36 w-36 rounded-full bg-[#ffb400]/90" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-36 w-36 rounded-full bg-gold/90" />
       <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 -right-6 h-24 w-24 rounded-full border border-white/20" />
 
       <div className="relative flex items-center justify-between gap-2">
