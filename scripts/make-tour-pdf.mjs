@@ -44,59 +44,48 @@ const { manifest, issues = [], capturedAt } = JSON.parse(await readFile(path.joi
 const CHAPTERS = [
   ['1', 'Welcome, sign in and account creation', 'The signed-out entry screens: the welcome page, signing in, the error and validation states, password reset, and the three-step account creation flow.'],
   ['2', 'Verification gates', 'What a brand-new account sees before a reviewer approves it, and what a rejected or suspended account is told.'],
-  ['3', 'Chats', 'The conversation list and its filters, a group conversation, a direct message, the sheets around them, and the notification centre.'],
-  ['4', 'Feed, Campus Gist and the create sheet', 'The chronological feed and its scopes, campus Gist, the composer, and the one Create door.'],
-  ['5', 'Campus, notices and academics', 'The Campus hub, the people directory, the official notice board, the timetable and the materials repository.'],
-  ['6', 'Me: profile and settings', 'Identity, achievements, and the settings sheets behind each row.'],
-  ['7', 'Desktop layout', 'The same app at 1366×900, where the bottom bar becomes a left navigation rail.'],
-  ['8', 'Verification and admin panel', 'The moderation workspace a class rep or founder uses to review sign-ups and run the campus.'],
-  ['9', 'Loading and recovery states', 'Cold start and offline.'],
+  ['3', 'Pulse', 'The new home tab: the 24-hour Moments rail and its viewer, the notification centre, official notices, and Whispers with all five categories.'],
+  ['4', 'The Create sheet and every composer', 'The one Create door and the fifteen authoring surfaces behind it: post, moment, whisper, poll, chat, group, class room, file, notice, class radar, timetable and material.'],
+  ['5', 'Chats', 'The conversation list and its five filters, the long-press sheet, a class group, a direct message, attachments, voice notes, search and conversation details.'],
+  ['6', 'Campus', 'The hub, the notice board, the Academics rooms (timetable, materials, preview), the GPA calculator, study partners, the calendar and the Focus Room.'],
+  ['7', 'Explore', 'The people directory and its filters, member profiles, and the Market and Rides tabs behind their launch flags.'],
+  ['8', 'Profile and settings', 'The v2.0 profile: member card, badges, study partner, and the eight settings sheets.'],
+  ['9', 'Desktop layout', 'The same app at 1366×900, where the bottom bar becomes a 288px left navigation rail.'],
+  ['10', 'Verification and admin', 'The moderation workspace a class rep or founder uses: sign-ups, reports, roles, access, groups, departments, settings and crashes.'],
+  ['11', 'Loading, offline and narrow phones', 'Cold start, the offline banner, and the shell at 360px.'],
 ];
 
 const FINDINGS = [
   {
     id: 'A',
     severity: 'Bug',
-    title: 'The bottom tab bar also renders on desktop',
-    evidence: '07-01-desktop-chats.png, 08-03-admin-scroll.png',
-    body: `On a wide screen the left navigation rail appears correctly, but the floating phone tab bar (Feed · Chats · Create · Campus · Me) is still drawn along the bottom of the window, centred over the content.
+    title: 'Sheets and the full-screen moment viewer sit under the phone tab bar',
+    evidence: '03-03-moment-viewer.png, 04-01-create-sheet.png, 05-06-chat-context.png',
+    body: `The floating tab bar (and the detached Create button) paint over every surface the app layers on top of the shell: the Moments viewer, the Create sheet, and the long-press conversation sheet all show the tab bar cutting across their bottom edge.
 
-The markup asks for it to disappear at that width — <code>&lt;nav className="gx-tabbar md:hidden"&gt;</code> — but <code>md:hidden</code> never wins. <code>.gx-tabbar</code> is declared in <code>src/index.css</code> outside Tailwind's <code>@layer utilities</code>, and it sets <code>display: grid</code> on the element itself. In the built stylesheet the unprefixed class is emitted after the whole utilities layer, so it overrides the responsive hide at every width.
+The viewer and the sheet are both <code>position: fixed</code> with <code>z-50</code>; the tab bar is <code>z-40</code>. On paper the overlay wins. In the running app it does not, because the viewer is rendered inside the Pulse column, which is a stacking context of its own — so its <code>z-50</code> only competes inside that column, while the tab bar is a child of the shell itself.
 
-It is cosmetic but it is the first thing a desktop user sees: two navigation controls, one of them sized for a phone. Moving the rule into <code>@layer components</code> (or dropping the base <code>display</code> in favour of the utility) fixes it.`,
+Portalling the viewer and sheets to <code>document.body</code> (or lifting the tab bar to a lower stacking context) puts the overlay back on top. It is the first thing a reader notices in this chapter: the moment is full-screen, but the phone navigation is not.`,
   },
   {
     id: 'B',
     severity: 'Bug',
-    title: 'On desktop the content column is offset and squeezed, and the rail is not pinned',
-    evidence: '07-01-desktop-chats.png, 07-02-desktop-feed.png',
-    body: `At 1366px the left rail is 288px wide, but the content column starts at x=576 — the rail's width is applied twice, once as layout space and again as padding. The visible content is only 790px wide on a 1366px window, and the outer 288px of the content column sit underneath the rail.
+    title: 'Create → Whisper opens a composer titled “New post”, promising a named Campus post',
+    evidence: '04-05-compose-whisper.png',
+    body: `Every Create tile reuses one composer, and that composer is hard-coded to the named-post copy: the title reads <b>New post</b> and the subtitle reads <b>“It appears on Campus and stays on your profile.”</b>
 
-The rail is also not pinned: <code>&lt;aside className="… md:fixed …"&gt;</code> resolves to <code>position: relative</code> in the running app, so it scrolls away with the page and, at 820px, shrinks towards nothing.
+Whisper is the anonymous path. The category chips and the “Anonymous to students” note below the box contradict the header directly above them, and a first-time user has to work out which sentence is true.
 
-The cause of both is one thing. The rail is a flex child of a <code>md:flex-row</code> shell. A fixed-position child of a flex container with no <code>top/left</code> set is positioned where it would have been in the flow, and per spec any other <code>position</code> value on an absolutely-positioned box forces it back to <code>relative</code> — which is why the layout classes lose. The <code>md:pl-64</code> on the content column then adds the same width again.
-
-Giving the rail <code>md:top-0 md:left-0</code> (and dropping the base <code>position</code> class it carries) restores the intended fixed rail and removes the double offset.`,
+The composer already knows its intent (<code>composeIntent.postAs</code>); branching the title and subtitle on that value — “New whisper · Posts as Anonymous GSU Student” — is a two-line change.`,
   },
   {
     id: 'C',
-    severity: 'Bug',
-    title: 'The admin panel is appended below the profile instead of opening on its own',
-    evidence: '08-03-admin-scroll.png',
-    body: `Pressing <b>Verification &amp; admin</b> on the Me screen does open the panel — but underneath the entire profile, not in place of it. The reviewer has to scroll past the avatar, the ID card, the stats row, the settings list and both sign-out buttons before the queue begins.
+    severity: 'Copy',
+    title: '“Share a file” and “Material” are two doors into the same room',
+    evidence: '04-10-share-file.png, 04-14-material.png',
+    body: `Create → Share a file and Create → Material both land on the same Academics · Materials screen with the same filter state; neither opens an upload form. The form is one more tap away, behind the gold <b>Share a file</b> button inside the room.
 
-The cause is a missing guard in <code>src/App.tsx</code>: the panel block is rendered whenever <code>adminPanelOpen &amp;&amp; hasAdminTab</code>, while the profile block's condition never checks <code>!adminPanelOpen</code>. The panel is clearly designed as a separate screen — it has its own “→ Back to Profile” button and its own page title (“Founder workspace”) — so the two should be mutually exclusive.
-
-Worth fixing before a review round: on a phone the queue effectively starts three screens down.`,
-  },
-  {
-    id: 'D',
-    severity: 'Data',
-    title: 'A reaction count pill shows a raw user id',
-    evidence: '03-06-chat-group.png',
-    body: `The reaction summary under a message reads <b>“u-me 1”</b> instead of a name or “You”.
-
-Every other place that turns a reaction into a name maps the current account to “You” (<code>ChatsView.tsx</code>, the <code>groupedReactions</code> block), but the count pill beside the message body builds its label from the stored <code>{uid, emoji}</code> map without that mapping. It is only visible when the viewer is one of the people who reacted, which is exactly the case in this capture.`,
+The two tiles promise different things in the sheet — “Notes or past questions” and “Upload to your course folder” — and deliver the same screen. Either the tiles should carry a course code into the form, or one of them should open the form directly.`,
   },
 ];
 
@@ -297,6 +286,7 @@ const html = `<!doctype html>
   .sev { font-size: 7pt; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; padding: 1mm 2mm; border-radius: 1mm; }
   .sev-bug { background: #fdecec; color: #a12622; }
   .sev-data { background: #fff4e5; color: #8a4b00; }
+  .sev-copy { background: #eef2ff; color: #3730a3; }
   .finding p { margin: 0 0 2mm; color: var(--ink-body); }
   .finding .evidence { margin: 3mm 0 0; font-size: 8pt; color: var(--muted); }
   code { font-family: ui-monospace, Menlo, monospace; font-size: 8.2pt; background: #f2f4f3; padding: 0.3mm 1mm; border-radius: 1mm; }
@@ -366,7 +356,7 @@ const html = `<!doctype html>
 
 <section>
   <div class="section-title"><h2>What the tour found</h2><span>${FINDINGS.length} findings</span></div>
-  <p class="lede">Four things in the running interface do not match the intent stated in the code. None of them is a crash, but two of them reshape every desktop screen, and one puts the moderation queue three screens below where a reviewer looks for it.</p>
+  <p class="lede">Three things in the running interface do not match the intent stated in the code. None of them is a crash, but one changes how every overlay behaves, and one greets anyone who taps Whisper with copy for a named post.</p>
 ${findingBlocks}
   <div class="note">
     <h3>How to read the captures</h3>
@@ -409,9 +399,16 @@ ${chapterBlocks}
     elements at the top and bottom of the frame, which is where a person sees them.
   </p>
   <p class="lede">
+    <b>What is simulated.</b> The 24-hour clips have no bytes in the mock, so the capture paints a sample clip into the
+    same <span class="mono">&lt;video&gt;</span> elements; the viewer, gesture handling and chrome are the real ones.
+    The microphone is a Chromium fake device, so the voice-note recorder reaches its recording state instead of the
+    “no microphone” error. Nothing is submitted, posted, called or uploaded: the tour never writes to the data.
+  </p>
+  <p class="lede">
     <b>Not covered.</b> Anything that needs a second real device or the network: a live voice or video call in progress,
-    real push delivery, realtime updates arriving mid-conversation, uploads to Backblaze B2, and the native Android shell.
-    Writing a message updates the composer but no message is sent, because the tour never mutates real data.
+    real push delivery, realtime updates arriving mid-conversation, uploads to Backblaze B2 or Firebase Storage, and the
+    native Android shell. The notice board prints each notice in full on the board itself, so there is no separate
+    notice-detail screen to capture.
   </p>
   ${issues.length ? `<div class="note"><h3>Capture notes</h3><p>${esc(issues.join(' · '))}</p></div>` : ''}
 </section>

@@ -100,14 +100,14 @@ await persona('student');
   await page.locator('#password').fill('Campus123').catch(() => {});
   await page.locator('#confirmPassword').fill('Campus123').catch(() => {});
   await page.waitForTimeout(500);
-  await shoot(page, '01-09b-signup-account', '1 · Welcome, sign in and account creation', 'Create account · step 3, the account', 'The last step: an outside email for recovery, a phone number, and the password with its strength meter.', ['signup', 'step 3']);
+  // Steps 1–3 are already captured by scripts/capture-app-tour.mjs; this run only needs the completion card.
 
   // Step 2 continues to the proof and consent step.
   await page.getByRole('button', { name: 'Continue' }).first().click().catch(() => {});
   await page.waitForTimeout(1200);
   // The consent step links out to the Terms sheet.
   if (await page.getByText('GSU Connect Terms of Use', { exact: false }).count()) {
-    await shoot(page, '01-09d-terms', '1 · Welcome, sign in and account creation', 'Terms of Use', 'The terms are readable in-app before consent, including the statement that this is an independent, student-built service.', ['legal']);
+  // Steps 1–3 are already captured by scripts/capture-app-tour.mjs; this run only needs the completion card.
     await page.getByRole('button', { name: 'Close', exact: true }).first().click().catch(() => {});
     await page.waitForTimeout(600);
   }
@@ -133,7 +133,7 @@ await persona('student');
     await page.getByRole('button', { name: 'Close', exact: true }).first().click().catch(() => {});
     await page.waitForTimeout(500);
   }
-  await shoot(page, '01-09e-signup-proof-final', '1 · Welcome, sign in and account creation', 'Create account · step 3, proof and consent', 'The last step can be skipped: proof can be added later from the status screen. Both consent boxes must be ticked, and the page explains why.', ['signup', 'step 3']);
+  // Steps 1–3 are already captured by scripts/capture-app-tour.mjs; this run only needs the completion card.
   const create = page.getByRole('button', { name: /Create account and add proof later|Create account|Create my account/i }).first();
   await create.click().catch(() => {});
   await page.waitForTimeout(3000);

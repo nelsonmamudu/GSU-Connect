@@ -168,6 +168,23 @@ const statuses = [
   { id: 's2', user_id: 'u-fatima', content: 'Moot court this Friday.', bg_color: '#1d4ed8', created_at: iso(200), expires_at: day(1), viewed_by: [] },
 ];
 
+/**
+ * 24-hour Moments (v2.0 Pulse rail). The poster is an inline SVG so the
+ * viewer has something to paint without a network fetch; media_url stays
+ * empty, which the viewer treats as poster-only.
+ */
+const momentPoster = (label, from, to) =>
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="720" height="1280" fill="url(#g)"/><text x="360" y="640" font-family="sans-serif" font-size="44" fill="#ffffff" text-anchor="middle">${label}</text></svg>`
+  );
+
+const moments = [
+  { id: 'mo1', author_id: 'u-ibrahim', media_url: '', poster_url: momentPoster('Library till 9pm', '#0b6343', '#123a2e'), duration_seconds: 12, created_at: iso(25), expires_at: day(1) },
+  { id: 'mo2', author_id: 'u-fatima', media_url: '', poster_url: momentPoster('Moot court Friday', '#1d4ed8', '#1e1b4b'), duration_seconds: 18, created_at: iso(55), expires_at: day(1) },
+  { id: 'mo3', author_id: 'u-yusuf', media_url: '', poster_url: momentPoster('Wetlands field trip', '#b45309', '#451a03'), duration_seconds: 9, created_at: iso(90), expires_at: day(1) },
+];
+
 const appSettings = [
   { key: 'allowed_email_domain', value: 'gsu.edu.ng' },
   { key: 'current_session_end_year', value: '2027' },
@@ -210,7 +227,7 @@ const TABLE = {
   message_reports: () => reports,
   marketplace_listings: () => [],
   rides_errands: () => [],
-  moments: () => [],
+  moments: () => moments,
   calls: () => [],
   role_grants: () => [],
   account_recovery: () => [],
