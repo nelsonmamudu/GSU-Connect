@@ -572,7 +572,7 @@ export const MomentsStrip: React.FC<{
               inputRef.current?.click();
             }}
             aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+            className="gx-press group flex min-h-[88px] w-[80px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
           >
             <span className="relative mx-auto block h-[64px] w-[64px]">
@@ -594,7 +594,7 @@ export const MomentsStrip: React.FC<{
                 <Plus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
               </span>
             </span>
-            <span className="mt-1.5 block truncate text-[13px] font-medium leading-tight text-ink">
+            <span className="mt-1.5 block w-full text-center text-[12px] font-medium leading-tight text-ink">
               Your moment
             </span>
           </button>
@@ -644,7 +644,7 @@ export const MomentsStrip: React.FC<{
             );
           })}
 
-          {moments.length === 0 && (
+          {moments.length === 0 && !hideHeader && (
             <div className="flex w-[13.5rem] shrink-0 flex-col justify-center rounded-2xl border border-dashed border-line bg-sunken/50 px-3 py-2 md:w-[18rem]">
               <p className="text-[12px] font-semibold text-ink-soft">Nothing here yet</p>
               <p className="text-[12px] leading-snug text-ink-2">

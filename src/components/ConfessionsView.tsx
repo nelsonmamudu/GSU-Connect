@@ -1322,33 +1322,21 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           Only surface a quiet utility row when outside the main feed, for
           moderators, or on the standalone Campus Gist route. */}
       {hideScopeSwitcher ? (
-        (viewMode !== 'feed' || canModerateGist) && (
+        viewMode !== 'feed' && (
           <div className="flex flex-wrap items-center gap-2">
-            {viewMode !== 'feed' && (
-              <button
-                type="button"
-                onClick={() => setViewMode('feed')}
-                className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ${
-                  room === 'anonymous' ? 'bg-white/10 text-white' : 'bg-sunken text-ink'
-                }`}
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Back to feed
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setViewMode('feed')}
+              className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ${
+                room === 'anonymous' ? 'bg-white/10 text-white' : 'bg-sunken text-ink'
+              }`}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to feed
+            </button>
             <span className={`text-[13px] font-semibold ${room === 'anonymous' ? 'text-white/80' : 'text-ink-2'}`}>
               {viewMode === 'mine' ? 'Your posts' : viewMode === 'reported' ? 'Reported posts' : ''}
             </span>
-            {canModerateGist && viewMode === 'feed' && (
-              <button
-                type="button"
-                onClick={() => setViewMode('reported')}
-                className="gx-press ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-warn-bg px-3.5 text-[13px] font-semibold text-warn"
-              >
-                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                Review reported
-              </button>
-            )}
           </div>
         )
       ) : (
@@ -1479,15 +1467,31 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       {viewMode === 'feed' && (
         <div className="pt-2 text-center">
           {hideScopeSwitcher && (
-            <button
-              type="button"
-              onClick={() => setViewMode('mine')}
-              className={`gx-press mx-auto mb-1 inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold ${
-                room === 'anonymous' ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              See my posts
-            </button>
+            <div className="mb-1 flex flex-wrap items-center justify-center gap-1">
+              {hideScopeSwitcher && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('mine')}
+                  className={`gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold ${
+                    room === 'anonymous' ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  See my posts
+                </button>
+              )}
+              {canModerateGist && hideScopeSwitcher && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('reported')}
+                  className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ${
+                    room === 'anonymous' ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  Review reported
+                </button>
+              )}
+            </div>
           )}
           <p className={`px-6 pb-1 text-[13px] ${room === 'anonymous' ? 'text-white/55' : 'text-ink-3'}`}>
             You’re all caught up. Go to class.

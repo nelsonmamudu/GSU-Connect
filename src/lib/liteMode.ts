@@ -103,7 +103,7 @@ function serverSnapshot(): string {
   return 'auto|0';
 }
 
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 export function useLiteMode(): {
   lite: boolean;
@@ -123,17 +123,20 @@ export function useLiteMode(): {
  * Liquid Glass solid fallbacks in styles/glass.css engage automatically.
  *
  * Low perf latches on for the session when the device reports ≤2 GB RAM, or
- * when ≥8 frames in a 4-second window take longer than 50ms (sustained jank).
+ * when two consecutive 4-second windows (after a 3s cold-start warmup) each
+ * have ≥8 frames longer than 50ms (sustained jank, not bundle-parse boot jank).
  * Latching (rather than toggling back and forth) avoids material flicker.
  */
 export function useGlassBudget(): void {
   const { lite } = useLiteMode();
+  const jankLatched = useRef(false);
 
   useEffect(() => {
     const root = document.documentElement;
     if (lite) root.dataset.lite = 'on';
     else delete root.dataset.lite;
-    if (deviceHasLowMemory()) root.dataset.perf = 'low';
+    if (deviceHasLowMemory() || jankLatched.current) root.dataset.perf = 'low';
+    else delete root.dataset.perf;
   }, [lite]);
 
   useEffect(() => {
@@ -145,23 +148,33 @@ export function useGlassBudget(): void {
     let last = 0;
     let windowStart = 0;
     let slowFrames = 0;
+    let jankyWindows = 0;
+    // Cold-start bundle parsing and first data fetch routinely produce a few
+    // >50ms frames on mid-range phones; don't permanently strip Liquid Glass
+    // for boot jank. Only latch after 3s warmup AND 2 consecutive janky windows.
+    const mountedAt = performance.now();
 
     const tick = (now: number) => {
       if (last > 0 && !document.hidden) {
         const delta = now - last;
         if (now - windowStart > 4000) {
+          if (windowStart > 0 && now - mountedAt > 3000) {
+            jankyWindows = slowFrames >= 8 ? jankyWindows + 1 : 0;
+            if (jankyWindows >= 2) {
+              jankLatched.current = true;
+              root.dataset.perf = 'low';
+              return;
+            }
+          }
           windowStart = now;
           slowFrames = 0;
         }
         // Ignore background-tab gaps (>500ms) and single GC pauses.
-        if (delta > 50 && delta < 500) slowFrames += 1;
-        if (slowFrames >= 8) {
-          root.dataset.perf = 'low';
-          return;
-        }
+        if (now - mountedAt > 3000 && delta > 50 && delta < 500) slowFrames += 1;
       } else if (document.hidden) {
         windowStart = now;
         slowFrames = 0;
+        jankyWindows = 0;
       }
       last = now;
       raf = requestAnimationFrame(tick);

@@ -102,12 +102,14 @@
 
   /* Liquid Glass fills (material rules live in glass.css). */
   --glass-fill: rgba(255, 255, 255, 0.52);
-  --glass-fill-strong: rgba(255, 255, 255, 0.74);
-  --glass-bar-fill: rgba(243, 241, 236, 0.74);
+  --glass-fill-strong: rgba(255, 255, 255, 0.72);
+  --glass-bar-fill: rgba(243, 241, 236, 0.72);
   --glass-dark-fill: rgba(11, 14, 13, 0.46);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 10px 30px rgba(20, 30, 28, 0.12);
+  --glass-shadow:
+    0 10px 30px rgba(20, 30, 28, 0.12),
+    0 2px 6px rgba(20, 30, 28, 0.06);
   --glass-sheen: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.38) 0%,
@@ -180,8 +182,10 @@ html.dark {
   --glass-bar-fill: rgba(11, 14, 13, 0.76);
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-top: rgba(255, 255, 255, 0.14);
-  --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --glass-top: rgba(255, 255, 255, 0.16);
+  --glass-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.3);
   --glass-sheen: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.1) 0%,
@@ -225,11 +229,20 @@ html.dark {
   --pink-soft: #ffe0ec;
   --pink-ink: #9c1c50;
   --glass-fill: rgba(255, 255, 255, 0.52);
-  --glass-fill-strong: rgba(255, 255, 255, 0.74);
-  --glass-bar-fill: rgba(243, 241, 236, 0.74);
+  --glass-fill-strong: rgba(255, 255, 255, 0.72);
+  --glass-bar-fill: rgba(243, 241, 236, 0.72);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.55);
-  --glass-shadow: 0 10px 30px rgba(20, 30, 28, 0.12);
+  --glass-shadow:
+    0 10px 30px rgba(20, 30, 28, 0.12),
+    0 2px 6px rgba(20, 30, 28, 0.06);
+  --glass-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 255, 255, 0.16) 100%
+  );
 }
 
 /* Per-tab ambient washes (§05 / Screen.tsx AMBIENT): lush Paper-canvas glows
