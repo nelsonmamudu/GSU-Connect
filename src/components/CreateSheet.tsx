@@ -193,6 +193,13 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       icon: BookOpen,
       tone: 'bg-brand-soft text-brand-ink',
     },
+    {
+      key: 'material',
+      label: 'Material',
+      hint: 'Handout, notes or lab manual',
+      icon: FileUp,
+      tone: 'bg-brand-soft text-brand-ink',
+    },
   ];
 
   const staff: CreateTile[] = [
@@ -222,13 +229,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'bg-sky-soft text-sky-ink',
       locked: !canEditTimetable,
       lockLabel: 'Timetable editors & staff',
-    },
-    {
-      key: 'material',
-      label: 'Material',
-      hint: 'Handout, notes or lab manual',
-      icon: FileUp,
-      tone: 'bg-brand-soft text-brand-ink',
     },
   ];
 

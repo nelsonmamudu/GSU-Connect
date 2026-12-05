@@ -116,6 +116,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   initialCategory,
   isOnline = true,
 }) => {
+  const uploadModalTitleId = React.useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaculty, setSelectedFaculty] = useState<string>('All');
   const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
@@ -1143,9 +1144,12 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={uploadModalTitleId}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={uploadModalTitleId} className="text-base font-bold text-ink">
                 Upload Academic Material
               </h3>
               <button

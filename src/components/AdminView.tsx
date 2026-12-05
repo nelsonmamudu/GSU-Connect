@@ -145,6 +145,13 @@ export const AdminView: React.FC<AdminViewProps> = ({
   isFounder = false,
   onGrantsChanged,
 }) => {
+  const idCardModalTitleId = React.useId();
+  const deptModalTitleId = React.useId();
+  const rejectModalTitleId = React.useId();
+  const expireModalTitleId = React.useId();
+  const userChangeModalTitleId = React.useId();
+  const deleteDeptModalTitleId = React.useId();
+
   const isAdmin = usePermissions(currentUser).canAccessAdminPanel || isFounder;
   const [subTab, setSubTab] = useState<AdminSubTab>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -2169,9 +2176,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Add / Edit Department Modal */}
       {deptModalOpen && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={deptModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={deptModalTitleId} className="text-base font-bold text-ink">
                 {editingDept ? 'Edit Department' : 'Add Department'}
               </h3>
               <button
@@ -2286,9 +2298,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Reject sign-up request"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={rejectModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={rejectModalTitleId} className="text-base font-bold text-ink">
                 Reject Sign-up Request
               </h3>
               <button
@@ -2350,12 +2367,15 @@ export const AdminView: React.FC<AdminViewProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg glass-sheet rounded-[40px] p-5 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={idCardModalTitleId}
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <IdCard className="w-5 h-5 text-brand shrink-0" />
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-ink truncate">
+                  <h3 id={idCardModalTitleId} className="text-sm font-bold text-ink truncate">
                     {idCardModal.user.fullName} — Verification proof
                   </h3>
                   <p className="text-xs font-mono text-ink-muted truncate">
@@ -2411,9 +2431,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Confirm expire alumni account"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={expireModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={expireModalTitleId} className="text-base font-bold text-ink">
                 Expire Alumni Account
               </h3>
               <button
@@ -2469,9 +2494,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
           }
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={userChangeModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={userChangeModalTitleId} className="text-base font-bold text-ink">
                 {pendingUserChange.kind === 'role'
                   ? 'Confirm Role Change'
                   : 'Confirm Department Change'}
@@ -2551,9 +2581,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Confirm delete department"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={deleteDeptModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={deleteDeptModalTitleId} className="text-base font-bold text-ink">
                 Delete Department
               </h3>
               <button

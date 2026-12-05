@@ -38,6 +38,8 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const createGroupTitleId = React.useId();
+
   const isAdmin = isAdminUser(currentUser);
   const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
   const [name, setName] = useState('');
@@ -150,13 +152,18 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   return (
     <OverlayPortal>
     <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full sm:max-w-lg lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto">
+      <div
+        className="w-full sm:max-w-lg lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={createGroupTitleId}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center">
               <Users className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-ink">Create Group</h3>
+            <h3 id={createGroupTitleId} className="text-base font-bold text-ink">Create Group</h3>
           </div>
           <button
             type="button"
