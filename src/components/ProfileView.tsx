@@ -8,8 +8,10 @@ import {friendlyEntryError} from '../utils/entryErrors';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   BadgeCheck,
   Bell,
+  Bookmark,
   BookOpen,
   GraduationCap,
   HardDriveDownload,
@@ -21,18 +23,23 @@ import {
   Edit3,
   Eye,
   FileText,
+  Flame,
+  Globe,
   HelpCircle,
   KeyRound,
   Languages,
+  Lock,
   LogOut,
   Mail,
   MapPin,
   Moon,
   Rotate3d,
   RotateCcw,
+  Share2,
   Shield,
   Sparkles,
   Star,
+  Trophy,
   Sun,
   Trash2,
   WifiOff,
@@ -52,6 +59,7 @@ import {
   unstarMessageForUser,
   updateOwnAvatar,
   updateOwnFullName,
+  updateOwnStudyBio,
   requestRecoveryEmailVerification,
   isReauthRequired,
   updateUserLastSeen,
@@ -84,6 +92,17 @@ import {
 } from '../services/notifications';
 import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
 import { renderPresetAvatarIcon, UserAvatar } from './UserAvatar';
+import { LeaderboardCard } from './LeaderboardCard';
+import type { Badge, PointsBreakdown, StreakState } from '../lib/engagement';
+import type { BoardState } from '../lib/campusEngagement';
+
+const BADGE_TONES = [
+  'bg-brand-soft text-brand-ink',
+  'bg-gold-soft text-gold-ink',
+  'bg-sky-soft text-sky-ink',
+  'bg-coral-soft text-coral-ink',
+  'bg-pink-soft text-ink',
+];
 
 export type { AppTheme };
 
@@ -199,6 +218,11 @@ interface ProfileViewProps {
   stats?: { connections?: number };
   /** Derived engagement: streak, points and badges (see lib/engagement.ts). */
   engagement?: React.ReactNode;
+  /** Structured engagement so tiles, badges rail and league order match §11. */
+  engagementData?: { streak: StreakState; points: PointsBreakdown; badges: Badge[] };
+  leaderboard?: BoardState;
+  /** Approved materials authored by this student. */
+  filesSharedCount?: number;
 }
 
 
@@ -255,11 +279,47 @@ async function compressProfilePhoto(file: File): Promise<Blob> {
   }
 }
 
+
+const SettingsRow: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  tone: string;
+  label: string;
+  value?: string;
+  badge?: string;
+  onClick: () => void;
+}> = ({ icon: Icon, tone, label, value, badge, onClick }) => (
+  <button
+    type="button"
+    onClick={() => {
+      haptic('light');
+      onClick();
+    }}
+    className="flex min-h-[58px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-sunken/50"
+  >
+    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[11px] ${tone}`}>
+      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+    </span>
+    <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium text-ink">{label}</span>
+    {badge && (
+      <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-bold text-gold-ink">
+        {badge}
+      </span>
+    )}
+    {value && !badge && (
+      <span className="shrink-0 truncate text-[13.5px] text-ink-3 tabular-nums">{value}</span>
+    )}
+    <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+  </button>
+);
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   currentUser,
   theme,
   starredMessages = [],
   engagement,
+  engagementData,
+  leaderboard,
+  filesSharedCount = 0,
   onToggleTheme,
   onJumpToMessage,
   onProfileUpdated,
@@ -269,12 +329,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   // Lite Mode is a device preference, not an account one: it is about this
   // phone's data, and it defaults from what the browser reports about the link.
-  const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
   const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
   const [profileSheet, setProfileSheet] = useState<
-    'security' | 'privacy' | 'appearance' | 'language' | 'notifications' | 'data' | 'support' | null
+    | 'edit'
+    | 'activity'
+    | 'security'
+    | 'privacy'
+    | 'appearance'
+    | 'language'
+    | 'notifications'
+    | 'data'
+    | 'support'
+    | null
   >(null);
   // Notification settings are real: the toggles write to the database and the
   // notice/message fan-out reads them, so switching one off stops the row existing.
@@ -367,6 +436,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'achievements'>('posts');
+  const [bioInput, setBioInput] = useState(currentUser.studyBio || '');
+  const [bioError, setBioError] = useState<string | null>(null);
   const [cardFlipped, setCardFlipped] = useState(false);
   const reduceMotion = usePrefersReducedMotion();
   const [starredOpen, setStarredOpen] = useState(false);
@@ -518,6 +589,50 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setSavedBannerText(message);
     if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedBannerText(null), 4000);
+  };
+
+
+  const openEditProfile = () => {
+    haptic('light');
+    setNameInput(currentUser.fullName);
+    setNameError(null);
+    setBioInput(currentUser.studyBio || '');
+    setBioError(null);
+    setEditingName(false);
+    setProfileSheet('edit');
+  };
+
+  const handleSaveBio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    setBioError(null);
+    setSaving(true);
+    try {
+      await updateOwnStudyBio(currentUser.uid, bioInput);
+      onProfileUpdated?.();
+      setProfileSheet(null);
+      showSavedToast('Profile updated.');
+    } catch (err) {
+      setBioError(friendlyEntryError(err, 'Could not save your bio.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleShareProfile = async () => {
+    haptic('light');
+    const url = window.location.origin + '/';
+    const text = `${currentUser.fullName} · ${currentUser.department} on GSU Connect`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'GSU Connect', text, url });
+      } else {
+        await navigator.clipboard.writeText(`${text} — ${url}`);
+        showSavedToast('Profile details copied to share.');
+      }
+    } catch {
+      // Dismissed share sheet — nothing to report.
+    }
   };
 
   const handleSaveName = async (e: React.FormEvent) => {
@@ -796,14 +911,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   )}`;
 
   const connections = stats?.connections ?? 0;
-  const openTo = [
-    ...(currentUser.studyCourses?.length
-      ? [{ label: 'Study partner', Icon: BookOpen }]
-      : []),
-    ...(currentUser.studySpot
-      ? [{ label: `Campus meetups · ${currentUser.studySpot}`, Icon: MapPin }]
-      : []),
-  ];
   const achievements: { icon: React.ComponentType<{ className?: string }>; label: string }[] = [
     ...(currentUser.status === 'approved'
       ? [{ icon: Shield, label: 'Verified member' as const }]
@@ -820,97 +927,450 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       : [{ icon: Star, label: formatCompactLevelLabel(currentUser.level, false) }]),
   ];
 
+  const streakDays = engagementData?.streak.current ?? 0;
+  const deptPoints = engagementData?.points.total ?? 0;
+  const unlockedBadges = engagementData?.badges.filter((b) => b.unlocked) ?? [];
+  const nextBadge = engagementData?.badges.find((b) => !b.unlocked);
+  const compactPoints =
+    deptPoints >= 1000 ? `${(deptPoints / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(deptPoints);
+
   return (
-    <div className="max-w-2xl mx-auto space-y-4 bg-transparent">
-      {/* The prototype's Me: a dotted green cover closed by a yellow rule, with
-          the photo sitting on that line. No card around it. */}
-      <div className="relative -mx-3 sm:mx-0 sm:rounded-[26px] sm:overflow-hidden">
+    <div className="mx-auto max-w-2xl space-y-6 bg-transparent">
+      {/* §11 Hero: centered avatar over green/gold glow, role + dept · level,
+          serif bio, Edit profile + Share. Matric/staff ID stays off the hero. */}
+      <section
+        aria-label="Your profile"
+        className="relative -mx-4 -mt-2 overflow-hidden rounded-b-[36px] px-4 pb-5 pt-2 sm:mx-0 sm:rounded-[32px]"
+      >
         <div
           aria-hidden="true"
-          className="dotgrid relative h-32 w-full bg-gradient-to-br from-[#06603a] via-[#087a48] to-[#06603a]"
-        >
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-accent" />
-        </div>
-        <div className="relative -mt-11 px-4 pb-4 sm:px-5">
-          <div className="flex items-end justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setAvatarError(null);
-                setAvatarModalOpen(true);
-              }}
-              aria-label="Change profile picture or avatar"
-              className="gx-press relative shrink-0 rounded-full border-4 border-canvas bg-canvas"
-            >
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(70% 75% at 82% 0%, color-mix(in srgb,var(--brand) 34%,transparent), transparent 72%), radial-gradient(62% 65% at 4% 28%, color-mix(in srgb,var(--gold) 30%,transparent), transparent 75%)',
+          }}
+        />
+        <div className="relative flex flex-col items-center text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setAvatarError(null);
+              setAvatarModalOpen(true);
+            }}
+            aria-label="Change profile picture or avatar"
+            className="gx-press relative grid h-[120px] w-[120px] place-items-center rounded-full"
+          >
+            <span className="rounded-full bg-gradient-to-tr from-brand via-[#2fd48c] to-[#ffc94d] p-[3px] shadow-card">
               <UserAvatar
                 name={currentUser.fullName}
                 photoURL={currentUser.photoURL}
                 avatarId={currentUser.avatarId}
-                size="xl"
+                size="2xl"
                 roundedClass="rounded-full"
                 fallbackClassName="bg-brand text-on-brand"
+                className="!h-[106px] !w-[106px] !text-3xl ring-4 ring-bg"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full border-2 border-[var(--gx-card-solid)] bg-brand text-on-brand">
-                <Camera className="h-3.5 w-3.5" />
-              </span>
-            </button>
-            <div className="mb-1 flex items-center gap-1.5">
-              <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
-            </div>
-          </div>
+            </span>
+            <span className="absolute bottom-1 right-1 grid h-8 w-8 place-items-center rounded-full bg-brand text-on-brand ring-[3px] ring-bg">
+              <Camera className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </button>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            <h2 className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-ink">
               {currentUser.fullName}
-            </h2>
+            </h1>
             {currentUser.status === 'approved' && (
-              <BadgeCheck className="h-[21px] w-[21px] shrink-0 text-brand" aria-label="Verified" />
+              <BadgeCheck className="h-[22px] w-[22px] shrink-0 text-brand" aria-label="Verified member" />
             )}
           </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            <span className="font-mono">@{currentUser.idNumber.toLowerCase()}</span>
-            <span aria-hidden="true"> · </span>
-            {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
-            <span aria-hidden="true"> · </span>
-            {currentUser.department}
-          </p>
 
-          {/* The prototype's three centred figures, straight under the name. */}
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { label: 'Posts', value: postCount, Icon: Edit3, tone: 'text-sky-ink' },
-              { label: 'Moments', value: momentCount, Icon: Camera, tone: 'text-[#ff7a45]' },
-              { label: 'Connections', value: connections, Icon: Users, tone: 'text-brand' },
-            ].map(({ label, value, Icon, tone }) => (
-              <div key={label} className="rounded-[24px] border border-line/70 bg-surface p-3.5 shadow-card">
-                <Icon className={`h-5 w-5 ${tone}`} aria-hidden="true" />
-                <p className="mt-2 font-display text-[28px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-ink">
-                  {value}
-                </p>
-                <p className="mt-1 truncate text-[13px] font-medium text-ink-3">{label}</p>
-              </div>
-            ))}
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
+            <span className="text-[14px] text-ink-2">
+              {currentUser.department} · {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+            </span>
           </div>
 
-          {canEditOwnName && !editingName && (
+          {currentUser.studyBio ? (
+            <p className="mt-2.5 max-w-[32ch] font-serif text-[17px] italic leading-snug text-ink-2">
+              “{currentUser.studyBio}”
+            </p>
+          ) : (
             <button
               type="button"
-              onClick={() => {
-                setNameInput(currentUser.fullName);
-                setNameError(null);
-                setEditingName(true);
-              }}
-              className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-bold text-bg"
+              onClick={openEditProfile}
+              className="gx-press mt-1 min-h-[44px] rounded-full px-3 font-serif text-[15px] italic text-ink-3 hover:text-ink"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              Edit name
+              Add a short bio…
             </button>
           )}
 
-          {canEditOwnName && editingName && (
-            <form onSubmit={handleSaveName} className="mt-2.5 space-y-2">
+          <div className="mt-2.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openEditProfile}
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-semibold text-bg"
+            >
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
+              Edit profile
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleShareProfile()}
+              className="gx-chip gx-press inline-flex min-h-[44px] items-center gap-1.5 px-5 text-[14px] font-semibold text-ink"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              Share
+            </button>
+          </div>
+
+          {savedBannerText && (
+            <p
+              role="status"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-soft px-3 py-1.5 text-[12px] font-semibold text-brand-ink"
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              {savedBannerText}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* §11 Stat tiles: Day streak · Files shared · Dept points */}
+      <div className="grid grid-cols-3 gap-2.5">
+        {[
+          { label: 'Day streak', value: String(streakDays), Icon: Flame, tone: 'text-[#ff7a45]' },
+          { label: 'Files shared', value: String(filesSharedCount), Icon: Award, tone: 'text-brand' },
+          { label: 'Dept points', value: compactPoints, Icon: Star, tone: 'text-gold-ink' },
+        ].map(({ label, value, Icon, tone }) => (
+          <div
+            key={label}
+            className="rounded-[24px] border border-line/60 bg-surface p-3.5 shadow-card"
+          >
+            <Icon className={`h-5 w-5 ${tone}`} aria-hidden="true" />
+            <p className="mt-2 font-display text-[28px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-ink">
+              {value}
+            </p>
+            <p className="mt-1 truncate text-[13px] text-ink-3">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Member card (flippable Harmattan credential) */}
+      <section aria-label="Member card" className="space-y-2.5">
+        <SectionTitle>Member card</SectionTitle>
+        <button
+          type="button"
+          onClick={() => {
+            haptic('selection');
+            setCardFlipped((f) => !f);
+          }}
+          aria-pressed={cardFlipped}
+          aria-label={cardFlipped ? 'Show front of member card' : 'Flip member card'}
+          className="block w-full text-left [perspective:1000px]"
+        >
+          {reduceMotion ? (
+            cardFlipped ? (
+              <MemberCardBack user={currentUser} />
+            ) : (
+              <MemberCardFront user={currentUser} />
+            )
+          ) : (
+            <div
+              className={`relative h-[210px] transition-transform duration-700 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+                cardFlipped ? '[transform:rotateY(180deg)]' : ''
+              }`}
+            >
+              <div className="absolute inset-0 [backface-visibility:hidden]">
+                <MemberCardFront user={currentUser} />
+              </div>
+              <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                <MemberCardBack user={currentUser} />
+              </div>
+            </div>
+          )}
+        </button>
+      </section>
+
+      {/* §11 Badges rail: unlocked in tint, locked dimmed with their requirement */}
+      {engagementData ? (
+        <section aria-label="Badges" className="space-y-2.5">
+          <SectionTitle>{`Badges · ${unlockedBadges.length}/${engagementData.badges.length}`}</SectionTitle>
+          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            {engagementData.badges.map((badge, index) => {
+              const Icon = badge.unlocked ? Trophy : Lock;
+              return (
+                <div
+                  key={badge.id}
+                  title={`${badge.name} — ${badge.evidence}`}
+                  className={`w-[132px] shrink-0 rounded-[24px] p-3.5 ${
+                    badge.unlocked
+                      ? BADGE_TONES[index % BADGE_TONES.length]
+                      : 'border border-line/60 bg-surface text-ink-3'
+                  }`}
+                >
+                  <span
+                    className={`grid h-11 w-11 place-items-center rounded-full ${
+                      badge.unlocked ? 'bg-white/60 dark:bg-white/10' : 'bg-sunken'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <p className={`mt-2.5 text-[14px] font-semibold leading-tight ${badge.unlocked ? 'text-ink' : ''}`}>
+                    {badge.name}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug opacity-85">
+                    {badge.evidence}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          {nextBadge && (
+            <p className="px-1 text-[12.5px] leading-snug text-ink-3">
+              <span className="font-semibold text-ink-2">Next:</span> {nextBadge.evidence}.
+            </p>
+          )}
+          {engagementData.points.awards.length > 0 && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-[12px] text-ink-3">
+              {engagementData.points.awards.map((award) => (
+                <span key={award.reason}>
+                  {award.label}{' '}
+                  <span className="font-bold tabular-nums text-ink-2">+{award.total}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        engagement && <div>{engagement}</div>
+      )}
+
+      {/* §11 Department league */}
+      {leaderboard && (
+        <section aria-label="Department league" className="space-y-2.5">
+          <SectionTitle>Department league</SectionTitle>
+          <div className="[&>div]:rounded-[28px] [&>div]:border-line/70 [&>div]:p-4 [&>div]:shadow-card">
+            <LeaderboardCard state={leaderboard} />
+          </div>
+          <p className="px-2 text-[12.5px] leading-snug text-ink-3">
+            Points come from posting, earning upvotes and publishing notices. Cohort standings reset
+            every Monday.
+          </p>
+        </section>
+      )}
+
+      {/* Study partner + activity doors (Posts, Moments, Highlights stay reachable) */}
+      {(currentUser.studyCourses?.length || currentUser.studySpot) && (
+        <section
+          aria-label="Study partner"
+          className="rounded-[24px] border border-line/70 bg-surface p-4 shadow-card"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-brand-ink">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Study partner
+            </p>
+            <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-strong">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+              Open
+            </span>
+          </div>
+          {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {currentUser.studyCourses.map((course) => (
+                <span
+                  key={course}
+                  className="rounded-md bg-sunken px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-ink-soft"
+                >
+                  {course}
+                </span>
+              ))}
+            </div>
+          )}
+          {currentUser.studySpot && (
+            <p className="mt-1.5 flex items-center gap-1 text-[13px] text-ink-2">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+              <span className="truncate">{currentUser.studySpot}</span>
+            </p>
+          )}
+        </section>
+      )}
+
+      <div className="grid grid-cols-3 gap-2">
+        {(
+          [
+            { tab: 'posts' as const, label: 'Posts', count: postCount, Icon: Edit3 },
+            { tab: 'moments' as const, label: 'Moments', count: momentCount, Icon: Camera },
+            { tab: 'achievements' as const, label: 'Connections', count: connections, Icon: Users },
+          ]
+        ).map(({ tab, label, count, Icon }) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setMeTab(tab);
+              setProfileSheet('activity');
+            }}
+            className="gx-press flex min-h-[52px] items-center justify-center gap-2 rounded-[20px] border border-line/70 bg-surface px-3 text-[13.5px] font-semibold text-ink shadow-card"
+          >
+            <Icon className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+            <span className="truncate">{label}</span>
+            <span className="tabular-nums text-ink-3">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* §11 Grouped Settings: one inset card with iOS icon-tile rows */}
+      <section aria-label="Settings" className="space-y-2.5">
+        <SectionTitle>Settings</SectionTitle>
+        <div className="divide-y divide-line/70 overflow-hidden rounded-[28px] border border-line/70 bg-surface shadow-card">
+          <SettingsRow
+            icon={isDark ? Moon : Sun}
+            tone="bg-ink text-bg"
+            label="Appearance"
+            value={isDark ? 'Dark' : 'Light'}
+            onClick={() => setProfileSheet('appearance')}
+          />
+          <SettingsRow
+            icon={Bell}
+            tone="bg-coral-soft text-coral-ink"
+            label="Notifications"
+            onClick={() => setProfileSheet('notifications')}
+          />
+          <SettingsRow
+            icon={Languages}
+            tone="bg-sky-soft text-sky-ink"
+            label="Language"
+            badge="Hausa soon"
+            onClick={() => setProfileSheet('language')}
+          />
+          <SettingsRow
+            icon={Bookmark}
+            tone="bg-gold-soft text-gold-ink"
+            label="Saved messages"
+            value={starredMessages.length > 0 ? String(starredMessages.length) : undefined}
+            onClick={() => setStarredOpen(true)}
+          />
+          <SettingsRow
+            icon={Shield}
+            tone="bg-brand-soft text-brand-ink"
+            label="Privacy & access"
+            onClick={() => setProfileSheet('privacy')}
+          />
+          <SettingsRow
+            icon={KeyRound}
+            tone="bg-brand-soft text-brand-ink"
+            label="Account security"
+            onClick={() => setProfileSheet('security')}
+          />
+          <SettingsRow
+            icon={Globe}
+            tone="bg-pink-soft text-ink"
+            label="Data saver & storage"
+            value={
+              liteActive
+                ? 'Lite on'
+                : offlineLibrary.count > 0
+                  ? `${offlineLibrary.count} offline`
+                  : 'Off'
+            }
+            onClick={() => setProfileSheet('data')}
+          />
+          <SettingsRow
+            icon={HelpCircle}
+            tone="bg-sunken text-ink"
+            label="Help & who runs this"
+            onClick={() => setProfileSheet('support')}
+          />
+          {onOpenAdminPanel && (
+            <SettingsRow
+              icon={BadgeCheck}
+              tone="bg-gold-soft text-gold-ink"
+              label="Verification & admin"
+              onClick={onOpenAdminPanel}
+            />
+          )}
+        </div>
+      </section>
+
+      {/* Sign out */}
+      <div className="space-y-1 pt-1">
+        <button
+          type="button"
+          onClick={() =>
+            signOutUser('local').catch(() => setLogoutError('Could not sign out. Please try again.'))
+          }
+          className="gx-press flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[24px] border border-line/70 bg-surface text-[15px] font-semibold text-coral-ink shadow-card"
+        >
+          <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+          Sign out
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            await updateUserLastSeen(currentUser.uid).catch(() => undefined);
+            await signOutUser('global').catch(() =>
+              setLogoutError('Could not sign out. Please try again.')
+            );
+          }}
+          className="mx-auto flex min-h-[44px] w-full items-center justify-center px-4 text-[13px] font-medium text-ink-3 hover:text-ink"
+        >
+          Sign out of all devices
+        </button>
+        {logoutError && (
+          <p role="alert" className="text-center text-[13px] text-danger">
+            {logoutError}
+          </p>
+        )}
+      </div>
+
+      <p className="mx-auto max-w-[36ch] px-6 pb-2 text-center text-[12px] leading-relaxed text-ink-3">
+        GSU Connect is independent and student-built. Not affiliated with, endorsed by, or operated
+        by Gombe State University.
+      </p>
+
+      {/* Edit profile sheet: photo, display name (when permitted) and bio */}
+      <GlassSheet
+        open={profileSheet === 'edit'}
+        onClose={() => !saving && setProfileSheet(null)}
+        title="Edit profile"
+        subtitle="How coursemates see you across Pulse, Chats and Explore."
+      >
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => {
+              setAvatarError(null);
+              setAvatarModalOpen(true);
+            }}
+            className="gx-press flex min-h-[64px] w-full items-center gap-3 rounded-[20px] border border-line bg-sunken/60 p-3 text-left"
+          >
+            <UserAvatar
+              name={currentUser.fullName}
+              photoURL={currentUser.photoURL}
+              avatarId={currentUser.avatarId}
+              size="chat"
+              roundedClass="rounded-full"
+              fallbackClassName="bg-brand text-on-brand"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-semibold text-ink">Photo or avatar</span>
+              <span className="block text-[12.5px] text-ink-3">Upload a photo or pick a preset</span>
+            </span>
+            <Camera className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+          </button>
+
+          {canEditOwnName ? (
+            <form onSubmit={handleSaveName} className="space-y-2">
+              <label htmlFor="edit-full-name" className="block text-[13px] font-semibold text-ink">
+                Full name
+              </label>
               <div className="flex gap-2">
                 <input
+                  id="edit-full-name"
                   type="text"
                   required
                   minLength={2}
@@ -920,386 +1380,161 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setNameInput(e.target.value);
                     setNameError(null);
                   }}
-                  className="min-h-[44px] flex-1 rounded-full border border-line bg-sunken/70 px-4 text-sm text-ink focus:border-focus focus:outline-none"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm text-ink focus:border-focus focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[44px] rounded-full bg-brand px-4 text-xs font-bold text-on-brand"
+                  className="min-h-[44px] rounded-full bg-brand px-5 text-[13px] font-bold text-on-brand disabled:opacity-60"
                 >
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingName(false);
-                    setNameError(null);
-                  }}
-                  className="gx-chip min-h-[44px] px-3 text-xs font-semibold text-ink-soft"
-                >
-                  Cancel
+                  Save
                 </button>
               </div>
-              {nameError && <p className="text-xs text-danger">{nameError}</p>}
-              {!canEditOwnName && (
-                <p className="text-[12px] text-ink-muted">
-                  Contact an admin to change your name.
-                </p>
-              )}
+              {nameError && <p className="text-[12px] text-danger">{nameError}</p>}
             </form>
-          )}
-
-          {/* Member card (§11): flippable Harmattan credential. Decorative
-              member mark on the back — explicitly not an official GSU ID. */}
-          <div className="mt-6">
-            <SectionTitle>Member card</SectionTitle>
-            <button
-              type="button"
-              onClick={() => {
-                haptic('selection');
-                setCardFlipped((f) => !f);
-              }}
-              aria-pressed={cardFlipped}
-              aria-label={cardFlipped ? 'Show front of member card' : 'Flip member card'}
-              className="block w-full text-left [perspective:1000px]"
-            >
-              {reduceMotion ? (
-                cardFlipped ? (
-                  <MemberCardBack user={currentUser} />
-                ) : (
-                  <MemberCardFront user={currentUser} />
-                )
-              ) : (
-                <div
-                  className={`relative h-[210px] transition-transform duration-700 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
-                    cardFlipped ? '[transform:rotateY(180deg)]' : ''
-                  }`}
-                >
-                  <div className="absolute inset-0 [backface-visibility:hidden]">
-                    <MemberCardFront user={currentUser} />
-                  </div>
-                  <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                    <MemberCardBack user={currentUser} />
-                  </div>
-                </div>
-              )}
-            </button>
-          </div>
-
-          {engagement && <div className="mt-3">{engagement}</div>}
-
-          {(currentUser.studyCourses?.length || currentUser.studySpot) && (
-            <div className="mt-2.5 rounded-2xl border border-line bg-sunken/50 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-brand">
-                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                  Study partner
-                </p>
-                <span className="inline-flex items-center gap-1 rounded-md bg-success-bg px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.05em] text-success">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                  Open
-                </span>
-              </div>
-
-              {currentUser.studyCourses && currentUser.studyCourses.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {currentUser.studyCourses.map((course) => (
-                    <span
-                      key={course}
-                      className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[12px] font-bold uppercase tracking-[0.02em] text-ink-soft"
-                    >
-                      {course}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {currentUser.studySpot && (
-                <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-ink-soft">
-                  <MapPin className="h-3 w-3 shrink-0 text-brand" aria-hidden="true" />
-                  <span className="truncate">{currentUser.studySpot}</span>
-                </p>
-              )}
-            </div>
-          )}
-
-          {savedBannerText && (
-            <div
-              role="status"
-              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-success-line bg-brand-subtle px-3 py-1.5 text-[12px] font-medium text-brand"
-            >
-              <Check className="h-3.5 w-3.5" />
-              {savedBannerText}
-            </div>
-          )}
-
-
-          {/* Open to — turns the profile into a signal */}
-          {openTo.length > 0 && (
-            <div className="mt-3">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-muted">
-                Open to
+          ) : (
+            <div className="rounded-[16px] bg-sunken/70 px-3.5 py-2.5">
+              <p className="text-[12px] font-medium text-ink-muted">Full name</p>
+              <p className="text-[14px] font-semibold text-ink">{currentUser.fullName}</p>
+              <p className="mt-0.5 text-[12px] text-ink-3">
+                Names match your student record. Contact an admin if yours needs a correction.
               </p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {openTo.map(({ label, Icon }) => (
-                  <span
-                    key={label}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-subtle/60 px-2.5 py-1 text-[12px] font-semibold text-brand dark:bg-brand-subtle/40"
+            </div>
+          )}
+
+          <form onSubmit={handleSaveBio} className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="edit-study-bio" className="text-[13px] font-semibold text-ink">
+                Short bio
+              </label>
+              <span className="text-[12px] tabular-nums text-ink-3">{bioInput.length}/140</span>
+            </div>
+            <textarea
+              id="edit-study-bio"
+              rows={3}
+              maxLength={140}
+              value={bioInput}
+              onChange={(e) => {
+                setBioInput(e.target.value);
+                setBioError(null);
+              }}
+              placeholder="e.g. 200L Environmental Management · usually at the faculty library after 4pm"
+              className="w-full resize-none rounded-[18px] border border-line bg-surface px-4 py-3 font-serif text-[16px] italic leading-snug text-ink placeholder:not-italic placeholder:font-sans placeholder:text-[14px] placeholder:text-ink-muted focus:border-focus focus:outline-none"
+            />
+            {bioError && <p className="text-[12px] text-danger">{bioError}</p>}
+            <button
+              type="submit"
+              disabled={saving}
+              className="min-h-[46px] w-full rounded-full bg-brand text-[14px] font-bold text-on-brand disabled:opacity-60"
+            >
+              {saving ? 'Saving…' : 'Save bio'}
+            </button>
+          </form>
+        </div>
+      </GlassSheet>
+
+      {/* Activity sheet: your posts, 24h moments and highlights */}
+      <GlassSheet
+        open={profileSheet === 'activity'}
+        onClose={() => setProfileSheet(null)}
+        title="Your activity"
+        subtitle="Signed posts stay here even after whispers leave the feed."
+        size="tall"
+      >
+        <div className="space-y-3">
+          <GlassSegmented
+            label="Activity sections"
+            items={[
+              { key: 'posts', label: 'Posts', count: postCount },
+              { key: 'moments', label: 'Moments', count: momentCount },
+              { key: 'achievements', label: 'Highlights' },
+            ]}
+            value={meTab}
+            onChange={(next) => setMeTab(next)}
+          />
+
+          {meTab === 'posts' &&
+            (myPosts.length > 0 ? (
+              <div className="grid grid-cols-2 gap-2">
+                {myPosts.map((post) => (
+                  <div
+                    key={post.id}
+                    className="relative min-h-[140px] overflow-hidden rounded-[18px] border border-line/70 bg-surface p-3"
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
-                  </span>
+                    {post.mediaUrl && (
+                      <img
+                        src={post.mediaUrl}
+                        alt=""
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    )}
+                    <div className={post.mediaUrl ? 'absolute inset-x-0 bottom-0 bg-black/60 p-2 text-white' : 'relative'}>
+                      <span className={`text-[12px] font-bold uppercase ${post.mediaUrl ? 'text-white/85' : 'text-brand-strong'}`}>
+                        {post.category}
+                      </span>
+                      <p className={`mt-1 line-clamp-4 text-[13px] leading-snug ${post.mediaUrl ? 'text-white' : 'text-ink'}`}>
+                        {post.poll?.question || post.text}
+                      </p>
+                    </div>
+                  </div>
                 ))}
               </div>
+            ) : (
+              <p className="rounded-[20px] bg-sunken/60 p-6 text-center text-[13px] text-ink-muted">
+                Posts you publish on Pulse will show up here.
+              </p>
+            ))}
+
+          {meTab === 'moments' &&
+            (myMoments.length > 0 ? (
+              <div className="grid grid-cols-3 gap-1.5">
+                {myMoments.map((moment) => (
+                  <div
+                    key={moment.id}
+                    className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-sunken"
+                  >
+                    {moment.posterUrl ? (
+                      <img src={moment.posterUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center text-ink-muted">
+                        <Camera className="h-5 w-5" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[12px] font-bold text-white">
+                      {moment.durationSeconds}s
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-[20px] bg-sunken/60 p-6 text-center text-[13px] text-ink-muted">
+                Moments you share appear here for 24 hours.
+              </p>
+            ))}
+
+          {meTab === 'achievements' && (
+            <div className="grid grid-cols-2 gap-2">
+              {achievements.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-center gap-2.5 rounded-[20px] border border-line/70 bg-surface p-3"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold-ink">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 text-[13px] font-semibold leading-snug text-ink">
+                      {item.label}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
-      </div>
-
-      {/* Profile as feed — Posts · Moments · Achievements */}
-      <div className="space-y-2 pt-1">
-        <GlassSegmented
-          label="Profile sections"
-          items={[
-            { key: 'posts', label: 'Posts', count: postCount },
-            { key: 'achievements', label: 'Badges' },
-            { key: 'moments', label: 'Moments', count: momentCount },
-          ]}
-          value={meTab}
-          onChange={(next) => {
-            haptic('selection');
-            setMeTab(next);
-          }}
-        />
-
-        {meTab === 'posts' &&
-          (myPosts.length > 0 ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              {myPosts.map((post) => (
-                <div
-                  key={post.id}
-                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-surface/70 p-2"
-                >
-                  {post.mediaUrl ? (
-                    <img
-                      src={post.mediaUrl}
-                      alt=""
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <p className="line-clamp-5 text-[12px] leading-snug text-ink-soft">
-                      {post.text}
-                    </p>
-                  )}
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white">
-                    {post.category}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
-              Posts you write in Campus stay here, even after they leave the feed.
-            </p>
-          ))}
-
-        {meTab === 'moments' &&
-          (myMoments.length > 0 ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              {myMoments.map((moment) => (
-                <div
-                  key={moment.id}
-                  className="relative aspect-square overflow-hidden rounded-xl border border-line/70 bg-sunken"
-                >
-                  {moment.posterUrl ? (
-                    <img
-                      src={moment.posterUrl}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-ink-muted">
-                      <Camera className="h-5 w-5" />
-                    </div>
-                  )}
-                  <span className="absolute bottom-1 right-1 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[12px] font-bold text-white">
-                    {moment.durationSeconds}s
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="gx-card p-4 text-center text-[12px] text-ink-muted">
-              Moments you share show up here while they last.
-            </p>
-          ))}
-
-        {meTab === 'achievements' && (
-          <div className="grid grid-cols-2 gap-1.5">
-            {achievements.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-2.5 rounded-[22px] border border-line/70 bg-surface p-3 shadow-card"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold-ink">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 text-[13px] font-semibold leading-snug text-ink">
-                    {item.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Grouped settings list — each row opens a glass sheet */}
-      <div className="space-y-2 pt-1">
-        <h2 className="gx-label">Your account</h2>
-        <div className="gx-group">
-          <button type="button" onClick={() => setProfileSheet('security')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
-              <KeyRound className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Account security</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                Recovery email, password, permissions
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setProfileSheet('privacy')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sky-soft text-sky-ink">
-              <Eye className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Privacy &amp; access</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                Who can see what, what your role allows
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setProfileSheet('notifications')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-coral-soft text-coral-ink">
-              <Bell className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Notifications</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                Push, quiet hours, what reaches you
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setProfileSheet('appearance')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-ink text-bg">
-              {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Appearance</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                {isDark ? 'Dark' : 'Light'} theme · follows your device
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setProfileSheet('language')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
-              <Languages className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Language</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                English · Hausa coming soon
-              </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-gold-soft px-2.5 py-0.5 text-[12px] font-bold text-gold-ink">
-              Coming soon
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setStarredOpen(true)} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink">
-              <Star className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Saved messages</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                {starredMessages.length === 0
-                  ? 'Bookmark notices and timetables'
-                  : `${starredMessages.length} saved`}
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="gx-label">Data &amp; help</h2>
-        <div className="gx-group">
-          <button type="button" onClick={() => setProfileSheet('data')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sky-soft text-sky-ink">
-              <Download className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Data &amp; storage</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                {offlineLibrary.count > 0
-                  ? `Lite mode · ${offlineLibrary.count} offline ${offlineLibrary.count === 1 ? 'file' : 'files'}`
-                  : 'Lite mode, offline files, your data'}
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          <button type="button" onClick={() => setProfileSheet('support')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sunken text-ink">
-              <HelpCircle className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Help &amp; support</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                Contact us, terms, privacy policy
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-          </button>
-
-          {onOpenAdminPanel && (
-            <button type="button" onClick={onOpenAdminPanel} className="gx-row">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
-                <Shield className="h-4 w-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold text-ink">
-                  Verification &amp; admin
-                </span>
-                <span className="block truncate text-[13px] text-ink-3">
-                  Review sign-ups and reports
-                </span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <p className="mx-auto max-w-[36ch] px-6 pt-3 text-center text-[12px] leading-relaxed text-ink-3">
-        GSU Connect is independent and student-built. Not affiliated with, endorsed by, or operated
-        by Gombe State University.
-      </p>
+      </GlassSheet>
 
       <GlassSheet
         open={profileSheet === 'notifications'}
@@ -1809,28 +2044,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       </GlassSheet>
-
-      {/* Sign Out */}
-      <button
-        type="button"
-        onClick={() => signOutUser('local').catch(e=>setLogoutError('Could not sign out. Please try again.'))}
-        className="w-full min-h-[48px] rounded-2xl glass-card hover:bg-sunken hover:text-ink text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-      >
-        <LogOut className="w-4 h-4" />
-        <span>Sign out on this device</span>
-      </button>
-      {logoutError && <p role="alert">{logoutError}</p>}
-      <button
-        type="button"
-        onClick={async () => {
-          await updateUserLastSeen(currentUser.uid).catch(() => undefined);
-          await signOutUser('global').catch(e=>setLogoutError('Could not sign out. Please try again.'));
-        }}
-        className="w-full min-h-[48px] rounded-2xl glass-card hover:bg-danger-bg/40 hover:border-danger/70 hover:text-danger text-ink-soft font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-      >
-        <LogOut className="w-4 h-4" />
-        <span>Sign out of all devices</span>
-      </button>
 
       <GlassSheet
         open={profileSheet === 'data'}

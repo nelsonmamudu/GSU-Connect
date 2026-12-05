@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   Ban,
+  BookOpen,
   Building2,
   Check,
   GraduationCap,
   IdCard,
+  MapPin,
   MessageSquare,
   Phone,
   Shield,
@@ -33,6 +35,7 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount, useIsCurrentUserFounder } from '../hooks/useFounder';
 import { UserAvatar } from './UserAvatar';
+import { OverlayPortal } from './ui/OverlayPortal';
 
 interface UserProfileModalProps {
   currentUser: AppUser;
@@ -204,6 +207,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   return (
+    <OverlayPortal>
     <div
       role="dialog"
       aria-modal="true"
@@ -377,6 +381,35 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
             </div>
 
+            {(targetUser.studyCourses?.length ?? 0) > 0 && (
+              <div className="px-4 py-3 flex items-start gap-3">
+                <BookOpen className="mt-0.5 w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-medium text-ink-muted">Courses this semester</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {targetUser.studyCourses!.map((course) => (
+                      <span
+                        key={course}
+                        className="rounded-md bg-brand-soft px-2 py-0.5 font-mono text-[12px] font-bold uppercase text-brand-ink"
+                      >
+                        {course}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {targetUser.studySpot && (
+              <div className="px-4 py-3 flex items-center gap-3">
+                <MapPin className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-medium text-ink-muted">Favourite study spot</p>
+                  <p className="text-sm font-semibold text-ink truncate">{targetUser.studySpot}</p>
+                </div>
+              </div>
+            )}
+
             {showPrivateId && isSelf && targetUser.idNumber && (
               <div className="px-4 py-3 flex items-center gap-3">
                 <IdCard className="w-4 h-4 text-brand shrink-0" />
@@ -452,5 +485,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

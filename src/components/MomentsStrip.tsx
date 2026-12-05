@@ -14,6 +14,7 @@ import { haptic } from '../lib/haptics';
 import { AppUser, formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
 import { UserAvatar } from './UserAvatar';
 import { usePrefersReducedMotion } from './ui/Glass';
+import { OverlayPortal } from './ui/OverlayPortal';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const SEEN_KEY = 'gsu_moments_seen';
@@ -213,7 +214,7 @@ export const MomentsStrip: React.FC<{
   const inputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const frameRef = useRef<number | null>(null);
-  const lastAddNonceRef = useRef(addNonce);
+  const lastAddNonceRef = useRef(0);
 
   // Create → Moment opens the real picker on the live Moments rail.
   useEffect(() => {
@@ -655,11 +656,12 @@ export const MomentsStrip: React.FC<{
       )}
 
       {active && (
+        <OverlayPortal>
         <div
           role="dialog"
           aria-modal="true"
           aria-label={`Moment from ${active.authorName}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/80 md:p-4"
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-black md:bg-black/80 md:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeViewer();
           }}
@@ -904,6 +906,7 @@ export const MomentsStrip: React.FC<{
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </section>
   );

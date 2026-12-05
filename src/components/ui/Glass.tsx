@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { BACK_PRIORITY, pushBackHandler } from '../../lib/backButton';
+import { OverlayPortal } from './OverlayPortal';
 
 /**
  * Floating chrome primitives (GSU Connect 2.0).
@@ -213,7 +214,8 @@ export function GlassSheet({
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
+    <OverlayPortal>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
       <button
         type="button"
         aria-label="Close"
@@ -293,6 +295,7 @@ export function GlassSheet({
         )}
       </section>
     </div>
+    </OverlayPortal>
   );
 }
 

@@ -18,6 +18,7 @@ import {
 import { BACK_PRIORITY, useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { haptic } from '../lib/haptics';
+import { OverlayPortal } from './ui/OverlayPortal';
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
@@ -186,6 +187,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
   const focusedMinutes = sessionsToday * 25;
 
   return (
+    <OverlayPortal>
     <div
       role="dialog"
       aria-modal="true"
@@ -350,5 +352,6 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

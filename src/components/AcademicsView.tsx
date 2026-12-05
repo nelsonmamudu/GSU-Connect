@@ -46,7 +46,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   );
   const [gpaOpen, setGpaOpen] = useState(initialRequest === 'gpa');
   const [partnersOpen, setPartnersOpen] = useState(initialRequest === 'partners');
-  const lastRequestNonceRef = useRef(sectionRequest?.nonce ?? 0);
+  const lastRequestNonceRef = useRef(0);
 
   const applySection = (next: AcademicsSection) => {
     haptic('selection');

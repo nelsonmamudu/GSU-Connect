@@ -1,8 +1,6 @@
 import type { CreateAction } from './components/CreateSheet';
-import { StreakCard } from './components/StreakCard';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
-import { LeaderboardCard } from './components/LeaderboardCard';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
 const LazyStaffVouchInbox = React.lazy(() =>
@@ -100,6 +98,7 @@ import {
   ModerationReport,
   MyAccountStatus,
   RADAR_STATUS_LABELS,
+  type ResourceCategory,
   roleLabel,
   RideErrandPost,
   slugify,
@@ -343,6 +342,7 @@ function MainApp() {
   const [academicsRequest, setAcademicsRequest] = useState<{
     section: 'timetable' | 'materials' | 'gpa' | 'partners';
     compose: boolean;
+    category?: ResourceCategory;
     nonce: number;
   } | null>(null);
   const [momentAddNonce, setMomentAddNonce] = useState(0);
@@ -1734,9 +1734,10 @@ function MainApp() {
 
   const openAcademics = (
     section: 'timetable' | 'materials' | 'gpa' | 'partners' = 'timetable',
-    compose = false
+    compose = false,
+    category?: ResourceCategory
   ) => {
-    setAcademicsRequest({ section, compose, nonce: nextNonce() });
+    setAcademicsRequest({ section, compose, category, nonce: nextNonce() });
     setActiveTab('academics');
   };
 
@@ -1782,7 +1783,10 @@ function MainApp() {
         break;
       }
       case 'upload':
-        openAcademics('materials', true);
+        openAcademics('materials', true, 'Past Questions');
+        break;
+      case 'material':
+        openAcademics('materials', true, 'Lecture Notes');
         break;
       case 'event':
         openAcademics('timetable', true);
@@ -1841,8 +1845,9 @@ function MainApp() {
         onToggleTheme={handleToggleTheme}
       />
 
-      {/* Main Content Area */}
-      <div className="relative z-[1] flex min-h-[100dvh] flex-1 flex-col bg-transparent md:pl-64 lg:pl-72">
+      {/* Main Content Area — no z-index here: a stacking context on this column
+          would trap in-tree z-50 dialogs below the z-40 floating tab bar. */}
+      <div className="relative flex min-h-[100dvh] flex-1 flex-col bg-transparent md:pl-64 lg:pl-72">
         {adminOpen ? (
           <ScreenHeader
             title={adminTitle}
@@ -1923,7 +1928,7 @@ function MainApp() {
           />
         ) : activeTab === 'profile' ? (
           <ScreenHeader
-            title="Profile"
+            title="You"
             user={currentUser}
             onOpenProfile={openProfile}
             hideAvatar
@@ -2309,6 +2314,11 @@ function MainApp() {
                             ? academicsRequest.nonce
                             : 0
                         }
+                        initialCategory={
+                          academicsRequest?.section === 'materials'
+                            ? academicsRequest.category
+                            : undefined
+                        }
                       />
                     </React.Suspense>
                   }
@@ -2351,15 +2361,16 @@ function MainApp() {
                   }}
                   onProfileUpdated={refreshOwnProfile}
                   onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
-                  engagement={
-                    <div className="space-y-3">
-                      <StreakCard
-                        streak={engagement.streak}
-                        points={engagement.points}
-                        badges={engagement.badges}
-                      />
-                      <LeaderboardCard state={leaderboard} />
-                    </div>
+                  engagementData={{
+                    streak: engagement.streak,
+                    points: engagement.points,
+                    badges: engagement.badges,
+                  }}
+                  leaderboard={leaderboard}
+                  filesSharedCount={
+                    resources.filter(
+                      (r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved'
+                    ).length
                   }
                 />
               </React.Suspense>

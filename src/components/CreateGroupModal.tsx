@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { UserAvatar } from './UserAvatar';
+import { OverlayPortal } from './ui/OverlayPortal';
 
 interface CreateGroupModalProps {
   currentUser: AppUser;
@@ -147,6 +148,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   };
 
   return (
+    <OverlayPortal>
     <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="w-full sm:max-w-lg lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center justify-between">
@@ -378,5 +380,6 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         </form>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

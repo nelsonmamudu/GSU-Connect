@@ -1,0 +1,72 @@
+// Regression guardrails for the interface-tour findings:
+//   Bug A — fixed overlays were trapped under the z-40 floating tab bar.
+//   Bug B — Create → Whisper opened a composer titled "New post" with named copy.
+//   Bug C — Create → Share a file / Material / Timetable / Notice / Moment / Group
+//           swallowed the compose request when the destination mounted fresh.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+
+test('Bug A: GlassSheet portals to body and the shell main column has no z-index trap', () => {
+  const glass = read('src/components/ui/Glass.tsx');
+  assert.match(glass, /import \{ OverlayPortal \} from '\.\/OverlayPortal'/);
+  assert.match(glass, /<OverlayPortal>/);
+  assert.match(glass, /fixed inset-0 z-\[70\]/);
+
+  const app = read('src/App.tsx');
+  const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*md:pl-64[^"]*)"/);
+  assert.ok(mainCol, 'main content column exists');
+  assert.doesNotMatch(mainCol[1], /z-\[\d+\]|\bz-\d+\b/, 'main column must not create a z-index stacking context');
+
+  const glassCss = read('src/styles/glass.css');
+  assert.match(glassCss, /\.app-shell\s*\{\s*isolation:\s*isolate;\s*\}/);
+  assert.match(glassCss, /\.app-shell::before\s*\{[^}]*z-index:\s*-1;/);
+});
+
+test('Bug B: composer copy branches on postAs and Pulse rooms lock identity', () => {
+  const campus = read('src/components/ConfessionsView.tsx');
+  assert.match(campus, /title:\s*'New whisper'/);
+  assert.match(campus, /title:\s*'New poll'/);
+  assert.match(campus, /title:\s*'New post'/);
+  assert.match(campus, /Moderators can only see who wrote a post if it is reported\. Posts vanish from the feed after 7 days\./);
+  assert.match(campus, /composerCopy\.title/);
+  assert.match(campus, /composerCopy\.subtitle/);
+  assert.doesNotMatch(campus, /\[\[poll\]\]\$\{JSON\.stringify/, 'new polls never encode into [[poll]] text');
+});
+
+test('Bug C: every Create-door compose nonce starts at 0 so first mount opens the form', () => {
+  const targets = [
+    'src/components/RepositoryView.tsx',
+    'src/components/CalendarView.tsx',
+    'src/components/AnnouncementsView.tsx',
+    'src/components/AcademicsView.tsx',
+    'src/components/ChatsView.tsx',
+  ];
+  for (const rel of targets) {
+    const src = read(rel);
+    assert.match(src, /last(?:Compose|Request)NonceRef = useRef\(0\)/, `${rel} must consume first-mount nonces`);
+    assert.doesNotMatch(src, /NonceRef = useRef\(composeNonce\)/, `${rel} must not swallow initial nonce`);
+  }
+  const moments = read('src/components/MomentsStrip.tsx');
+  assert.match(moments, /lastAddNonceRef = useRef\(0\)/);
+});
+
+test('Bug C: CreateSheet action keys are unique and Share a file vs Material preselect categories', () => {
+  const sheet = read('src/components/CreateSheet.tsx');
+  const keys = [...sheet.matchAll(/^\s*key:\s*'([a-z-]+)',/gm)].map((m) => m[1]);
+  assert.equal(new Set(keys).size, keys.length, `duplicate CreateSheet keys: ${keys.join(', ')}`);
+  assert.ok(keys.includes('upload') && keys.includes('material'));
+
+  const app = read('src/App.tsx');
+  assert.match(app, /case 'upload':\s*openAcademics\('materials', true, 'Past Questions'\)/);
+  assert.match(app, /case 'material':\s*openAcademics\('materials', true, 'Lecture Notes'\)/);
+});
+
+test('dark ambient washes override light per-tab washes with higher specificity', () => {
+  const tokens = read('src/styles/tokens.css');
+  for (const tab of ['pulse', 'chats', 'campus', 'explore']) {
+    assert.match(tokens, new RegExp(`html\\.dark \\.app-shell\\[data-tab="${tab}"\\]`));
+  }
+});
