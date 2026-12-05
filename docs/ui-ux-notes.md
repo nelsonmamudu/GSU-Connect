@@ -18,6 +18,10 @@ code; §10 and §11 are reading only.
 
 ## 0. The one rule
 
+> **Locked signatures:** before changing any screen's structure, check
+> [product-invariants.md](product-invariants.md). Locked features (starting with
+> the Profile **My card → rotating connect card** sheet) must survive every redesign.
+
 **Pick the best few patterns for the module, never all of them.** A settings page gets
 four or five patterns, not forty. "Best" means: the most specific pattern for that module
 first, and when two overlap, the newer *"X is a system"* reel beats the older one-liner

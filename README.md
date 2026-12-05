@@ -62,7 +62,9 @@ scripts/        Operational helper scripts
 
 ## Documentation
 
-Start with [docs/before-launch-checklist/](docs/before-launch-checklist/) for
+Start with [docs/product-invariants.md](docs/product-invariants.md) for locked
+product signatures that no redesign may remove (including the rotating **My card**
+connect card on Profile), [docs/before-launch-checklist/](docs/before-launch-checklist/) for
 the launch gate, and [docs/phase1-rollout.md](docs/phase1-rollout.md) for the
 current access-model rollout.
 

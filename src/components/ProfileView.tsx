@@ -33,7 +33,7 @@ import {
   Mail,
   MapPin,
   Moon,
-  Rotate3d,
+  QrCode,
   RotateCcw,
   Share2,
   Shield,
@@ -93,6 +93,7 @@ import {
 import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
 import { renderPresetAvatarIcon, UserAvatar } from './UserAvatar';
 import { LeaderboardCard } from './LeaderboardCard';
+import { RotatingConnectCard } from './ConnectCard';
 import type { Badge, PointsBreakdown, StreakState } from '../lib/engagement';
 import type { BoardState } from '../lib/campusEngagement';
 
@@ -142,70 +143,6 @@ const NotificationToggle: React.FC<{
     </button>
   </div>
 );
-
-function MemberCardFront({ user }: { user: AppUser }) {
-  return (
-    <div className="relative h-full min-h-[210px] overflow-hidden rounded-[28px] bg-[#064d38] p-5 text-left text-white shadow-card">
-      {/* Decorative Harmattan gold stays bottom-right, clear of the name and
-          department text so contrast stays AAA on the deep green. */}
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-16 h-40 w-40 rounded-full bg-[#ffb400]/90" />
-      <span aria-hidden="true" className="pointer-events-none absolute -bottom-8 right-4 h-28 w-28 rounded-full border border-white/20" />
-      <p className="relative text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">
-        GSU Connect · Member
-      </p>
-      <div className="relative mt-5 flex items-center gap-3.5">
-        <UserAvatar
-          name={user.fullName}
-          photoURL={user.photoURL}
-          avatarId={user.avatarId}
-          size="xl"
-          roundedClass="rounded-full"
-          fallbackClassName="bg-white/15 text-white"
-        />
-        <div className="min-w-0 flex-1 pr-1">
-          <p className="truncate font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
-            {user.fullName}
-          </p>
-          <p className="truncate text-[14px] text-white/85">
-            {user.department || user.faculty || 'Gombe State University'} ·{' '}
-            {formatCompactLevelLabel(user.level, user.is_alumni) || 'Member'}
-          </p>
-        </div>
-      </div>
-      <p className="relative mt-5 truncate pr-16 font-mono text-[15px] font-semibold tracking-[0.12em] text-white/90">
-        {user.idNumber}
-      </p>
-      <Rotate3d className="absolute right-4 top-4 h-5 w-5 text-white/70" aria-hidden="true" />
-    </div>
-  );
-}
-
-function MemberCardBack({ user }: { user: AppUser }) {
-  // Deterministic decorative member mark from the user's ID (not a live QR credential).
-  const seed = [...`${user.uid}:${user.idNumber}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return (
-    <div className="grid h-full min-h-[210px] place-items-center rounded-[28px] border border-line bg-surface p-4 text-center shadow-card">
-      <div>
-        <div className="mx-auto grid h-[88px] w-[88px] grid-cols-6 gap-[3px] rounded-2xl bg-white p-2 ring-1 ring-line" aria-hidden="true">
-          {Array.from({ length: 36 }, (_, i) => (
-            <span
-              key={i}
-              className={`rounded-[2px] ${
-                ((seed >>> (i % 24)) + i * 7 + (i % 5)) % 3 === 0 ? 'bg-[#14181b]' : 'bg-[#14181b]/10'
-              }`}
-            />
-          ))}
-        </div>
-        <p className="mt-2.5 text-[14px] font-semibold text-ink">
-          Verified {user.accountType === 'staff' ? 'staff member' : user.is_alumni ? 'graduate' : 'student'} · GSU Connect
-        </p>
-        <p className="mx-auto mt-0.5 max-w-[30ch] text-[12px] leading-snug text-ink-3">
-          Not an official GSU ID. Independent student-built community.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 interface ProfileViewProps {
   currentUser: AppUser;
@@ -338,6 +275,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
   const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
   const [profileSheet, setProfileSheet] = useState<
+    | 'card'
     | 'edit'
     | 'activity'
     | 'security'
@@ -620,6 +558,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setBioError(friendlyEntryError(err, 'Could not save your bio.'));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const openConnectCard = () => {
+    haptic('light');
+    setCardFlipped(false);
+    setProfileSheet('card');
+  };
+
+  const handleShareCard = async () => {
+    haptic('light');
+    const url = window.location.origin + '/';
+    const memberLine = [currentUser.department, formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)]
+      .filter(Boolean)
+      .join(' · ');
+    const text = `${currentUser.fullName}${memberLine ? ` · ${memberLine}` : ''} (${currentUser.idNumber}) — connect with me on GSU Connect`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${currentUser.fullName} · GSU Connect card`, text, url });
+      } else {
+        await navigator.clipboard.writeText(`${text} — ${url}`);
+        showSavedToast('Connect card copied to share.');
+      }
+    } catch {
+      // Dismissed share sheet — nothing to report.
     }
   };
 
@@ -1005,11 +968,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
           )}
 
-          <div className="mt-2.5 flex items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={openConnectCard}
+              className="gx-chip gx-press inline-flex min-h-[44px] items-center gap-1.5 px-4 text-[14px] font-semibold text-ink"
+            >
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              My card
+            </button>
             <button
               type="button"
               onClick={openEditProfile}
-              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-semibold text-bg"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-semibold text-bg"
             >
               <Edit3 className="h-4 w-4" aria-hidden="true" />
               Edit profile
@@ -1017,7 +988,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <button
               type="button"
               onClick={() => void handleShareProfile()}
-              className="gx-chip gx-press inline-flex min-h-[44px] items-center gap-1.5 px-5 text-[14px] font-semibold text-ink"
+              className="gx-chip gx-press inline-flex min-h-[44px] items-center gap-1.5 px-4 text-[14px] font-semibold text-ink"
             >
               <Share2 className="h-4 w-4" aria-hidden="true" />
               Share
@@ -1055,42 +1026,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         ))}
       </div>
-
-      {/* Member card (flippable Harmattan credential) */}
-      <section aria-label="Member card" className="space-y-2.5">
-        <SectionTitle>Member card</SectionTitle>
-        <button
-          type="button"
-          onClick={() => {
-            haptic('selection');
-            setCardFlipped((f) => !f);
-          }}
-          aria-pressed={cardFlipped}
-          aria-label={cardFlipped ? 'Show front of member card' : 'Flip member card'}
-          className="block w-full text-left [perspective:1000px]"
-        >
-          {reduceMotion ? (
-            cardFlipped ? (
-              <MemberCardBack user={currentUser} />
-            ) : (
-              <MemberCardFront user={currentUser} />
-            )
-          ) : (
-            <div
-              className={`relative h-[210px] transition-transform duration-700 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
-                cardFlipped ? '[transform:rotateY(180deg)]' : ''
-              }`}
-            >
-              <div className="absolute inset-0 [backface-visibility:hidden]">
-                <MemberCardFront user={currentUser} />
-              </div>
-              <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                <MemberCardBack user={currentUser} />
-              </div>
-            </div>
-          )}
-        </button>
-      </section>
 
       {/* §11 Badges rail: unlocked in tint, locked dimmed with their requirement */}
       {engagementData ? (
@@ -1332,6 +1267,49 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </p>
 
       {/* Edit profile sheet: photo, display name (when permitted) and bio */}
+      {/* LOCKED SIGNATURE: My card opens the rotating connect card in a sheet
+          (docs/product-invariants.md). Never remove the 3D flip in a redesign. */}
+      <GlassSheet
+        open={profileSheet === 'card'}
+        onClose={() => setProfileSheet(null)}
+        title="My connect card"
+        subtitle="Tap to flip · share to connect."
+        footer={
+          <button
+            type="button"
+            onClick={() => void handleShareCard()}
+            className="gx-press inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-[15px] font-bold text-on-brand"
+          >
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            Share card
+          </button>
+        }
+      >
+        <div className="space-y-4 pt-1">
+          <RotatingConnectCard
+            user={currentUser}
+            flipped={cardFlipped}
+            onFlip={() => setCardFlipped((f) => !f)}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[13px] font-medium text-ink-2" aria-live="polite">
+              {cardFlipped ? 'Back · Scan mark' : 'Front · Your details'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('selection');
+                setCardFlipped((f) => !f);
+              }}
+              className="gx-chip gx-press inline-flex min-h-[44px] items-center gap-1.5 px-4 text-[13.5px] font-semibold text-ink"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Flip card
+            </button>
+          </div>
+        </div>
+      </GlassSheet>
+
       <GlassSheet
         open={profileSheet === 'edit'}
         onClose={() => !saving && setProfileSheet(null)}
