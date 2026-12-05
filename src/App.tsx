@@ -56,7 +56,7 @@ import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayo
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, Settings, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
 import {
   fetchMyMutedChatIds,
   fetchProfileById,
@@ -172,6 +172,9 @@ const LazyProfileView = React.lazy(() =>
 );
 const LazyAdminView = React.lazy(() =>
   import('./components/AdminView').then((m) => ({ default: m.AdminView }))
+);
+const LazyNotificationsScreen = React.lazy(() =>
+  import('./components/NotificationCentre').then((m) => ({ default: m.NotificationsScreen }))
 );
 
 const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
@@ -330,6 +333,9 @@ function MainApp() {
     nonceRef.current += 1;
     return nonceRef.current;
   }, []);
+  const [exploreFiltersOpen, setExploreFiltersOpen] = useState(false);
+  const [exploreFiltersActive, setExploreFiltersActive] = useState(false);
+  const handleExploreActiveFilters = useCallback((active: boolean) => setExploreFiltersActive(active), []);
   const [chatComposeIntent, setChatComposeIntent] = useState<{
     kind: 'chat' | 'group' | 'radar';
     nonce: number;
@@ -669,9 +675,22 @@ function MainApp() {
   // Deep links. A push payload, a shared URL and the notification centre all speak
   // the same ?chat= / ?notice= shape, and the jump only happens once the session is
   // trusted, so a signed-out visitor cannot land on a half-loaded screen.
+  const openNotifications = useCallback(() => {
+    setAdminPanelOpen(false);
+    setActiveTab((prev) => {
+      const owner = owningPrimaryTab(prev);
+      if (owner) setProfileReturnTab(owner);
+      return 'notifications';
+    });
+  }, []);
+
   const handleDeepLink = useCallback((link: string | null) => {
     const target = parseNotificationLink(link);
     if (!target) return;
+    if (target.kind === 'notifications') {
+      openNotifications();
+      return;
+    }
     if (target.kind === 'chat') {
       setAdminPanelOpen(false);
       setActiveTab('chats');
@@ -683,7 +702,7 @@ function MainApp() {
       setFocusedNoticeId(target.noticeId);
       setActiveTab('announcements');
     }
-  }, []);
+  }, [openNotifications]);
 
   useEffect(() => {
     if (!isApproved) return;
@@ -1808,22 +1827,24 @@ function MainApp() {
         ? 'Founder workspace'
         : 'Verification & Admin';
 
-  const streakChip = (
-    <span
-      className="glass-dark inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold tabular-nums"
-      aria-label={`${engagement.streak.current} day study streak`}
+  const streakControl = (
+    <button
+      type="button"
+      onClick={() => openAcademics('timetable')}
+      className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
+      aria-label={`${engagement.streak.current} day study streak. Open academics`}
     >
-      <Flame className="h-4 w-4 text-gold-fill" aria-hidden="true" fill="currentColor" />
+      <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
-    </span>
+    </button>
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-6xl px-4 pb-32 pt-2 sm:px-6 md:pb-10 lg:px-8';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
 
   return (
     <div
-      className="app-shell relative min-h-[100dvh] bg-bg text-ink md:flex"
+      className="app-shell relative min-h-[100dvh] bg-bg text-ink"
       data-tab={activePrimaryTab ?? (adminOpen ? 'profile' : activeTab)}
       data-shell-screen={activeTab === 'profile' && !adminOpen ? 'profile' : undefined}
     >
@@ -1843,10 +1864,12 @@ function MainApp() {
 
       {/* Main Content Area — no z-index here: a stacking context on this column
           would trap in-tree z-50 dialogs below the z-40 floating tab bar. */}
-      <div className="relative flex min-h-[100dvh] flex-1 flex-col bg-transparent md:pl-64 lg:pl-72">
+      <div className="relative flex min-h-[100dvh] flex-1 flex-col bg-transparent min-[1000px]:pl-[240px]">
         {adminOpen ? (
           <ScreenHeader
             title={adminTitle}
+            variant="compact"
+            wide
             user={currentUser}
             onOpenProfile={openProfile}
             hideAvatar
@@ -1866,15 +1889,43 @@ function MainApp() {
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
+            onOpenNotifications={openNotifications}
             onOpenLink={handleDeepLink}
-            actions={
+            contextual={
               <button
                 type="button"
                 onClick={() => handleSelectPrimaryTab('explore')}
                 aria-label="Search people and campus"
-                className="glass gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
               >
-                <Search className="h-5 w-5" aria-hidden="true" />
+                <Search className="h-[22px] w-[22px]" aria-hidden="true" />
+              </button>
+            }
+          />
+        ) : activeTab === 'chats' && !inChatThread ? (
+          <ScreenHeader
+            title="Chats"
+            subtitle={
+              totalUnreadCount > 0
+                ? `${totalUnreadCount} unread message${totalUnreadCount === 1 ? '' : 's'}`
+                : 'You’re all caught up'
+            }
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenNotifications={openNotifications}
+            onOpenLink={handleDeepLink}
+            contextual={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setChatComposeIntent({ kind: 'chat', nonce: nextNonce() });
+                }}
+                aria-label="New chat"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
+              >
+                <SquarePen className="h-[22px] w-[22px]" aria-hidden="true" />
               </button>
             }
           />
@@ -1890,8 +1941,9 @@ function MainApp() {
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
+            onOpenNotifications={openNotifications}
             onOpenLink={handleDeepLink}
-            actions={streakChip}
+            contextual={streakControl}
           />
         ) : activeTab === 'explore' ? (
           <ScreenHeader
@@ -1900,14 +1952,33 @@ function MainApp() {
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
+            onOpenNotifications={openNotifications}
             onOpenLink={handleDeepLink}
+            contextual={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('selection');
+                  setExploreFiltersOpen((v) => !v);
+                }}
+                aria-label="Faculty and role filters"
+                aria-expanded={exploreFiltersOpen}
+                className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-fill ${
+                  exploreFiltersOpen || exploreFiltersActive ? 'text-brand' : 'text-ink'
+                }`}
+              >
+                <SlidersHorizontal className="h-[22px] w-[22px]" aria-hidden="true" />
+                {exploreFiltersActive && (
+                  <span className="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-brand" />
+                )}
+              </button>
+            }
           />
         ) : activeTab === 'announcements' ? (
           <ScreenHeader
             title="Notice board"
             user={currentUser}
             onOpenProfile={openProfile}
-            showBell
             onOpenLink={handleDeepLink}
             onBack={() => setActiveTab('campus')}
             backLabel="Back to Campus"
@@ -1917,19 +1988,36 @@ function MainApp() {
             title="Academics"
             user={currentUser}
             onOpenProfile={openProfile}
-            showBell
             onOpenLink={handleDeepLink}
             onBack={() => setActiveTab('campus')}
             backLabel="Back to Campus"
           />
         ) : activeTab === 'profile' ? (
           <ScreenHeader
-            title="You"
+            title="Profile"
+            variant="compact"
             user={currentUser}
             onOpenProfile={openProfile}
             hideAvatar
-            showBell
             onOpenLink={handleDeepLink}
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  document.getElementById('profile-settings')?.scrollIntoView({
+                    behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+                      ? 'auto'
+                      : 'smooth',
+                    block: 'start',
+                  });
+                }}
+                aria-label="Profile settings"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
+              >
+                <Settings className="h-[22px] w-[22px]" aria-hidden="true" />
+              </button>
+            }
             onBack={() => applyShellPatch(stepShellBack({
               createOpen,
               drawerOpen: false,
@@ -1941,7 +2029,8 @@ function MainApp() {
             backLabel="Back"
           />
         ) : null}
-        {/* Chats renders its own large-title list header and glass thread header. */}
+        {/* Pushed Notifications renders its own Final §7.14 header; Chats thread owns its bar. */}
+
 
         <FocusModeBar
           active={focusMode.active}
@@ -2138,7 +2227,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-6xl px-4 pb-32 pt-2 sm:px-6 md:pb-8 xl:px-6 xl:py-4'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>
@@ -2169,6 +2258,7 @@ function MainApp() {
                   composeIntent={chatComposeIntent}
                   onOpenProfile={openProfile}
                   onExplore={() => handleSelectPrimaryTab('explore')}
+                  hideListHeader={!inChatThread}
                 />
               </React.Suspense>
             </section>
@@ -2224,6 +2314,9 @@ function MainApp() {
                   loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
                   onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
                   onStartDm={openChat}
+                  filtersOpen={exploreFiltersOpen}
+                  onFiltersOpenChange={setExploreFiltersOpen}
+                  onActiveFiltersChange={handleExploreActiveFilters}
                 />
               </React.Suspense>
             </section>
@@ -2231,7 +2324,7 @@ function MainApp() {
 
           {/* Pushed screens: own their back step and unmount on pop. */}
           {activeTab === 'announcements' && (
-            <div className={viewPadding}>
+            <div className={`gx-push-enter ${viewPadding}`}>
               <React.Suspense fallback={<ShellSkeleton label="Loading notices…" />}>
                 <LazyAnnouncementsView
                   currentUser={currentUser}
@@ -2251,7 +2344,7 @@ function MainApp() {
           )}
 
           {activeTab === 'academics' && (
-            <div className={viewPadding}>
+            <div className={`gx-push-enter ${viewPadding}`}>
               <React.Suspense fallback={<ShellSkeleton label="Loading academics…" />}>
                 <LazyAcademicsView
                   currentUser={currentUser}
@@ -2332,8 +2425,32 @@ function MainApp() {
             </div>
           )}
 
+          {activeTab === 'notifications' && (
+            <div className="gx-push-enter flex w-full flex-1 flex-col">
+              <React.Suspense fallback={<ShellSkeleton label="Loading notifications…" />}>
+                <LazyNotificationsScreen
+                  user={currentUser}
+                  onOpenLink={handleDeepLink}
+                  onBack={() =>
+                    applyShellPatch(
+                      stepShellBack({
+                        createOpen,
+                        drawerOpen: false,
+                        adminOpen,
+                        activeChatId,
+                        activeTab,
+                        profileReturnTab,
+                      }),
+                    )
+                  }
+                  onOpenProfile={openProfile}
+                />
+              </React.Suspense>
+            </div>
+          )}
+
           {activeTab === 'profile' && !adminOpen && (
-            <div className={viewPadding}>
+            <div className={`gx-push-enter ${viewPadding}`}>
               <React.Suspense fallback={<ShellSkeleton label="Loading profile…" />}>
                 <LazyProfileView
                   currentUser={currentUser}
@@ -2409,15 +2526,14 @@ function MainApp() {
         </main>
       </div>
 
-      {!hideMobileTabBar && (
-        <TabBar
-          activeTab={activePrimaryTab}
-          onSelect={handleSelectPrimaryTab}
-          onCreate={() => setCreateOpen(true)}
-          unreadChats={totalUnreadCount}
-          campusAttention={hasUnreadAnnouncements}
-        />
-      )}
+      <TabBar
+        activeTab={activePrimaryTab}
+        onSelect={handleSelectPrimaryTab}
+        onCreate={() => setCreateOpen(true)}
+        unreadChats={totalUnreadCount}
+        campusAttention={hasUnreadAnnouncements}
+        hidden={hideMobileTabBar}
+      />
 
       {createMounted && (
         <React.Suspense fallback={null}>

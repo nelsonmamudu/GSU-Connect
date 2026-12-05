@@ -72,7 +72,7 @@ export function OfflinePill({ className = '' }: { className?: string }) {
   return (
     <div
       role="status"
-      className={`pointer-events-none fixed inset-x-0 bottom-[104px] z-40 flex justify-center px-4 md:bottom-6 ${className}`}
+      className={`pointer-events-none fixed inset-x-0 bottom-[104px] z-40 flex justify-center px-4 min-[1000px]:bottom-6 min-[1000px]:left-[240px] ${className}`}
     >
       <div className="glass pointer-events-auto inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-ink">
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />

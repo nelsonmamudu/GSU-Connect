@@ -1158,7 +1158,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {/* §11 Grouped Settings: one inset card with iOS icon-tile rows */}
-      <section aria-label="Settings" className="space-y-2.5">
+      <section id="profile-settings" aria-label="Settings" className="scroll-mt-20 space-y-2.5">
         <SectionTitle>Settings</SectionTitle>
         <div className="divide-y divide-line/70 overflow-hidden rounded-[28px] border border-line/70 bg-surface shadow-card">
           <SettingsRow

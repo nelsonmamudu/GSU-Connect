@@ -442,17 +442,17 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 haptic('medium');
                 onOpenFocusRoom();
               }}
-              className="gx-press relative col-span-2 flex min-h-[88px] items-center gap-4 overflow-hidden rounded-[28px] bg-[#0e1513] p-4 text-left text-white shadow-card"
+              className="gx-press relative col-span-2 flex min-h-[88px] items-center gap-4 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,var(--brand-deep),#071f17)] p-4 text-left text-white shadow-card"
             >
               <span
                 className="pointer-events-none absolute inset-0"
                 style={{
                   background:
-                    'radial-gradient(60% 120% at 12% 50%, rgba(47,212,140,0.28), transparent 70%)',
+                    'radial-gradient(60% 120% at 12% 50%, rgba(18,165,108,0.28), transparent 70%)',
                 }}
                 aria-hidden="true"
               />
-              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-[#2fd48c]/70 bg-[#2fd48c]/15 text-[#2fd48c]">
+              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-[var(--tint-2)]/70 bg-[var(--tint-2)]/15 text-[var(--tint-2)]">
                 <Timer className="h-6 w-6" aria-hidden="true" />
               </span>
               <span className="relative min-w-0 flex-1">
@@ -463,7 +463,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                   25:00 Pomodoro · finished blocks count toward your streak
                 </span>
               </span>
-              <span className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2fd48c] px-3.5 py-2 text-[13px] font-bold text-[#03241a]">
+              <span className="relative inline-flex shrink-0 items-center gap-1 min-h-[44px] items-center rounded-full bg-[var(--tint-2)] px-4 text-[13px] font-bold text-white">
                 Start
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </span>

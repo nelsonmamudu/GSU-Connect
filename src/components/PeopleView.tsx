@@ -47,6 +47,10 @@ interface PeopleViewProps {
   onStartVoiceCall?: (target: AppUser) => Promise<void> | void;
   /** Campus opens straight on study partners. */
   initialSegment?: 'all' | 'dept' | 'staff' | 'study';
+  /** Final §4.2: when set, the header capsule owns the Filters toggle. */
+  filtersOpen?: boolean;
+  onFiltersOpenChange?: (open: boolean) => void;
+  onActiveFiltersChange?: (active: boolean) => void;
 }
 
 function formatOfflineLastSeen(diffMs: number): string {
@@ -70,6 +74,9 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   onStartDm,
   onStartVoiceCall,
   initialSegment = 'all',
+  filtersOpen: filtersOpenProp,
+  onFiltersOpenChange,
+  onActiveFiltersChange,
 }) => {
   const founderUid = useFounderAccount();
   const [search, setSearch] = useState('');
@@ -81,7 +88,20 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   // Directory filters: name search only; no ID-number queries or columns.
   const [facultyFilter, setFacultyFilter] = useState('All');
   const [roleFilter, setRoleFilter] = useState('All');
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const [localFiltersOpen, setLocalFiltersOpen] = useState(false);
+  const controlledFilters = filtersOpenProp !== undefined;
+  const moreFiltersOpen = controlledFilters ? filtersOpenProp : localFiltersOpen;
+  const toggleMoreFilters = () => {
+    const next = !moreFiltersOpen;
+    if (!controlledFilters) setLocalFiltersOpen(next);
+    onFiltersOpenChange?.(next);
+  };
+  const filtersActive =
+    facultyFilter !== 'All' || (roleFilter !== 'All' && roleFilter !== 'class_rep');
+
+  useEffect(() => {
+    onActiveFiltersChange?.(filtersActive);
+  }, [filtersActive, onActiveFiltersChange]);
 
   const [myCourses, setMyCourses] = useState<string[]>(currentUser.studyCourses || []);
   const [newCourseInput, setNewCourseInput] = useState('');
@@ -360,26 +380,30 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             </button>
           )}
         </label>
-        <button
-          type="button"
-          onClick={() => {
-            haptic('selection');
-            setMoreFiltersOpen((v) => !v);
-          }}
-          aria-expanded={moreFiltersOpen}
-          aria-label="Faculty and role filters"
-          className={`gx-press relative grid h-12 w-12 shrink-0 place-items-center rounded-full border ${
-            moreFiltersOpen || facultyFilter !== 'All' || (roleFilter !== 'All' && roleFilter !== 'class_rep')
-              ? 'chip-selected border-transparent'
-              : 'border-line bg-surface text-ink-2 shadow-card'
-          }`}
-        >
-          <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-          {facultyFilter !== 'All' && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-coral-fill" />}
-        </button>
+        {!controlledFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('selection');
+              toggleMoreFilters();
+            }}
+            aria-expanded={moreFiltersOpen}
+            aria-label="Faculty and role filters"
+            className={`gx-press relative grid h-12 w-12 shrink-0 place-items-center rounded-full border ${
+              moreFiltersOpen || filtersActive
+                ? 'chip-selected border-transparent'
+                : 'border-line bg-surface text-ink-2 shadow-card'
+            }`}
+          >
+            <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
+            {filtersActive && (
+              <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-brand" />
+            )}
+          </button>
+        )}
       </div>
 
-      {(moreFiltersOpen || facultyFilter !== 'All') && (
+      {(moreFiltersOpen || filtersActive) && (
         <div className="flex flex-wrap gap-2 rounded-[24px] border border-line/70 bg-surface p-3 shadow-card">
           <select
             aria-label="Filter directory by faculty"

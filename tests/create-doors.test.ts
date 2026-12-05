@@ -16,7 +16,7 @@ test('Bug A: GlassSheet portals to body and the shell main column has no z-index
   assert.match(glass, /fixed inset-0 z-\[70\]/);
 
   const app = read('src/App.tsx');
-  const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*md:pl-64[^"]*)"/);
+  const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*min-\[1000px\]:pl-\[240px\][^"]*)"/);
   assert.ok(mainCol, 'main content column exists');
   assert.doesNotMatch(mainCol[1], /z-\[\d+\]|\bz-\d+\b/, 'main column must not create a z-index stacking context');
 

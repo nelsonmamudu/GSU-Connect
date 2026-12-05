@@ -3,12 +3,12 @@ import { Bell, ChevronLeft } from 'lucide-react';
 import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
 import { haptic } from '../../lib/haptics';
+import { focusRing } from '../ui/styles';
 
-// The inbox pulls in GlassSheet (vaul + gesture), push registration and the
-// notifications service. None of that belongs in the signed-out first load:
-// the shell header mounts after auth, so the chunk streams alongside Pulse.
-const NotificationCentre = lazy(() =>
-  import('../NotificationCentre').then((m) => ({ default: m.NotificationCentre })),
+// Lazy so push registration + the notifications service stay out of the
+// signed-out first load; loads alongside the signed-in shell.
+const NotificationBell = lazy(() =>
+  import('../NotificationCentre').then((m) => ({ default: m.NotificationBell })),
 );
 
 export function greetingForHour(date = new Date()): string {
@@ -37,7 +37,7 @@ export function AvatarButton({
       aria-label={`Open your profile, ${user.fullName}`}
       aria-current={active ? 'page' : undefined}
       title="Your profile"
-      className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full transition-shadow ${
+      className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full transition-shadow ${focusRing} ${
         active ? 'ring-2 ring-brand ring-offset-2 ring-offset-bg' : ''
       }`}
     >
@@ -47,7 +47,7 @@ export function AvatarButton({
         avatarId={user.avatarId}
         size="md"
         roundedClass="rounded-full"
-        fallbackClassName="bg-brand text-on-brand"
+        fallbackClassName="bg-brand-fill text-on-brand"
       />
     </button>
   );
@@ -55,50 +55,65 @@ export function AvatarButton({
 
 interface ScreenHeaderProps {
   title: string;
-  /** Serif italic greeting on Pulse, or week/semester line on Campus. */
+  /** 15px medium sans eyebrow above the Large Title (Pulse greeting, Campus date). */
   eyebrow?: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** Root tabs only: the single contextual action inside `[contextual][bell]`. */
+  contextual?: React.ReactNode;
+  /** Pushed screens: trailing action (no bell/avatar on pushes, Final §4.1). */
   actions?: React.ReactNode;
   user: AppUser;
   onOpenProfile: () => void;
-  /** Hide the avatar button on the Profile screen itself. */
   hideAvatar?: boolean;
   showBell?: boolean;
-  onOpenLink: (link: string | null) => void;
-  /** Pushed sub-view: renders a 44px back chevron instead of a large title. */
+  onOpenNotifications?: () => void;
+  onOpenLink?: (link: string | null) => void;
   onBack?: () => void;
   backLabel?: string;
+  /**
+   * `large` (default): transparent bar over a 34px Large Title; past 30px of
+   * scroll the glass bar + centred 17px title fade in (Final §4.1).
+   * `compact`: fixed glass bar from the start (Profile, Admin, detail screens).
+   */
+  variant?: 'large' | 'compact';
+  /** Wide content column (Chats split view / Admin) instead of 720pt. */
+  wide?: boolean;
 }
 
 /**
- * Large title (38 / 800 display, −0.04em) that collapses into a `.glass-bar`
- * once the page scrolls past 28px: the glass bar and hairline fade in and the
- * small title rises 6px over 300ms (Blueprint §12).
+ * Final §4 navigation bar + Large Title.
  *
- * Only turns on `.glass-bar` after scrolling, so an unscrolled top of screen
- * spends zero glass layers on the header.
+ * Root tabs put `[contextual][bell]` in ONE glass capsule beside the 40px
+ * avatar. Pushed screens lead with a 42px chevron-only glass circle in `--brand`
+ * and drop the bell/avatar. The sticky bar MUST stay a sibling before the
+ * `<header>` block so it pins to the viewport rather than its parent's box.
  */
 export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   title,
   eyebrow,
   subtitle,
+  contextual,
   actions,
   user,
   onOpenProfile,
   hideAvatar = false,
   showBell = false,
-  onOpenLink,
+  onOpenNotifications,
+  onOpenLink: _onOpenLink,
   onBack,
   backLabel = 'Back',
+  variant = 'large',
+  wide = false,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
+  const isCompact = variant === 'compact';
 
   useEffect(() => {
+    if (isCompact) return;
     let raf = 0;
-    const threshold = onBack ? 4 : 28;
     const update = () => {
       raf = 0;
-      setCollapsed(window.scrollY > threshold);
+      setCollapsed(window.scrollY > 30);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -109,23 +124,24 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       window.removeEventListener('scroll', onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [onBack, title]);
+  }, [isCompact, title]);
 
-  const barSolid = collapsed;
+  const barSolid = isCompact || collapsed;
+  const colWidth = wide ? 'max-w-6xl' : 'max-w-[720px]';
+  const showCapsule = !onBack && (Boolean(contextual) || showBell);
 
-  // The sticky bar MUST be a sibling of the large title <header> (not nested
-  // inside it): an element can only stick within its parent's box, and the
-  // parent flex column in App.tsx spans the full page height.
   return (
     <>
       <div
-        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-300 ${
+        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
           barSolid ? 'glass-bar' : 'bg-transparent'
         }`}
       >
-        <div className="mx-auto flex min-h-[60px] w-full max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            {onBack && (
+        <div
+          className={`relative mx-auto flex h-[60px] w-full items-center justify-between gap-2 px-3 sm:px-4 ${colWidth}`}
+        >
+          <div className="flex min-w-0 items-center">
+            {onBack ? (
               <button
                 type="button"
                 onClick={() => {
@@ -134,57 +150,68 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 }}
                 aria-label={backLabel}
                 data-shell-back="true"
-                className={`gx-press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink ${
-                  barSolid ? 'hover:bg-sunken' : 'glass'
-                }`}
+                className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
               >
-                <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
               </button>
-            )}
-            <span
-              aria-hidden={!onBack}
-              className={`truncate font-display text-[19px] font-bold tracking-[-0.02em] text-ink transition-[opacity,transform] duration-300 ease-out ${
-                barSolid ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-1.5 opacity-0'
-              }`}
-            >
+            ) : null}
+          </div>
+
+          {/* Centred 17px nav title: visible on compact bars and once scrolled. */}
+          <div
+            aria-hidden={!barSolid}
+            className={`pointer-events-none absolute inset-x-[68px] inset-y-0 flex flex-col items-center justify-center text-center transition-[opacity,transform] duration-200 ease-out ${
+              barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
+            }`}
+          >
+            <span className="max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink">
               {title}
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {actions}
-            {showBell && (
-              <Suspense
-                fallback={
-                  <span
-                    aria-hidden="true"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2"
-                  >
-                    <Bell className="h-5 w-5" />
-                  </span>
-                }
-              >
-                <NotificationCentre uid={user.uid} onOpenLink={onOpenLink} barSolid={barSolid} />
-              </Suspense>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {onBack ? (
+              actions
+            ) : (
+              <>
+                {showCapsule && (
+                  <div className="glass flex h-11 shrink-0 items-center rounded-full p-[2px]">
+                    {contextual}
+                    {showBell &&
+                      (onOpenNotifications ? (
+                        <Suspense
+                          fallback={
+                            <span
+                              aria-hidden="true"
+                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
+                            >
+                              <Bell className="h-[22px] w-[22px]" />
+                            </span>
+                          }
+                        >
+                          <NotificationBell uid={user.uid} onOpen={onOpenNotifications} />
+                        </Suspense>
+                      ) : null)}
+                  </div>
+                )}
+                {!hideAvatar && <AvatarButton user={user} onClick={onOpenProfile} />}
+              </>
             )}
-            {!hideAvatar && <AvatarButton user={user} onClick={onOpenProfile} />}
           </div>
         </div>
       </div>
 
-      {!onBack && (
-        <header className="relative z-20 mx-auto w-full max-w-6xl px-5 pb-4 pt-1 sm:px-6 lg:px-8">
+      {!isCompact && (
+        <header className={`relative z-20 mx-auto w-full px-4 pb-3 pt-1 ${colWidth}`}>
           {eyebrow && (
-            <div className="mb-1 font-serif text-[19px] font-medium italic leading-snug text-ink-2">
-              {eyebrow}
-            </div>
+            <div className="text-[15px] font-medium leading-snug text-ink-2">{eyebrow}</div>
           )}
-          <h1 className="font-display text-[38px] font-extrabold leading-[1.04] tracking-[-0.04em] text-ink">
+          <h1 className="font-display text-[34px] font-bold leading-[1.2] tracking-[0.01em] text-ink">
             {title}
           </h1>
-          {subtitle && (
-            <p className="mt-1.5 text-[15px] font-medium leading-snug text-ink-2">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-0.5 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
         </header>
       )}
     </>

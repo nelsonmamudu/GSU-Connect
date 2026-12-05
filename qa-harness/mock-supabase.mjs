@@ -435,8 +435,14 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
 
   if (path === '/__reset') {
+    const seen = new Set();
     for (const [key, rows] of Object.entries(INITIAL_SNAPSHOT)) {
-      ARRAY_TABLES[key].splice(0, ARRAY_TABLES[key].length, ...rows);
+      const target = ARRAY_TABLES[key];
+      if (!target || seen.has(target)) continue;
+      seen.add(target);
+      // Deep-clone: sharing row objects let a PATCH/RPC in one run mutate
+      // INITIAL_SNAPSHOT and leak read receipts into later QA runs.
+      target.splice(0, target.length, ...JSON.parse(JSON.stringify(rows)));
     }
     persona = 'student';
     return json(res, 200, { ok: true });

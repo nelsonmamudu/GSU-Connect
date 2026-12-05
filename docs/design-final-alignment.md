@@ -98,14 +98,20 @@ git-excluded `.design-reference/` directory.
       All interactive boxes keep real ≥44×44 bounds (`touch-targets` fixture now
       mounts these primitives directly); context-menu popovers land with their
       consuming screens in Phases 4–5.
-- [ ] **Phase 3 — Chrome & navigation:** single `[action][bell]` capsule + avatar
+- [x] **Phase 3 — Chrome & navigation:** single `[action][bell]` capsule + avatar
       `ScreenHeader` with collapsing centre title, 42px back circle, tint-thumb
-      `TabBar` + green chat badge, 216px tint-selected `DesktopRail`, push/sheet/cover
-      routing parity.
+      `TabBar` (scroll-down minimise ≥90px) + red system tab/bell badges (Rule 11:
+      chat-row unread pills stay green), ≥1000px-only 216px tint-selected
+      `DesktopRail` + 240px offset / centred ≤720px column, pushed `Notifications`
+      route (`?notifications=1` wired), compact `Profile` bar + settings gear,
+      420ms `backwards`-fill push transition, ref-counted `GlassSheet` scroll lock.
 - [ ] **Phase 4 — Four tabs:** Pulse → Chats → Campus → Explore (including Post
       replies push, pinned Official card, Whisper card, thread bubbles, Campus Today
       timeline + month Calendar + Focus cover, Explore search-above-tabs + Market +
-      Rides + header Filters).
+      Rides + header Filters). Wide layout: `PulseView` still switches to its legacy
+      `xl:` two-column feed+notices grid at ≥1280px inside the 720px shell column —
+      collapse to Final §4.4 single ≤720pt column (surface moments/notices inline),
+      and tighten the empty space between `ScreenHeader` subtitle and `MomentsStrip`.
 - [ ] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
       Edit profile / Share / Report sheets, Profile + inline Member card opening the
       locked 3D-flip Connect Card sheet, Settings + subpages + review queue.
