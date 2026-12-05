@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { BACK_PRIORITY, pushBackHandler } from '../../lib/backButton';
+import { haptic } from '../../lib/haptics';
+import { focusRing } from './styles';
 import { OverlayPortal } from './OverlayPortal';
 
 /**
@@ -204,10 +206,9 @@ export function GlassSheet({
     setDragging(false);
     setDragY(0);
     if (!state) return;
-    // A flick down closes even if it did not travel far; a slow pull has to
-    // clear a quarter of the sheet.
+    // Final §3.5: a flick down closes early; a slow pull dismisses past 110pt.
     const flicked = state.velocity > 0.65 && state.travelled > 24;
-    const pulled = state.travelled > 170;
+    const pulled = state.travelled > 110;
     if (flicked || pulled) onClose();
   };
 
@@ -240,43 +241,47 @@ export function GlassSheet({
             : reduce
               ? 'opacity 150ms ease-out'
               : shown
-                ? 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)'
-                : 'transform 240ms cubic-bezier(0.4, 0, 1, 1)',
+                ? 'transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1)'
+                : 'transform 300ms cubic-bezier(0.4, 0, 1, 1)',
         }}
       >
         <div
-          className="relative z-10 flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-3"
+          className="relative z-10 shrink-0"
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           style={{ touchAction: dragging ? 'none' : 'pan-y' }}
         >
-          <div className="min-w-0 pt-1">
-            <div
-              aria-hidden="true"
-              className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-3/40 sm:hidden"
-            />
-            <h2
-              id={titleId}
-              className="truncate font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.03em] text-ink"
-            >
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="mt-1 text-[13px] leading-snug text-ink-2">{subtitle}</p>
-            )}
+          {/* Final §5 Sheet: grabber centred across the full sheet width. */}
+          <div className="flex justify-center pb-1 pt-2.5">
+            <span aria-hidden="true" className="h-[5px] w-[38px] rounded-full bg-ink-3/35" />
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {action}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={`Close ${title}`}
-              className="gx-chip gx-press-sm grid h-11 w-11 shrink-0 place-items-center text-ink-2"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
+          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-1">
+            <div className="min-w-0 pt-1.5">
+              <h2
+                id={titleId}
+                className="truncate font-display text-[20px] font-bold leading-[1.2] text-ink"
+              >
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="mt-1 text-[15px] leading-snug text-ink-2">{subtitle}</p>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {action}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={`Close ${title}`}
+                className={`gx-press-sm grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
+              >
+                <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-fill text-ink-2">
+                  <X className="h-[17px] w-[17px]" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -362,7 +367,7 @@ export function GlassSegmented<T extends string>({
             width: rect.width,
             transition: reduce
               ? 'none'
-              : 'left 500ms cubic-bezier(0.32, 1.28, 0.5, 1), width 500ms cubic-bezier(0.32, 1.28, 0.5, 1)',
+              : 'left 300ms cubic-bezier(0.3, 1.2, 0.5, 1), width 300ms cubic-bezier(0.3, 1.2, 0.5, 1)',
           }}
         />
       )}
@@ -375,22 +380,21 @@ export function GlassSegmented<T extends string>({
             role="tab"
             data-seg={item.key}
             aria-selected={active}
-            onClick={() => onChange(item.key)}
-            className={`gx-press relative z-10 inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${
+            onClick={() => {
+              haptic('selection');
+              onChange(item.key);
+            }}
+            className={`gx-press relative z-10 inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] transition-colors ${
               active
                 ? rect
-                  ? 'text-ink'
-                  : 'bg-surface text-ink shadow-sm'
-                : 'text-ink-2 hover:text-ink'
+                  ? 'font-semibold text-ink'
+                  : 'bg-surface font-semibold text-ink shadow-sm dark:bg-[#3a413e]'
+                : 'font-medium text-ink-2 hover:text-ink'
             }`}
           >
             {item.label}
             {typeof item.count === 'number' && item.count > 0 && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums ${
-                  active ? 'bg-sunken text-ink' : 'bg-brand-soft text-brand-ink'
-                }`}
-              >
+              <span className="rounded-[8px] bg-fill-2 px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums text-ink-2">
                 {item.count > 99 ? '99+' : item.count}
               </span>
             )}

@@ -1,13 +1,15 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { haptic } from '../../lib/haptics';
+import { focusRing } from './styles';
 
 export type AlertVariant = 'error' | 'success' | 'info' | 'warn';
 
 const tones: Record<AlertVariant, string> = {
-  error: 'bg-danger-bg/85 border-danger-line text-danger',
-  success: 'bg-success-bg/85 border-success-line text-success',
-  info: 'bg-info-bg/85 border-info-line text-info',
-  warn: 'bg-warn-bg/85 border-warn-line text-warn',
+  error: 'bg-coral-soft border-danger-line text-coral-ink',
+  success: 'bg-tint-bg border-success-line text-brand',
+  info: 'bg-sky-soft border-info-line text-sky-ink',
+  warn: 'bg-gold-soft border-warn-line text-gold-ink',
 };
 
 // Colour is never the only signal: every tone carries an icon as well.
@@ -28,6 +30,7 @@ export interface AlertProps {
   children: React.ReactNode;
 }
 
+/** Final §5 inline notice: 14px radius soft tint, 14px text, icon + optional 44px dismiss. */
 export function Alert({
   variant = 'info',
   role,
@@ -41,18 +44,21 @@ export function Alert({
   return (
     <div
       role={resolvedRole}
-      className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed text-left flex items-start gap-2 border shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:shadow-none ${tones[variant]} ${className}`}
+      className={`flex items-start gap-2.5 rounded-[14px] border px-3.5 py-3 text-left text-[14px] leading-snug ${tones[variant]} ${className}`}
     >
-      <Icon className="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
-      <span className="flex-1 min-w-0">{children}</span>
+      <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">{children}</span>
       {onDismiss && (
         <button
           type="button"
-          onClick={onDismiss}
+          onClick={() => {
+            haptic('light');
+            onDismiss();
+          }}
           aria-label={dismissLabel}
-          className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer"
+          className={`gx-press -mr-2 -my-2.5 grid h-11 w-11 shrink-0 cursor-pointer place-items-center self-center rounded-full opacity-70 hover:opacity-100 ${focusRing}`}
         >
-          <span aria-hidden="true">✕</span>
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     </div>

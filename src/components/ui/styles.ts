@@ -1,20 +1,21 @@
-// Shared class tokens, resolved from the role tokens in `src/index.css`.
+// Shared class tokens, resolved from the role tokens in `src/styles/tokens.css`.
 //
 // Nothing here hardcodes a colour: every class reads a role (`surface`, `ink`,
-// `brand`, `danger`…), so dark mode is the token swap in `index.css` and a
-// palette change is one file.
+// `brand`, `danger`…), so dark mode is a token swap and never a second stylesheet.
 //
-// Radius follows one scale (border-radius-system): chips/badges 4, buttons and
-// inputs 8, cards and alerts 12, modals and sheets 16. Nested surfaces subtract
-// their padding from the outer radius rather than reusing it.
+// Final §3.3 / §5 radius scale:
+//   badge/role chip 7 · control 14 · card & inset group 22 · notice 24 ·
+//   hero 28 · sheet 38 · one-line buttons/fields/chips = height / 2 (capsule).
 
 export const radius = {
-  badge: 'rounded',
-  input: 'rounded-lg',
-  button: 'rounded-lg',
-  card: 'rounded-xl',
-  alert: 'rounded-xl',
-  sheet: 'rounded-2xl',
+  badge: 'rounded-[7px]',
+  input: 'rounded-[14px]',
+  button: 'rounded-full',
+  card: 'rounded-[22px]',
+  alert: 'rounded-[14px]',
+  notice: 'rounded-[24px]',
+  hero: 'rounded-[28px]',
+  sheet: 'rounded-[38px]',
 } as const;
 
 // 2px ring, 2px offset, and a solid colour that clears 3:1 on both themes.
@@ -22,10 +23,11 @@ export const radius = {
 export const focusRing =
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus';
 
-// Inputs stay at 16px: anything smaller makes iOS Safari zoom the whole page
-// when the field is focused.
+// Inputs stay at 16px+: anything smaller makes iOS Safari zoom the whole page
+// when the field is focused. Final §5: quiet `--fill` well, 14px radius, no
+// heavy inset shadow; the only focus cue is the tint hairline + ring.
 export const inputClass =
-  'w-full min-h-[44px] px-3.5 rounded-lg border glass-field text-ink placeholder:text-ink-muted text-base focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+  'w-full min-h-[48px] px-4 rounded-[14px] border bg-fill text-ink placeholder:text-ink-3 text-[16px] transition-colors focus:bg-surface focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
 
 export function inputTone(invalid?: boolean): string {
   return invalid
@@ -34,26 +36,22 @@ export function inputTone(invalid?: boolean): string {
 }
 
 export const controlClass =
-  'min-h-[44px] px-3.5 rounded-lg border glass-field text-base font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+  'min-h-[48px] px-4 pr-10 rounded-[14px] border bg-fill text-[16px] font-medium text-ink transition-colors focus:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer appearance-none';
 
 export const labelClass =
-  'block text-[13px] font-semibold text-ink-soft mb-1.5';
+  'block text-[14px] font-semibold text-ink-2 mb-1.5';
 
-// 12px, not 11px: the corpus floors caption text at 12px (§10.4.3) and the
-// Impeccable `undersized-ui-text` rule fails anything under 12px for content
-// and under 11px for functional text — and it explicitly refuses to accept a
-// token as an excuse ("adding 8px to the ramp launders the token").
+// 12px is the caption floor for content text (§10.4.3 / undersized-ui-text).
 export const hintClass =
   'mt-1.5 text-[13px] text-ink-muted leading-relaxed';
 
 export const errorTextClass = 'mt-1.5 text-[13px] font-medium text-danger';
 
-// One three-step elevation scale instead of a free-for-all of shadow sizes:
-// cards and inline panels rest, menus and popovers lift, modals float. The
-// utilities are defined in `index.css` so they swap under `.dark` like every
-// other token — a shadow that reads on white is invisible on the dark surface.
+// Only hero cards and floating overlays carry elevation in Final (§3.3).
+// Content cards & inset groups are 0.5px hairlines with zero drop shadow.
 export const elevation = {
-  resting: 'shadow-resting',
+  resting: 'shadow-none',
   raised: 'shadow-raised',
   overlay: 'shadow-overlay',
+  hero: 'shadow-resting',
 } as const;

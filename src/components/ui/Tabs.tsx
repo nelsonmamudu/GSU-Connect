@@ -39,7 +39,7 @@ export function Tabs<T extends string>({
       <div
         role="tablist"
         aria-label={label}
-        className="flex flex-wrap items-center gap-1 rounded-full border border-line bg-sunken p-1"
+        className="flex flex-wrap items-center gap-0.5 rounded-[14px] bg-fill p-[3px]"
       >
         {tabs.map((tab) => {
           const active = tab.key === value;
@@ -51,14 +51,14 @@ export function Tabs<T extends string>({
               role="tab"
               aria-selected={active}
               onClick={() => { haptic('selection'); onChange(tab.key); }}
-              className={`relative min-h-[44px] shrink-0 cursor-pointer rounded-full px-4 text-[13px] font-semibold whitespace-nowrap ${focusRing} ${
-                active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              className={`relative min-h-[44px] shrink-0 cursor-pointer rounded-[11px] px-4 text-[13px] whitespace-nowrap ${focusRing} ${
+                active ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="gx-pill-in absolute inset-0 rounded-full bg-surface shadow-resting ring-1 ring-line"
+                  className="gx-pill-in absolute inset-0 rounded-[11px] bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-[#3a413e]"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">

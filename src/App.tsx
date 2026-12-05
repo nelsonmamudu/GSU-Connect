@@ -105,6 +105,7 @@ import {
   StarredMessage,
 } from './types';
 import { UserAvatar } from './components/UserAvatar';
+import { OfflinePill, SkeletonRows } from './components/ui/DataState';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
@@ -229,23 +230,18 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
 }
 
 function ShellSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
+  const variant = /Pulse|notices/i.test(label)
+    ? 'feed'
+    : /Explore|GPA/i.test(label)
+      ? 'cards'
+      : 'rows';
   return (
-    <div role="status" aria-label={label} className="space-y-3 py-2">
-      <span className="sr-only">{label}</span>
-      {Array.from({ length: rows }, (_, i) => (
-        <div
-          key={i}
-          className="flex items-center gap-3 rounded-card border border-line bg-surface p-4"
-          aria-hidden="true"
-        >
-          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-sunken" />
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sunken" />
-            <div className="h-3 w-4/5 animate-pulse rounded-full bg-sunken" />
-          </div>
-        </div>
-      ))}
-    </div>
+    <SkeletonRows
+      label={label}
+      rows={Math.min(rows, variant === 'feed' ? 3 : 5)}
+      variant={variant}
+      className="pt-[max(72px,env(safe-area-inset-top))] md:pt-6"
+    />
   );
 }
 
@@ -1957,15 +1953,7 @@ function MainApp() {
           onOpenFocusRoom={openFocusRoom}
         />
 
-        {!isOnline && (
-          <div
-            role="status"
-            className="flex items-center justify-center gap-2 border-b border-gold/30 bg-gold-soft px-4 py-2 text-center text-[13px] font-semibold leading-snug text-gold-ink"
-          >
-            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Offline · Showing saved content. Messages will send when you reconnect.</span>
-          </div>
-        )}
+        {!isOnline && <OfflinePill />}
 
         {updateReady && (
           <div

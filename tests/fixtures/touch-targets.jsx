@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/index.css';
+import { Bell, Moon, Trash2 } from 'lucide-react';
 import { GlassSegmented } from '../../src/components/ui/Glass';
+import { Alert } from '../../src/components/ui/Alert';
+import { Button } from '../../src/components/ui/Button';
+import { Chip } from '../../src/components/ui/Chip';
+import { StateBlock } from '../../src/components/ui/StateBlock';
+import { ListGroup, ListRow, Toggle } from '../../src/components/ui/ListGroup';
+import { SectionTitle } from '../../src/components/ui/SectionTitle';
 
 /**
  * A fixture for the 44-point target guardrail.
@@ -17,9 +24,40 @@ import { GlassSegmented } from '../../src/components/ui/Glass';
 function Fixture() {
   const [seg, setSeg] = useState('for-you');
   const [chip, setChip] = useState('all');
+  const [on, setOn] = useState(true);
+  const [alertShown, setAlertShown] = useState(true);
 
   return (
     <div className="p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm">Small</Button>
+        <Button size="md" variant="secondary">Medium</Button>
+        <Button size="lg">Primary</Button>
+        <Chip active={chip === 'all'} count={12} onClick={() => setChip('all')}>All</Chip>
+        <Chip active={chip === 'unread'} onClick={() => setChip('unread')}>Unread</Chip>
+      </div>
+
+      <SectionTitle action="See all" onAction={() => {}}>Today</SectionTitle>
+
+      <ListGroup label="Notifications">
+        <ListRow title="Push notifications" icon={Bell} tone="orange" trailing={<Toggle checked={on} onChange={setOn} label="Push notifications" />} />
+        <ListRow title="Appearance" icon={Moon} tone="purple" value="System" chevron onClick={() => {}} />
+        <ListRow title="Clear cache" icon={Trash2} tone="red" destructive onClick={() => {}} />
+      </ListGroup>
+
+      {alertShown && (
+        <Alert variant="warn" onDismiss={() => setAlertShown(false)}>
+          Class venue moved to LT 2.
+        </Alert>
+      )}
+
+      <StateBlock
+        title="Nothing here yet"
+        body="Saved items show up here."
+        actionLabel="Refresh"
+        onAction={() => {}}
+        className="py-4"
+      />
       <GlassSegmented
         label="Feed scope"
         items={[
