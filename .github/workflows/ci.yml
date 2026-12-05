@@ -53,6 +53,8 @@ jobs:
           npm run test:post-polls
           npm run test:create-doors
           npm run test:liquid-glass
+          npm run test:modals
+          npm run test:connect-card
           npm run test:engagement
           npm run test:engagement-merge
           npm run test:leaderboard
@@ -63,3 +65,33 @@ jobs:
           npm run test:upload-errors
           npx tsx --test tests/deep-link.test.ts
           node --test tests/push-send.test.mjs
+
+  # Synthetic Vite + Playwright fixtures need a real Chromium binary, so they run
+  # in their own job. Keeping them in CI stops composer/copy refactors from
+  # silently leaving the fixtures waiting on removed selectors.
+  browser-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Chromium
+        id: chromium
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "path=$(node -p "require('playwright-core').chromium.executablePath()")" >> "$GITHUB_OUTPUT"
+
+      - name: Browser fixtures and a11y checks
+        env:
+          CHROMIUM_PATH: ${{ steps.chromium.outputs.path }}
+        run: |
+          npm run test:launch-scope:browser
+          npm run test:touch-targets
+          npm run test:reduced-motion

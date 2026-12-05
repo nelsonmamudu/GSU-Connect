@@ -27,13 +27,45 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       await page.getByRole('button',{name:'Open fixture profile'}).click();
       await dialog.getByRole('button',{name:'Voice Call'}).click();
       assert.equal(await page.getByLabel('Fixture result').innerText(),'call');
+
       // The feed is only mounted in this synthetic fixture, not in the app shell.
+      // §07: Pulse rooms lock identity to signed posts — no anonymous switch inside them.
       await page.getByRole('button',{name:'Fixture hidden feed'}).click();
-      await page.getByRole('button',{name:'Post Anonymously'}).click();
-      const composer=page.getByRole('dialog',{name:'Post Anonymously'});
-      await composer.getByText(/Admins can identify you/).waitFor({state:'visible'});
-      await composer.getByText(/What you write may also reveal who you are/).waitFor({state:'visible'});
-      await page.getByRole('button',{name:'Close modal'}).click();
+      await page.getByRole('button',{name:/What’s happening on campus\?/}).click();
+      const signedComposer=page.getByRole('dialog',{name:'New post'});
+      await signedComposer.waitFor();
+      await signedComposer.getByText('Posted as Test Student on Pulse and saved on your profile.').waitFor({state:'visible'});
+      await signedComposer.getByText(/Signed as Test Student · Test\./).waitFor({state:'visible'});
+      assert.equal(await signedComposer.getByRole('button',{name:'Switch to anonymous whisper'}).count(),0);
+      await signedComposer.getByRole('button',{name:'Close New post'}).click();
+      await signedComposer.waitFor({state:'hidden'});
+
+      // On the combined feed the signed trigger must still open a signed post
+      // (honoring "posted with your name"), and switching to anonymous swaps every
+      // label and shows the whisper privacy + founder-lookup disclosures.
+      await page.getByRole('button',{name:'Fixture combined feed'}).click();
+      await page.getByRole('button',{name:/What’s happening on campus\?/}).click();
+      const combinedSigned=page.getByRole('dialog',{name:'New post'});
+      await combinedSigned.waitFor();
+      await combinedSigned.getByRole('button',{name:'Switch to anonymous whisper'}).click();
+      const composer=page.getByRole('dialog',{name:'New whisper'});
+      await composer.waitFor();
+      await composer.getByText(/Anonymous to students\. Moderators can only see who wrote a post if it is reported/).waitFor({state:'visible'});
+      await composer.getByText(/the founder can identify you only in a recorded serious-safety lookup/).waitFor({state:'visible'});
+      assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/no names, harassment, or personal details/);
+      await composer.getByRole('button',{name:'Close New whisper'}).click();
+      await composer.waitFor({state:'hidden'});
+
+      // Whispers room locks identity to anonymous: no named-post or poll switches inside it.
+      await page.getByRole('button',{name:'Fixture whispers room'}).click();
+      await page.getByRole('button',{name:'Whisper something'}).click();
+      const whisperComposer=page.getByRole('dialog',{name:'New whisper'});
+      await whisperComposer.waitFor();
+      assert.equal(await whisperComposer.getByRole('button',{name:'Switch to named post'}).count(),0);
+      assert.equal(await whisperComposer.getByRole('button',{name:'Add a live poll'}).count(),0);
+      await whisperComposer.getByRole('button',{name:'Close New whisper'}).click();
+      await whisperComposer.waitFor({state:'hidden'});
+
       const lookups=[]; let failLookup=false, legacyLookups=0;
       const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'};
       await page.route('**/rest/v1/rpc/confession_author',route=>{legacyLookups++; return route.fulfill({status:200,headers:cors,json:null});});
@@ -43,17 +75,22 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
         return route.fulfill({status:200,headers:cors,json:null});
       });
       await page.getByRole('button',{name:'Fixture admin feed'}).click();
-      const lookup=page.getByRole('button',{name:'Look up author'});
+      await page.getByRole('button',{name:'Options for this post'}).click();
+      const options=page.getByRole('dialog',{name:'Post options'});
+      await options.waitFor();
+      const lookup=options.getByRole('button',{name:'Look up author'});
       await lookup.waitFor();
       assert.equal(await lookup.isDisabled(),true);
       assert.equal(lookups.length,0);
-      await page.getByLabel('Serious safety case (lookup is recorded)').selectOption('credible_threat');
+      await options.getByLabel('Serious safety reason').selectOption('credible_threat');
       await lookup.click();
-      await page.getByText('Author record is unavailable.').waitFor();
+      await options.getByText('Author record is unavailable.').waitFor();
       assert.deepEqual(lookups,[{cid:'00000000-0000-4000-8000-000000000001',safety_reason:'credible_threat'}]);
       failLookup=true;
-      await page.getByRole('button',{name:'Lookup again'}).click();
-      await page.getByText('Lookup unavailable').waitFor();
+      await lookup.click();
+      await options.getByRole('button',{name:'Close Post options'}).click();
+      await page.getByText('Lookup unavailable').waitFor({state:'visible'});
+      assert.equal(lookups.length,2);
       assert.equal(legacyLookups,0,'an unavailable audited lookup must never fall back to the legacy RPC');
     });
   }
