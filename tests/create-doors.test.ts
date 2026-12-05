@@ -64,9 +64,15 @@ test('Bug C: CreateSheet action keys are unique and Share a file vs Material pre
   assert.match(app, /case 'material':\s*openAcademics\('materials', true, 'Lecture Notes'\)/);
 });
 
-test('dark ambient washes override light per-tab washes with higher specificity', () => {
-  const tokens = read('src/styles/tokens.css');
-  for (const tab of ['pulse', 'chats', 'campus', 'explore']) {
-    assert.match(tokens, new RegExp(`html\\.dark \\.app-shell\\[data-tab="${tab}"\\]`));
-  }
+test('Final RULE 4: one ambient wash on every screen, never per-tab colours', () => {
+  const tokens = read('src/styles/tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rootBlock = tokens.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+  const darkBlock = tokens.match(/html\.dark\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+  assert.match(rootBlock, /--wash:\s*radial-gradient\(120% 46% at 0% 0%, rgba\(10, 122, 79, 0\.15\)/);
+  assert.match(rootBlock, /radial-gradient\(90% 40% at 100% 0%, rgba\(246, 185, 26, 0\.18\)/);
+  assert.match(darkBlock, /--wash:\s*radial-gradient\(120% 46% at 0% 0%, rgba\(18, 165, 108, 0\.22\)/);
+  assert.doesNotMatch(tokens, /\[data-tab=/, 'per-tab ambient washes were retired by the Final blueprint');
+
+  const glass = read('src/styles/glass.css');
+  assert.match(glass, /\.app-shell::before\s*\{[^}]*background:\s*var\(--wash\);/);
 });

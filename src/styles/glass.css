@@ -86,9 +86,11 @@
 }
 
 /*
- * Soft ambient colour behind the Paper canvas. This is what gives Liquid Glass
- * something warm to refract without ever tinting a content card.
- * Isolate the shell so the -1 ambient layer sits above .app-shell's own Paper
+ * Final RULE 4: ONE ambient wash on every screen (green top-left + gold
+ * top-right, owned by --wash in tokens.css — never per-tab colours). This is
+ * what gives floating Liquid Glass something warm to refract without ever
+ * tinting a solid content card.
+ * Isolate the shell so the -1 ambient layer sits above .app-shell's own canvas
  * background yet behind every child — without putting a z-index on the main
  * column (which would trap z-50 dialogs under the z-40 floating tab bar).
  */
@@ -102,9 +104,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(60% 26rem at 88% 0%, var(--ambient-a), transparent 70%),
-    radial-gradient(55% 25rem at 3% 18%, var(--ambient-b), transparent 72%);
+  background: var(--wash);
   transition: opacity 300ms ease;
 }
 

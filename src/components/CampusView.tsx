@@ -204,9 +204,9 @@ export const CampusView: React.FC<CampusViewProps> = ({
           aria-label="Up next"
           className="relative overflow-hidden rounded-[34px] bg-[#064d38] p-5 text-white shadow-card"
         >
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-[#ffb400]" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-64 w-64 rounded-full border border-[#ffb400]/40" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-28 h-80 w-80 rounded-full border border-[#ffb400]/20" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-12 h-48 w-48 rounded-full bg-gold" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-64 w-64 rounded-full border border-gold/40" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-28 h-80 w-80 rounded-full border border-gold/20" />
 
           <div className="relative flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -274,8 +274,8 @@ export const CampusView: React.FC<CampusViewProps> = ({
           aria-label="Up next"
           className="relative overflow-hidden rounded-[34px] bg-[#064d38] p-5 text-white shadow-card"
         >
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-12 h-44 w-44 rounded-full bg-[#ffb400]" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-60 w-60 rounded-full border border-[#ffb400]/40" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-12 h-44 w-44 rounded-full bg-gold" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 h-60 w-60 rounded-full border border-gold/40" />
           <div className="relative max-w-[26ch]">
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-white/80">
               <Clock className="h-3.5 w-3.5 text-[#ff9d92]" aria-hidden="true" />

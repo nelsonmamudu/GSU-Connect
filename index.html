@@ -26,13 +26,12 @@
     <link rel="apple-touch-icon" href="/icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <!-- The browser bar follows the theme instead of staying one fixed colour. -->
-    <meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0e0d" media="(prefers-color-scheme: dark)" />
-    <!-- All faces (Bricolage Grotesque, Instrument Sans, Newsreader, JetBrains Mono)
-         are self-hosted from /fonts via src/styles/tokens.css & src/index.css so a
-         cold start or offline open never waits on a font CDN. -->
+    <meta name="theme-color" content="#f2f4f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070a08" media="(prefers-color-scheme: dark)" />
+    <!-- Final RULE 2: SF Pro on Apple devices; self-hosted Instrument Sans
+         (plus Newsreader for official notice headlines and JetBrains Mono for
+         matric/IDs) from /fonts so cold start or offline never waits on a CDN. -->
     <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body
     class="text-ink antialiased selection:bg-brand-subtle selection:text-brand"

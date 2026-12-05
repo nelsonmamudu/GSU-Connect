@@ -1,0 +1,115 @@
+# Final Interface Blueprint — alignment & build order
+
+This records how the uploaded design sources map onto the production Vite + React +
+Supabase app, which decisions were locked with the product owner, and the order we
+rebuild the UI without breaking product, privacy, accessibility or bundle invariants.
+
+## 1. Source hierarchy
+
+1. **`DESIGN-BLUEPRINT.md` + `index-2.html` (`10-styles.css` … `60-boot.js`) — FINAL.**
+   Marked *"Status: FINAL. Stop exploring. Build this."* Wins every visual,
+   container and interaction clash.
+2. **React v2 Redesign Studio / 46-page PDF (`Part1–3.tsx`) — earlier draft.**
+   Still authoritative for backend/feature parity (§04 component fates, §08 chat
+   rules, §16 tables/RPCs) wherever Final is silent; overridden where Final rules.
+3. **Next.js / Drizzle starter files — ignored as a stack.** They only hosted the
+   static HTML prototype. Production stays on Vite + React + TypeScript + Supabase.
+
+Local reference copies of the uploads, rendered Final screenshots
+(`.design-reference/shots-final/`), pre-redesign baseline screenshots
+(`.design-reference/shots-current/`), the 71/71 Screen Atlas audit
+(`.design-reference/atlas-results.json`) and capture scripts live in the
+git-excluded `.design-reference/` directory.
+
+## 2. Locked product-owner decisions
+
+- **Profile member card:** show the Final green + gold sun **Member card** inline on
+  Profile **and** make tapping it (or `My card`) open the locked 3D-flip
+  **`My connect card` sheet** (`src/components/ConnectCard.tsx`, reduced-motion instant
+  swap, `Share card`, resets to front — `docs/product-invariants.md` §1,
+  `npm run test:connect-card`). Neither drops the Final look nor the rotating card.
+- **Welcome screen:** adopt the Final calm washed design (green/gold wash in light,
+  dark surfaces + wash in dark), floating notice/chat/class mini-cards, bold sans
+  `GSU Connect` title, green `Create account` + neutral `Sign in`. Replaces the v2
+  full deep-green poster hero.
+- **Execution:** ship in small, verified phases (each checked visually against the
+  Final reference screenshots at 393×852 light + dark plus wide desktop, and
+  click-tested before moving on).
+
+## 3. Final rules that override v2
+
+- **Colour:** tint `#0A7A4F`, tint2 `#12A56C`, deep `#0B3D2E`, gold `#F6B91A`,
+  system red `#FF3B30`. Light canvas `#F2F4F1` / card `#FFF` / card2 `#F4F6F3`;
+  dark canvas `#070A08` / card `#151917` / card2 `#1D2220`; dark tint text `#4BE0A0`.
+  - Solid buttons/chips/FAB stay rich `#0A7A4F` + white (`--brand-fill`) in BOTH
+    themes; text/icons/borders use theme-adaptive `--brand` (`#0A7A4F` light,
+    `#4BE0A0` dark). All text/muted roles keep WCAG AA ≥ 4.5:1 (`tests/palette.test.ts`).
+- **Type:** one SF-first sans (`-apple-system` / `BlinkMacSystemFont` / `SF Pro`,
+  self-hosted `Instrument Sans` offline on other platforms) for display AND body.
+  Bricolage Grotesque and DM Sans retired. Serif (`New York` / self-hosted
+  `Newsreader`) only for official notice headlines and whisper/empty quotes.
+  Monospace only for matric/IDs/timers.
+- **Wash (RULE 4):** ONE `--wash` on every screen — green top-left + gold top-right
+  (light 15% / 18%, dark 22% / 12%). Per-tab washes removed.
+- **Selected states:** filter chips fill with green + white (not black/ink); active
+  mobile tab and desktop rail item use `tint @ 11%` (`--tint-bg`) capsule with tint
+  text/icon; segmented control is a 12px `--fill` track with a lifted surface thumb.
+- **Badges:** green = chat unread (tab + row); red = system/notification alerts.
+- **Radii & elevation:** cards/groups 22px with 0.5px hairline and no shadow; notice
+  24px; hero 28px (the only card with a coloured shadow + gold sun disc); sheet 38px.
+- **Header:** one glass capsule `[contextual action][bell]` + avatar on all 4 tabs
+  (Pulse Search, Chats Compose, Campus Flame, Explore Filters); collapses to a glass
+  bar with centred 17px title on scroll; 42px chevron-only glass back button.
+- **Containers:**
+  - **Pushes:** Post detail + replies, Notifications, Search, Chat thread/info,
+    New group, Notice board/detail, Timetable, Library, Calendar (month grid), GPA,
+    Study partners, Person/Lecturer profile, Listing/Ride detail, Profile, Settings
+    and every Settings subpage, Review queue.
+  - **Sheets:** Create, all 9 composers, New chat, Filters, Attach, Class check-in,
+    Ride request, Add to schedule, Edit profile, Share, Report, Legal.
+  - **Covers:** Moments viewer, Camera → Moment, Focus room.
+- **Feed & rooms:** Pulse posts are full-bleed white rows separated by hairlines
+  (X/Facebook density), pinned green-tint Official notice card with serif headline +
+  `Read in Campus ›`; Whispers keep moderation notice + near-black violet-glow serif
+  quote cards.
+- **Wide ≥1000px:** 216px glass sidebar with tint-selected items + `Create` button,
+  720px centred content column, same top-right capsule + avatar.
+- **Launch scope (`src/config/launchScope.ts`, `tests/launch-scope.test.tsx`):**
+  `marketplace: false`, `ridesErrands: false`, `voiceCalls: false`,
+  `anonymousComments: false`. Adopt Final's Explore *layout* (search above tabs,
+  header Filters, People / Market / Rides segmented) while keeping Market & Rides
+  as **Coming soon** previews (never mount deferred tables/views), keep Hausa as
+  Coming soon in Language, and keep voice calls hidden — even though the static
+  HTML prototype renders demo listings/rides.
+
+## 4. Build order & verification checklist
+
+- [x] **Phase 1 — Tokens, type & single wash:** Final palette + AA text/fill split,
+      SF-first font stack (Bricolage/DM Sans removed), `--wash` everywhere, Final
+      radii/motion tokens, browser-bar/manifest colours, Final-spec guardrails
+      (`tests/palette.test.ts`, `tests/create-doors.test.ts`).
+- [ ] **Phase 2 — Primitives & data states:** 50pt primary buttons, green-filled
+      `Chip`, 12px `--fill` segmented control, 22px hairline list groups, vivid 1.8
+      icon squircles, green/red badge split, shared `DataState`
+      (skeleton / empty / error / offline pill), 38px sheets & context menus.
+- [ ] **Phase 3 — Chrome & navigation:** single `[action][bell]` capsule + avatar
+      `ScreenHeader` with collapsing centre title, 42px back circle, tint-thumb
+      `TabBar` + green chat badge, 216px tint-selected `DesktopRail`, push/sheet/cover
+      routing parity.
+- [ ] **Phase 4 — Four tabs:** Pulse → Chats → Campus → Explore (including Post
+      replies push, pinned Official card, Whisper card, thread bubbles, Campus Today
+      timeline + month Calendar + Focus cover, Explore search-above-tabs + Market +
+      Rides + header Filters).
+- [ ] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
+      Edit profile / Share / Report sheets, Profile + inline Member card opening the
+      locked 3D-flip Connect Card sheet, Settings + subpages + review queue.
+- [ ] **Phase 6 — Signed-out & gates:** Final Welcome, Sign in, Forgot password,
+      3-step Sign-up, Pending / Rejected / Suspended.
+- [ ] **Phase 7 — Motion, accessibility & full QA:** push parallax, sheet drag
+      physics, haptics, Dynamic Type S–XL (`--ts`), Reduce Transparency, dark sweep,
+      53-click audit + browser-fixture suites + screenshot diffs vs Final references.
+
+Every phase must keep green: `npm run lint`, `npm run build`, `npm run check:budget`
+(≤200 KB first-load JS, ≤40 KB CSS gz), `test:palette`, `test:liquid-glass`,
+`test:create-doors`, `test:connect-card`, `test:modals`, `test:launch-scope`,
+`touch-targets`, `reduced-motion`, and the browser-fixture suites.

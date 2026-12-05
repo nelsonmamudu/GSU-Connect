@@ -251,15 +251,9 @@ async function clickButton(page, label, text) {
 async function fontCheck(page, label) {
   const missing = await page.evaluate(async () => {
     const want = [
-      ['DM Sans', 400],
-      ['DM Sans', 500],
-      ['DM Sans', 600],
-      ['DM Sans', 700],
-      ['DM Sans', 800],
-      ['Plus Jakarta Sans', 500],
-      ['Plus Jakarta Sans', 600],
-      ['Plus Jakarta Sans', 700],
-      ['Plus Jakarta Sans', 800],
+      ['Instrument Sans', 400],
+      ['Instrument Sans', 600],
+      ['Instrument Sans', 700],
       ['JetBrains Mono', 400],
       ['JetBrains Mono', 500],
       ['JetBrains Mono', 600],

@@ -1,19 +1,30 @@
 /*
- * GSU Connect 2.0 — Design tokens (Blueprint §05, §16).
+ * GSU Connect — Final Interface Blueprint tokens (DESIGN-BLUEPRINT.md / index-2.html).
  *
- * Warm Paper instead of cold white, one confident Campus Green spent only on
- * actions, Harmattan Gold for deadlines/streaks/rewards, Alert Coral for live
- * and urgent, Sky for information/people, Pink for playful social moments.
+ * The four Final rules (supersede the earlier v2 studio draft):
+ *   RULE 1  Content is solid. Glass is only for floating controls.
+ *   RULE 2  One typeface (SF Pro first, self-hosted Instrument Sans offline).
+ *           Serif ("New York" / Newsreader) ONLY for official notice headlines
+ *           and quoted whisper/empty moments. Mono only for matric/IDs/timers.
+ *   RULE 3  One tint (GSU Green #0A7A4F / #12A56C / deep #0B3D2E) + one accent
+ *           (Gold #F6B91A). Red #FF3B30 = system alerts only.
+ *   RULE 4  One background wash on every screen (green top-left + gold top-right).
  *
- * Every accent ships as a triple — fill, soft tint, and ink on that tint — so
- * text on a tint never drops below WCAG AA (verified in tests/palette.test.ts).
+ * Accessibility note: Apple's secondary label grey (~3.8:1 on #F2F4F1) is kept
+ * for decorative icons only. Every text/ink role here clears WCAG AA (4.5:1) on
+ * canvas, surface, sunken and soft tints in both themes (tests/palette.test.ts).
+ *
+ * Green has two explicit roles so dark mode matches the Final prototype AND AA:
+ *   - `--brand` (text/icons/borders): #0A7A4F light, #4BE0A0 dark.
+ *   - `--brand-fill` (+ `--brand-fill-hover`): rich #0A7A4F in BOTH themes with
+ *     white `--on-brand` (5.37:1), never neon mint buttons in dark mode.
  *
  * Legacy semantic names (`--color-canvas`, `--color-brand-subtle`,
  * `--color-hi`, `--color-mute`, …) alias these tokens so screens migrate one
- * tab at a time without breaking the rest of the app (Blueprint p.42).
+ * phase at a time without breaking (docs/design-final-alignment.md).
  */
 
-/* Self-hosted faces: no CDN round-trip on cold start or offline (§15). */
+/* Self-hosted fallbacks: no CDN round-trip on cold start or offline. */
 @font-face {
   font-family: "Instrument Sans";
   font-style: normal;
@@ -59,253 +70,249 @@
 }
 
 :root {
-  /* Surfaces & ink */
-  --bg: #f3f1ec;
+  /* Dynamic Type multiplier (S .9 · M 1 · L 1.12 · XL 1.25 — Final §12). */
+  --ts: 1;
+
+  /* Surfaces & ink (Final --bg / --card / --card2 / --l1). */
+  --bg: #f2f4f1;
   --surface: #ffffff;
-  --sunken: #eae7e0;
-  --ink: #14181b;
-  --ink-2: #454d53;
-  --ink-3: #5d6770;
-  --line: rgba(20, 24, 27, 0.08);
-  --line-strong: rgba(20, 24, 27, 0.16);
+  --sunken: #f4f6f3;
+  --ink: #0b0f0d;
+  --ink-2: #3c4043;
+  --ink-3: #596066;
+  --line: rgba(60, 60, 67, 0.13);
+  --line-strong: rgba(60, 60, 67, 0.24);
 
-  /* Campus Green — actions only: primary buttons, send, active tab, links. */
-  --brand: #067a52;
-  --brand-soft: #dcf4e9;
-  --brand-ink: #055a3d;
-  --brand-deep: #04402b;
+  /* iOS system fills (segmented tracks, search fields, poll options). */
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-2: rgba(120, 120, 128, 0.2);
+
+  /* GSU Green — one tint for actions, active states, links, chat unread. */
+  --brand: #0a7a4f;
+  --brand-fill: #0a7a4f;
+  --brand-fill-hover: #096b45;
+  --tint-2: #12a56c;
+  --brand-soft: #e5f0ea;
+  --brand-ink: #075e3b;
+  --brand-deep: #0b3d2e;
   --on-brand: #ffffff;
+  --tint-bg: rgba(10, 122, 79, 0.11);
 
-  /* Harmattan Gold — deadlines, streaks, rewards, the sun motif. */
-  --gold: #ffb400;
-  --gold-soft: #fff0c7;
+  /* Gold — deadlines, streaks, rewards, the sun motif. Fill, never body text. */
+  --gold: #f6b91a;
+  --gold-soft: #fdf3d3;
   --gold-ink: #7a5200;
-  --on-gold: #14181b;
+  --on-gold: #0b0f0d;
 
-  /* Alert Coral — live & urgent only: radar, cancelled class, missed call. */
-  --coral: #ff5a47;
-  --coral-soft: #ffe2dd;
-  --coral-ink: #b0281a;
+  /* Red — system alerts/badges, cancelled class, urgent radar only. */
+  --red: #ff3b30;
+  --coral: #ff3b30;
+  --coral-soft: #fdecea;
+  --coral-ink: #b42318;
 
-  /* Sky — information, people, lecturers, seminars. Also the focus ring. */
-  --sky: #2d8cff;
-  --sky-soft: #dcebff;
-  --sky-ink: #0b4fa8;
+  /* Blue — verified, lecturers, information. Also the focus ring. */
+  --sky: #0a84ff;
+  --sky-soft: #e7f1fe;
+  --sky-ink: #0b5fcc;
 
-  /* Pink — fun accent: shoutouts, market, badges. Used sparingly. */
-  --pink: #ff6fa5;
-  --pink-soft: #ffe0ec;
-  --pink-ink: #9c1c50;
+  /* Social / toolkit system accents (squircle fills + readable ink pairs). */
+  --pink: #ff2d55;
+  --pink-soft: #fdeaf0;
+  --pink-ink: #b81d43;
+  --purple: #af52de;
+  --orange: #ff9f0a;
+  --teal: #30b0c7;
 
-  --night: #0f1513;
-  --night-2: #19211e;
+  --night: #070a08;
+  --night-2: #151917;
 
-  /* Liquid Glass fills (material rules live in glass.css). */
-  --glass-fill: rgba(255, 255, 255, 0.52);
-  --glass-fill-strong: rgba(255, 255, 255, 0.72);
-  --glass-bar-fill: rgba(243, 241, 236, 0.72);
+  /* Liquid Glass fills (material rules live only in glass.css). */
+  --glass-fill: rgba(255, 255, 255, 0.56);
+  --glass-fill-strong: rgba(255, 255, 255, 0.84);
+  --glass-bar-fill: rgba(255, 255, 255, 0.78);
   --glass-dark-fill: rgba(11, 14, 13, 0.46);
   --glass-edge: rgba(255, 255, 255, 0.7);
-  --glass-top: rgba(255, 255, 255, 0.55);
+  --glass-top: rgba(255, 255, 255, 0.95);
   --glass-shadow:
-    0 10px 30px rgba(20, 30, 28, 0.12),
-    0 2px 6px rgba(20, 30, 28, 0.06);
+    0 10px 30px rgba(10, 40, 25, 0.13),
+    0 2px 6px rgba(10, 40, 25, 0.05);
   --glass-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0) 38%,
-    rgba(255, 255, 255, 0) 62%,
-    rgba(255, 255, 255, 0.16) 100%
+    120deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(255, 255, 255, 0) 32%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.14) 100%
   );
 
-  /* Soft ambient wash per tab so floating glass has colour to catch (§05). */
-  --ambient-a: rgba(255, 180, 0, 0.16);
-  --ambient-b: rgba(6, 122, 82, 0.1);
+  /* RULE 4: ONE wash on every screen — green top-left 15%, gold top-right 18%. */
+  --wash:
+    radial-gradient(120% 46% at 0% 0%, rgba(10, 122, 79, 0.15), transparent 62%),
+    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.18), transparent 62%);
 
-  /* Radii — concentric rule: inner = outer − padding (§05). */
-  --r-sheet: 40px;
-  --r-hero: 34px;
-  --r-card: 28px;
-  --r-inner: 22px;
+  /* Radii (Final §3.3): cards/groups 22, inner 16–18, notice 24, hero 28, sheet 38. */
+  --r-card: 22px;
+  --r-notice: 24px;
+  --r-hero: 28px;
+  --r-inner: 16px;
+  --r-sheet: 38px;
 
-  /* Motion (§12). */
-  --ease-liquid: cubic-bezier(0.32, 1.28, 0.5, 1);
-  --ease-push: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-liquid: 500ms;
+  /* Motion (Final push .42s cubic-bezier(.2,.9,.25,1), pop .36s, spring .3,1.2,.5,1). */
+  --ease-liquid: cubic-bezier(0.3, 1.2, 0.5, 1);
+  --ease-push: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --dur-liquid: 300ms;
   --dur-push-in: 420ms;
-  --dur-push-out: 280ms;
-  --dur-sheet-in: 460ms;
+  --dur-push-out: 360ms;
+  --dur-sheet-in: 380ms;
   --dur-sheet-out: 240ms;
 
-  --sh-card: 0 1px 2px rgba(20, 24, 27, 0.04), 0 6px 20px -12px rgba(20, 24, 27, 0.12);
-  --sh-pop: 0 18px 50px -12px rgba(20, 24, 27, 0.28);
+  /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
+  --sh-card: 0 0 0 0.5px var(--line);
+  --sh-hero: 0 18px 36px rgba(11, 61, 46, 0.3);
+  --sh-pop: 0 18px 48px -12px rgba(10, 40, 25, 0.28);
 }
 
 html.dark {
-  --bg: #0b0e0d;
-  --surface: #151a19;
-  --sunken: #1d2322;
-  --ink: #f3f6f5;
-  --ink-2: #b7c0bc;
-  --ink-3: #8b9792;
-  --line: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.17);
+  --bg: #070a08;
+  --surface: #151917;
+  --sunken: #1d2220;
+  --ink: #f5f8f6;
+  --ink-2: #b4bbb7;
+  --ink-3: #949d98;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
 
-  --brand: #2fd48c;
-  --brand-soft: #142b21;
-  --brand-ink: #7fe9bb;
-  --brand-deep: #04402b;
-  --on-brand: #03261a;
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-2: rgba(120, 120, 128, 0.36);
 
-  --gold: #ffb400;
-  --gold-soft: #332b0e;
-  --gold-ink: #ffcf4d;
-  --on-gold: #14181b;
+  /* Tint text/icons brighten to #4BE0A0; solid buttons stay rich #0A7A4F + white. */
+  --brand: #4be0a0;
+  --brand-fill: #0a7a4f;
+  --brand-fill-hover: #096b45;
+  --tint-2: #12a56c;
+  --brand-soft: #152b21;
+  --brand-ink: #4be0a0;
+  --brand-deep: #0b3d2e;
+  --on-brand: #ffffff;
+  --tint-bg: rgba(75, 224, 160, 0.16);
 
-  --coral: #ff6f5e;
-  --coral-soft: #361a17;
-  --coral-ink: #ff9a8f;
+  --gold: #f6b91a;
+  --gold-soft: #2b250f;
+  --gold-ink: #ffd45e;
+  --on-gold: #0b0f0d;
 
-  --sky: #5ea6ff;
-  --sky-soft: #10233c;
-  --sky-ink: #8dc0ff;
+  --red: #ff3b30;
+  --coral: #ff453a;
+  --coral-soft: #2c1715;
+  --coral-ink: #ffa39b;
 
-  --pink: #ff6fa5;
-  --pink-soft: #331722;
-  --pink-ink: #ffa3c6;
+  --sky: #0a84ff;
+  --sky-soft: #112136;
+  --sky-ink: #7db8ff;
 
-  --night: #090c0b;
-  --night-2: #121816;
+  --pink: #ff2d55;
+  --pink-soft: #2e141c;
+  --pink-ink: #ff8fa8;
+  --purple: #bf5af2;
+  --orange: #ff9f0a;
+  --teal: #40c8e0;
 
-  --glass-fill: rgba(40, 48, 46, 0.52);
-  --glass-fill-strong: rgba(28, 34, 33, 0.78);
-  --glass-bar-fill: rgba(11, 14, 13, 0.76);
+  --night: #040605;
+  --night-2: #101412;
+
+  --glass-fill: rgba(38, 44, 41, 0.55);
+  --glass-fill-strong: rgba(38, 44, 41, 0.84);
+  --glass-bar-fill: rgba(21, 25, 23, 0.8);
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-top: rgba(255, 255, 255, 0.16);
+  --glass-top: rgba(255, 255, 255, 0.22);
   --glass-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 12px 34px rgba(0, 0, 0, 0.5),
     0 2px 6px rgba(0, 0, 0, 0.3);
   --glass-sheen: linear-gradient(
-    135deg,
+    120deg,
     rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0) 40%,
-    rgba(255, 255, 255, 0) 65%,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, 0) 68%,
     rgba(255, 255, 255, 0.05) 100%
   );
 
-  --ambient-a: rgba(47, 212, 140, 0.07);
-  --ambient-b: rgba(255, 180, 0, 0.05);
+  /* Same wash geometry in dark: green 22%, gold 12% (Final 10-styles.css). */
+  --wash:
+    radial-gradient(120% 46% at 0% 0%, rgba(18, 165, 108, 0.22), transparent 62%),
+    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.12), transparent 62%);
 
-  --sh-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --sh-card: 0 0 0 0.5px var(--line);
+  --sh-hero: 0 18px 36px rgba(0, 0, 0, 0.45);
   --sh-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.8);
 }
 
 .force-light {
-  --bg: #f3f1ec;
+  --bg: #f2f4f1;
   --surface: #ffffff;
-  --sunken: #eae7e0;
-  --ink: #14181b;
-  --ink-2: #454d53;
-  --ink-3: #5d6770;
-  --line: rgba(20, 24, 27, 0.08);
-  --line-strong: rgba(20, 24, 27, 0.16);
-  --brand: #067a52;
-  --brand-soft: #dcf4e9;
-  --brand-ink: #055a3d;
-  --brand-deep: #04402b;
+  --sunken: #f4f6f3;
+  --ink: #0b0f0d;
+  --ink-2: #3c4043;
+  --ink-3: #596066;
+  --line: rgba(60, 60, 67, 0.13);
+  --line-strong: rgba(60, 60, 67, 0.24);
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-2: rgba(120, 120, 128, 0.2);
+  --brand: #0a7a4f;
+  --brand-fill: #0a7a4f;
+  --brand-fill-hover: #096b45;
+  --tint-2: #12a56c;
+  --brand-soft: #e5f0ea;
+  --brand-ink: #075e3b;
+  --brand-deep: #0b3d2e;
   --on-brand: #ffffff;
-  --gold: #ffb400;
-  --gold-soft: #fff0c7;
+  --tint-bg: rgba(10, 122, 79, 0.11);
+  --gold: #f6b91a;
+  --gold-soft: #fdf3d3;
   --gold-ink: #7a5200;
-  --on-gold: #14181b;
-  --coral: #ff5a47;
-  --coral-soft: #ffe2dd;
-  --coral-ink: #b0281a;
-  --sky: #2d8cff;
-  --sky-soft: #dcebff;
-  --sky-ink: #0b4fa8;
-  --pink: #ff6fa5;
-  --pink-soft: #ffe0ec;
-  --pink-ink: #9c1c50;
-  --glass-fill: rgba(255, 255, 255, 0.52);
-  --glass-fill-strong: rgba(255, 255, 255, 0.72);
-  --glass-bar-fill: rgba(243, 241, 236, 0.72);
+  --on-gold: #0b0f0d;
+  --red: #ff3b30;
+  --coral: #ff3b30;
+  --coral-soft: #fdecea;
+  --coral-ink: #b42318;
+  --sky: #0a84ff;
+  --sky-soft: #e7f1fe;
+  --sky-ink: #0b5fcc;
+  --pink: #ff2d55;
+  --pink-soft: #fdeaf0;
+  --pink-ink: #b81d43;
+  --glass-fill: rgba(255, 255, 255, 0.56);
+  --glass-fill-strong: rgba(255, 255, 255, 0.84);
+  --glass-bar-fill: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.7);
-  --glass-top: rgba(255, 255, 255, 0.55);
+  --glass-top: rgba(255, 255, 255, 0.95);
   --glass-shadow:
-    0 10px 30px rgba(20, 30, 28, 0.12),
-    0 2px 6px rgba(20, 30, 28, 0.06);
+    0 10px 30px rgba(10, 40, 25, 0.13),
+    0 2px 6px rgba(10, 40, 25, 0.05);
   --glass-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0) 38%,
-    rgba(255, 255, 255, 0) 62%,
-    rgba(255, 255, 255, 0.16) 100%
+    120deg,
+    rgba(255, 255, 255, 0.35) 0%,
+    rgba(255, 255, 255, 0) 32%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.14) 100%
   );
-}
-
-/* Per-tab ambient washes (§05 / Screen.tsx AMBIENT): lush Paper-canvas glows
- * over the top ~420px so floating glass has colour to catch. Dark overrides
- * use html.dark .app-shell (0,3,1) so light tab rules (0,2,0) no longer leak
- * into dark mode, and stay ≤0.22 so --ink-3 keeps AA contrast on the canvas. */
-.app-shell[data-tab="pulse"],
-.app-shell[data-tab="feed"] {
-  --ambient-a: rgba(6, 122, 82, 0.3);
-  --ambient-b: rgba(255, 180, 0, 0.34);
-}
-.app-shell[data-tab="chats"] {
-  --ambient-a: rgba(45, 140, 255, 0.3);
-  --ambient-b: rgba(6, 122, 82, 0.26);
-}
-.app-shell[data-tab="campus"] {
-  --ambient-a: rgba(255, 180, 0, 0.38);
-  --ambient-b: rgba(214, 64, 47, 0.22);
-}
-.app-shell[data-tab="explore"] {
-  --ambient-a: rgba(255, 111, 165, 0.3);
-  --ambient-b: rgba(255, 180, 0, 0.3);
-}
-.app-shell[data-tab="profile"] {
-  --ambient-a: rgba(6, 122, 82, 0.3);
-  --ambient-b: rgba(255, 180, 0, 0.32);
-}
-
-html.dark .app-shell[data-tab="pulse"],
-html.dark .app-shell[data-tab="feed"] {
-  --ambient-a: rgba(47, 212, 140, 0.18);
-  --ambient-b: rgba(255, 180, 0, 0.16);
-}
-html.dark .app-shell[data-tab="chats"] {
-  --ambient-a: rgba(94, 166, 255, 0.2);
-  --ambient-b: rgba(47, 212, 140, 0.16);
-}
-html.dark .app-shell[data-tab="campus"] {
-  --ambient-a: rgba(255, 180, 0, 0.18);
-  --ambient-b: rgba(255, 111, 94, 0.18);
-}
-html.dark .app-shell[data-tab="explore"] {
-  --ambient-a: rgba(255, 111, 165, 0.2);
-  --ambient-b: rgba(255, 180, 0, 0.16);
-}
-html.dark .app-shell[data-tab="profile"] {
-  --ambient-a: rgba(47, 212, 140, 0.18);
-  --ambient-b: rgba(255, 180, 0, 0.16);
+  --wash:
+    radial-gradient(120% 46% at 0% 0%, rgba(10, 122, 79, 0.15), transparent 62%),
+    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.18), transparent 62%);
 }
 
 /*
  * Tailwind 4 theme mapping. `inline` keeps var(--…) indirection so toggling
- * `.dark` swaps every surface, ink, tint and glass token without a single
- * `dark:` class on a component.
+ * `.dark` swaps every surface, ink, tint and glass token in one place.
  */
 @theme inline {
-  --font-display: "Bricolage Grotesque", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Instrument Sans",
-    "DM Sans", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* RULE 2: one sans family for display AND body (no Bricolage / DM Sans). */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Instrument Sans", "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Instrument Sans", "Segoe UI", system-ui, Roboto, sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Newsreader", Charter, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 
-  /* v2.0 semantic tokens */
   --color-bg: var(--bg);
   --color-canvas: var(--bg);
   --color-surface: var(--surface);
@@ -316,8 +323,15 @@ html.dark .app-shell[data-tab="profile"] {
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-fill: var(--fill);
+  --color-fill-2: var(--fill-2);
 
+  /* Text/icon green (theme-adaptive) vs solid button/chip fill (constant). */
   --color-brand: var(--brand);
+  --color-brand-fill: var(--brand-fill);
+  --color-brand-fill-hover: var(--brand-fill-hover);
+  --color-tint-2: var(--tint-2);
+  --color-tint-bg: var(--tint-bg);
   --color-brand-soft: var(--brand-soft);
   --color-brand-subtle: var(--brand-soft);
   --color-brand-ink: var(--brand-ink);
@@ -330,10 +344,10 @@ html.dark .app-shell[data-tab="profile"] {
   --color-gold-ink: var(--gold-ink);
   --color-on-gold: var(--on-gold);
 
+  --color-red: var(--red);
   --color-coral-fill: var(--coral);
   --color-coral-soft: var(--coral-soft);
   --color-coral-subtle: var(--coral-soft);
-  /* Readable coral for text/icons on light surfaces (#b0281a = 6.64:1). */
   --color-coral: var(--coral-ink);
   --color-coral-ink: var(--coral-ink);
   --color-coral-line: color-mix(in srgb, var(--coral) 35%, transparent);
@@ -341,27 +355,29 @@ html.dark .app-shell[data-tab="profile"] {
   --color-sky-fill: var(--sky);
   --color-sky-soft: var(--sky-soft);
   --color-sky-subtle: var(--sky-soft);
-  /* Readable sky for text/icons on light surfaces (#0b4fa8 = 7.78:1). */
   --color-sky: var(--sky-ink);
   --color-sky-ink: var(--sky-ink);
   --color-sky-line: color-mix(in srgb, var(--sky) 32%, transparent);
 
-  --color-pink: var(--pink);
+  --color-pink: var(--pink-ink);
+  --color-pink-fill: var(--pink);
   --color-pink-soft: var(--pink-soft);
   --color-pink-ink: var(--pink-ink);
+  --color-purple: var(--purple);
+  --color-orange: var(--orange);
+  --color-teal: var(--teal);
 
   --color-night: var(--night);
   --color-night2: var(--night-2);
 
-  /* Focus ring is Sky, never the active-state green (§15). */
-  --color-focus: var(--sky);
+  /* Focus ring is Blue, never the active-state green. */
+  --color-focus: var(--sky-ink);
 
-  /* Outgoing chat bubble stays deep Campus Green in both themes so white text
-     and double-ticks always clear AA. */
-  --color-bubble-out: #067a52;
+  /* Outgoing chat bubble stays rich GSU Green in both themes with white text. */
+  --color-bubble-out: var(--brand-fill);
   --color-on-bubble-out: #ffffff;
 
-  /* Legacy aliases so unmigrated views adopt v2.0 without breaking (p.42). */
+  /* Legacy aliases so unmigrated views adopt Final tokens without breaking. */
   --color-ink-soft: var(--ink-2);
   --color-ink-body: var(--ink-2);
   --color-ink-muted: var(--ink-3);
@@ -399,15 +415,15 @@ html.dark .app-shell[data-tab="profile"] {
 
   --color-selection: var(--brand-soft);
   --color-selection-ink: var(--brand-ink);
-  --color-caret: var(--brand);
+  --color-caret: var(--brand-fill);
   --color-scrollbar-thumb: var(--line-strong);
   --color-scrollbar-thumb-hover: var(--ink-3);
 
-  /* §04 concentric radius scale: inner radius = outer radius - padding. */
-  --radius-card: 28px;
-  --radius-sheet: 40px;
-  --radius-hero: 34px;
-  --radius-block: 22px;
+  /* Final radius scale (§3.3). */
+  --radius-card: 22px;
+  --radius-sheet: 38px;
+  --radius-hero: 28px;
+  --radius-block: 16px;
 
   --shadow-card: var(--sh-card);
   --shadow-pop: var(--sh-pop);
