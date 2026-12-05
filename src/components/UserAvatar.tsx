@@ -14,6 +14,34 @@ import {
   Zap,
 } from 'lucide-react';
 import { getInitials, PRESET_AVATARS, PresetAvatarOption } from '../types';
+import { useOptimizedImage } from '../hooks/useOptimizedImage';
+
+/**
+ * Avatars render at 28–80px, so they always use the ≤480px CDN thumbnail when
+ * one is recorded (and a 96px variant for Google profile photos). Falls back
+ * once to the original URL before giving up to initials.
+ */
+const AvatarPhoto: React.FC<{ src: string; alt: string; onFailure: () => void }> = ({
+  src,
+  alt,
+  onFailure,
+}) => {
+  const optimized = useOptimizedImage(src, 96);
+  return (
+    <img
+      src={optimized.src}
+      alt={alt}
+      onError={() => {
+        if (optimized.usingVariant) optimized.onError();
+        else onFailure();
+      }}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover"
+    />
+  );
+};
 
 export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'chat' | 'xl' | '2xl';
 
@@ -104,12 +132,10 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
       <div
         className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} bg-sunken dark:bg-sunken ${className}`}
       >
-        <img
+        <AvatarPhoto
           src={cleanPhoto}
           alt={name || 'GSU Member'}
-          onError={() => setImgError(true)}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
+          onFailure={() => setImgError(true)}
         />
       </div>
     );

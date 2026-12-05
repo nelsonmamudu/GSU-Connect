@@ -44,6 +44,10 @@ jobs:
           npm run test:deploy-guard
           npm run test:release
           npm run test:launch-scope
+          npm run test:lite
+          npm run test:focus-room
+          npm run test:offline-library
+          npm run test:data-saver
           npm run test:collapsed-cards
           npm run test:palette
           npm run test:engagement

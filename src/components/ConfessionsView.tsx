@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
+import { DataSaverImg } from './DataSaverImg';
 import {listCommentCounts} from '../services/anonymousComments';
 import {
   BarChart3,
@@ -681,10 +682,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           )}
 
           {postMedia[post.id] && (
-            <img
+            <DataSaverImg
               src={postMedia[post.id]}
+              displayWidth={480}
               alt="Attached to campus post"
-              loading="lazy"
               className="mt-3 max-h-80 w-full rounded-[16px] border border-line object-cover"
             />
           )}

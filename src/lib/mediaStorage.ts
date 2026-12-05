@@ -22,7 +22,7 @@ import {
 } from './uploadMedia';
 import { canMakeVariants, prepareImageVariants, thumbPathFor } from './imageVariants';
 
-/** Below this, a second 400px copy would save nothing worth the extra write. */
+/** Below this, a second 480px copy would save nothing worth the extra write. */
 const VARIANT_MIN_BYTES = 40 * 1024;
 
 type StorageFileApi = ReturnType<SupabaseClient['storage']['from']>;

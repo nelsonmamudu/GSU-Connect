@@ -1,9 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Bell, ChevronLeft } from 'lucide-react';
 import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
-import { NotificationCentre } from '../NotificationCentre';
 import { haptic } from '../../lib/haptics';
+
+// The inbox pulls in GlassSheet (vaul + gesture), push registration and the
+// notifications service. None of that belongs in the signed-out first load:
+// the shell header mounts after auth, so the chunk streams alongside Pulse.
+const NotificationCentre = lazy(() =>
+  import('../NotificationCentre').then((m) => ({ default: m.NotificationCentre })),
+);
 
 export function greetingForHour(date = new Date()): string {
   const hour = date.getHours();
@@ -142,7 +148,20 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {actions}
-            {showBell && <NotificationCentre uid={user.uid} onOpenLink={onOpenLink} />}
+            {showBell && (
+              <Suspense
+                fallback={
+                  <span
+                    aria-hidden="true"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2"
+                  >
+                    <Bell className="h-5 w-5" />
+                  </span>
+                }
+              >
+                <NotificationCentre uid={user.uid} onOpenLink={onOpenLink} />
+              </Suspense>
+            )}
             {!hideAvatar && <AvatarButton user={user} onClick={onOpenProfile} />}
           </div>
         </div>

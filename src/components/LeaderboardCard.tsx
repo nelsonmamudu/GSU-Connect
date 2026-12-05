@@ -3,6 +3,7 @@ import { Crown, Users } from 'lucide-react';
 import { boardSubtitle, isBoardWorthShowing, rankLabel } from '../lib/leaderboard';
 import type { Leaderboard, LeaderboardEntry } from '../lib/leaderboard';
 import type { BoardState } from '../lib/campusEngagement';
+import { DataSaverImg } from './DataSaverImg';
 
 interface LeaderboardCardProps {
   state: BoardState;
@@ -16,11 +17,11 @@ function initial(name: string): string {
 const Avatar: React.FC<{ entry: LeaderboardEntry }> = ({ entry }) => {
   if (entry.photoUrl) {
     return (
-      <img
+      <DataSaverImg
         src={entry.photoUrl}
+        displayWidth={64}
         alt=""
         className="h-8 w-8 shrink-0 rounded-full object-cover"
-        loading="lazy"
       />
     );
   }

@@ -148,6 +148,9 @@ const LazyPeopleView = React.lazy(() =>
 const LazyGpaCalculatorScreen = React.lazy(() =>
   import('./components/GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
 );
+const LazyFocusRoomScreen = React.lazy(() =>
+  import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
+);
 // A whole screen that is only reached from Campus: it does not belong on the
 // first load.
 const LazyAcademicsView = React.lazy(() =>
@@ -305,6 +308,7 @@ function MainApp() {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   // Class-time Focus Mode: on while today's timetable covers the current minute.
   const focusMode = useFocusMode(calendarEvents);
+  const [focusRoomOpen, setFocusRoomOpen] = useState(false);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
   const [confessions, setConfessions] = useState<CampusConfession[]>([]);
   const [radarToast, setRadarToast] = useState<{
@@ -1736,6 +1740,11 @@ function MainApp() {
     setActiveTab('academics');
   };
 
+  const openFocusRoom = () => {
+    setCreateOpen(false);
+    setFocusRoomOpen(true);
+  };
+
   const handleCreatePick = (action: CreateAction) => {
     switch (action) {
       case 'post':
@@ -1940,6 +1949,7 @@ function MainApp() {
           simulating={focusMode.simulating}
           canSimulate={isAdminUser(currentUser) || isFounder}
           onToggleSimulation={focusMode.toggleSimulation}
+          onOpenFocusRoom={openFocusRoom}
         />
 
         {!isOnline && (
@@ -2196,6 +2206,7 @@ function MainApp() {
                   onOpenAcademics={(section) => openAcademics(section ?? 'timetable')}
                   onBrowsePeople={() => handleSelectPrimaryTab('explore')}
                   onOpenChat={openChat}
+                  onOpenFocusRoom={openFocusRoom}
                   streakDays={engagement.streak.current}
                   hideHeader
                 />
@@ -2256,6 +2267,7 @@ function MainApp() {
                     calendarEvents.filter((event) => event.date >= localDateKey()).length
                   }
                   onProfileUpdated={refreshOwnProfile}
+                  onOpenFocusRoom={openFocusRoom}
                   sectionRequest={academicsRequest}
                   gpa={(onBack) => (
                     <React.Suspense fallback={<ShellSkeleton label="Loading GPA calculator…" />}>
@@ -2291,6 +2303,7 @@ function MainApp() {
                         hasMore={paginationState.hasMoreResources}
                         loadingMore={loadingMoreKey === 'hasMoreResources'}
                         onLoadMore={() => handleLoadMore('hasMoreResources')}
+                        isOnline={isOnline}
                         composeNonce={
                           academicsRequest?.section === 'materials' && academicsRequest.compose
                             ? academicsRequest.nonce
@@ -2421,6 +2434,18 @@ function MainApp() {
             canBroadcastRadar={isContentModeratorRole(currentUser.dbRole || currentUser.role)}
             canEditTimetable={permissions.canEditTimetable}
             onPick={handleCreatePick}
+          />
+        </React.Suspense>
+      )}
+
+      {focusRoomOpen && (
+        <React.Suspense fallback={null}>
+          <LazyFocusRoomScreen
+            userId={currentUser.uid}
+            calendarEvents={calendarEvents}
+            activeCourseCode={focusMode.session?.courseCode ?? null}
+            streak={engagement.streak}
+            onClose={() => setFocusRoomOpen(false)}
           />
         </React.Suspense>
       )}

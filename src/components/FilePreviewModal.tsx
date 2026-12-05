@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, FileText, X } from 'lucide-react';
+import { Download, FileText, WifiOff, X } from 'lucide-react';
 import {
   dataUrlToBlob,
   decodeDataUrlText,
@@ -12,6 +12,8 @@ export interface PreviewFileTarget {
   mimeType?: string;
   dataUrl: string;
   subtitle?: string;
+  /** True when opened from the on-device offline library (no network needed). */
+  offline?: boolean;
 }
 
 interface FilePreviewModalProps {
@@ -29,6 +31,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const [textContent, setTextContent] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const kind = file ? getFilePreviewKind(file.mimeType, file.fileName, file.dataUrl) : null;
 
@@ -45,6 +48,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     setPdfObjectUrl(null);
     setTextContent(null);
     setPreviewError(null);
+    setDownloadError(null);
     if (!file) return;
 
     let active = true;
@@ -105,12 +109,17 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const handleDownloadClick = async () => {
     if (downloading) return;
     setDownloading(true);
+    setDownloadError(null);
     try {
       if (onDownload) {
         await onDownload();
       } else {
         await downloadDataUrl(file.dataUrl, file.fileName);
       }
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error ? error.message : 'Could not save this file to your device.',
+      );
     } finally {
       setDownloading(false);
     }
@@ -137,11 +146,19 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               <h3 className="text-sm font-bold text-ink truncate">
                 {file.fileName}
               </h3>
-              {file.subtitle && (
-                <p className="text-[12px] text-ink-muted truncate">
-                  {file.subtitle}
-                </p>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {file.subtitle && (
+                  <p className="text-[12px] text-ink-muted truncate">
+                    {file.subtitle}
+                  </p>
+                )}
+                {file.offline && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">
+                    <WifiOff className="h-3 w-3" aria-hidden="true" />
+                    Available offline
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -165,6 +182,12 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
             </button>
           </div>
         </div>
+
+        {downloadError && (
+          <p role="alert" className="border-b border-danger-line bg-danger-bg px-4 py-2 text-[12px] font-semibold text-danger">
+            {downloadError}
+          </p>
+        )}
 
         <div className="flex-1 min-h-[280px] overflow-auto bg-sunken dark:bg-canvas p-3 sm:p-5 flex items-center justify-center">
           {previewError ? (

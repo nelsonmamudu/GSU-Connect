@@ -174,8 +174,8 @@ export function useGlassBudget(): void {
 
 /** One-line description of why Lite is on, for the settings row. */
 export function liteModeReason(setting: LiteModeSetting): string {
-  if (setting === 'on') return 'On: photos load when you tap them';
-  if (setting === 'off') return 'Off: photos load as you scroll';
-  if (deviceSuggestsLite()) return 'On: this connection is slow or metered';
+  if (setting === 'on') return 'On: 480px photos and no video autoplay';
+  if (setting === 'off') return 'Off: full-size photos load as you scroll';
+  if (deviceSuggestsLite()) return 'On: 2G/3G or Data Saver detected, using 480px photos';
   return 'Off: this connection looks fast';
 }

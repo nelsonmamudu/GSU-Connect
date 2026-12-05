@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Plus, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Play, Plus, Send, Volume2, VolumeX, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   createMoment,
@@ -328,16 +328,22 @@ export const MomentsStrip: React.FC<{
     video.muted = muted;
   }, [muted, activeIndex]);
 
+  // Blueprint §15: in Lite Mode a story never autoplays video on open; the
+  // student explicitly taps Play for each clip they want to spend data on.
+  const [litePlayedId, setLitePlayedId] = useState<string | null>(null);
+  const waitingForLitePlay = Boolean(lite && active && litePlayedId !== active.id);
+  const effectivePaused = paused || waitingForLitePlay;
+
   useEffect(() => {
     if (!active) return;
     const video = videoRef.current;
     if (!video) return;
-    if (replyFocused) {
+    if (replyFocused || effectivePaused) {
       video.pause();
-    } else if (!paused) {
+    } else {
       void video.play().catch(() => undefined);
     }
-  }, [replyFocused, paused, active]);
+  }, [replyFocused, effectivePaused, active]);
 
   useEffect(
     () => () => {
@@ -754,14 +760,36 @@ export const MomentsStrip: React.FC<{
             >
               <video
                 ref={videoRef}
-                src={sources[active.id] || undefined}
-                autoPlay
+                src={waitingForLitePlay ? undefined : sources[active.id] || undefined}
+                preload={lite ? 'none' : 'auto'}
+                autoPlay={!lite}
                 playsInline
                 muted={muted}
                 onEnded={() => advance(1)}
                 className="pointer-events-none h-full w-full bg-black object-contain"
               />
             </div>
+
+            {waitingForLitePlay && (
+              <div className="absolute inset-0 z-10 grid place-items-center bg-black/40 px-6">
+                <button
+                  type="button"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => {
+                    haptic('light');
+                    setLitePlayedId(active.id);
+                    setPaused(false);
+                  }}
+                  className="gx-press inline-flex min-h-[56px] items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-bold text-[#0e1513] shadow-overlay"
+                >
+                  <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                  Play video
+                </button>
+                <p className="pointer-events-none absolute mt-24 text-[13px] font-semibold text-white/85">
+                  Data saver is on · video loads on tap
+                </p>
+              </div>
+            )}
 
             {heartBurst && (
               <span
@@ -789,7 +817,7 @@ export const MomentsStrip: React.FC<{
               </div>
             )}
 
-            {(paused || replyFocused) && !viewerNotice && (
+            {(effectivePaused || replyFocused) && !viewerNotice && !waitingForLitePlay && (
               <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
                 <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-semibold text-white">
                   {replyFocused ? 'Paused while replying' : 'Paused'}

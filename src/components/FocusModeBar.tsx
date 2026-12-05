@@ -1,5 +1,5 @@
 import React from 'react';
-import { BellOff, Zap } from 'lucide-react';
+import { BellOff, Timer, Zap } from 'lucide-react';
 
 /**
  * Focus-mode simulation is a QA affordance. It is available in a dev server and
@@ -16,6 +16,7 @@ interface FocusModeBarProps {
   simulating: boolean;
   canSimulate: boolean;
   onToggleSimulation: () => void;
+  onOpenFocusRoom?: () => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
   simulating,
   canSimulate,
   onToggleSimulation,
+  onOpenFocusRoom,
 }) => {
   if (active) {
     return (
@@ -47,15 +49,27 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
             {endsAtLabel ? ` until ${endsAtLabel}` : ''}
           </span>
         </p>
-        {simulating && (
-          <button
-            type="button"
-            onClick={onToggleSimulation}
-            className="-my-1.5 inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-brand/40 px-3.5 text-[12px] font-bold text-brand-ink hover:bg-brand hover:text-on-brand transition-colors cursor-pointer"
-          >
-            Stop simulating
-          </button>
-        )}
+        <div className="-my-1.5 flex shrink-0 items-center gap-1.5">
+          {onOpenFocusRoom && (
+            <button
+              type="button"
+              onClick={onOpenFocusRoom}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-3.5 text-[12px] font-bold text-on-brand transition-colors hover:bg-brand-strong cursor-pointer"
+            >
+              <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+              25:00
+            </button>
+          )}
+          {simulating && (
+            <button
+              type="button"
+              onClick={onToggleSimulation}
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-brand/40 px-3.5 text-[12px] font-bold text-brand-ink hover:bg-brand hover:text-on-brand transition-colors cursor-pointer"
+            >
+              Stop simulating
+            </button>
+          )}
+        </div>
       </div>
     );
   }
