@@ -64,7 +64,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
             style={{ width: `${badges.length ? Math.round((unlocked.length / badges.length) * 100) : 0}%` }}
           />
         </div>
-        <p className="mt-2 text-[11.5px] font-medium leading-snug text-white/60">
+        <p className="mt-2 text-[12px] font-medium leading-snug text-white/60">
           {days === 0
             ? 'Open the app or post to start your streak.'
             : streak.activeToday
@@ -76,7 +76,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
       {/* Points: only awards the schema can prove, each with its count. */}
       {points.awards.length > 0 && (
         <div className="rounded-[18px] border border-line bg-surface p-3.5">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+          <p className="mb-2 flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
             <Trophy className="h-3 w-3" aria-hidden="true" />
             How your points were earned
           </p>
@@ -98,10 +98,10 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
       {/* Badges: unlocked in colour, locked dimmed with their requirement. */}
       <div className="rounded-[18px] border border-line bg-surface p-3.5">
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+          <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
             Badges
           </p>
-          <p className="text-[11px] font-semibold text-ink-muted">
+          <p className="text-[12px] font-semibold text-ink-muted">
             {unlocked.length} of {badges.length}
           </p>
         </div>
@@ -113,7 +113,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
               <span
                 key={badge.id}
                 title={`${badge.name} — ${badge.evidence}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-subtle px-2.5 py-1 text-[11.5px] font-bold text-brand-strong"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-subtle px-2.5 py-1 text-[12px] font-bold text-brand-strong"
               >
                 <Icon className="h-3 w-3" aria-hidden="true" />
                 {badge.name}
@@ -126,7 +126,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
               <span
                 key={badge.id}
                 title={`Locked — ${badge.evidence}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-sunken px-2.5 py-1 text-[11.5px] font-semibold text-ink-muted"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-sunken px-2.5 py-1 text-[12px] font-semibold text-ink-muted"
               >
                 <Icon className="h-3 w-3" aria-hidden="true" />
                 {badge.name}
@@ -136,7 +136,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ streak, points, badges }
         </div>
 
         {nextBadge && (
-          <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] font-medium leading-snug text-ink-muted">
+          <p className="mt-2.5 border-t border-line pt-2 text-[12px] font-medium leading-snug text-ink-muted">
             <span className="font-bold text-ink-soft">Next:</span> {nextBadge.evidence.toLowerCase()}.
           </p>
         )}

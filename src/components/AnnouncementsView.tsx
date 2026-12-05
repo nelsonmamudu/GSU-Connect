@@ -59,6 +59,8 @@ interface AnnouncementsViewProps {
   isFounder?: boolean;
   /** A notice a notification pointed at: scroll it into view and ring it once. */
   focusNoticeId?: string | null;
+  /** Incremented by Create → Notice to open the composer when permitted. */
+  composeNonce?: number;
 }
 
 function audienceOfTier(tier?: ScopeTier): AnnouncementAudience {
@@ -92,6 +94,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onLoadMore,
   isFounder = false,
   focusNoticeId = null,
+  composeNonce = 0,
 }) => {
   const [filter, setFilter] = useState<
     'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review'
@@ -206,6 +209,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const allowedTiers = noticeScopeTiers(currentUser, founderRole);
   const audienceOptions = allowedTiers.map(audienceOfTier);
   const canPost = canSubmitNotice(currentUser, founderRole);
+  const lastComposeNonceRef = useRef(composeNonce);
+  useEffect(() => {
+    if (composeNonce === lastComposeNonceRef.current) return;
+    lastComposeNonceRef.current = composeNonce;
+    if (composeNonce > 0 && canPost) setComposerOpen(true);
+  }, [composeNonce, canPost]);
   const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(() =>
     audienceOfTier(noticeScopeTiers(currentUser, founderRole)[0])
   );
@@ -550,17 +559,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               aria-selected={filter === option.id}
               type="button"
               onClick={() => setFilter(option.id)}
-              className={`relative min-h-[40px] shrink-0 truncate rounded-full px-3.5 text-[13px] font-semibold transition-colors cursor-pointer ${
-                filter === option.id ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              className={`gx-press relative min-h-[44px] shrink-0 truncate rounded-full px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
+                filter === option.id ? 'chip-selected' : 'text-ink-2 hover:text-ink'
               }`}
             >
-              {filter === option.id && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-full bg-surface/85 shadow-resting"
-                />
-              )}
-              <span className="relative z-10">{option.label}</span>
+              {option.label}
             </button>
           ))}
         </div>
@@ -581,7 +584,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear notice search"
-                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink cursor-pointer"
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -611,7 +614,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             type="button"
             onClick={() => setBoardNote(null)}
             aria-label="Dismiss message"
-            className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-brand-subtle/70 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-brand-subtle/70 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -628,7 +631,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             type="button"
             onClick={() => setActionError(null)}
             aria-label="Dismiss error"
-            className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-danger-line/40 cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-danger-line/40 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -647,7 +650,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <button
               type="button"
               onClick={() => setFilter('review')}
-              className="text-[12px] font-semibold text-brand hover:underline cursor-pointer"
+              className="inline-flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-semibold text-brand hover:underline cursor-pointer"
             >
               View queue
             </button>
@@ -673,7 +676,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   disabled={Boolean(reviewingId)}
                   onClick={() => handleReview(item, 'approve')}
-                  className="min-h-[36px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
+                  className="min-h-[44px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
                 >
                   Approve
                 </button>
@@ -681,7 +684,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   disabled={Boolean(reviewingId)}
                   onClick={() => handleReview(item, 'decline')}
-                  className="min-h-[36px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
+                  className="min-h-[44px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
                 >
                   Reject
                 </button>
@@ -722,7 +725,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               <article
                 key={item.id}
                 id={`notice-${item.id}`}
-                className={`flex flex-col rounded-xl border glass-card transition-shadow ${
+                className={`flex flex-col rounded-[28px] border bg-surface shadow-card transition-shadow ${
                   highlighted
                     ? 'border-brand ring-2 ring-brand/45 shadow-resting'
                     : 'border-line/80'
@@ -731,10 +734,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 <div className="space-y-2.5 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                     <span
-                      className={`rounded border px-1.5 py-0.5 font-semibold ${
-                        isMyLevel
-                          ? 'border-accent-line bg-accent-subtle text-accent-deep'
-                          : 'border-line bg-sunken text-ink-muted'
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
+                        item.audienceKind === 'level' || isMyLevel
+                          ? 'bg-gold-soft text-gold-ink'
+                          : item.audienceKind === 'faculty'
+                            ? 'bg-sky-soft text-sky-ink'
+                            : item.audienceKind === 'department'
+                              ? 'bg-brand-soft text-brand-ink'
+                              : 'bg-ink text-bg'
                       }`}
                     >
                       {audienceLabel}
@@ -766,8 +773,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       )}
                   </div>
 
-                  <h2 className="text-[15px] font-semibold leading-snug text-ink">{item.title}</h2>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-body">
+                  <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</h2>
+                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-2">
                     {item.body}
                   </p>
 
@@ -847,10 +854,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                             disabled={ackBusy === item.id || Boolean(ackState[item.id]?.mine)}
                             aria-pressed={Boolean(ackState[item.id]?.mine)}
                             onClick={() => void handleAcknowledge(item)}
-                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:cursor-default ${
+                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:cursor-default ${
                               ackState[item.id]?.mine
-                                ? 'border border-brand-line bg-brand-subtle text-brand'
-                                : 'border border-line text-ink-soft hover:bg-sunken'
+                                ? 'chip-selected'
+                                : 'border border-line text-ink-2 hover:bg-sunken'
                             }`}
                           >
                             <Check className="h-4 w-4" />
@@ -867,7 +874,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                               type="button"
                               aria-expanded={Array.isArray(whoAcked)}
                               onClick={() => void toggleAckWho(item)}
-                              className="text-[12px] font-semibold text-brand hover:underline cursor-pointer"
+                              className="inline-flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-semibold text-brand hover:underline cursor-pointer"
                             >
                               {ackState[item.id].count}{' '}
                               {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this ·{' '}
@@ -953,7 +960,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                           type="button"
                           disabled={isDeleting}
                           onClick={() => handleDeleteAnnouncement(item.id)}
-                          className="min-h-[36px] rounded-md bg-danger px-2.5 text-[12px] font-semibold text-danger-on disabled:opacity-60 cursor-pointer"
+                          className="min-h-[44px] rounded-md bg-danger px-2.5 text-[12px] font-semibold text-danger-on disabled:opacity-60 cursor-pointer"
                         >
                           {isDeleting ? 'Deleting…' : 'Delete'}
                         </button>
@@ -961,7 +968,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                           type="button"
                           disabled={isDeleting}
                           onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[36px] rounded-md px-2 text-[12px] font-semibold text-ink-soft hover:bg-surface cursor-pointer"
+                          className="min-h-[44px] rounded-md px-2 text-[12px] font-semibold text-ink-soft hover:bg-surface cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -997,7 +1004,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="notice-composer-title"
-            className="glass-sheet sheet-rise max-h-[86dvh] w-full space-y-4 overflow-y-auto rounded-t-2xl p-5 pb-safe sm:max-w-lg sm:rounded-2xl sm:p-6"
+            className="glass-sheet sheet-rise max-h-[86dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] p-5 pb-safe sm:max-w-lg sm:rounded-[32px] sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

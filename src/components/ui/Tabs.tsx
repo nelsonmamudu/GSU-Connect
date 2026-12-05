@@ -1,5 +1,6 @@
 import React from 'react';
 import { focusRing } from './styles';
+import { haptic } from '../../lib/haptics';
 
 export interface TabItem<T extends string> {
   key: T;
@@ -38,7 +39,7 @@ export function Tabs<T extends string>({
       <div
         role="tablist"
         aria-label={label}
-        className="glass-field flex flex-wrap items-center gap-1 rounded-2xl p-1"
+        className="flex flex-wrap items-center gap-1 rounded-full border border-line bg-sunken p-1"
       >
         {tabs.map((tab) => {
           const active = tab.key === value;
@@ -49,15 +50,15 @@ export function Tabs<T extends string>({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => onChange(tab.key)}
-              className={`relative min-h-[44px] shrink-0 cursor-pointer rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap ${focusRing} ${
+              onClick={() => { haptic('selection'); onChange(tab.key); }}
+              className={`relative min-h-[44px] shrink-0 cursor-pointer rounded-full px-4 text-[13px] font-semibold whitespace-nowrap ${focusRing} ${
                 active ? 'text-ink' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {active && (
                 <span
                   aria-hidden="true"
-                  className="gx-pill-in absolute inset-0 rounded-xl bg-surface/85 shadow-resting"
+                  className="gx-pill-in absolute inset-0 rounded-full bg-surface shadow-resting ring-1 ring-line"
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1.5">

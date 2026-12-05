@@ -80,10 +80,10 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
       aria-label="Starred Messages"
       className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay overflow-hidden">
+      <div className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line shadow-overlay overflow-hidden">
         <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-warn-bg dark:bg-warn-bg/60 text-warn flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-gold-soft text-gold-ink flex items-center justify-center shrink-0">
               <Star className="w-4 h-4 fill-current" />
             </div>
             <div className="min-w-0">
@@ -99,7 +99,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close starred messages"
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
           >
             <X className="w-5 h-5" />
           </button>
@@ -113,7 +113,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search starred messages..."
-              className="w-full min-h-[42px] pl-10 pr-9 rounded-xl border border-line bg-sunken text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+              className="min-h-[44px] w-full rounded-full border border-line bg-sunken pl-10 pr-4 text-[15px] text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -174,7 +174,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
                     onClick={() => handleUnstar(item.messageId)}
                     title="Remove from Starred Messages"
                     aria-label="Remove star"
-                    className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-warn hover:bg-warn-bg hover:bg-warn-bg/50 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-gold-ink transition-colors hover:bg-gold-soft disabled:opacity-50"
                   >
                     <Star className="w-4 h-4 fill-current" />
                   </button>
@@ -189,7 +189,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onJumpToMessage(item.chatId, item.messageId)}
-                    className="min-h-[36px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/70 text-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand-soft px-4 text-[13px] font-semibold text-brand-ink transition-colors"
                   >
                     <span>Jump to conversation</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />

@@ -32,15 +32,19 @@ function deviceMemoryGb(): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
+/** Blueprint §15: ≤2 GB RAM drops Liquid Glass to solid paint immediately. */
+export function deviceHasLowMemory(): boolean {
+  const memory = deviceMemoryGb();
+  return typeof memory === 'number' && memory > 0 && memory <= 2;
+}
+
 /** Whether this device and link argue for saving data right now. */
 export function deviceSuggestsLite(): boolean {
   const link = connection();
   if (link?.saveData) return true;
   const type = link?.effectiveType;
   if (type === 'slow-2g' || type === '2g' || type === '3g') return true;
-  const memory = deviceMemoryGb();
-  if (typeof memory === 'number' && memory > 0 && memory <= 2) return true;
-  return false;
+  return deviceHasLowMemory();
 }
 
 export function readLiteSetting(): LiteModeSetting {
@@ -99,7 +103,7 @@ function serverSnapshot(): string {
   return 'auto|0';
 }
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 export function useLiteMode(): {
   lite: boolean;
@@ -112,6 +116,60 @@ export function useLiteMode(): {
     setting: setting as LiteModeSetting,
     setSetting: setLiteSetting,
   };
+}
+
+/**
+ * Keeps `<html data-lite="on">` and `<html data-perf="low">` in sync so the
+ * Liquid Glass solid fallbacks in styles/glass.css engage automatically.
+ *
+ * Low perf latches on for the session when the device reports ≤2 GB RAM, or
+ * when ≥8 frames in a 4-second window take longer than 50ms (sustained jank).
+ * Latching (rather than toggling back and forth) avoids material flicker.
+ */
+export function useGlassBudget(): void {
+  const { lite } = useLiteMode();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (lite) root.dataset.lite = 'on';
+    else delete root.dataset.lite;
+    if (deviceHasLowMemory()) root.dataset.perf = 'low';
+  }, [lite]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.perf === 'low') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let raf = 0;
+    let last = 0;
+    let windowStart = 0;
+    let slowFrames = 0;
+
+    const tick = (now: number) => {
+      if (last > 0 && !document.hidden) {
+        const delta = now - last;
+        if (now - windowStart > 4000) {
+          windowStart = now;
+          slowFrames = 0;
+        }
+        // Ignore background-tab gaps (>500ms) and single GC pauses.
+        if (delta > 50 && delta < 500) slowFrames += 1;
+        if (slowFrames >= 8) {
+          root.dataset.perf = 'low';
+          return;
+        }
+      } else if (document.hidden) {
+        windowStart = now;
+        slowFrames = 0;
+      }
+      last = now;
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 }
 
 /** One-line description of why Lite is on, for the settings row. */

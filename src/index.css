@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/glass.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -87,27 +89,17 @@
 }
 
 /*
- * Campus Pop.
+ * GSU Connect 2.0.
  *
- * The interface system specified in the redesign specification: warm paper
- * surfaces, a 22px card radius, three role colours that always mean the same
- * thing, and two elevation styles and no others. There is still no blur and no
- * displacement filter — `scripts/check-no-glass.mjs` enforces it — so every
- * surface is paint and scrolling costs nothing.
- *
- * Type: Bricolage Grotesque for display, DM Sans for body, JetBrains Mono for
- * figures and handles. All three are self-hosted from public/fonts/, so the
- * system stack is no longer the fastest option — but it is still the fallback.
+ * Semantic tokens, fonts and Liquid Glass live in styles/tokens.css and
+ * styles/glass.css. Content cards and rows below stay solid paint; only floating
+ * chrome uses glass, and `scripts/check-glass-budget.mjs` enforces that split.
  *
  * Dark mode is a token swap, never a second set of `dark:` classes.
  */
 @theme {
-  --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
-    "Liberation Mono", monospace;
+  /* Static ramps. Semantic role tokens live in styles/tokens.css so the dark
+     theme swaps them in one place. */
 
   /* Warm neutrals, so they sit with the paper canvas. */
   --color-slate-50: #faf8f3;
@@ -135,107 +127,6 @@
   --color-emerald-900: #063d2b;
   --color-emerald-950: #04150e;
 
-  /*
-   * Role tokens. Components read these, never a ramp step.
-   *
-   * Three surfaces at distinct luminance so depth reads without a shadow:
-   * canvas (the paper the app sits on) < sunken (wells, fields, pressed rows)
-   * < surface (cards, sheets, anything that floats above the page). The gaps
-   * are deliberately wider than one perceptual step; a card on canvas is
-   * obvious at a glance, and a field inside a card still separates.
-   */
-  --color-canvas: #f4f5f0;
-  --color-surface: #ffffff;
-  --color-sunken: #e9ece4;
-  --color-line: #e2e6dd;
-  --color-line-strong: #cdd3c8;
-  --color-ink: #101a14;
-  --color-ink-soft: #2c3a31;
-  --color-ink-body: #47544b;
-  /* #66726a is the prototype's mute and it is fine on the canvas (4.59:1) but
-     not on the tinted surfaces it also lands on: 4.40:1 on the yellow tint and
-     4.21:1 on sunken, both below AA for 12px text. The measured audit of the
-     rendered app caught the Me and Gist screens using it there. One step darker
-     clears every surface it is used on — the worst case is 4.66:1 — without
-     changing the hue or the muted feel. */
-  --color-ink-muted: #5f6b63;
-  /* The prototype's green, and it needs no adjustment: 5.40:1 on white and
-     4.93:1 on the canvas, so it carries body text and white text both ways.
-     brand-strong is the deeper one from the prototype, 7.66:1. */
-  --color-brand: #087a48;
-  --color-brand-strong: #06603a;
-  --color-brand-subtle: #e2f2e8;
-  --color-on-brand: #ffffff;
-  --color-focus: #087a48;
-  --color-bubble-out: #047857;
-  --color-on-bubble-out: #ffffff;
-
-  /* Role colours. Each always means the same thing on every screen. */
-  /* Yellow, the prototype's signature. It is a *fill*: on white it is 1.44:1,
-     so it never carries text and never sits under white text. Three jobs, three
-     tokens, so a class can only pick the one that is legible:
-       accent        the fill itself: the centre +, the marker underline, the
-                     streak flame, highlight blocks. Put ink on it (12.33:1).
-       accent-deep   the readable version, for any text or icon that needs to
-                     read as "this is the reward colour". 6.86:1 on white,
-                     6.01:1 on the tint. Was #8a4a06, now the prototype's
-                     amber taken deep enough to stay AA.
-       accent-subtle the tint behind a card or pill; ink and accent-deep both
-                     clear 4.5:1 on it. */
-  --color-accent: #ffd23f;
-  --color-accent-deep: #8a6200;
-  --color-accent-subtle: #fff0b8;
-  --color-accent-line: #f0d98a;
-  /* The yellow fill is light in *both* themes, so anything set on top of it is
-     always dark. This is the one token that does not flip with the theme, which
-     is why it has its own name rather than reusing ink: ink is near-white in the
-     dark theme and would land at 1.44:1 on the yellow. 12.33:1, either theme. */
-  --color-on-accent: #101a14;
-  /* The same yellow, as text on the deep-green welcome hero. It is held apart
-     from --color-accent so the palette guardrail (which bans `text-accent` on a
-     white surface) keeps its meaning, while the prototype's yellow headline
-     stays legible on green: 7.0:1 on #06603a. */
-  --color-accent-on-brand: #ffd23f;
-  /* coral: reactions, unread dots, destructive actions. The prototype's
-     #ff5a4e is 3.08:1 on white, so it is the line and the icon weight; the
-     readable coral is #c62828 at 5.62:1. */
-  --color-coral: #c62828;
-  --color-coral-subtle: #ffe3e0;
-  --color-coral-line: #ffc9c4;
-  /* violet: Gist only, never anywhere else. Already 5.59:1, unchanged. */
-  --color-violet: #6b46f0;
-  --color-violet-subtle: #ece6ff;
-  --color-violet-line: #d3c7fb;
-  /* sky: events, materials, directory, DM accents. The prototype's #2f7df6 is
-     3.90:1, so the readable sky is #1557b8 at 6.80:1. */
-  --color-sky: #1557b8;
-  --color-sky-subtle: #dceaf9;
-  --color-sky-line: #b6cff0;
-
-  --color-success: #047857;
-  --color-success-bg: #d9f2e6;
-  --color-success-line: #b7e5cd;
-  --color-warn: #8a5308;
-  --color-warn-bg: #fdf0d9;
-  --color-warn-line: #efd8ae;
-  --color-danger: #be123c;
-  --color-danger-bg: #fde4ea;
-  --color-danger-line: #f6c3ce;
-  --color-info: #1d4ed8;
-  --color-info-bg: #e0e9fd;
-  --color-info-line: #c3d3f8;
-
-  /* Text on a solid state fill, so `text-danger-on` never drops below 4.5:1. */
-  --color-danger-on: #fde4ea;
-  --color-warn-on: #fdf0d9;
-  --color-success-on: #e8f4ee;
-  --color-info-on: #e0e9fd;
-
-  --color-selection: #bfe8d2;
-  --color-selection-ink: #06281a;
-  --color-caret: #047857;
-  --color-scrollbar-thumb: #d3d8cd;
-  --color-scrollbar-thumb-hover: #bcc3b6;
 }
 
 @theme inline {
@@ -246,79 +137,14 @@
   0%,
   60%,
   100% {
-    opacity: 0.35;
-    transform: translateY(0);
+    opacity: 0.3;
   }
   30% {
     opacity: 1;
-    transform: translateY(-2px);
   }
 }
 
 @layer base {
-  html.dark {
-    --color-canvas: #0a0f0c;
-    --color-surface: #141b16;
-    --color-sunken: #1b241e;
-    --color-line: #25302a;
-    --color-line-strong: #37453c;
-    --color-ink: #f0f5ee;
-    --color-ink-soft: #d6e0d9;
-    --color-ink-body: #bcc7c0;
-    /* Same fix as the light theme, and the same measurement behind it: 4.36:1
-       on the yellow tint was below AA for muted text. #97a49b clears every
-       surface in the dark theme, worst case 4.92:1. */
-    --color-ink-muted: #97a49b;
-    --color-brand: #2fd687;
-    --color-brand-strong: #6ee8ac;
-    --color-brand-subtle: #10301f;
-    --color-on-brand: #04281c;
-    --color-focus: #34d399;
-    --color-bubble-out: #0f5138;
-    --color-on-bubble-out: #eafff5;
-
-    /* In the dark the yellow can sit under ink as well as on it, but keeping
-       the same three jobs keeps every class legible without a conditional. */
-    --color-accent: #ffd23f;
-    --color-accent-deep: #ffdf7a;
-    --color-accent-subtle: #3a3212;
-    --color-accent-line: #6b5a1f;
-    --color-on-accent: #101a14;
-    --color-coral: #ff8078;
-    --color-coral-subtle: #3b1a18;
-    --color-coral-line: #6d302b;
-    --color-violet: #a68eff;
-    --color-violet-subtle: #221a45;
-    --color-violet-line: #3f3277;
-    --color-sky: #7cb2ff;
-    --color-sky-subtle: #0d2238;
-    --color-sky-line: #1d4463;
-
-    --color-success: #34d399;
-    --color-success-bg: #0f3a2b;
-    --color-success-line: #1f5c45;
-    --color-warn: #fbbf24;
-    --color-warn-bg: #3a2c0c;
-    --color-warn-line: #6b511b;
-    --color-danger: #fb7185;
-    --color-danger-bg: #3d1520;
-    --color-danger-line: #6b2436;
-    --color-info: #93b4ff;
-    --color-info-bg: #16254a;
-    --color-info-line: #2a4276;
-
-    --color-danger-on: #3d1520;
-    --color-warn-on: #3a2c0c;
-    --color-success-on: #04281c;
-    --color-info-on: #16254a;
-
-    --color-selection: #146048;
-    --color-selection-ink: #e8f4ee;
-    --color-caret: #6ee7b7;
-    --color-scrollbar-thumb: #2a352d;
-    --color-scrollbar-thumb-hover: #3a453c;
-  }
-
   html,
   body {
     font-family: var(--font-sans);
@@ -532,7 +358,7 @@
 }
 
 @utility type-meta {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   font-weight: 600;
   letter-spacing: 0.045em;
@@ -543,7 +369,7 @@
 
 /* Timestamps want tabular figures but not the uppercase eyebrow treatment. */
 @utility type-timestamp {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.35;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -684,12 +510,12 @@ html.dark {
 
 .glass-card,
 /*
- * Shape language. Cards 18px, groups/panels 22px, controls 14px, sheets open
- * at 28px. Chips stay full pills. These are the only radii in the system —
- * a component that needs another one is a component that needs to justify it.
+ * Shape language (Blueprint §04): cards & row groups 28px, inner blocks
+ * 20–24px, hero cards 34px, sheets 40px. One-line controls stay full pills;
+ * a multi-line card is never a pill.
  */
 .gx-card {
-  border-radius: 18px;
+  border-radius: 28px;
 }
 
 /* The prototype's feed cards sit flat on the canvas: a hairline separates them,
@@ -718,19 +544,19 @@ html.dark {
     border-radius: 999px;
     background: var(--color-surface);
     box-shadow: inset 0 0 0 1px var(--color-line);
-    min-width: 2.5rem;
-    min-height: 2.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 }
 
 .glass-panel,
 .gx-group,
 .neo-tile {
-  border-radius: 22px;
+  border-radius: 28px;
 }
 
 .glass-card {
-  border-radius: 18px;
+  border-radius: 28px;
 }
 
 /* A card nested in a card reads as a sunken block, not a second shadow. */
@@ -815,7 +641,7 @@ html.dark {
 }
 
 .gx-section-head > h2 {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -984,18 +810,16 @@ textarea::placeholder {
 }
 
 /* ---- Floating chrome and overlays --------------------------------------- */
+/* .glass-sheet, .gx-sheet, .glass-pop and .glass-chrome get their translucent
+   material from styles/glass.css (with solid low-perf/Lite fallbacks). */
 
-.glass-sheet,
 .glass-hero,
-.glass-pop,
 .glass-pill,
 .glass-toggle,
 .glass-chip,
-.gx-sheet,
 .gx-chrome,
 .gx-capsule,
-.gx-chip,
-.gx-seg {
+.gx-chip {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
@@ -1011,24 +835,9 @@ textarea::placeholder {
  * Each caller states its own: the rail is fixed on md+, the chat composer and
  * profile header stay relative.
  */
-.glass-chrome {
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  box-shadow: var(--gx-shadow-float);
-}
-
 .glass-sheet,
 .gx-sheet {
-  box-shadow:
-    0 -4px 12px -8px rgba(26, 24, 20, 0.12),
-    0 24px 48px -24px rgba(26, 24, 20, 0.35);
-}
-
-html.dark .glass-sheet,
-html.dark .gx-sheet {
-  box-shadow:
-    0 -4px 14px -8px rgba(0, 0, 0, 0.6),
-    0 24px 52px -22px rgba(0, 0, 0, 0.9);
+  border-radius: 40px;
 }
 
 .glass-hero {
@@ -1062,7 +871,7 @@ html.dark .gx-sheet {
 /* Sheets and dialogs supply their own rounding; only fill in when they don't. */
 .glass-sheet:not([class*="rounded"]),
 .lg.lg-sheet:not([class*="rounded"]) {
-  border-radius: 28px;
+  border-radius: 40px;
 }
 
 /* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
@@ -1368,18 +1177,39 @@ html.dark .gx-tab-glide {
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--color-sunken);
+  background: var(--sunken);
+  border: 1px solid var(--line);
   box-shadow: none;
 }
 
+/* Blueprint §06: chips invert to ink; segmented thumbs lift to surface. */
 .gx-seg-thumb {
   position: absolute;
   top: 4px;
   bottom: 4px;
   left: 4px;
   border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: var(--gx-shadow);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 1px 2px rgba(20, 24, 27, 0.06),
+    0 2px 8px rgba(20, 24, 27, 0.1);
+}
+
+html.dark .gx-seg-thumb {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.chip-selected {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+html.dark .chip-selected {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .gx-hero-fade::after {
@@ -1502,20 +1332,19 @@ html.dark .scrim-soft {
    look identical in light and dark mode rather than inverting to a light green
    field with dark cards. */
 .auth-welcome-hero {
-  --color-canvas: #f4f5f0;
-  --color-surface: #ffffff;
-  --color-sunken: #e9ece4;
-  --color-line: #e2e6dd;
-  --color-line-strong: #cdd3c8;
-  --color-ink: #101a14;
-  --color-ink-soft: #2c3a31;
-  --color-ink-body: #47544b;
-  --color-ink-muted: #5f6b63;
-  --color-brand: #087a48;
-  --color-on-brand: #ffffff;
-  --color-accent: #ffd23f;
-  --color-on-accent: #101a14;
-  background: #06603a;
+  --bg: #f3f1ec;
+  --surface: #ffffff;
+  --sunken: #eae7e0;
+  --ink: #14181b;
+  --ink-2: #454d53;
+  --ink-3: #5d6770;
+  --line: rgba(20, 24, 27, 0.08);
+  --line-strong: rgba(20, 24, 27, 0.16);
+  --brand: #067a52;
+  --on-brand: #ffffff;
+  --gold: #ffb400;
+  --on-gold: #14181b;
+  background: #055a3d;
 }
 
 .auth-rise {
@@ -1788,105 +1617,8 @@ html.dark .policy-scrim {
 }
 
 /* ───────────────────────────────────────────────
-   GSU Connect Redesign Design Tokens & Motion
+   GSU Connect 2.0 Motion & Utilities
    ─────────────────────────────────────────────── */
-:root {
-  --bg: #f4f5f0;
-  --surface: #ffffff;
-  --surface-2: #eceee7;
-  --ink: #101a14;
-  --mute: #66726a;
-  --line: #e2e6dd;
-  --brand: #087a48;
-  --brand-deep: #06603a;
-  --brand-soft: #dcf3e5;
-  --on-brand: #ffffff;
-  --hi: #ffd23f;
-  --hi-soft: #fff1bd;
-  --coral: #ff5a4e;
-  --coral-soft: #ffe3e0;
-  --sky: #2f7df6;
-  --sky-soft: #dfeaff;
-  --night: #131d17;
-  --night-2: #1c2a22;
-  --sh-card: 0 1px 0 rgba(16, 26, 20, 0.04), 0 8px 24px -12px rgba(16, 26, 20, 0.18);
-  --sh-pop: 0 18px 50px -12px rgba(16, 26, 20, 0.35);
-}
-
-.dark {
-  --bg: #0a0f0c;
-  --surface: #141b16;
-  --surface-2: #1d2620;
-  --ink: #f0f5ee;
-  --mute: #8c9990;
-  --line: #243029;
-  --brand: #2fd687;
-  --brand-deep: #1fa766;
-  --brand-soft: #113625;
-  --on-brand: #04170d;
-  --hi: #ffd23f;
-  --hi-soft: #3a3210;
-  --coral: #ff7066;
-  --coral-soft: #3b1a18;
-  --sky: #6ba2ff;
-  --sky-soft: #16253f;
-  --night: #1b2a21;
-  --night-2: #223529;
-  --sh-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --sh-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.8);
-}
-
-.force-light {
-  --bg: #f4f5f0;
-  --surface: #ffffff;
-  --surface-2: #eceee7;
-  --ink: #101a14;
-  --mute: #66726a;
-  --line: #e2e6dd;
-  --brand: #087a48;
-  --brand-deep: #06603a;
-  --brand-soft: #dcf3e5;
-  --on-brand: #ffffff;
-  --hi: #ffd23f;
-  --hi-soft: #fff1bd;
-  --coral: #ff5a4e;
-  --coral-soft: #ffe3e0;
-  --sky: #2f7df6;
-  --sky-soft: #dfeaff;
-  --night: #131d17;
-  --night-2: #1c2a22;
-  --sh-card: 0 1px 0 rgba(16, 26, 20, 0.04), 0 8px 24px -12px rgba(16, 26, 20, 0.18);
-  --sh-pop: 0 18px 50px -12px rgba(16, 26, 20, 0.35);
-}
-
-@theme inline {
-  --font-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-mute: var(--mute);
-  --color-line: var(--line);
-  --color-brand: var(--brand);
-  --color-brand-deep: var(--brand-deep);
-  --color-brand-soft: var(--brand-soft);
-  --color-on-brand: var(--on-brand);
-  --color-hi: var(--hi);
-  --color-hi-soft: var(--hi-soft);
-  --color-coral: var(--coral);
-  --color-coral-soft: var(--coral-soft);
-  --color-sky: var(--sky);
-  --color-sky-soft: var(--sky-soft);
-  --color-night: var(--night);
-  --color-night2: var(--night-2);
-
-  --shadow-card: var(--sh-card);
-  --shadow-pop: var(--sh-pop);
-}
-
 .noscroll {
   scrollbar-width: none;
 }
@@ -1935,7 +1667,7 @@ html.dark .policy-scrim {
 .press { transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .press:active { transform: scale(0.95); }
 
-.ring-moment { background: conic-gradient(from 200deg, #087a48, #ffd23f, #ff5a4e, #087a48); }
+.ring-moment { background: conic-gradient(from 200deg, #067a52, #ffb400, #ff5a47, #067a52); }
 .ring-seen { background: var(--line); }
 
 .dotgrid {
@@ -1948,3 +1680,69 @@ html.dark .policy-scrim {
   padding: 0 0.08em;
 }
 
+
+/* §08: typing indicator in the thread header pulses opacity (never layout). */
+@keyframes gx-typing-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.gx-typing-pulse {
+  animation: gx-typing-pulse 1.4s ease-in-out infinite;
+}
+
+/* ---- Whispers: deliberately a different room (Blueprint §07) -------------
+ * Scoped semantic tokens switch every post card, chip and caption inside the
+ * anonymous room to solid night surfaces with AA-readable ink, without
+ * touching the rest of Pulse. No blur is added.
+ */
+.whisper-room {
+  --color-surface: #1d2327;
+  --color-canvas: #13171a;
+  --color-sunken: #262d32;
+  --color-surface2: #262d32;
+  --color-ink: #f3f6f5;
+  --color-ink-2: #d3dad7;
+  --color-ink-3: #a3ada9;
+  --color-ink-soft: #d3dad7;
+  --color-ink-body: #d3dad7;
+  --color-ink-muted: #a3ada9;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-strong: rgba(255, 255, 255, 0.2);
+  --color-brand: #2fd48c;
+  --color-brand-ink: #7fe9bb;
+  --color-brand-soft: rgba(47, 212, 140, 0.16);
+  --color-brand-subtle: rgba(47, 212, 140, 0.16);
+  --color-on-brand: #03241a;
+  --color-gold-soft: rgba(255, 180, 0, 0.16);
+  --color-gold-ink: #ffcf4d;
+  --color-coral-soft: rgba(255, 122, 69, 0.16);
+  --color-coral-ink: #ff9d92;
+  --color-sky-soft: rgba(45, 140, 255, 0.18);
+  --color-sky-ink: #8dc0ff;
+  --gx-shadow: none;
+}
+
+/* Double-tap appreciation burst (§07 Story & post media). */
+@keyframes gx-heart-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.12);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(1.04);
+  }
+}
+
+.gx-heart-pop {
+  /* Collapsed globally to 0.01ms by the prefers-reduced-motion rule above. */
+  animation: gx-heart-pop 750ms var(--gx-ease) both;
+}

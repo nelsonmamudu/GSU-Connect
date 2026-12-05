@@ -7,8 +7,10 @@
 //
 //   1. modals, bottom sheets, image lightboxes and the side drawer,
 //   2. the open conversation returns to the chat list,
-//   3. any secondary tab or view returns to the Chats tab,
-//   4. and only then does the app itself leave.
+//   3. a pushed sub-view returns to its tab root (Whispers → Pulse,
+//      Notices / Academics → Campus, Profile → where you came from),
+//   4. any non-home tab returns to Pulse,
+//   5. and only on Pulse with nothing open does the app itself leave.
 //
 // Harmless outside the app (nothing calls runBackHandlers there).
 
@@ -26,7 +28,9 @@ export const BACK_PRIORITY = {
   overlay: 100,
   /** Close the open conversation and return to the chat list. */
   chat: 80,
-  /** Any secondary tab/view returns to the default home tab. */
+  /** Pop a pushed sub-view back to its owning tab root. */
+  subview: 60,
+  /** Any non-home primary tab returns to Pulse. */
   home: 10,
 } as const;
 
@@ -112,6 +116,12 @@ export function runBackHandlers(): boolean {
     (a, b) => b.priority - a.priority || b.seq - a.seq
   );
   for (const entry of ordered) {
+    // Any dialog still on screen (image lightbox, native prompt, custom modal)
+    // closes before navigation underneath it is allowed to move.
+    if (entry.priority < BACK_PRIORITY.overlay && hasOpenDialog()) {
+      dispatchEscape();
+      return true;
+    }
     try {
       if (entry.handler()) return true;
     } catch {
@@ -123,6 +133,7 @@ export function runBackHandlers(): boolean {
 
 /** True when a dialog-like element is on screen. Last-resort check. */
 export function hasOpenDialog(): boolean {
+  if (typeof document === 'undefined') return false;
   return Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).some(
     (dialog) => !dialog.closest('[hidden]')
   );
@@ -133,6 +144,7 @@ export function hasOpenDialog(): boolean {
  * about Android, the back press can borrow that key.
  */
 export function dispatchEscape(): void {
+  if (typeof document === 'undefined') return;
   document.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })
   );
@@ -150,9 +162,10 @@ function press(selector: string): boolean {
   return true;
 }
 
-const HOME_DESTINATION = 'Chats';
+const HOME_DESTINATION = 'Pulse';
 const NAV_DESTINATION = 'nav[aria-label="Primary navigation"] button';
 const ACTIVE_DESTINATION = 'nav[aria-label="Primary navigation"] button[aria-current="page"]';
+const PROFILE_SCREEN = '[data-shell-screen="profile"]';
 
 function destinationLabel(control: Element): string {
   return (control.getAttribute('aria-label') ?? control.textContent ?? '').trim();
@@ -174,9 +187,13 @@ export function closeOpenChat(): boolean {
  * admin panel). Already home means "not mine".
  */
 export function goToHomeTab(): boolean {
+  if (typeof document === 'undefined') return false;
   const active = document.querySelector<HTMLElement>(ACTIVE_DESTINATION);
-  if (!active) return false;
-  if (destinationLabel(active).startsWith(HOME_DESTINATION)) return false;
+  // Profile is opened from the avatar, so no tab carries aria-current there;
+  // it is still a pushed screen, not home. With no nav rendered at all (signed
+  // out, status gate), leave the press alone.
+  if (!active && !document.querySelector(PROFILE_SCREEN)) return false;
+  if (active && destinationLabel(active).startsWith(HOME_DESTINATION)) return false;
 
   const destinations = Array.from(
     document.querySelectorAll<HTMLElement>(NAV_DESTINATION)

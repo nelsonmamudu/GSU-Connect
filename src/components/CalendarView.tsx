@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
   CalendarDays,
@@ -29,6 +29,8 @@ import {
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { usePermissions } from '../config/permissions';
+import { GlassSegmented } from './ui/Glass';
+import { haptic } from '../lib/haptics';
 
 interface CalendarViewProps {
   currentUser: AppUser;
@@ -37,31 +39,41 @@ interface CalendarViewProps {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  /** Incremented by Create → Timetable to open the event editor when permitted. */
+  composeNonce?: number;
 }
 
 const EVENT_TYPE_STYLES: Record<
   CalendarEventType,
-  { card: string; dot: string; label: string }
+  { card: string; dot: string; bar: string; pill: string; label: string }
 > = {
   exam: {
-    card: 'bg-danger-bg/70 dark:bg-danger-bg/25 border-danger-line/90 dark:border-danger/70',
-    dot: 'bg-danger',
-    label: 'text-danger',
+    card: 'border-line/70 bg-surface',
+    dot: 'bg-coral-fill',
+    bar: 'bg-coral-fill',
+    pill: 'bg-coral-soft text-coral-ink',
+    label: 'text-coral-ink',
   },
   seminar: {
-    card: 'bg-info-bg/60 dark:bg-info-bg/25 border-info-line/90 dark:border-info/70',
-    dot: 'bg-info',
-    label: 'text-info',
+    card: 'border-line/70 bg-surface',
+    dot: 'bg-sky-fill',
+    bar: 'bg-sky-fill',
+    pill: 'bg-sky-soft text-sky-ink',
+    label: 'text-sky-ink',
   },
   deadline: {
-    card: 'bg-warn-bg/70 dark:bg-warn-bg/25 border-warn-line/90 dark:border-warn/70',
-    dot: 'bg-warn',
-    label: 'text-warn',
+    card: 'border-line/70 bg-surface',
+    dot: 'bg-gold',
+    bar: 'bg-gold',
+    pill: 'bg-gold-soft text-gold-ink',
+    label: 'text-gold-ink',
   },
   campus_event: {
-    card: 'bg-brand-subtle/60 dark:bg-brand-subtle/25 border-success-line/90 dark:border-success-line/70',
-    dot: 'bg-brand dark:bg-brand-subtle',
-    label: 'text-brand',
+    card: 'border-line/70 bg-surface',
+    dot: 'bg-brand',
+    bar: 'bg-brand',
+    pill: 'bg-brand-soft text-brand-ink',
+    label: 'text-brand-ink',
   },
 };
 
@@ -106,6 +118,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  composeNonce = 0,
 }) => {
   const canManage = usePermissions(currentUser).canEditTimetable;
   const isAdmin = isAdminUser(currentUser);
@@ -198,6 +211,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setModalOpen(true);
   };
 
+  const lastComposeNonceRef = useRef(composeNonce);
+  useEffect(() => {
+    if (composeNonce === lastComposeNonceRef.current) return;
+    lastComposeNonceRef.current = composeNonce;
+    if (composeNonce > 0 && canManage) openCreateModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeNonce, canManage]);
+
   const openEditModal = (ev: CalendarEvent) => {
     setEditingEvent(ev);
     setTitle(ev.title);
@@ -265,76 +286,51 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-4">
-      {/* Header Banner */}
-      <div className="glass-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="space-y-0.5">
-          <h2 className="text-base sm:text-lg font-bold text-ink">
-            Campus Calendar & Exam Timetable
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Track upcoming exams, departmental seminars, registration deadlines, and university events.
-          </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <GlassSegmented
+            label="Calendar scope"
+            items={[
+              { key: 'all', label: 'All campus' },
+              { key: 'mine', label: 'My dept' },
+              { key: 'exams', label: 'Exams' },
+            ]}
+            value={scopeTab}
+            onChange={(next) => {
+              haptic('selection');
+              setScopeTab(next);
+            }}
+          />
         </div>
-
         {canManage && (
           <button
             type="button"
-            onClick={openCreateModal}
-            className="min-h-[44px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+            onClick={() => {
+              haptic('light');
+              openCreateModal();
+            }}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-4 text-[14px] font-bold text-on-brand"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Timetable Entry</span>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Add entry</span>
           </button>
         )}
       </div>
 
-      {/* Filters & Color Legend */}
-      <div className="glass-card p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex p-1 rounded-2xl bg-sunken self-start">
-            <button
-              type="button"
-              onClick={() => setScopeTab('all')}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                scopeTab === 'all'
-                  ? 'glass-panel text-ink shadow-resting'
-                  : 'text-ink-body dark:text-ink-soft'
-              }`}
-            >
-              All Campus
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopeTab('mine')}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                scopeTab === 'mine'
-                  ? 'glass-panel text-ink shadow-resting'
-                  : 'text-ink-body dark:text-ink-soft'
-              }`}
-            >
-              My Department
-            </button>
-            <button
-              type="button"
-              onClick={() => setScopeTab('exams')}
-              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                scopeTab === 'exams'
-                  ? 'glass-panel text-danger shadow-resting'
-                  : 'text-ink-body dark:text-ink-soft'
-              }`}
-            >
-              Exams Only
-            </button>
-          </div>
-
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-body dark:text-ink-soft cursor-pointer select-none">
+      {/* Search & filters */}
+      <div className="space-y-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13px] font-semibold text-ink-2">
+            Exams, seminars, deadlines & campus events
+          </p>
+          <label className="-my-2 inline-flex min-h-[44px] shrink-0 cursor-pointer select-none items-center gap-2 text-[13px] font-semibold text-ink-2">
             <input
               type="checkbox"
               checked={showPast}
               onChange={(e) => setShowPast(e.target.checked)}
-              className="w-4 h-4 rounded accent-brand cursor-pointer"
+              className="h-4 w-4 rounded accent-brand cursor-pointer"
             />
-            <span>Include past dates</span>
+            <span>Past dates</span>
           </label>
         </div>
 
@@ -347,14 +343,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search course code or venue"
               aria-label="Search calendar events"
-              className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+              className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-focus"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear calendar search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -369,7 +365,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               id="calTypeFilter"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as 'all' | CalendarEventType)}
-              className="w-full min-h-[44px] px-3.5 rounded-2xl border border-line glass-field text-xs sm:text-sm font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3.5 rounded-2xl border border-line glass-field text-xs sm:text-sm font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="all">All Event Types</option>
               {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
@@ -428,7 +424,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             return (
               <section key={dateKey} className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center gap-2">
+                  <h3 className="text-[13px] font-bold text-ink-2 flex items-center gap-2">
                     <span>{formatCalendarDateHeading(dateKey)}</span>
                     {relTag && (
                       <span
@@ -460,16 +456,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     return (
                       <article
                         key={ev.id}
-                        className={`flex gap-3 rounded-2xl border p-3.5 ${style.card} ${
+                        className={`flex gap-3 rounded-[26px] border p-4 shadow-card ${style.card} ${
                           isPast ? 'opacity-75' : ''
                         }`}
                       >
+                        <span aria-hidden="true" className={`w-1.5 shrink-0 rounded-full ${style.bar}`} />
                         {/* Date badge: the anchor of the card, scanned before the title. */}
                         <div
-                          className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-surface text-center shadow-resting"
+                          className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[14px] border border-line bg-sunken text-center"
                           aria-hidden="true"
                         >
-                          <span className="text-[9px] font-extrabold uppercase leading-none tracking-[0.06em] text-ink-muted">
+                          <span className="text-[12px] font-bold uppercase leading-none text-ink-3">
                             {new Date(`${dateKey}T00:00:00`).toLocaleDateString([], { month: 'short' })}
                           </span>
                           <span className="mt-0.5 text-[17px] font-extrabold leading-none tabular-nums text-ink">
@@ -481,10 +478,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           <div className="space-y-1 min-w-0">
                             <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs">
                               <span
-                                className={`inline-flex items-center gap-1.5 font-bold ${style.label}`}
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold ${style.pill}`}
                               >
-                                <span className={`w-2 h-2 rounded-full ${style.dot}`} />
-                                <span>{CALENDAR_EVENT_TYPE_LABELS[ev.eventType]}</span>
+                                {CALENDAR_EVENT_TYPE_LABELS[ev.eventType]}
                               </span>
                               {ev.courseCode && (
                                 <>
@@ -504,7 +500,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               </span>
                             </div>
 
-                            <h4 className="text-sm sm:text-base font-bold text-ink leading-snug">
+                            <h4 className="font-display text-[18px] font-bold text-ink leading-tight tracking-[-0.015em]">
                               {ev.title}
                             </h4>
                           </div>
@@ -517,7 +513,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                               }}
                               aria-label={`Add ${ev.title} to device calendar (.ics)`}
                               title="Save to device calendar (.ics)"
-                              className="min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand hover:bg-white/80 dark:hover:bg-sunken/80 cursor-pointer"
+                              className="min-h-[44px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand hover:bg-sunken cursor-pointer"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span className="hidden sm:inline">.ics</span>
@@ -530,7 +526,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   onClick={() => openEditModal(ev)}
                                   aria-label={`Edit ${ev.title}`}
                                   title="Edit entry"
-                                  className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-white/70 dark:hover:bg-sunken/70 cursor-pointer"
+                                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-sunken cursor-pointer"
                                 >
                                   <Pencil className="w-4 h-4" />
                                 </button>
@@ -540,14 +536,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                       type="button"
                                       onClick={() => handleDelete(ev)}
                                       disabled={busyId === ev.id}
-                                      className="min-h-[32px] px-2 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
+                                      className="min-h-[44px] px-2 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
                                     >
                                       {busyId === ev.id ? '...' : 'Confirm'}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="min-h-[32px] px-2 rounded-lg bg-white/80 dark:bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                                      className="min-h-[44px] px-2 rounded-lg bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -559,7 +555,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                     disabled={busyId === ev.id}
                                     aria-label={`Delete ${ev.title}`}
                                     title="Delete entry"
-                                    className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-white/70 dark:hover:bg-sunken/70 cursor-pointer"
+                                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-sunken cursor-pointer"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </button>
@@ -575,9 +571,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           </p>
                         )}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11.5px] text-ink-body dark:text-ink-soft">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[12px] text-ink-body dark:text-ink-soft">
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-ink-soft">
+                            <span className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-ink-soft">
                               <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
                               <span>
                                 {ev.startTime}
@@ -594,7 +590,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
+                          <div className="flex items-center gap-1.5 text-[12px] text-ink-muted">
                             <span className="truncate">Posted by {ev.authorName}</span>
                             <RoleBadge role={ev.authorRole} />
                           </div>
@@ -616,7 +612,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className="min-h-[40px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
           >
             {loadingMore ? 'Loading more...' : 'Load more calendar events'}
           </button>
@@ -626,7 +622,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Create / Edit Entry Modal */}
       {modalOpen && canManage && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {editingEvent ? 'Update Timetable Entry' : 'New Timetable / Event Entry'}
@@ -635,7 +631,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close calendar dialog"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -660,7 +656,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     id="calType"
                     value={eventType}
                     onChange={(e) => setEventType(e.target.value as CalendarEventType)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
                       <option key={key} value={key}>
@@ -684,7 +680,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     value={courseCode}
                     onChange={(e) => setCourseCode(e.target.value)}
                     placeholder="e.g., PHYS 401"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink uppercase focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink uppercase focus:outline-none focus:border-focus"
                   />
                 </div>
               </div>
@@ -704,7 +700,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., First Semester Exam / Departmental Seminar"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -722,7 +718,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -739,7 +735,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -755,7 +751,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     type="time"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   />
                 </div>
               </div>
@@ -775,7 +771,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   value={venue}
                   onChange={(e) => setVenue(e.target.value)}
                   placeholder="e.g., Faculty of Science Twin Lecture Theatre"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -792,7 +788,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       id="calDept"
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                     >
                       <option value="All GSU">All GSU (University-wide)</option>
                       {departments.map((d) => (
@@ -806,7 +802,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       id="calDept"
                       value={department === 'All GSU' ? 'All GSU' : currentUser.department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                     >
                       <option value={currentUser.department}>{currentUser.department} (your department)</option>
                       <option value="All GSU">All GSU (University-wide)</option>
@@ -833,7 +829,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     id="calLevel"
                     value={level}
                     onChange={(e) => setLevel(e.target.value as CalendarLevel)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {CALENDAR_LEVELS.map((lvl) => (
                       <option key={lvl} value={lvl}>
@@ -858,7 +854,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Bring ID card, exam clearance slip, or lab coat..."
-                  className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 

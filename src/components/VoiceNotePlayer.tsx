@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { Mic, Pause, Play } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { getSignedChatFileUrl } from '../services/supabaseService';
 import { formatAudioDuration } from '../types';
+import { haptic } from '../lib/haptics';
 
 interface VoiceNotePlayerProps {
   src: string;
@@ -11,12 +12,33 @@ interface VoiceNotePlayerProps {
 
 const VOICE_PLAY_EVENT = 'gsu-voice-note-play';
 const PLAYBACK_RATES = [1, 1.5, 2] as const;
+const WAVEFORM_BARS = 28;
 
 function isDirectMediaUrl(value: string): boolean {
-  return (
-    value.startsWith('data:') ||
-    value.startsWith('blob:')
-  );
+  return value.startsWith('data:') || value.startsWith('blob:');
+}
+
+/** Deterministic 28-bar envelope seeded by clip id so a clip keeps its shape. */
+function buildWaveform(seedText: string): number[] {
+  let seed = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    seed ^= seedText.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const next = () => {
+    seed += 0x6d2b79f5;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const bars: number[] = [];
+  for (let i = 0; i < WAVEFORM_BARS; i += 1) {
+    const envelope = 0.45 + 0.55 * Math.sin(((i + 1) / (WAVEFORM_BARS + 1)) * Math.PI);
+    const jitter = 0.35 + next() * 0.65;
+    bars.push(Math.round(Math.min(1, Math.max(0.22, envelope * jitter)) * 100) / 100);
+  }
+  return bars;
 }
 
 export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
@@ -36,6 +58,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
   );
 
   const playbackRate = PLAYBACK_RATES[rateIndex];
+  const bars = useMemo(() => buildWaveform(`${playerId}:${src}`), [playerId, src]);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -86,21 +109,25 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
   const effectiveDuration =
     resolvedDuration > 0 ? resolvedDuration : durationSec > 0 ? durationSec : 0;
 
-  const progressPct =
-    effectiveDuration > 0
-      ? Math.min(100, Math.max(0, (currentTime / effectiveDuration) * 100))
-      : 0;
+  const progress =
+    effectiveDuration > 0 ? Math.min(1, Math.max(0, currentTime / effectiveDuration)) : 0;
 
   const togglePlay = async () => {
     const el = audioRef.current;
     if (!el) return;
+    haptic('light');
     setPlaybackError(false);
     if (isPlaying) {
       el.pause();
       return;
     }
     if (!isDirectMediaUrl(src) && (el.error || !el.readyState)) {
-      try { el.src = await getSignedChatFileUrl(src); } catch {setPlaybackError(true);return;}
+      try {
+        el.src = await getSignedChatFileUrl(src);
+      } catch {
+        setPlaybackError(true);
+        return;
+      }
     }
     el.playbackRate = playbackRate;
     window.dispatchEvent(new CustomEvent(VOICE_PLAY_EVENT, { detail: { id: playerId } }));
@@ -145,13 +172,14 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
   };
 
   const cycleSpeed = () => {
+    haptic('selection');
     setRateIndex((prev) => (prev + 1) % PLAYBACK_RATES.length);
   };
 
   return (
     <div
-      className={`flex items-center gap-2.5 min-w-[215px] sm:min-w-[260px] py-1 ${
-        inverted ? 'text-white' : 'text-ink'
+      className={`flex min-w-[200px] items-center gap-2 sm:min-w-[240px] ${
+        inverted ? 'text-on-bubble-out' : 'text-ink'
       }`}
     >
       <audio
@@ -193,74 +221,81 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         type="button"
         onClick={togglePlay}
         aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
-        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
           inverted
-            ? 'bg-white/20 hover:bg-white/30 text-white'
-            : 'bg-brand hover:bg-brand-strong text-on-brand'
+            ? 'bg-white/20 text-white hover:bg-white/30'
+            : 'bg-brand-soft text-brand-ink hover:bg-brand-soft/80'
         }`}
       >
         {isPlaying ? (
-          <Pause className="w-4 h-4 fill-current" />
+          <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
         ) : (
-          <Play className="w-4 h-4 fill-current ml-0.5" />
+          <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
         )}
       </button>
 
-      <div className="flex-1 min-w-0 space-y-1">
+      <div className="min-w-0 flex-1">
         <div
           role="slider"
           tabIndex={0}
           aria-label="Seek voice note"
           aria-valuemin={0}
-          aria-valuemax={effectiveDuration}
+          aria-valuemax={Math.max(1, Math.round(effectiveDuration))}
           aria-valuenow={Math.round(currentTime)}
           onClick={handleSeek}
           onKeyDown={handleSliderKeyDown}
-          className={`h-2 rounded-full overflow-hidden cursor-pointer focus:outline-none focus:ring-2 ${
-            inverted
-              ? 'bg-white/25 focus:ring-white/60'
-              : 'bg-sunken focus:ring-focus'
-          }`}
+          className="flex h-7 cursor-pointer items-center gap-[2px] rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          <div
-            className={`h-full rounded-full transition-[width] duration-100 ${
-              inverted ? 'bg-white' : 'bg-brand dark:bg-brand-subtle'
-            }`}
-            style={{ width: `${progressPct}%` }}
-          />
+          {bars.map((height, i) => {
+            const played = i / WAVEFORM_BARS <= progress && (isPlaying || currentTime > 0);
+            return (
+              <span
+                key={i}
+                aria-hidden="true"
+                style={{ height: `${Math.round(height * 22)}px` }}
+                className={`w-[3px] flex-1 rounded-full transition-colors ${
+                  inverted
+                    ? played
+                      ? 'bg-white'
+                      : 'bg-white/40'
+                    : played
+                      ? 'bg-brand'
+                      : 'bg-ink-3/35'
+                }`}
+              />
+            );
+          })}
         </div>
 
-        <div
-          className={`flex items-center justify-between gap-2 text-[12px] font-mono tabular-nums ${
-            inverted ? 'text-success-line' : 'text-ink-muted'
+        <span
+          className={`block font-mono text-[12px] font-medium leading-tight tabular-nums ${
+            playbackError
+              ? inverted
+                ? 'text-white'
+                : 'text-coral-ink'
+              : inverted
+                ? 'text-on-bubble-out/85'
+                : 'text-ink-2'
           }`}
         >
-          <span className="inline-flex items-center gap-1 truncate">
-            <Mic className="w-3 h-3 shrink-0" />
-            <span>{playbackError ? 'Audio unavailable' : 'Voice note'}</span>
-          </span>
-          <div className="inline-flex items-center gap-1.5 shrink-0">
-            <span>
-              {isPlaying || currentTime > 0
-                ? `${formatAudioDuration(currentTime)} / ${formatAudioDuration(effectiveDuration)}`
-                : formatAudioDuration(effectiveDuration)}
-            </span>
-            <button
-              type="button"
-              onClick={cycleSpeed}
-              aria-label={`Playback speed ${playbackRate}x`}
-              title="Change playback speed"
-              className={`px-1.5 py-0.5 rounded-md text-[12px] font-bold transition-colors cursor-pointer ${
-                inverted
-                  ? 'bg-white/15 hover:bg-white/25 text-white'
-                  : 'bg-sunken hover:bg-sunken text-ink-soft'
-              }`}
-            >
-              {playbackRate}x
-            </button>
-          </div>
-        </div>
+          {playbackError
+            ? 'Audio unavailable'
+            : isPlaying || currentTime > 0
+              ? `${formatAudioDuration(currentTime)} / ${formatAudioDuration(effectiveDuration)}`
+              : formatAudioDuration(effectiveDuration)}
+        </span>
       </div>
+
+      <button
+        type="button"
+        onClick={cycleSpeed}
+        aria-label={`Playback speed ${playbackRate}x. Tap to change.`}
+        className={`-mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold tabular-nums ${
+          inverted ? 'text-white hover:bg-white/15' : 'text-ink-2 hover:bg-sunken'
+        }`}
+      >
+        {playbackRate}×
+      </button>
     </div>
   );
 };

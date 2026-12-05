@@ -1,13 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Plus, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Heart, Loader2, Plus, Send, Volume2, VolumeX, X } from 'lucide-react';
 import {
   campusMediaUrlForDisplay,
   createMoment,
   fetchMoments,
+  fetchProfileById,
+  openOrCreateDmChat,
+  sendMessage,
   uploadCampusMedia,
 } from '../services/supabaseService';
 import { useLiteMode } from '../lib/liteMode';
-import { formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
+import { haptic } from '../lib/haptics';
+import { AppUser, formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
+import { UserAvatar } from './UserAvatar';
+import { usePrefersReducedMotion } from './ui/Glass';
 
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const SEEN_KEY = 'gsu_moments_seen';
@@ -171,7 +177,14 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
   }
 }
 
-export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserId }) => {
+export const MomentsStrip: React.FC<{
+  currentUserId: string;
+  addNonce?: number;
+  /** Optional signed-in user so the create ring shows their real avatar (§07). */
+  currentUser?: AppUser;
+  /** Pulse already introduces Moments visually; hides the redundant caption. */
+  hideHeader?: boolean;
+}> = ({ currentUserId, addNonce = 0, currentUser, hideHeader = false }) => {
   const { lite } = useLiteMode();
   const [moments, setMoments] = useState<Moment[]>([]);
   const sources = useMomentSources(moments);
@@ -184,9 +197,30 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
   const [muted, setMuted] = useState(true);
   const [seen, setSeen] = useState<Set<string>>(() => readIdSet(SEEN_KEY));
   const [liked, setLiked] = useState<Set<string>>(() => readIdSet(LIKED_KEY));
+  const reduceMotion = usePrefersReducedMotion();
+  const [authorProfiles, setAuthorProfiles] = useState<Record<string, AppUser | null>>({});
+  const [reply, setReply] = useState('');
+  const [replyFocused, setReplyFocused] = useState(false);
+  const [replyState, setReplyState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [viewerNotice, setViewerNotice] = useState<string | null>(null);
+  const [heartBurst, setHeartBurst] = useState<{ id: number; x: number; y: number } | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const tapTimerRef = useRef<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number; t: number; swiped: boolean } | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const frameRef = useRef<number | null>(null);
+  const lastAddNonceRef = useRef(addNonce);
+
+  // Create → Moment opens the real picker on the live Moments rail.
+  useEffect(() => {
+    if (addNonce === lastAddNonceRef.current) return;
+    lastAddNonceRef.current = addNonce;
+    if (addNonce > 0) inputRef.current?.click();
+  }, [addNonce]);
 
   const load = useCallback(async () => {
     try {
@@ -220,7 +254,28 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
       return next;
     });
     setProgress(0);
-  }, [active]);
+    setReply('');
+    setReplyFocused(false);
+    setReplyState('idle');
+    setViewerNotice(null);
+    setHeartBurst(null);
+    setDragY(0);
+    lastTapRef.current = null;
+    const authorId = active.authorId;
+    if (authorId && authorId !== currentUserId && !(authorId in authorProfiles)) {
+      let cancelled = false;
+      void fetchProfileById(authorId)
+        .then((profile) => {
+          if (!cancelled) setAuthorProfiles((prev) => ({ ...prev, [authorId]: profile }));
+        })
+        .catch(() => {
+          if (!cancelled) setAuthorProfiles((prev) => ({ ...prev, [authorId]: null }));
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [active, authorProfiles, currentUserId]);
 
   useEffect(() => {
     if (!active) return;
@@ -273,6 +328,130 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
     video.muted = muted;
   }, [muted, activeIndex]);
 
+  useEffect(() => {
+    if (!active) return;
+    const video = videoRef.current;
+    if (!video) return;
+    if (replyFocused) {
+      video.pause();
+    } else if (!paused) {
+      void video.play().catch(() => undefined);
+    }
+  }, [replyFocused, paused, active]);
+
+  useEffect(
+    () => () => {
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    },
+    []
+  );
+
+  const showViewerNotice = useCallback((text: string) => {
+    setViewerNotice(text);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setViewerNotice(null), 2400);
+  }, []);
+
+  const triggerHeart = useCallback(
+    (x: number, y: number) => {
+      if (!active) return;
+      if (!liked.has(active.id)) {
+        setLiked((previous) => {
+          const next = new Set(previous);
+          next.add(active.id);
+          writeIdSet(LIKED_KEY, next);
+          return next;
+        });
+      }
+      haptic('success');
+      if (!reduceMotion) {
+        setHeartBurst({ id: Date.now(), x, y });
+        if (burstTimerRef.current) window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = window.setTimeout(() => setHeartBurst(null), 760);
+      }
+    },
+    [active, liked, reduceMotion]
+  );
+
+  const canReply = Boolean(active && currentUser && active.authorId !== currentUserId);
+
+  const handleSendReply = async () => {
+    if (!active || !currentUser || !canReply) return;
+    const trimmed = reply.trim();
+    if (!trimmed || replyState === 'sending') return;
+    setReplyState('sending');
+    try {
+      const target =
+        authorProfiles[active.authorId] ?? (await fetchProfileById(active.authorId));
+      if (!target) throw new Error('Could not find that student right now.');
+      const chatId = await openOrCreateDmChat(currentUser, target);
+      await sendMessage(chatId, currentUser, trimmed);
+      haptic('success');
+      setReply('');
+      setReplyState('sent');
+      showViewerNotice(`Sent to ${active.authorName.split(' ')[0]}`);
+      window.setTimeout(() => setReplyState('idle'), 1600);
+    } catch (err) {
+      haptic('warning');
+      setReplyState('idle');
+      showViewerNotice(err instanceof Error ? err.message : 'Reply could not be sent.');
+    }
+  };
+
+  const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (replyFocused) return;
+    pointerStartRef.current = { x: event.clientX, y: event.clientY, t: Date.now(), swiped: false };
+    setPaused(true);
+    videoRef.current?.pause();
+  };
+
+  const handleStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    if (!start) return;
+    const dy = event.clientY - start.y;
+    const dx = event.clientX - start.x;
+    if (dy > 12 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      start.swiped = true;
+      setDragY(Math.max(0, dy));
+    }
+  };
+
+  const handleStagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    setPaused(false);
+    if (!replyFocused) void videoRef.current?.play().catch(() => undefined);
+    if (!start) return;
+    if (start.swiped) {
+      setDragY(0);
+      if (event.clientY - start.y > 110) {
+        haptic('light');
+        closeViewer();
+      }
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const now = Date.now();
+    const last = lastTapRef.current;
+    if (last && now - last.time < 300 && Math.hypot(x - last.x, y - last.y) < 44) {
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      tapTimerRef.current = null;
+      lastTapRef.current = null;
+      triggerHeart(x, y);
+      return;
+    }
+    lastTapRef.current = { time: now, x, y };
+    if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = window.setTimeout(() => {
+      advance(x < rect.width * 0.3 ? -1 : 1);
+      tapTimerRef.current = null;
+    }, 280);
+  };
+
   const toggleLike = (id: string) => {
     setLiked((previous) => {
       const next = new Set(previous);
@@ -309,6 +488,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
         durationSeconds: Math.min(Math.round(duration), MOMENT_MAX_SECONDS),
       });
       await load();
+      haptic('medium');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add your moment.');
     } finally {
@@ -319,13 +499,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
 
   return (
     <section className="space-y-2.5">
-      <div className="gx-section-head">
-        <h2 className="inline-flex items-center gap-1.5">
-          Moments · 24h
-          {moments.length > 0 && (
-            <span className="gx-section-count">{moments.length}</span>
-          )}
-        </h2>
+      {hideHeader ? (
         <input
           ref={inputRef}
           type="file"
@@ -333,7 +507,23 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           className="hidden"
           onChange={(e) => handlePick(e.target.files?.[0] || null)}
         />
-      </div>
+      ) : (
+        <div className="gx-section-head">
+          <h2 className="inline-flex items-center gap-1.5">
+            Moments · 24h
+            {moments.length > 0 && (
+              <span className="gx-section-count">{moments.length}</span>
+            )}
+          </h2>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => handlePick(e.target.files?.[0] || null)}
+          />
+        </div>
+      )}
 
       {uploading && (
         <div className="flex items-center gap-2 rounded-xl border border-success-line bg-brand-subtle px-3 py-2 text-[12px] font-semibold text-brand">
@@ -344,8 +534,13 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
       {error && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-danger-line bg-danger-bg px-3 py-2 text-[12px] text-danger">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label="Dismiss">
-            <X className="h-3.5 w-3.5" />
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss moment error"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -365,17 +560,35 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           <button
             type="button"
             disabled={Boolean(uploading)}
-            onClick={() => inputRef.current?.click()}
-            className="group w-[72px] shrink-0 text-center disabled:opacity-60"
+            onClick={() => {
+              haptic('light');
+              inputRef.current?.click();
+            }}
+            aria-label="Add a moment"
+            className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
           >
-            <span className="relative block h-[72px] w-[72px] rounded-full border-2 border-dashed border-line-strong bg-surface p-[3px] transition-colors group-hover:border-brand group-active:scale-95">
-              <span className="grid h-full w-full place-items-center rounded-full bg-brand-subtle text-brand transition-colors group-hover:bg-brand group-hover:text-on-brand">
-                <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+            <span className="relative mx-auto block h-[64px] w-[64px]">
+              {currentUser ? (
+                <UserAvatar
+                  name={currentUser.fullName}
+                  photoURL={currentUser.photoURL}
+                  avatarId={currentUser.avatarId}
+                  size="xl"
+                  roundedClass="rounded-full"
+                  fallbackClassName="bg-brand-soft text-brand-ink"
+                />
+              ) : (
+                <span className="grid h-[64px] w-[64px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
+                  <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                </span>
+              )}
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-brand text-on-brand ring-[3px] ring-bg">
+                <Plus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
               </span>
             </span>
-            <span className="mt-1.5 block text-[11px] font-bold leading-tight text-brand">
-              Add
+            <span className="mt-1.5 block truncate text-[13px] font-medium leading-tight text-ink">
+              Your moment
             </span>
           </button>
 
@@ -386,15 +599,15 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="group w-[72px] shrink-0 text-center"
+                className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[72px] w-[72px] rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
+                  className={`relative block h-[64px] w-[64px] rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
                     isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
                   }`}
                 >
-                  <span className="relative block h-full w-full overflow-hidden rounded-full bg-sunken ring-[3px] ring-[var(--color-surface)]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-full bg-sunken ring-[3px] ring-bg">
                     <video
                       src={sources[moment.id] ? `${sources[moment.id]}#t=0.2` : undefined}
                       muted
@@ -404,13 +617,17 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
                     />
                   </span>
                   {moment.authorId === currentUserId && (
-                    <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border border-surface bg-brand text-[9px] font-bold leading-none text-on-brand">
-                      You
+                    <span
+                      role="img"
+                      aria-label="Your moment"
+                      className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-surface bg-brand text-on-brand"
+                    >
+                      <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
                     </span>
                   )}
                 </span>
                 <span
-                  className={`mt-1.5 block truncate text-[11px] leading-tight ${
+                  className={`mt-1.5 block w-full truncate text-[13px] leading-tight ${
                     isSeen ? 'font-semibold text-ink-muted' : 'font-bold text-ink'
                   }`}
                 >
@@ -423,7 +640,7 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           {moments.length === 0 && (
             <div className="flex w-[13.5rem] shrink-0 flex-col justify-center rounded-2xl border border-dashed border-line bg-sunken/50 px-3 py-2 md:w-[18rem]">
               <p className="text-[12px] font-semibold text-ink-soft">Nothing here yet</p>
-              <p className="text-[11px] leading-snug text-ink-muted">
+              <p className="text-[12px] leading-snug text-ink-2">
                 Post a 24-hour moment and it shows up first.
               </p>
             </div>
@@ -436,123 +653,226 @@ export const MomentsStrip: React.FC<{ currentUserId: string }> = ({ currentUserI
           role="dialog"
           aria-modal="true"
           aria-label={`Moment from ${active.authorName}`}
-          className="fixed inset-0 z-50 flex flex-col bg-black"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black md:bg-black/80 md:p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeViewer();
+          }}
         >
-          {/* Progress bars: one segment per moment in the rail. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-safe-3">
-            {moments.map((moment, index) => {
-              const fill =
-                activeIndex !== null && index < activeIndex
-                  ? 1
-                  : index === activeIndex
-                    ? progress
-                    : 0;
-              return (
-                <span
-                  key={moment.id}
-                  className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/30"
-                >
-                  <span
-                    className="block h-full rounded-full bg-white"
-                    style={{ width: `${fill * 100}%` }}
-                  />
-                </span>
-              );
-            })}
-          </div>
+          <div
+            className="relative flex h-full w-full flex-col overflow-hidden bg-black md:aspect-[9/16] md:h-auto md:max-h-full md:w-auto md:max-w-[430px] md:rounded-[28px] md:ring-1 md:ring-white/15"
+            style={
+              dragY > 0 && !reduceMotion
+                ? { transform: `translateY(${dragY}px)`, opacity: Math.max(0.4, 1 - dragY / 520) }
+                : undefined
+            }
+          >
+            {/* Vignettes keep chrome legible on bright clips (Story spec). */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-44 bg-gradient-to-b from-black/65 to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-52 bg-gradient-to-t from-black/75 to-transparent" />
 
-          <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top,0px)+16px)]">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-[12px] font-bold text-white">
-                {active.authorName.trim().charAt(0).toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold text-white">{active.authorName}</p>
-                <p className="text-[12px] text-white/70">{formatShortTime(active.createdAt)}</p>
+            {/* Progress bars: one segment per moment in the rail. */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-[calc(env(safe-area-inset-top,0px)+10px)] md:pt-3">
+              {moments.map((moment, index) => {
+                const fill =
+                  activeIndex !== null && index < activeIndex
+                    ? 1
+                    : index === activeIndex
+                      ? progress
+                      : 0;
+                return (
+                  <span
+                    key={moment.id}
+                    className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-white"
+                      style={{ width: `${fill * 100}%` }}
+                    />
+                  </span>
+                );
+              })}
+            </div>
+
+            <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top,0px)+24px)] md:pt-6">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {(() => {
+                  const author =
+                    active.authorId === currentUserId ? currentUser : authorProfiles[active.authorId];
+                  return (
+                    <UserAvatar
+                      name={active.authorName}
+                      photoURL={author?.photoURL}
+                      avatarId={author?.avatarId}
+                      size="md"
+                    />
+                  );
+                })()}
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-semibold leading-tight text-white drop-shadow">
+                    {active.authorName}
+                  </p>
+                  <p className="text-[12px] text-white/75">
+                    {authorProfiles[active.authorId]?.department
+                      ? `${authorProfiles[active.authorId]?.department} · `
+                      : ''}
+                    {formatShortTime(active.createdAt)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMuted((value) => !value)}
+                  aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+                  className="glass-dark gx-press grid h-11 w-11 place-items-center rounded-full text-white"
+                >
+                  {muted ? <VolumeX className="h-4.5 w-4.5" /> : <Volume2 className="h-4.5 w-4.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={closeViewer}
+                  aria-label="Close moment"
+                  className="glass-dark gx-press grid h-11 w-11 place-items-center rounded-full text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={closeViewer}
-              aria-label="Close moment"
-              className="grid h-9 w-9 place-items-center rounded-full bg-white/15 text-white"
+
+            {/* Single tap L/R steps; hold pauses; double-tap appreciates; swipe down dismisses. */}
+            <div
+              className="absolute inset-0 touch-pan-x select-none"
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={() => {
+                pointerStartRef.current = null;
+                setDragY(0);
+                setPaused(false);
+                if (!replyFocused) void videoRef.current?.play().catch(() => undefined);
+              }}
             >
-              <X className="h-4.5 w-4.5" />
-            </button>
-          </div>
-
-          <video
-            ref={videoRef}
-            src={sources[active.id] || undefined}
-            autoPlay
-            playsInline
-            muted={muted}
-            onEnded={() => advance(1)}
-            onClick={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              const tappedLeft = event.clientX - rect.left < rect.width * 0.3;
-              advance(tappedLeft ? -1 : 1);
-            }}
-            onPointerDown={() => {
-              setPaused(true);
-              videoRef.current?.pause();
-            }}
-            onPointerUp={() => {
-              setPaused(false);
-              void videoRef.current?.play().catch(() => undefined);
-            }}
-            onPointerCancel={() => {
-              setPaused(false);
-              void videoRef.current?.play().catch(() => undefined);
-            }}
-            className="h-full w-full bg-black object-contain"
-          />
-
-          {/* Tap zones, kept invisible so the video stays full-bleed. */}
-          <div className="pointer-events-none absolute inset-y-24 left-0 flex w-[30%] items-center justify-start pl-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80">
-              <ChevronLeft className="h-5 w-5" />
-            </span>
-          </div>
-          <div className="pointer-events-none absolute inset-y-24 right-0 flex w-[30%] items-center justify-end pr-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80">
-              <ChevronRight className="h-5 w-5" />
-            </span>
-          </div>
-
-          {paused && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <span className="rounded-full bg-black/40 px-4 py-1.5 text-[12px] font-bold uppercase tracking-widest text-white">
-                Paused
-              </span>
+              <video
+                ref={videoRef}
+                src={sources[active.id] || undefined}
+                autoPlay
+                playsInline
+                muted={muted}
+                onEnded={() => advance(1)}
+                className="pointer-events-none h-full w-full bg-black object-contain"
+              />
             </div>
-          )}
 
-          {/* Glass action bar */}
-          <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-20">
-            <div className="gx-capsule flex items-center justify-between gap-2 px-2 py-1.5">
-              <p className="min-w-0 flex-1 truncate px-2 text-[12px] text-white/80">
-                Tap to advance · hold to pause
-              </p>
-              <button
-                type="button"
-                onClick={() => setMuted((value) => !value)}
-                aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-                className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white"
+            {heartBurst && (
+              <span
+                key={heartBurst.id}
+                aria-hidden="true"
+                className="gx-heart-pop pointer-events-none absolute z-20 text-[#ff5a47] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+                style={{ left: heartBurst.x, top: heartBurst.y }}
               >
-                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleLike(active.id)}
-                aria-pressed={liked.has(active.id)}
-                aria-label="Appreciate this moment"
-                className={`grid h-10 w-10 place-items-center rounded-full ${
-                  liked.has(active.id) ? 'bg-[#ff4d6d] text-white' : 'bg-white/15 text-white'
-                }`}
+                <Heart className="h-24 w-24 fill-current" strokeWidth={1.5} />
+              </span>
+            )}
+
+            {activeIndex !== null && activeIndex > 0 && (
+              <div className="pointer-events-none absolute inset-y-28 left-2 z-10 hidden items-center md:flex">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80">
+                  <ChevronLeft className="h-5 w-5" />
+                </span>
+              </div>
+            )}
+            {activeIndex !== null && activeIndex < moments.length - 1 && (
+              <div className="pointer-events-none absolute inset-y-28 right-2 z-10 hidden items-center md:flex">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80">
+                  <ChevronRight className="h-5 w-5" />
+                </span>
+              </div>
+            )}
+
+            {(paused || replyFocused) && !viewerNotice && (
+              <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+                <span className="glass-dark inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-semibold text-white">
+                  {replyFocused ? 'Paused while replying' : 'Paused'}
+                  <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                </span>
+              </div>
+            )}
+
+            {viewerNotice && (
+              <div
+                role="status"
+                className="gx-pill-in pointer-events-none absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom,0px)+88px)] z-30 flex justify-center"
               >
-                <Heart className={`h-4 w-4 ${liked.has(active.id) ? 'fill-current' : ''}`} />
-              </button>
+                <span className="glass-dark inline-flex max-w-full items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white shadow-float">
+                  {replyState === 'sent' && <Check className="h-4 w-4 text-[#2fd48c]" />}
+                  <span className="truncate">{viewerNotice}</span>
+                </span>
+              </div>
+            )}
+
+            {/* Reply + like bar (§07 Story spec). Own moments show stats/hint instead of self-DM. */}
+            <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-20">
+              <div className="flex items-center gap-2">
+                {canReply ? (
+                  <form
+                    className="glass-dark flex h-12 min-w-0 flex-1 items-center rounded-full pl-4 pr-1"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void handleSendReply();
+                    }}
+                  >
+                    <input
+                      value={reply}
+                      onChange={(event) => setReply(event.target.value)}
+                      onFocus={() => setReplyFocused(true)}
+                      onBlur={() => setReplyFocused(false)}
+                      placeholder={`Reply to ${active.authorName.split(' ')[0]}…`}
+                      aria-label={`Reply to ${active.authorName}`}
+                      maxLength={500}
+                      className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!reply.trim() || replyState === 'sending'}
+                      aria-label="Send reply"
+                      className="gx-press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity disabled:opacity-45"
+                    >
+                      {replyState === 'sending' ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : replyState === 'sent' ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="glass-dark flex h-12 min-w-0 flex-1 items-center rounded-full px-4 text-[13px] text-white/85">
+                    {active.authorId === currentUserId
+                      ? 'Your moment · disappears after 24 hours'
+                      : 'Double-tap to appreciate'}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    const rect = event.currentTarget.closest('.relative')?.getBoundingClientRect();
+                    if (!liked.has(active.id) && rect) {
+                      triggerHeart(rect.width - 44, rect.height - 120);
+                    } else {
+                      toggleLike(active.id);
+                      haptic('light');
+                    }
+                  }}
+                  aria-pressed={liked.has(active.id)}
+                  aria-label="Appreciate this moment"
+                  className={`gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full ${
+                    liked.has(active.id) ? 'bg-coral-fill text-white' : 'glass-dark text-white'
+                  }`}
+                >
+                  <Heart className={`h-5 w-5 ${liked.has(active.id) ? 'fill-current' : ''}`} />
+                </button>
+              </div>
             </div>
           </div>
         </div>

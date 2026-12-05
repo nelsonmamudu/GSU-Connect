@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, BellRing, Check, Megaphone, MessageSquare, Shield, X } from 'lucide-react';
+import { Bell, BellRing, Check, Megaphone, MessageSquare, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   fetchNotifications,
@@ -9,6 +9,7 @@ import {
 } from '../services/notifications';
 import { currentPushState, enablePush, syncExistingPushToken } from '../lib/push';
 import { GlassSheet } from './ui/Glass';
+import { haptic } from '../lib/haptics';
 
 interface NotificationCentreProps {
   uid: string;
@@ -150,13 +151,14 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
         type="button"
         onClick={() => setOpen(true)}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative min-w-[44px] min-h-[44px] -mr-1 rounded-xl flex items-center justify-center text-ink-soft hover:bg-sunken transition-colors cursor-pointer shrink-0"
+        className="gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
       >
-        {unread > 0 ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+        {unread > 0 ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
         {unread > 0 && (
-          <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-danger text-on-brand text-[11px] font-bold flex items-center justify-center tabular-nums">
-            {unread > 99 ? '99+' : unread}
-          </span>
+          <span
+            aria-hidden="true"
+            className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-coral-fill ring-2 ring-bg"
+          />
         )}
       </button>
 
@@ -169,8 +171,8 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
           items.some((n) => !n.readAt) ? (
             <button
               type="button"
-              onClick={() => void markAll()}
-              className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-line px-3 text-[12px] font-semibold text-ink-soft hover:bg-sunken"
+              onClick={() => { haptic('light'); void markAll(); }}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-sunken px-3.5 text-[12px] font-semibold text-ink-2 hover:text-ink"
             >
               <Check className="h-3.5 w-3.5" />
               Mark all read
@@ -179,12 +181,12 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
         }
         size="tall"
       >
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+        <div className="pb-2">
           {pushPrompt && (
             <button
               type="button"
               onClick={() => void askForPush()}
-              className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-brand-subtle/70 p-3 text-left dark:bg-brand-subtle/30"
+              className="gx-press mb-4 flex w-full items-center gap-3 rounded-[24px] border border-brand/20 bg-brand-soft p-3.5 text-left"
             >
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
                 <BellRing className="h-4 w-4" />
@@ -206,14 +208,14 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
               <button
                 type="button"
                 onClick={() => void refresh()}
-                className="min-h-[44px] rounded-xl border border-line px-4 text-sm font-semibold text-ink-soft hover:bg-sunken"
+                className="min-h-[44px] rounded-full border border-line bg-surface px-5 text-[14px] font-semibold text-ink-2 hover:bg-sunken"
               >
                 Try again
               </button>
             </div>
           ) : items.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-sunken text-ink-muted">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-[18px] bg-brand-soft text-brand-ink">
                 <Bell className="h-5 w-5" />
               </div>
               <p className="text-sm font-semibold text-ink">Nothing yet</p>
@@ -222,62 +224,70 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
               </p>
             </div>
           ) : (
-            <ul className="space-y-1.5">
-              {items.map((item) => {
-                const Icon = KIND_ICON[item.kind] ?? Bell;
-                const isUnread = !item.readAt;
+            <div className="space-y-5">
+              {(['Today', 'Earlier'] as const).map((group) => {
+                const todayStart = new Date();
+                todayStart.setHours(0, 0, 0, 0);
+                const grouped = items.filter((item) =>
+                  group === 'Today'
+                    ? Date.parse(item.createdAt) >= todayStart.getTime()
+                    : Date.parse(item.createdAt) < todayStart.getTime()
+                );
+                if (grouped.length === 0) return null;
                 return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => void openItem(item)}
-                      className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors ${
-                        isUnread
-                          ? 'bg-brand-subtle/60 hover:bg-brand-subtle dark:bg-brand-subtle/25 dark:hover:bg-brand-subtle/35'
-                          : 'hover:bg-sunken'
-                      }`}
-                    >
-                      <span
-                        className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${
+                  <section key={group} aria-label={`${group} notifications`}>
+                    <p className="px-2 pb-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+                      {group}
+                    </p>
+                    <ul className="divide-y divide-line overflow-hidden rounded-[28px] border border-line bg-surface">
+                      {grouped.map((item) => {
+                        const Icon = KIND_ICON[item.kind] ?? Bell;
+                        const isUnread = !item.readAt;
+                        const tone =
                           item.kind === 'notice'
-                            ? 'bg-brand-subtle text-brand dark:bg-brand-subtle/40'
+                            ? 'bg-brand-soft text-brand-ink'
                             : item.kind === 'moderation'
-                              ? 'bg-warn-bg text-warn'
-                              : 'bg-sunken text-ink-soft'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span
-                            className={`truncate text-[13.5px] ${
-                              isUnread ? 'font-bold text-ink' : 'font-semibold text-ink-soft'
-                            }`}
-                          >
-                            {item.title}
-                          </span>
-                          <span className="shrink-0 text-[11px] text-ink-muted">
-                            {timeLabel(item.createdAt)}
-                          </span>
-                        </span>
-                        {item.body && (
-                          <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-ink-muted">
-                            {item.body}
-                          </span>
-                        )}
-                      </span>
-                      {isUnread && (
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"
-                        />
-                      )}
-                    </button>
-                  </li>
+                              ? 'bg-gold-soft text-gold-ink'
+                              : item.kind === 'chat'
+                                ? 'bg-sky-soft text-sky-ink'
+                                : 'bg-coral-soft text-coral-ink';
+                        return (
+                          <li key={item.id} className={isUnread ? 'bg-brand-soft/35' : undefined}>
+                            <button
+                              type="button"
+                              onClick={() => { haptic('light'); void openItem(item); }}
+                              className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-sunken/70"
+                            >
+                              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
+                                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-baseline justify-between gap-2">
+                                  <span className={`truncate text-[14px] leading-snug ${isUnread ? 'font-bold text-ink' : 'font-semibold text-ink-2'}`}>
+                                    {item.title}
+                                  </span>
+                                  <span className="shrink-0 text-[12px] tabular-nums text-ink-3">
+                                    {timeLabel(item.createdAt)}
+                                  </span>
+                                </span>
+                                {item.body && (
+                                  <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-ink-2">
+                                    {item.body}
+                                  </span>
+                                )}
+                              </span>
+                              {isUnread && (
+                                <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-coral-fill" />
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
                 );
               })}
-            </ul>
+            </div>
           )}
         </div>
       </GlassSheet>

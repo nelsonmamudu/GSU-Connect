@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { BACK_PRIORITY, pushBackHandler } from '../../lib/backButton';
 
 /**
- * Solid soft primitives.
+ * Floating chrome primitives (GSU Connect 2.0).
  *
- * Three shared behaviours live here so every screen gets the same physics:
+ * Liquid Glass material comes from `styles/glass.css`; these components own the
+ * interaction physics on top of it:
+ *
  *
  *  - `GlassSheet` slides up from the bottom, dismisses on a fast flick or a long
  *    pull from its header, and never traps focus behind the sheet.
@@ -18,7 +21,7 @@ import { X } from 'lucide-react';
  * Reduced motion is honoured once, here.
  */
 
-function usePrefersReducedMotion(): boolean {
+export function usePrefersReducedMotion(): boolean {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -49,20 +52,31 @@ function usePopOnChange(value: unknown, reduce: boolean): boolean {
  * Split into its own component so the settle animation is driven once per tab
  * change (a component that re-renders every few seconds must not replay it).
  */
-export function TabGlide({ index }: { index: number }) {
+export function TabGlide({
+  index,
+  count = 4,
+  inset = 6,
+  className = '',
+}: {
+  index: number;
+  count?: number;
+  inset?: number;
+  className?: string;
+}) {
   const reduce = usePrefersReducedMotion();
   const pop = usePopOnChange(index, reduce);
+  const safeCount = Math.max(1, count);
+  const safeIndex = Math.min(Math.max(0, index), safeCount - 1);
 
   return (
     <span
       aria-hidden="true"
-      className="gx-tab-glide"
+      className={`gx-tab-glide ${className}`}
       style={{
-        width: 'calc((100% - 12px) / 5)',
-        transform: `translate3d(${index * 100}%, 0, 0)`,
-        transition: reduce
-          ? 'none'
-          : 'transform 420ms cubic-bezier(0.32, 0.72, 0, 1)',
+        left: `${inset}px`,
+        width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
+        transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
+        transition: reduce ? 'none' : 'transform 500ms cubic-bezier(0.32, 1.28, 0.5, 1)',
       }}
     >
       <span className={pop ? 'gx-glide-pop block h-full w-full rounded-full' : 'block h-full w-full'} />
@@ -71,22 +85,32 @@ export function TabGlide({ index }: { index: number }) {
 }
 
 export function useSheetOpen(open: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
+    const close = () => onCloseRef.current();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        close();
       }
     };
     document.addEventListener('keydown', onKey);
+    // Android hardware back closes the top sheet before any tab/chat navigation.
+    const unregisterBack = pushBackHandler(() => {
+      close();
+      return true;
+    }, BACK_PRIORITY.overlay);
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      unregisterBack();
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open]);
 }
 
 interface GlassSheetProps {
@@ -142,7 +166,7 @@ export function GlassSheet({
     const timer = window.setTimeout(() => {
       setMounted(false);
       setDragY(0);
-    }, 200);
+    }, 240);
     return () => window.clearTimeout(timer);
   }, [open]);
 
@@ -189,7 +213,7 @@ export function GlassSheet({
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))]">
       <button
         type="button"
         aria-label="Close"
@@ -204,8 +228,8 @@ export function GlassSheet({
         aria-labelledby={titleId}
         className="gx-sheet gx-rim relative flex w-full max-w-xl flex-col overflow-hidden outline-none"
         style={{
-          height: size === 'tall' ? '90dvh' : 'auto',
-          maxHeight: '92dvh',
+            height: size === 'tall' ? '90dvh' : 'auto',
+          maxHeight: 'calc(100dvh - 24px)',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           transform:
             reduce || shown ? `translate3d(0, ${dragY}px, 0)` : 'translate3d(0, 100%, 0)',
@@ -214,30 +238,32 @@ export function GlassSheet({
             ? 'none'
             : reduce
               ? 'opacity 150ms ease-out'
-              : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1)',
+              : shown
+                ? 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)'
+                : 'transform 240ms cubic-bezier(0.4, 0, 1, 1)',
         }}
       >
         <div
-          className="relative z-10 flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3"
+          className="relative z-10 flex shrink-0 items-start justify-between gap-3 px-6 pb-3 pt-3"
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           style={{ touchAction: dragging ? 'none' : 'pan-y' }}
         >
-          <div className="min-w-0">
+          <div className="min-w-0 pt-1">
             <div
               aria-hidden="true"
-              className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-muted/35 sm:hidden"
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-3/40 sm:hidden"
             />
             <h2
               id={titleId}
-              className="truncate font-display text-lg font-extrabold tracking-tight text-ink"
+              className="truncate font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.03em] text-ink"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{subtitle}</p>
+              <p className="mt-1 text-[13px] leading-snug text-ink-2">{subtitle}</p>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -246,9 +272,9 @@ export function GlassSheet({
               type="button"
               onClick={onClose}
               aria-label={`Close ${title}`}
-              className="gx-chip gx-press-sm grid h-9 w-9 place-items-center text-ink-soft"
+              className="gx-chip gx-press-sm grid h-11 w-11 shrink-0 place-items-center text-ink-2"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -334,7 +360,7 @@ export function GlassSegmented<T extends string>({
             width: rect.width,
             transition: reduce
               ? 'none'
-              : 'left 320ms cubic-bezier(0.32, 0.72, 0, 1), width 320ms cubic-bezier(0.32, 0.72, 0, 1)',
+              : 'left 500ms cubic-bezier(0.32, 1.28, 0.5, 1), width 500ms cubic-bezier(0.32, 1.28, 0.5, 1)',
           }}
         />
       )}
@@ -348,13 +374,21 @@ export function GlassSegmented<T extends string>({
             data-seg={item.key}
             aria-selected={active}
             onClick={() => onChange(item.key)}
-            className={`gx-press relative z-10 inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors ${
-              active ? 'text-ink' : 'text-ink-muted hover:text-ink-soft'
+            className={`gx-press relative z-10 inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${
+              active
+                ? rect
+                  ? 'text-ink'
+                  : 'bg-surface text-ink shadow-sm'
+                : 'text-ink-2 hover:text-ink'
             }`}
           >
             {item.label}
             {typeof item.count === 'number' && item.count > 0 && (
-              <span className="rounded-full bg-brand/15 px-1.5 text-[12px] font-bold tabular-nums text-brand">
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums ${
+                  active ? 'bg-sunken text-ink' : 'bg-brand-soft text-brand-ink'
+                }`}
+              >
                 {item.count > 99 ? '99+' : item.count}
               </span>
             )}

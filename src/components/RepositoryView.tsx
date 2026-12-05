@@ -1,9 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Download,
   Eye,
-  FileText,
   Filter,
   GraduationCap,
   Plus,
@@ -43,7 +42,17 @@ import {
   ResourceCategory,
   ResourceLevel,
 } from '../types';
+import { haptic } from '../lib/haptics';
 import { RoleBadge } from './RoleBadge';
+
+function fileTypeTone(fileName: string, mimeType?: string): string {
+  const probe = `${fileName} ${mimeType || ''}`.toLowerCase();
+  if (probe.includes('pdf')) return 'bg-coral-soft text-coral-ink';
+  if (/\.pptx?\b|presentation|powerpoint/.test(probe)) return 'bg-gold-soft text-gold-ink';
+  if (/\.docx?\b|wordprocessingml|msword/.test(probe)) return 'bg-sky-soft text-sky-ink';
+  if (/\.(png|jpe?g|webp|gif)\b|image\//.test(probe)) return 'bg-pink-soft text-ink';
+  return 'bg-brand-soft text-brand-ink';
+}
 
 interface RepositoryViewProps {
   currentUser: AppUser;
@@ -52,6 +61,8 @@ interface RepositoryViewProps {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  /** Incremented by Create → Share a file to open the upload sheet. */
+  composeNonce?: number;
 }
 
 export const RepositoryView: React.FC<RepositoryViewProps> = ({
@@ -61,6 +72,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  composeNonce = 0,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaculty, setSelectedFaculty] = useState<string>('All');
@@ -249,6 +261,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     setUploadOpen(true);
   };
 
+  const lastComposeNonceRef = useRef(composeNonce);
+  useEffect(() => {
+    if (composeNonce === lastComposeNonceRef.current) return;
+    lastComposeNonceRef.current = composeNonce;
+    if (composeNonce > 0) openUploadModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeNonce]);
+
   const handleUploadFacultyChange = (nextFaculty: string) => {
     setUploadFaculty(nextFaculty);
     const matching = departments.filter((d) => d.faculty === nextFaculty);
@@ -370,43 +390,46 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
-      {/* Header Banner */}
-      <div className="glass-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="space-y-0.5">
-          <h2 className="text-base sm:text-lg font-bold text-ink">
-            Academic Resource Repository
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Share and download past questions, lecture handouts, lab manuals, and study notes across GSU departments.
+      {/* Header & primary actions */}
+      <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">Library</h2>
+          <p className="text-[13px] text-ink-2">
+            Past questions, handouts, lab manuals & study notes
           </p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setOnlyMine((v) => !v)}
+            onClick={() => {
+              haptic('selection');
+              setOnlyMine((v) => !v);
+            }}
             aria-pressed={onlyMine}
-            className={`min-h-[44px] px-3 rounded-2xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors ${
               onlyMine
-                ? 'border-brand bg-brand-subtle text-brand'
-                : 'border-line text-ink-soft hover:bg-sunken'
+                ? 'chip-selected'
+                : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
             }`}
           >
-            My Uploads
+            My uploads
           </button>
           <button
             type="button"
-            onClick={openUploadModal}
-            className="min-h-[44px] px-4 rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+            onClick={() => {
+              haptic('light');
+              openUploadModal();
+            }}
+            className="gx-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-4 text-[14px] font-bold text-on-brand"
           >
-            <Upload className="w-4 h-4" />
-            <span>Upload Material</span>
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>Share a file</span>
           </button>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="glass-card p-4 space-y-3">
+      <div className="space-y-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card">
         <div className="relative">
           <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -415,14 +438,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search course code or title"
             aria-label="Search academic resources"
-            className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15"
+            className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-surface focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear resource search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -441,7 +464,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 setSelectedFaculty(e.target.value);
                 setSelectedDepartment('All');
               }}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="All">All Faculties</option>
               {facultyOptions.map((fac) => (
@@ -460,7 +483,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               id="repoDeptFilter"
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="All">All Departments</option>
               {filterDepartments.map((dept) => (
@@ -479,7 +502,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               id="repoLevelFilter"
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="All">All Levels</option>
               {RESOURCE_LEVELS.map((lvl) => (
@@ -498,7 +521,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               id="repoCategoryFilter"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="All">All Material Types</option>
               {RESOURCE_CATEGORIES.map((cat) => (
@@ -521,7 +544,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <button
               type="button"
               onClick={toggleMyDeptLevel}
-              className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
                 isMyDeptLevelActive
                   ? 'bg-brand border-brand text-on-brand'
                   : 'bg-brand-subtle/80 dark:bg-brand-subtle/40 border-success-line text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/50'
@@ -539,7 +562,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               aria-label="Sort resources"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'newest' | 'downloads' | 'courseCode')}
-              className="min-h-[32px] px-2.5 rounded-lg border border-line glass-field text-[12px] font-semibold text-ink-soft focus:outline-none focus:border-brand"
+              className="min-h-[44px] px-2.5 rounded-lg border border-line glass-field text-[12px] font-semibold text-ink-soft focus:outline-none focus:border-focus"
             >
               <option value="newest">Sort: Newest</option>
               <option value="downloads">Sort: Most Downloaded</option>
@@ -612,7 +635,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   type="button"
                   disabled={reviewingId === item.id}
                   onClick={() => handleReview(item, 'approve')}
-                  className="min-h-[36px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
+                  className="min-h-[44px] rounded-md bg-brand px-3 text-[12px] font-semibold text-on-brand disabled:opacity-60 cursor-pointer"
                 >
                   Approve
                 </button>
@@ -620,7 +643,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   type="button"
                   disabled={reviewingId === item.id}
                   onClick={() => handleReview(item, 'reject')}
-                  className="min-h-[36px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
+                  className="min-h-[44px] rounded-md border border-danger-line px-3 text-[12px] font-semibold text-danger disabled:opacity-60 cursor-pointer"
                 >
                   Reject
                 </button>
@@ -650,7 +673,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-1 inline-flex items-center justify-center min-h-[40px] px-4 rounded-xl bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
+              className="mt-1 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
             >
               Clear Filters
             </button>
@@ -658,7 +681,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <button
               type="button"
               onClick={openUploadModal}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer"
+              className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Upload First Material</span>
@@ -675,7 +698,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             return (
               <article
                 key={item.id}
-                className="glass-panel p-4 flex flex-col justify-between gap-3"
+                className="flex flex-col justify-between gap-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
@@ -705,14 +728,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                             type="button"
                             onClick={() => handleDelete(item)}
                             disabled={deletingId === item.id}
-                            className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
+                            className="min-h-[44px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {deletingId === item.id ? 'Deleting...' : 'Confirm'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[32px] px-2 rounded-lg border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
+                            className="min-h-[44px] px-2 rounded-lg border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -724,7 +747,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                           disabled={deletingId === item.id}
                           aria-label={`Delete ${item.title}`}
                           title="Delete material"
-                          className="min-w-[36px] min-h-[36px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 shrink-0 cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -747,21 +770,20 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   {/* File row: type badge, name, then the metadata as discrete chips. */}
                   <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken/70 px-2.5 py-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <div className="relative grid h-10 w-9 shrink-0 place-items-center rounded-lg bg-brand-subtle text-brand">
-                        <FileText className="h-4 w-4" aria-hidden="true" />
-                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-[3px] bg-brand px-1 py-px text-[7.5px] font-extrabold uppercase leading-none tracking-[0.04em] text-on-brand">
-                          {fileTypeLabel(item.fileName)}
-                        </span>
-                      </div>
+                      <span
+                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}
+                      >
+                        {fileTypeLabel(item.fileName)}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12px] font-bold text-ink-soft">
                           {item.fileName}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-ink-muted">
+                          <span className="inline-flex items-center rounded bg-surface px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-ink-muted">
                             {formatFileSize(item.fileSizeBytes)}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-ink-muted">
+                          <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-ink-muted">
                             <Download className="h-2.5 w-2.5" aria-hidden="true" />
                             {item.downloadCount}
                           </span>
@@ -776,7 +798,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                           onClick={() => setPreviewItem(item)}
                           aria-label={`Preview ${item.title}`}
                           title="Preview material"
-                          className="min-w-[38px] min-h-[40px] px-2.5 rounded-xl border border-line/80 glass-card hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          className="min-w-[38px] min-h-[44px] px-2.5 rounded-xl border border-line/80 glass-card hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">Preview</span>
@@ -786,7 +808,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                         type="button"
                         onClick={() => handleDownload(item)}
                         disabled={downloadingId === item.id}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="min-h-[44px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>{downloadingId === item.id ? 'Saving...' : 'Download'}</span>
@@ -834,7 +856,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className="min-h-[40px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
           >
             {loadingMore ? 'Loading more...' : 'Load more study materials'}
           </button>
@@ -844,7 +866,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       {/* Upload Material Modal */}
       {uploadOpen && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Upload Academic Material
@@ -853,7 +875,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 type="button"
                 onClick={() => setUploadOpen(false)}
                 aria-label="Close upload dialog"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -913,7 +935,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     value={courseCode}
                     onChange={(e) => setCourseCode(e.target.value)}
                     placeholder="e.g., PHYS 401"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink uppercase focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink uppercase focus:outline-none focus:border-focus"
                   />
                 </div>
 
@@ -928,7 +950,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     id="resCategory"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ResourceCategory)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {RESOURCE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -954,7 +976,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Quantum Mechanics Past Questions (2021–2024)"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -969,7 +991,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   id="resScopeTier"
                   value={uploadScopeTier}
                   onChange={(e) => setUploadScopeTier(e.target.value as ScopeTier)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 >
                   <option value="global">University-wide</option>
                   <option value="faculty">Faculty</option>
@@ -999,7 +1021,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     id="resFaculty"
                     value={uploadFaculty}
                     onChange={(e) => handleUploadFacultyChange(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {facultyOptions.map((fac) => (
                       <option key={fac} value={fac}>
@@ -1020,7 +1042,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     id="resDepartment"
                     value={uploadDepartment}
                     onChange={(e) => setUploadDepartment(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {uploadDepartments.map((dept) => (
                       <option key={dept.id} value={dept.name}>
@@ -1041,7 +1063,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     id="resLevel"
                     value={uploadLevel}
                     onChange={(e) => setUploadLevel(e.target.value as ResourceLevel)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-brand"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
                   >
                     {RESOURCE_LEVELS.map((lvl) => (
                       <option key={lvl} value={lvl}>
@@ -1066,7 +1088,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Mention lecturer name, semester, or key chapters included..."
-                  className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 

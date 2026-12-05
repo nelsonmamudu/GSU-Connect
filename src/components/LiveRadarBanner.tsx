@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { MapPin, Timer, X } from 'lucide-react';
+import { MapPin, Pencil, Timer, X } from 'lucide-react';
 import { ChatThread, formatShortTime, RADAR_STATUS_LABELS, ROLE_LABELS } from '../types';
 
 interface LiveRadarBannerProps {
@@ -52,131 +52,135 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
     const status = chat.radarStatus;
     const countdown = chat.radarExamAt ? formatCountdownText(chat.radarExamAt, nowMs) : null;
 
-    const paletteClass =
+    // Blueprint §08: compact radar chip / card under the thread header, ink-on-tint.
+    const toneClass =
       status === 'class_cancelled'
-        ? 'border-danger-line dark:border-danger/60 bg-danger-bg/90 dark:bg-danger-bg/40'
+        ? 'border-coral/25 bg-coral-soft text-coral-ink'
         : status === 'venue_changed'
-          ? 'border-warn-line dark:border-warn/60 bg-warn-bg/90 dark:bg-warn-bg/35'
+          ? 'border-gold/30 bg-gold-soft text-gold-ink'
           : status === 'exam_countdown'
-            ? 'border-info-line dark:border-info/60 bg-info-bg/90 dark:bg-info-bg/35'
-            : 'border-success-line dark:border-success-line/60 bg-brand-subtle/90 dark:bg-brand-subtle/35';
+            ? 'border-sky/25 bg-sky-soft text-sky-ink'
+            : 'border-brand/25 bg-brand-soft text-brand-ink';
 
     const badgeClass =
       status === 'class_cancelled'
-        ? 'bg-danger text-danger-on'
+        ? 'bg-coral-fill text-white'
         : status === 'venue_changed'
-          ? 'bg-warn text-warn-on'
+          ? 'bg-gold text-on-gold'
           : status === 'exam_countdown'
-            ? 'bg-info text-info-on'
+            ? 'bg-sky-fill text-white'
             : 'bg-brand text-on-brand';
 
     return (
-      <div className={`shrink-0 px-3 sm:px-5 py-2.5 border-b ${paletteClass}`}>
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`px-2 py-0.5 rounded-lg text-[12px] font-bold inline-flex items-center gap-1 ${badgeClass}`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-surface animate-pulse" />
-                <span>{RADAR_STATUS_LABELS[status]}</span>
-              </span>
-              {chat.radarCourseCode && (
-                <span className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-surface/80 border border-line/80 dark:border-line text-[12px] font-mono font-bold text-ink">
-                  {chat.radarCourseCode}
+      <div className="shrink-0 px-3 pt-2 sm:px-5">
+        <div
+          role="status"
+          className={`rounded-[20px] border px-3.5 py-3 ${toneClass}`}
+        >
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold leading-none ${badgeClass}`}
+                >
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" aria-hidden="true" />
+                  <span>{RADAR_STATUS_LABELS[status]}</span>
                 </span>
-              )}
-              {chat.radarVenue && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink">
-                  <MapPin className="w-3.5 h-3.5 shrink-0 text-brand" />
-                  <span>{chat.radarVenue}</span>
-                </span>
-              )}
-            </div>
-
-            {chat.radarNote && (
-              <p className="text-xs text-ink-soft leading-snug">
-                {chat.radarNote}
-              </p>
-            )}
-
-            {(chat.radarExamTitle || countdown) && (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
-                <span className="inline-flex items-center gap-1 font-semibold text-info">
-                  <Timer className="w-3.5 h-3.5 shrink-0" />
-                  <span>{chat.radarExamTitle || 'Upcoming Exam'}</span>
-                </span>
-                {countdown && (
-                  <span
-                    className={`px-2 py-0.5 rounded-lg font-mono text-[12px] font-bold tabular-nums ${
-                      countdown.expired
-                        ? 'bg-danger text-danger-on'
-                        : 'bg-ink text-on-dark dark:bg-sunken dark:text-ink'
-                    }`}
-                  >
-                    {countdown.label}
+                {chat.radarCourseCode && (
+                  <span className="rounded-full border border-current/15 bg-surface/70 px-2 py-0.5 font-mono text-[12px] font-bold">
+                    {chat.radarCourseCode}
+                  </span>
+                )}
+                {chat.radarVenue && (
+                  <span className="inline-flex min-w-0 items-center gap-1 text-[13px] font-semibold text-ink">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{chat.radarVenue}</span>
                   </span>
                 )}
               </div>
-            )}
 
-            <p className="text-[12px] text-ink-muted">
-              Live Radar by{' '}
-              <span className="font-semibold text-ink-soft">
-                {chat.radarUpdatedByName || 'Moderator'}
-              </span>
-              {chat.radarUpdatedByRole ? ` (${ROLE_LABELS[chat.radarUpdatedByRole]})` : ''}
-              {chat.radarUpdatedAt ? ` · ${formatShortTime(chat.radarUpdatedAt)}` : ''}
-            </p>
-          </div>
-
-          {canBroadcastRadar && (
-            <div className="flex items-center gap-1 shrink-0">
-              {confirmingClear ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={radarSaving}
-                    onClick={async () => {
-                      await onClear();
-                      setConfirmingClear(false);
-                    }}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
-                  >
-                    {radarSaving ? '...' : 'Clear'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={radarSaving}
-                    onClick={() => setConfirmingClear(false)}
-                    className="min-h-[32px] px-2 rounded-lg bg-white/90 dark:bg-surface/90 border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
-                  >
-                    Keep
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={onEdit}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-white/90 dark:bg-surface/90 border border-line/80 dark:border-line text-[12px] font-semibold text-ink-soft hover:bg-white cursor-pointer"
-                  >
-                    Update
-                  </button>
-                  <button
-                    type="button"
-                    disabled={radarSaving}
-                    onClick={() => setConfirmingClear(true)}
-                    aria-label="Clear active radar"
-                    title="Clear live radar"
-                    className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-white/80 dark:hover:bg-sunken/80 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </>
+              {chat.radarNote && (
+                <p className="text-[13px] leading-snug text-ink-2">{chat.radarNote}</p>
               )}
+
+              {(chat.radarExamTitle || countdown) && (
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                    <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{chat.radarExamTitle || 'Upcoming Exam'}</span>
+                  </span>
+                  {countdown && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[12px] font-bold tabular-nums ${
+                        countdown.expired
+                          ? 'bg-coral-fill text-white'
+                          : 'bg-ink text-bg'
+                      }`}
+                    >
+                      {countdown.label}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <p className="text-[12px] text-ink-2">
+                By{' '}
+                <span className="font-semibold text-ink">
+                  {chat.radarUpdatedByName || 'Moderator'}
+                </span>
+                {chat.radarUpdatedByRole ? ` (${ROLE_LABELS[chat.radarUpdatedByRole]})` : ''}
+                {chat.radarUpdatedAt ? ` · ${formatShortTime(chat.radarUpdatedAt)}` : ''}
+              </p>
             </div>
-          )}
+
+            {canBroadcastRadar && (
+              <div className="-mr-1.5 -mt-1 flex shrink-0 items-center gap-1">
+                {confirmingClear ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={radarSaving}
+                      onClick={async () => {
+                        await onClear();
+                        setConfirmingClear(false);
+                      }}
+                      className="min-h-[44px] rounded-full bg-coral-fill px-3.5 text-[13px] font-bold text-white disabled:opacity-60"
+                    >
+                      {radarSaving ? 'Clearing…' : 'Clear'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={radarSaving}
+                      onClick={() => setConfirmingClear(false)}
+                      className="min-h-[44px] rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink"
+                    >
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onEdit}
+                      aria-label="Update live class radar"
+                      className="grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-ink ring-1 ring-line"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={radarSaving}
+                      onClick={() => setConfirmingClear(true)}
+                      aria-label="Clear active radar"
+                      className="grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-surface/80"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );

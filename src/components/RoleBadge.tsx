@@ -18,24 +18,26 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
   const canonicalRole = founder ? 'founder' : normalizeUserRole(role) || 'student';
   if (canonicalRole === 'student' && !showStudent) return null;
 
-  const tone =
-    canonicalRole === 'founder'
-      ? inverted
-        ? 'text-warn-line bg-white/15 ring-1 ring-warn-line/40'
-        : 'text-warn bg-warn-line/80 dark:bg-warn-bg/70 ring-1 ring-warn/30'
-      : inverted
-        ? 'text-success-line bg-white/15'
-        : canonicalRole === 'faculty_admin'
-          ? 'text-brand bg-brand-subtle/80 dark:bg-brand-subtle/80'
-          : canonicalRole === 'lecturer'
-            ? 'text-warn bg-warn-line/80 dark:bg-warn-bg/70'
-            : canonicalRole === 'dept_admin' || canonicalRole === 'class_rep'
-              ? 'text-success bg-success-line/80 dark:bg-success-bg/70'
-              : 'text-ink-body bg-sunken dark:text-ink-soft';
+  // Blueprint §05 / RolePill: every role pill is an ink-on-soft pair that
+  // passes WCAG AA in both themes — Green class reps, Sky lecturers,
+  // Gold founder & admins, Pink alumni.
+  const tone = inverted
+    ? 'bg-white/20 text-white ring-1 ring-white/25'
+    : canonicalRole === 'founder' ||
+        canonicalRole === 'faculty_admin' ||
+        canonicalRole === 'dept_admin'
+      ? 'bg-gold-soft text-gold-ink'
+      : canonicalRole === 'lecturer'
+        ? 'bg-sky-soft text-sky-ink'
+        : canonicalRole === 'class_rep'
+          ? 'bg-brand-soft text-brand-ink'
+          : canonicalRole === 'alumni'
+            ? 'bg-pink-soft text-ink'
+            : 'bg-sunken text-ink-2';
 
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[12px] font-semibold tracking-tight whitespace-nowrap shrink-0 ${tone}`}
+      className={`inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[12px] font-semibold leading-none ${tone}`}
     >
       {roleLabel(canonicalRole)}
     </span>

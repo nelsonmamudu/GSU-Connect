@@ -1004,7 +1004,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             type="button"
             onClick={() => setAdminError(null)}
             aria-label="Dismiss admin error"
-            className="text-danger hover:text-danger hover:text-danger-line cursor-pointer"
+            className="text-danger hover:text-danger-line cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1030,7 +1030,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 readOnly
                 value={inviteLink}
                 onFocus={(e) => e.target.select()}
-                className="w-full min-h-[44px] px-3.5 rounded-lg border border-line bg-sunken text-sm text-ink font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="w-full min-h-[44px] px-3.5 rounded-full border border-line bg-sunken text-sm text-ink font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               />
             )}
           </div>
@@ -1041,7 +1041,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             aria-label="New registration link"
             value={inviteLink}
             onFocus={(e) => e.target.select()}
-            className="w-full min-h-[44px] px-3.5 rounded-lg border border-line bg-sunken text-sm text-ink font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="w-full min-h-[44px] px-3.5 rounded-full border border-line bg-sunken text-sm text-ink font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         )}
         {cohortNotice && <p role="status">{cohortNotice}</p>}
@@ -1058,7 +1058,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {subTab === 'pending' && (
         <>
           {scopedPending.length > 0 && (
-            <div className="space-y-2.5 glass-hero p-4">
+            <div className="space-y-2.5 rounded-[28px] border border-line bg-surface p-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Field label="Search pending sign-ups" htmlFor="pending-search" hideLabel className="flex-1">
                   <Input
@@ -1158,11 +1158,11 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   <Card key={user.uid} className="overflow-hidden !p-0">
                     {/* A todo strip: every unverified sign-up reads as work waiting. */}
                     <div className="flex items-center justify-between gap-2 border-b border-line bg-warn-bg/60 px-4 py-2">
-                      <span className="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-warn">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-warn">
                         <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
                         Awaiting review
                       </span>
-                      <span className="text-[10px] font-semibold text-ink-muted">
+                      <span className="text-[12px] font-semibold text-ink-muted">
                         {formatDateTime(user.createdAt)}
                       </span>
                     </div>
@@ -1212,7 +1212,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </p>
 
                         <p
-                          className="text-[11.5px] font-mono text-ink-muted truncate"
+                          className="text-[12px] font-mono text-ink-muted truncate"
                           title={user.email || undefined}
                         >
                           {user.email || '—'}
@@ -1252,7 +1252,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                     <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-sunken/70 px-3 py-2">
                       <span className="min-w-0">
-                        <span className="block text-[9.5px] font-extrabold uppercase tracking-[0.07em] text-ink-muted">
+                        <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-ink-muted">
                           Evidence
                         </span>
                         <span className="mt-0.5 block truncate text-[12px] font-semibold text-ink-soft">
@@ -1262,7 +1262,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </span>
                       </span>
                       <span
-                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.05em] ${
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-[0.05em] ${
                           user.proofMethod
                             ? 'bg-success-bg text-success'
                             : 'bg-warn-bg text-warn'
@@ -1414,7 +1414,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 return (
                   <div
                     key={report.id}
-                    className="glass-hero p-5 space-y-3.5"
+                    className="rounded-[28px] border border-line bg-surface p-5 space-y-3.5"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-0.5">
@@ -1422,9 +1422,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           <span className="text-sm font-bold text-ink">
                             {report.reason}
                           </span>
-                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                          <span aria-hidden="true" className="text-ink-3">·</span>
                           <span className="text-xs text-ink-body dark:text-ink-soft">{report.chatName}</span>
-                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                          <span aria-hidden="true" className="text-ink-3">·</span>
                           <span className="text-xs text-ink-muted font-mono tabular-nums">
                             {formatDateTime(report.createdAt)}
                           </span>
@@ -1465,7 +1465,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           type="button"
                           disabled={busyId === report.id}
                           onClick={() => handleDeleteReportedMessage(report)}
-                          className="min-h-[42px] px-3.5 rounded-xl bg-warn-bg dark:bg-warn-bg/60 hover:bg-warn-line hover:bg-warn/60 text-warn dark:text-warn-line text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-full bg-warn-bg dark:bg-warn-bg/60 hover:bg-warn-line hover:bg-warn/60 text-warn text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                           <span>Delete Message</span>
@@ -1475,7 +1475,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === report.id}
                             onClick={() => handleSuspendReportedUser(report)}
-                            className="min-h-[42px] px-3.5 rounded-xl bg-danger hover:bg-danger text-danger-on text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[44px] px-3.5 rounded-full bg-danger hover:bg-danger text-danger-on text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Ban className="w-4 h-4" />
                             <span>Suspend User</span>
@@ -1485,7 +1485,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           type="button"
                           disabled={busyId === report.id}
                           onClick={() => handleDismissReport(report.id)}
-                          className="min-h-[42px] px-3.5 rounded-xl border border-line hover:bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-full border border-line hover:bg-sunken text-ink-soft text-[13px] font-semibold cursor-pointer"
                         >
                           Dismiss
                         </button>
@@ -1527,7 +1527,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="Search users"
-                className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                className="w-full min-h-[44px] pl-10 pr-10 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {userSearch && (
                 <button
@@ -1558,7 +1558,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setUserError(null)}
                 aria-label="Dismiss user error"
-                className="text-danger hover:text-danger hover:text-danger-line cursor-pointer shrink-0"
+                className="text-danger hover:text-danger-line cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1722,7 +1722,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         value={user.department}
                         disabled={busyId === user.uid}
                         onChange={(e) => handleRequestDepartmentChange(user, e.target.value)}
-                        className="min-h-[42px] max-w-[200px] px-2.5 rounded-xl border border-line bg-sunken text-xs font-medium text-ink focus:outline-none focus:border-brand disabled:opacity-60"
+                        className="min-h-[44px] max-w-[200px] px-2.5 rounded-full border border-line bg-sunken text-[13px] font-medium text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
                         {!departments.some((d) => d.name === user.department) && (
                           <option value={user.department}>{user.department}</option>
@@ -1739,7 +1739,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         value={user.role}
                         disabled={busyId === user.uid || isSelf}
                         onChange={(e) => handleRequestRoleChange(user, e.target.value as UserRole)}
-                        className="min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
+                        className="min-h-[44px] px-3 rounded-full border border-line bg-sunken text-[13px] font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
                         {user.role === 'founder' && (
                           <option value="founder" disabled>Founder</option>
@@ -1756,7 +1756,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           type="button"
                           disabled={busyId === user.uid}
                           onClick={() => handleToggleSuspend(user)}
-                          className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                          className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             isSuspended
                               ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/60'
                               : 'bg-danger-bg dark:bg-danger-bg/50 text-danger hover:bg-danger-line hover:bg-danger/60'
@@ -1780,7 +1780,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                   {user.is_alumni && !isSelf && (
                     <div className="pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-2.5">
-                      <label className="inline-flex items-center gap-2.5 text-xs font-medium text-ink-soft cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2.5 text-[13px] font-medium text-ink-soft cursor-pointer select-none">
                         <button
                           type="button"
                           role="switch"
@@ -1808,7 +1808,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           type="button"
                           disabled={busyId === user.uid}
                           onClick={() => setExpireTarget(user)}
-                          className="min-h-[36px] px-3 rounded-xl border border-danger-line dark:border-danger/70 bg-danger-bg/70 dark:bg-danger-bg/40 hover:bg-danger-line hover:bg-danger/50 text-danger text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                          className="min-h-[44px] px-3 rounded-full border border-danger-line dark:border-danger/70 bg-danger-bg/70 dark:bg-danger-bg/40 hover:bg-danger-line hover:bg-danger/50 text-danger text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
                         >
                           <Clock className="w-3.5 h-3.5" />
                           <span>Expire account</span>
@@ -1840,7 +1840,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Groups Directory & Creation */}
       {subTab === 'groups' && (
         <div className="space-y-3">
-          <div className="glass-hero p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[28px] border border-line bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1848,7 +1848,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 value={groupSearch}
                 onChange={(e) => setGroupSearch(e.target.value)}
                 placeholder="Search groups"
-                className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                className="w-full min-h-[44px] pl-10 pr-10 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {groupSearch && (
                 <button
@@ -1866,7 +1866,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCreateGroupOpen(true)}
-                className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-full bg-brand hover:bg-brand-strong text-on-brand text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create Group</span>
@@ -1931,7 +1931,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           type="button"
                           onClick={() => onOpenGroup(group.id)}
                           aria-label={`Open ${group.name}`}
-                          className="min-h-[40px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-full bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                           <span>Open</span>
@@ -1943,18 +1943,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           disabled={busyId === group.id}
                           onClick={() => setConfirmDeleteGroupId(group.id)}
                           aria-label={`Delete ${group.name}`}
-                          className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 transition-colors cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                       {group.type === 'custom' && confirmDeleteGroupId === group.id && (
-                        <div className="inline-flex items-center gap-1 bg-danger-bg dark:bg-danger-bg/60 border border-danger-line dark:border-danger/70 rounded-xl p-1">
+                        <div className="inline-flex items-center gap-1 rounded-full bg-danger-bg dark:bg-danger-bg/60 border border-danger-line dark:border-danger/70 p-1">
                           <button
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => handleDeleteGroup(group)}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
+                            className="min-h-[44px] px-2.5 rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
                           >
                             {busyId === group.id ? 'Deleting...' : 'Confirm'}
                           </button>
@@ -1962,7 +1962,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             type="button"
                             disabled={busyId === group.id}
                             onClick={() => setConfirmDeleteGroupId(null)}
-                            className="min-h-[30px] px-2 rounded-lg text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[12px] font-semibold cursor-pointer"
+                            className="min-h-[44px] px-2 rounded-full text-ink-body dark:text-ink-soft hover:bg-white dark:hover:bg-sunken text-[12px] font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1980,7 +1980,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Departments Directory (Admins only) */}
       {isAdmin && subTab === 'departments' && (
         <div className="space-y-3">
-          <div className="glass-hero p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[28px] border border-line bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -1988,7 +1988,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 value={deptSearch}
                 onChange={(e) => setDeptSearch(e.target.value)}
                 placeholder="Search departments"
-                className="w-full min-h-[44px] pl-10 pr-10 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                className="w-full min-h-[44px] pl-10 pr-10 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
               />
               {deptSearch && (
                 <button
@@ -2006,7 +2006,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <button
                 type="button"
                 onClick={openAddDepartment}
-                className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-full bg-brand hover:bg-brand-strong text-on-brand text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Department</span>
@@ -2030,7 +2030,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setDeptError(null)}
                 aria-label="Dismiss department error"
-                className="text-danger hover:text-danger hover:text-danger-line cursor-pointer shrink-0"
+                className="text-danger hover:text-danger-line cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -2076,7 +2076,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         type="button"
                         onClick={() => openEditDepartment(dept)}
                         aria-label={`Edit ${dept.name}`}
-                        className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 transition-colors cursor-pointer"
+                        className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
@@ -2085,7 +2085,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         disabled={busyId === dept.id}
                         onClick={() => handleRequestDeleteDepartment(dept)}
                         aria-label={`Delete ${dept.name}`}
-                        className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 transition-colors cursor-pointer disabled:opacity-60"
+                        className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 transition-colors cursor-pointer disabled:opacity-60"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -2108,7 +2108,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       )}
 
       {isAdmin && subTab === 'settings' && (
-        <div className="glass-hero p-6 max-w-xl space-y-4">
+        <div className="rounded-[28px] border border-line bg-surface p-6 max-w-xl space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
               <Globe className="w-5 h-5" />
@@ -2137,7 +2137,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={domainInput}
                   onChange={(e) => setDomainInput(e.target.value)}
                   placeholder="gsu.edu.ng"
-                  className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm font-mono text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                  className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm font-mono text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                 />
               </div>
             </div>
@@ -2145,7 +2145,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             <button
               type="submit"
               disabled={domainBusy}
-              className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
+              className="w-full sm:w-auto min-h-[44px] px-5 rounded-full bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-[13px] font-semibold cursor-pointer"
             >
               {domainBusy ? 'Saving...' : 'Save Domain'}
             </button>
@@ -2169,7 +2169,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {/* Add / Edit Department Modal */}
       {deptModalOpen && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {editingDept ? 'Edit Department' : 'Add Department'}
@@ -2178,7 +2178,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setDeptModalOpen(false)}
                 aria-label="Close modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2198,7 +2198,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   value={deptNameInput}
                   onChange={(e) => setDeptNameInput(e.target.value)}
                   placeholder="e.g. Science Laboratory Technology"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                  className="w-full min-h-[44px] px-3.5 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                 />
               </div>
 
@@ -2210,7 +2210,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   id="deptFaculty"
                   value={deptFacultyInput}
                   onChange={(e) => setDeptFacultyInput(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                  className="w-full min-h-[44px] px-3 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                 >
                   {GSU_FACULTIES.map((fac) => (
                     <option key={fac} value={fac}>
@@ -2235,7 +2235,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     value={customFacultyInput}
                     onChange={(e) => setCustomFacultyInput(e.target.value)}
                     placeholder="e.g. Environmental Sciences"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                    className="w-full min-h-[44px] px-3.5 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                   />
                 </div>
               )}
@@ -2244,14 +2244,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeptModalOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                  className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={deptBusy}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
+                  className="flex-1 min-h-[44px] rounded-full bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
                 >
                   {deptBusy ? 'Saving...' : editingDept ? 'Save Changes' : 'Add Department'}
                 </button>
@@ -2286,7 +2286,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Reject sign-up request"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Reject Sign-up Request
@@ -2296,7 +2296,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 disabled={busyId === rejectTarget.uid}
                 onClick={() => setRejectTarget(null)}
                 aria-label="Close modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2324,7 +2324,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === rejectTarget.uid}
                 onClick={() => setRejectTarget(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
               >
                 Cancel
               </button>
@@ -2332,7 +2332,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === rejectTarget.uid || !rejectionReasonInput.trim()}
                 onClick={() => handleDecision(rejectTarget, 'rejected', rejectionReasonInput)}
-                className="flex-1 min-h-[44px] rounded-xl bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
               >
                 {busyId === rejectTarget.uid ? 'Rejecting...' : 'Confirm Reject'}
               </button>
@@ -2349,7 +2349,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg glass-sheet rounded-3xl p-5 space-y-4 shadow-overlay"
+            className="w-full max-w-lg glass-sheet rounded-[40px] p-5 space-y-4 shadow-overlay"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
@@ -2368,7 +2368,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setIdCardModal(null)}
                 aria-label="Close verification preview"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2411,7 +2411,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Confirm expire alumni account"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Expire Alumni Account
@@ -2421,7 +2421,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 disabled={busyId === expireTarget.uid}
                 onClick={() => setExpireTarget(null)}
                 aria-label="Close modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2440,7 +2440,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === expireTarget.uid}
                 onClick={() => setExpireTarget(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
               >
                 Cancel
               </button>
@@ -2448,7 +2448,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === expireTarget.uid}
                 onClick={handleConfirmExpireUser}
-                className="flex-1 min-h-[44px] rounded-xl bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
               >
                 {busyId === expireTarget.uid ? 'Expiring...' : 'Expire Account'}
               </button>
@@ -2469,7 +2469,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           }
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 {pendingUserChange.kind === 'role'
@@ -2481,7 +2481,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 disabled={busyId === pendingUserChange.user.uid}
                 onClick={() => setPendingUserChange(null)}
                 aria-label="Close modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2526,7 +2526,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === pendingUserChange.user.uid}
                 onClick={() => setPendingUserChange(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
               >
                 Cancel
               </button>
@@ -2534,7 +2534,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === pendingUserChange.user.uid}
                 onClick={handleConfirmUserChange}
-                className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
               >
                 {busyId === pendingUserChange.user.uid ? 'Saving...' : 'Confirm'}
               </button>
@@ -2551,7 +2551,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           aria-label="Confirm delete department"
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 shadow-overlay">
+          <div className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Delete Department
@@ -2561,7 +2561,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 disabled={busyId === deleteDeptTarget.id}
                 onClick={() => setDeleteDeptTarget(null)}
                 aria-label="Close modal"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2580,7 +2580,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === deleteDeptTarget.id}
                 onClick={() => setDeleteDeptTarget(null)}
-                className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
               >
                 Cancel
               </button>
@@ -2588,7 +2588,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 disabled={busyId === deleteDeptTarget.id}
                 onClick={handleConfirmDeleteDepartment}
-                className="flex-1 min-h-[44px] rounded-xl bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-full bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-sm font-semibold cursor-pointer"
               >
                 {busyId === deleteDeptTarget.id ? 'Removing...' : 'Delete Department'}
               </button>

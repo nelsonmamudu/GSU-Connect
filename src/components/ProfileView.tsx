@@ -11,7 +11,6 @@ import {
   BadgeCheck,
   Bell,
   BookOpen,
-  CreditCard,
   GraduationCap,
   Calculator,
   Camera,
@@ -27,6 +26,7 @@ import {
   Mail,
   MapPin,
   Moon,
+  Rotate3d,
   RotateCcw,
   Shield,
   Sparkles,
@@ -68,7 +68,9 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
 import { StarredMessagesModal } from './StarredMessagesModal';
-import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { GlassSegmented, GlassSheet, usePrefersReducedMotion } from './ui/Glass';
+import { SectionTitle } from './ui/SectionTitle';
+import { haptic } from '../lib/haptics';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
 import {
   fetchNotificationPreferences,
@@ -100,18 +102,84 @@ const NotificationToggle: React.FC<{
       aria-label={label}
       disabled={disabled}
       onClick={onChange}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
-        checked ? 'bg-brand border-brand' : 'glass-toggle border-line'
-      }`}
+      className="relative inline-flex h-11 w-12 shrink-0 items-center justify-center rounded-full disabled:opacity-50 cursor-pointer focus:outline-none focus-visible:ring-2 focus:ring-focus/40"
     >
       <span
-        className={`inline-flex h-5 w-5 transform items-center justify-center rounded-full bg-white shadow-resting transition-transform ${
-          checked ? 'translate-x-6' : 'translate-x-1'
+        className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors ${
+          checked ? 'bg-brand border-brand' : 'glass-toggle border-line'
         }`}
-      />
+      >
+        <span
+          className={`inline-flex h-5 w-5 transform items-center justify-center rounded-full bg-white shadow-resting transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </span>
     </button>
   </div>
 );
+
+function MemberCardFront({ user }: { user: AppUser }) {
+  return (
+    <div className="relative h-full min-h-[210px] overflow-hidden rounded-[28px] bg-[#064d38] p-5 text-left text-white shadow-card">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#ffb400]/90" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-4 top-14 h-40 w-40 rounded-full border border-white/20" />
+      <p className="relative text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">
+        GSU Connect · Member
+      </p>
+      <div className="relative mt-4 flex items-center gap-3.5">
+        <UserAvatar
+          name={user.fullName}
+          photoURL={user.photoURL}
+          avatarId={user.avatarId}
+          size="xl"
+          roundedClass="rounded-full"
+          fallbackClassName="bg-white/15 text-white"
+        />
+        <div className="min-w-0">
+          <p className="truncate font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
+            {user.fullName}
+          </p>
+          <p className="truncate text-[14px] text-white/85">
+            {user.department || user.faculty || 'Gombe State University'} ·{' '}
+            {formatCompactLevelLabel(user.level, user.is_alumni) || 'Member'}
+          </p>
+        </div>
+      </div>
+      <p className="relative mt-5 truncate font-mono text-[15px] font-semibold tracking-[0.12em] text-white/90">
+        {user.idNumber}
+      </p>
+      <Rotate3d className="absolute bottom-4 right-4 h-5 w-5 text-white/70" aria-hidden="true" />
+    </div>
+  );
+}
+
+function MemberCardBack({ user }: { user: AppUser }) {
+  // Deterministic decorative member mark from the user's ID (not a live QR credential).
+  const seed = [...`${user.uid}:${user.idNumber}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return (
+    <div className="grid h-full min-h-[210px] place-items-center rounded-[28px] border border-line bg-surface p-4 text-center shadow-card">
+      <div>
+        <div className="mx-auto grid h-[88px] w-[88px] grid-cols-6 gap-[3px] rounded-2xl bg-white p-2 ring-1 ring-line" aria-hidden="true">
+          {Array.from({ length: 36 }, (_, i) => (
+            <span
+              key={i}
+              className={`rounded-[2px] ${
+                ((seed >>> (i % 24)) + i * 7 + (i % 5)) % 3 === 0 ? 'bg-[#14181b]' : 'bg-[#14181b]/10'
+              }`}
+            />
+          ))}
+        </div>
+        <p className="mt-2.5 text-[14px] font-semibold text-ink">
+          Verified {user.accountType === 'staff' ? 'staff member' : user.is_alumni ? 'graduate' : 'student'} · GSU Connect
+        </p>
+        <p className="mx-auto mt-0.5 max-w-[30ch] text-[12px] leading-snug text-ink-3">
+          Not an official GSU ID. Independent student-built community.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 interface ProfileViewProps {
   currentUser: AppUser;
@@ -291,6 +359,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'achievements'>('posts');
+  const [cardFlipped, setCardFlipped] = useState(false);
+  const reduceMotion = usePrefersReducedMotion();
   const [starredOpen, setStarredOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -798,15 +868,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {/* The prototype's three centred figures, straight under the name. */}
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[
-              { label: 'Posts', value: postCount },
-              { label: 'Moments', value: momentCount },
-              { label: 'Connections', value: connections },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-2xl bg-surface p-3 text-center shadow-resting">
-                <p className="font-display text-xl font-extrabold leading-none tabular-nums text-ink">
-                  {stat.value}
+              { label: 'Posts', value: postCount, Icon: Edit3, tone: 'text-sky-ink' },
+              { label: 'Moments', value: momentCount, Icon: Camera, tone: 'text-[#ff7a45]' },
+              { label: 'Connections', value: connections, Icon: Users, tone: 'text-brand' },
+            ].map(({ label, value, Icon, tone }) => (
+              <div key={label} className="rounded-[24px] border border-line/70 bg-surface p-3.5 shadow-card">
+                <Icon className={`h-5 w-5 ${tone}`} aria-hidden="true" />
+                <p className="mt-2 font-display text-[28px] font-extrabold leading-none tracking-[-0.04em] tabular-nums text-ink">
+                  {value}
                 </p>
-                <p className="mt-1 truncate text-xs font-semibold text-ink-muted">{stat.label}</p>
+                <p className="mt-1 truncate text-[13px] font-medium text-ink-3">{label}</p>
               </div>
             ))}
           </div>
@@ -819,7 +890,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 setNameError(null);
                 setEditingName(true);
               }}
-              className="gx-press mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-bold text-canvas"
+              className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-bold text-bg"
             >
               <Edit3 className="h-3.5 w-3.5" />
               Edit name
@@ -839,12 +910,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setNameInput(e.target.value);
                     setNameError(null);
                   }}
-                  className="min-h-[42px] flex-1 rounded-full border border-line bg-sunken/70 px-4 text-sm text-ink focus:border-brand focus:outline-none"
+                  className="min-h-[44px] flex-1 rounded-full border border-line bg-sunken/70 px-4 text-sm text-ink focus:border-focus focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[42px] rounded-full bg-brand px-4 text-xs font-bold text-on-brand"
+                  className="min-h-[44px] rounded-full bg-brand px-4 text-xs font-bold text-on-brand"
                 >
                   {saving ? 'Saving…' : 'Save'}
                 </button>
@@ -854,7 +925,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setEditingName(false);
                     setNameError(null);
                   }}
-                  className="gx-chip min-h-[42px] px-3 text-xs font-semibold text-ink-soft"
+                  className="gx-chip min-h-[44px] px-3 text-xs font-semibold text-ink-soft"
                 >
                   Cancel
                 </button>
@@ -868,65 +939,41 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </form>
           )}
 
-          {/* GSU digital student card */}
-          <div className="gx-id-card mt-3">
-            {/* Header strip: the credential's issuer and type, on one baseline. */}
-            <div className="flex items-center justify-between gap-2 border-b border-line bg-surface/70 px-3.5 py-2">
-              <span className="inline-flex items-center gap-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.1em] text-brand">
-                <CreditCard className="h-3 w-3" aria-hidden="true" />
-                {currentUser.accountType === 'staff' ? 'Staff card' : 'Student card'}
-              </span>
-              <span className="shrink-0 text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink-muted">
-                Gombe State University
-              </span>
-            </div>
-
-            <div className="gx-id-card-pattern p-3.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[9.5px] font-bold uppercase tracking-[0.09em] text-ink-muted">
-                    Matric / Staff ID
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-[17px] font-extrabold leading-none tracking-[0.01em] text-ink">
-                    {currentUser.idNumber}
-                  </p>
+          {/* Member card (§11): flippable Harmattan credential. Decorative
+              member mark on the back — explicitly not an official GSU ID. */}
+          <div className="mt-6">
+            <SectionTitle>Member card</SectionTitle>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('selection');
+                setCardFlipped((f) => !f);
+              }}
+              aria-pressed={cardFlipped}
+              aria-label={cardFlipped ? 'Show front of member card' : 'Flip member card'}
+              className="block w-full text-left [perspective:1000px]"
+            >
+              {reduceMotion ? (
+                cardFlipped ? (
+                  <MemberCardBack user={currentUser} />
+                ) : (
+                  <MemberCardFront user={currentUser} />
+                )
+              ) : (
+                <div
+                  className={`relative h-[210px] transition-transform duration-700 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+                    cardFlipped ? '[transform:rotateY(180deg)]' : ''
+                  }`}
+                >
+                  <div className="absolute inset-0 [backface-visibility:hidden]">
+                    <MemberCardFront user={currentUser} />
+                  </div>
+                  <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                    <MemberCardBack user={currentUser} />
+                  </div>
                 </div>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand text-on-brand shadow-resting">
-                  <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </div>
-
-              {/* Metadata: label above value, hairline-separated from the ID. */}
-              <dl className="mt-3 grid grid-cols-3 gap-x-2.5 gap-y-1 border-t border-line pt-2.5">
-                <div className="min-w-0">
-                  <dt className="text-[9.5px] font-bold uppercase tracking-[0.07em] text-ink-muted">
-                    Programme
-                  </dt>
-                  <dd
-                    className="mt-0.5 line-clamp-2 text-[11.5px] font-bold leading-tight text-ink"
-                    title={currentUser.department}
-                  >
-                    {currentUser.department}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-[9.5px] font-bold uppercase tracking-[0.07em] text-ink-muted">
-                    {currentUser.is_alumni ? 'Graduated' : 'Year'}
-                  </dt>
-                  <dd className="mt-0.5 truncate text-[11.5px] font-bold leading-tight text-ink">
-                    {formatLevelLabel(currentUser.level, currentUser.is_alumni)}
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-[9.5px] font-bold uppercase tracking-[0.07em] text-ink-muted">
-                    Campus
-                  </dt>
-                  <dd className="mt-0.5 truncate text-[11.5px] font-bold leading-tight text-ink">
-                    Gombe
-                  </dd>
-                </div>
-              </dl>
-            </div>
+              )}
+            </button>
           </div>
 
           {engagement && <div className="mt-3">{engagement}</div>}
@@ -934,11 +981,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {(currentUser.studyCourses?.length || currentUser.studySpot) && (
             <div className="mt-2.5 rounded-2xl border border-line bg-sunken/50 p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-brand">
+                <p className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-brand">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   Study partner
                 </p>
-                <span className="inline-flex items-center gap-1 rounded-md bg-success-bg px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.05em] text-success">
+                <span className="inline-flex items-center gap-1 rounded-md bg-success-bg px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.05em] text-success">
                   <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                   Open
                 </span>
@@ -949,7 +996,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   {currentUser.studyCourses.map((course) => (
                     <span
                       key={course}
-                      className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.02em] text-ink-soft"
+                      className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[12px] font-bold uppercase tracking-[0.02em] text-ink-soft"
                     >
                       {course}
                     </span>
@@ -957,7 +1004,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               )}
               {currentUser.studySpot && (
-                <p className="mt-1.5 flex items-center gap-1 text-[11.5px] font-semibold text-ink-soft">
+                <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-ink-soft">
                   <MapPin className="h-3 w-3 shrink-0 text-brand" aria-hidden="true" />
                   <span className="truncate">{currentUser.studySpot}</span>
                 </p>
@@ -1000,33 +1047,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       {/* Profile as feed — Posts · Moments · Achievements */}
       <div className="space-y-2 pt-1">
-        <div
-          role="tablist"
-          aria-label="Profile sections"
-          className="flex border-b border-line px-2"
-        >
-          {(
-            [
-              { key: 'posts', label: 'Posts' },
-              { key: 'achievements', label: 'Badges' },
-              { key: 'moments', label: 'Moments' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={meTab === tab.key}
-              onClick={() => setMeTab(tab.key)}
-              className="relative flex-1 py-3 text-[14px] font-bold"
-            >
-              <span className={meTab === tab.key ? 'text-ink' : 'text-ink-muted'}>{tab.label}</span>
-              {meTab === tab.key && (
-                <span className="absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand" />
-              )}
-            </button>
-          ))}
-        </div>
+        <GlassSegmented
+          label="Profile sections"
+          items={[
+            { key: 'posts', label: 'Posts', count: postCount },
+            { key: 'achievements', label: 'Badges' },
+            { key: 'moments', label: 'Moments', count: momentCount },
+          ]}
+          value={meTab}
+          onChange={(next) => {
+            haptic('selection');
+            setMeTab(next);
+          }}
+        />
 
         {meTab === 'posts' &&
           (myPosts.length > 0 ? (
@@ -1099,12 +1132,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               return (
                 <div
                   key={item.label}
-                  className="flex items-center gap-2 rounded-xl border border-line/80 bg-surface/70 px-2.5 py-2"
+                  className="flex items-center gap-2.5 rounded-[22px] border border-line/70 bg-surface p-3 shadow-card"
                 >
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/50">
-                    <Icon className="h-3.5 w-3.5" />
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold-ink">
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="min-w-0 truncate text-[12px] font-semibold text-ink-soft">
+                  <span className="min-w-0 text-[13px] font-semibold leading-snug text-ink">
                     {item.label}
                   </span>
                 </div>
@@ -1119,12 +1152,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <h2 className="gx-label">Your account</h2>
         <div className="gx-group">
           <button type="button" onClick={() => setProfileSheet('security')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
               <KeyRound className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Account security</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Account security</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 Recovery email, password, permissions
               </span>
             </span>
@@ -1132,12 +1165,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
 
           <button type="button" onClick={() => setProfileSheet('privacy')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sky-soft text-sky-ink">
               <Eye className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Privacy &amp; access</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Privacy &amp; access</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 Who can see what, what your role allows
               </span>
             </span>
@@ -1145,12 +1178,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
 
           <button type="button" onClick={() => setProfileSheet('notifications')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-coral-soft text-coral-ink">
               <Bell className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Notifications</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Notifications</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 Push, quiet hours, what reaches you
               </span>
             </span>
@@ -1158,12 +1191,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
 
           <button type="button" onClick={() => setProfileSheet('appearance')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-ink text-bg">
               {isDark ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Appearance</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Appearance</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 {isDark ? 'Dark' : 'Light'} theme · follows your device
               </span>
             </span>
@@ -1171,12 +1204,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
 
           <button type="button" onClick={() => setStarredOpen(true)} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warn-bg text-warn">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink">
               <Star className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Saved messages</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Saved messages</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 {starredMessages.length === 0
                   ? 'Bookmark notices and timetables'
                   : `${starredMessages.length} saved`}
@@ -1191,12 +1224,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <h2 className="gx-label">Data &amp; help</h2>
         <div className="gx-group">
           <button type="button" onClick={() => setProfileSheet('data')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-info-bg text-info dark:bg-info-bg/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sky-soft text-sky-ink">
               <Download className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Data &amp; storage</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Data &amp; storage</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 Download your data, delete your account
               </span>
             </span>
@@ -1204,12 +1237,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
 
           <button type="button" onClick={() => setProfileSheet('support')} className="gx-row">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-sunken text-ink">
               <HelpCircle className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold text-ink">Help &amp; support</span>
-              <span className="block truncate text-[12px] text-ink-muted">
+              <span className="block text-[15px] font-semibold text-ink">Help &amp; support</span>
+              <span className="block truncate text-[13px] text-ink-3">
                 Contact us, terms, privacy policy
               </span>
             </span>
@@ -1218,14 +1251,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
           {onOpenAdminPanel && (
             <button type="button" onClick={onOpenAdminPanel} className="gx-row">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
                 <Shield className="h-4 w-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold text-ink">
+                <span className="block text-[15px] font-semibold text-ink">
                   Verification &amp; admin
                 </span>
-                <span className="block truncate text-[12px] text-ink-muted">
+                <span className="block truncate text-[13px] text-ink-3">
                   Review sign-ups and reports
                 </span>
               </span>
@@ -1234,6 +1267,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           )}
         </div>
       </div>
+
+      <p className="mx-auto max-w-[36ch] px-6 pt-3 text-center text-[12px] leading-relaxed text-ink-3">
+        GSU Connect is independent and student-built. Not affiliated with, endorsed by, or operated
+        by Gombe State University.
+      </p>
 
       <GlassSheet
         open={profileSheet === 'notifications'}
@@ -1393,22 +1431,26 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             aria-checked={isDark}
             aria-label="Toggle dark mode"
             onClick={onToggleTheme}
-            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-focus/30 ${
-              isDark
-                ? 'bg-brand border-brand'
-                : 'glass-toggle border-line'
-            }`}
+            className="relative inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus:ring-focus/40"
           >
             <span
-              className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
-                isDark ? 'translate-x-7' : 'translate-x-1'
+              className={`relative inline-flex h-8 w-14 items-center rounded-full border transition-colors ${
+                isDark
+                  ? 'bg-brand border-brand'
+                  : 'glass-toggle border-line'
               }`}
             >
-              {isDark ? (
-                <Moon className="w-3.5 h-3.5 text-brand" />
-              ) : (
-                <Sun className="w-3.5 h-3.5 text-warn" />
-              )}
+              <span
+                className={`inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white text-ink-soft shadow-resting transition-transform ${
+                  isDark ? 'translate-x-7' : 'translate-x-1'
+                }`}
+              >
+                {isDark ? (
+                  <Moon className="w-3.5 h-3.5 text-brand" />
+                ) : (
+                  <Sun className="w-3.5 h-3.5 text-warn" />
+                )}
+              </span>
             </span>
           </button>
         </div>
@@ -1502,7 +1544,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setRecoveryError(null);
                   }}
                   placeholder="yourname@example.com"
-                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink focus:outline-none focus:border-brand"
+                  className="flex-1 min-h-[44px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink focus:outline-none focus:border-focus"
                 />
               <input
                 type="password"
@@ -1515,14 +1557,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 placeholder="Enter your current password to confirm"
                 aria-label="Current password"
-                className="w-full min-h-[40px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-line/80 glass-card text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-focus"
               />
                 {recoveryCheck.widget}
                 <div className="flex gap-2">
                   <button
                     type="submit"
                     disabled={savingRecovery}
-                    className="min-h-[40px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
                   >
                     {savingRecovery ? 'Saving...' : 'Save'}
                   </button>
@@ -1534,7 +1576,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setRecoveryPassword('');
                       setRecoveryError(null);
                     }}
-                    className="min-h-[40px] px-3 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1548,7 +1590,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={() => { void signOutUser('local'); }}
-                    className="min-h-[36px] px-3 rounded-lg bg-warn text-warn-on text-[12px] font-semibold"
+                    className="min-h-[44px] px-3 rounded-lg bg-warn text-warn-on text-[12px] font-semibold"
                   >
                     Sign in again
                   </button>
@@ -1750,7 +1792,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             type="button"
             onClick={handleDownloadMyData}
             disabled={exportingData}
-            className="min-h-[38px] px-3.5 rounded-xl border border-line text-ink-soft hover:bg-sunken disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl border border-line text-ink-soft hover:bg-sunken disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{exportingData ? 'Preparing…' : 'Download'}</span>
@@ -1783,7 +1825,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               setDeleteManualRequired(false);
               setDeleteModalOpen(true);
             }}
-            className="min-h-[38px] px-3.5 rounded-xl bg-danger hover:bg-danger text-danger-on text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl bg-danger hover:bg-danger text-danger-on text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Account</span>
@@ -1832,7 +1874,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 disabled={avatarSaving}
                 onClick={() => setAvatarModalOpen(false)}
                 aria-label="Close avatar picker"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1852,7 +1894,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="button"
                   disabled={avatarSaving}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[42px] px-4 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   <span>{avatarSaving ? 'Saving...' : 'Upload Photo'}</span>
@@ -1862,7 +1904,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="button"
                   disabled={avatarSaving}
                   onClick={() => cameraInputRef.current?.click()}
-                  className="camera-only min-h-[42px] px-4 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-ink-soft text-xs font-semibold items-center gap-2 transition-colors cursor-pointer"
+                  className="camera-only min-h-[44px] px-4 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-ink-soft text-xs font-semibold items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Camera className="w-4 h-4 text-brand" />
                   <span>Take photo</span>
@@ -1873,7 +1915,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="button"
                     disabled={avatarSaving}
                     onClick={handleResetAvatar}
-                    className="min-h-[42px] px-3.5 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[44px] px-3.5 rounded-xl border border-line hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Use Initials</span>
@@ -1971,7 +2013,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 disabled={savingPassword}
                 onClick={() => setPasswordModalOpen(false)}
                 aria-label="Close change password dialog"
-                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1991,7 +2033,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setCurrentPasswordInput(e.target.value);
                     setPasswordError(null);
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -2009,7 +2051,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setNewPasswordInput(e.target.value);
                     setPasswordError(null);
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -2027,7 +2069,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     setConfirmPasswordInput(e.target.value);
                     setPasswordError(null);
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-focus"
                 />
               </div>
 
@@ -2043,14 +2085,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   type="button"
                   disabled={savingPassword}
                   onClick={() => setPasswordModalOpen(false)}
-                  className="min-h-[40px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="min-h-[40px] px-4 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
                 >
                   {savingPassword ? 'Updating...' : 'Update Password'}
                 </button>
@@ -2083,7 +2125,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 disabled={deletingAccount}
                 onClick={closeDeleteModal}
                 aria-label="Close delete account dialog"
-                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2111,7 +2153,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     await updateUserLastSeen(currentUser.uid).catch(() => undefined);
                     await signOutUser();
                   }}
-                  className="w-full min-h-[42px] px-4 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-soft cursor-pointer"
+                  className="w-full min-h-[44px] px-4 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-soft cursor-pointer"
                 >
                   Clear Local Device Data &amp; Sign Out
                 </button>
@@ -2139,7 +2181,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setDeleteError(null);
                     }}
                     placeholder="DELETE"
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-sm font-mono text-ink focus:outline-none focus:border-danger"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm font-mono text-ink focus:outline-none focus:border-danger"
                   />
                 </div>
 
@@ -2157,7 +2199,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       setDeleteError(null);
                     }}
                     placeholder="Your current password"
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-danger"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-danger"
                   />
                 </div>
 
@@ -2173,14 +2215,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="button"
                     disabled={deletingAccount}
                     onClick={closeDeleteModal}
-                    className="min-h-[40px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl border border-line text-xs font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={deletingAccount || deleteConfirmText.trim().toUpperCase() !== 'DELETE' || !deletePasswordInput}
-                    className="min-h-[40px] px-4 rounded-xl bg-danger hover:bg-danger disabled:opacity-50 text-danger-on text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-xl bg-danger hover:bg-danger disabled:opacity-50 text-danger-on text-xs font-semibold cursor-pointer"
                   >
                     {deletingAccount ? 'Processing...' : 'Confirm Deletion'}
                   </button>

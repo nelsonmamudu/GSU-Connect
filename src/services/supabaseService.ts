@@ -93,6 +93,7 @@ import {
   STATUS_TTL_MS,
   StatusType,
   toAppTimestamp,
+  toMillis,
   UserRole,
   UserStatus,
   VoiceCallSession,
@@ -521,7 +522,7 @@ function emitTableSync(table: string, scopeId?: string) {
   }
 }
 
-function onSyncSignal(
+export function onSyncSignal(
   tables: string[],
   fn: (scopeId?: string, table?: string) => void
 ): () => void {
@@ -4148,6 +4149,57 @@ function getOrCreateCallBroadcastChannel(callId: string): RealtimeChannel {
     activeCallBroadcastChannels.set(callId, ch);
   }
   return ch;
+}
+
+export interface CallHistoryEntry {
+  id: string;
+  callerId: string;
+  receiverId: string;
+  status: VoiceCallStatus;
+  createdAt: number;
+  startedAt: number | null;
+  endedAt: number | null;
+  durationSec: number;
+}
+
+/** Recent voice calls where `uid` was caller or receiver (covered by "calls read" RLS). */
+export async function fetchRecentCallHistory(uid: string, limit = 40): Promise<CallHistoryEntry[]> {
+  if (!uid) return [];
+  const { data, error } = await supabase
+    .from('calls')
+    .select('id, caller_id, receiver_id, status, created_at, started_at, ended_at')
+    .or(`caller_id.eq.${uid},receiver_id.eq.${uid}`)
+    .order('created_at', { ascending: false })
+    .limit(Math.max(1, Math.min(limit, 100)));
+  if (error || !data) return [];
+
+  return (data as Record<string, unknown>[]).map((row) => {
+    const createdAt = toMillis(row.created_at as string | null);
+    const startedAt = row.started_at ? toMillis(row.started_at as string) : null;
+    const endedAt = row.ended_at ? toMillis(row.ended_at as string) : null;
+    const rawStatus = String(row.status || 'ended');
+    const status: VoiceCallStatus =
+      rawStatus === 'ringing' ||
+      rawStatus === 'accepted' ||
+      rawStatus === 'declined' ||
+      rawStatus === 'missed'
+        ? rawStatus
+        : 'ended';
+    const durationSec =
+      startedAt && endedAt && endedAt > startedAt
+        ? Math.round((endedAt - startedAt) / 1000)
+        : 0;
+    return {
+      id: String(row.id),
+      callerId: String(row.caller_id || ''),
+      receiverId: String(row.receiver_id || ''),
+      status,
+      createdAt,
+      startedAt,
+      endedAt,
+      durationSec,
+    };
+  });
 }
 
 export async function createCallSession(

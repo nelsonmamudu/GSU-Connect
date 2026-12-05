@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-// One stylesheet, one material: Solid Soft surfaces, no blur and no wallpaper.
+// Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
@@ -15,10 +15,9 @@ import {
   runBackHandlers,
 } from './lib/backButton';
 
-// Back order, from the top: whatever overlay is on screen (registered by the
-// screen that opened it), then the open conversation, then any secondary tab
-// or view on its way back to Chats. Only a press on Chats with nothing open
-// leaves the app.
+// Back order, from the top: whatever overlay/sheet is on screen, then the open
+// conversation, then pushed sub-views, then any non-Pulse tab back to Pulse.
+// Only a press on Pulse with nothing open leaves the app.
 pushBackHandler(closeOpenChat, BACK_PRIORITY.chat);
 pushBackHandler(goToHomeTab, BACK_PRIORITY.home);
 

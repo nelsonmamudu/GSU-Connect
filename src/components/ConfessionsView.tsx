@@ -43,6 +43,8 @@ import {
   isAdminUser,
 } from '../types';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { UserAvatar } from './UserAvatar';
+import { haptic } from '../lib/haptics';
 import { usePermissions } from '../config/permissions';
 import {
   fetchUnmaskLog,
@@ -66,7 +68,18 @@ interface ConfessionsViewProps {
     id: number;
     category: ConfessionCategory;
     postAs: 'anonymous' | 'named';
+    /** Open directly with the poll builder expanded. */
+    poll?: boolean;
   } | null;
+  /**
+   * Pulse room (§07): 'named' shows signed campus posts/polls, 'anonymous'
+   * shows the Whispers room, 'all' preserves the legacy combined feed.
+   */
+  room?: 'all' | 'named' | 'anonymous';
+  /** Normalized lowercase names of department peers when My dept is active. */
+  deptAuthorNames?: ReadonlySet<string> | null;
+  /** Outer Pulse segmented already scopes the room; hide For you / Following. */
+  hideScopeSwitcher?: boolean;
 }
 
 type ConfessionViewMode = 'feed' | 'reported' | 'mine';
@@ -154,6 +167,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   onLoadMore,
   isFounder = false,
   composeIntent = null,
+  room = 'all',
+  deptAuthorNames = null,
+  hideScopeSwitcher = false,
 }) => {
   const hasFounderAccess =
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
@@ -167,9 +183,15 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const canReadUnmaskLog =
     canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
   const composeIntentRef = useRef<ConfessionsViewProps['composeIntent']>(null);
+  const intentMatchesRoom = useCallback(
+    (intent: NonNullable<ConfessionsViewProps['composeIntent']>) =>
+      room === 'all' ||
+      (room === 'named' ? intent.postAs === 'named' : intent.postAs !== 'named'),
+    [room],
+  );
   useEffect(() => {
-    if (composeIntent) composeIntentRef.current = composeIntent;
-  }, [composeIntent]);
+    if (composeIntent && intentMatchesRoom(composeIntent)) composeIntentRef.current = composeIntent;
+  }, [composeIntent, intentMatchesRoom]);
   const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
   const [feedScope, setFeedScope] = useState<FeedScope>('for-you');
   const [density, setDensity] = useState<Density>(() => {
@@ -182,6 +204,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
+  const [activeCategory, setActiveCategory] = useState<'All' | ConfessionCategory>('All');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [category, setCategory] = useState<ConfessionCategory>('Confession');
@@ -302,6 +325,25 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       filtered = filtered.filter((c) => c.postAs === 'named');
     }
 
+    // Pulse rooms (§07): signed feed vs the anonymous Whispers room.
+    if (viewMode === 'feed' && room === 'named') {
+      filtered = filtered.filter((c) => c.postAs === 'named');
+      if (deptAuthorNames) {
+        filtered = filtered.filter(
+          (c) =>
+            myPostIds.has(c.id) ||
+            (c.authorName
+              ? deptAuthorNames.has(c.authorName.trim().toLowerCase().replace(/\s+/g, ' '))
+              : false),
+        );
+      }
+    } else if (viewMode === 'feed' && room === 'anonymous') {
+      filtered = filtered.filter((c) => c.postAs !== 'named');
+      if (activeCategory !== 'All') {
+        filtered = filtered.filter((c) => c.category === activeCategory);
+      }
+    }
+
     if (sortBy === 'top' && viewMode === 'feed') {
       const score = (c: CampusConfession) => (c.upvoteCount || 0) + 2 * (commentCounts[c.id] || 0);
       return [...filtered].sort(
@@ -311,7 +353,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       );
     }
     return filtered;
-  }, [viewMode, mySubmissions, approvedList, searchQuery, sortBy, commentCounts, reports, feedScope]);
+  }, [viewMode, mySubmissions, approvedList, searchQuery, sortBy, commentCounts, reports, feedScope, room, deptAuthorNames, myPostIds, activeCategory]);
 
   // Media is stored as a public URL when storage hardening is off and as an
   // object path when it is on; this maps each post to something an <img> can
@@ -605,7 +647,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                       type="button"
                       onClick={() => castVote(post.id, index)}
                       aria-pressed={selected}
-                      className={`gx-press flex min-h-[42px] w-full items-center justify-between gap-2 rounded-full border px-4 text-left text-[13px] font-semibold ${
+                      className={`gx-press flex min-h-[44px] w-full items-center justify-between gap-2 rounded-full border px-4 text-left text-[13px] font-semibold ${
                         selected
                           ? 'border-brand bg-brand-subtle text-brand dark:bg-brand-subtle/50'
                           : 'border-line bg-sunken/60 text-ink-soft'
@@ -662,11 +704,21 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               onClick={() => handleUpvote(post)}
               aria-pressed={hasUpvoted}
               className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold tabular-nums ${
-                hasUpvoted ? 'bg-brand text-on-brand' : 'text-ink-soft hover:bg-sunken'
+                hasUpvoted
+                  ? room === 'anonymous'
+                    ? 'bg-[#ff7a45] text-[#2a1000]'
+                    : 'bg-brand text-on-brand'
+                  : room === 'anonymous'
+                    ? 'bg-white/10 text-white/85 hover:bg-white/15'
+                    : 'text-ink-soft hover:bg-sunken'
               }`}
             >
-              <ThumbsUp className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} />
-              {upvoteCount > 0 ? upvoteCount : 'Like'}
+              {room === 'anonymous' ? (
+                <Flame className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} />
+              ) : (
+                <ThumbsUp className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} />
+              )}
+              {upvoteCount > 0 ? upvoteCount : room === 'anonymous' ? 'Heat' : 'Like'}
             </button>
           ) : (
             <span className="inline-flex items-center gap-1 px-2 text-[12px] text-ink-muted">
@@ -779,15 +831,29 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const lookupsFor = (postId: string) => unmaskLog.filter((row) => row.confession_id === postId);
 
   const openComposer = () => {
+    haptic('light');
     resetComposer();
     const intent = composeIntentRef.current;
     composeIntentRef.current = null;
     if (intent) {
       setCategory(intent.category);
       setPostAs(intent.postAs);
+    } else if (room !== 'all') {
+      setPostAs(room === 'named' ? 'named' : 'anonymous');
+      setCategory(room === 'named' ? 'Campus Gist' : 'Confession');
     }
     setCreateOpen(true);
   };
+
+  const handledIntentIdRef = useRef(0);
+  useEffect(() => {
+    if (!composeIntent || composeIntent.id === handledIntentIdRef.current) return;
+    if (!intentMatchesRoom(composeIntent)) return;
+    handledIntentIdRef.current = composeIntent.id;
+    openComposer();
+    if (composeIntent.poll) setPollOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeIntent, intentMatchesRoom]);
 
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
@@ -803,22 +869,45 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       <button
         type="button"
         onClick={openComposer}
-        className="gx-card gx-flat gx-press flex w-full items-center gap-3 rounded-[20px] p-3 text-left"
+        className={`gx-press flex min-h-[64px] w-full items-center gap-3 rounded-[24px] p-3 text-left ${
+          room === 'anonymous'
+            ? 'bg-white/[0.07] text-[#f3f6f5] ring-1 ring-white/10'
+            : 'border border-line/70 bg-surface shadow-card'
+        }`}
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand">
-          {currentUser.fullName.trim().charAt(0).toUpperCase()}
-        </span>
+        {room === 'anonymous' ? (
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-[#ffcf4d]">
+            <EyeOff className="h-5 w-5" aria-hidden="true" />
+          </span>
+        ) : (
+          <UserAvatar
+            name={currentUser.fullName}
+            photoURL={currentUser.photoURL}
+            avatarId={currentUser.avatarId}
+            size="md"
+            roundedClass="rounded-full"
+            fallbackClassName="bg-brand text-on-brand"
+          />
+        )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-semibold text-ink-soft">
-            What’s happening on campus?
+          <span className="block text-[15px] font-semibold">
+            {room === 'anonymous' ? 'Whisper something…' : 'What’s happening on campus?'}
           </span>
-          <span className="block text-[12px] text-ink-muted">
-            Text, photo or poll · named or anonymous
+          <span className={`block text-[13px] ${room === 'anonymous' ? 'text-white/65' : 'text-ink-3'}`}>
+            {room === 'anonymous'
+              ? 'Anonymous to students · gone after 7 days'
+              : room === 'named'
+                ? 'Share a text, photo or poll with your name'
+                : 'Text, photo or poll · named or anonymous'}
           </span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-2 text-[12px] font-bold text-on-accent">
-          <Plus className="h-4 w-4" />
-          Post
+        <span
+          className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold ${
+            room === 'anonymous' ? 'bg-white text-[#13171a]' : 'bg-brand text-on-brand'
+          }`}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {room === 'anonymous' ? 'Whisper' : 'Post'}
         </span>
       </button>
 
@@ -842,16 +931,19 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
       {/* Feed controls */}
       <div className="flex items-center gap-2">
-        <GlassSegmented
-          label="Feed scope"
-          className="flex-1"
-          items={[
-            { key: 'for-you', label: 'For you' },
-            { key: 'following', label: 'Following' },
-          ]}
-          value={feedScope}
-          onChange={(next) => setFeedScope(next as FeedScope)}
-        />
+        {!hideScopeSwitcher && (
+          <GlassSegmented
+            label="Feed scope"
+            className="flex-1"
+            items={[
+              { key: 'for-you', label: 'For you' },
+              { key: 'following', label: 'Following' },
+            ]}
+            value={feedScope}
+            onChange={(next) => setFeedScope(next as FeedScope)}
+          />
+        )}
+        {hideScopeSwitcher && <span className="flex-1" />}
         <button
           type="button"
           onClick={() => setSearchOpen((open) => !open)}
@@ -898,6 +990,31 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <X className="h-4 w-4" />
             </button>
           )}
+        </div>
+      )}
+
+      {room === 'anonymous' && viewMode === 'feed' && (
+        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5" role="tablist" aria-label="Whisper categories">
+          {(['All', ...CONFESSION_CATEGORIES] as const).map((cat) => {
+            const active = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  haptic('selection');
+                  setActiveCategory(cat);
+                }}
+                className={`gx-press inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ${
+                  active ? 'bg-white text-[#13171a]' : 'bg-white/10 text-white/85 hover:bg-white/15'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -950,8 +1067,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             {viewMode === 'reported'
               ? 'Reported posts will wait here for a moderator.'
               : feedScope === 'following' && !searchQuery
-                ? 'Following shows posts people signed with their name. Switch to For you for everything.'
-                : 'Be the first to share something with campus.'}
+                ? 'Signed posts from your community will appear here.'
+                : room === 'anonymous'
+                  ? 'Say something anonymously to get the room talking.'
+                  : 'Be the first to share something with campus.'}
           </p>
         </div>
       ) : (
@@ -965,7 +1084,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="gx-chip gx-press min-h-[40px] px-5 text-xs font-semibold text-ink-soft disabled:opacity-60"
+                className="gx-chip gx-press min-h-[44px] px-5 text-xs font-semibold text-ink-soft disabled:opacity-60"
               >
                 {loadingMore ? 'Loading more…' : 'Load older posts'}
               </button>
@@ -1041,7 +1160,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => setCategory(cat)}
                 aria-pressed={category === cat}
-                className={`gx-press min-h-[32px] rounded-full px-3 text-[12px] font-semibold ${
+                className={`gx-press min-h-[44px] rounded-full px-3 text-[12px] font-semibold ${
                   category === cat
                     ? 'bg-brand text-on-brand'
                     : 'gx-chip text-ink-soft'
@@ -1079,7 +1198,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => handlePickImage(null)}
                 aria-label="Remove picture"
-                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-slate-900/70 text-white"
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1098,7 +1217,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 maxLength={120}
                 placeholder="Poll question"
                 aria-label="Poll question"
-                className="w-full min-h-[42px] rounded-full border border-line bg-surface px-4 text-sm text-ink focus:border-brand focus:outline-none"
+                className="w-full min-h-[44px] rounded-full border border-line bg-surface px-4 text-sm text-ink focus:border-brand focus:outline-none"
               />
               {pollOptions.map((option, index) => (
                 <input
@@ -1114,7 +1233,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   maxLength={60}
                   placeholder={`Option ${index + 1}`}
                   aria-label={`Poll option ${index + 1}`}
-                  className="w-full min-h-[42px] rounded-full border border-line bg-surface px-4 text-sm text-ink focus:border-brand focus:outline-none"
+                  className="w-full min-h-[44px] rounded-full border border-line bg-surface px-4 text-sm text-ink focus:border-brand focus:outline-none"
                 />
               ))}
               <div className="flex items-center justify-between">
@@ -1242,7 +1361,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(null)}
-                      className="gx-chip min-h-[38px] flex-1 text-xs font-semibold text-ink-soft"
+                      className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
                     >
                       Cancel
                     </button>
@@ -1250,7 +1369,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                       type="button"
                       disabled={deletingId === menuPost.id}
                       onClick={() => void handleDelete(menuPost.id)}
-                      className="min-h-[38px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on"
+                      className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on"
                     >
                       {deletingId === menuPost.id ? 'Deleting…' : 'Delete'}
                     </button>
@@ -1283,7 +1402,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                       [menuPost.id]: event.target.value as ConfessionSafetyReason | '',
                     }))
                   }
-                  className="min-h-[40px] w-full rounded-full border border-line bg-surface px-3 text-xs text-ink"
+                  className="min-h-[44px] w-full rounded-full border border-line bg-surface px-3 text-xs text-ink"
                 >
                   <option value="">Safety reason</option>
                   <option value="credible_threat">Credible threat</option>
@@ -1295,7 +1414,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   type="button"
                   disabled={!revealReasons[menuPost.id] || revealingAuthorId === menuPost.id}
                   onClick={() => void handleRevealAuthor(menuPost.id)}
-                  className="gx-chip inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-ink-soft disabled:opacity-50"
+                  className="gx-chip inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-ink-soft disabled:opacity-50"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   {revealingAuthorId === menuPost.id ? 'Checking…' : 'Look up author'}

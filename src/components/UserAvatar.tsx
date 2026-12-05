@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { getInitials, PRESET_AVATARS, PresetAvatarOption } from '../types';
 
-export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'chat' | 'xl' | '2xl';
 
 interface UserAvatarProps {
   name: string;
@@ -32,6 +32,7 @@ const SIZE_CLASSES: Record<UserAvatarSize, string> = {
   sm: 'w-8 h-8 text-xs',
   md: 'w-10 h-10 text-xs',
   lg: 'w-11 h-11 text-sm',
+  chat: 'w-[54px] h-[54px] text-[15px]',
   xl: 'w-16 h-16 text-xl',
   '2xl': 'w-20 h-20 text-2xl',
 };
@@ -41,6 +42,7 @@ const ICON_SIZE_CLASSES: Record<UserAvatarSize, string> = {
   sm: 'w-4 h-4',
   md: 'w-5 h-5',
   lg: 'w-5 h-5',
+  chat: 'w-6 h-6',
   xl: 'w-7 h-7',
   '2xl': 'w-9 h-9',
 };

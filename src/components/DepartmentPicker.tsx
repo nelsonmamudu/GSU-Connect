@@ -20,7 +20,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   id = 'department-picker',
   customOptionLabel = 'Other (Type your department)',
   customPlaceholder = 'Enter your department name (e.g. Environmental Management)',
-  solid = false,
+  solid: _solid = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -155,7 +155,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken/50 dark:bg-sunken/80 hover:bg-white dark:hover:bg-sunken text-left text-sm flex items-center justify-between gap-2 focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15 transition-colors cursor-pointer"
+        className="w-full min-h-[48px] px-4 rounded-[16px] border border-line bg-surface hover:border-line-strong text-left text-[14px] flex items-center justify-between gap-2 focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20 transition-colors cursor-pointer"
       >
         <span className="min-w-0 truncate text-ink font-medium">
           {isOtherMode
@@ -176,11 +176,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
         <div
           aria-hidden="true"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/55"
+          className="fixed inset-0 z-30 bg-black/45"
         />
-        <div className={`absolute z-40 left-0 right-0 mt-1 overflow-hidden rounded-2xl ${
-          solid ? 'border border-line bg-surface shadow-raised' : 'lg lg-sheet'
-        }`}>
+        <div className="absolute z-40 left-0 right-0 mt-1.5 overflow-hidden rounded-[28px] border border-line bg-surface shadow-float">
           <div className="p-2 border-b border-line bg-sunken/60">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -199,16 +197,14 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Search department or faculty..."
-                className={`w-full min-h-[40px] pl-9 pr-8 rounded-xl border border-line/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-brand ${
-                  solid ? 'bg-sunken' : 'glass-card'
-                }`}
+                className="w-full min-h-[44px] pl-9 pr-11 rounded-[14px] border border-line bg-sunken text-[14px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink-body dark:hover:text-ink-soft cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full flex items-center justify-center text-ink-3 hover:text-ink cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -231,7 +227,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectOther(search.trim())}
-                    className="min-h-[40px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-full bg-brand text-on-brand text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Use &ldquo;{search.trim()}&rdquo;</span>
@@ -255,7 +251,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                     onMouseEnter={() => setActiveIndex(index)}
                     className={`w-full min-h-[44px] px-3.5 py-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
+                        ? 'bg-brand-soft text-brand-ink'
                         : isActive
                           ? 'bg-sunken text-ink'
                           : 'hover:bg-sunken text-ink'
@@ -268,7 +264,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
                       </p>
                     </div>
                     {isSelected && (
-                      <Check className="w-4 h-4 text-brand shrink-0" />
+                      <Check className="w-4 h-4 text-brand-ink shrink-0" />
                     )}
                   </button>
                 );
@@ -288,8 +284,8 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
               }
               className={`w-full min-h-[44px] px-3 rounded-xl text-left text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer ${
                 isOtherMode
-                  ? 'bg-brand-subtle dark:bg-brand-subtle/60 text-brand'
-                  : 'text-brand hover:bg-brand-subtle/70 dark:hover:bg-brand-subtle/40'
+                  ? 'bg-brand-soft text-brand-ink'
+                  : 'text-brand-ink hover:bg-brand-soft'
               }`}
             >
               <Plus className="w-4 h-4 shrink-0" />
@@ -315,7 +311,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
               onChange(e.target.value);
             }}
             placeholder={customPlaceholder}
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-brand glass-field text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15"
+            className="w-full min-h-[44px] px-3.5 rounded-[16px] border border-brand bg-surface text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15"
           />
         </div>
       )}

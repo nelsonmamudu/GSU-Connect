@@ -264,7 +264,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl glass-card hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-2 cursor-pointer"
+          className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-sunken cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Academics</span>
@@ -273,7 +273,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
       <section
         aria-label="GSU 5.0 GPA and CGPA Calculator"
-        className="glass-card p-5 sm:p-6 space-y-5"
+        className="space-y-5 rounded-[28px] border border-line/70 bg-surface p-5 shadow-card sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -304,7 +304,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               type="button"
               disabled={!hasEnteredAnyData}
               onClick={handleCopyGpaSummary}
-              className="min-h-[34px] px-3 rounded-xl border border-line hover:bg-sunken disabled:opacity-50 text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl border border-line hover:bg-sunken disabled:opacity-50 text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
             >
               {copiedGpa ? (
                 <>
@@ -323,19 +323,49 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               onClick={handleApplySemesterToPrior}
               disabled={gpaMetrics.semUnits === 0}
               title="Roll current semester units & points into Prior Standing and clear this semester's courses"
-              className="min-h-[34px] px-3 rounded-xl border border-success-line bg-brand-subtle/70 dark:bg-brand-subtle/50 hover:bg-brand-subtle dark:hover:bg-brand-subtle/50 disabled:opacity-50 text-xs font-semibold text-brand cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl border border-success-line bg-brand-subtle/70 dark:bg-brand-subtle/50 hover:bg-brand-subtle dark:hover:bg-brand-subtle/50 disabled:opacity-50 text-xs font-semibold text-brand cursor-pointer"
             >
               Roll to Prior
             </button>
             <button
               type="button"
               onClick={() => setGpaState(EMPTY_GPA_STATE)}
-              className="min-h-[34px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
           </div>
+        </div>
+
+        {/* GSU 5.0 ring hero (§09) */}
+        <div className="relative grid place-items-center rounded-[28px] border border-line/70 bg-sunken/60 py-6">
+          <svg width="176" height="176" viewBox="0 0 176 176" className="-rotate-90" aria-hidden="true">
+            <circle cx="88" cy="88" r="74" fill="none" stroke="var(--line)" strokeWidth="14" />
+            <circle
+              cx="88"
+              cy="88"
+              r="74"
+              fill="none"
+              stroke="var(--brand)"
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 74}
+              strokeDashoffset={2 * Math.PI * 74 * (1 - Math.min(1, Math.max(0, (hasEnteredAnyData ? displayCgpa : 0) / 5)))}
+              className="transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
+            />
+          </svg>
+          <div className="absolute text-center">
+            <p className="font-display text-[54px] font-extrabold leading-none tracking-[-0.05em] text-ink tabular-nums">
+              {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-ink-3 tabular-nums">
+              {hasEnteredAnyData ? `${gpaMetrics.totalUnits} units · of 5.00` : 'Add courses to begin'}
+            </p>
+          </div>
+          <span className={`mt-4 inline-flex h-8 items-center rounded-full px-4 text-[14px] font-bold ${currentStanding.toneClass}`}>
+            {hasEnteredAnyData ? currentStanding.label : 'No standing yet'}
+          </span>
         </div>
 
         <div
@@ -380,7 +410,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
           </div>
 
           <div className="rounded-2xl border border-success-line/70 bg-brand-subtle/70 p-3.5 shadow-resting dark:border-success-line/60 dark:bg-brand-subtle/40">
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand">
+            <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-brand">
               Cumulative CGPA
             </p>
             <p className="mt-1 text-[28px] font-extrabold leading-none text-brand tabular-nums">
@@ -399,11 +429,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             <p className="text-[12px] text-brand/80 mt-0.5 tabular-nums">
               {hasEnteredAnyData ? `${gpaMetrics.totalUnits} total units` : 'Add courses or prior standing'}
             </p>
-            {hasEnteredAnyData && (
-              <p className="mt-2 truncate rounded-md bg-surface/70 px-1.5 py-1 text-[9.5px] font-extrabold uppercase leading-none tracking-[0.05em] text-brand dark:bg-black/20">
-                {getGsuStanding(displayCgpa).label}
-              </p>
-            )}
+
           </div>
 
           <div className="rounded-2xl bg-sunken dark:bg-sunken/70 p-3.5 border border-line flex flex-col justify-between">
@@ -456,7 +482,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 setGpaState((prev) => ({ ...prev, priorUnits: e.target.value }))
               }
               placeholder="0"
-              className="w-full min-h-[40px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink tabular-nums focus:outline-none focus:border-brand"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink tabular-nums focus:outline-none focus:border-focus"
             />
           </div>
           <div>
@@ -473,10 +499,10 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
               }
               placeholder="0.00"
-              className={`w-full min-h-[40px] px-3 rounded-xl border bg-sunken dark:bg-sunken text-sm text-ink dark:text-ink tabular-nums focus:outline-none ${
+              className={`w-full min-h-[44px] px-3 rounded-xl border bg-sunken dark:bg-sunken text-sm text-ink dark:text-ink tabular-nums focus:outline-none ${
                 gpaMetrics.priorCgpaInvalid
                   ? 'border-danger focus:border-danger'
-                  : 'border-line focus:border-brand'
+                  : 'border-line focus:border-focus'
               }`}
             />
             {gpaMetrics.priorCgpaInvalid && (
@@ -509,7 +535,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   ],
                 }))
               }
-              className="min-h-[34px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Course</span>
@@ -548,7 +574,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                         }));
                       }}
                       placeholder="e.g. GST 101"
-                      className="col-span-12 sm:col-span-4 min-h-[38px] px-2.5 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-12 sm:col-span-4 min-h-[44px] px-2.5 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus"
                     />
 
                     <select
@@ -563,7 +589,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           ),
                         }));
                       }}
-                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-4 sm:col-span-3 min-h-[44px] px-2 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus"
                     >
                       {[1, 2, 3, 4, 5, 6].map((u) => (
                         <option key={u} value={u}>
@@ -584,7 +610,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           ),
                         }));
                       }}
-                      className="col-span-4 sm:col-span-3 min-h-[38px] px-2 rounded-xl border border-line/80 glass-card text-xs font-bold text-ink focus:outline-none focus:border-brand"
+                      className="col-span-4 sm:col-span-3 min-h-[44px] px-2 rounded-xl border border-line/80 glass-card text-xs font-bold text-ink focus:outline-none focus:border-focus"
                     >
                       {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
                         <option key={g} value={g}>
@@ -607,7 +633,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                         }
                         title={`Points: ${rowPts}`}
                         aria-label={`Remove course ${course.code || idx + 1}`}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 cursor-pointer"
+                        className="flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -640,10 +666,10 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onClick={() =>
                     setGpaState((prev) => ({ ...prev, targetCgpa: opt.value }))
                   }
-                  className={`min-h-[30px] px-2.5 rounded-lg text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 rounded-lg text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     gpaState.targetCgpa === opt.value
-                      ? 'bg-brand text-on-brand'
-                      : 'text-ink-body dark:text-ink-soft hover:bg-sunken'
+                      ? 'chip-selected'
+                      : 'text-ink-2 hover:bg-sunken'
                   }`}
                 >
                   {opt.label}
@@ -654,7 +680,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
           <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-muted">
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">
                 Progress to {gpaState.targetCgpa.toFixed(2)}
               </span>
               <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums text-brand">
@@ -675,7 +701,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 style={{ width: `${Math.max(targetProgressPct, hasEnteredAnyData ? 2 : 0)}%` }}
               />
             </div>
-            <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums text-ink-muted">
+            <div className="flex items-baseline justify-between gap-2 text-[12px] tabular-nums text-ink-muted">
               <span>
                 Now{' '}
                 <span className="font-bold text-ink-soft">
@@ -706,10 +732,10 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 onChange={(e) =>
                   setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
                 }
-                className={`w-full min-h-[38px] px-3 rounded-xl border glass-panel text-xs font-semibold text-ink dark:text-ink tabular-nums focus:outline-none ${
+                className={`w-full min-h-[44px] px-3 rounded-xl border glass-panel text-xs font-semibold text-ink dark:text-ink tabular-nums focus:outline-none ${
                   gpaMetrics.upcomingUnitsInvalid
                     ? 'border-danger focus:border-danger'
-                    : 'border-line focus:border-brand'
+                    : 'border-line focus:border-focus'
                 }`}
               />
               {gpaMetrics.upcomingUnitsInvalid && (

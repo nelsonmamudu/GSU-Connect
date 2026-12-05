@@ -1,13 +1,10 @@
 // The palette guardrail.
 //
-// The prototype's yellow is the signature of this design, and it is 1.44:1 on
-// white. It is a fill, never a text colour: the readable version is
-// --color-accent-deep. It is easy to reach for `text-accent` because the token is
-// named "accent", so this file reads the stylesheet and the source and fails if
-// any text ever resolves to the fill.
-//
-// It also re-checks the contrast of the tokens that carry body text, because a
-// palette tweak is exactly the kind of change that quietly drops below AA.
+// Harmattan Gold (#ffb400) is a fill, never a text colour on white: the readable
+// version is gold-ink / accent-deep. Every accent ships as fill + soft tint +
+// ink on that tint. This resolves the real custom-property graph across
+// src/styles/tokens.css (following var(--…) aliases in both light and dark) and
+// fails if any text token or tint pairing drops below WCAG AA.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,14 +12,56 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
-const css = readFileSync(join(root, 'src/index.css'), 'utf8');
+const tokensCss = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8');
+const indexCss = readFileSync(join(root, 'src/index.css'), 'utf8');
+const css = `${tokensCss}\n${indexCss}`;
 
-/** Read a custom property from the first block that declares it. */
+/** Extract the first `{ … }` body after `selector`. */
+function blockAfter(source: string, selector: string): string {
+  const start = source.indexOf(selector);
+  assert.notEqual(start, -1, `missing ${selector} in stylesheet`);
+  const open = source.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    else if (source[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(open + 1, i);
+    }
+  }
+  throw new Error(`unclosed block for ${selector}`);
+}
+
+function declarations(body: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const withoutComments = body.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const match of withoutComments.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
+    map.set(match[1], match[2].trim());
+  }
+  return map;
+}
+
+const rootVars = declarations(blockAfter(tokensCss, ':root'));
+const darkVars = declarations(blockAfter(tokensCss, 'html.dark'));
+const themeVars = declarations(blockAfter(tokensCss, '@theme inline'));
+
+function resolveVar(name: string, vars: Map<string, string>, seen = new Set<string>()): string {
+  const key = name.startsWith('--') ? name : `--${name}`;
+  assert.ok(!seen.has(key), `cyclic custom property reference at ${key}`);
+  seen.add(key);
+  const value = vars.get(key) ?? themeVars.get(key);
+  assert.ok(value !== undefined, `${key} is not defined`);
+  const alias = value.match(/^var\((--[\w-]+)\)$/);
+  if (alias) return resolveVar(alias[1], vars, seen);
+  return value;
+}
+
+/** Read a resolved #rrggbb token for the requested theme. */
 function token(name: string, theme: 'light' | 'dark' = 'light'): string {
-  const dark = theme === 'dark';
-  const block = dark ? css.slice(css.indexOf('html.dark {')) : css;
-  const match = block.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`));
-  assert.ok(match, `--color-${name} is not defined for ${theme}`);
+  const vars = theme === 'dark' ? new Map([...rootVars, ...darkVars]) : rootVars;
+  const raw = resolveVar(`--color-${name}`, vars);
+  const match = raw.match(/^(#[0-9a-fA-F]{6})$/);
+  assert.ok(match, `--color-${name} did not resolve to a hex colour in ${theme} (got ${raw})`);
   return match[1].toLowerCase();
 }
 
@@ -49,32 +88,29 @@ function sources(dir: string, found: { path: string; text: string }[] = []) {
   return found;
 }
 
-test('yellow is a fill and never carries text', () => {
+test('gold is a fill and never carries text', () => {
   const fill = token('accent');
-  assert.ok(contrast(fill, '#ffffff') < 2, 'the fill is expected to be too light for text');
+  assert.ok(contrast(fill, '#ffffff') < 2, 'the gold fill is expected to be too light for text');
 
   const offenders = sources(join(root, 'src')).filter(({ text }) =>
-    // `text-accent` as its own class, not text-accent-deep / text-accent-subtle.
-    /\btext-accent\b(?!-)/.test(text),
+    // `text-accent` / `text-gold` as a class on a light surface is a trap; use
+    // text-accent-deep / text-gold-ink (or text-accent-on-brand on deep green).
+    /\btext-(?:accent|gold)\b(?!-)/.test(text),
   );
 
   assert.deepEqual(
     offenders.map(({ path }) => path.replace(root, '')),
     [],
-    'text-accent resolves to the yellow fill; use text-accent-deep',
+    'text-accent/text-gold resolves to the gold fill; use text-gold-ink',
   );
 });
 
-test('the hero yellow clears AA on the deep-green welcome hero', () => {
-  // The one place yellow is text: the welcome headline, on #06603a rather than
-  // white. It has its own token so the fill guardrail above keeps its meaning.
-  const ratio = contrast(token('accent-on-brand'), '#06603a');
+test('the hero gold clears AA on the deep-green welcome hero', () => {
+  const ratio = contrast(token('accent-on-brand'), '#055a3d');
   assert.ok(ratio >= 4.5, `accent-on-brand on the hero is ${ratio.toFixed(2)}`);
 });
 
-test('text on the yellow fill stays dark in both themes', () => {
-  // The fill is light in the dark theme too, so on-accent must not follow ink,
-  // which flips to near-white. This is the trap the token exists to avoid.
+test('text on the gold fill stays dark in both themes', () => {
   const fill = token('accent');
   for (const theme of ['light', 'dark'] as const) {
     const ratio = contrast(token('on-accent', theme), fill);
@@ -83,7 +119,7 @@ test('text on the yellow fill stays dark in both themes', () => {
 
   assert.ok(
     contrast(token('ink', 'dark'), fill) < 2,
-    'sanity: dark-theme ink really would fail on the yellow, which is why on-accent exists',
+    'sanity: dark-theme ink really would fail on the gold fill, which is why on-accent exists',
   );
 });
 
@@ -93,6 +129,22 @@ test('the readable reward colour clears AA on white and on its own tint', () => 
 
   assert.ok(contrast(deep, '#ffffff') >= 4.5, `accent-deep on white is ${contrast(deep, '#ffffff').toFixed(2)}`);
   assert.ok(contrast(deep, subtle) >= 4.5, `accent-deep on accent-subtle is ${contrast(deep, subtle).toFixed(2)}`);
+});
+
+test('every v2 accent ink clears AA on its own soft tint in both themes', () => {
+  const pairs = [
+    ['brand-ink', 'brand-soft'],
+    ['gold-ink', 'gold-soft'],
+    ['coral-ink', 'coral-soft'],
+    ['sky-ink', 'sky-soft'],
+    ['pink-ink', 'pink-soft'],
+  ] as const;
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [inkName, softName] of pairs) {
+      const ratio = contrast(token(inkName, theme), token(softName, theme));
+      assert.ok(ratio >= 4.5, `${theme} ${inkName} on ${softName} is ${ratio.toFixed(2)}`);
+    }
+  }
 });
 
 test('body and muted text clear AA in both themes', () => {
@@ -106,9 +158,6 @@ test('body and muted text clear AA in both themes', () => {
 });
 
 test('muted text clears AA on every tinted surface it is used on', () => {
-  // The token passes on the canvas and failed where it actually lands: 4.40:1
-  // on the yellow tint and 4.21:1 on sunken, both measured on the live Me and
-  // Gist screens. A ratio against `surface` alone would never have caught it.
   const tinted = ['canvas', 'sunken', 'accent-subtle', 'brand-subtle', 'sky-subtle', 'coral-subtle'];
   for (const theme of ['light', 'dark'] as const) {
     const muted = token('ink-muted', theme);
@@ -119,15 +168,16 @@ test('muted text clears AA on every tinted surface it is used on', () => {
   }
 });
 
-test('the brand green carries white text and reads on the canvas', () => {
+test('the brand green carries white text in light and reads on the canvas in both themes', () => {
   for (const theme of ['light', 'dark'] as const) {
     const brand = token('brand', theme);
     const canvas = token('canvas', theme);
     assert.ok(contrast(brand, canvas) >= 4.5, `${theme} brand on canvas is ${contrast(brand, canvas).toFixed(2)}`);
+    assert.ok(
+      contrast(token('on-brand', theme), brand) >= 4.5,
+      `${theme} on-brand on brand is ${contrast(token('on-brand', theme), brand).toFixed(2)}`,
+    );
   }
-
-  // Solid brand buttons use white text in the light theme.
-  assert.ok(contrast('#ffffff', token('brand')) >= 4.5);
 });
 
 test('role colours stay legible as text', () => {
@@ -135,6 +185,24 @@ test('role colours stay legible as text', () => {
   for (const name of ['coral', 'sky', 'violet', 'success', 'warn', 'danger', 'info']) {
     const ratio = contrast(token(name), surface);
     assert.ok(ratio >= 4.5, `${name} on surface is ${ratio.toFixed(2)}`);
+  }
+});
+
+test('outgoing chat bubbles keep white text at AA in both themes', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    const ratio = contrast(token('on-bubble-out', theme), token('bubble-out', theme));
+    assert.ok(ratio >= 4.5, `${theme} bubble text is ${ratio.toFixed(2)}`);
+  }
+});
+
+test('the focus ring is Sky, distinct from the active brand state, and clears 3:1', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    const focusHex = resolveVar('--color-focus', theme === 'dark' ? new Map([...rootVars, ...darkVars]) : rootVars);
+    assert.notEqual(focusHex.toLowerCase(), token('brand', theme), 'focus ring must not share the active-state colour');
+    assert.ok(
+      contrast(focusHex, token('surface', theme)) >= 3,
+      `${theme} focus ring on surface is ${contrast(focusHex, token('surface', theme)).toFixed(2)}`,
+    );
   }
 });
 
@@ -148,4 +216,15 @@ test('the canvas, surface and sunken steps are ordered, not identical', () => {
   assert.ok(luminance(sunken) < luminance(surface), 'sunken sits below surface');
   assert.notEqual(canvas, sunken);
   assert.notEqual(sunken, surface);
+});
+
+test('v2 typefaces are self-hosted and Plus Jakarta Sans is gone', () => {
+  assert.match(tokensCss, /font-family:\s*"Instrument Sans"/);
+  assert.match(tokensCss, /font-family:\s*"Newsreader"/);
+  assert.match(tokensCss, /\/fonts\/instrument-sans-latin-wght-normal\.woff2/);
+  assert.match(tokensCss, /\/fonts\/newsreader-latin-wght-italic\.woff2/);
+  assert.match(indexCss, /\/fonts\/bricolage-grotesque-latin-wght-normal\.woff2/);
+  assert.doesNotMatch(css, /Plus Jakarta Sans/i);
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
 });
