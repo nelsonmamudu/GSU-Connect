@@ -3,7 +3,9 @@
  *
  * Glass belongs ONLY on the floating navigation/control layer:
  *   tab bar · detached create rim · nav-bar buttons · collapsing title bar ·
- *   bottom sheets · toasts · popovers · chat composer · segmented tracks.
+ *   bottom sheets · toasts · popovers · chat composer.
+ *
+ * Segmented tracks (`.gx-seg`) are solid iOS `--fill` in index.css (Final §5).
  *
  * Content cards and scrolling rows stay solid paint (`.glass-card`, `.gx-card`,
  * `.neo-tile`, `.gx-row`), so text is always readable and lists cost no blur.
@@ -23,8 +25,7 @@
 .glass,
 .glass-chrome,
 .glass-rail,
-.glass-pill,
-.gx-seg {
+.glass-pill {
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: blur(22px) saturate(1.8);
@@ -113,7 +114,6 @@ html[data-lite="on"] .glass,
 html[data-lite="on"] .glass-chrome,
 html[data-lite="on"] .glass-rail,
 html[data-lite="on"] .glass-pill,
-html[data-lite="on"] .gx-seg,
 html[data-lite="on"] .glass-strong,
 html[data-lite="on"] .glass-sheet,
 html[data-lite="on"] .gx-sheet,
@@ -128,7 +128,6 @@ html[data-perf="low"] .glass,
 html[data-perf="low"] .glass-chrome,
 html[data-perf="low"] .glass-rail,
 html[data-perf="low"] .glass-pill,
-html[data-perf="low"] .gx-seg,
 html[data-perf="low"] .glass-strong,
 html[data-perf="low"] .glass-sheet,
 html[data-perf="low"] .gx-sheet,
@@ -144,7 +143,6 @@ html[data-perf="low"] .glass,
 html[data-perf="low"] .glass-chrome,
 html[data-perf="low"] .glass-rail,
 html[data-perf="low"] .glass-pill,
-html[data-perf="low"] .gx-seg,
 html[data-perf="low"] .glass-strong,
 html[data-perf="low"] .glass-sheet,
 html[data-perf="low"] .gx-sheet,
@@ -156,8 +154,7 @@ html[data-perf="low"] .glass-bar {
 html[data-perf="low"] .glass,
 html[data-perf="low"] .glass-chrome,
 html[data-perf="low"] .glass-rail,
-html[data-perf="low"] .glass-pill,
-html[data-perf="low"] .gx-seg {
+html[data-perf="low"] .glass-pill {
   box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
 }
 
@@ -175,7 +172,6 @@ html[data-perf="low"] .glass-dark {
   .glass-chrome,
   .glass-rail,
   .glass-pill,
-  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,
@@ -190,7 +186,6 @@ html[data-perf="low"] .glass-dark {
   .glass-chrome,
   .glass-rail,
   .glass-pill,
-  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,
@@ -201,8 +196,7 @@ html[data-perf="low"] .glass-dark {
   .glass,
   .glass-chrome,
   .glass-rail,
-  .glass-pill,
-  .gx-seg {
+  .glass-pill {
     box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
   }
   .glass-bar {
@@ -222,7 +216,6 @@ html[data-perf="low"] .glass-dark {
   .glass-chrome,
   .glass-rail,
   .glass-pill,
-  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,

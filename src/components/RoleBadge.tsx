@@ -30,14 +30,15 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
       : canonicalRole === 'lecturer'
         ? 'bg-sky-soft text-sky-ink'
         : canonicalRole === 'class_rep'
-          ? 'bg-brand-soft text-brand-ink'
+          ? 'bg-tint-bg text-brand'
           : canonicalRole === 'alumni'
-            ? 'bg-pink-soft text-ink'
-            : 'bg-sunken text-ink-2';
+            ? 'bg-pink-soft text-pink-ink'
+            : 'bg-tint-bg text-brand';
 
+  // Final §5 Role chip: 7px radius tint chip (11–12px semibold).
   return (
     <span
-      className={`inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-full px-2 text-[12px] font-semibold leading-none ${tone}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-[7px] px-[7px] py-[3px] text-[12px] font-semibold leading-none ${tone}`}
     >
       {roleLabel(canonicalRole)}
     </span>

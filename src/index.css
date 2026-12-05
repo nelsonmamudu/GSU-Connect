@@ -129,6 +129,14 @@
     font-family: var(--font-display);
   }
 
+  /* Final §3.6: one SF-Symbols-style stroke set — 1.8pt, round caps/joins.
+     Inline `style={{ strokeWidth }}` still wins for deliberate heavy glyphs. */
+  .lucide {
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   /* Wrapping: `pretty` pulls a lone last word up; `balance` evens a heading. */
   p,
   li {
@@ -469,17 +477,17 @@ html.dark {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: var(--gx-shadow);
+  /* Final §5 Card: 22 radius, hairline, NO shadow — only hero cards lift. */
+  box-shadow: none;
 }
 
-.glass-card,
 /*
- * Shape language (Blueprint §04): cards & row groups 28px, inner blocks
- * 20–24px, hero cards 34px, sheets 40px. One-line controls stay full pills;
- * a multi-line card is never a pill.
+ * Final §3.3 / §5 shape language: cards, inset groups & toolkit tiles 22px,
+ * notice 24px, hero 28px, sheets 38px, controls 14px. One-line actions stay
+ * full capsules; a multi-line card is never a pill.
  */
 .gx-card {
-  border-radius: 28px;
+  border-radius: 22px;
 }
 
 /* The prototype's feed cards sit flat on the canvas: a hairline separates them,
@@ -515,19 +523,58 @@ html.dark {
 
 .glass-panel,
 .gx-group,
-.neo-tile {
-  border-radius: 28px;
-}
-
+.neo-tile,
 .glass-card {
-  border-radius: 28px;
+  border-radius: 22px;
 }
 
-/* A card nested in a card reads as a sunken block, not a second shadow. */
+/* A card nested in a card reads as a sunken/fill block, never a second shadow. */
 :is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile)
   :is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile) {
-  background: var(--color-canvas);
+  background: var(--color-sunken);
   box-shadow: none;
+}
+
+/* ---- Inset grouped lists (Final §5 Row) ---------------------------------- */
+
+.gx-list-group {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 0.5px var(--color-line);
+}
+
+.gx-list-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: left;
+  transition: background-color 150ms var(--gx-ease);
+}
+
+.gx-list-row:active {
+  background: var(--fill);
+}
+
+/* Hairline starts after the icon tile (16 pad + 30 tile + 12 gap = 58px). */
+.gx-list-group > .gx-list-row + .gx-list-row::before,
+.gx-list-group > * + * > .gx-list-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--row-sep-left, 58px);
+  right: 0;
+  height: 0.5px;
+  background: var(--color-line);
+}
+
+.gx-list-group.gx-list-plain > .gx-list-row + .gx-list-row::before {
+  left: 16px;
 }
 
 /* A card you can press. */
@@ -802,7 +849,7 @@ textarea::placeholder {
  */
 .glass-sheet,
 .gx-sheet {
-  border-radius: 40px;
+  border-radius: 38px;
 }
 
 .glass-hero {
@@ -836,7 +883,7 @@ textarea::placeholder {
 /* Sheets and dialogs supply their own rounding; only fill in when they don't. */
 .glass-sheet:not([class*="rounded"]),
 .lg.lg-sheet:not([class*="rounded"]) {
-  border-radius: 40px;
+  border-radius: 38px;
 }
 
 /* ---- The legacy `.lg` surfaces (policy sheets, popovers) ------------------ */
@@ -1037,46 +1084,57 @@ html.dark .gx-tab-glide {
 
 /* ---- Segmented control -------------------------------------------------- */
 
-/* Track material (`.glass`) comes from styles/glass.css so the segmented
-   control refracts the ambient wash like the prototype's Segmented. */
+/* Final §5 Segmented: solid iOS --fill 14px track (no blur), 3px inset,
+   11px lifted surface thumb (#3A413E in dark). Real buttons keep ≥44px boxes
+   per tests/touch-targets.test.mjs. */
 .gx-seg {
   position: relative;
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
+  gap: 0;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--fill);
 }
 
-/* Blueprint §06: chips invert to ink; segmented thumbs lift to surface. */
 .gx-seg-thumb {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  border-radius: 999px;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: 11px;
   background: var(--surface);
   box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 1px 2px rgba(20, 24, 27, 0.06),
-    0 2px 8px rgba(20, 24, 27, 0.1);
+    0 2px 6px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 
 html.dark .gx-seg-thumb {
-  background: #2c3432;
+  background: #3a413e;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.4);
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
-.chip-selected {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: transparent;
-}
-
+/* Final §5 Chip: selected fills with GSU Green + white in BOTH themes. */
+.chip-selected,
 html.dark .chip-selected {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: var(--brand-fill);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Final §5 Skeleton: shimmer rows using iOS --fill / --fill-2. */
+.gx-skel {
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);
+  background-size: 400% 100%;
+  animation: gx-shimmer 1.4s linear infinite;
+}
+
+@keyframes gx-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .gx-hero-fade::after {
@@ -1114,13 +1172,13 @@ html.dark .chip-selected {
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
-  min-height: 112px;
+  min-height: 106px;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: 22px;
   text-align: left;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: var(--gx-shadow);
+  box-shadow: none;
   transition:
     transform 160ms var(--gx-ease),
     border-color 160ms var(--gx-ease);

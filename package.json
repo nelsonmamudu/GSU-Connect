@@ -33,6 +33,7 @@
     "test:post-polls": "tsx --test tests/post-polls.test.ts",
     "test:create-doors": "tsx --test tests/create-doors.test.ts",
     "test:liquid-glass": "tsx --test tests/liquid-glass.test.ts",
+    "test:primitives": "tsx --test tests/primitives-final.test.tsx",
     "test:modals": "node --test tests/modal-semantics.test.mjs",
     "test:connect-card": "tsx --test tests/connect-card.test.ts",
     "test:touch-targets": "node --test tests/touch-targets.test.mjs",

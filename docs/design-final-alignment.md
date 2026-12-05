@@ -88,10 +88,16 @@ git-excluded `.design-reference/` directory.
       SF-first font stack (Bricolage/DM Sans removed), `--wash` everywhere, Final
       radii/motion tokens, browser-bar/manifest colours, Final-spec guardrails
       (`tests/palette.test.ts`, `tests/create-doors.test.ts`).
-- [ ] **Phase 2 — Primitives & data states:** 50pt primary buttons, green-filled
-      `Chip`, 12px `--fill` segmented control, 22px hairline list groups, vivid 1.8
-      icon squircles, green/red badge split, shared `DataState`
-      (skeleton / empty / error / offline pill), 38px sheets & context menus.
+- [x] **Phase 2 — Primitives & data states:** 50pt primary buttons, green-filled
+      `Chip`, 14px `--fill` segmented control + 11px lifted thumb, 22px hairline
+      list groups (`ListGroup` / `ListRow` / `Toggle`), vivid 1.8px icon squircles
+      (`IconTile`), green/red badge split (`Badge` + `RoleBadge`), shared data
+      states (`SkeletonRows` / `StateBlock` / `OfflinePill`, `EmptyState` now
+      delegates to `StateBlock`), 38px sheets with full-width centred grabber and
+      110pt pull-dismiss, 14px `--fill` form controls, Final Create tile grid.
+      All interactive boxes keep real ≥44×44 bounds (`touch-targets` fixture now
+      mounts these primitives directly); context-menu popovers land with their
+      consuming screens in Phases 4–5.
 - [ ] **Phase 3 — Chrome & navigation:** single `[action][bell]` capsule + avatar
       `ScreenHeader` with collapsing centre title, 42px back circle, tint-thumb
       `TabBar` + green chat badge, 216px tint-selected `DesktopRail`, push/sheet/cover

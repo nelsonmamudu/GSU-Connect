@@ -1,29 +1,39 @@
 import React from 'react';
+import { StateBlock } from './StateBlock';
 
 export interface EmptyStateProps {
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   title: string;
   body?: string;
   className?: string;
+  /** Opt into a 22px hairline card; Final empty states sit directly on canvas. */
+  framed?: boolean;
   /** The single next action for this empty state. */
   children?: React.ReactNode;
 }
 
-export function EmptyState({ icon: Icon, title, body, className = '', children }: EmptyStateProps) {
+/**
+ * Final §5 Empty state: 76px tintBg icon tile · Title 3 · one sentence · one
+ * action. Backwards-compatible with existing `<EmptyState>` call sites while
+ * dropping v2's heavy nested panel box unless `framed` is requested.
+ */
+export function EmptyState({
+  icon,
+  title,
+  body,
+  className = '',
+  framed = false,
+  children,
+}: EmptyStateProps) {
   return (
-    <div className={`glass-panel p-6 text-center space-y-2 sm:p-8 ${className}`}>
-      {Icon && (
-        <span className="mx-auto mb-1 grid h-14 w-14 place-items-center rounded-2xl bg-brand-subtle/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-none">
-          <Icon className="w-7 h-7 text-brand" />
-        </span>
-      )}
-      <h3 className="text-base font-bold text-ink">{title}</h3>
-      {body && (
-        <p className="text-sm text-ink-muted leading-relaxed max-w-[46ch] mx-auto">
-          {body}
-        </p>
-      )}
-      {children && <div className="pt-3 flex flex-col items-center">{children}</div>}
-    </div>
+    <StateBlock
+      kind="empty"
+      icon={icon}
+      title={title}
+      body={body}
+      className={`${framed ? 'gx-card p-6 sm:p-8' : ''} ${className}`}
+    >
+      {children}
+    </StateBlock>
   );
 }

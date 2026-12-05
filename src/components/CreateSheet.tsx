@@ -15,6 +15,8 @@ import {
   Users,
 } from 'lucide-react';
 import { GlassSheet } from './ui/Glass';
+import { IconTile, type IconTileTone } from './ui/IconTile';
+import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
 
 export type CreateAction =
@@ -47,8 +49,8 @@ interface CreateTile {
   key: CreateAction;
   label: string;
   hint: string;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: string;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  tone: IconTileTone;
   locked?: boolean;
   lockLabel?: string;
 }
@@ -63,51 +65,48 @@ function TileGrid({
   onPick: (action: CreateAction) => void;
 }) {
   return (
-    <section className="space-y-2.5">
-      <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.07em] text-ink-3">
+    <section>
+      <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
       <div className="grid grid-cols-2 gap-2.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              disabled={item.locked}
-              aria-disabled={item.locked || undefined}
-              onClick={() => {
-                if (item.locked) return;
-                haptic('light');
-                onPick(item.key);
-              }}
-              className={`gx-press flex min-h-[112px] flex-col items-start gap-2.5 rounded-[24px] border p-3.5 text-left ${
-                item.locked
-                  ? 'cursor-not-allowed border-line bg-sunken/50 opacity-80'
-                  : 'border-line bg-surface hover:border-line-strong'
-              }`}
-            >
-              <span
-                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[16px] ${
-                  item.locked ? 'bg-sunken text-ink-3' : item.tone
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            disabled={item.locked}
+            aria-disabled={item.locked || undefined}
+            onClick={() => {
+              if (item.locked) return;
+              haptic('light');
+              onPick(item.key);
+            }}
+            className={`gx-press flex min-h-[106px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+              item.locked
+                ? 'cursor-not-allowed opacity-55'
+                : 'hover:bg-sunken/60'
+            }`}
+          >
+            <span className="flex w-full items-center justify-between">
+              <IconTile
+                icon={item.icon}
+                tone={item.locked ? 'gray' : item.tone}
+                size="md"
+              />
+              {item.locked && (
+                <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
+              )}
+            </span>
+            <span className="w-full min-w-0">
+              <span className="block truncate text-[15px] font-bold leading-tight text-ink">
+                {item.label}
               </span>
-              <span className="min-w-0 w-full">
-                <span className="flex items-center gap-1 text-[15px] font-bold leading-tight text-ink">
-                  <span className="truncate">{item.label}</span>
-                  {item.locked && (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-                  )}
-                </span>
-                <span className="mt-1 line-clamp-2 block text-[12px] font-medium leading-snug text-ink-2">
-                  {item.locked && item.lockLabel ? item.lockLabel : item.hint}
-                </span>
+              <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
+                {item.locked && item.lockLabel ? item.lockLabel : item.hint}
               </span>
-            </button>
-          );
-        })}
+            </span>
+          </button>
+        ))}
       </div>
     </section>
   );
@@ -139,42 +138,42 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Post',
       hint: 'Text or photo, under your name',
       icon: PenLine,
-      tone: 'bg-brand-soft text-brand-ink',
+      tone: 'green',
     },
     {
       key: 'moment',
       label: 'Moment',
       hint: 'A 60s clip, gone in 24h',
       icon: Camera,
-      tone: 'bg-coral-soft text-coral-ink',
+      tone: 'red',
     },
     {
       key: 'whisper',
       label: 'Whisper',
       hint: 'Anonymous to other students',
       icon: Ghost,
-      tone: 'bg-sunken text-ink',
+      tone: 'dark',
     },
     {
       key: 'poll',
       label: 'Poll',
       hint: 'Let campus vote',
       icon: BarChart3,
-      tone: 'bg-sky-soft text-sky-ink',
+      tone: 'blue',
     },
     {
       key: 'chat',
       label: 'New chat',
       hint: 'Message a classmate',
       icon: MessageSquarePlus,
-      tone: 'bg-brand-soft text-brand-ink',
+      tone: 'green',
     },
     {
       key: 'group',
       label: 'New group',
       hint: 'Study group, club or hostel',
       icon: Users,
-      tone: 'bg-pink-soft text-pink-ink',
+      tone: 'purple',
     },
   ];
 
@@ -184,21 +183,21 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Ask the class',
       hint: 'Jump into your class room',
       icon: HelpCircle,
-      tone: 'bg-gold-soft text-gold-ink',
+      tone: 'gold',
     },
     {
       key: 'upload',
       label: 'Share a file',
       hint: 'Upload past questions',
       icon: BookOpen,
-      tone: 'bg-brand-soft text-brand-ink',
+      tone: 'blue',
     },
     {
       key: 'material',
       label: 'Material',
       hint: 'Handout, notes or lab manual',
       icon: FileUp,
-      tone: 'bg-brand-soft text-brand-ink',
+      tone: 'teal',
     },
   ];
 
@@ -208,7 +207,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Notice',
       hint: 'Official update for your scope',
       icon: Megaphone,
-      tone: 'bg-gold-soft text-gold-ink',
+      tone: 'orange',
       locked: !canPublishNotice,
       lockLabel: 'Class Reps, Lecturers & Admins',
     },
@@ -217,7 +216,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Class radar',
       hint: 'Venue change, cancellation, exam',
       icon: Radio,
-      tone: 'bg-coral-soft text-coral-ink',
+      tone: 'red',
       locked: !canBroadcastRadar,
       lockLabel: 'Class Reps, Lecturers & Admins',
     },
@@ -226,7 +225,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       label: 'Timetable',
       hint: 'Schedule a class or exam',
       icon: CalendarPlus,
-      tone: 'bg-sky-soft text-sky-ink',
+      tone: 'teal',
       locked: !canEditTimetable,
       lockLabel: 'Timetable editors & staff',
     },
@@ -239,7 +238,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       title="Create"
       subtitle="Share something with your campus"
     >
-      <div className="space-y-6 pb-2 pt-1">
+      <div className="space-y-6 px-1 pb-2 pt-1">
         <TileGrid title="Social" items={social} onPick={pick} />
         <TileGrid title="Campus life" items={life} onPick={pick} />
         <TileGrid title="Staff & class tools" items={staff} onPick={pick} />
