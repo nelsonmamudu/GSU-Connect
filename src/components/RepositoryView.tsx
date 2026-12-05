@@ -55,6 +55,8 @@ import {
 } from '../types';
 import { haptic } from '../lib/haptics';
 import { RoleBadge } from './RoleBadge';
+import { OverlayPortal } from './ui/OverlayPortal';
+import { useSheetOpen } from './ui/Glass';
 
 function fileTypeTone(fileName: string, mimeType?: string): string {
   const probe = `${fileName} ${mimeType || ''}`.toLowerCase();
@@ -72,8 +74,10 @@ interface RepositoryViewProps {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
-  /** Incremented by Create → Share a file to open the upload sheet. */
+  /** Incremented by Create → Share a file / Material to open the upload sheet. */
   composeNonce?: number;
+  /** Preselected category for Create → Share a file vs Material. */
+  initialCategory?: ResourceCategory;
   /** Live connectivity from the shell; gates new downloads, never saved files. */
   isOnline?: boolean;
 }
@@ -109,6 +113,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   loadingMore = false,
   onLoadMore,
   composeNonce = 0,
+  initialCategory,
   isOnline = true,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -297,7 +302,11 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     }
   };
 
-  const openUploadModal = () => {
+  const initialCategoryRef = useRef(initialCategory);
+  initialCategoryRef.current = initialCategory;
+
+  const openUploadModal = (preferred?: ResourceCategory) => {
+    haptic('light');
     const defaultFaculty = userDeptObj?.faculty || GSU_FACULTIES[0];
     setUploadFaculty(defaultFaculty);
     setUploadDepartment(
@@ -311,7 +320,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     );
     setTitle('');
     setCourseCode('');
-    setCategory('Past Questions');
+    setCategory(preferred ?? initialCategoryRef.current ?? 'Past Questions');
     setDescription('');
     setSelectedFile(null);
     setFormError(null);
@@ -320,13 +329,20 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     setUploadOpen(true);
   };
 
-  const lastComposeNonceRef = useRef(composeNonce);
+  // Start at 0 (not composeNonce): when Create → Share a file mounts Academics
+  // directly onto Materials with composeNonce > 0, that first mount IS a new
+  // compose request and must open the upload form (Tour finding C).
+  const lastComposeNonceRef = useRef(0);
   useEffect(() => {
-    if (composeNonce === lastComposeNonceRef.current) return;
+    if (!composeNonce || composeNonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeNonce;
-    if (composeNonce > 0) openUploadModal();
+    openUploadModal(initialCategoryRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composeNonce]);
+
+  useSheetOpen(uploadOpen, () => {
+    if (!uploading) setUploadOpen(false);
+  });
 
   const handleUploadFacultyChange = (nextFaculty: string) => {
     setUploadFaculty(nextFaculty);
@@ -866,7 +882,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           ) : (
             <button
               type="button"
-              onClick={openUploadModal}
+              onClick={() => openUploadModal()}
               className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -1116,8 +1132,18 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
       {/* Upload Material Modal */}
       {uploadOpen && (
-        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay">
+        <OverlayPortal>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Upload Academic Material"
+          onClick={() => !uploading && setUploadOpen(false)}
+          className="scrim z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay"
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
                 Upload Academic Material
@@ -1362,6 +1388,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             </form>
           </div>
         </div>
+        </OverlayPortal>
       )}
       <FilePreviewModal
         file={

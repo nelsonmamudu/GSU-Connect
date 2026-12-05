@@ -16,11 +16,9 @@ import {
   openOrCreateDmChat,
   searchPeople,
   updateOwnStudyProfile,
-  updateUserRoleAndStatus,
 } from '../services/supabaseService';
 import {
   AppUser,
-  ASSIGNABLE_USER_ROLES,
   ChatThread,
   formatCompactLevelLabel,
   isAdminUser,
@@ -28,7 +26,6 @@ import {
   ROLE_LABELS,
   STUDENT_LEVELS,
   USER_ROLES,
-  UserRole,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount } from '../hooks/useFounder';
@@ -74,7 +71,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   onStartVoiceCall,
   initialSegment = 'all',
 }) => {
-  const isAdmin = isAdminUser(currentUser);
   const founderUid = useFounderAccount();
   const [search, setSearch] = useState('');
   const [remoteSearchUsers, setRemoteSearchUsers] = useState<AppUser[] | null>(null);
@@ -94,7 +90,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const [studySavedBanner, setStudySavedBanner] = useState(false);
 
   const [openingUid, setOpeningUid] = useState<string | null>(null);
-  const [updatingRoleUid, setUpdatingRoleUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [profileModalUid, setProfileModalUid] = useState<string | null>(null);
   const [profileModalSnapshot, setProfileModalSnapshot] = useState<AppUser | null>(null);
@@ -285,19 +280,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     }
   };
 
-  const handleRoleChange = async (targetUid: string, role: UserRole) => {
-    setActionError(null);
-    setUpdatingRoleUid(targetUid);
-    try {
-      await updateUserRoleAndStatus(targetUid, { role });
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'Unable to update member role.'
-      );
-    } finally {
-      setUpdatingRoleUid(null);
-    }
-  };
 
   const handleAddCourseChip = () => {
     const clean = newCourseInput.trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 20);
@@ -716,147 +698,79 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 : 'Offline';
             const personCourses = person.studyCourses || [];
 
+            const sharedCourse = personCourses.find((c) => myCourseSet.has(c.toUpperCase()));
+
             return (
               <div
                 key={person.uid}
-                className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-sunken/40 md:rounded-[28px] md:border md:border-line/70 md:bg-surface md:p-4 md:shadow-card"
+                className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition-colors hover:bg-sunken/40 md:rounded-[24px] md:border md:border-line/70 md:bg-surface md:shadow-card"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileModalSnapshot(person);
-                      setProfileModalUid(person.uid);
-                    }}
-                    className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-sunken dark:hover:bg-sunken/60 transition-colors cursor-pointer"
-                  >
-                    <div className="relative shrink-0">
-                      <UserAvatar
-                        name={person.fullName}
-                        photoURL={person.photoURL}
-                        avatarId={person.avatarId}
-                        size="chat"
-                        roundedClass="rounded-full"
-                        fallbackClassName="bg-brand-soft text-brand-ink"
-                      />
-                      <span
-                        title={statusTooltip}
-                        aria-label={recentlyActive ? 'Online, recently active' : 'Offline'}
-                        className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-surface ${
-                          recentlyActive ? 'bg-brand' : 'bg-sunken'
-                        }`}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                        <span className="truncate text-[14px] font-bold leading-tight text-ink hover:underline">
-                          {person.fullName}
-                        </span>
-                        <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
-                      </div>
-                      <p className="mt-0.5 truncate text-[12px] leading-tight text-ink-muted">
-                        <span>{person.department}</span>
-                        <span aria-hidden="true"> · </span>
-                        <span>
-                          {formatCompactLevelLabel(person.level, person.is_alumni)}
-                        </span>
-                      </p>
-                      <div className="flex items-center gap-1.5 mt-1 text-xs">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            recentlyActive ? 'bg-brand' : 'bg-sunken'
-                          }`}
-                        />
-                        {recentlyActive ? (
-                          <span className="inline-flex items-center gap-1.5 text-brand font-medium truncate">
-                            <span>Online</span>
-                            <span aria-hidden="true" className="text-brand/50">·</span>
-                            <span>Recently active</span>
-                          </span>
-                        ) : (
-                          <span className="text-ink-muted truncate">
-                            <span>Offline</span>
-                            {diffMs !== null && (
-                              <>
-                                <span aria-hidden="true"> · </span>
-                                <span className="text-ink-muted">
-                                  {formatOfflineLastSeen(diffMs)}
-                                </span>
-                              </>
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileModalSnapshot(person);
+                    setProfileModalUid(person.uid);
+                  }}
+                  aria-label={`Open ${person.fullName}'s profile`}
+                  className="gx-press relative -m-1 grid min-h-[52px] min-w-[52px] shrink-0 place-items-center rounded-full p-0.5"
+                >
+                  <span className="relative block">
+                    <UserAvatar
+                      name={person.fullName}
+                      photoURL={person.photoURL}
+                      avatarId={person.avatarId}
+                      size="chat"
+                      roundedClass="rounded-full"
+                      fallbackClassName="bg-brand-soft text-brand-ink"
+                      className="!h-[50px] !w-[50px]"
+                    />
+                    <span
+                      title={statusTooltip}
+                      aria-label={recentlyActive ? 'Online now' : 'Offline'}
+                      className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-[2.5px] ring-surface ${
+                        recentlyActive ? 'bg-brand' : 'bg-ink-3/35'
+                      }`}
+                    />
+                  </span>
+                </button>
 
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                    {isAdmin && (
-                      <select
-                        aria-label={`Change role for ${person.fullName}`}
-                        value={person.role}
-                        disabled={updatingRoleUid === person.uid}
-                        onChange={(e) => handleRoleChange(person.uid, e.target.value as UserRole)}
-                        className="min-h-[44px] px-2.5 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-focus disabled:opacity-60"
-                      >
-                        {person.role === 'founder' && (
-                          <option value="founder" disabled>Founder</option>
-                        )}
-                        {ASSIGNABLE_USER_ROLES.map((roleKey) => (
-                          <option key={roleKey} value={roleKey}>
-                            {ROLE_LABELS[roleKey]}
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileModalSnapshot(person);
+                    setProfileModalUid(person.uid);
+                  }}
+                  className="min-h-[44px] min-w-0 flex-1 py-0.5 text-left"
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[15.5px] font-semibold leading-tight text-ink">
+                      {person.fullName}
+                    </span>
+                    <RoleBadge
+                      role={person.role}
+                      founder={Boolean(founderUid && founderUid === person.uid)}
+                    />
+                  </span>
+                  <span className="mt-1 block truncate text-[13.5px] leading-tight text-ink-3">
+                    {person.department} · {formatCompactLevelLabel(person.level, person.is_alumni)}
+                    {recentlyActive
+                      ? ' · Online'
+                      : segment === 'study' && sharedCourse
+                        ? ` · ${sharedCourse}`
+                        : ''}
+                  </span>
+                </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleMessage(person)}
-                      disabled={openingUid === person.uid}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      <span>
-                        {openingUid === person.uid
-                          ? 'Opening...'
-                          : segment === 'study'
-                            ? 'Study DM'
-                            : 'Message'}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {(personCourses.length > 0 || person.studySpot) && (
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
-                    {personCourses.map((course) => {
-                      const isShared = myCourseSet.has(course.toUpperCase());
-                      return (
-                        <span
-                          key={course}
-                          title={isShared ? `${course} — you take this too` : course}
-                          className={`inline-flex max-w-[9.5rem] items-center truncate rounded-md px-1.5 py-0.5 font-mono text-[12px] font-bold uppercase tracking-[0.02em] ${
-                            isShared
-                              ? 'bg-brand text-on-brand'
-                              : 'bg-sunken text-ink-soft'
-                          }`}
-                        >
-                          {course}
-                        </span>
-                      );
-                    })}
-                    {person.studySpot && (
-                      <span
-                        title={`Studies at ${person.studySpot}`}
-                        className="inline-flex max-w-[10.5rem] items-center gap-1 truncate rounded-md bg-warn-bg px-1.5 py-0.5 text-[12px] font-bold text-warn dark:bg-warn-bg/50"
-                      >
-                        <MapPin className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{person.studySpot}</span>
-                      </span>
-                    )}
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleMessage(person)}
+                  disabled={openingUid === person.uid}
+                  aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
+                  title={`Message ${person.fullName}`}
+                  className="gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center text-brand-strong disabled:opacity-60"
+                >
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                </button>
               </div>
             );
           })}

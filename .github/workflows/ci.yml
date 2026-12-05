@@ -50,6 +50,8 @@ jobs:
           npm run test:data-saver
           npm run test:collapsed-cards
           npm run test:palette
+          npm run test:post-polls
+          npm run test:create-doors
           npm run test:engagement
           npm run test:engagement-merge
           npm run test:leaderboard

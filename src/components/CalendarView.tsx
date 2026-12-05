@@ -30,6 +30,7 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { usePermissions } from '../config/permissions';
 import { GlassSegmented } from './ui/Glass';
+import { OverlayPortal } from './ui/OverlayPortal';
 import { haptic } from '../lib/haptics';
 
 interface CalendarViewProps {
@@ -211,11 +212,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setModalOpen(true);
   };
 
-  const lastComposeNonceRef = useRef(composeNonce);
+  const lastComposeNonceRef = useRef(0);
   useEffect(() => {
-    if (composeNonce === lastComposeNonceRef.current) return;
+    if (!composeNonce || composeNonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeNonce;
-    if (composeNonce > 0 && canManage) openCreateModal();
+    if (canManage) openCreateModal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [composeNonce, canManage]);
 
@@ -621,7 +622,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
       {/* Create / Edit Entry Modal */}
       {modalOpen && canManage && (
-        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <OverlayPortal>
+        <div className="scrim z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-ink">
@@ -877,6 +879,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             </form>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

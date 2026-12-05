@@ -76,15 +76,22 @@
  * Soft ambient colour behind the Paper canvas. This is what gives Liquid Glass
  * something warm to refract without ever tinting a content card.
  */
+/* Isolate the shell so the -1 ambient layer sits above .app-shell's own Paper
+ * background yet behind every child — without putting a z-index on the main
+ * column (which would trap z-50 dialogs under the z-40 floating tab bar). */
+.app-shell {
+  isolation: isolate;
+}
+
 .app-shell::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(52rem 30rem at 85% -8%, var(--ambient-a), transparent 62%),
-    radial-gradient(44rem 28rem at -10% 38%, var(--ambient-b), transparent 60%);
+    radial-gradient(64% 30rem at 86% -4%, var(--ambient-a), transparent 72%),
+    radial-gradient(58% 26rem at 2% 16%, var(--ambient-b), transparent 74%);
   transition: opacity 300ms ease;
 }
 

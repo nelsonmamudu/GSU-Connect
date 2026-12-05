@@ -26,6 +26,7 @@ export type CreateAction =
   | 'group'
   | 'ask-class'
   | 'upload'
+  | 'material'
   | 'notice'
   | 'radar'
   | 'event';
@@ -188,7 +189,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     {
       key: 'upload',
       label: 'Share a file',
-      hint: 'Notes or past questions',
+      hint: 'Upload past questions',
       icon: BookOpen,
       tone: 'bg-brand-soft text-brand-ink',
     },
@@ -223,9 +224,9 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       lockLabel: 'Timetable editors & staff',
     },
     {
-      key: 'upload',
+      key: 'material',
       label: 'Material',
-      hint: 'Upload to your course folder',
+      hint: 'Handout, notes or lab manual',
       icon: FileUp,
       tone: 'bg-brand-soft text-brand-ink',
     },

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { formatDateTime, StarredMessage } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { OverlayPortal } from './ui/OverlayPortal';
 
 interface StarredMessagesModalProps {
   starredMessages: StarredMessage[];
@@ -74,6 +75,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
   };
 
   return (
+    <OverlayPortal>
     <div
       role="dialog"
       aria-modal="true"
@@ -201,5 +203,6 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

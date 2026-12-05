@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download, FileText, WifiOff, X } from 'lucide-react';
+import { OverlayPortal } from './ui/OverlayPortal';
 import {
   dataUrlToBlob,
   decodeDataUrlText,
@@ -126,12 +127,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   };
 
   return (
+    <OverlayPortal>
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${file.fileName}`}
       onClick={onClose}
-      className="fixed inset-0 z-[70] bg-black/75 flex flex-col items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[80] bg-black/75 flex flex-col items-center justify-center p-3 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -228,5 +230,6 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

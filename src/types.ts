@@ -705,6 +705,10 @@ export interface CampusConfession {
   /** How the author chose to appear on this post. */
   postAs?: 'anonymous' | 'named';
   authorName?: string | null;
+  /** Stamped from profiles on named posts only; always null on whispers. */
+  authorDepartment?: string | null;
+  /** Server-backed poll (20261244) with per-option tallies and own vote. */
+  poll?: import('./lib/postPolls').PostPoll | null;
   moderatedBy?: string;
   /** One optional picture attached to a write-up. */
   mediaUrl?: string | null;

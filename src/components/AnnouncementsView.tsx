@@ -38,6 +38,7 @@ import {
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { OverlayPortal } from './ui/OverlayPortal';
 import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
 import {
   canReviewScopedItem,
@@ -209,11 +210,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const allowedTiers = noticeScopeTiers(currentUser, founderRole);
   const audienceOptions = allowedTiers.map(audienceOfTier);
   const canPost = canSubmitNotice(currentUser, founderRole);
-  const lastComposeNonceRef = useRef(composeNonce);
+  const lastComposeNonceRef = useRef(0);
   useEffect(() => {
-    if (composeNonce === lastComposeNonceRef.current) return;
+    if (!composeNonce || composeNonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeNonce;
-    if (composeNonce > 0 && canPost) setComposerOpen(true);
+    if (canPost) setComposerOpen(true);
   }, [composeNonce, canPost]);
   const [audienceKind, setAudienceKind] = useState<AnnouncementAudience>(() =>
     audienceOfTier(noticeScopeTiers(currentUser, founderRole)[0])
@@ -996,8 +997,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       )}
 
       {composerOpen && (
+        <OverlayPortal>
         <div
-          className="scrim flex items-end justify-center sm:items-center sm:p-4"
+          className="scrim z-[70] flex items-end justify-center sm:items-center sm:p-4"
           role="presentation"
         >
           <div
@@ -1264,6 +1266,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             </form>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

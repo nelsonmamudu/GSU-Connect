@@ -232,25 +232,52 @@ html.dark {
   --glass-shadow: 0 10px 30px rgba(20, 30, 28, 0.12);
 }
 
-/* Per-tab ambient washes (§05 / Screen.tsx AMBIENT): Pulse gold+green,
- * Chats green+sky, Campus gold+coral, Explore pink+gold. `pulse` is the
- * shell's tab id; `feed` remains as a legacy alias. */
+/* Per-tab ambient washes (§05 / Screen.tsx AMBIENT): lush Paper-canvas glows
+ * over the top ~420px so floating glass has colour to catch. Dark overrides
+ * use html.dark .app-shell (0,3,1) so light tab rules (0,2,0) no longer leak
+ * into dark mode, and stay ≤0.22 so --ink-3 keeps AA contrast on the canvas. */
 .app-shell[data-tab="pulse"],
 .app-shell[data-tab="feed"] {
-  --ambient-a: rgba(255, 180, 0, 0.16);
-  --ambient-b: rgba(6, 122, 82, 0.12);
+  --ambient-a: rgba(6, 122, 82, 0.3);
+  --ambient-b: rgba(255, 180, 0, 0.34);
 }
 .app-shell[data-tab="chats"] {
-  --ambient-a: rgba(6, 122, 82, 0.14);
-  --ambient-b: rgba(45, 140, 255, 0.1);
+  --ambient-a: rgba(45, 140, 255, 0.3);
+  --ambient-b: rgba(6, 122, 82, 0.26);
 }
 .app-shell[data-tab="campus"] {
-  --ambient-a: rgba(255, 180, 0, 0.14);
-  --ambient-b: rgba(214, 64, 47, 0.1);
+  --ambient-a: rgba(255, 180, 0, 0.38);
+  --ambient-b: rgba(214, 64, 47, 0.22);
 }
 .app-shell[data-tab="explore"] {
-  --ambient-a: rgba(255, 111, 165, 0.13);
-  --ambient-b: rgba(255, 180, 0, 0.12);
+  --ambient-a: rgba(255, 111, 165, 0.3);
+  --ambient-b: rgba(255, 180, 0, 0.3);
+}
+.app-shell[data-tab="profile"] {
+  --ambient-a: rgba(6, 122, 82, 0.3);
+  --ambient-b: rgba(255, 180, 0, 0.32);
+}
+
+html.dark .app-shell[data-tab="pulse"],
+html.dark .app-shell[data-tab="feed"] {
+  --ambient-a: rgba(47, 212, 140, 0.18);
+  --ambient-b: rgba(255, 180, 0, 0.16);
+}
+html.dark .app-shell[data-tab="chats"] {
+  --ambient-a: rgba(94, 166, 255, 0.2);
+  --ambient-b: rgba(47, 212, 140, 0.16);
+}
+html.dark .app-shell[data-tab="campus"] {
+  --ambient-a: rgba(255, 180, 0, 0.18);
+  --ambient-b: rgba(255, 111, 94, 0.18);
+}
+html.dark .app-shell[data-tab="explore"] {
+  --ambient-a: rgba(255, 111, 165, 0.2);
+  --ambient-b: rgba(255, 180, 0, 0.16);
+}
+html.dark .app-shell[data-tab="profile"] {
+  --ambient-a: rgba(47, 212, 140, 0.18);
+  --ambient-b: rgba(255, 180, 0, 0.16);
 }
 
 /*

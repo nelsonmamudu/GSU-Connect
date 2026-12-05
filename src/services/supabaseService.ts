@@ -7,6 +7,14 @@ import { supabase } from '../lib/supabase';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import {
+  POLL_DURATION_MS,
+  buildPollTallies,
+  buildPostPoll,
+  validatePollDraft,
+  type PollDraft,
+  type PollTallyRow,
+} from '../lib/postPolls';
+import {
   signUpUser as authSignUpUser,
   uploadIdCardFile,
   verifyOwnPassword,
@@ -113,7 +121,10 @@ export const PUBLIC_PROFILE_COLUMNS =
 const OWN_PROFILE_COLUMNS =
   'id, full_name, role, status, matric_no, staff_id, faculty, department, level, photo_url, avatar_id, last_seen, study_courses, study_bio, email, phone, blocked_users, id_card_path, rejection_reason, assigned_reviewer_id, is_alumni, is_exempt, verify_deadline, alumni_verified_at, expires_at, created_at, updated_at';
 
-const PUBLIC_CONFESSION_COLUMNS = 'id, content, status, created_at, post_as, author_name, media_url, media_type, expires_at';
+// Deliberately excludes author_id: anonymous whispers must never ship their
+// author key to other clients. author_department is NULL on anonymous rows.
+const PUBLIC_CONFESSION_COLUMNS =
+  'id, content, status, created_at, post_as, author_name, author_department, media_url, media_type, expires_at, poll_question, poll_options, poll_ends_at';
 
 const USERS_PAGE_SIZE = 30;
 const PENDING_PAGE_SIZE = 50;
@@ -759,9 +770,13 @@ interface ConfessionRow {
   created_at?: string | null;
   post_as?: string | null;
   author_name?: string | null;
+  author_department?: string | null;
   media_url?: string | null;
   media_type?: string | null;
   expires_at?: string | null;
+  poll_question?: string | null;
+  poll_options?: unknown;
+  poll_ends_at?: string | null;
 }
 
 interface CallRow {
@@ -1346,9 +1361,23 @@ interface ConfessionMetaEnvelope {
 
 function mapConfessionRow(
   row: ConfessionRow,
-  upvote?: { count: number; mine: boolean }
+  upvote?: { count: number; mine: boolean },
+  pollState?: { tallies: PollTallyRow[]; myVote: number | null }
 ): CampusConfession {
   const { meta, plainText } = decodeEnvelope<ConfessionMetaEnvelope>(row.content);
+  const options = Array.isArray(row.poll_options)
+    ? row.poll_options.filter((o): o is string => typeof o === 'string')
+    : [];
+  const poll =
+    row.poll_question && options.length >= 2
+      ? buildPostPoll({
+          question: row.poll_question,
+          options,
+          endsAt: toAppTimestamp(row.poll_ends_at),
+          tallies: pollState?.tallies,
+          myVote: pollState?.myVote ?? null,
+        })
+      : null;
   return {
     id: row.id,
     category: meta?.category || 'Confession',
@@ -1356,6 +1385,8 @@ function mapConfessionRow(
     status: ((row.status as ConfessionStatus) || 'pending'),
     postAs: row.post_as === 'named' ? 'named' : 'anonymous',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
+    authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
+    poll,
     upvoteCount: upvote?.count ?? 0,
     upvotedByMe: upvote?.mine ?? false,
     moderatedBy: meta?.moderatedBy,
@@ -1410,9 +1441,53 @@ async function fetchConfessionUpvoteState(
   return map;
 }
 
+interface PollVoteCountRow extends PollTallyRow {
+  post_id: string;
+}
+
+/**
+ * Aggregate poll counts (via security-definer RPC) plus the caller's own vote
+ * rows (RLS shows only their own). Fails soft to zero tallies if the poll
+ * migration has not reached an environment yet, so posts never fail to render.
+ */
+async function fetchPostPollState(
+  rows: ConfessionRow[]
+): Promise<Map<string, { tallies: PollTallyRow[]; myVote: number | null }>> {
+  const map = new Map<string, { tallies: PollTallyRow[]; myVote: number | null }>();
+  const pollIds = Array.from(
+    new Set(rows.filter((r) => r.poll_question && Array.isArray(r.poll_options)).map((r) => r.id))
+  );
+  if (pollIds.length === 0) return map;
+
+  const [countsRes, ownRes] = await Promise.all([
+    supabase.rpc('get_post_poll_results', { p_post_ids: pollIds }),
+    supabase.from('poll_votes').select('post_id, option_index').in('post_id', pollIds),
+  ]);
+
+  if (!countsRes.error) {
+    for (const row of (countsRes.data as PollVoteCountRow[] | null) ?? []) {
+      const entry = map.get(row.post_id) ?? { tallies: [], myVote: null };
+      entry.tallies.push(row);
+      map.set(row.post_id, entry);
+    }
+  }
+  if (!ownRes.error) {
+    for (const row of (ownRes.data as Array<{ post_id: string; option_index: number }> | null) ?? []) {
+      const entry = map.get(row.post_id) ?? { tallies: [], myVote: null };
+      entry.myVote = Number(row.option_index);
+      map.set(row.post_id, entry);
+    }
+  }
+  return map;
+}
+
 async function mapConfessionRowsWithUpvotes(rows: ConfessionRow[]): Promise<CampusConfession[]> {
-  const state = await fetchConfessionUpvoteState(rows.map((r) => r.id));
-  return rows.map((row) => mapConfessionRow(row, state.get(row.id)));
+  const ids = rows.map((r) => r.id);
+  const [upvotes, polls] = await Promise.all([
+    fetchConfessionUpvoteState(ids),
+    fetchPostPollState(rows),
+  ]);
+  return rows.map((row) => mapConfessionRow(row, upvotes.get(row.id), polls.get(row.id)));
 }
 
 function mapCallRowToVoiceCallSession(
@@ -1734,6 +1809,21 @@ export async function updateOwnFullName(uid: string, rawFullName: string): Promi
     .from('profiles')
     .update({
       full_name: fullName,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', uid);
+  if (error) throw new Error(error.message);
+  emitTableSync('profiles', uid);
+}
+
+/** Short serif bio shown on the You hero (profiles.study_bio, max 140 chars). */
+export async function updateOwnStudyBio(uid: string, rawBio: string): Promise<void> {
+  if (!uid) return;
+  const bio = clampStr(rawBio.replace(/\s+/g, ' '), 140);
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      study_bio: bio || null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', uid);
@@ -4632,11 +4722,20 @@ export async function createConfession(
   category: ConfessionCategory,
   rawText: string,
   postAs: 'anonymous' | 'named' = 'anonymous',
-  mediaUrl?: string | null
+  mediaUrl?: string | null,
+  poll?: PollDraft | null
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
-  if (text.length < 4) {
+  // A poll carries its question in poll_question, so its caption may be empty.
+  if (text.length < 4 && !poll) {
     throw new Error('Confession or gist must be at least 4 characters.');
+  }
+
+  let validatedPoll: PollDraft | null = null;
+  if (poll) {
+    const checked = validatePollDraft(poll.question, poll.options);
+    if (!checked.draft) throw new Error(checked.error || 'Check your poll options.');
+    validatedPoll = checked.draft;
   }
 
   // Campus posts appear immediately. Reports are what send a post to review.
@@ -4662,11 +4761,44 @@ export async function createConfession(
     author_name: postAs === 'named' ? clampStr(author.fullName, 80) : null,
     media_url: mediaUrl || null,
     media_type: mediaUrl ? 'image' : null,
-    expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+    // Signed posts stay on Pulse; whispers leave the feed after 7 days. The
+    // BEFORE INSERT trigger also enforces this server-side.
+    expires_at: postAs === 'named' ? null : new Date(Date.now() + 7 * 86400000).toISOString(),
+    poll_question: validatedPoll?.question ?? null,
+    poll_options: validatedPoll ? validatedPoll.options : null,
+    poll_ends_at: validatedPoll ? new Date(Date.now() + POLL_DURATION_MS).toISOString() : null,
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');
   return initialStatus;
+}
+
+/**
+ * Cast this student's single vote on a Pulse poll (migration 20261244).
+ * Returns the server-authoritative poll state so bars animate straight to the
+ * real tally without waiting for a refetch.
+ */
+export async function voteOnPostPoll(
+  post: Pick<CampusConfession, 'id' | 'poll'>,
+  optionIndex: number
+): Promise<NonNullable<CampusConfession['poll']>> {
+  if (!post.poll) throw new Error('This post is not a poll.');
+  const { data, error } = await supabase.rpc('vote_on_post_poll', {
+    p_post_id: post.id,
+    p_option_index: optionIndex,
+  });
+  if (error) throw new Error(error.message);
+  const tallies = buildPollTallies(data as PollTallyRow[] | null, post.poll.options.length);
+  const next = buildPostPoll({
+    question: post.poll.question,
+    options: post.poll.options,
+    endsAt: post.poll.endsAt,
+    tallies: tallies.map((vote_count, option_index) => ({ option_index, vote_count })),
+    myVote: optionIndex,
+  });
+  if (!next) throw new Error('Could not read poll results.');
+  emitTableSync('confessions');
+  return next;
 }
 
 export async function uploadCampusMedia(
@@ -5697,7 +5829,7 @@ export function subscribeToWorkspaceData(
     const { data, error } = await supabase
       .from('confessions')
       .select(PUBLIC_CONFESSION_COLUMNS)
-      .gt('expires_at', new Date().toISOString())
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .order('created_at', { ascending: false })
       .limit(CONFESSIONS_PAGE_SIZE);
     if (!active) return;
@@ -5998,6 +6130,7 @@ export function subscribeToWorkspaceData(
       const { data, error } = await supabase
         .from('confessions')
         .select(PUBLIC_CONFESSION_COLUMNS)
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
         .order('created_at', { ascending: false })
         .range(from, from + CONFESSIONS_PAGE_SIZE - 1);
       if (error) throw new Error(error.message);
@@ -6096,6 +6229,9 @@ export function subscribeToWorkspaceData(
     .on('postgres_changes', { event: '*', schema: 'public', table: 'confession_upvotes' }, () => {
       if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, () => {
+      if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
+    })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reports' }, () =>
       refreshReports()
     )
@@ -6121,6 +6257,7 @@ export function subscribeToWorkspaceData(
       'statuses',
       'rides_errands',
       'confessions',
+      'poll_votes',
       'starred',
       'reports',
       'calls',
@@ -6157,6 +6294,7 @@ export function subscribeToWorkspaceData(
           if (LAUNCH_SCOPE.ridesErrands) refreshRideErrands();
           break;
         case 'confessions':
+        case 'poll_votes':
           if (LAUNCH_SCOPE.anonymousFeed) refreshConfessions();
           break;
         case 'starred':

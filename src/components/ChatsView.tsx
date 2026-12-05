@@ -23,6 +23,7 @@ import {
   Bell,
   BellOff,
   Flag,
+  Globe,
   GraduationCap,
   Image as ImageIcon,
   Info,
@@ -116,7 +117,6 @@ import {
   formatAudioDuration,
   formatCallLogDuration,
   formatCompactLevelLabel,
-  formatFacultyLabel,
   formatFileSize,
   formatLevelLabel,
   formatShortTime,
@@ -158,7 +158,6 @@ import { LAUNCH_SCOPE } from '../config/launchScope';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
-import { readCollapsedCards, toggleCollapsedCard } from '../utils/collapsedCards';
 import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
@@ -282,33 +281,6 @@ interface ChatsViewProps {
   onExplore?: () => void;
 }
 
-/** localStorage when the device has it, otherwise nothing (SSR, private mode). */
-const deviceStorage = (): Storage | undefined => {
-  try {
-    return typeof window === 'undefined' ? undefined : window.localStorage;
-  } catch {
-    return undefined;
-  }
-};
-
-/** A notice board entry point that sits directly on top of the rooms it addresses. */
-type CommunityNoticePill = {
-  scope: 'all' | 'global' | 'department' | 'level' | 'faculty';
-  label: string;
-  preview: string;
-  count: number;
-};
-
-/** One card, self-contained: its own header, its notice door, its rooms. */
-type CommunityCard = {
-  /** Stable key for the card's collapse state; unique per card. */
-  key: string;
-  title: string;
-  subtitle: string;
-  pill?: CommunityNoticePill;
-  chats: ChatThread[];
-};
-
 export const ChatsView: React.FC<ChatsViewProps> = ({
   currentUser,
   chats,
@@ -334,11 +306,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onOpenProfile,
   onExplore,
 }) => {
-  /* A closed card stays closed. The choice lives on this device, so switching
-     tabs (or reloading) finds the list exactly as it was left. */
-  const [collapsedCommunities, setCollapsedCommunities] = useState<Record<string, boolean>>(() =>
-    readCollapsedCards(deviceStorage(), currentUser.uid)
-  );
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
@@ -592,9 +559,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setRadarModalOpen(true);
   };
 
-  const lastComposeNonceRef = useRef(composeIntent?.nonce ?? 0);
+  const lastComposeNonceRef = useRef(0);
   useEffect(() => {
-    if (!composeIntent || composeIntent.nonce === lastComposeNonceRef.current) return;
+    if (!composeIntent || !composeIntent.nonce || composeIntent.nonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeIntent.nonce;
     if (composeIntent.kind === 'chat') {
       setNewChatOpen(true);
@@ -826,158 +793,51 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return { pinned, groups, dms, archived };
   }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds, listFilter, unreadCounts, archivedChatSet]);
 
-  const deptFacultyMap = useMemo(() => {
-    const map = new Map<string, string>();
-    departments.forEach((d) => map.set(d.name, d.faculty));
-    return map;
-  }, [departments]);
-
-  const communityCards = useMemo(() => {
-    const cards: CommunityCard[] = [];
-
-    const campusGroups: ChatThread[] = [];
-    const byDepartment = new Map<string, ChatThread[]>();
-    const specialGroups: ChatThread[] = [];
-
-    sortedChats.groups.forEach((g) => {
-      const dept = (g.department || '').trim();
-      if (g.type === 'general' || g.accessKey === 'all') {
-        campusGroups.push(g);
-      } else if (dept && dept !== 'All GSU') {
-        const list = byDepartment.get(dept) || [];
-        list.push(g);
-        byDepartment.set(dept, list);
-      } else {
-        specialGroups.push(g);
+  /**
+   * Blueprint §08: one flat WhatsApp-style inset list — no v1 community
+   * accordions or yellow notice blocks. Active conversations lead by recency;
+   * empty rooms follow with your cohort and department rooms first so a new
+   * student still finds class immediately.
+   */
+  const flatListChats = useMemo(() => {
+    const emptyRank = (chat: ChatThread) => {
+      if (chat.type === 'department') {
+        const mine = chat.department === currentUser.department;
+        const cohort =
+          chat.level === currentUser.level ||
+          chat.level === formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
+        return mine ? (cohort ? 0 : 1) : 2;
       }
+      if (chat.type === 'general') return 3;
+      if (chat.type === 'custom') return 4;
+      return 5;
+    };
+    const unpinned = [...sortedChats.groups, ...sortedChats.dms].sort((a, b) => {
+      const ta = emptyThreadIds.has(a.id) ? 0 : a.lastMessageAt?.toMillis?.() ?? 0;
+      const tb = emptyThreadIds.has(b.id) ? 0 : b.lastMessageAt?.toMillis?.() ?? 0;
+      if (ta > 0 && tb > 0) return tb - ta;
+      if (ta > 0) return -1;
+      if (tb > 0) return 1;
+      return (
+        emptyRank(a) - emptyRank(b) ||
+        getChatDisplayTitle(a).localeCompare(getChatDisplayTitle(b))
+      );
     });
-
-    const latestCampusNotice = announcements.find((a) => a.scope === 'All GSU');
-    const latestDeptNotice = announcements.find((a) => a.scope === currentUser.department);
-    const latestLevelNotice = announcements.find((a) => a.scope === currentUser.level);
-
-    // The campus card used to stand on its own holding nothing but a notice
-    // door. It now exists only when there is an actual campus chat to hold, so
-    // campus notices are reached from the Notices tab rather than a header with
-    // no room under it.
-    if (campusGroups.length > 0) {
-      cards.push({
-        key: 'community_university',
-        title: 'Gombe State University',
-        subtitle: 'Main Campus Community',
-        pill: onOpenAnnouncements
-          ? {
-              scope: 'global',
-              label: 'University Announcements',
-              preview: latestCampusNotice ? latestCampusNotice.title : 'Campus-wide notices',
-              count: noticeCounts?.global ?? 0,
-            }
-          : undefined,
-        chats: campusGroups,
-      });
-    }
-
-    const deptKeys = Array.from(byDepartment.keys()).sort((a, b) => {
-      if (a === currentUser.department) return -1;
-      if (b === currentUser.department) return 1;
-      return a.localeCompare(b);
-    });
-
-    if (
-      !byDepartment.has(currentUser.department) &&
-      onOpenAnnouncements &&
-      (!trimmedSearch ||
-        currentUser.department.toLowerCase().includes(trimmedSearch) ||
-        'department announcements'.includes(trimmedSearch))
-    ) {
-      // Include user's department announcements even if their dept chat is pinned
-      deptKeys.unshift(currentUser.department);
-    }
-
-    const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
-
-    deptKeys.forEach((deptName) => {
-      const faculty = formatFacultyLabel(deptFacultyMap.get(deptName) || 'Academic Faculty');
-      const isMyDept = deptName === currentUser.department;
-      const groups = byDepartment.get(deptName) || [];
-      const canOpenTiers = isMyDept && Boolean(onOpenAnnouncements);
-
-      if (!canOpenTiers) {
-        cards.push({
-          key: `community_dept_${deptName}`,
-          title: `${deptName} Community`,
-          subtitle: faculty,
-          chats: groups,
-        });
-        return;
-      }
-
-      // Each card owns one tier end to end: its own header, its notice door, and
-      // only the room that door leads to. The wide department room sits under
-      // the department notices, the cohort room under the cohort notices.
-      const isCohortRoom = (chat: ChatThread) => {
-        if (chat.gradYear != null) return true;
-        const stored = (chat.level || '').trim();
-        return /^class of \d{4}$/i.test(stored) || stored.toLowerCase() === 'alumni';
-      };
-
-      cards.push({
-        key: `community_dept_${deptName}`,
-        title: deptName,
-        subtitle: `${faculty} · All levels`,
-        pill: {
-          scope: 'department',
-          label: `${deptName} Announcements`,
-          preview: latestDeptNotice ? latestDeptNotice.title : 'Departmental notices',
-          count: noticeCounts?.department ?? 0,
-        },
-        chats: groups.filter((chat) => !isCohortRoom(chat)),
-      });
-
-      cards.push({
-        key: `community_dept_${deptName}::level`,
-        title: levelLabel,
-        subtitle: currentUser.is_alumni ? `${deptName} alumni` : `Your cohort · ${deptName}`,
-        pill: {
-          scope: 'level',
-          label: `${levelLabel} notices`,
-          preview: latestLevelNotice
-            ? latestLevelNotice.title
-            : 'Notices addressed to your cohort',
-          count: noticeCounts?.level ?? 0,
-        },
-        chats: groups.filter(isCohortRoom),
-      });
-    });
-
-    if (specialGroups.length > 0) {
-      cards.push({
-        key: 'community_special',
-        title: 'Clubs & Special Groups',
-        subtitle: 'Custom & Invite-Only Spaces',
-        chats: specialGroups,
-      });
-    }
-
-    return cards;
+    const showPinnedRows = Boolean(trimmedSearch) || listFilter !== 'all' || showArchived;
+    return showPinnedRows ? [...sortedChats.pinned, ...unpinned] : unpinned;
   }, [
-    sortedChats.groups,
-    sortedChats.pinned,
-    announcements,
+    sortedChats,
+    emptyThreadIds,
+    trimmedSearch,
+    listFilter,
+    showArchived,
     currentUser.department,
-    deptFacultyMap,
-    onOpenAnnouncements,
-    noticeCounts,
     currentUser.level,
     currentUser.is_alumni,
-    trimmedSearch,
   ]);
 
-  const toggleCommunityCollapsed = (id: string) => {
-    setCollapsedCommunities((prev) =>
-      toggleCollapsedCard(deviceStorage(), currentUser.uid, prev, id)
-    );
-  };
+  const showPinnedGrid =
+    !trimmedSearch && listFilter === 'all' && !showArchived && sortedChats.pinned.length > 0;
 
   const clearImageDraft = () => {
     if (imagePreviewUrlRef.current) {
@@ -2636,32 +2496,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    const box = size === 'tile' ? 'h-[68px] w-[68px] text-[18px]' : 'h-[54px] w-[54px] text-[15px]';
+    const px = size === 'tile' ? 60 : 54;
     if (chat.type !== 'dm') {
-      const initials = title
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join('')
-        .toUpperCase();
+      const spec =
+        chat.type === 'department'
+          ? { bg: 'linear-gradient(135deg,#058c5c,#2fd48c)', Icon: GraduationCap }
+          : chat.type === 'general'
+            ? { bg: 'linear-gradient(135deg,#e89b00,#ffc94d)', Icon: Globe }
+            : { bg: 'linear-gradient(135deg,#e0457b,#ff9ec0)', Icon: Users };
+      const { Icon } = spec;
       return (
         <span
           aria-hidden="true"
-          className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold tracking-[-0.02em] ${box} ${
-            chat.type === 'general'
-              ? 'bg-brand text-on-brand'
-              : chat.type === 'department'
-                ? 'bg-brand-soft text-brand-ink'
-                : 'bg-gold-soft text-gold-ink'
-          }`}
+          className="grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          style={{ width: px, height: px, background: spec.bg }}
         >
-          {initials}
+          <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
         </span>
       );
     }
     return (
-      <span className={`relative block shrink-0 ${size === 'tile' ? 'h-[68px] w-[68px]' : 'h-[54px] w-[54px]'}`}>
+      <span className={`relative block shrink-0 ${size === 'tile' ? 'h-[60px] w-[60px]' : 'h-[54px] w-[54px]'}`}>
         <UserAvatar
           name={title}
           photoURL={peer?.photoURL}
@@ -2669,7 +2524,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           size={size === 'tile' ? 'xl' : 'chat'}
           roundedClass="rounded-full"
           fallbackClassName="bg-sunken text-ink"
-          className={size === 'tile' ? '!h-[68px] !w-[68px]' : undefined}
+          className={size === 'tile' ? '!h-[60px] !w-[60px]' : undefined}
         />
         {peer && isMemberOnline(peer) && (
           <span
@@ -2691,11 +2546,30 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
-  /** iMessage-style pinned tile (Blueprint §08: up to 3 large avatar tiles). */
+  /** Prototype §08: up to 3 pinned surface cards with 60px gradient avatars. */
   const renderPinnedTile = (chat: ChatThread) => {
     const isMuted = mutedChatIds.has(chat.id);
     const unread = emptyThreadIds.has(chat.id) ? 0 : unreadCounts[chat.id] || 0;
     const title = getChatDisplayTitle(chat);
+    const peer = getDmPeer(chat);
+    const shortLabel =
+      chat.type === 'department'
+        ? chat.radarCourseCode ||
+          title.match(/^[A-Z]{2,4}\s?\d{3}[A-Z]?/i)?.[0] ||
+          (chat.level && /^\d{3}$/.test(chat.level) ? formatCompactLevelLabel(chat.level) : title)
+        : chat.type === 'dm'
+          ? title.split(' ')[0]
+          : title;
+    const subtitle =
+      chat.type === 'department'
+        ? 'Class room'
+        : chat.type === 'general'
+          ? 'Campus'
+          : chat.type === 'custom'
+            ? 'Group'
+            : peer && isMemberOnline(peer)
+              ? 'Online'
+              : '';
     return (
       <button
         key={chat.id}
@@ -2728,17 +2602,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           setContextChatId(chat.id);
         }}
         aria-label={`Pinned chat: ${title}${unread > 0 ? `, ${unread} unread` : ''}`}
-        className={`gx-press flex min-h-[108px] min-w-0 flex-col items-center justify-start gap-2 rounded-[24px] px-1 py-2 ${
-          activeChatId === chat.id ? 'bg-brand-soft' : 'hover:bg-surface'
+        className={`gx-press relative flex min-h-[124px] min-w-0 flex-col items-center rounded-[26px] border px-2 pb-3 pt-4 text-center shadow-card ${
+          activeChatId === chat.id
+            ? 'border-brand/40 bg-brand-soft'
+            : 'border-line/60 bg-surface'
         }`}
       >
         <span className="relative">
           {chatAvatarVisual(chat, 'tile')}
           {unread > 0 && (
             <span
-              className={`absolute -right-1 -top-1 grid h-[22px] min-w-[22px] place-items-center rounded-full px-1 text-[12px] font-bold leading-none tabular-nums ring-2 ring-bg ${
-                isMuted ? 'bg-sunken text-ink-2' : 'bg-brand text-on-brand'
-              }`}
+              className={`absolute -right-1.5 -top-1.5 grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-[12px] font-bold leading-none tabular-nums ring-[3px] ${
+                activeChatId === chat.id ? 'ring-brand-soft' : 'ring-surface'
+              } ${isMuted ? 'bg-sunken text-ink-2' : 'bg-brand text-on-brand'}`}
             >
               {unread > 99 ? '99+' : unread}
             </span>
@@ -2746,13 +2622,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           {unread === 0 && chat.radarStatus && (
             <span
               aria-label="Live class radar"
-              className="absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full bg-coral-fill ring-2 ring-bg"
+              className={`absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full bg-coral-fill ring-[3px] ${
+                activeChatId === chat.id ? 'ring-brand-soft' : 'ring-surface'
+              }`}
             />
           )}
         </span>
-        <span className="line-clamp-2 w-full text-center text-[13px] font-semibold leading-tight text-ink">
-          {title}
-        </span>
+        <span className="mt-2 w-full truncate text-[13px] font-semibold text-ink">{shortLabel}</span>
+        <span className="mt-0.5 h-4 w-full truncate text-[12px] text-ink-3">{subtitle}</span>
       </button>
     );
   };
@@ -2903,39 +2780,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       </SwipeRow>
     );
   };
-
-  /** A notice door and the rooms under it — the body of one community card. */
-  const renderCommunityBlock = (block: Pick<CommunityCard, 'pill' | 'chats'>) => (
-    <div className="space-y-1.5">
-      {block.pill && (
-        <button
-          type="button"
-          onClick={() => onOpenAnnouncements?.(block.pill!.scope)}
-          className="mb-2 flex min-h-[56px] w-full items-center gap-3 rounded-[20px] border border-gold/25 bg-gold-soft px-3.5 py-2 text-left"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-gold-ink">
-            <Megaphone className="w-4 h-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-ink truncate">{block.pill.label}</p>
-            <p className="text-[12px] text-ink-muted truncate">{block.pill.preview}</p>
-          </div>
-          {block.pill.count > 0 && (
-            <span
-              className="min-w-[18px] h-[18px] shrink-0 rounded-full bg-brand px-1 text-on-brand text-[12px] font-bold font-mono tabular-nums flex items-center justify-center"
-              aria-label={`${block.pill.count} unread notices`}
-            >
-              {block.pill.count > 99 ? '99+' : block.pill.count}
-            </span>
-          )}
-          <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" />
-        </button>
-      )}
-      {block.chats.length > 0 && (
-        <div className="overflow-hidden rounded-card border border-line bg-surface divide-y divide-line">{block.chats.map(renderChatRow)}</div>
-      )}
-    </div>
-  );
 
   useEffect(() => {
     let active = true;
@@ -3126,6 +2970,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </button>
           )}
         </div>
+
+        {/* §08: 3-column pinned surface cards sit between search and filter chips */}
+        {showPinnedGrid && (
+          <div className="grid grid-cols-3 gap-2.5 pt-1" aria-label="Pinned chats">
+            {sortedChats.pinned.slice(0, MAX_PINNED_CHATS).map(renderPinnedTile)}
+          </div>
+        )}
 
         {/* Filter chips: selected is ink, Radar uses Alert Coral */}
         <div
@@ -3357,103 +3208,26 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         ) : (
           <>
-            {/* Pinned grid (max 3 big tiles) on the unfiltered list; rows while filtering/searching */}
-            {sortedChats.pinned.length > 0 &&
-              (!trimmedSearch && listFilter === 'all' && !showArchived ? (
-                <div className="grid grid-cols-3 gap-2 px-1 py-1" aria-label="Pinned chats">
-                  {sortedChats.pinned.slice(0, MAX_PINNED_CHATS).map(renderPinnedTile)}
-                </div>
-              ) : (
-                <div className="overflow-hidden rounded-card border border-line bg-surface divide-y divide-line">
-                  {sortedChats.pinned.map(renderChatRow)}
-                </div>
-              ))}
-
-            {sortedChats.groups.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex min-h-[44px] items-center justify-between gap-2 px-1">
-                  <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-                    Classes &amp; groups
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setCreateGroupOpen(true)}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[13px] font-bold text-brand hover:bg-brand-soft"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>New group</span>
-                  </button>
-                </div>
-                <div className="space-y-2.5">
-                  {communityCards.map((card) => {
-                    const isCollapsed = !trimmedSearch && Boolean(collapsedCommunities[card.key]);
-                    const cardUnread = card.chats.reduce(
-                      (sum, chat) =>
-                        sum + (mutedChatIds.has(chat.id) ? 0 : unreadCounts[chat.id] || 0),
-                      0
-                    );
-                    return (
-                      <div key={card.key} className="space-y-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleCommunityCollapsed(card.key)}
-                          aria-expanded={!isCollapsed}
-                          className="flex min-h-[52px] w-full items-center justify-between gap-2 rounded-[20px] px-2.5 py-1.5 text-left transition-colors hover:bg-surface"
-                        >
-                          <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
-                              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-[15px] font-bold text-ink">
-                                {card.title}
-                              </span>
-                              <span className="block truncate text-[13px] text-ink-2">
-                                {card.subtitle}
-                              </span>
-                            </span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            {isCollapsed && cardUnread > 0 && (
-                              <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-brand px-1.5 text-[12px] font-bold tabular-nums text-on-brand">
-                                {cardUnread > 99 ? '99+' : cardUnread}
-                              </span>
-                            )}
-                            {isCollapsed ? (
-                              <ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
-                            ) : (
-                              <ChevronDown className="h-4 w-4 text-ink-3" aria-hidden="true" />
-                            )}
-                          </span>
-                        </button>
-
-                        {!isCollapsed && renderCommunityBlock(card)}
-                      </div>
-                    );
-                  })}
-                </div>
+            {/* One flat WhatsApp-style inset list (Blueprint §08) */}
+            {flatListChats.length > 0 && (
+              <div className="overflow-hidden rounded-[28px] border border-line/70 bg-surface shadow-card divide-y divide-line/70">
+                {flatListChats.map(renderChatRow)}
               </div>
             )}
 
-            {sortedChats.dms.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex min-h-[44px] items-center justify-between gap-2 px-1">
-                  <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-3">
-                    Direct messages
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setNewChatOpen(true)}
-                    className="inline-flex min-h-[44px] items-center rounded-full px-3 text-[13px] font-bold text-brand hover:bg-brand-soft"
-                  >
-                    New chat
-                  </button>
-                </div>
-                <div className="overflow-hidden rounded-card border border-line bg-surface divide-y divide-line">
-                  {sortedChats.dms.map(renderChatRow)}
-                </div>
-              </div>
-            )}
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setCreateGroupOpen(true);
+                }}
+                className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-brand-strong hover:bg-brand-soft"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New group
+              </button>
+            </div>
           </>
         )}
       </div>
