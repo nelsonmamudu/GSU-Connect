@@ -13,9 +13,9 @@ function Fixture() {
   const [enabled,setEnabled]=useState(false);
   const [message,setMessage]=useState('');
   return <main>
-    <nav><button onClick={()=>setSection('shell')}>Fixture shell</button><button onClick={()=>setSection('feed')}>Fixture hidden feed</button><button onClick={()=>setSection('admin-feed')}>Fixture admin feed</button><button onClick={()=>setModal(true)}>Open fixture profile</button><button onClick={()=>setEnabled(v=>!v)}>Toggle test-only calling</button></nav>
+    <nav><button onClick={()=>setSection('shell')}>Fixture shell</button><button onClick={()=>setSection('feed')}>Fixture hidden feed</button><button onClick={()=>setSection('combined')}>Fixture combined feed</button><button onClick={()=>setSection('whispers')}>Fixture whispers room</button><button onClick={()=>setSection('admin-feed')}>Fixture admin feed</button><button onClick={()=>setModal(true)}>Open fixture profile</button><button onClick={()=>setEnabled(v=>!v)}>Toggle test-only calling</button></nav>
     <output aria-label="Fixture result">{message}</output>
-    {section==='feed' ? <ConfessionsView currentUser={me} confessions={[]}/> : section==='admin-feed' ? <ConfessionsView currentUser={{...me,role:'admin'}} confessions={[fixturePost]}/> : null}
+    {section==='feed' ? <ConfessionsView currentUser={me} confessions={[]} room="named" hideScopeSwitcher/> : section==='combined' ? <ConfessionsView currentUser={me} confessions={[]}/> : section==='whispers' ? <ConfessionsView currentUser={me} confessions={[]} room="anonymous" hideScopeSwitcher/> : section==='admin-feed' ? <ConfessionsView currentUser={{...me,role:'admin'}} confessions={[fixturePost]} room="anonymous" hideScopeSwitcher/> : null}
     {modal && <UserProfileModal currentUser={me} targetUser={peer} onClose={()=>setModal(false)} onMessage={()=>setMessage('message')} onVoiceCall={enabled?()=>setMessage('call'):undefined}/>}
   </main>;
 }

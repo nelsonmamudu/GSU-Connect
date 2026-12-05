@@ -1180,9 +1180,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       setCategory(intent.category);
       setPostAs(intent.postAs);
       if (intent.poll && intent.postAs !== 'anonymous') setPollOpen(true);
-    } else if (room !== 'all') {
-      setPostAs(room === 'named' ? 'named' : 'anonymous');
-      setCategory(room === 'named' ? 'Campus Gist' : 'Confession');
+    } else {
+      // Whispers always composes anonymously; the Pulse (and combined-feed)
+      // trigger promises "posted with your name", so never default it to anonymous.
+      setPostAs(room === 'anonymous' ? 'anonymous' : 'named');
+      if (room !== 'all') setCategory(room === 'named' ? 'Campus Gist' : 'Confession');
     }
     setCreateOpen(true);
   };
@@ -1370,6 +1372,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => setCommentReviewOpen((open) => !open)}
                 aria-expanded={commentReviewOpen}
+                aria-label={commentReviewOpen ? 'Close comment moderation' : 'Open comment moderation'}
                 className="gx-chip gx-press inline-flex min-h-[44px] items-center px-3.5 text-[12px] font-semibold text-ink-soft"
               >
                 {commentReviewOpen ? 'Close review' : 'Comments'}

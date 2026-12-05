@@ -17,10 +17,10 @@ import { createServer } from 'vite';
 
 const MIN = 44;
 
-// These need a chromium binary; CI has none, so this is a local/harness check.
-// Fail with a sentence rather than a playwright stack trace.
+// These need a chromium binary: CI runs them in the browser-fixtures job; set
+// CHROMIUM_PATH when running locally. Fail with a sentence rather than a stack trace.
 if (!process.env.CHROMIUM_PATH) {
-  throw new Error('CHROMIUM_PATH is not set: the 44-point target check needs a browser, so it runs locally only.');
+  throw new Error('CHROMIUM_PATH is not set: the 44-point target check needs a Chromium binary.');
 }
 
 test('every interactive control clears the 44-point target', async (t) => {
