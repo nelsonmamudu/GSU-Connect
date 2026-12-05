@@ -34,8 +34,9 @@ function Fixture() {
         {[
           { id: 'all', label: 'All' },
           { id: 'unread', label: 'Unread' },
+          { id: 'classes', label: 'Classes' },
           { id: 'groups', label: 'Groups' },
-          { id: 'campus', label: 'Campus' },
+          { id: 'direct', label: 'Direct' },
         ].map((c) => (
           <button
             key={c.id}
@@ -43,8 +44,8 @@ function Fixture() {
             aria-selected={chip === c.id}
             type="button"
             onClick={() => setChip(c.id)}
-            className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${
-              chip === c.id ? 'bg-brand text-on-brand' : 'gx-chip text-ink-soft'
+            className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+              chip === c.id ? 'chip-selected' : 'gx-chip text-ink-2'
             }`}
           >
             {c.label}
@@ -123,6 +124,13 @@ function Fixture() {
           className="h-11 w-11 rounded-lg flex items-center justify-center"
         >
           <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Close Create"
+          className="gx-chip gx-press-sm grid h-11 w-11 shrink-0 place-items-center text-ink-2"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
     </div>

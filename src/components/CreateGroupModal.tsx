@@ -160,7 +160,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close create group modal"
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
           >
             <X className="w-5 h-5" />
           </button>
@@ -204,12 +204,12 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     onClick={() => setScopeType(opt.id)}
                     className={`min-h-[54px] p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                       active
-                        ? 'bg-brand-subtle dark:bg-brand-subtle/60 border-brand text-brand'
-                        : 'glass-field/70 border-line text-ink-soft hover:border-line'
+                        ? 'border-transparent chip-selected'
+                        : 'border-line bg-surface text-ink hover:border-line'
                     }`}
                   >
-                    <p className="text-xs font-bold">{opt.label}</p>
-                    <p className="text-[12px] text-ink-muted mt-0.5 leading-snug">
+                    <p className="text-[13px] font-bold">{opt.label}</p>
+                    <p className={`mt-0.5 text-[12px] leading-snug ${active ? 'text-bg/75' : 'text-ink-2'}`}>
                       {opt.hint}
                     </p>
                   </button>
@@ -289,7 +289,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder="Search approved people by name, ID, or dept..."
-                  className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                  className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
                 />
               </div>
 

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
-import { Calculator, CalendarDays, Library, Users } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Calculator, ChevronRight, Users } from 'lucide-react';
 import { AppUser, formatCompactLevelLabel } from '../types';
+import { GlassSegmented } from './ui/Glass';
+import { haptic } from '../lib/haptics';
 
-type AcademicsSection = 'timetable' | 'materials';
+export type AcademicsSection = 'timetable' | 'materials' | 'gpa' | 'partners';
 
 interface AcademicsViewProps {
   currentUser: AppUser;
@@ -14,12 +16,16 @@ interface AcademicsViewProps {
   repository: React.ReactNode;
   timetable: React.ReactNode;
   onProfileUpdated?: () => void;
+  /** Shell deep-link into a section (e.g. Campus toolkit or Create → Share a file). */
+  sectionRequest?: { section: AcademicsSection; nonce: number } | null;
 }
 
+type PrimarySection = 'timetable' | 'materials';
+
 /**
- * Academics has exactly two top-level sections: the editable timetable and the
- * shared materials repository. GPA and study partners stay as shortcuts inside
- * Materials so the primary switcher remains simple.
+ * Academics: Timetable and Materials as the primary segmented switcher, with
+ * GPA calculator and Study partners as direct tool shortcuts. The v2 shell
+ * already owns the "Academics" large title and back step.
  */
 export const AcademicsView: React.FC<AcademicsViewProps> = ({
   currentUser,
@@ -29,145 +35,117 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   studyPartners,
   repository,
   timetable,
+  sectionRequest = null,
 }) => {
-  const [section, setSection] = useState<AcademicsSection>('timetable');
-  const [gpaOpen, setGpaOpen] = useState(false);
-  const [partnersOpen, setPartnersOpen] = useState(false);
+  const initialRequest = sectionRequest?.section;
+  const [section, setSection] = useState<PrimarySection>(
+    initialRequest === 'timetable' ? 'timetable' : 'materials',
+  );
+  const [gpaOpen, setGpaOpen] = useState(initialRequest === 'gpa');
+  const [partnersOpen, setPartnersOpen] = useState(initialRequest === 'partners');
+  const lastRequestNonceRef = useRef(sectionRequest?.nonce ?? 0);
+
+  const applySection = (next: AcademicsSection) => {
+    haptic('selection');
+    if (next === 'timetable') {
+      setSection('timetable');
+      setGpaOpen(false);
+      setPartnersOpen(false);
+      return;
+    }
+    setSection('materials');
+    setGpaOpen(next === 'gpa');
+    setPartnersOpen(next === 'partners');
+  };
+
+  useEffect(() => {
+    if (!sectionRequest || sectionRequest.nonce === lastRequestNonceRef.current) return;
+    lastRequestNonceRef.current = sectionRequest.nonce;
+    const next = sectionRequest.section;
+    if (next === 'timetable') {
+      setSection('timetable');
+      setGpaOpen(false);
+      setPartnersOpen(false);
+    } else {
+      setSection('materials');
+      setGpaOpen(next === 'gpa');
+      setPartnersOpen(next === 'partners');
+    }
+  }, [sectionRequest]);
+
   const levelLabel =
     formatCompactLevelLabel(currentUser.level || '', currentUser.is_alumni) || 'Your level';
-
-  const tiles: {
-    key: string;
-    label: string;
-    hint: string;
-    icon: React.ComponentType<{ className?: string }>;
-    glow: string;
-    bg: string;
-    ink: string;
-    active: boolean;
-    onClick: () => void;
-  }[] = [
-    {
-      key: 'timetable',
-      label: 'Timetable',
-      hint: upcomingCount > 0 ? `${upcomingCount} coming up` : 'Your week',
-      icon: CalendarDays,
-      glow: 'rgba(79,140,255,0.28)',
-      bg: 'rgba(79,140,255,0.16)',
-      ink: '#4f8cff',
-      active: section === 'timetable' && !gpaOpen && !partnersOpen,
-      onClick: () => {
-        setSection('timetable');
-        setGpaOpen(false);
-        setPartnersOpen(false);
-      },
-    },
-    {
-      key: 'materials',
-      label: 'Past questions',
-      hint: `${resourceCount} materials`,
-      icon: Library,
-      glow: 'rgba(255,138,92,0.28)',
-      bg: 'rgba(255,138,92,0.16)',
-      ink: '#ff8a5c',
-      active: section === 'materials' && !gpaOpen && !partnersOpen,
-      onClick: () => {
-        setSection('materials');
-        setGpaOpen(false);
-        setPartnersOpen(false);
-      },
-    },
-    {
-      key: 'gpa',
-      label: 'GPA calculator',
-      hint: 'Plan your CGPA',
-      icon: Calculator,
-      glow: 'rgba(176,107,255,0.28)',
-      bg: 'rgba(176,107,255,0.16)',
-      ink: '#b06bff',
-      active: gpaOpen,
-      onClick: () => {
-        setSection('materials');
-        setGpaOpen((v) => !v);
-        setPartnersOpen(false);
-      },
-    },
-    {
-      key: 'partners',
-      label: 'Study partners',
-      hint: 'Find your people',
-      icon: Users,
-      glow: 'rgba(52,211,127,0.28)',
-      bg: 'rgba(52,211,127,0.16)',
-      ink: '#1fb36b',
-      active: partnersOpen,
-      onClick: () => {
-        setSection('materials');
-        setPartnersOpen((v) => !v);
-        setGpaOpen(false);
-      },
-    },
-  ];
+  const toolOpen = gpaOpen || partnersOpen;
 
   return (
     <div className="space-y-4 bg-transparent">
-      <div className="relative overflow-hidden rounded-[22px] bg-[#06603a] px-4 py-4 text-white">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/65">
-          Campus · Academics
-        </p>
-        <h1 className="mt-1 font-display text-[22px] font-extrabold leading-tight">
-          {currentUser.department || 'Your department'}
-        </h1>
-        <p className="mt-0.5 text-[12.5px] font-medium text-white/80">
-          {levelLabel} · Timetable and materials
-        </p>
+      <div className="flex items-center justify-between gap-2 px-1 text-[13px] font-semibold text-ink-2">
+        <span className="truncate">{currentUser.department || 'Your department'}</span>
+        <span className="shrink-0 rounded-full bg-sunken px-2.5 py-1 text-[12px] text-ink-2">
+          {levelLabel}
+        </span>
       </div>
 
-      <div className="neo-stagger grid grid-cols-2 gap-2.5" role="tablist" aria-label="Academic tools">
-        {tiles.map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={t.active}
-              onClick={t.onClick}
-              className={`group flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition-colors active:scale-[0.99] cursor-pointer ${
-                t.active
-                  ? 'border-brand/50 bg-brand-subtle'
-                  : 'border-line bg-surface hover:border-line-strong hover:bg-sunken/40'
-              }`}
-              style={
-                {
-                  '--tile-glow': t.glow,
-                  '--tile-bg': t.bg,
-                  '--tile-ink': t.ink,
-                } as React.CSSProperties
-              }
-            >
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-                style={{ background: t.bg, color: t.ink }}
-              >
-                <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-bold leading-tight text-ink">
-                  {t.label}
-                </span>
-                <span className="block truncate text-[11px] leading-tight text-ink-muted">
-                  {t.hint}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <GlassSegmented
+        label="Academics sections"
+        items={[
+          { key: 'timetable', label: 'Timetable', count: upcomingCount },
+          { key: 'materials', label: 'Materials', count: resourceCount },
+        ]}
+        value={section}
+        onChange={applySection}
+      />
 
-      {gpaOpen && <div>{gpa(() => setGpaOpen(false))}</div>}
+      {!toolOpen && (
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-label="Academic tools">
+          <button
+            type="button"
+            onClick={() => applySection('gpa')}
+            className="gx-press flex min-h-[68px] items-center gap-3 rounded-[24px] border border-line/70 bg-surface p-3 text-left shadow-card"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-pink-soft text-ink">
+              <Calculator className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-ink">GPA calculator</span>
+              <span className="block text-[13px] text-ink-2">GSU 5.0 scale · plan your CGPA</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => applySection('partners')}
+            className="gx-press flex min-h-[68px] items-center gap-3 rounded-[24px] border border-line/70 bg-surface p-3 text-left shadow-card"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-coral-soft text-coral-ink">
+              <Users className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-ink">Study partners</span>
+              <span className="block text-[13px] text-ink-2">Coursemates revising the same courses</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {partnersOpen && (
+        <div>
+          <button
+            type="button"
+            onClick={() => applySection('materials')}
+            className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Materials
+          </button>
+        </div>
+      )}
+
+      {gpaOpen && <div>{gpa(() => applySection('materials'))}</div>}
       {partnersOpen && <div>{studyPartners}</div>}
-      {!gpaOpen && !partnersOpen && (section === 'timetable' ? timetable : repository)}
+      {!toolOpen && (section === 'timetable' ? timetable : repository)}
     </div>
   );
 };

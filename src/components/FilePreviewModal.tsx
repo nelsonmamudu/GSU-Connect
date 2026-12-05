@@ -122,16 +122,16 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       aria-modal="true"
       aria-label={`Preview ${file.fileName}`}
       onClick={onClose}
-      className="fixed inset-0 z-[70] bg-slate-950/85 flex flex-col items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[70] bg-black/75 flex flex-col items-center justify-center p-3 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90dvh] glass-sheet rounded-3xl shadow-overlay flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90dvh] rounded-[28px] border border-line bg-surface shadow-overlay flex flex-col overflow-hidden"
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/70 text-brand flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-[14px] bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
+              <FileText className="w-[18px] h-[18px]" />
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-ink truncate">
@@ -150,18 +150,18 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               type="button"
               disabled={downloading}
               onClick={handleDownloadClick}
-              className="min-h-[38px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="gx-press min-h-[44px] px-4 rounded-full bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-4 h-4" />
               <span>{downloading ? 'Saving...' : 'Download'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="min-w-[38px] min-h-[38px] rounded-xl border border-line text-ink-muted hover:bg-sunken flex items-center justify-center cursor-pointer"
+              className="gx-press h-11 w-11 rounded-full bg-sunken text-ink-2 hover:text-ink flex items-center justify-center cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -169,7 +169,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
         <div className="flex-1 min-h-[280px] overflow-auto bg-sunken dark:bg-canvas p-3 sm:p-5 flex items-center justify-center">
           {previewError ? (
             <div className="text-center space-y-2 max-w-sm">
-              <p className="text-xs text-ink-body dark:text-ink-soft">{previewError}</p>
+              <p className="text-[12px] text-ink-body dark:text-ink-soft">{previewError}</p>
             </div>
           ) : kind === 'image' ? (
             <img
@@ -182,13 +182,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               <iframe
                 src={pdfObjectUrl}
                 title={file.fileName}
-                className="w-full h-[70dvh] rounded-xl glass-card"
+                className="w-full h-[70dvh] rounded-[20px] border border-line bg-surface"
               />
             ) : (
-              <p className="text-xs text-ink-muted">Loading PDF preview...</p>
+              <p className="text-[12px] text-ink-muted">Loading PDF preview...</p>
             )
           ) : kind === 'text' ? (
-            <pre className="w-full h-full max-h-[70dvh] overflow-auto p-4 rounded-2xl glass-card text-xs font-mono text-ink dark:text-ink-soft whitespace-pre-wrap break-words leading-relaxed self-start">
+            <pre className="w-full h-full max-h-[70dvh] overflow-auto p-4 rounded-[20px] border border-line bg-surface text-[12px] font-mono text-ink dark:text-ink-soft whitespace-pre-wrap break-words leading-relaxed self-start">
               {textContent ?? 'Loading text preview...'}
             </pre>
           ) : (
@@ -197,7 +197,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               <p className="text-sm font-semibold text-ink">
                 Inline preview unavailable for this file type
               </p>
-              <p className="text-xs text-ink-muted">
+              <p className="text-[12px] text-ink-muted">
                 Tap Download above to open it on your device.
               </p>
             </div>

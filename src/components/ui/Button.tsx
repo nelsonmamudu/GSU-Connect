@@ -13,12 +13,12 @@ export type ButtonVariant =
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-1.5 font-semibold rounded-lg transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
+  'gx-press inline-flex items-center justify-center gap-1.5 font-semibold rounded-full transition-colors cursor-pointer select-none disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:ring-focus aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3 text-xs',
-  md: 'min-h-[44px] px-4 text-sm',
-  lg: 'min-h-[48px] px-5 text-sm',
+  sm: 'min-h-[44px] px-3.5 text-[13px]',
+  md: 'min-h-[44px] px-4 text-[14px]',
+  lg: 'min-h-[48px] px-5 text-[15px]',
 };
 
 const variants: Record<ButtonVariant, string> = {

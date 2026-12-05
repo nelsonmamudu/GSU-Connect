@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { fetchCrashReports, type CrashReport } from '../services/diagnostics';
+import { SectionTitle } from './ui/SectionTitle';
 
 const KIND_STYLE: Record<string, string> = {
   render: 'bg-danger-bg text-danger',
@@ -54,9 +55,7 @@ export const CrashLogPanel: React.FC = () => {
     <section className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-base font-extrabold tracking-tight text-ink">
-            Crash reports
-          </h2>
+          <SectionTitle>Crash reports</SectionTitle>
           <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
             What broke, where, and on which build. Reports hold no account identifiers.
           </p>
@@ -65,7 +64,7 @@ export const CrashLogPanel: React.FC = () => {
           type="button"
           onClick={() => void load()}
           disabled={busy}
-          className="gx-chip gx-press inline-flex min-h-[34px] shrink-0 items-center gap-1.5 px-3 text-[12px] font-bold text-ink-soft disabled:opacity-60"
+          className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink-2 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
           {busy ? 'Loading' : 'Refresh'}
@@ -75,7 +74,7 @@ export const CrashLogPanel: React.FC = () => {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-danger-line bg-danger-bg px-3 py-2.5 text-[12.5px] text-danger"
+          className="flex items-start gap-2 rounded-xl border border-danger-line bg-danger-bg px-3 py-2.5 text-[13px] text-danger"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -85,14 +84,14 @@ export const CrashLogPanel: React.FC = () => {
       {reports === null && !error && (
         <div className="space-y-2" aria-hidden="true">
           {[0, 1, 2].map((n) => (
-            <div key={n} className="h-16 animate-pulse rounded-xl bg-sunken" />
+            <div key={n} className="h-16 animate-pulse rounded-[20px] bg-sunken" />
           ))}
         </div>
       )}
 
       {reports !== null && reports.length === 0 && (
-        <div className="glass-card px-4 py-6 text-center">
-          <p className="text-[13.5px] font-semibold text-ink">Nothing has crashed</p>
+        <div className="rounded-[28px] border border-line bg-surface px-5 py-8 text-center">
+          <p className="text-[14px] font-semibold text-ink">Nothing has crashed</p>
           <p className="mt-1 text-[12px] text-ink-muted">
             When the app hits an error it will appear here within a few seconds of the next refresh.
           </p>
@@ -104,7 +103,7 @@ export const CrashLogPanel: React.FC = () => {
           {reports.map((report) => {
             const open = openId === report.id;
             return (
-              <li key={report.id} className="glass-card overflow-hidden">
+              <li key={report.id} className="overflow-hidden rounded-[28px] border border-line bg-surface">
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : report.id)}
@@ -114,7 +113,7 @@ export const CrashLogPanel: React.FC = () => {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+                        className={`rounded-full px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide ${
                           KIND_STYLE[report.kind || ''] || 'bg-sunken text-ink-muted'
                         }`}
                       >
@@ -130,7 +129,7 @@ export const CrashLogPanel: React.FC = () => {
                     <span className="mt-1 block break-words text-[13px] font-semibold text-ink">
                       {report.message}
                     </span>
-                    <span className="mt-0.5 block text-[11.5px] text-ink-muted">
+                    <span className="mt-0.5 block text-[12px] text-ink-muted">
                       build {report.release || 'unknown'}
                     </span>
                   </span>
@@ -143,13 +142,13 @@ export const CrashLogPanel: React.FC = () => {
                 {open && (
                   <div className="space-y-2 border-t border-line bg-sunken/60 px-4 py-3">
                     <p className="gx-label">Stack</p>
-                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2.5 text-[11.5px] leading-relaxed text-ink-soft">
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2.5 text-[12px] leading-relaxed text-ink-soft">
                       {report.stack || 'No stack was recorded for this report.'}
                     </pre>
                     {report.userAgent && (
                       <>
                         <p className="gx-label">Device</p>
-                        <p className="break-words text-[11.5px] text-ink-muted">{report.userAgent}</p>
+                        <p className="break-words text-[12px] text-ink-muted">{report.userAgent}</p>
                       </>
                     )}
                   </div>

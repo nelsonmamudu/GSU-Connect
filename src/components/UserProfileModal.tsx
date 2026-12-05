@@ -224,7 +224,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close contact info"
-            className="min-w-[40px] min-h-[40px] -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
+            className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -244,7 +244,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               />
               <span
                 title={online ? 'Online' : 'Offline'}
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ring-3 ring-white dark:ring-slate-900 ${
+                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ring-3 ring-surface ${
                   online ? 'bg-brand' : 'bg-sunken'
                 }`}
               />
@@ -412,7 +412,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   value={roleValue}
                   disabled={adminBusy || roleValue === 'founder'}
                   onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus disabled:opacity-60"
                 >
                   {roleValue === 'founder' && (
                     <option value="founder" disabled>Founder</option>
@@ -429,7 +429,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 type="button"
                 disabled={adminBusy}
                 onClick={handleToggleSuspend}
-                className={`w-full min-h-[42px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`w-full min-h-[44px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
                   statusValue === 'suspended'
                     ? 'bg-brand hover:bg-brand-strong text-on-brand'
                     : 'bg-danger-bg dark:bg-danger-bg/50 hover:bg-danger-line hover:bg-danger-bg/80 border border-danger-line dark:border-danger/70 text-danger'

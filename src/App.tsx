@@ -1,7 +1,3 @@
-import { FeedView } from './components/FeedView';
-import { BottomNav, type RedesignTab } from './components/redesign/BottomNav';
-import { RedesignHome } from './components/redesign/Home';
-import { ToastCtx } from './components/redesign/ui';
 import type { CreateAction } from './components/CreateSheet';
 import { StreakCard } from './components/StreakCard';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
@@ -41,20 +37,34 @@ function prefersDarkMode(): boolean {
     window.matchMedia(DARK_MODE_QUERY).matches
   );
 }
-import { useAndroidBack } from './lib/backButton';
-import { useBodyScrollLock } from './lib/scrollLock';
+import { BACK_PRIORITY, useAndroidBack } from './lib/backButton';
+import {
+  HOME_TAB,
+  PRIMARY_TABS,
+  owningPrimaryTab,
+  stepShellBack,
+  type AppTab,
+  type PrimaryTab,
+} from './lib/tabNavigation';
+import { useGlassBudget } from './lib/liteMode';
+import { haptic } from './lib/haptics';
+import { DesktopRail } from './components/shell/DesktopRail';
+import { TabBar } from './components/shell/TabBar';
+import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
 import { useFocusMode } from './hooks/useFocusMode';
+import { localDateKey } from './lib/campusSchedule';
 import { FocusModeBar } from './components/FocusModeBar';
-import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NotificationCentre } from './components/NotificationCentre';
+import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Compass, Ghost, GraduationCap, Hourglass, House, Mail, Megaphone, Menu, MessageSquare, Moon, Plus, Radio, Search, Shield, ShieldCheck, Sparkles, Sun, User as UserIcon, Users, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, WifiOff, X } from 'lucide-react';
 import {
+  fetchMyMutedChatIds,
   fetchProfileById,
   getMyAccountStatus,
   markChatAsRead,
+  onSyncSignal,
   seedDefaultAuthConfigIfMissing,
   seedDefaultDepartmentsIfEmpty,
   signOutUser,
@@ -78,12 +88,14 @@ import {
   CalendarEvent,
   CampusConfession,
   ChatThread,
+  ConfessionCategory,
   DEFAULT_ALLOWED_EMAIL_DOMAIN,
   DEFAULT_GSU_DEPARTMENTS,
   DepartmentItem,
   formatCompactLevelLabel,
   isAdminRole,
   isAdminUser,
+  isContentModeratorRole,
   MarketplaceListing,
   ModerationReport,
   MyAccountStatus,
@@ -93,19 +105,19 @@ import {
   slugify,
   StarredMessage,
 } from './types';
-import { RoleBadge } from './components/RoleBadge';
 import { UserAvatar } from './components/UserAvatar';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
 import { fetchEntryConfig } from './services/supabaseService';
 import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
-import { TabGlide } from './components/ui/Glass';
 
-// The create sheet only exists once the composer has been opened; keeping it out
-// of the entry chunk saves its code from every cold start that never composes.
-const LazyCampusSheet = React.lazy(() =>
-  import('./components/CampusSheet').then((m) => ({ default: m.CampusSheet }))
+// Lazy shell destinations and the merged Create sheet: only loaded when shown.
+const LazyPulseView = React.lazy(() =>
+  import('./components/shell/PulseView').then((m) => ({ default: m.PulseView }))
+);
+const LazyExploreView = React.lazy(() =>
+  import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView }))
 );
 
 const LazyCreateSheet = React.lazy(() =>
@@ -173,28 +185,6 @@ const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
   hasMoreReports: false,
 };
 
-type AppTab =
-  // The four primary destinations. The centre ＋ is an action, not a tab.
-  | 'feed'
-  | 'chats'
-  | 'campus'
-  | 'profile'
-  // Sections of the Campus hub. They keep their own history entry so back and
-  // links behave, but they never appear in the bottom bar.
-  | 'announcements'
-  | 'academics'
-  // The Gist's one door: reached from the feed, never a primary tab.
-  | 'gist'
-  // Internal overlay, reached from Profile, never a primary tab.
-  | 'admin'
-  // Backwards-compatible aliases.
-  | 'today'
-  | 'courses'
-  | 'study'
-  | 'calendar'
-  | 'repository'
-  | 'people';
-
 interface ErrorBoundaryState {
   hasError: boolean;
   message: string;
@@ -236,6 +226,27 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   }
 }
 
+function ShellSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
+  return (
+    <div role="status" aria-label={label} className="space-y-3 py-2">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-3 rounded-card border border-line bg-surface p-4"
+          aria-hidden="true"
+        >
+          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-sunken" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sunken" />
+            <div className="h-3 w-4/5 animate-pulse rounded-full bg-sunken" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
@@ -271,7 +282,7 @@ function MainApp() {
 
   const [isFounder, setIsFounder] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<AppTab>('chats');
+  const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   // A notice a notification pointed at: the board scrolls to it and rings it once.
   const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
@@ -308,13 +319,52 @@ function MainApp() {
     messageId: string;
     nonce: number;
   } | null>(null);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   // Declared with the other hooks: the shell returns early while auth resolves, so a
   // hook placed after those returns changes the hook count on the first signed-in
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
-  // Campus is a sheet in Structure B: reached from the Home strip.
-  const [campusSheetOpen, setCampusSheetOpen] = useState(false);
+  const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
+  const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<PrimaryTab>>(() => new Set());
+  const [mutedChatIds, setMutedChatIds] = useState<ReadonlySet<string>>(() => new Set());
+  const nonceRef = useRef(0);
+  const nextNonce = useCallback(() => {
+    nonceRef.current += 1;
+    return nonceRef.current;
+  }, []);
+  const [chatComposeIntent, setChatComposeIntent] = useState<{
+    kind: 'chat' | 'group' | 'radar';
+    nonce: number;
+  } | null>(null);
+  const [noticeComposeNonce, setNoticeComposeNonce] = useState(0);
+  const [academicsRequest, setAcademicsRequest] = useState<{
+    section: 'timetable' | 'materials' | 'gpa' | 'partners';
+    compose: boolean;
+    nonce: number;
+  } | null>(null);
+  const [momentAddNonce, setMomentAddNonce] = useState(0);
+  useGlassBudget();
+
+  useEffect(() => {
+    if (!PRIMARY_TABS.includes(activeTab as PrimaryTab)) return;
+    const tab = activeTab as PrimaryTab;
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
+  }, [activeTab]);
+
+  // Per-tab scroll memory: switching back to a tab lands where you left it;
+  // pushed screens (Notices, Academics, Profile, Admin) always start at the top.
+  const scrollPositionsRef = useRef<Partial<Record<AppTab, number>>>({});
+  const previousTabRef = useRef<AppTab>(activeTab);
+  useLayoutEffect(() => {
+    const prev = previousTabRef.current;
+    if (prev === activeTab) return;
+    scrollPositionsRef.current[prev] = window.scrollY;
+    previousTabRef.current = activeTab;
+    const restore = PRIMARY_TABS.includes(activeTab as PrimaryTab)
+      ? scrollPositionsRef.current[activeTab] ?? 0
+      : 0;
+    window.scrollTo({ top: restore, left: 0, behavior: 'auto' });
+  }, [activeTab]);
+
   // Stays true after the first open so the sheet can play its exit transition.
   const [createMounted, setCreateMounted] = useState(false);
 
@@ -328,17 +378,23 @@ function MainApp() {
   // anonymous defaults.
   const [gistComposeIntent, setGistComposeIntent] = useState<{
     id: number;
-    category: 'Campus Gist';
-    postAs: 'named';
+    category: ConfessionCategory;
+    postAs: 'anonymous' | 'named';
+    poll?: boolean;
   } | null>(null);
-  const openGistComposer = useCallback(() => {
-    setGistComposeIntent((previous) => ({
-      id: (previous?.id ?? 0) + 1,
-      category: 'Campus Gist',
-      postAs: 'named',
-    }));
-    setActiveTab('gist');
-  }, []);
+  const openGistComposer = useCallback(
+    (postAs: 'anonymous' | 'named' = 'named', poll = false) => {
+      setGistComposeIntent({
+        id: nextNonce(),
+        category: postAs === 'anonymous' ? 'Confession' : 'Campus Gist',
+        postAs,
+        poll,
+      });
+      setAdminPanelOpen(false);
+      setActiveTab('pulse');
+    },
+    [nextNonce]
+  );
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
@@ -448,15 +504,6 @@ function MainApp() {
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
-
-  useEffect(() => {
-    if (!mobileDrawerOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileDrawerOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileDrawerOpen]);
 
   useEffect(() => {
     activeChatIdRef.current = activeChatId;
@@ -633,7 +680,6 @@ function MainApp() {
     }
     if (target.kind === 'notice') {
       setAdminPanelOpen(false);
-      setActiveChatId(null);
       setFocusedNoticeId(target.noticeId);
       setActiveTab('announcements');
     }
@@ -1103,6 +1149,28 @@ function MainApp() {
     return extras.length ? [...extras, ...chatsForList] : chatsForList;
   }, [chats, chatsForList, externalChatIds]);
 
+  // Muted rooms keep their grey row badge but never inflate the tab badge.
+  useEffect(() => {
+    if (!isApproved || !uid) {
+      setMutedChatIds(new Set());
+      return;
+    }
+    let alive = true;
+    const load = () => {
+      fetchMyMutedChatIds(uid)
+        .then((ids) => {
+          if (alive) setMutedChatIds(new Set(ids));
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const unsubscribe = onSyncSignal(['chat_members'], load);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [isApproved, uid]);
+
   const unreadCounts = useMemo(() => {
     const next: Record<string, number> = {};
     for (const chat of chatsForList) {
@@ -1118,8 +1186,12 @@ function MainApp() {
   }, [chatsForList, activeTab, activeChatId, chatReadsMap, localReadFloorMap, rawUnreadCounts]);
 
   const totalUnreadCount = useMemo(
-    () => Object.values(unreadCounts).reduce((sum, n) => sum + n, 0),
-    [unreadCounts]
+    () =>
+      Object.entries(unreadCounts).reduce(
+        (sum, [chatId, n]) => (mutedChatIds.has(chatId) ? sum : sum + n),
+        0
+      ),
+    [unreadCounts, mutedChatIds]
   );
 
   // The permission matrix is the single source of truth for the verification
@@ -1141,14 +1213,33 @@ function MainApp() {
     if (!hasAdminTab && adminPanelOpen) setAdminPanelOpen(false);
   }, [hasAdminTab, adminPanelOpen]);
 
-  // Android hardware back. Handlers run newest first, so this order means the
-  // drawer closes before the admin panel, which closes before the open chat;
-  // only at the top level does the press reach the app and exit.
-  useAndroidBack(activeTab === 'chats' && activeChatId !== null, () => setActiveChatId(null));
-  useAndroidBack(Boolean(adminPanelOpen && hasAdminTab), () => setAdminPanelOpen(false));
-  useAndroidBack(mobileDrawerOpen, () => setMobileDrawerOpen(false));
-
-  useBodyScrollLock(mobileDrawerOpen);
+  // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
+  // first; this one handler then walks Create → Admin → open chat → pushed
+  // sub-view → Pulse, and only steps aside on Pulse with nothing open.
+  const shellBackPatch = stepShellBack({
+    createOpen,
+    drawerOpen: false,
+    adminOpen: Boolean(adminPanelOpen && hasAdminTab),
+    activeChatId,
+    activeTab,
+    profileReturnTab,
+  });
+  const shellBackRef = useRef(shellBackPatch);
+  shellBackRef.current = shellBackPatch;
+  useAndroidBack(
+    shellBackPatch !== null,
+    () => {
+      const patch = shellBackRef.current;
+      if (!patch) return false;
+      haptic('light');
+      if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
+      if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
+      if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+      if (patch.activeTab !== undefined) setActiveTab(patch.activeTab);
+      return true;
+    },
+    BACK_PRIORITY.home
+  );
 
 
 
@@ -1298,7 +1389,7 @@ function MainApp() {
             <p className="text-center text-[12.5px] text-ink-muted">
               <a
                 href={SUPPORT_MAILTO}
-                className="inline-flex min-h-[40px] items-center justify-center font-semibold text-brand underline underline-offset-2"
+                className="inline-flex min-h-[44px] items-center justify-center font-semibold text-brand-ink underline underline-offset-2"
               >
                 Contact {SUPPORT_EMAIL}
               </a>
@@ -1310,7 +1401,7 @@ function MainApp() {
                   setResetLinkExpired(false);
                   setOfferForgot(false);
                 }}
-                className="min-h-[40px] font-semibold text-brand hover:underline cursor-pointer"
+                className="min-h-[44px] px-2 rounded-full font-semibold text-brand-ink hover:underline cursor-pointer"
               >
                 Back to sign in
               </button>
@@ -1576,357 +1667,271 @@ function MainApp() {
     );
   }
 
-  const navItems: {
-    id: AppTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
-    dot?: boolean;
-  }[] = [
-    { id: 'feed', label: 'Home', icon: Megaphone, dot: hasUnreadAnnouncements },
-    { id: 'chats', label: 'Chats', icon: MessageSquare, badge: totalUnreadCount },
-    { id: 'gist', label: 'Gist', icon: Ghost },
-    { id: 'campus', label: 'Campus', icon: Compass },
-    { id: 'profile', label: 'Me', icon: UserIcon },
-  ];
-
-  // Structure B: Home, Chats, Gist, Me around the centre create action, with
-  // Campus promoted to a sheet reached from the Home strip. Admin/verification
-  // stays an overlay from Me, so it is never a tab.
-  const primaryTabs: AppTab[] = ['feed', 'chats', 'gist', 'profile'];
-  const mobileCoreTabs = primaryTabs;
-  // Column each destination occupies. The create action owns column 2, so the
-  // Campus sections (which share the Campus column) glide to slot 3.
-  const tabSlots: Partial<Record<AppTab, number>> = {
-    feed: 0,
-    chats: 1,
-    gist: 3,
-    // Campus is a tab now (slot 3, where Gist used to sit).
-    campus: 3,
-    announcements: 0,
-    academics: 0,
-    profile: 4,
-  };
-  const activeTabIndex = tabSlots[activeTab] ?? 0;
-  // The bar's five columns, in order. The create action sits in the middle.
-  const tabBarSlots: (AppTab | 'create')[] = ['feed', 'chats', 'create', 'campus', 'profile'];
-  const mobileDrawerSecondaryTabs: AppTab[] = [];
-  const drawerHasAttention = hasUnreadAnnouncements;
-  const drawerAttentionCount = 0;
-
-  const pageTitles: Record<AppTab, string> = {
-    feed: 'Feed',
-    chats: 'Chats',
-    announcements: 'Campus · Notices',
-    campus: 'Campus',
-    academics: 'Campus · Academics',
-    gist: 'Campus · Gist',
-    profile: 'Me',
-    admin: 'Verification & Admin',
-    today: 'Chats',
-    courses: 'Academics',
-    study: 'Academics',
-    calendar: 'Academics · Timetable',
-    repository: 'Academics · Materials',
-    people: 'Campus · Directory',
-  };
-  const pageTitle = adminPanelOpen
-    ? permissions.canAccessVerificationQueue && !permissions.canAccessAdminPanel
-      ? 'Verification panel'
-      : isFounder
-        ? 'Founder workspace'
-        : 'Verification & Admin Panel'
-    : pageTitles[activeTab];
-
-  const hideMobileBottomBar = activeTab === 'chats' && activeChatId !== null;
+  const activePrimaryTab = owningPrimaryTab(activeTab);
+  const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
+  const inChatThread = activeTab === 'chats' && activeChatId !== null;
+  const hideMobileTabBar = inChatThread || adminOpen;
 
   /*
    * Where the recovery prompt is allowed to appear.
    *
    * It is a nudge, never a blocker, so it stays off every screen that is itself
-   * asking the user for something: the signed-out entry, the unverified gate
-   * (those screens already carry their own recovery editor), the offline and
-   * first-boot states, and the Founder/Admin workspace. `currentUser.status`
-   * and `accountStatus` are already the source of truth for the gate, so this
-   * reads them rather than inventing a second notion of "verified".
+   * asking the user for something: the signed-out entry, the unverified gate,
+   * the offline and first-boot states, an open conversation, and the admin
+   * workspace. `currentUser.status` and `accountStatus` remain the source of truth.
    */
   const appShellReady =
     Boolean(currentUser) &&
     currentUser.status === 'approved' &&
     ['active', 'alumni', 'verify_pending'].includes(accountStatus?.status ?? '') &&
     isOnline;
-  const recoveryPromptAllowed = appShellReady && !(adminPanelOpen && hasAdminTab);
+  const recoveryPromptAllowed = appShellReady && !adminOpen && !inChatThread;
 
-  const handleSelectTab = (tabId: AppTab) => {
-    setMobileDrawerOpen(false);
-    setAdminPanelOpen(false);
-    // Older in-app links fold into the five live destinations.
-    const tabAliases: Partial<Record<AppTab, AppTab>> = {
-      today: 'chats',
-      courses: 'academics',
-      study: 'academics',
-      calendar: 'academics',
-      repository: 'academics',
-      people: 'campus',
-      admin: 'profile',
-      // The old Notice Board tab is now a Campus section.
-      announcements: 'announcements',
-    };
-    const target = tabAliases[tabId] ?? tabId;
-    setActiveTab(target);
-    if (target !== 'chats') setActiveChatId(null);
+  const applyShellPatch = (patch: ReturnType<typeof stepShellBack>) => {
+    if (!patch) return false;
+    if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
+    if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
+    if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+    if (patch.activeTab !== undefined) setActiveTab(patch.activeTab);
+    return true;
   };
 
+  const handleSelectPrimaryTab = (tab: PrimaryTab) => {
+    setAdminPanelOpen(false);
+    if (activeTab === tab) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      return;
+    }
+    setActiveTab(tab);
+  };
+
+  const openProfile = () => {
+    const owner = owningPrimaryTab(activeTab);
+    if (owner) setProfileReturnTab(owner);
+    setAdminPanelOpen(false);
+    setActiveTab('profile');
+  };
+
+  const openChat = (chatId: string) => {
+    setAdminPanelOpen(false);
+    setActiveChatId(chatId);
+    setActiveTab('chats');
+  };
+
+  const openNoticeBoard = (
+    noticeId: string | null = null,
+    scope?: 'all' | 'global' | 'department' | 'level' | 'faculty'
+  ) => {
+    setFocusedNoticeId(noticeId);
+    if (scope) setAnnouncementFilterPreset({ scope, nonce: nextNonce() });
+    setActiveTab('announcements');
+  };
+
+  const openAcademics = (
+    section: 'timetable' | 'materials' | 'gpa' | 'partners' = 'timetable',
+    compose = false
+  ) => {
+    setAcademicsRequest({ section, compose, nonce: nextNonce() });
+    setActiveTab('academics');
+  };
+
+  const handleCreatePick = (action: CreateAction) => {
+    switch (action) {
+      case 'post':
+        openGistComposer('named', false);
+        break;
+      case 'whisper':
+        openGistComposer('anonymous', false);
+        break;
+      case 'poll':
+        openGistComposer('named', true);
+        break;
+      case 'moment':
+        setMomentAddNonce(nextNonce());
+        setActiveTab('pulse');
+        break;
+      case 'chat':
+      case 'group':
+        setActiveChatId(null);
+        setChatComposeIntent({ kind: action, nonce: nextNonce() });
+        setActiveTab('chats');
+        break;
+      case 'radar':
+        setChatComposeIntent({ kind: 'radar', nonce: nextNonce() });
+        setActiveTab('chats');
+        break;
+      case 'ask-class': {
+        const target =
+          chatsForList.find(
+            (c) => c.type === 'department' && c.department === currentUser.department
+          ) ??
+          chatsForList.find((c) => c.type === 'department') ??
+          chatsForList.find((c) => c.type === 'general');
+        if (target) openChat(target.id);
+        else setActiveTab('explore');
+        break;
+      }
+      case 'upload':
+        openAcademics('materials', true);
+        break;
+      case 'event':
+        openAcademics('timetable', true);
+        break;
+      case 'notice':
+        setFocusedNoticeId(null);
+        setNoticeComposeNonce(nextNonce());
+        setActiveTab('announcements');
+        break;
+    }
+  };
+
+  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'there';
+  const todayLine = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const adminTitle =
+    permissions.canAccessVerificationQueue && !permissions.canAccessAdminPanel
+      ? 'Verification panel'
+      : isFounder
+        ? 'Founder workspace'
+        : 'Verification & Admin';
+
+  const streakChip = (
+    <span
+      className="glass-dark inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold tabular-nums"
+      aria-label={`${engagement.streak.current} day study streak`}
+    >
+      <Flame className="h-4 w-4 text-gold-fill" aria-hidden="true" fill="currentColor" />
+      {engagement.streak.current}
+    </span>
+  );
+
+  const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
+  const viewPadding = 'mx-auto w-full max-w-6xl px-4 pb-32 pt-2 sm:px-6 md:pb-10 lg:px-8';
+
   return (
-    <div className="min-h-screen app-shell flex flex-col bg-transparent md:flex-row">
-      {/* Desktop / Tablet Left Navigation Rail */}
-      <aside className="glass-chrome app-rail relative hidden md:flex md:w-64 lg:w-72 md:flex-col md:fixed md:top-0 md:left-0 md:inset-y-0 z-30">
-        <div className="flex min-h-0 flex-1 flex-col gap-5 px-3 pb-4 pt-5">
-          {/* Brand header */}
-          <div className="flex items-center gap-2.5 px-2">
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-resting">
-              <GraduationCap className="h-[21px] w-[21px]" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em] text-ink">
-                GSU Connect
-              </span>
-              <span className="block truncate text-[11px] font-semibold leading-tight text-ink-muted">
-                Gombe State University
-              </span>
-            </span>
-          </div>
-
-          {/* Primary action */}
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="group flex min-h-[46px] w-full items-center gap-2.5 rounded-[14px] bg-accent-subtle pl-4 pr-3 text-left text-ink ring-1 ring-accent-line shadow-resting transition-[background-color,transform] hover:bg-accent-subtle active:scale-[0.985] cursor-pointer"
-          >
-            <Plus className="h-[18px] w-[18px] shrink-0 text-accent-deep" aria-hidden="true" />
-            <span className="flex-1 text-[13.5px] font-bold tracking-[-0.01em]">Create</span>
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent-deep">
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </button>
-
-          <nav aria-label="Primary navigation" className="flex flex-col gap-0.5">
-          {primaryTabs.map((tabId) => {
-            const item = navItems.find((navItem) => navItem.id === tabId)!;
-              const Icon = item.icon;
-              // Campus is a section, not a single tab: its notices, timetable
-              // and materials sub-views all belong to that rail entry.
-              const isActive =
-                activeTab === item.id ||
-                (item.id === 'campus' &&
-                  ['announcements', 'academics', 'gist'].includes(activeTab));
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectTab(item.id)}
-                  className={`group relative flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'text-brand'
-                      : 'text-ink-body hover:bg-sunken/80 hover:text-ink'
-                  }`}
-                >
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="gx-pill-in absolute inset-0 rounded-xl border border-success-line/70 bg-brand-subtle shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] dark:border-success-line/60 dark:bg-brand-subtle/60 dark:shadow-none"
-                    />
-                  )}
-                  {/* Leading accent rail: reads as "you are here" even at a glance. */}
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand"
-                    />
-                  )}
-                  <span className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5">
-                    <Icon
-                      className={`h-[18px] w-[18px] shrink-0 transition-colors ${
-                        isActive ? 'text-brand' : 'text-ink-muted group-hover:text-ink-soft'
-                      }`}
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.badge !== undefined && item.badge > 0 ? (
-                    <span className="relative z-10 flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand px-1.5 font-mono text-[10.5px] font-bold tabular-nums text-on-brand">
-                      {item.badge > 99 ? '99+' : item.badge}
-                    </span>
-                  ) : (
-                    item.dot && (
-                      <span
-                        aria-label="Unread updates"
-                        className="relative z-10 h-2 w-2 shrink-0 rounded-full bg-brand"
-                      />
-                    )
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Account card */}
-        <div className="rounded-2xl border border-line bg-surface p-2 shadow-resting">
-          <button
-            type="button"
-            onClick={() => handleSelectTab('profile')}
-            title="Open profile"
-            className={`flex w-full min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors cursor-pointer ${
-              activeTab === 'profile' && !adminPanelOpen
-                ? 'bg-brand-subtle/70 dark:bg-brand-subtle/40'
-                : 'hover:bg-sunken/80'
-            }`}
-          >
-            <UserAvatar
-              name={currentUser.fullName}
-              photoURL={currentUser.photoURL}
-              avatarId={currentUser.avatarId}
-              size="md"
-              roundedClass="rounded-xl"
-              fallbackClassName="bg-brand text-on-brand"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] font-bold leading-tight text-ink">
-                {currentUser.fullName}
-              </span>
-              <span className="mt-1 flex items-center gap-1.5">
-                <span className="truncate text-[11px] font-medium leading-tight text-ink-muted">
-                  {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
-                  {currentUser.department ? ` · ${currentUser.department}` : ''}
-                </span>
-              </span>
-            </span>
-          </button>
-          <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-line/70 px-0.5 pt-1.5">
-            <span
-              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] ${
-                isFounder || isAdminUser(currentUser)
-                  ? 'bg-accent-subtle text-accent-deep'
-                  : 'bg-sunken text-ink-muted'
-              }`}
-            >
-              {(isFounder || isAdminUser(currentUser)) && (
-                <Shield className="h-2.5 w-2.5" aria-hidden="true" />
-              )}
-              {roleLabel(currentUser.role)}
-            </span>
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5 text-warn" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
-      </aside>
+    <div
+      className="app-shell relative min-h-[100dvh] bg-bg text-ink md:flex"
+      data-tab={activePrimaryTab ?? (adminOpen ? 'profile' : activeTab)}
+      data-shell-screen={activeTab === 'profile' && !adminOpen ? 'profile' : undefined}
+    >
+      <DesktopRail
+        activeTab={adminOpen ? null : activePrimaryTab}
+        onSelect={handleSelectPrimaryTab}
+        onCreate={() => setCreateOpen(true)}
+        onOpenProfile={openProfile}
+        profileActive={activeTab === 'profile'}
+        currentUser={currentUser}
+        isFounder={isFounder}
+        unreadChats={totalUnreadCount}
+        campusAttention={hasUnreadAnnouncements}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
 
       {/* Main Content Area */}
-      <div className="flex-1 md:pl-64 lg:pl-72 flex flex-col min-h-screen bg-transparent">
-        {/* Compact Sticky Mobile & Page Header */}
-        <header
-          className={`sticky top-0 z-20 pt-safe ${
-            hideMobileBottomBar ? 'hidden lg:flex' : 'flex'
-          } ${activeTab === 'profile' || activeTab === 'chats' ? 'max-md:hidden' : ''} ${
-            activeTab === 'chats' ? 'px-3 py-2' : 'px-3 pb-1 pt-2 sm:px-6'
-          }`}
-        >
-          {/*
-           * Two different headers behind one component:
-           *  - below md there is no rail, so this is the app bar: menu, mark,
-           *    title, notifications.
-           *  - at md and up the rail already carries the brand, so this row is
-           *    the workspace bar: what you are looking at on the left, who you
-           *    are and what needs you on the right.
-           */}
-          <div
-            className={`gx-appbar flex-1 flex items-center justify-between gap-3 bg-canvas text-ink md:bg-surface ${
-              activeTab === 'chats'
-                ? 'min-h-14 rounded-[28px] px-3'
-                : 'min-h-14 min-w-0 rounded-2xl border border-line px-3 sm:px-4'
-            } max-md:min-h-0 max-md:rounded-none max-md:border-0 max-md:px-4 max-md:pt-2 max-md:pb-2`}
-          >
-          <div className="flex items-center gap-2 min-w-0 md:gap-3">
-            {/* On phones the logo tile is the campus menu, so the prototype's
-                wordmark header keeps every destination reachable. */}
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open campus menu"
-              aria-expanded={mobileDrawerOpen}
-              className="md:hidden relative -ml-0.5 grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-brand text-on-brand transition-transform active:scale-95 cursor-pointer"
-            >
-              <GraduationCap className="h-[21px] w-[21px]" aria-hidden="true" />
-              {drawerHasAttention && (
-                <span
-                  aria-label="New campus updates or moderation items"
-                  className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-coral ring-2 ring-canvas"
-                />
-              )}
-            </button>
-            <span className="md:hidden whitespace-nowrap font-display text-[22px] font-extrabold leading-none tracking-tight text-ink">
-              GSU<span className="text-brand">connect</span>
-            </span>
-            {/* Desktop: an eyebrow over the title, so the workspace states its own context. */}
-            <div className="hidden min-w-0 md:block">
-              <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-ink-muted">
-                {adminPanelOpen && hasAdminTab ? 'Administration' : 'Workspace'}
-              </p>
-              <h1 className="truncate text-[15px] font-bold leading-tight tracking-[-0.015em] text-ink">
-                {pageTitle}
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => handleSelectTab('people')}
-              aria-label="Search people and campus"
-              className="md:hidden grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink ring-1 ring-line transition-transform active:scale-95 cursor-pointer"
-            >
-              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
-            </button>
-            {/* Desktop identity chip */}
-            <button
-              type="button"
-              onClick={() => handleSelectTab('profile')}
-              title="Open your profile"
-              className="hidden items-center gap-2 rounded-xl border border-line bg-sunken/60 min-h-[44px] py-1 pl-1 pr-2.5 transition-colors hover:border-line-strong hover:bg-sunken md:flex cursor-pointer"
-            >
-              <UserAvatar
-                name={currentUser.fullName}
-                photoURL={currentUser.photoURL}
-                avatarId={currentUser.avatarId}
-                size="sm"
-                roundedClass="rounded-lg"
-                fallbackClassName="bg-brand text-on-brand"
-              />
-              <span className="max-w-[9rem] truncate text-[12px] font-semibold text-ink-soft">
-                {currentUser.fullName}
-              </span>
-            </button>
-            <span className="gx-appbar-soft inline-flex">
-              <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
-            </span>
-            <span className="gx-appbar-soft hidden text-[11px] font-mono truncate text-ink-muted sm:inline md:hidden lg:inline">
-              {currentUser.idNumber}
-            </span>
-          </div>
-          </div>
-        </header>
+      <div className="relative z-[1] flex min-h-[100dvh] flex-1 flex-col bg-transparent md:pl-64 lg:pl-72">
+        {adminOpen ? (
+          <ScreenHeader
+            title={adminTitle}
+            user={currentUser}
+            onOpenProfile={openProfile}
+            hideAvatar
+            onOpenLink={handleDeepLink}
+            onBack={() => setAdminPanelOpen(false)}
+            backLabel="Back to Profile"
+          />
+        ) : activeTab === 'pulse' ? (
+          <ScreenHeader
+            title="Pulse"
+            eyebrow={`${greetingForHour()}, ${firstName}`}
+            subtitle={
+              hasUnreadAnnouncements
+                ? 'New official notices for your scope'
+                : 'Moments, notices and campus whispers'
+            }
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenLink={handleDeepLink}
+            actions={
+              <button
+                type="button"
+                onClick={() => handleSelectPrimaryTab('explore')}
+                aria-label="Search people and campus"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </button>
+            }
+          />
+        ) : activeTab === 'campus' ? (
+          <ScreenHeader
+            title="Campus"
+            eyebrow={todayLine}
+            subtitle={
+              currentUser.department
+                ? `${currentUser.department} · ${formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}`
+                : 'Your classes, notices and study tools'
+            }
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenLink={handleDeepLink}
+            actions={streakChip}
+          />
+        ) : activeTab === 'explore' ? (
+          <ScreenHeader
+            title="Explore"
+            subtitle="Find a coursemate, study buddy or lecturer"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenLink={handleDeepLink}
+          />
+        ) : activeTab === 'announcements' ? (
+          <ScreenHeader
+            title="Notice board"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab('campus')}
+            backLabel="Back to Campus"
+          />
+        ) : activeTab === 'academics' ? (
+          <ScreenHeader
+            title="Academics"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            showBell
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab('campus')}
+            backLabel="Back to Campus"
+          />
+        ) : activeTab === 'profile' ? (
+          <ScreenHeader
+            title="Profile"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            hideAvatar
+            showBell
+            onOpenLink={handleDeepLink}
+            onBack={() => applyShellPatch(stepShellBack({
+              createOpen,
+              drawerOpen: false,
+              adminOpen,
+              activeChatId,
+              activeTab,
+              profileReturnTab,
+            }))}
+            backLabel="Back"
+          />
+        ) : null}
+        {/* Chats renders its own large-title list header and glass thread header. */}
 
         <FocusModeBar
           active={focusMode.active}
@@ -1940,30 +1945,30 @@ function MainApp() {
         {!isOnline && (
           <div
             role="status"
-            className="bg-warn-bg dark:bg-warn-bg/60 border-b border-warn-line/80 dark:border-warn/70 text-warn dark:text-warn-line px-4 py-2 text-[12.5px] font-semibold leading-snug flex items-center justify-center gap-2 text-center"
+            className="flex items-center justify-center gap-2 border-b border-gold/30 bg-gold-soft px-4 py-2 text-center text-[13px] font-semibold leading-snug text-gold-ink"
           >
-            <WifiOff className="w-4 h-4 text-warn shrink-0" aria-hidden="true" />
-            <span>Offline · Showing cached chats. Messages will send when you reconnect.</span>
+            <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Offline · Showing saved content. Messages will send when you reconnect.</span>
           </div>
         )}
 
         {updateReady && (
           <div
             role="status"
-            className="bg-brand-subtle dark:bg-brand-subtle/40 border-b border-success-line dark:border-success-line/70 text-brand px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-3"
+            className="flex flex-wrap items-center justify-center gap-2 border-b border-line bg-brand-soft px-4 py-1.5 text-[13px] font-medium text-brand-ink"
           >
             <span>A new version of GSU Connect is ready.</span>
             <button
               type="button"
               onClick={reloadForUpdate}
-              className="min-h-[28px] rounded-full bg-brand px-3 text-[12px] font-bold text-on-brand"
+              className="min-h-[44px] rounded-full bg-brand px-4 text-[13px] font-bold text-on-brand"
             >
               Reload
             </button>
             <button
               type="button"
               onClick={dismissUpdate}
-              className="text-[12px] font-semibold text-brand/80 underline"
+              className="min-h-[44px] rounded-full px-3 text-[13px] font-semibold text-brand-ink underline"
             >
               Later
             </button>
@@ -1980,19 +1985,17 @@ function MainApp() {
           return (
             <div
               role="status"
-              className="bg-warn-bg dark:bg-warn-bg/70 border-b border-warn-line dark:border-warn/80 text-warn dark:text-warn px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+              className="flex flex-col gap-2 border-b border-gold/30 bg-gold-soft px-4 py-2.5 text-[13px] text-gold-ink sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="flex items-start sm:items-center gap-2 min-w-0">
-                <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5 sm:mt-0" />
-                <div className="space-y-0.5 min-w-0">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
+                <div className="min-w-0 space-y-0.5">
                   <p className="font-semibold leading-snug">
                     Your Alumni account needs verification. Verify within {daysRemaining}{' '}
                     {daysRemaining === 1 ? 'day' : 'days'} to keep access.
                   </p>
                   {verifyAlumniError && (
-                    <p className="text-[12px] text-danger font-medium">
-                      {verifyAlumniError}
-                    </p>
+                    <p className="text-[12px] font-medium text-coral-ink">{verifyAlumniError}</p>
                   )}
                 </div>
               </div>
@@ -2000,10 +2003,10 @@ function MainApp() {
                 type="button"
                 disabled={verifyingAlumni}
                 onClick={handleVerifyAlumni}
-                className="min-h-[36px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand disabled:opacity-60 sm:self-center"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{verifyingAlumni ? 'Verifying...' : 'Verify my account'}</span>
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>{verifyingAlumni ? 'Verifying…' : 'Verify my account'}</span>
               </button>
             </div>
           );
@@ -2012,37 +2015,36 @@ function MainApp() {
         {radarToast && (
           <div
             role="status"
-            className="bg-brand text-on-brand px-4 py-2 text-xs flex items-center justify-between gap-3 border-b border-brand"
+            className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] text-ink"
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Radio className="w-4 h-4 shrink-0 animate-pulse" />
+            <div className="flex min-w-0 items-center gap-2">
+              <Radio className="h-4 w-4 shrink-0 animate-pulse text-coral-ink" aria-hidden="true" />
               <p className="truncate">
-                <span className="font-bold">
+                <span className="font-bold text-coral-ink">
                   {radarToast.chatName} · {radarToast.statusLabel}:
                 </span>{' '}
-                <span className="text-success-line">{radarToast.detail}</span>
+                <span>{radarToast.detail}</span>
               </p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
                   const targetChatId = radarToast.chatId;
                   setRadarToast(null);
-                  setActiveChatId(targetChatId);
-                  setActiveTab('chats');
+                  openChat(targetChatId);
                 }}
-                className="min-h-[30px] px-2.5 rounded-lg bg-surface text-brand font-bold text-[12px] hover:bg-brand-subtle cursor-pointer"
+                className="min-h-[44px] rounded-full bg-ink px-4 text-[13px] font-bold text-bg"
               >
-                View Chat
+                Open
               </button>
               <button
                 type="button"
                 onClick={() => setRadarToast(null)}
                 aria-label="Dismiss class radar alert"
-                className="h-11 w-11 rounded-lg hover:bg-brand flex items-center justify-center cursor-pointer"
+                className="grid h-11 w-11 place-items-center rounded-full text-ink-2"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -2051,17 +2053,17 @@ function MainApp() {
         {workspaceError && (
           <div
             role="alert"
-            className="bg-danger-bg dark:bg-danger-bg/60 border-b border-danger-line/80 dark:border-danger/70 text-danger px-4 py-2 text-xs font-medium flex items-center justify-between gap-3"
+            className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] font-medium text-coral-ink"
           >
-            <span className="truncate">{workspaceError}</span>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <span className="min-w-0 flex-1">{workspaceError}</span>
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
                   setWorkspaceError(null);
                   workspaceHandleRef.current?.retryAll();
                 }}
-                className="min-h-[28px] px-2.5 rounded-lg bg-danger hover:bg-danger text-danger-on font-semibold text-[12px] cursor-pointer"
+                className="min-h-[44px] rounded-full bg-ink px-4 text-[13px] font-bold text-bg"
               >
                 Retry
               </button>
@@ -2069,9 +2071,9 @@ function MainApp() {
                 type="button"
                 onClick={() => setWorkspaceError(null)}
                 aria-label="Dismiss workspace error"
-                className="h-11 w-11 rounded-lg hover:bg-danger-line/60 hover:bg-danger/60 flex items-center justify-center cursor-pointer"
+                className="grid h-11 w-11 place-items-center rounded-full"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -2079,379 +2081,331 @@ function MainApp() {
 
         {/* Recovery nudge: an in-flow banner above the workspace, never an overlay. */}
         {recoveryPromptAllowed && (
-          <div className="w-full px-3 pt-3 sm:px-6 sm:pt-4">
-            <div className="mx-auto w-full max-w-5xl">
-              <React.Suspense fallback={null}>
-                <LazyRecoveryEmailPrompt />
-              </React.Suspense>
-            </div>
+          <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:px-8">
+            <React.Suspense fallback={null}>
+              <LazyRecoveryEmailPrompt />
+            </React.Suspense>
           </div>
         )}
 
-        <main
-          key={activeTab}
-          className={`page-enter mx-auto w-full flex-1 bg-transparent ${
-            /* A chat room owns the full column; every other workspace caps at a
-               readable measure but still uses the width it is given, so Feed,
-               Campus and Me read as a desktop page rather than a phone column. */
-            hideMobileBottomBar
-              ? 'max-w-none p-0 lg:px-6 lg:py-4 lg:pb-6'
-              : /* Feed is full-bleed on a phone: its rows carry their own padding
-                   and hairlines, as the prototype's do. */
-                activeTab === 'feed'
-                ? 'max-w-6xl px-0 py-0 pb-28 sm:px-6 sm:py-4 md:max-w-[88rem] md:px-3 md:pb-8 lg:px-8'
-                : 'max-w-6xl px-3 py-4 pb-28 sm:px-6 md:max-w-[88rem] md:pb-8 lg:px-8'
-          }`}
-        >
-          {currentUser.accountType==='staff' && (
-            <React.Suspense fallback={null}>
-              <LazyStaffVouchInbox key={currentUser.uid} />
-            </React.Suspense>
-          )}
-          {activeTab === 'academics' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading academics…</div>}>
-            <LazyAcademicsView
-              currentUser={currentUser}
-              resourceCount={resources.length}
-              upcomingCount={calendarEvents.filter((event) => event.date >= new Date().toISOString().slice(0, 10)).length}
-              onProfileUpdated={refreshOwnProfile}
-              gpa={(onBack) => (
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading GPA calculator...</div>}>
-                  <LazyGpaCalculatorScreen
-                    userId={currentUser.uid}
-                    userName={currentUser.fullName}
-                    onBack={onBack}
-                  />
-                </React.Suspense>
-              )}
-              studyPartners={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people...</div>}>
-                  <LazyPeopleView
-                    currentUser={currentUser}
-                    approvedUsers={approvedUsers}
-                    chats={chatsForView}
-                    nowMs={presenceNowMs}
-                    onlineUserIds={onlineUserIds}
-                    hasMore={paginationState.hasMoreApprovedUsers}
-                    loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                    onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                    initialSegment="study"
-                    onStartDm={(chatId) => {
-                      setActiveChatId(chatId);
-                      setActiveTab('chats');
-                    }}
-                  />
-                </React.Suspense>
-              }
-              repository={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading past questions...</div>}>
-                  <LazyRepositoryView
-                    currentUser={currentUser}
-                    resources={resources}
-                    departments={effectiveDepartments}
-                    hasMore={paginationState.hasMoreResources}
-                    loadingMore={loadingMoreKey === 'hasMoreResources'}
-                    onLoadMore={() => handleLoadMore('hasMoreResources')}
-                  />
-                </React.Suspense>
-              }
-              timetable={
-                <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading timetable...</div>}>
-                  <LazyCalendarView
-                    currentUser={currentUser}
-                    events={calendarEvents}
-                    departments={effectiveDepartments}
-                    hasMore={paginationState.hasMoreCalendarEvents}
-                    loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
-                    onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
-                  />
-                </React.Suspense>
-              }
-            />
-            </React.Suspense>
-          )}
-          {activeTab === 'feed' && (
-            <RedesignHome
-              meName={currentUser.fullName}
-              meShort={currentUser.fullName.split(' ')[0] || 'Student'}
-              meAvatar={currentUser.photoURL}
-              pinnedNotice={myAnnouncements[0]?.title ?? 'Course registration & campus notices'}
-              unreadNotifs={unreadCounts.announcements ?? 0}
-              pending={currentUser.status !== 'approved'}
-              moments={[]}
-              seen={new Set()}
-              feed={myAnnouncements.map((a) => ({
-                id: a.id,
-                authorName: a.authorName || 'GSU Official',
-                authorTag:
-                  a.authorRole === 'founder' || a.authorRole === 'dept_admin'
-                    ? 'Official'
-                    : a.authorRole === 'lecturer'
-                      ? 'Lecturer'
-                      : a.authorRole === 'class_rep'
-                        ? 'Class Rep'
-                        : null,
-                time: a.createdAt ? new Date(String(a.createdAt)).toLocaleDateString() : 'Recently',
-                text: a.body,
-                scope: a.targetDepartment ? 'My class' : 'Everyone',
-                scopeLabel: a.targetDepartment || 'Everyone',
-                reacts: {},
-                comments: 0,
-              }))}
-              gistList={confessions.map((c) => ({
-                id: c.id,
-                tag: c.category || 'Campus Gist',
-                text: c.text,
-                up: c.upvoteCount ?? 0,
-                comments: 0,
-                time: c.createdAt ? new Date(String(c.createdAt)).toLocaleDateString() : 'Recently',
-                voted: false,
-              }))}
-              onOpenMoment={() => {}}
-              onCompose={(kind) => {
-                if (kind === 'gist') openGistComposer();
-                else setCreateOpen(true);
-              }}
-              onNotifs={() => setActiveTab('announcements')}
-              onGoNotices={() => setActiveTab('announcements')}
-            />
-          )}
-          {activeTab === 'campus' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading campus…</div>}>
-              <LazyCampusView
-                currentUser={currentUser}
-                calendarEvents={calendarEvents}
-                approvedUsers={approvedUsers}
-                onOpenNotices={() => setActiveTab('announcements')}
-                onOpenAcademics={() => setActiveTab('academics')}
-                onBrowsePeople={() => setActiveTab('people')}
-                streakDays={engagement.streak.current}
-              />
-            </React.Suspense>
-          )}
-          {activeTab === 'people' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading people…</div>}>
-              <LazyPeopleView
-                currentUser={currentUser}
-                approvedUsers={approvedUsers}
-                chats={chatsForView}
-                nowMs={presenceNowMs}
-                onlineUserIds={onlineUserIds}
-                hasMore={paginationState.hasMoreApprovedUsers}
-                loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                initialSegment="study"
-                onStartDm={(chatId) => {
-                  setActiveChatId(chatId);
-                  setActiveTab('chats');
-                }}
-              />
-            </React.Suspense>
-          )}
-          {activeTab === 'gist' && (
-            <React.Suspense fallback={<div className="p-8 text-sm text-ink-muted">Loading Gist...</div>}>
-              <LazyConfessionsView
-                currentUser={currentUser}
-                confessions={confessions}
-                isFounder={isFounder}
-                hasMore={paginationState.hasMoreConfessions}
-                loadingMore={loadingMoreKey === 'hasMoreConfessions'}
-                onLoadMore={() => handleLoadMore('hasMoreConfessions')}
-                composeIntent={gistComposeIntent}
-              />
-            </React.Suspense>
-          )}
-          {activeTab === 'chats' && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading chats...
-                </div>
-              }
-            >
-              <LazyChatsView
-                currentUser={currentUser}
-                chats={chatsForView}
-                unreadCounts={unreadCounts}
-                approvedUsers={approvedUsers}
-                onlineUserIds={onlineUserIds}
-                departments={effectiveDepartments}
-                calendarEvents={calendarEvents}
-                focusMode={{
-                  active: focusMode.active,
-                  endsAtLabel: focusMode.endsAtLabel,
-                }}
-                announcements={myAnnouncements}
-                noticeCounts={noticeCounts}
-                starredMessages={starredMessages}
-                jumpToMessage={jumpToMessage}
-                onClearJumpToMessage={() => setJumpToMessage(null)}
-                activeChatId={activeChatId}
-                nowMs={presenceNowMs}
-                onSelectChat={setActiveChatId}
-                onBrowsePeople={() => setActiveTab('campus')}
-                onOpenAnnouncements={(scope) => {
-                  setAnnouncementFilterPreset({ scope, nonce: Date.now() });
-                  setActiveChatId(null);
-                  setActiveTab('announcements');
-                }}
-              />
-            </React.Suspense>
+        <main className="flex w-full flex-1 flex-col bg-transparent">
+          {currentUser.accountType === 'staff' && !inChatThread && (
+            <div className={viewPadding}>
+              <React.Suspense fallback={null}>
+                <LazyStaffVouchInbox key={currentUser.uid} />
+              </React.Suspense>
+            </div>
           )}
 
-          {activeTab === 'announcements' && (
-            <React.Suspense
-              fallback={<div className="p-8 text-[13px] text-ink-muted">Loading notices…</div>}
+          {/* Primary tabs stay mounted once visited, so search, filters, open
+              conversations and per-tab scroll positions survive tab switches. */}
+          {showPrimary('pulse') && (
+            <section
+              aria-label="Pulse"
+              hidden={activeTab !== 'pulse'}
+              className={viewPadding}
             >
-              <LazyAnnouncementsView
-                currentUser={currentUser}
-                announcements={myAnnouncements}
-                departments={effectiveDepartments}
-                initialScopeFilter={announcementFilterPreset?.scope}
-                scopeFilterNonce={announcementFilterPreset?.nonce}
-                hasMore={paginationState.hasMoreAnnouncements}
-                loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
-                onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
-                isFounder={isFounder}
-                focusNoticeId={focusedNoticeId}
-              />
-            </React.Suspense>
+              <React.Suspense fallback={<ShellSkeleton label="Loading Pulse…" />}>
+                <LazyPulseView
+                  currentUser={currentUser}
+                  chats={chatsForList}
+                  announcements={myAnnouncements}
+                  calendarEvents={calendarEvents}
+                  confessions={confessions}
+                  approvedUsers={approvedUsers}
+                  isFounder={isFounder}
+                  hasMoreConfessions={paginationState.hasMoreConfessions}
+                  loadingMoreConfessions={loadingMoreKey === 'hasMoreConfessions'}
+                  onLoadMoreConfessions={() => handleLoadMore('hasMoreConfessions')}
+                  composeIntent={gistComposeIntent}
+                  momentAddNonce={momentAddNonce}
+                  onOpenChat={openChat}
+                  onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
+                  onOpenCalendar={() => openAcademics('timetable')}
+                  onExplore={() => handleSelectPrimaryTab('explore')}
+                />
+              </React.Suspense>
+            </section>
           )}
 
-          {activeTab === 'profile' && !(adminPanelOpen && hasAdminTab) && (
-            <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading profile...
-                </div>
+          {showPrimary('chats') && (
+            <section
+              aria-label="Chats"
+              hidden={activeTab !== 'chats'}
+              className={
+                activeChatId
+                  ? 'w-full flex-1 xl:px-6 xl:py-4'
+                  : 'mx-auto w-full max-w-6xl px-4 pb-32 pt-2 sm:px-6 md:pb-8 xl:px-6 xl:py-4'
               }
             >
-              <LazyProfileView
-                currentUser={currentUser}
-                theme={theme}
-                stats={{
-                  connections: chatsForView.filter((chat) => chat.type === 'dm').length,
-                }}
-                onToggleTheme={handleToggleTheme}
-                starredMessages={starredMessages}
-                onJumpToMessage={(chatId, messageId) => {
-                  setActiveChatId(chatId);
-                  setActiveTab('chats');
-                  setJumpToMessage({ chatId, messageId, nonce: Date.now() });
-                }}
-                onProfileUpdated={refreshOwnProfile}
-                onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
-                engagement={
-                  <div className="space-y-2.5">
-                    <StreakCard
-                      streak={engagement.streak}
-                      points={engagement.points}
-                      badges={engagement.badges}
-                    />
-                    <LeaderboardCard state={leaderboard} />
-                  </div>
-                }
-              />
-            </React.Suspense>
-          )}
-
-          {adminPanelOpen && hasAdminTab && (
-            <div className="space-y-3">
-              {/* Workspace bar: the way out is explicit and always in the same place. */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-2 py-1.5 shadow-resting">
-                <button
-                  type="button"
-                  onClick={() => setAdminPanelOpen(false)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-ink-soft transition-colors hover:bg-sunken hover:text-ink cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  Back to Profile
-                </button>
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-subtle px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-brand">
-                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  {isFounder ? 'Founder workspace' : 'Admin workspace'}
-                </span>
-              </div>
-              <React.Suspense
-              fallback={
-                <div className="glass-hero p-10 text-center text-xs font-medium text-ink-muted">
-                  Loading admin panel...
-                </div>
-              }
-            >
-              <LazyAdminView
-                currentUser={{ ...currentUser, grants: grantRoles }}
-                onGrantsChanged={() => {
-                  if (grantsForUid) {
-                    fetchMyGrantRoles(grantsForUid)
-                      .then(setGrantRoles)
-                      .catch(() => undefined);
+              <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>
+                <LazyChatsView
+                  currentUser={currentUser}
+                  chats={chatsForView}
+                  unreadCounts={unreadCounts}
+                  approvedUsers={approvedUsers}
+                  onlineUserIds={onlineUserIds}
+                  departments={effectiveDepartments}
+                  calendarEvents={calendarEvents}
+                  focusMode={{
+                    active: focusMode.active,
+                    endsAtLabel: focusMode.endsAtLabel,
+                  }}
+                  announcements={myAnnouncements}
+                  noticeCounts={noticeCounts}
+                  starredMessages={starredMessages}
+                  jumpToMessage={jumpToMessage}
+                  onClearJumpToMessage={() => setJumpToMessage(null)}
+                  activeChatId={activeChatId}
+                  nowMs={presenceNowMs}
+                  onSelectChat={setActiveChatId}
+                  onBrowsePeople={() =>
+                    setChatComposeIntent({ kind: 'chat', nonce: nextNonce() })
                   }
-                }}
-                isFounder={isFounder}
-                pendingUsers={pendingUsers}
-                allUsers={allUsers}
-                approvedUsers={approvedUsers}
-                allGroups={adminAllGroups}
-                reports={reports}
-                departments={effectiveDepartments}
-                isDepartmentDirectorySeeded={departmentDirectory.length > 0}
-                allowedEmailDomain={allowedEmailDomain}
-                hasMorePendingUsers={paginationState.hasMorePendingUsers}
-                hasMoreAllUsers={paginationState.hasMoreAllUsers}
-                hasMoreReports={paginationState.hasMoreReports}
-                loadingMore={
-                  loadingMoreKey === 'hasMorePendingUsers' ||
-                  loadingMoreKey === 'hasMoreAllUsers' ||
-                  loadingMoreKey === 'hasMoreReports'
-                }
-                onLoadMore={(k) => handleLoadMore(k)}
-                onOpenGroup={(chatId) => {
-                  setExternalChatIds((prev) => (prev.includes(chatId) ? prev : [...prev, chatId]));
-                  setActiveChatId(chatId);
-                  setActiveTab('chats');
-                }}
-              />
+                  onOpenAnnouncements={(scope) => openNoticeBoard(null, scope)}
+                  composeIntent={chatComposeIntent}
+                  onOpenProfile={openProfile}
+                  onExplore={() => handleSelectPrimaryTab('explore')}
+                />
+              </React.Suspense>
+            </section>
+          )}
+
+          {showPrimary('campus') && (
+            <section
+              aria-label="Campus"
+              hidden={activeTab !== 'campus'}
+              className={viewPadding}
+            >
+              <React.Suspense fallback={<ShellSkeleton label="Loading Campus…" />}>
+                <LazyCampusView
+                  currentUser={currentUser}
+                  calendarEvents={calendarEvents}
+                  announcements={myAnnouncements}
+                  unreadNotices={
+                    noticeCounts.global +
+                    noticeCounts.faculty +
+                    noticeCounts.department +
+                    noticeCounts.level
+                  }
+                  approvedUsers={approvedUsers}
+                  chats={chatsForView}
+                  onlineUserIds={onlineUserIds}
+                  resourceCount={resources.length}
+                  onOpenNotices={() => openNoticeBoard(null)}
+                  onOpenAcademics={(section) => openAcademics(section ?? 'timetable')}
+                  onBrowsePeople={() => handleSelectPrimaryTab('explore')}
+                  onOpenChat={openChat}
+                  streakDays={engagement.streak.current}
+                  hideHeader
+                />
+              </React.Suspense>
+            </section>
+          )}
+
+          {showPrimary('explore') && (
+            <section
+              aria-label="Explore"
+              hidden={activeTab !== 'explore'}
+              className={viewPadding}
+            >
+              <React.Suspense fallback={<ShellSkeleton label="Loading Explore…" />}>
+                <LazyExploreView
+                  currentUser={currentUser}
+                  approvedUsers={approvedUsers}
+                  chats={chatsForView}
+                  nowMs={presenceNowMs}
+                  onlineUserIds={onlineUserIds}
+                  hasMore={paginationState.hasMoreApprovedUsers}
+                  loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                  onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                  onStartDm={openChat}
+                />
+              </React.Suspense>
+            </section>
+          )}
+
+          {/* Pushed screens: own their back step and unmount on pop. */}
+          {activeTab === 'announcements' && (
+            <div className={viewPadding}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading notices…" />}>
+                <LazyAnnouncementsView
+                  currentUser={currentUser}
+                  announcements={myAnnouncements}
+                  departments={effectiveDepartments}
+                  initialScopeFilter={announcementFilterPreset?.scope}
+                  scopeFilterNonce={announcementFilterPreset?.nonce}
+                  hasMore={paginationState.hasMoreAnnouncements}
+                  loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
+                  onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
+                  isFounder={isFounder}
+                  focusNoticeId={focusedNoticeId}
+                  composeNonce={noticeComposeNonce}
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {activeTab === 'academics' && (
+            <div className={viewPadding}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading academics…" />}>
+                <LazyAcademicsView
+                  currentUser={currentUser}
+                  resourceCount={resources.length}
+                  upcomingCount={
+                    calendarEvents.filter((event) => event.date >= localDateKey()).length
+                  }
+                  onProfileUpdated={refreshOwnProfile}
+                  sectionRequest={academicsRequest}
+                  gpa={(onBack) => (
+                    <React.Suspense fallback={<ShellSkeleton label="Loading GPA calculator…" />}>
+                      <LazyGpaCalculatorScreen
+                        userId={currentUser.uid}
+                        userName={currentUser.fullName}
+                        onBack={onBack}
+                      />
+                    </React.Suspense>
+                  )}
+                  studyPartners={
+                    <React.Suspense fallback={<ShellSkeleton label="Loading people…" />}>
+                      <LazyPeopleView
+                        currentUser={currentUser}
+                        approvedUsers={approvedUsers}
+                        chats={chatsForView}
+                        nowMs={presenceNowMs}
+                        onlineUserIds={onlineUserIds}
+                        hasMore={paginationState.hasMoreApprovedUsers}
+                        loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                        onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                        initialSegment="study"
+                        onStartDm={openChat}
+                      />
+                    </React.Suspense>
+                  }
+                  repository={
+                    <React.Suspense fallback={<ShellSkeleton label="Loading past questions…" />}>
+                      <LazyRepositoryView
+                        currentUser={currentUser}
+                        resources={resources}
+                        departments={effectiveDepartments}
+                        hasMore={paginationState.hasMoreResources}
+                        loadingMore={loadingMoreKey === 'hasMoreResources'}
+                        onLoadMore={() => handleLoadMore('hasMoreResources')}
+                        composeNonce={
+                          academicsRequest?.section === 'materials' && academicsRequest.compose
+                            ? academicsRequest.nonce
+                            : 0
+                        }
+                      />
+                    </React.Suspense>
+                  }
+                  timetable={
+                    <React.Suspense fallback={<ShellSkeleton label="Loading timetable…" />}>
+                      <LazyCalendarView
+                        currentUser={currentUser}
+                        events={calendarEvents}
+                        departments={effectiveDepartments}
+                        hasMore={paginationState.hasMoreCalendarEvents}
+                        loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
+                        onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
+                        composeNonce={
+                          academicsRequest?.section === 'timetable' && academicsRequest.compose
+                            ? academicsRequest.nonce
+                            : 0
+                        }
+                      />
+                    </React.Suspense>
+                  }
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {activeTab === 'profile' && !adminOpen && (
+            <div className={viewPadding}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading profile…" />}>
+                <LazyProfileView
+                  currentUser={currentUser}
+                  theme={theme}
+                  stats={{
+                    connections: chatsForView.filter((chat) => chat.type === 'dm').length,
+                  }}
+                  onToggleTheme={handleToggleTheme}
+                  starredMessages={starredMessages}
+                  onJumpToMessage={(chatId, messageId) => {
+                    openChat(chatId);
+                    setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
+                  }}
+                  onProfileUpdated={refreshOwnProfile}
+                  onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+                  engagement={
+                    <div className="space-y-3">
+                      <StreakCard
+                        streak={engagement.streak}
+                        points={engagement.points}
+                        badges={engagement.badges}
+                      />
+                      <LeaderboardCard state={leaderboard} />
+                    </div>
+                  }
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {adminOpen && (
+            <div className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
+              <React.Suspense fallback={<ShellSkeleton label="Loading admin workspace…" />}>
+                <LazyAdminView
+                  currentUser={{ ...currentUser, grants: grantRoles }}
+                  onGrantsChanged={() => {
+                    if (grantsForUid) {
+                      fetchMyGrantRoles(grantsForUid)
+                        .then(setGrantRoles)
+                        .catch(() => undefined);
+                    }
+                  }}
+                  isFounder={isFounder}
+                  pendingUsers={pendingUsers}
+                  allUsers={allUsers}
+                  approvedUsers={approvedUsers}
+                  allGroups={adminAllGroups}
+                  reports={reports}
+                  departments={effectiveDepartments}
+                  isDepartmentDirectorySeeded={departmentDirectory.length > 0}
+                  allowedEmailDomain={allowedEmailDomain}
+                  hasMorePendingUsers={paginationState.hasMorePendingUsers}
+                  hasMoreAllUsers={paginationState.hasMoreAllUsers}
+                  hasMoreReports={paginationState.hasMoreReports}
+                  loadingMore={
+                    loadingMoreKey === 'hasMorePendingUsers' ||
+                    loadingMoreKey === 'hasMoreAllUsers' ||
+                    loadingMoreKey === 'hasMoreReports'
+                  }
+                  onLoadMore={(k) => handleLoadMore(k)}
+                  onOpenGroup={(chatId) => {
+                    setExternalChatIds((prev) =>
+                      prev.includes(chatId) ? prev : [...prev, chatId]
+                    );
+                    setAdminPanelOpen(false);
+                    openChat(chatId);
+                  }}
+                />
               </React.Suspense>
             </div>
           )}
         </main>
       </div>
 
-      {/* Redesigned 5-slot mobile bottom navigation */}
-      {!hideMobileBottomBar && (
-        <div className="md:hidden">
-          <BottomNav
-            tab={
-              activeTab === 'feed'
-                ? 'home'
-                : activeTab === 'chats'
-                  ? 'chats'
-                  : activeTab === 'profile'
-                    ? 'me'
-                    : 'campus'
-            }
-            onTab={(t: RedesignTab) => {
-              if (t === 'home') handleSelectTab('feed');
-              else if (t === 'chats') handleSelectTab('chats');
-              else if (t === 'me') handleSelectTab('profile');
-              else handleSelectTab('academics');
-            }}
-            onCreate={() => setCreateOpen(true)}
-            unreadChats={navItems.find((n) => n.id === 'chats')?.badge ?? 0}
-            campusBadge={navItems.find((n) => n.id === 'announcements')?.badge ?? 0}
-          />
-        </div>
-      )}
-
-      <React.Suspense fallback={null}>
-        <LazyCampusSheet
-          open={campusSheetOpen}
-          onClose={() => setCampusSheetOpen(false)}
-          onOpenNotices={() => setActiveTab('announcements')}
-          onOpenAcademics={() => setActiveTab('academics')}
+      {!hideMobileTabBar && (
+        <TabBar
+          activeTab={activePrimaryTab}
+          onSelect={handleSelectPrimaryTab}
+          onCreate={() => setCreateOpen(true)}
+          unreadChats={totalUnreadCount}
+          campusAttention={hasUnreadAnnouncements}
         />
-      </React.Suspense>
+      )}
 
       {createMounted && (
         <React.Suspense fallback={null}>
@@ -2464,203 +2418,11 @@ function MainApp() {
                 permissions.canPostDeptNotice ||
                 currentUser.role === 'class_rep'
             )}
-            onPick={(action: CreateAction) => {
-              if (action === 'notice') setActiveTab('announcements');
-              else if (action === 'chat' || action === 'group') setActiveTab('chats');
-              else if (action === 'gist') openGistComposer();
-              else setActiveTab('campus');
-            }}
+            canBroadcastRadar={isContentModeratorRole(currentUser.dbRole || currentUser.role)}
+            canEditTimetable={permissions.canEditTimetable}
+            onPick={handleCreatePick}
           />
         </React.Suspense>
-      )}
-
-      {/* Mobile Sliding Hamburger Navigation Drawer (Statuses, Announcements, Admin & Quick Tools) */}
-      {mobileDrawerOpen && !hideMobileBottomBar && (
-        <div
-          onClick={() => setMobileDrawerOpen(false)}
-          className="md:hidden scrim-soft flex justify-start"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Campus navigation menu"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="glass-sheet drawer-in w-[82vw] max-w-[320px] h-full rounded-none border-y-0 border-l-0 border-r border-line/60 flex flex-col justify-between"
-          >
-            <div className="flex-1 overflow-y-auto p-4 pt-safe space-y-5">
-              {/* Drawer Top Brand & Close */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-brand text-on-brand flex items-center justify-center shrink-0">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
-                  <span className="font-display font-bold text-base text-ink">
-                    GSU Connect
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Signed-In Profile Summary */}
-              <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line/70 dark:border-line p-3.5 flex items-center gap-3">
-                <UserAvatar
-                  name={currentUser.fullName}
-                  photoURL={currentUser.photoURL}
-                  avatarId={currentUser.avatarId}
-                  size="md"
-                  roundedClass="rounded-xl"
-                  fallbackClassName="bg-brand text-on-brand"
-                />
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="text-xs font-bold text-ink truncate">
-                      {currentUser.fullName}
-                    </p>
-                    <RoleBadge role={currentUser.role} founder={isFounder} />
-                  </div>
-                  <p className="text-[12px] text-ink-muted flex min-w-0 items-baseline gap-x-1">
-                    <span className="truncate">{currentUser.department}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="shrink-0">
-                      {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
-                    </span>
-                  </p>
-                  <p className="text-[12px] font-mono text-ink-muted truncate">
-                    {currentUser.idNumber}
-                  </p>
-                </div>
-              </div>
-
-              {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between px-2">
-                  <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-                    More campus tools
-                  </p>
-                  {drawerAttentionCount > 0 && (
-                    <span className="text-[12px] font-mono font-bold text-brand">
-                      {drawerAttentionCount} new
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  {mobileDrawerSecondaryTabs.map((tabId) => {
-                    const item = navItems.find((n) => n.id === tabId);
-                    if (!item) return null;
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectTab(item.id)}
-                        className={`w-full min-h-[48px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
-                            : 'text-ink-soft hover:bg-sunken'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon
-                            className={`w-5 h-5 ${
-                              isActive
-                                ? 'text-brand'
-                                : 'text-ink-muted'
-                            }`}
-                          />
-                          <span>{item.label}</span>
-                        </span>
-                        <span className="flex items-center gap-2">
-                          {item.badge !== undefined && item.badge > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
-                              {item.badge > 99 ? '99+' : item.badge}
-                            </span>
-                          ) : (
-                            item.dot && (
-                              <span
-                                aria-label="Unread updates"
-                                className="w-2.5 h-2.5 rounded-full bg-brand shrink-0"
-                              />
-                            )
-                          )}
-                          <ChevronRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Core Campus Sections Quick Jump */}
-              <div className="space-y-1.5 pt-2 border-t border-line">
-                <p className="px-2 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-                  Campus Hub
-                </p>
-                <div className="space-y-1">
-                  {mobileCoreTabs.map((tabId) => {
-                    const item = navItems.find((n) => n.id === tabId);
-                    if (!item) return null;
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectTab(item.id)}
-                        className={`w-full min-h-[44px] px-3.5 rounded-2xl flex items-center justify-between text-sm font-semibold transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand'
-                            : 'text-ink-soft hover:bg-sunken'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon
-                            className={`w-5 h-5 ${
-                              isActive
-                                ? 'text-brand'
-                                : 'text-ink-muted'
-                            }`}
-                          />
-                          <span>{item.label}</span>
-                        </span>
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-on-brand text-[12px] font-mono tabular-nums font-bold flex items-center justify-center">
-                            {item.badge > 99 ? '99+' : item.badge}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Drawer Footer: Theme Toggle */}
-            <div className="p-4 border-t border-line">
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                className="w-full min-h-[44px] px-3.5 rounded-2xl border border-line flex items-center justify-between text-xs font-semibold text-ink-soft hover:bg-sunken transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5">
-                  {theme === 'dark' ? (
-                    <Sun className="w-4 h-4 text-warn" />
-                  ) : (
-                    <Moon className="w-4 h-4 text-ink-muted" />
-                  )}
-                  <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {authUser && (
@@ -2668,7 +2430,6 @@ function MainApp() {
           <LazyRecoveryEmailConfirm />
         </React.Suspense>
       )}
-
     </div>
   );
 }

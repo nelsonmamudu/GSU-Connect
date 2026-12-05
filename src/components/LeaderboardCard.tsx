@@ -56,7 +56,7 @@ const Row: React.FC<{ entry: LeaderboardEntry }> = ({ entry }) => (
     <Avatar entry={entry} />
     <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">
       {entry.name}
-      {entry.isMe && <span className="ml-1 text-[11px] font-bold text-brand">You</span>}
+      {entry.isMe && <span className="ml-1 text-[12px] font-bold text-brand">You</span>}
     </span>
     <span className="shrink-0 font-mono text-[12.5px] font-bold tabular-nums text-ink">
       {entry.points}
@@ -82,7 +82,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
   if (state.status === 'loading') {
     return (
       <div className="rounded-[18px] border border-line bg-surface p-3.5">
-        <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+        <p className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
           <Users className="h-3 w-3" aria-hidden="true" />
           Your cohort this week
         </p>
@@ -94,7 +94,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
   if (state.status === 'unavailable' || !state.board) {
     return (
       <div className="rounded-[18px] border border-line bg-surface p-3.5">
-        <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+        <p className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
           <Users className="h-3 w-3" aria-hidden="true" />
           Your cohort this week
         </p>
@@ -114,19 +114,19 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
   return (
     <div className="rounded-[18px] border border-line bg-surface p-3.5">
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+        <p className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
           <Users className="h-3 w-3" aria-hidden="true" />
           Your cohort this week
         </p>
         {show && board.meInTopThree && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent-subtle px-2 py-0.5 text-[10.5px] font-extrabold text-accent-deep">
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent-subtle px-2 py-0.5 text-[12px] font-extrabold text-accent-deep">
             <Crown className="h-3 w-3" aria-hidden="true" />
             Top three
           </span>
         )}
       </div>
 
-      <p className="mb-2 text-[11.5px] font-medium leading-snug text-ink-muted">
+      <p className="mb-2 text-[12px] font-medium leading-snug text-ink-muted">
         {boardSubtitle(board)}
       </p>
 
@@ -148,7 +148,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
       {/* The rule is only worth restating when there is a board to read it against;
           on an empty or solo board the paragraph above already said all of it. */}
       {show && (
-        <p className="mt-2.5 border-t border-line pt-2 text-[11px] font-medium leading-snug text-ink-muted">
+        <p className="mt-2.5 border-t border-line pt-2 text-[12px] font-medium leading-snug text-ink-muted">
           Top three plus you. Only your department and level, and only this week&apos;s points.
         </p>
       )}

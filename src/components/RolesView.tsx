@@ -253,9 +253,9 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
         </p>
       </div>
 
-      <section className="glass-card p-4" aria-label="Your access">
+      <section className="rounded-[28px] border border-line bg-surface p-5" aria-label="Your access">
         <div className="flex flex-wrap items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-brand" aria-hidden="true" />
+          <ShieldCheck className="h-5 w-5 text-brand-ink" aria-hidden="true" />
           <h3 className="text-[15px] font-bold text-ink">You hold</h3>
           {myRoles.map((entry) => (
             <span
@@ -265,7 +265,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               {ROLES[entry].label}
             </span>
           ))}
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand">
+          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand-ink">
             {SCOPE_LABELS[myScope]}
           </span>
         </div>
@@ -278,7 +278,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               key={capability}
               className="flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-1 text-[12px] font-medium text-ink-muted"
             >
-              <Check className="h-3 w-3 text-brand" aria-hidden="true" />
+              <Check className="h-3 w-3 text-brand-ink" aria-hidden="true" />
               {CAPABILITY_LABELS[capability]}
             </li>
           ))}
@@ -293,7 +293,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
             type="button"
             onClick={() => setShowAllCapabilities((current) => !current)}
             aria-expanded={showAllCapabilities}
-            className="mt-2 text-[12.5px] font-semibold text-brand"
+            className="-mx-2 mt-1 inline-flex min-h-[44px] items-center rounded-full px-3 text-[13px] font-semibold text-brand-ink hover:bg-brand-soft"
           >
             {showAllCapabilities ? 'Show fewer' : `Show all ${mine.length}`}
           </button>
@@ -301,7 +301,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
       </section>
 
       {canGrant && (
-        <section className="glass-card p-4" aria-label="Term grants">
+        <section className="rounded-[28px] border border-line bg-surface p-5" aria-label="Term grants">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[15px] font-bold text-ink">Term grants</h3>
             <span className="text-[12px] font-semibold text-ink-muted">
@@ -319,7 +319,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] font-semibold text-ink">
                       {nameOf.get(row.user_id) || row.user_id.slice(0, 8)}
-                      <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11.5px] font-bold text-brand">
+                      <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">
                         {ROLES[row.role as CapabilityRole]?.label || row.role}
                       </span>
                     </span>
@@ -331,7 +331,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                     type="button"
                     disabled={busy}
                     onClick={() => void revoke(row)}
-                    className="flex min-h-[32px] items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-semibold text-ink-muted disabled:opacity-50"
+                    className="flex min-h-[44px] items-center gap-1.5 rounded-full border border-danger-line bg-danger-bg px-3.5 text-[12px] font-semibold text-danger text-ink-muted disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                     Revoke
@@ -348,7 +348,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                 <select
                   value={personId}
                   onChange={(event) => choosePerson(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 >
                   <option value="">Choose an approved account…</option>
                   {candidates.map((candidate) => (
@@ -364,7 +364,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                 <select
                   value={role}
                   onChange={(event) => setRole(event.target.value as CapabilityRole)}
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 >
                   {GRANTABLE_ROLES.map((entry) => (
                     <option key={entry} value={entry}>
@@ -379,7 +379,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                 <select
                   value={scopeTier}
                   onChange={(event) => chooseScopeTier(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 >
                   {SCOPE_CHOICES.map((choice) => (
                     <option key={choice.tier} value={choice.tier}>
@@ -396,7 +396,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                   disabled={scopeTier === 'institution'}
                   onChange={(event) => setScopeValue(event.target.value)}
                   placeholder="e.g. Computer Science"
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink disabled:opacity-60"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink disabled:opacity-60"
                 />
               </label>
 
@@ -405,7 +405,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                 <select
                   value={term}
                   onChange={(event) => setTerm(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 >
                   {TERMS.map((option) => (
                     <option key={option.days} value={option.days}>
@@ -421,7 +421,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   placeholder="Trust and safety cover"
-                  className="mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink"
+                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 />
               </label>
             </div>
@@ -430,7 +430,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               <button
                 type="submit"
                 disabled={busy || !personId}
-                className="min-h-[40px] rounded-xl bg-brand px-4 text-[13px] font-bold text-on-brand disabled:opacity-50"
+                className="min-h-[44px] rounded-full bg-brand px-5 text-[14px] font-bold text-on-brand disabled:opacity-50"
               >
                 {busy ? 'Working…' : 'Grant for the term'}
               </button>
@@ -448,7 +448,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
       )}
 
       {canReadUnmaskLog && (
-        <section className="glass-card p-4" aria-label="Gist unmask lookups">
+        <section className="rounded-[28px] border border-line bg-surface p-5" aria-label="Gist unmask lookups">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[15px] font-bold text-ink">Unmask lookups</h3>
             <span className="text-[12px] font-semibold text-ink-muted">
@@ -484,7 +484,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13.5px] font-semibold text-ink">
                       {row.reviewer_name}
-                      <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[11.5px] font-semibold text-ink-muted">
+                      <span className="ml-2 rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
                         {ROLES[row.reviewer_role as CapabilityRole]?.label || row.reviewer_role}
                       </span>
                     </span>
@@ -515,10 +515,10 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
             type="button"
             onClick={() => setFilter(option.key)}
             aria-pressed={filter === option.key}
-            className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${
+            className={`min-h-[44px] rounded-full px-4 text-[13px] font-semibold ${
               filter === option.key
-                ? 'bg-ink text-surface'
-                : 'border border-line bg-surface text-ink-muted'
+                ? 'chip-selected'
+                : 'border border-line bg-surface text-ink-2'
             }`}
           >
             {option.label}
@@ -535,7 +535,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
             grouped.set(group, [...(grouped.get(group) || []), capability]);
           }
           return (
-            <li key={entry.id} className="glass-card overflow-hidden">
+            <li key={entry.id} className="overflow-hidden rounded-[28px] border border-line bg-surface">
               <button
                 type="button"
                 onClick={() => setOpenRole(open ? null : entry.id)}
@@ -549,7 +549,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                       {SCOPE_LABELS[entry.scope]}
                     </span>
                     {entry.grantOnly && (
-                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand">
+                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand-ink">
                         Grant
                       </span>
                     )}
@@ -586,7 +586,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                               className="flex items-start gap-2 text-[13px] text-ink"
                             >
                               <Check
-                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand"
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-ink"
                                 aria-hidden="true"
                               />
                               <span className="min-w-0">{CAPABILITY_LABELS[capability]}</span>

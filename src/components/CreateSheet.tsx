@@ -1,150 +1,247 @@
 import React from 'react';
-import { ArrowRight, Camera, Lock, Megaphone, MessageSquarePlus, PenLine, Users } from 'lucide-react';
+import {
+  BarChart3,
+  BookOpen,
+  CalendarPlus,
+  Camera,
+  FileUp,
+  Ghost,
+  HelpCircle,
+  Lock,
+  Megaphone,
+  MessageSquarePlus,
+  PenLine,
+  Radio,
+  Users,
+} from 'lucide-react';
 import { GlassSheet } from './ui/Glass';
+import { haptic } from '../lib/haptics';
 
-export type CreateAction = 'gist' | 'moment' | 'chat' | 'group' | 'notice';
+export type CreateAction =
+  | 'post'
+  | 'moment'
+  | 'whisper'
+  | 'poll'
+  | 'chat'
+  | 'group'
+  | 'ask-class'
+  | 'upload'
+  | 'notice'
+  | 'radar'
+  | 'event';
 
 interface CreateSheetProps {
   open: boolean;
   onClose: () => void;
-  /** Posting a notice needs a role; everyone else sees it locked. */
+  /** Publishing a notice needs a Class Rep, Lecturer or admin role/grant. */
   canPublishNotice: boolean;
+  /** Broadcasting Live Class Radar needs a content-moderator role. */
+  canBroadcastRadar?: boolean;
+  /** Adding timetable events needs timetable edit rights. */
+  canEditTimetable?: boolean;
   onPick: (action: CreateAction) => void;
 }
 
-interface ActionRow {
+interface CreateTile {
   key: CreateAction;
   label: string;
   hint: string;
   icon: React.ComponentType<{ className?: string }>;
-  /** Icon badge tone. Distinct per row so the sheet is scannable, not five greens. */
   tone: string;
   locked?: boolean;
-  lockedHint?: string;
+  lockLabel?: string;
+}
+
+function TileGrid({
+  title,
+  items,
+  onPick,
+}: {
+  title: string;
+  items: CreateTile[];
+  onPick: (action: CreateAction) => void;
+}) {
+  return (
+    <section className="space-y-2.5">
+      <h3 className="px-1 text-[12px] font-semibold uppercase tracking-[0.07em] text-ink-3">
+        {title}
+      </h3>
+      <div className="grid grid-cols-2 gap-2.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              disabled={item.locked}
+              aria-disabled={item.locked || undefined}
+              onClick={() => {
+                if (item.locked) return;
+                haptic('light');
+                onPick(item.key);
+              }}
+              className={`gx-press flex min-h-[112px] flex-col items-start gap-2.5 rounded-[24px] border p-3.5 text-left ${
+                item.locked
+                  ? 'cursor-not-allowed border-line bg-sunken/50 opacity-80'
+                  : 'border-line bg-surface hover:border-line-strong'
+              }`}
+            >
+              <span
+                className={`grid h-11 w-11 shrink-0 place-items-center rounded-[16px] ${
+                  item.locked ? 'bg-sunken text-ink-3' : item.tone
+                }`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 w-full">
+                <span className="flex items-center gap-1 text-[15px] font-bold leading-tight text-ink">
+                  <span className="truncate">{item.label}</span>
+                  {item.locked && (
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="mt-1 line-clamp-2 block text-[12px] font-medium leading-snug text-ink-2">
+                  {item.locked && item.lockLabel ? item.lockLabel : item.hint}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 /**
- * One door for everything you can create. Locked rows stay visible and say what
- * would unlock them, so a first-year student can see the path to posting an
- * notice instead of wondering why the button is missing.
+ * One merged Create sheet (Blueprint §04): social, campus life and staff tools.
  *
- * Every row routes to the screen that already owns that composer. Nothing here
- * writes data itself, so there is one implementation of each create flow.
+ * Staff-only actions stay visible with a lock and say who can use them, so a
+ * student learns the path instead of hunting for a hidden button. Every
+ * unlocked tile routes into the existing screen that owns that composer.
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
   onClose,
   canPublishNotice,
+  canBroadcastRadar = false,
+  canEditTimetable = false,
   onPick,
 }) => {
-  const actions: ActionRow[] = [
+  const pick = (action: CreateAction) => {
+    onClose();
+    onPick(action);
+  };
+
+  const social: CreateTile[] = [
     {
-      key: 'gist',
-      label: 'Share a Gist',
-      hint: 'A short campus post, anonymous or named',
+      key: 'post',
+      label: 'Post',
+      hint: 'Text or photo, under your name',
       icon: PenLine,
-      tone: 'bg-brand-subtle text-brand',
+      tone: 'bg-brand-soft text-brand-ink',
     },
     {
       key: 'moment',
-      label: 'Add a Moment',
-      hint: 'A photo that disappears after 24 hours',
+      label: 'Moment',
+      hint: 'A 60s clip, gone in 24h',
       icon: Camera,
-      tone: 'bg-accent-subtle text-accent-deep',
+      tone: 'bg-coral-soft text-coral-ink',
+    },
+    {
+      key: 'whisper',
+      label: 'Whisper',
+      hint: 'Anonymous to other students',
+      icon: Ghost,
+      tone: 'bg-sunken text-ink',
+    },
+    {
+      key: 'poll',
+      label: 'Poll',
+      hint: 'Let campus vote',
+      icon: BarChart3,
+      tone: 'bg-sky-soft text-sky-ink',
     },
     {
       key: 'chat',
-      label: 'Start a chat',
-      hint: 'Message a classmate or a group',
+      label: 'New chat',
+      hint: 'Message a classmate',
       icon: MessageSquarePlus,
-      tone: 'bg-info-bg text-info',
+      tone: 'bg-brand-soft text-brand-ink',
     },
     {
       key: 'group',
       label: 'New group',
-      hint: 'For a study group, club or hostel',
+      hint: 'Study group, club or hostel',
       icon: Users,
-      tone: 'bg-success-bg text-success',
-    },
-    {
-      key: 'notice',
-      label: 'Post a notice',
-      hint: canPublishNotice
-        ? 'Addressed to your class or department'
-        : 'Requires Class Rep, Lecturer or above',
-      icon: Megaphone,
-      tone: 'bg-warn-bg text-warn',
-      locked: !canPublishNotice,
-      lockedHint: 'Class Rep or above',
+      tone: 'bg-pink-soft text-pink-ink',
     },
   ];
 
-  const pick = (row: ActionRow) => {
-    if (row.locked) return;
-    onClose();
-    onPick(row.key);
-  };
+  const life: CreateTile[] = [
+    {
+      key: 'ask-class',
+      label: 'Ask the class',
+      hint: 'Jump into your class room',
+      icon: HelpCircle,
+      tone: 'bg-gold-soft text-gold-ink',
+    },
+    {
+      key: 'upload',
+      label: 'Share a file',
+      hint: 'Notes or past questions',
+      icon: BookOpen,
+      tone: 'bg-brand-soft text-brand-ink',
+    },
+  ];
+
+  const staff: CreateTile[] = [
+    {
+      key: 'notice',
+      label: 'Notice',
+      hint: 'Official update for your scope',
+      icon: Megaphone,
+      tone: 'bg-gold-soft text-gold-ink',
+      locked: !canPublishNotice,
+      lockLabel: 'Class Reps, Lecturers & Admins',
+    },
+    {
+      key: 'radar',
+      label: 'Class radar',
+      hint: 'Venue change, cancellation, exam',
+      icon: Radio,
+      tone: 'bg-coral-soft text-coral-ink',
+      locked: !canBroadcastRadar,
+      lockLabel: 'Class Reps, Lecturers & Admins',
+    },
+    {
+      key: 'event',
+      label: 'Timetable',
+      hint: 'Schedule a class or exam',
+      icon: CalendarPlus,
+      tone: 'bg-sky-soft text-sky-ink',
+      locked: !canEditTimetable,
+      lockLabel: 'Timetable editors & staff',
+    },
+    {
+      key: 'upload',
+      label: 'Material',
+      hint: 'Upload to your course folder',
+      icon: FileUp,
+      tone: 'bg-brand-soft text-brand-ink',
+    },
+  ];
 
   return (
     <GlassSheet
       open={open}
       onClose={onClose}
       title="Create"
-      subtitle="Everything starts here"
+      subtitle="Share something with your campus"
     >
-      <div className="space-y-2 pb-2">
-        {actions.map((row) => {
-          const Icon = row.icon;
-          return (
-            <button
-              key={row.key}
-              type="button"
-              onClick={() => pick(row)}
-              aria-disabled={row.locked || undefined}
-              className={`group flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${
-                row.locked
-                  ? 'cursor-not-allowed border-line bg-sunken/60'
-                  : 'cursor-pointer border-line bg-surface hover:border-line-strong hover:bg-sunken/60 active:scale-[0.995]'
-              }`}
-            >
-              <span
-                className={`grid h-11 w-11 shrink-0 place-items-center self-start rounded-xl shadow-resting ${
-                  row.locked ? 'bg-sunken text-ink-muted' : row.tone
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="text-[14.5px] font-bold leading-tight text-ink">
-                    {row.label}
-                  </span>
-                  {row.locked ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-sunken px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-ink-muted">
-                      <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                      {row.lockedHint}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-md bg-success-bg px-1.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-success">
-                      Open
-                    </span>
-                  )}
-                </span>
-                <span className="mt-1 block text-[12px] leading-snug text-ink-muted">
-                  {row.hint}
-                </span>
-              </span>
-              <ArrowRight
-                className={`h-4 w-4 shrink-0 transition-transform ${
-                  row.locked
-                    ? 'text-line-strong'
-                    : 'text-ink-muted group-hover:translate-x-0.5 group-hover:text-brand'
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          );
-        })}
+      <div className="space-y-6 pb-2 pt-1">
+        <TileGrid title="Social" items={social} onPick={pick} />
+        <TileGrid title="Campus life" items={life} onPick={pick} />
+        <TileGrid title="Staff & class tools" items={staff} onPick={pick} />
       </div>
     </GlassSheet>
   );

@@ -584,7 +584,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           </span>
           <div className="min-w-0 flex-1 space-y-1.5">
             <p
-              className="text-[10px] font-extrabold uppercase tracking-[0.1em]"
+              className="text-[12px] font-semibold uppercase tracking-[0.1em]"
               style={{ color: 'var(--gx-status-ink)' }}
             >
               {gateLabel}
@@ -638,7 +638,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                 role="note"
                 className="rounded-xl border border-danger-line bg-danger-bg p-3.5"
               >
-                <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-danger">
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-danger">
                   {isSuspended ? (
                     <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                   ) : (
@@ -796,7 +796,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           ) : (
             <form
               onSubmit={handleSaveDetails}
-              className="rounded-xl border border-line/80 glass-card p-3 space-y-3"
+              className="rounded-[24px] border border-line bg-surface p-4 space-y-3"
             >
               <Field label="Department" htmlFor="edit-pending-department">
                 <DepartmentPicker

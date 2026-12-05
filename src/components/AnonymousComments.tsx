@@ -73,7 +73,7 @@ export function AnonymousComments({postId}:{postId:string}) {
         <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
         {row.status!=='approved' && <p className="mt-1 text-xs text-ink-muted">{row.status==='pending'?'Pending review — only you can see this.':'Not approved — only you can see this.'}</p>}
         {row.status==='approved' && !row.mine && <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[36px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
+          <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[44px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
           <label className="text-xs text-ink-muted" htmlFor={`report-${row.id}`}>Report comment</label>
           <select id={`report-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as AnonymousReportReason | ''}))} className="min-h-[44px] rounded-lg border border-line/80 glass-card px-2 text-xs">
             <option value="">Select reason</option><option value="harassment">Harassment</option><option value="doxxing">Personal information</option><option value="threat">Threat</option><option value="other">Other</option>

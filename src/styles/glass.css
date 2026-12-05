@@ -1,0 +1,207 @@
+/*
+ * GSU Connect 2.0 — Liquid Glass (Blueprint §05, p.14–15).
+ *
+ * Glass belongs ONLY on the floating navigation/control layer:
+ *   tab bar · detached create rim · nav-bar buttons · collapsing title bar ·
+ *   bottom sheets · toasts · popovers · chat composer · overlay chips on media.
+ *
+ * Content cards and scrolling rows stay solid paint (`.glass-card`, `.gx-card`,
+ * `.neo-tile`, `.gx-row`), so text is always readable and lists cost no blur.
+ *
+ * `scripts/check-glass-budget.mjs` enforces that every `backdrop-filter` in the
+ * app lives in this file, that no content-card class appears here, and that all
+ * three solid fallbacks below remain present.
+ *
+ * Budget rules (§15):
+ *   - max 3 glass layers on screen at once;
+ *   - solid fills when navigator.deviceMemory ≤ 2 (`html[data-perf="low"]`),
+ *     sustained slow frames, Lite mode (`html[data-lite="on"]`), or OS
+ *     reduced-transparency.
+ */
+
+.glass,
+.glass-chrome {
+  background-color: var(--glass-fill);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1.5px 1px var(--glass-top),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+    var(--glass-shadow);
+}
+
+.glass-strong,
+.glass-sheet,
+.gx-sheet,
+.glass-pop {
+  background-color: var(--glass-fill-strong);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(38px) saturate(2);
+  backdrop-filter: blur(38px) saturate(2);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1.5px 1px var(--glass-top),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+    0 18px 48px -12px rgba(20, 30, 28, 0.22);
+}
+
+/* Collapsing large-title bar: Paper at ~74% with a hairline underneath. */
+.glass-bar {
+  background-color: var(--glass-bar-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+/* Controls over photos, video and the Campus streak flame. */
+.glass-dark {
+  background-color: var(--glass-dark-fill);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 45%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    0 8px 24px rgba(0, 0, 0, 0.2);
+  color: #ffffff;
+}
+
+/*
+ * Soft ambient colour behind the Paper canvas. This is what gives Liquid Glass
+ * something warm to refract without ever tinting a content card.
+ */
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52rem 30rem at 85% -8%, var(--ambient-a), transparent 62%),
+    radial-gradient(44rem 28rem at -10% 38%, var(--ambient-b), transparent 60%);
+  transition: opacity 300ms ease;
+}
+
+/*
+ * Solid fallbacks. Each collapses blur to zero and restores an opaque surface
+ * so contrast never depends on what happens to be scrolling underneath.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-chrome,
+  .glass-strong,
+  .glass-sheet,
+  .gx-sheet,
+  .glass-pop,
+  .glass-bar,
+  .glass-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+  }
+  .glass,
+  .glass-chrome,
+  .glass-strong,
+  .glass-sheet,
+  .gx-sheet,
+  .glass-pop,
+  .glass-bar {
+    background-color: var(--surface);
+  }
+  .glass,
+  .glass-chrome {
+    box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
+  }
+  .glass-bar {
+    box-shadow: inset 0 -1px 0 var(--line-strong);
+  }
+  .glass-dark {
+    background-color: #14181b;
+  }
+  .app-shell::before {
+    display: none;
+  }
+}
+
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-perf="low"] .glass-strong,
+html[data-perf="low"] .glass-sheet,
+html[data-perf="low"] .gx-sheet,
+html[data-perf="low"] .glass-pop,
+html[data-perf="low"] .glass-bar,
+html[data-perf="low"] .glass-dark,
+html[data-lite="on"] .glass,
+html[data-lite="on"] .glass-chrome,
+html[data-lite="on"] .glass-strong,
+html[data-lite="on"] .glass-sheet,
+html[data-lite="on"] .gx-sheet,
+html[data-lite="on"] .glass-pop,
+html[data-lite="on"] .glass-bar,
+html[data-lite="on"] .glass-dark {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+}
+
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-perf="low"] .glass-strong,
+html[data-perf="low"] .glass-sheet,
+html[data-perf="low"] .gx-sheet,
+html[data-perf="low"] .glass-pop,
+html[data-perf="low"] .glass-bar,
+html[data-lite="on"] .glass,
+html[data-lite="on"] .glass-chrome,
+html[data-lite="on"] .glass-strong,
+html[data-lite="on"] .glass-sheet,
+html[data-lite="on"] .gx-sheet,
+html[data-lite="on"] .glass-pop,
+html[data-lite="on"] .glass-bar {
+  background-color: var(--surface);
+}
+
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-lite="on"] .glass,
+html[data-lite="on"] .glass-chrome {
+  box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
+}
+
+html[data-perf="low"] .glass-bar,
+html[data-lite="on"] .glass-bar {
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+html[data-perf="low"] .glass-dark,
+html[data-lite="on"] .glass-dark {
+  background-color: #14181b;
+}
+
+html[data-perf="low"] .app-shell::before,
+html[data-lite="on"] .app-shell::before {
+  display: none;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-chrome,
+  .glass-strong,
+  .glass-sheet,
+  .gx-sheet,
+  .glass-pop,
+  .glass-bar {
+    background-color: var(--surface);
+    background-image: none;
+  }
+  .glass-dark {
+    background-color: rgba(20, 24, 27, 0.92);
+    background-image: none;
+  }
+}

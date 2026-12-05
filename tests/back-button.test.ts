@@ -11,9 +11,17 @@ import {
   runBackHandlers,
   statusGateBackAction,
 } from '../src/lib/backButton';
+import {
+  HOME_TAB,
+  owningPrimaryTab,
+  resolveTabAlias,
+  stepShellBack,
+  type ShellNavSnapshot,
+} from '../src/lib/tabNavigation';
 
 const realDocument = globalThis.document;
 const realLgfx = (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX;
+const realKeyboardEvent = (globalThis as { KeyboardEvent?: unknown }).KeyboardEvent;
 
 afterEach(() => {
   // The handlers read the DOM; leave the globals as they were for the next test.
@@ -27,11 +35,17 @@ afterEach(() => {
   } else {
     (globalThis as typeof globalThis & { LGFX?: unknown }).LGFX = realLgfx;
   }
+  if (realKeyboardEvent === undefined) {
+    delete (globalThis as { KeyboardEvent?: unknown }).KeyboardEvent;
+  } else {
+    (globalThis as { KeyboardEvent?: unknown }).KeyboardEvent = realKeyboardEvent;
+  }
 });
 
 /** A minimal stand-in for the two lookups the back steps make. */
 function stubDocument(options: {
   chatBackButton?: boolean;
+  profileScreen?: boolean;
   destinations?: { label: string; active?: boolean }[];
 }) {
   const pressed: string[] = [];
@@ -49,10 +63,14 @@ function stubDocument(options: {
           ? { click: () => pressed.push('Back to chats') }
           : null;
       }
+      if (selector.includes('data-shell-screen="profile"')) {
+        return options.profileScreen ? {} : null;
+      }
       if (selector.includes('aria-current="page"')) return active ?? null;
       return null;
     },
-    querySelectorAll: () => destinations,
+    querySelectorAll: (selector: string) =>
+      selector.includes('Primary navigation') ? destinations : [],
   };
 
   return pressed;
@@ -159,24 +177,109 @@ test('step 2 stands aside when no conversation is open', () => {
   assert.deepEqual(pressed, []);
 });
 
-test('step 3 returns a secondary tab to Chats', () => {
+test('step 3 returns a non-home tab to Pulse', () => {
   const pressed = stubDocument({
     destinations: [
+      { label: 'Pulse' },
       { label: 'Chats' },
-      { label: 'Announcements' },
-      { label: 'Profile', active: true },
+      { label: 'Campus', active: true },
+      { label: 'Explore' },
     ],
   });
   assert.equal(goToHomeTab(), true);
-  assert.deepEqual(pressed, ['Chats']);
+  assert.deepEqual(pressed, ['Pulse']);
 });
 
-test('step 3 leaves the press alone on Chats itself', () => {
+test('step 3 returns Profile (no active tab) to Pulse', () => {
   const pressed = stubDocument({
-    destinations: [{ label: 'Chats', active: true }, { label: 'Profile' }],
+    profileScreen: true,
+    destinations: [{ label: 'Pulse' }, { label: 'Chats' }, { label: 'Campus' }, { label: 'Explore' }],
+  });
+  assert.equal(goToHomeTab(), true);
+  assert.deepEqual(pressed, ['Pulse']);
+});
+
+test('step 3 leaves the press alone on Pulse itself', () => {
+  const pressed = stubDocument({
+    destinations: [{ label: 'Pulse', active: true }, { label: 'Chats' }],
   });
   assert.equal(goToHomeTab(), false);
   assert.deepEqual(pressed, []);
+});
+
+test('an open dialog closes via Escape before chat or tab navigation runs', () => {
+  const calls: string[] = [];
+  (globalThis as { document?: unknown }).document = {
+    querySelector: () => null,
+    querySelectorAll: (selector: string) =>
+      selector.includes('role="dialog"') ? [{ closest: () => null }] : [],
+    dispatchEvent: (event: { key?: string }) => {
+      calls.push(`escape:${event.key}`);
+      return true;
+    },
+  };
+  (globalThis as { KeyboardEvent?: unknown }).KeyboardEvent = class {
+    key: string;
+    constructor(_type: string, init: { key: string }) {
+      this.key = init.key;
+    }
+  };
+  const offChat = pushBackHandler(() => {
+    calls.push('chat');
+    return true;
+  }, BACK_PRIORITY.chat);
+  try {
+    assert.equal(runBackHandlers(), true);
+    assert.deepEqual(calls, ['escape:Escape']);
+  } finally {
+    offChat();
+  }
+});
+
+function baseShell(overrides: Partial<ShellNavSnapshot> = {}): ShellNavSnapshot {
+  return {
+    createOpen: false,
+    drawerOpen: false,
+    adminOpen: false,
+    activeChatId: null,
+    activeTab: HOME_TAB,
+    profileReturnTab: HOME_TAB,
+    ...overrides,
+  };
+}
+
+test('tab aliases fold into the four v2 destinations', () => {
+  assert.equal(HOME_TAB, 'pulse');
+  assert.equal(resolveTabAlias('feed'), 'pulse');
+  assert.equal(resolveTabAlias('gist'), 'whispers');
+  assert.equal(resolveTabAlias('people'), 'explore');
+  assert.equal(resolveTabAlias('repository'), 'academics');
+  assert.equal(owningPrimaryTab('whispers'), 'pulse');
+  assert.equal(owningPrimaryTab('announcements'), 'campus');
+  assert.equal(owningPrimaryTab('academics'), 'campus');
+  assert.equal(owningPrimaryTab('profile'), null);
+});
+
+test('shell back walks overlays, chat, sub-view, then Pulse before exiting', () => {
+  assert.deepEqual(stepShellBack(baseShell({ drawerOpen: true, createOpen: true })), { drawerOpen: false });
+  assert.deepEqual(stepShellBack(baseShell({ createOpen: true })), { createOpen: false });
+  assert.deepEqual(stepShellBack(baseShell({ adminOpen: true })), { adminOpen: false });
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'chats', activeChatId: 'c1' })),
+    { activeChatId: null },
+  );
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'announcements' })), { activeTab: 'campus' });
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'academics' })), { activeTab: 'campus' });
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'whispers' })), { activeTab: 'pulse' });
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'profile', profileReturnTab: 'chats' })),
+    { activeTab: 'chats' },
+  );
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'explore' })),
+    { activeTab: 'pulse' },
+  );
+  assert.equal(stepShellBack(baseShell({ activeTab: 'pulse' })), null);
 });
 
 test('auth Back returns forgot to sign in and first-step signup to welcome', () => {

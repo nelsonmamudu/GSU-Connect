@@ -1,0 +1,121 @@
+/**
+ * GSU Connect 2.0 shell navigation (Blueprint §04, §12).
+ *
+ * Four primary tabs — Pulse · Chats · Campus · Explore — around a detached
+ * Create action. Profile is pushed from the top-right avatar, never a tab.
+ *
+ * `stepShellBack` is the single pure reducer for Android hardware back and
+ * in-app Back controls once floating sheets/dialogs have had their turn:
+ *
+ *   1. shell overlays (create sheet, navigation drawer, admin workspace)
+ *   2. open conversation → chat list
+ *   3. pushed sub-view → its owning tab root (Whispers → Pulse,
+ *      Notices / Academics → Campus, Profile → the tab you came from)
+ *   4. non-home primary tab → Pulse
+ *   5. on Pulse with nothing open → null (let the OS leave the app)
+ */
+
+export type PrimaryTab = 'pulse' | 'chats' | 'campus' | 'explore';
+
+export type AppTab =
+  | PrimaryTab
+  | 'profile'
+  | 'announcements'
+  | 'academics'
+  | 'whispers'
+  | 'admin'
+  // Backwards-compatible aliases from older links and saved sessions.
+  | 'feed'
+  | 'gist'
+  | 'people'
+  | 'today'
+  | 'courses'
+  | 'study'
+  | 'calendar'
+  | 'repository';
+
+export const PRIMARY_TABS: readonly PrimaryTab[] = ['pulse', 'chats', 'campus', 'explore'] as const;
+export const HOME_TAB: PrimaryTab = 'pulse';
+
+const TAB_ALIASES: Partial<Record<AppTab, AppTab>> = {
+  feed: 'pulse',
+  gist: 'whispers',
+  people: 'explore',
+  today: 'campus',
+  courses: 'academics',
+  study: 'academics',
+  calendar: 'academics',
+  repository: 'academics',
+  admin: 'profile',
+};
+
+export function resolveTabAlias(tab: AppTab): AppTab {
+  return TAB_ALIASES[tab] ?? tab;
+}
+
+/** Which bottom-bar slot (0..3) owns this screen; null when none is highlighted. */
+export function owningPrimaryTab(tab: AppTab): PrimaryTab | null {
+  switch (resolveTabAlias(tab)) {
+    case 'pulse':
+    case 'whispers':
+      return 'pulse';
+    case 'chats':
+      return 'chats';
+    case 'campus':
+    case 'announcements':
+    case 'academics':
+      return 'campus';
+    case 'explore':
+      return 'explore';
+    default:
+      // Profile and the admin workspace sit above the tabs; no tab stays lit.
+      return null;
+  }
+}
+
+/** Root screen of a primary tab (drops any sub-view of that tab). */
+export function tabRoot(tab: AppTab): AppTab {
+  return owningPrimaryTab(tab) ?? 'pulse';
+}
+
+export interface ShellNavSnapshot {
+  createOpen: boolean;
+  drawerOpen: boolean;
+  adminOpen: boolean;
+  activeChatId: string | null;
+  activeTab: AppTab;
+  /** Tab to return to when Profile was opened from the avatar. */
+  profileReturnTab: PrimaryTab;
+}
+
+export interface ShellNavPatch {
+  createOpen?: boolean;
+  drawerOpen?: boolean;
+  adminOpen?: boolean;
+  activeChatId?: string | null;
+  activeTab?: AppTab;
+}
+
+/** Returns the next shell patch, or null when nothing claimed the back press. */
+export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
+  if (state.drawerOpen) return { drawerOpen: false };
+  if (state.createOpen) return { createOpen: false };
+  if (state.adminOpen) return { adminOpen: false };
+  if (state.activeTab === 'chats' && state.activeChatId) return { activeChatId: null };
+
+  const tab = resolveTabAlias(state.activeTab);
+  switch (tab) {
+    case 'announcements':
+    case 'academics':
+      return { activeTab: 'campus' };
+    case 'whispers':
+      return { activeTab: 'pulse' };
+    case 'profile':
+      return { activeTab: state.profileReturnTab };
+    case 'pulse':
+      return null;
+    default:
+      // Keep any open conversation intact so returning to Chats restores it.
+      return { activeTab: HOME_TAB };
+  }
+}

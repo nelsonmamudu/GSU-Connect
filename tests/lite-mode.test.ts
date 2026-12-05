@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deviceSuggestsLite, isLiteMode } from '../src/lib/liteMode';
+import { deviceHasLowMemory, deviceSuggestsLite, isLiteMode } from '../src/lib/liteMode';
 import { canMakeVariants, thumbPathFor } from '../src/lib/imageVariants';
 
 function withNavigator(shape: Record<string, unknown>, run: () => void) {
@@ -38,6 +38,13 @@ test('a 2 GB device counts as low-end, a 4 GB one does not', () => {
   withNavigator({ deviceMemory: 4, connection: { effectiveType: '4g' } }, () => {
     assert.equal(deviceSuggestsLite(), false);
   });
+});
+
+test('low-memory flag for solid glass fallback trips at 2 GB, not 4 GB or unknown', () => {
+  withNavigator({ deviceMemory: 2 }, () => assert.equal(deviceHasLowMemory(), true));
+  withNavigator({ deviceMemory: 1 }, () => assert.equal(deviceHasLowMemory(), true));
+  withNavigator({ deviceMemory: 4 }, () => assert.equal(deviceHasLowMemory(), false));
+  withNavigator({}, () => assert.equal(deviceHasLowMemory(), false));
 });
 
 test('an explicit setting wins over the device guess', () => {

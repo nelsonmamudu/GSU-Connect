@@ -125,10 +125,10 @@ function StepProgress({ step }: { step: SignupStep }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+        <p className="text-[12px] font-extrabold uppercase tracking-[0.12em] text-ink-muted">
           Step {step} of {total}
         </p>
-        <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand">
+        <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-brand">
           {SIGNUP_STEPS.find((s) => s.value === step)?.label}
         </p>
       </div>
@@ -140,7 +140,7 @@ function StepProgress({ step }: { step: SignupStep }) {
           return (
             <li key={s.value} className="flex min-w-0 flex-1 items-center gap-2">
               <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10.5px] font-extrabold transition-colors ${
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-extrabold transition-colors ${
                   done
                     ? 'bg-brand text-on-brand'
                     : current
@@ -1051,7 +1051,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   >
                     {label}
                   </span>
-                  <span className="mt-0.5 block text-[10.5px] leading-snug text-ink-muted">
+                  <span className="mt-0.5 block text-[12px] leading-snug text-ink-muted">
                     {hint}
                   </span>
                 </span>
@@ -1243,7 +1243,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     {value === 'graduate' ? (
                       <>
                         <span className="leading-tight">Graduate</span>
-                        <span className={`text-[10.5px] font-semibold leading-tight ${selected ? 'text-on-brand/80' : 'text-ink-muted'}`}>
+                        <span className={`text-[12px] font-semibold leading-tight ${selected ? 'text-on-brand/80' : 'text-ink-muted'}`}>
                           {graduationLevelLabel()}
                         </span>
                       </>
@@ -1265,7 +1265,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {fieldErrors.level && (
             <p id="level-error" className={errorTextClass}>{fieldErrors.level}</p>
           )}
-          <p className="mt-1.5 text-[11.5px] leading-snug text-ink-muted">
+          <p className="mt-1.5 text-[12px] leading-snug text-ink-muted">
             Your actual level{sessionLabel ? ` for ${sessionLabel}` : ''}, not the one on an older document.
           </p>
         </div>
@@ -1340,7 +1340,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -1477,7 +1477,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <WelcomeStack />
               </div>
               <div className="auth-rise lg:order-1">
-                <p className="mb-3 hidden items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.12em] text-on-brand/80 lg:inline-flex">
+                <p className="mb-3 hidden items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.12em] text-on-brand/80 lg:inline-flex">
                   <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
                   Verified campus network
                 </p>
@@ -1486,7 +1486,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   tabIndex={-1}
                   className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.035em] text-on-brand outline-none sm:text-[38px] lg:text-[52px]"
                 >
-                  Your campus,<br /><span className="text-accent-on-brand">all in one place.</span>
+                  Your campus,<br /><span className="font-serif font-medium italic tracking-[-0.02em] text-accent-on-brand">all in one place.</span>
                 </h1>
                 <p className="mt-3 max-w-[30ch] text-[14.5px] leading-relaxed text-on-brand/80 lg:max-w-[36ch] lg:text-[15.5px]">
                   Verified GSU students, graduates and staff — class conversations, trusted notices and study materials in one place.
@@ -1896,7 +1896,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   {step === 3 && (
                     <>
                       <div className="-mx-1">{challenge.widget}</div>
-                      <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
+                      <Button type="submit" variant="glass" size="lg" full loading={submitting} loadingLabel="Creating account…" className="lg lg-prim min-h-[52px] rounded-full text-[15px]">
                         {idCardFile ? 'Create my account' : 'Create account and add proof later'}
                       </Button>
                       <fieldset
@@ -1948,7 +1948,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     </>
                   )}
                   {step === 2 && (
-                    <Button type="submit" variant="glass" size="lg" full className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]">
+                    <Button type="submit" variant="glass" size="lg" full className="lg lg-prim min-h-[52px] rounded-full text-[15px]">
                       Continue
                     </Button>
                   )}
@@ -1959,7 +1959,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         size="lg"
                         full
                         variant="glass"
-                        className="lg lg-prim min-h-[52px] rounded-2xl text-[15px]"
+                        className="lg lg-prim min-h-[52px] rounded-full text-[15px]"
                       >
                         Continue
                       </Button>
