@@ -192,8 +192,10 @@ async function signIn(page, { identifier = 'UG25/QAT/9101', password = 'Campus12
   await page.locator('#idNumber').fill(identifier);
   await page.locator('#password').fill(password);
   await page.locator('form button[type=submit]').click();
-  // The workspace is ready once the tab bar shows.
-  await page.getByRole('button', { name: 'Campus', exact: true }).first().waitFor({ timeout: 30_000 });
+  // The workspace is ready once the shell shows. Campus is no longer a
+  // destination — it is a sheet reached from the Home strip — so a Campus tab is
+  // never there and waiting on one times out on every signed-in chapter.
+  await page.locator('.gx-tabbar, aside.app-rail').first().waitFor({ state: 'attached', timeout: 30_000 });
   await page.waitForTimeout(2200);
   await dismissTransient(page);
 }
@@ -216,6 +218,46 @@ async function dismissTransient(page) {
       await page.waitForTimeout(250);
     }
   }
+}
+
+/**
+ * Open the Campus hub.
+ *
+ * Structure B demoted Campus from a destination to a sheet: it is reached by the
+ * "Open Campus" button on the Home strip, not by a tab. Anything that used to
+ * `tab(page, 'Campus')` goes through here.
+ */
+async function openCampus(page) {
+  await tab(page, 'Home');
+  // Match on the visible label, not the accessible name. A role-name match for
+  // /Open Campus/ resolves to an empty-text control in the shell (its name comes
+  // from an ancestor) and clicking that opens the drawer instead of the sheet.
+  const door = page.locator('button').filter({ hasText: /Open Campus/i }).first();
+  if (!(await door.count())) return false;
+  await door.scrollIntoViewIfNeeded().catch(() => {});
+  await door.click();
+  await page.waitForTimeout(1500);
+  // Wait for the sheet itself, so a slow open does not capture the Home page.
+  await page.getByRole('dialog').filter({ hasText: /Notices, academics/i }).first()
+    .waitFor({ timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  return true;
+}
+
+/**
+ * Click a door inside the Campus sheet.
+ *
+ * The door must be found *within* the open dialog. The Feed page behind the
+ * overlay also renders a "Notice Board" link, and an unscoped role query picks
+ * that one first — it is visible in the DOM but sits under a `fixed inset-0`
+ * scrim, so Playwright waits forever for a click it can never dispatch.
+ */
+async function campusDoor(page, name) {
+  const sheet = page.getByRole('dialog').filter({ hasText: /Notices, academics/i }).first();
+  await sheet.waitFor({ timeout: 8000 });
+  const door = sheet.locator('button').filter({ hasText: new RegExp(name, 'i') }).first();
+  await door.click();
+  await page.waitForTimeout(1600);
 }
 
 /**
@@ -598,12 +640,12 @@ async function chapterFeed(browser) {
   begin('4 · Feed, Campus Gist and the create sheet');
   const page = await newPage(browser);
   await signIn(page);
-  await tab(page, 'Feed');
+  await tab(page, 'Home');
   await shoot(page, '04-01-feed', 'Feed', 'One chronological feed of official notices and campus Gist posts, scoped to the viewer.', ['feed']);
   await segment(page, 'Feed scope', 'My Class');
   await shoot(page, '04-02-feed-my-class', 'Feed · my class', 'Only posts aimed at this student\'s department or level.', ['feed', 'filter']);
-  await segment(page, 'Feed scope', 'Official');
-  await shoot(page, '04-03-feed-official', 'Feed · official', 'Notices only, laid out with their audience and author.', ['feed', 'filter']);
+  await segment(page, 'Feed scope', 'Notices');
+  await shoot(page, '04-03-feed-official', 'Feed · notices', 'Notices only, laid out with their audience and author.', ['feed', 'filter']);
   await shootDark(page, '04-04-feed-dark', 'Feed · dark theme', 'The feed in dark theme.', ['feed']);
   await segment(page, 'Feed scope', 'Campus');
 
@@ -681,14 +723,22 @@ async function chapterCampus(browser) {
   begin('5 · Campus hub, notices, academics');
   const page = await newPage(browser);
   await signIn(page);
-  await tab(page, 'Campus');
-  await shoot(page, '05-01-campus', 'Campus', 'The hub: doors to the Notice Board and Academics, Moments, and the people directory.', ['campus']);
+  await openCampus(page);
+  await shoot(page, '05-01-campus', 'Campus', 'Structure B made Campus a sheet: the two doors that used to be a whole tab — the Notice Board and Academics — reached from the Home strip.', ['campus', 'overlay']);
+  // The sheet is an overlay, so it is shot at the normal viewport and then closed
+  // before moving on; leaving it open swallows the next door's click.
+  await closeSheet(page);
+  await page.waitForTimeout(500);
 
+  // The people directory is no longer in Campus. It lives under Academics as the
+  // Study partners tool, next to the GPA calculator and past questions.
+  await openCampus(page);
+  await campusDoor(page, 'Academics');
   const dirSearch = page.getByPlaceholder(/Search by name/).first();
   if (await dirSearch.count()) {
     await dirSearch.fill('Ibrahim');
     await page.waitForTimeout(900);
-    await shoot(page, '05-02-campus-search', 'Campus · directory search', 'Finding people by name, department or matric number.', ['campus', 'search']);
+    await shoot(page, '05-02-campus-search', 'Directory search', 'Finding people by name, department or matric number.', ['campus', 'search']);
     await dirSearch.fill('');
     await page.waitForTimeout(500);
   }
@@ -698,8 +748,10 @@ async function chapterCampus(browser) {
   await page.getByRole('button', { name: /All Members/i }).first().click().catch(() => {});
   await page.waitForTimeout(800);
 
-  await page.getByRole('button', { name: /Notice Board/i }).first().click();
-  await page.waitForTimeout(1300);
+  // Back out to the Campus sheet and through its other door.
+  await baseViewport(page);
+  await openCampus(page);
+  await campusDoor(page, 'Notice Board');
   await shoot(page, '05-04-notices', 'Notice Board', 'Notices for this student\'s faculty, department and level, newest first.', ['notices']);
   const search = page.getByLabel('Search notices').first();
   if (await search.count()) {
@@ -727,9 +779,8 @@ async function chapterCampus(browser) {
 
   await baseViewport(page);
   // Straight to Academics through the Campus door (the shell has no back button).
-  await tab(page, 'Campus');
-  await page.getByRole('button', { name: /Academics/i }).first().click();
-  await page.waitForTimeout(1600);
+  await openCampus(page);
+  await campusDoor(page, 'Academics');
   await shoot(page, '05-08-academics-timetable', 'Academics · timetable', 'The default Academics section: this week\'s classes and upcoming events.', ['academics']);
   const academicTool = (name) =>
     page.getByRole('tablist', { name: 'Academic tools' }).getByRole('tab', { name: new RegExp(name, 'i') }).first();
@@ -826,10 +877,14 @@ async function chapterDesktop(browser) {
   const page = await newPage(browser, { width: DESKTOP[0], height: DESKTOP[1] });
   await signIn(page);
   await shoot(page, '07-01-desktop-chats', 'Desktop · Chats', 'On a wide screen the bottom bar becomes a left navigation rail, with the same destinations and the profile switcher at its foot.', ['desktop']);
-  await tab(page, 'Feed');
+  await tab(page, 'Home');
   await shoot(page, '07-02-desktop-feed', 'Desktop · Feed', 'The feed at desktop width.', ['desktop']);
-  await tab(page, 'Campus');
+  await openCampus(page);
   await shoot(page, '07-03-desktop-campus', 'Desktop · Campus', 'Campus at desktop width.', ['desktop']);
+  // The sheet is modal: leaving it open puts a `fixed inset-0` scrim over the
+  // rail, so the next tab click never lands.
+  await closeSheet(page);
+  await page.waitForTimeout(600);
   await tab(page, 'Me');
   await shoot(page, '07-04-desktop-me', 'Desktop · Me', 'The profile at desktop width.', ['desktop']);
   await page.context().close();
@@ -907,7 +962,7 @@ async function chapterStates(browser) {
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
   await page.waitForTimeout(3500);
-  if (await page.getByRole('button', { name: 'Campus', exact: true }).count()) {
+  if (await page.locator('.gx-tabbar, aside.app-rail').first().isVisible().catch(() => false)) {
     await page.context().setOffline(true);
     await page.waitForTimeout(1500);
     await shoot(page, '09-02-offline', 'Offline', 'The app keeps the shell and says the connection is gone instead of blanking.', ['state', 'error']);

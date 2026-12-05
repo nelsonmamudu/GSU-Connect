@@ -1,18 +1,18 @@
 // Renders pages of the tour PDF to PNG with pdf.js inside headless Chromium.
-import puppeteer from 'puppeteer-core';
-import chromium from '@sparticuz/chromium';
+import { chromium } from 'playwright-core';
 import { readFile } from 'node:fs/promises';
 
 const pdfPath = process.argv[2] || 'GSU-Connect-interface-tour.pdf';
 const pages = (process.argv[3] || '1,2,3,4,5').split(',').map(Number);
 const pdfBase64 = (await readFile(pdfPath)).toString('base64');
 
-const browser = await puppeteer.launch({
-  executablePath: await chromium.executablePath(), headless: true,
-  args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || '/tmp/chromium',
+  headless: true,
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
 });
 const page = await browser.newPage();
-await page.setViewport({ width: 1000, height: 1414, deviceScaleFactor: 1.4 });
+await page.setViewportSize({ width: 1000, height: 1414 });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message.slice(0, 200)));
 page.on('console', (m) => { if (m.type() === 'error') console.log('[console]', m.text().slice(0, 200)); });
 

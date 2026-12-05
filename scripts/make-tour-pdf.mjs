@@ -8,8 +8,7 @@
  *   node scripts/make-tour-pdf.mjs
  *   TOUR_PDF=out.pdf node scripts/make-tour-pdf.mjs
  */
-import chromium from '@sparticuz/chromium';
-import puppeteer from 'puppeteer-core';
+import { chromium } from 'playwright-core';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -423,11 +422,14 @@ ${chapterBlocks}
 await writeFile(HTML, html);
 await mkdir(TOUR, { recursive: true });
 
-const browser = await puppeteer.launch({
-  executablePath: await chromium.executablePath(),
+// Same browser the tour itself runs in, so the report is printed by the engine
+// that rendered the captures. Playwright is already a dependency; puppeteer and
+// @sparticuz/chromium were never declared, so this script could not run at all
+// on a clean checkout.
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || '/tmp/chromium',
   headless: true,
-  args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-  defaultViewport: null,
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
 });
 const page = await browser.newPage();
 await page.goto(`file://${HTML}`, { waitUntil: 'load', timeout: 120_000 });
