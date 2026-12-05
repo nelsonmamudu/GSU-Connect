@@ -583,7 +583,9 @@ async function chapterChats(browser) {
     await bell.click();
     await page.waitForTimeout(1000);
     await shoot(page, '03-18-notifications', 'Notification centre', 'Messages, notices and account events in one list, each linking to what it is about.', ['notifications']);
-    await page.keyboard.press('Escape');
+    const shellBack = page.locator('button[data-shell-back="true"]:visible').first();
+    if (await shellBack.count()) await shellBack.click();
+    else await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
   }
 

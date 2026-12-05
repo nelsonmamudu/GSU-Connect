@@ -89,19 +89,45 @@ test('collapsing glass bar sticks to the viewport instead of being trapped in th
   assert.doesNotMatch(header, /<header[^>]*>[\s\S]*sticky top-0 z-30/);
 });
 
-test('shell chrome uses glass: floating rail, 44px glass bell/back/search, and 66px create button', () => {
+test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint tab thumb, 66px FAB', () => {
   const rail = read('src/components/shell/DesktopRail.tsx');
   assert.match(rail, /<aside className="glass-rail /);
+  assert.match(rail, /w-\[216px\][^"]*min-\[1000px\]:flex/);
   assert.doesNotMatch(rail, /<aside className="[^"]*\bbg-surface\b/);
+  assert.doesNotMatch(rail, /bg-ink font-bold/, 'rail selection uses --tint-bg, never black fill');
 
+  const header = read('src/components/shell/ScreenHeader.tsx');
+  assert.match(header, /className="glass flex h-11 shrink-0 items-center rounded-full p-\[2px\]"/);
+  assert.match(header, /window\.scrollY > 30/);
+
+  // Bell has no glass of its own (one material per capsule) and uses the RED system badge (Rule 11).
   const bell = read('src/components/NotificationCentre.tsx');
-  assert.match(bell, /'glass text-ink'/);
+  assert.match(bell, /export const NotificationBell/);
   assert.match(bell, /h-11 w-11/);
+  assert.match(bell, /bg-\[#ff3b30\]/);
+  assert.doesNotMatch(bell, /GlassSheet/, 'Final §4.3: inbox pushes as a route, never a sheet');
 
   const tabs = read('src/components/shell/TabBar.tsx');
   assert.match(tabs, /h-\[66px\] w-\[66px\]/);
   assert.match(tabs, /h-\[66px\]/);
+  assert.match(tabs, /min-\[1000px\]:hidden/);
+  assert.match(tabs, /bg-tint-bg shadow-\[inset_0_0_0_0\.5px_var\(--glass-edge\)\]/);
+  assert.match(tabs, /bg-\[#ff3b30\]/, 'Chats tab unread count stays a RED system badge (Rule 11)');
 
   const app = read('src/App.tsx');
-  assert.match(app, /aria-label="Search people and campus"\s+className="glass gx-press grid h-11 w-11/);
+  assert.match(app, /aria-label="Search people and campus"\s+className="gx-press grid h-11 w-11/);
+  assert.match(app, /target\.kind === 'notifications'/);
+});
+
+test('GlassSheet shares the ref-counted body scroll lock instead of naive save/restore', () => {
+  const glass = read('src/components/ui/Glass.tsx');
+  assert.match(glass, /lockBodyScroll\(\)/);
+  assert.doesNotMatch(glass, /body\.style\.overflow\s*=/);
+});
+
+test('Final §4.3 push transition never leaves a transform containing block on pushed screens', () => {
+  const css = stripComments(read('src/index.css'));
+  const rule = css.match(/\.gx-push-enter\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /animation:\s*gx-push-in 420ms cubic-bezier\(0\.2, 0\.9, 0\.25, 1\) backwards;/);
+  assert.doesNotMatch(rule, /\bboth\b|will-change/, 'persistent transform traps fixed sheets/dialogs');
 });

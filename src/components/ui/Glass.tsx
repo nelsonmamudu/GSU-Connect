@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { BACK_PRIORITY, pushBackHandler } from '../../lib/backButton';
+import { lockBodyScroll } from '../../lib/scrollLock';
 import { haptic } from '../../lib/haptics';
 import { focusRing } from './styles';
 import { OverlayPortal } from './OverlayPortal';
@@ -106,12 +107,14 @@ export function useSheetOpen(open: boolean, onClose: () => void) {
       close();
       return true;
     }, BACK_PRIORITY.overlay);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Share the ref-counted lock with host views (Chats/Profile/Announcements);
+    // saving/restoring `previous` here raced their cleanup and left body stuck
+    // at `overflow: hidden` (which also breaks sticky headers after Escape).
+    const unlockScroll = lockBodyScroll();
     return () => {
       document.removeEventListener('keydown', onKey);
       unregisterBack();
-      document.body.style.overflow = previous;
+      unlockScroll();
     };
   }, [open]);
 }

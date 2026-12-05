@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
-  ArrowLeft,
+  ChevronLeft,
   Ban,
   BarChart3,
   CalendarDays,
@@ -151,7 +151,6 @@ import { StarredMessagesModal } from './StarredMessagesModal';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
-import { AvatarButton } from './shell/ScreenHeader';
 import { haptic } from '../lib/haptics';
 import { localDateKey } from '../lib/campusSchedule';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -279,6 +278,8 @@ interface ChatsViewProps {
   onOpenProfile?: () => void;
   /** Empty/search states hand off to Explore › People. */
   onExplore?: () => void;
+  /** Final §4.2: shell owns the Chats Large Title + [Compose][Bell] capsule. */
+  hideListHeader?: boolean;
 }
 
 export const ChatsView: React.FC<ChatsViewProps> = ({
@@ -303,8 +304,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onOpenAnnouncements,
   onStartVoiceCall,
   composeIntent = null,
-  onOpenProfile,
   onExplore,
+  hideListHeader = false,
 }) => {
   const groupPollTitleId = React.useId();
   const photoDraftTitleId = React.useId();
@@ -2908,6 +2909,62 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     ? messages.find((m) => m.id === actionSheetMsgId) || null
     : null;
 
+  const openActiveThreadInfo = () => {
+    if (!activeChat) return;
+    if (activeChat.type === 'dm') {
+      const peer = getDmPeer(activeChat);
+      if (peer) openUserProfile(peer.uid);
+    } else {
+      setGroupInfoOpen(true);
+    }
+  };
+
+  const renderThreadAvatar = (className: string) => {
+    if (!activeChat) return null;
+    if (activeChat.type === 'dm' && getDmPeer(activeChat)) {
+      const peer = getDmPeer(activeChat)!;
+      return (
+        <span className={`relative h-10 w-10 shrink-0 ${className}`}>
+          <UserAvatar
+            name={peer.fullName}
+            photoURL={peer.photoURL}
+            avatarId={peer.avatarId}
+            size="md"
+            roundedClass="rounded-full"
+            fallbackClassName="bg-sunken text-ink"
+          />
+          {isMemberOnline(peer) && (
+            <span
+              title="Online"
+              aria-label="Online"
+              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand ring-2 ring-surface"
+            />
+          )}
+        </span>
+      );
+    }
+    return (
+      <span
+        aria-hidden="true"
+        className={`h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[13px] font-extrabold ${
+          activeChat.type === 'general'
+            ? 'bg-brand text-on-brand'
+            : activeChat.type === 'department'
+              ? 'bg-brand-soft text-brand-ink'
+              : 'bg-gold-soft text-gold-ink'
+        } ${className}`}
+      >
+        {getChatDisplayTitle(activeChat)
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w.charAt(0))
+          .join('')
+          .toUpperCase()}
+      </span>
+    );
+  };
+
   return (
     <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
@@ -2916,43 +2973,43 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           activeChat ? 'hidden xl:flex' : 'flex'
         }`}
       >
-        {/* §08: Large title + unread subtitle + Calls / New chat / Profile avatar */}
-        <div className="flex items-start justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <h1 className="font-display text-[38px] font-extrabold leading-[1.04] tracking-[-0.04em] text-ink">
-              Chats
-            </h1>
-            <p className="mt-1 text-[15px] font-medium text-ink-2">
-              {totalUnread > 0
-                ? `${totalUnread} unread message${totalUnread === 1 ? '' : 's'}`
-                : 'You’re all caught up'}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {LAUNCH_SCOPE.voiceCalls && (
+        {/* Split view with an open thread on xl keeps a compact list title;
+            the root Chats list uses the shared shell ScreenHeader capsule. */}
+        {!hideListHeader && (
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="min-w-0">
+              <h2 className="font-display text-[28px] font-bold leading-[1.2] text-ink">Chats</h2>
+              <p className="text-[13px] font-medium text-ink-2">
+                {totalUnread > 0
+                  ? `${totalUnread} unread message${totalUnread === 1 ? '' : 's'}`
+                  : 'You’re all caught up'}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {LAUNCH_SCOPE.voiceCalls && (
+                <button
+                  type="button"
+                  onClick={() => setCallsSheetOpen(true)}
+                  aria-label="Calls"
+                  className="gx-press grid h-11 w-11 place-items-center rounded-full bg-surface text-ink ring-1 ring-line"
+                >
+                  <Phone className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setCallsSheetOpen(true)}
-                aria-label="Calls"
-                className="gx-press grid h-11 w-11 place-items-center rounded-full bg-surface text-ink ring-1 ring-line"
+                onClick={() => {
+                  haptic('light');
+                  setNewChatOpen(true);
+                }}
+                aria-label="New chat"
+                className="gx-press grid h-11 w-11 place-items-center rounded-full bg-tint-bg text-brand"
               >
-                <Phone className="h-5 w-5" aria-hidden="true" />
+                <SquarePen className="h-5 w-5" aria-hidden="true" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                haptic('light');
-                setNewChatOpen(true);
-              }}
-              aria-label="New chat"
-              className="gx-press grid h-11 w-11 place-items-center rounded-full bg-brand text-on-brand"
-            >
-              <SquarePen className="h-5 w-5" aria-hidden="true" />
-            </button>
-            {onOpenProfile && <AvatarButton user={currentUser} onClick={onOpenProfile} />}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Search in a glass field (solid fallback under low-perf / Lite / reduced transparency) */}
         <div className="glass flex min-h-[46px] items-center rounded-full px-1.5">
@@ -3361,7 +3418,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* §08 Conversation Header — floating glass bar, solid fallback */}
-            <div className="glass-bar z-20 flex min-h-[64px] shrink-0 items-center gap-1.5 border-b border-line px-2.5 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] sm:px-4">
+            <div className="glass-bar relative z-20 flex min-h-[64px] shrink-0 items-center gap-1.5 border-b border-line px-2.5 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] sm:px-4">
               <button
                 type="button"
                 onClick={() => {
@@ -3369,74 +3426,35 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onSelectChat(null);
                 }}
                 aria-label="Back to chats"
-                className="gx-press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken xl:hidden"
+                data-shell-back="true"
+                className="gx-press relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full xl:hidden"
               >
-                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  if (activeChat.type === 'dm') {
-                    const peer = getDmPeer(activeChat);
-                    if (peer) openUserProfile(peer.uid);
-                  } else {
-                    setGroupInfoOpen(true);
-                  }
-                }}
-                className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 text-left transition-colors hover:bg-sunken/50"
+                onClick={openActiveThreadInfo}
+                aria-label={`Open info for ${getChatDisplayTitle(activeChat)}`}
+                className="absolute inset-x-[70px] inset-y-0 z-0 mx-auto flex min-h-[48px] min-w-0 items-center justify-center gap-2.5 rounded-full px-1 text-center transition-colors hover:bg-sunken/50 xl:static xl:inset-auto xl:mx-0 xl:flex-1 xl:justify-start xl:py-0.5 xl:pl-0.5 xl:pr-2 xl:text-left"
               >
-                {activeChat.type === 'dm' && getDmPeer(activeChat) ? (
-                  (() => {
-                    const peer = getDmPeer(activeChat)!;
-                    return (
-                      <span className="relative block h-10 w-10 shrink-0">
-                        <UserAvatar
-                          name={peer.fullName}
-                          photoURL={peer.photoURL}
-                          avatarId={peer.avatarId}
-                          size="md"
-                          roundedClass="rounded-full"
-                          fallbackClassName="bg-sunken text-ink"
-                        />
-                        {isMemberOnline(peer) && (
-                          <span
-                            title="Online"
-                            aria-label="Online"
-                            className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand ring-2 ring-surface"
-                          />
-                        )}
-                      </span>
-                    );
-                  })()
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[13px] font-extrabold ${
-                      activeChat.type === 'general'
-                        ? 'bg-brand text-on-brand'
-                        : activeChat.type === 'department'
-                          ? 'bg-brand-soft text-brand-ink'
-                          : 'bg-gold-soft text-gold-ink'
-                    }`}
-                  >
-                    {getChatDisplayTitle(activeChat)
-                      .trim()
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((w) => w.charAt(0))
-                      .join('')
-                      .toUpperCase()}
-                  </span>
+                {renderThreadAvatar(
+                  activeChat.type === 'dm' && getDmPeer(activeChat)
+                    ? 'hidden xl:block'
+                    : 'hidden xl:grid',
                 )}
 
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-[16px] font-bold leading-tight tracking-[-0.01em] text-ink">
+                <span className="min-w-0 max-w-full xl:flex-1">
+                  <span className="flex min-w-0 items-center justify-center gap-1.5 xl:justify-start">
+                    <span className="truncate text-[17px] font-semibold leading-tight text-ink">
                       {getChatDisplayTitle(activeChat)}
                     </span>
                     {activeChat.type === 'dm' && getDmPeer(activeChat) && (
-                      <RoleBadge role={getDmPeer(activeChat)!.role} />
+                      <span className="hidden shrink-0 xl:inline-flex">
+                        <RoleBadge role={getDmPeer(activeChat)!.role} />
+                      </span>
                     )}
                   </span>
                   {!isDmBlocked && typingSummary ? (
@@ -3447,7 +3465,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       {typingSummary}
                     </span>
                   ) : (
-                    <span className="mt-0.5 flex items-center gap-1 truncate text-[12px] font-medium text-ink-2">
+                    <span className="mt-0.5 flex items-center justify-center gap-1 truncate text-[12px] font-medium text-ink-2 xl:justify-start">
                       {activeChat.type === 'dm' && getDmPeer(activeChat) ? (
                         <>
                           <span
@@ -3480,7 +3498,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </span>
               </button>
 
-              <div className="flex shrink-0 items-center gap-0.5">
+              <div className="relative z-10 ml-auto flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    openActiveThreadInfo();
+                  }}
+                  aria-label={`Open ${getChatDisplayTitle(activeChat)} details`}
+                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full xl:hidden"
+                >
+                  {renderThreadAvatar(
+                    activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid',
+                  )}
+                </button>
                 {activeChat.type === 'dm' &&
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
@@ -3514,7 +3545,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     type="button"
                     onClick={openRadarModal}
                     aria-label="Broadcast live class radar and exam countdown"
-                    className={`relative grid h-11 w-11 place-items-center rounded-full transition-colors ${
+                    className={`relative hidden h-11 w-11 place-items-center rounded-full transition-colors xl:grid ${
                       activeChat.radarStatus
                         ? 'bg-coral-soft text-coral-ink'
                         : 'text-ink hover:bg-sunken'
@@ -3535,7 +3566,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   }}
                   aria-label="Search messages in this chat"
                   aria-expanded={inChatSearchOpen}
-                  className={`grid h-11 w-11 place-items-center rounded-full transition-colors ${
+                  className={`hidden h-11 w-11 place-items-center rounded-full transition-colors sm:grid ${
                     inChatSearchOpen
                       ? 'bg-brand-soft text-brand-ink'
                       : 'text-ink hover:bg-sunken'
@@ -3566,6 +3597,35 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               subtitle="Conversation settings"
             >
               <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setThreadMenuOpen(false);
+                    setInChatSearchOpen(true);
+                    setInChatSearchQuery('');
+                  }}
+                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken sm:hidden"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                    <Search className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  Search messages in this chat
+                </button>
+                {activeChat.type !== 'dm' && canBroadcastRadar && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setThreadMenuOpen(false);
+                      openRadarModal();
+                    }}
+                    className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken xl:hidden"
+                  >
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                      <Radio className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    Broadcast live class radar
+                  </button>
+                )}
                 {activeChat.type !== 'dm' && (
                   <button
                     type="button"

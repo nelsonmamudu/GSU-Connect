@@ -20,6 +20,7 @@ export type PrimaryTab = 'pulse' | 'chats' | 'campus' | 'explore';
 export type AppTab =
   | PrimaryTab
   | 'profile'
+  | 'notifications'
   | 'announcements'
   | 'academics'
   | 'whispers'
@@ -111,6 +112,7 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     case 'whispers':
       return { activeTab: 'pulse' };
     case 'profile':
+    case 'notifications':
       return { activeTab: state.profileReturnTab };
     case 'pulse':
       return null;

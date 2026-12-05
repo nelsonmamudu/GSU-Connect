@@ -18,6 +18,10 @@ interface ExploreViewProps {
   loadingMore: boolean;
   onLoadMore: () => void;
   onStartDm: (chatId: string) => void;
+  /** Header capsule Filters control (Final §4.2). */
+  filtersOpen?: boolean;
+  onFiltersOpenChange?: (open: boolean) => void;
+  onActiveFiltersChange?: (active: boolean) => void;
 }
 
 const SEGMENTS: Array<{ key: ExploreSegment; label: string }> = [

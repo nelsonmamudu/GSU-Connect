@@ -138,9 +138,9 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
                 haptic('medium');
                 onOpenFocusRoom();
               }}
-              className="gx-press flex min-h-[68px] items-center gap-3 rounded-[24px] border border-[#2fd48c]/30 bg-[#0e1513] p-3 text-left text-white shadow-card sm:col-span-2"
+              className="gx-press flex min-h-[68px] items-center gap-3 rounded-[24px] border border-white/15 bg-[linear-gradient(135deg,var(--brand-deep),#071f17)] p-3 text-left text-white shadow-card sm:col-span-2"
             >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-[#2fd48c]/20 text-[#2fd48c]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-white/15 text-[var(--tint-2)]">
                 <Timer className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">

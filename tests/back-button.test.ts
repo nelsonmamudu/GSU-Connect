@@ -275,6 +275,11 @@ test('shell back walks overlays, chat, sub-view, then Pulse before exiting', () 
     stepShellBack(baseShell({ activeTab: 'profile', profileReturnTab: 'chats' })),
     { activeTab: 'chats' },
   );
+  assert.equal(owningPrimaryTab('notifications'), null);
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'notifications', profileReturnTab: 'campus' })),
+    { activeTab: 'campus' },
+  );
   assert.deepEqual(
     stepShellBack(baseShell({ activeTab: 'explore' })),
     { activeTab: 'pulse' },

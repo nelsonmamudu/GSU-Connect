@@ -1245,6 +1245,21 @@ html.dark .scrim-soft {
   animation: page-in 200ms var(--gx-ease) backwards;
 }
 
+/* Final §4.3: pushed drill-down slides in from the trailing edge (420ms).
+   `backwards` only — once settled there is no transform containing block. */
+@keyframes gx-push-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.gx-push-enter {
+  animation: gx-push-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+
 .auth-stack-card {
   border-radius: 16px;
   overflow: hidden;
