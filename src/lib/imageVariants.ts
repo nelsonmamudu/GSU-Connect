@@ -1,7 +1,7 @@
 // Image variants for public media.
 //
 // A photo uploaded through the app is stored three times: the 1080px "medium"
-// at the original path, a 400px thumbnail beside it, and a tiny (24px) blurred
+// at the original path, a 480px thumbnail beside it, and a tiny (24px) blurred
 // data URI recorded on the owning object. The blur is what a card shows while
 // the real image downloads, so a list never jumps as photos arrive and no
 // layout shift is paid for it.
@@ -20,7 +20,8 @@ export interface ImageVariants {
 
 const VARIANT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const MEDIUM_MAX = 1080;
-const THUMB_MAX = 400;
+// Blueprint §15: data saver loads ≤480px images. Older 400px thumbs also qualify.
+const THUMB_MAX = 480;
 const BLUR_WIDTH = 24;
 const MEDIUM_QUALITY = 0.82;
 const THUMB_QUALITY = 0.7;

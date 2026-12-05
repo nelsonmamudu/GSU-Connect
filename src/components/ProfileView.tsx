@@ -12,6 +12,7 @@ import {
   Bell,
   BookOpen,
   GraduationCap,
+  HardDriveDownload,
   Calculator,
   Camera,
   Check,
@@ -22,6 +23,7 @@ import {
   FileText,
   HelpCircle,
   KeyRound,
+  Languages,
   LogOut,
   Mail,
   MapPin,
@@ -33,6 +35,7 @@ import {
   Star,
   Sun,
   Trash2,
+  WifiOff,
   Upload,
   Users,
   X,
@@ -57,6 +60,7 @@ import {
   AppTheme,
   AppUser,
   formatCompactLevelLabel,
+  formatFileSize,
   formatLevelLabel,
   isAdminUser,
   MAX_AVATAR_BYTES,
@@ -72,6 +76,7 @@ import { GlassSegmented, GlassSheet, usePrefersReducedMotion } from './ui/Glass'
 import { SectionTitle } from './ui/SectionTitle';
 import { haptic } from '../lib/haptics';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
+import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
@@ -265,8 +270,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // Lite Mode is a device preference, not an account one: it is about this
   // phone's data, and it defaults from what the browser reports about the link.
   const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const offlineLibrary = useOfflineLibrary(currentUser.uid);
+  const [confirmClearOffline, setConfirmClearOffline] = useState(false);
+  const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
   const [profileSheet, setProfileSheet] = useState<
-    'security' | 'privacy' | 'appearance' | 'notifications' | 'data' | 'support' | null
+    'security' | 'privacy' | 'appearance' | 'language' | 'notifications' | 'data' | 'support' | null
   >(null);
   // Notification settings are real: the toggles write to the database and the
   // notice/message fan-out reads them, so switching one off stops the row existing.
@@ -604,9 +612,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const clearUserDeviceData = () => {
     try {
       localStorage.removeItem(`gsu_gpa_calc_${currentUser.uid}`);
+      localStorage.removeItem('gsu_focus_sessions_v1');
     } catch {
       // Ignore storage access errors
     }
+    void clearOfflineLibrary(currentUser.uid).catch(() => undefined);
   };
 
   const handleDownloadMyData = async () => {
@@ -1203,6 +1213,22 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
           </button>
 
+          <button type="button" onClick={() => setProfileSheet('language')} className="gx-row">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
+              <Languages className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold text-ink">Language</span>
+              <span className="block truncate text-[13px] text-ink-3">
+                English · Hausa coming soon
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-gold-soft px-2.5 py-0.5 text-[12px] font-bold text-gold-ink">
+              Coming soon
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+          </button>
+
           <button type="button" onClick={() => setStarredOpen(true)} className="gx-row">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-gold-soft text-gold-ink">
               <Star className="h-4 w-4" />
@@ -1230,7 +1256,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold text-ink">Data &amp; storage</span>
               <span className="block truncate text-[13px] text-ink-3">
-                Download your data, delete your account
+                {offlineLibrary.count > 0
+                  ? `Lite mode · ${offlineLibrary.count} offline ${offlineLibrary.count === 1 ? 'file' : 'files'}`
+                  : 'Lite mode, offline files, your data'}
               </span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
@@ -1456,6 +1484,58 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </div>
 
+      </GlassSheet>
+
+      <GlassSheet
+        open={profileSheet === 'language'}
+        onClose={() => setProfileSheet(null)}
+        title="Language"
+        subtitle="Choose the language GSU Connect uses on your phone."
+      >
+        <div className="space-y-3" role="radiogroup" aria-label="App language">
+          <button
+            type="button"
+            role="radio"
+            aria-checked="true"
+            onClick={() => haptic('selection')}
+            className="flex min-h-[64px] w-full items-center gap-3.5 rounded-[22px] border border-brand/40 bg-brand-soft p-4 text-left"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-brand text-[14px] font-extrabold text-on-brand">
+              EN
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-ink">English</span>
+              <span className="block text-[13px] text-brand-ink">Currently in use</span>
+            </span>
+            <Check className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+          </button>
+
+          <div
+            role="radio"
+            aria-checked="false"
+            aria-disabled="true"
+            className="flex min-h-[64px] w-full items-center gap-3.5 rounded-[22px] border border-line bg-surface p-4 text-left opacity-90"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-sunken text-[14px] font-extrabold text-ink-2">
+              HA
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2 text-[15px] font-bold text-ink">
+                Hausa
+                <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-[12px] font-bold text-gold-ink">
+                  Coming soon
+                </span>
+              </span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-ink-3">
+                Not available yet. The app stays in English for now.
+              </span>
+            </span>
+          </div>
+        </div>
+        <p className="mt-4 text-[13px] leading-relaxed text-ink-3">
+          Hausa translation is on the roadmap for a later update. Dates and ₦ amounts stay
+          formatted for your device&apos;s locale in the meantime.
+        </p>
       </GlassSheet>
 
       <GlassSheet
@@ -1761,9 +1841,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* Lite Mode */}
       <div className="glass-card space-y-3 p-4">
         <div>
-          <p className="text-[13.5px] font-semibold text-ink">Lite Mode</p>
+          <p className="text-[13.5px] font-semibold text-ink">Lite Mode (Data saver)</p>
           <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
-            {liteModeReason(liteSetting)}. Photos wait for a tap and previews stay off.
+            {liteModeReason(liteSetting)}. Large photos wait for a tap, story videos
+            only play on tap, and Liquid Glass uses solid paint. Auto turns on
+            automatically on 2G/3G.
           </p>
         </div>
         <GlassSegmented<LiteModeSetting>
@@ -1776,6 +1858,75 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             { key: 'off', label: 'Off' },
           ]}
         />
+      </div>
+
+      {/* Offline Library */}
+      <div className="glass-card space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-brand-soft text-brand-ink">
+              <HardDriveDownload className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-semibold text-ink">Offline library</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+                {offlineLibrary.count === 0
+                  ? 'Save past questions from Academics → Materials to read them with no internet.'
+                  : `${offlineLibrary.count} ${offlineLibrary.count === 1 ? 'file' : 'files'} · ${formatFileSize(offlineLibrary.totalBytes)} stored on this phone.`}
+              </p>
+            </div>
+          </div>
+          {offlineLibrary.count > 0 && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">
+              <WifiOff className="h-3 w-3" aria-hidden="true" />
+              Ready offline
+            </span>
+          )}
+        </div>
+        {offlineLibrary.count > 0 &&
+          (confirmClearOffline ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken px-3 py-2">
+              <p className="text-[12px] font-semibold text-ink">
+                Remove all {offlineLibrary.count} saved offline {offlineLibrary.count === 1 ? 'file' : 'files'}?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOffline(false)}
+                  className="min-h-[44px] rounded-lg px-3 text-[12px] font-semibold text-ink-soft"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setConfirmClearOffline(false);
+                    await offlineLibrary.clear();
+                    setOfflineClearNotice('Offline files removed from this phone.');
+                  }}
+                  className="min-h-[44px] rounded-lg bg-danger px-3 text-[12px] font-semibold text-danger-on"
+                >
+                  Remove all
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setOfflineClearNotice(null);
+                setConfirmClearOffline(true);
+              }}
+              className="min-h-[44px] rounded-xl border border-line px-3.5 text-[12px] font-semibold text-ink-soft hover:bg-sunken"
+            >
+              Clear offline files
+            </button>
+          ))}
+        {offlineClearNotice && (
+          <p role="status" className="text-[12px] font-medium text-brand">
+            {offlineClearNotice}
+          </p>
+        )}
       </div>
 
       {/* Download My Data */}

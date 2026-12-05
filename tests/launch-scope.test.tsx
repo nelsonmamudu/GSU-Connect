@@ -105,3 +105,51 @@ test('notification settings do not present controls that do nothing', () => {
   // test should then assert the settings that exist, and the disclaimer that
   // explains delivery limits, instead of merely proving their absence.
 });
+
+test('Explore keeps Market and Rides visible as Coming soon without mounting deferred views', () => {
+  const explore = readFileSync(new URL('../src/components/shell/ExploreView.tsx', import.meta.url), 'utf8');
+  assert.match(explore, /key: 'people', label: 'People'/);
+  assert.match(explore, /key: 'market', label: 'Market'/);
+  assert.match(explore, /key: 'rides', label: 'Rides'/);
+  assert.match(explore, /Coming soon/);
+  assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
+  assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
+  assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
+});
+
+test('Settings exposes a Language sheet with Hausa marked Coming soon and not selectable yet', () => {
+  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
+  assert.match(profile, /setProfileSheet\('language'\)/);
+  assert.match(profile, /open=\{profileSheet === 'language'\}/);
+  assert.match(profile, /Hausa/);
+  assert.match(profile, /Coming soon/);
+  assert.match(profile, /aria-disabled="true"/);
+  // English stays the only active language until a real Hausa catalog ships.
+  assert.doesNotMatch(profile, /i18n\.changeLanguage|setLocale\(['"]ha['"]\)/);
+});
+
+test('Focus Room records real streak activity, handles Android back, and ships no prototype people', () => {
+  const room = readFileSync(new URL('../src/components/FocusRoomScreen.tsx', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const lib = readFileSync(new URL('../src/lib/focusRoom.ts', import.meta.url), 'utf8');
+  assert.match(room, /recordFocusSessionComplete\(userId\)/);
+  assert.match(room, /useAndroidBack\(/);
+  assert.match(room, /streak=\{streak\}|streak\.current/);
+  assert.match(app, /streak=\{engagement\.streak\}/);
+  assert.match(app, /onOpenFocusRoom=\{openFocusRoom\}/);
+  assert.match(lib, /FOCUS_TOTAL_SECONDS = 25 \* 60/);
+  assert.doesNotMatch(room, /hauwa|musa|zainab|12-day/i);
+});
+
+test('Library saves files to IndexedDB for offline preview and data saver caps images at 480px', () => {
+  const repo = readFileSync(new URL('../src/components/RepositoryView.tsx', import.meta.url), 'utf8');
+  const offline = readFileSync(new URL('../src/lib/offlineLibrary.ts', import.meta.url), 'utf8');
+  const variants = readFileSync(new URL('../src/lib/imageVariants.ts', import.meta.url), 'utf8');
+  const moments = readFileSync(new URL('../src/components/MomentsStrip.tsx', import.meta.url), 'utf8');
+  assert.match(repo, /useOfflineLibrary\(currentUser\.uid\)/);
+  assert.match(repo, /getOfflineResourceBlob\(currentUser\.uid, item\.id\)/);
+  assert.match(repo, /offline: previewIsOffline/);
+  assert.match(offline, /indexedDB\.open\(/);
+  assert.match(variants, /THUMB_MAX = 480/);
+  assert.match(moments, /autoPlay=\{!lite\}/);
+});

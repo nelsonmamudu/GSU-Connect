@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
 import { ImageOff } from 'lucide-react';
-import { useLiteMode } from '../lib/liteMode';
-import { mediaKeyFromUrl, mediaUrlFor, useMediaAsset } from '../lib/mediaAssets';
+import { mediaKeyFromUrl, useMediaAsset } from '../lib/mediaAssets';
+import { useOptimizedImage } from '../hooks/useOptimizedImage';
 
 interface MediaImageProps {
   src: string;
   alt: string;
   className?: string;
-  /** Display width used to pick the 400px or 1080px file. Defaults to 400. */
+  /** Display width used to pick the 480px or 1080px file. Defaults to 480. */
   displayWidth?: number;
 }
 
 /**
  * A photo from the media CDN, rendered the way a phone wants it.
  *
- *  - The 400px thumbnail is served to small slots and the 1080px original is
+ *  - The 480px thumbnail is served to small slots and the 1080px original is
  *    offered above 400px, so a feed of photos is not a feed of 1080px files.
  *  - The stored blur placeholder and the real dimensions fill the box before the
  *    photo arrives: no layout shift, and something to look at while it loads.
@@ -32,11 +32,10 @@ export const MediaImage: React.FC<MediaImageProps> = ({
 }) => {
   const key = mediaKeyFromUrl(src);
   const asset = useMediaAsset(key);
-  const { lite } = useLiteMode();
+  const optimized = useOptimizedImage(src, displayWidth);
+  const { lite } = optimized;
   const [revealed, setRevealed] = useState(!lite);
   const [failed, setFailed] = useState(false);
-
-  const thumbUrl = asset?.thumbKey ? mediaUrlFor(asset.thumbKey) : null;
   const ratio = asset ? `${asset.width} / ${asset.height}` : undefined;
   const frameStyle: React.CSSProperties = {
     aspectRatio: ratio,
@@ -69,7 +68,7 @@ export const MediaImage: React.FC<MediaImageProps> = ({
         aria-label={`Load photo: ${alt}`}
       >
         <span className="rounded-full bg-black/55 px-3 py-1 text-[12px] font-semibold text-white">
-          Tap to load photo
+          Tap to load 480px photo
         </span>
       </button>
     );
@@ -77,15 +76,18 @@ export const MediaImage: React.FC<MediaImageProps> = ({
 
   return (
     <img
-      src={displayWidth <= 480 && thumbUrl ? thumbUrl : src}
-      srcSet={thumbUrl ? `${thumbUrl} 400w, ${src} 1080w` : undefined}
-      sizes={thumbUrl ? `(max-width: 640px) 100vw, ${displayWidth}px` : undefined}
+      src={optimized.src}
+      srcSet={optimized.srcSet}
+      sizes={optimized.sizes}
       alt={alt}
       width={asset?.width}
       height={asset?.height}
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (optimized.usingVariant) optimized.onError();
+        else setFailed(true);
+      }}
       className={className}
       style={frameStyle}
     />

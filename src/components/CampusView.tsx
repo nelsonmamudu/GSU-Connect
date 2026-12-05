@@ -12,6 +12,7 @@ import {
   MessageCircle,
   Plus,
   Radio,
+  Timer,
   Users,
 } from 'lucide-react';
 import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types';
@@ -53,6 +54,8 @@ interface CampusViewProps {
   onBrowsePeople: () => void;
   /** Opens a chat thread (e.g. the class room for Up next). */
   onOpenChat?: (chatId: string) => void;
+  /** Opens the 25:00 Focus Room Pomodoro overlay. */
+  onOpenFocusRoom?: () => void;
   /** Derived streak day count. */
   streakDays?: number;
   /** The v2 shell header already renders the Campus title, week line and streak. */
@@ -119,6 +122,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
   onOpenAcademics,
   onBrowsePeople,
   onOpenChat,
+  onOpenFocusRoom,
   streakDays = 0,
   hideHeader = false,
 }) => {
@@ -431,6 +435,40 @@ export const CampusView: React.FC<CampusViewProps> = ({
             title="Study buddies"
             sub="Find coursemates to revise with"
           />
+          {onOpenFocusRoom && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic('medium');
+                onOpenFocusRoom();
+              }}
+              className="gx-press relative col-span-2 flex min-h-[88px] items-center gap-4 overflow-hidden rounded-[28px] bg-[#0e1513] p-4 text-left text-white shadow-card"
+            >
+              <span
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(60% 120% at 12% 50%, rgba(47,212,140,0.28), transparent 70%)',
+                }}
+                aria-hidden="true"
+              />
+              <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full border-[3px] border-[#2fd48c]/70 bg-[#2fd48c]/15 text-[#2fd48c]">
+                <Timer className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="relative min-w-0 flex-1">
+                <span className="block font-display text-[19px] font-bold leading-tight tracking-[-0.02em]">
+                  Focus room
+                </span>
+                <span className="mt-1 block text-[13px] leading-snug text-white/70">
+                  25:00 Pomodoro · finished blocks count toward your streak
+                </span>
+              </span>
+              <span className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2fd48c] px-3.5 py-2 text-[13px] font-bold text-[#03241a]">
+                Start
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </span>
+            </button>
+          )}
         </div>
       </section>
 

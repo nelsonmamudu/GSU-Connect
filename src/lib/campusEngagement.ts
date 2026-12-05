@@ -186,6 +186,46 @@ async function markToday(uid: string): Promise<void> {
   await load(uid);
 }
 
+/**
+ * Count a finished Focus Room session toward today's streak.
+ *
+ * Uses the same idempotent `record_campus_activity` RPC as daily visits with
+ * `p_counted_by: 'focus'`, then re-reads the snapshot so the header flame,
+ * StreakCard and leaderboard refresh without a reload. Returns `false` when
+ * offline, signed out, or the engagement migration has not run, so the caller
+ * never claims a sync that did not happen.
+ */
+export async function recordFocusSessionComplete(uid: string): Promise<{
+  synced: boolean;
+  snapshot: EngagementSnapshot | null;
+}> {
+  if (!uid || tablesMissing) return { synced: false, snapshot: null };
+  try {
+    const { error } = await supabase.rpc('record_campus_activity', {
+      p_day: todayKey(),
+      p_counted_by: 'focus',
+    });
+    if (error) {
+      if (
+        error.code === '42883' ||
+        error.code === 'PGRST202' ||
+        error.code === '42501' ||
+        /does not exist|permission denied/i.test(error.message || '')
+      ) {
+        tablesMissing = true;
+      }
+      return { synced: false, snapshot: null };
+    }
+  } catch {
+    return { synced: false, snapshot: null };
+  }
+  await load(uid);
+  return {
+    synced: cachedFor === uid && cached !== null,
+    snapshot: cachedFor === uid ? cached : null,
+  };
+}
+
 /* -------------------------------------------------------------------- hook */
 
 /**

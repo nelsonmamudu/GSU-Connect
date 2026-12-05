@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Calculator, ChevronRight, Users } from 'lucide-react';
+import { ArrowLeft, Calculator, ChevronRight, Timer, Users } from 'lucide-react';
 import { AppUser, formatCompactLevelLabel } from '../types';
 import { GlassSegmented } from './ui/Glass';
 import { haptic } from '../lib/haptics';
@@ -16,6 +16,8 @@ interface AcademicsViewProps {
   repository: React.ReactNode;
   timetable: React.ReactNode;
   onProfileUpdated?: () => void;
+  /** Opens the 25:00 Focus Room Pomodoro overlay. */
+  onOpenFocusRoom?: () => void;
   /** Shell deep-link into a section (e.g. Campus toolkit or Create → Share a file). */
   sectionRequest?: { section: AcademicsSection; nonce: number } | null;
 }
@@ -35,6 +37,7 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
   studyPartners,
   repository,
   timetable,
+  onOpenFocusRoom,
   sectionRequest = null,
 }) => {
   const initialRequest = sectionRequest?.section;
@@ -127,6 +130,28 @@ export const AcademicsView: React.FC<AcademicsViewProps> = ({
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
           </button>
+
+          {onOpenFocusRoom && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic('medium');
+                onOpenFocusRoom();
+              }}
+              className="gx-press flex min-h-[68px] items-center gap-3 rounded-[24px] border border-[#2fd48c]/30 bg-[#0e1513] p-3 text-left text-white shadow-card sm:col-span-2"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-[#2fd48c]/20 text-[#2fd48c]">
+                <Timer className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold">Focus room</span>
+                <span className="block text-[13px] text-white/70">
+                  25:00 Pomodoro · finished blocks count toward your streak
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-white/60" aria-hidden="true" />
+            </button>
+          )}
         </div>
       )}
 

@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  CheckCircle2,
   Download,
   Eye,
   Filter,
   GraduationCap,
+  HardDriveDownload,
   Plus,
   Search,
   Trash2,
   Upload,
+  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -23,7 +26,15 @@ import {
   ScopeTier,
   usePermissions,
 } from '../config/permissions';
-import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
+import { getFilePreviewKind } from '../utils/fileHelpers';
+import { saveFileToDevice } from '../lib/saveFile';
+import {
+  fetchResourceBlob,
+  getOfflineResourceBlob,
+  offlineSaveErrorMessage,
+  useOfflineLibrary,
+  type OfflineResourceMeta,
+} from '../lib/offlineLibrary';
 import { FilePreviewModal } from './FilePreviewModal';
 import {
   AcademicResource,
@@ -63,6 +74,31 @@ interface RepositoryViewProps {
   onLoadMore?: () => void;
   /** Incremented by Create → Share a file to open the upload sheet. */
   composeNonce?: number;
+  /** Live connectivity from the shell; gates new downloads, never saved files. */
+  isOnline?: boolean;
+}
+
+function resourceFromOfflineMeta(meta: OfflineResourceMeta): AcademicResource {
+  return {
+    id: meta.id,
+    title: meta.title,
+    description: meta.description,
+    category: meta.category as AcademicResource['category'],
+    faculty: meta.faculty,
+    department: meta.department,
+    level: meta.level as AcademicResource['level'],
+    courseCode: meta.courseCode,
+    fileName: meta.fileName,
+    mimeType: meta.mimeType,
+    fileSizeBytes: meta.fileSizeBytes,
+    fileData: meta.sourceUrl,
+    downloadCount: 0,
+    authorId: '',
+    authorName: meta.authorName,
+    authorRole: 'student',
+    approvalStatus: 'approved',
+    createdAt: null,
+  };
 }
 
 export const RepositoryView: React.FC<RepositoryViewProps> = ({
@@ -73,6 +109,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   loadingMore = false,
   onLoadMore,
   composeNonce = 0,
+  isOnline = true,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaculty, setSelectedFaculty] = useState<string>('All');
@@ -81,12 +118,19 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [sortBy, setSortBy] = useState<'newest' | 'downloads' | 'courseCode'>('newest');
   const [onlyMine, setOnlyMine] = useState(false);
+  const [onlyOffline, setOnlyOffline] = useState(false);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<AcademicResource | null>(null);
+  const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
+  const [previewIsOffline, setPreviewIsOffline] = useState(false);
+  const [openingPreviewId, setOpeningPreviewId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [savingOfflineId, setSavingOfflineId] = useState<string | null>(null);
+  const [confirmRemoveOfflineId, setConfirmRemoveOfflineId] = useState<string | null>(null);
+  const offline = useOfflineLibrary(currentUser.uid);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -162,9 +206,20 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     targetLevel: uploadLevel === 'General' ? null : uploadLevel,
   });
 
+  // Saved offline materials stay listed even before the server list arrives
+  // (e.g. opening Academics → Materials with no connection).
+  const mergedResources = useMemo(() => {
+    const known = new Set(resources.map((item) => item.id));
+    const offlineOnly = Object.values(offline.entries)
+      .filter((meta) => !known.has(meta.id))
+      .map(resourceFromOfflineMeta);
+    return offlineOnly.length > 0 ? [...offlineOnly, ...resources] : resources;
+  }, [resources, offline.entries]);
+
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = resources.filter((item) => {
+    const list = mergedResources.filter((item) => {
+      if (onlyOffline && !offline.entries[item.id]) return false;
       if (onlyMine && item.authorId !== currentUser.uid) return false;
       if (isPendingMaterial(item) || isRejectedMaterial(item)) {
         if (item.authorId !== currentUser.uid && !canReviewMaterial(item)) return false;
@@ -192,7 +247,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     }
     return list;
   }, [
-    resources,
+    mergedResources,
+    offline.entries,
     searchQuery,
     selectedFaculty,
     selectedDepartment,
@@ -200,7 +256,9 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     selectedCategory,
     sortBy,
     onlyMine,
+    onlyOffline,
     currentUser.uid,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   ]);
 
   const myDeptFaculty = userDeptObj?.faculty || 'All';
@@ -226,6 +284,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     setSelectedCategory('All');
     setSortBy('newest');
     setOnlyMine(false);
+    setOnlyOffline(false);
   };
 
   const toggleMyDeptLevel = () => {
@@ -345,17 +404,124 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     }
   };
 
+  const closePreview = () => {
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    setPreviewObjectUrl(null);
+    setPreviewIsOffline(false);
+    setPreviewItem(null);
+  };
+
+  useEffect(
+    () => () => {
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    },
+    [previewObjectUrl],
+  );
+
+  const handleSaveOffline = async (item: AcademicResource) => {
+    if (savingOfflineId) return;
+    setBannerError(null);
+    setUploadNotice(null);
+    if (!isOnline && !offline.entries[item.id]) {
+      setBannerError('You are offline. Connect to the internet once to save this file.');
+      return;
+    }
+    setSavingOfflineId(item.id);
+    try {
+      await offline.save(item);
+      haptic('success');
+      setUploadNotice(`"${item.title}" is saved on this phone and opens without internet.`);
+    } catch (err) {
+      setBannerError(offlineSaveErrorMessage(err));
+    } finally {
+      setSavingOfflineId(null);
+    }
+  };
+
+  const handleRemoveOffline = async (item: AcademicResource) => {
+    setConfirmRemoveOfflineId(null);
+    try {
+      await offline.remove(item.id);
+      haptic('light');
+      setUploadNotice(`Removed "${item.title}" from offline files on this phone.`);
+    } catch {
+      setBannerError('Could not remove the offline copy. Try again.');
+    }
+  };
+
+  const handleOpenPreview = async (item: AcademicResource) => {
+    if (openingPreviewId) return;
+    setBannerError(null);
+    setConfirmRemoveOfflineId(null);
+    if (offline.entries[item.id]) {
+      setOpeningPreviewId(item.id);
+      try {
+        const blob = await getOfflineResourceBlob(currentUser.uid, item.id);
+        if (blob) {
+          if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+          setPreviewObjectUrl(URL.createObjectURL(blob));
+          setPreviewIsOffline(true);
+          setPreviewItem(item);
+          return;
+        }
+      } finally {
+        setOpeningPreviewId(null);
+      }
+    }
+    if (!isOnline) {
+      setBannerError(
+        'This file is not saved offline yet. Connect once to preview it, or open a file marked Offline.',
+      );
+      return;
+    }
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    setPreviewObjectUrl(null);
+    setPreviewIsOffline(false);
+    setPreviewItem(item);
+  };
+
   const handleDownload = async (item: AcademicResource) => {
     setBannerError(null);
     setDownloadingId(item.id);
     try {
-      await downloadDataUrl(
-        item.fileData,
-        item.fileName || `${item.courseCode || 'gsu-resource'}`
-      );
-      await incrementResourceDownload(item.id);
+      const fileName = item.fileName || `${item.courseCode || 'gsu-resource'}`;
+      const cachedBlob = offline.entries[item.id]
+        ? await getOfflineResourceBlob(currentUser.uid, item.id)
+        : null;
+
+      if (cachedBlob) {
+        await saveFileToDevice({ blob: cachedBlob, fileName });
+        return;
+      }
+
+      if (!isOnline) {
+        throw new Error('You are offline. Only files marked Offline can be saved right now.');
+      }
+
+      // Fetch once: keep an offline copy on the phone AND hand the file to the
+      // device download / share sheet. A full offline quota must never block
+      // saving the file to the phone's own storage.
+      const blob = await fetchResourceBlob(item.fileData);
+      let offlineWarning: string | null = null;
+      try {
+        await offline.save(item, blob);
+      } catch (offlineErr) {
+        offlineWarning = offlineSaveErrorMessage(offlineErr);
+      }
+      await saveFileToDevice({ blob, fileName });
+      if (offlineWarning) {
+        setBannerError(`Saved to your device, but not kept offline: ${offlineWarning}`);
+      } else {
+        setUploadNotice(`Downloaded "${item.title}". It also opens offline here anytime.`);
+      }
+      if (isOnline) {
+        await incrementResourceDownload(item.id).catch(() => undefined);
+      }
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not complete download.');
+      const message = err instanceof Error ? err.message : 'Could not complete download.';
+      setBannerError(message);
+      // When invoked from FilePreviewModal, let the modal surface it in view too.
+      if (previewItem?.id === item.id) throw err;
     } finally {
       setDownloadingId(null);
     }
@@ -380,7 +546,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     try {
       await deleteAcademicResource(item.id);
       if (confirmDeleteId === item.id) setConfirmDeleteId(null);
-      if (previewItem?.id === item.id) setPreviewItem(null);
+      if (previewItem?.id === item.id) closePreview();
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not delete resource.');
     } finally {
@@ -399,6 +565,22 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              haptic('selection');
+              setOnlyOffline((v) => !v);
+            }}
+            aria-pressed={onlyOffline}
+            className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors ${
+              onlyOffline
+                ? 'chip-selected'
+                : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
+            }`}
+          >
+            <WifiOff className="h-4 w-4" aria-hidden="true" />
+            Offline{offline.ready ? ` (${offline.count})` : ''}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -538,7 +720,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                Showing {filteredResources.length} of {resources.length} study materials
+                Showing {filteredResources.length} of {mergedResources.length} study materials
               </span>
             </span>
             <button
@@ -660,14 +842,18 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <BookOpen className="w-6 h-6" />
           </div>
           <h3 className="text-sm font-bold text-ink">
-            {resources.length === 0
-              ? 'No academic materials uploaded yet'
-              : 'No matching resources found'}
+            {onlyOffline
+              ? 'No offline files saved yet'
+              : mergedResources.length === 0
+                ? 'No academic materials uploaded yet'
+                : 'No matching resources found'}
           </h3>
           <p className="text-xs text-ink-muted max-w-sm mx-auto">
-            {resources.length === 0
-              ? 'Be the first to upload past questions, lecture handouts, or lab manuals for your department.'
-              : 'Try adjusting your faculty, department, level, or course code search.'}
+            {onlyOffline
+              ? 'Tap Save offline on any past question or handout to keep it on this phone and read it with no internet.'
+              : mergedResources.length === 0
+                ? 'Be the first to upload past questions, lecture handouts, or lab manuals for your department.'
+                : 'Try adjusting your faculty, department, level, or course code search.'}
           </p>
           {hasActiveFilters ? (
             <button
@@ -693,7 +879,9 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           {filteredResources.map((item) => {
             const canDelete =
               item.authorId === currentUser.uid || isAdminUser(currentUser);
+            const isSavedOffline = Boolean(offline.entries[item.id]);
             const isPreviewable =
+              isSavedOffline ||
               getFilePreviewKind(item.mimeType, item.fileName, item.fileData) !== null;
             return (
               <article
@@ -783,30 +971,93 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                           <span className="inline-flex items-center rounded bg-surface px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-ink-muted">
                             {formatFileSize(item.fileSizeBytes)}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-ink-muted">
-                            <Download className="h-2.5 w-2.5" aria-hidden="true" />
-                            {item.downloadCount}
-                          </span>
+                          {!offline.entries[item.id] && (
+                            <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-ink-muted">
+                              <Download className="h-2.5 w-2.5" aria-hidden="true" />
+                              {item.downloadCount}
+                            </span>
+                          )}
+                          {isSavedOffline && (
+                            <span
+                              data-offline-badge={item.id}
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink"
+                            >
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                              Offline
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                       {isPreviewable && (
                         <button
                           type="button"
-                          onClick={() => setPreviewItem(item)}
+                          onClick={() => void handleOpenPreview(item)}
+                          disabled={openingPreviewId === item.id}
                           aria-label={`Preview ${item.title}`}
-                          title="Preview material"
-                          className="min-w-[38px] min-h-[44px] px-2.5 rounded-xl border border-line/80 glass-card hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          title={isSavedOffline ? 'Preview (works offline)' : 'Preview material'}
+                          className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-line/80 bg-surface hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-60 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Preview</span>
+                          <span className="hidden sm:inline">
+                            {openingPreviewId === item.id ? 'Opening...' : 'Preview'}
+                          </span>
                         </button>
                       )}
+
+                      {isSavedOffline ? (
+                        confirmRemoveOfflineId === item.id ? (
+                          <span className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleRemoveOffline(item)}
+                              className="min-h-[44px] rounded-xl bg-danger px-2.5 text-[12px] font-semibold text-danger-on cursor-pointer"
+                            >
+                              Remove offline
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRemoveOfflineId(null)}
+                              aria-label={`Keep ${item.title} offline`}
+                              className="min-h-[44px] rounded-xl border border-line bg-surface px-2.5 text-[12px] font-semibold text-ink-soft cursor-pointer"
+                            >
+                              Keep
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('selection');
+                              setConfirmRemoveOfflineId(item.id);
+                            }}
+                            aria-label={`${item.title} saved offline. Tap to remove offline copy`}
+                            title="Saved offline — tap to free space"
+                            className="min-h-[44px] px-2.5 rounded-xl border border-brand-line bg-brand-subtle text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Saved</span>
+                          </button>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveOffline(item)}
+                          disabled={savingOfflineId === item.id || (!isOnline && !item.fileData.startsWith('data:'))}
+                          aria-label={`Save ${item.title} for offline reading`}
+                          title="Save on this phone to read without internet"
+                          className="min-h-[44px] px-2.5 rounded-xl border border-line/80 bg-surface hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                        >
+                          <HardDriveDownload className="w-3.5 h-3.5" />
+                          <span>{savingOfflineId === item.id ? 'Saving...' : 'Offline'}</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleDownload(item)}
+                        onClick={() => void handleDownload(item)}
                         disabled={downloadingId === item.id}
                         className="min-h-[44px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
@@ -1118,14 +1369,15 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             ? {
                 fileName: previewItem.fileName,
                 mimeType: previewItem.mimeType,
-                dataUrl: previewItem.fileData,
+                dataUrl: previewObjectUrl ?? previewItem.fileData,
                 subtitle: `${previewItem.courseCode} · ${previewItem.category} · ${formatFileSize(
                   previewItem.fileSizeBytes
                 )}`,
+                offline: previewIsOffline,
               }
             : null
         }
-        onClose={() => setPreviewItem(null)}
+        onClose={closePreview}
         onDownload={previewItem ? () => handleDownload(previewItem) : undefined}
       />
     </div>
