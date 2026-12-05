@@ -328,6 +328,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenAdminPanel,
   stats,
 }) => {
+  const avatarModalTitleId = React.useId();
+  const passwordModalTitleId = React.useId();
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   // Lite Mode is a device preference, not an account one: it is about this
   // phone's data, and it defaults from what the browser reports about the link.
@@ -2220,10 +2222,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-5 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={avatarModalTitleId}
           >
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-ink">
+                <h3 id={avatarModalTitleId} className="text-base font-bold text-ink">
                   Profile Photo &amp; Avatar
                 </h3>
                 <p className="text-xs text-ink-muted">
@@ -2364,9 +2369,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={passwordModalTitleId}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={passwordModalTitleId} className="text-base font-bold text-ink">
                 Change Password
               </h3>
               <button

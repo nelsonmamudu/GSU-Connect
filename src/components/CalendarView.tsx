@@ -121,6 +121,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onLoadMore,
   composeNonce = 0,
 }) => {
+  const entryModalTitleId = React.useId();
   const canManage = usePermissions(currentUser).canEditTimetable;
   const isAdmin = isAdminUser(currentUser);
 
@@ -624,9 +625,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {modalOpen && canManage && (
         <OverlayPortal>
         <div className="scrim z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={entryModalTitleId}
+          >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink">
+              <h3 id={entryModalTitleId} className="text-base font-bold text-ink">
                 {editingEvent ? 'Update Timetable Entry' : 'New Timetable / Event Entry'}
               </h3>
               <button

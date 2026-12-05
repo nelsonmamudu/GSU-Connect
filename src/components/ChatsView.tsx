@@ -306,6 +306,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   onOpenProfile,
   onExplore,
 }) => {
+  const groupPollTitleId = React.useId();
+  const photoDraftTitleId = React.useId();
+  const docDraftTitleId = React.useId();
+  const shareEventTitleId = React.useId();
+  const shareContactTitleId = React.useId();
+
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
@@ -5426,11 +5432,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Create Group Poll Modal */}
       {pollModalOpen && activeChat && activeChat.type !== 'dm' && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-6 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-6 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={groupPollTitleId}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-brand" />
-                <h3 className="text-base font-bold text-ink">
+                <h3 id={groupPollTitleId} className="text-base font-bold text-ink">
                   Create Group Poll
                 </h3>
               </div>
@@ -5543,11 +5554,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Gallery Image Preview & Caption Modal */}
       {imageDraft && activeChat && (
         <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={photoDraftTitleId}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <ImageIcon className="w-5 h-5 text-info shrink-0" />
-                <h3 className="text-base font-bold text-ink truncate">
+                <h3 id={photoDraftTitleId} className="text-base font-bold text-ink truncate">
                   Send Photo
                 </h3>
               </div>
@@ -5631,11 +5647,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Document Preview & Caption Modal */}
       {docDraft && activeChat && (
         <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={docDraftTitleId}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
                 <FileText className="w-5 h-5 text-info shrink-0" />
-                <h3 className="text-base font-bold text-ink truncate">
+                <h3 id={docDraftTitleId} className="text-base font-bold text-ink truncate">
                   Send Document
                 </h3>
               </div>
@@ -5699,11 +5720,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Share Event / Reminder Modal */}
       {eventModalOpen && activeChat && (
         <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={shareEventTitleId}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CalendarDays className="w-5 h-5 text-warn" />
-                <h3 className="text-base font-bold text-ink">
+                <h3 id={shareEventTitleId} className="text-base font-bold text-ink">
                   Share Campus Event
                 </h3>
               </div>
@@ -5821,11 +5847,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* Share Verified GSU Contact Modal */}
       {contactModalOpen && activeChat && (
         <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-3 shadow-overlay">
+          <div
+            className="w-full sm:max-w-md max-h-[85dvh] flex flex-col bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-3 shadow-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={shareContactTitleId}
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Contact className="w-5 h-5 text-info" />
-                <h3 className="text-base font-bold text-ink">
+                <h3 id={shareContactTitleId} className="text-base font-bold text-ink">
                   Share GSU Contact
                 </h3>
               </div>

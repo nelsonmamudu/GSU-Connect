@@ -88,7 +88,7 @@ const meFor = () => {
   if (persona === 'suspended') return profile({ status: 'suspended', rejection_reason: 'Repeated spam reports from multiple students.' });
   if (persona === 'recovery') return profile({});
   if (persona === 'rejected') return profile({ status: 'rejected', rejection_reason: 'The uploaded document does not show a matric number that matches the one entered. Please upload a clearer ID card or admission letter.' });
-  return profile({});
+  return { ...people[0] };
 };
 
 /* ------------------------------------------------------------------ *
@@ -96,50 +96,50 @@ const meFor = () => {
  * ------------------------------------------------------------------ */
 
 const chats = [
-  { id: 'c-200l-env', name: '200L Environmental Management', department: 'Environmental Management', level: '200', group_type: 'class', is_group: true, last_message: 'Ibrahim: The lab report template is in the materials tab.', last_message_at: iso(6), created_by: 'u-ibrahim', created_at: iso(60 * 24 * 30) },
-  { id: 'c-science', name: 'Science Faculty', department: 'Science', group_type: 'faculty', is_group: true, last_message: 'Dr. Okafor: CSC 205 moves to Lecture Hall B from Monday.', last_message_at: iso(42), created_by: 'u-okafor', created_at: iso(60 * 24 * 90) },
-  { id: 'c-dm-ibrahim', name: null, group_type: 'dm', is_group: false, last_message: 'See you at the library at 6.', last_message_at: iso(12), created_at: iso(60 * 24 * 10) },
-  { id: 'c-dm-fatima', name: null, group_type: 'dm', is_group: false, last_message: 'Thanks! I will send the notes tonight.', last_message_at: iso(150), created_at: iso(60 * 24 * 4) },
-  { id: 'c-study', name: 'CSC 205 Study Group', group_type: 'custom', is_group: true, last_message: 'Halima: Who has the past questions?', last_message_at: iso(60 * 5), created_by: 'u-me', created_at: iso(60 * 24 * 7) },
+  { id: '00000000-0000-4000-8000-0000000000c1', name: '200L Environmental Management', department: 'Environmental Management', level: '200', group_type: 'class', is_group: true, last_message: 'Ibrahim: The lab report template is in the materials tab.', last_message_at: iso(6), created_by: 'u-ibrahim', created_at: iso(60 * 24 * 30) },
+  { id: '00000000-0000-4000-8000-0000000000c2', name: 'Science Faculty', department: 'Science', group_type: 'faculty', is_group: true, last_message: 'Dr. Okafor: CSC 205 moves to Lecture Hall B from Monday.', last_message_at: iso(42), created_by: 'u-okafor', created_at: iso(60 * 24 * 90) },
+  { id: '00000000-0000-4000-8000-0000000000c3', name: null, group_type: 'dm', is_group: false, last_message: 'See you at the library at 6.', last_message_at: iso(12), created_at: iso(60 * 24 * 10) },
+  { id: '00000000-0000-4000-8000-0000000000c4', name: null, group_type: 'dm', is_group: false, last_message: 'Thanks! I will send the notes tonight.', last_message_at: iso(150), created_at: iso(60 * 24 * 4) },
+  { id: '00000000-0000-4000-8000-0000000000c5', name: 'CSC 205 Study Group', group_type: 'custom', is_group: true, last_message: 'Halima: Who has the past questions?', last_message_at: iso(60 * 5), created_by: 'u-me', created_at: iso(60 * 24 * 7) },
 ];
 
 const chatMembers = [
-  { user_id: 'u-me', chat_id: 'c-200l-env', is_pinned: true, unread_count: 3, joined_at: iso(60 * 24 * 30) },
-  { user_id: 'u-me', chat_id: 'c-science', is_pinned: false, unread_count: 1, joined_at: iso(60 * 24 * 90) },
-  { user_id: 'u-me', chat_id: 'c-dm-ibrahim', is_pinned: false, unread_count: 2, joined_at: iso(60 * 24 * 10) },
-  { user_id: 'u-me', chat_id: 'c-dm-fatima', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 4) },
-  { user_id: 'u-me', chat_id: 'c-study', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 7) },
-  { user_id: 'u-ibrahim', chat_id: 'c-200l-env', joined_at: iso(60 * 24 * 30) },
-  { user_id: 'u-yusuf', chat_id: 'c-200l-env', joined_at: iso(60 * 24 * 30) },
-  { user_id: 'u-ibrahim', chat_id: 'c-dm-ibrahim', joined_at: iso(60 * 24 * 10) },
-  { user_id: 'u-fatima', chat_id: 'c-dm-fatima', joined_at: iso(60 * 24 * 4) },
-  { user_id: 'u-ibrahim', chat_id: 'c-study', joined_at: iso(60 * 24 * 7) },
-  { user_id: 'u-halima', chat_id: 'c-study', joined_at: iso(60 * 24 * 7) },
-  { user_id: 'u-okafor', chat_id: 'c-science', joined_at: iso(60 * 24 * 90) },
-  { user_id: 'u-mshelia', chat_id: 'c-science', joined_at: iso(60 * 24 * 90) },
+  { user_id: 'u-me', chat_id: '00000000-0000-4000-8000-0000000000c1', is_pinned: true, unread_count: 3, joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-me', chat_id: '00000000-0000-4000-8000-0000000000c2', is_pinned: false, unread_count: 1, joined_at: iso(60 * 24 * 90) },
+  { user_id: 'u-me', chat_id: '00000000-0000-4000-8000-0000000000c3', is_pinned: false, unread_count: 2, joined_at: iso(60 * 24 * 10) },
+  { user_id: 'u-me', chat_id: '00000000-0000-4000-8000-0000000000c4', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 4) },
+  { user_id: 'u-me', chat_id: '00000000-0000-4000-8000-0000000000c5', is_pinned: false, unread_count: 0, joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-ibrahim', chat_id: '00000000-0000-4000-8000-0000000000c1', joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-yusuf', chat_id: '00000000-0000-4000-8000-0000000000c1', joined_at: iso(60 * 24 * 30) },
+  { user_id: 'u-ibrahim', chat_id: '00000000-0000-4000-8000-0000000000c3', joined_at: iso(60 * 24 * 10) },
+  { user_id: 'u-fatima', chat_id: '00000000-0000-4000-8000-0000000000c4', joined_at: iso(60 * 24 * 4) },
+  { user_id: 'u-ibrahim', chat_id: '00000000-0000-4000-8000-0000000000c5', joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-halima', chat_id: '00000000-0000-4000-8000-0000000000c5', joined_at: iso(60 * 24 * 7) },
+  { user_id: 'u-okafor', chat_id: '00000000-0000-4000-8000-0000000000c2', joined_at: iso(60 * 24 * 90) },
+  { user_id: 'u-mshelia', chat_id: '00000000-0000-4000-8000-0000000000c2', joined_at: iso(60 * 24 * 90) },
 ];
 
 const messages = [
-  { id: 'm1', chat_id: 'c-200l-env', sender_id: 'u-ibrahim', content: 'Good morning everyone. Has the lab report template been posted?', created_at: iso(400) },
-  { id: 'm2', chat_id: 'c-200l-env', sender_id: 'u-yusuf', content: 'Yes, Dr. Mshelia put it on the notice board yesterday.', created_at: iso(380), reactions: { 'u-ibrahim': '👍', 'u-yusuf': '😂' } },
-  { id: 'm3', chat_id: 'c-200l-env', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Confirmed. I already downloaded it — soil sampling data goes on page 4.', created_at: iso(300) },
-  { id: 'm4', chat_id: 'c-200l-env', sender_id: 'u-ibrahim', content: 'The lab report template is in the materials tab.', created_at: iso(6) },
-  { id: 'm5', chat_id: 'c-science', sender_id: 'u-okafor', content: 'CSC 205 moves to Lecture Hall B from Monday. The 8am slot is unchanged.', created_at: iso(42) },
-  { id: 'm6', chat_id: 'c-dm-ibrahim', sender_id: 'u-ibrahim', content: 'Are you coming to the library tonight?', created_at: iso(20) },
-  { id: 'm7', chat_id: 'c-dm-ibrahim', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Yes, around 6. I will bring the CSC 205 past questions.', created_at: iso(16) },
-  { id: 'm8', chat_id: 'c-dm-ibrahim', sender_id: 'u-ibrahim', content: 'See you at the library at 6.', created_at: iso(12) },
-  { id: 'm9', chat_id: 'c-dm-fatima', sender_id: 'u-fatima', content: 'Do you have the environmental law notes from last week?', created_at: iso(170) },
-  { id: 'm10', chat_id: 'c-dm-fatima', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Sending them now.', created_at: iso(155) },
-  { id: 'm11', chat_id: 'c-dm-fatima', sender_id: 'u-fatima', content: 'Thanks! I will send the notes tonight.', created_at: iso(150) },
-  { id: 'm12', chat_id: 'c-study', sender_id: 'u-halima', content: 'Who has the past questions?', created_at: iso(60 * 5) },
+  { id: 'm1', chat_id: '00000000-0000-4000-8000-0000000000c1', sender_id: 'u-ibrahim', content: 'Good morning everyone. Has the lab report template been posted?', created_at: iso(400) },
+  { id: 'm2', chat_id: '00000000-0000-4000-8000-0000000000c1', sender_id: 'u-yusuf', content: 'Yes, Dr. Mshelia put it on the notice board yesterday.', created_at: iso(380), reactions: { 'u-ibrahim': '👍', 'u-yusuf': '😂' } },
+  { id: 'm3', chat_id: '00000000-0000-4000-8000-0000000000c1', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Confirmed. I already downloaded it — soil sampling data goes on page 4.', created_at: iso(300) },
+  { id: 'm4', chat_id: '00000000-0000-4000-8000-0000000000c1', sender_id: 'u-ibrahim', content: 'The lab report template is in the materials tab.', created_at: iso(6) },
+  { id: 'm5', chat_id: '00000000-0000-4000-8000-0000000000c2', sender_id: 'u-okafor', content: 'CSC 205 moves to Lecture Hall B from Monday. The 8am slot is unchanged.', created_at: iso(42) },
+  { id: 'm6', chat_id: '00000000-0000-4000-8000-0000000000c3', sender_id: 'u-ibrahim', content: 'Are you coming to the library tonight?', created_at: iso(20) },
+  { id: 'm7', chat_id: '00000000-0000-4000-8000-0000000000c3', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Yes, around 6. I will bring the CSC 205 past questions.', created_at: iso(16) },
+  { id: 'm8', chat_id: '00000000-0000-4000-8000-0000000000c3', sender_id: 'u-ibrahim', content: 'See you at the library at 6.', created_at: iso(12) },
+  { id: 'm9', chat_id: '00000000-0000-4000-8000-0000000000c4', sender_id: 'u-fatima', content: 'Do you have the environmental law notes from last week?', created_at: iso(170) },
+  { id: 'm10', chat_id: '00000000-0000-4000-8000-0000000000c4', sender_id: 'u-me', sender_name: 'Amina Bello Musa', content: 'Sending them now.', created_at: iso(155) },
+  { id: 'm11', chat_id: '00000000-0000-4000-8000-0000000000c4', sender_id: 'u-fatima', content: 'Thanks! I will send the notes tonight.', created_at: iso(150) },
+  { id: 'm12', chat_id: '00000000-0000-4000-8000-0000000000c5', sender_id: 'u-halima', content: 'Who has the past questions?', created_at: iso(60 * 5) },
 ];
 
 const announcements = [
-  { id: 'a1', title: 'CSC 205 moves to Lecture Hall B for the rest of the semester', body: 'Starting Monday, all CSC 205 lectures hold in Lecture Hall B, Block C. The 8am slot is unchanged. Bring your course outline to the first session.', scope: 'Science', scope_tier: 'faculty', target_faculty: 'Science', author_id: 'u-okafor', author_name: 'Dr. Emeka Okafor', author_role: 'lecturer', created_at: iso(42), expires_at: day(14), approval_status: 'approved' },
-  { id: 'a2', title: '200L Environmental Management: lab report deadline', body: 'Hard copies of the soil sampling report are due at the department office on Friday by 4pm. Late submissions lose 10 marks.', scope: '200 Level', scope_tier: 'level', target_level: '200', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dr. Grace Mshelia', author_role: 'dept_admin', created_at: iso(180), expires_at: day(3), approval_status: 'approved' },
-  { id: 'a3', title: 'Second semester course registration closes Friday', body: 'The portal closes at 11:59pm. Students with outstanding fees should see the bursary before registering.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(400), expires_at: day(5), approval_status: 'approved' },
-  { id: 'a4', title: 'Departmental seminar: wetlands and urban drainage', body: 'Guest speaker from the State Ministry of Environment. Attendance counts toward your seminar score.', scope: 'Environmental Management', scope_tier: 'department', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dept. of Environmental Management', author_role: 'dept_admin', created_at: iso(1500), expires_at: day(9), approval_status: 'approved' },
-  { id: 'a5', title: 'Library extends opening hours during exams', body: 'The main library now opens 7am to 11pm from Monday to Saturday. Bring your student ID.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(2600), expires_at: day(21), approval_status: 'approved' },
+  { id: '00000000-0000-4000-8000-0000000000a1', title: 'CSC 205 moves to Lecture Hall B for the rest of the semester', body: 'Starting Monday, all CSC 205 lectures hold in Lecture Hall B, Block C. The 8am slot is unchanged. Bring your course outline to the first session.', scope: 'Science', scope_tier: 'faculty', target_faculty: 'Science', author_id: 'u-okafor', author_name: 'Dr. Emeka Okafor', author_role: 'lecturer', created_at: iso(42), expires_at: day(14), approval_status: 'approved' },
+  { id: '00000000-0000-4000-8000-0000000000a2', title: '200L Environmental Management: lab report deadline', body: 'Hard copies of the soil sampling report are due at the department office on Friday by 4pm. Late submissions lose 10 marks.', scope: '200 Level', scope_tier: 'level', target_level: '200', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dr. Grace Mshelia', author_role: 'dept_admin', created_at: iso(180), expires_at: day(3), approval_status: 'approved' },
+  { id: '00000000-0000-4000-8000-0000000000a3', title: 'Second semester course registration closes Friday', body: 'The portal closes at 11:59pm. Students with outstanding fees should see the bursary before registering.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(400), expires_at: day(5), approval_status: 'approved' },
+  { id: '00000000-0000-4000-8000-0000000000a4', title: 'Departmental seminar: wetlands and urban drainage', body: 'Guest speaker from the State Ministry of Environment. Attendance counts toward your seminar score.', scope: 'Environmental Management', scope_tier: 'department', target_department: 'Environmental Management', author_id: 'u-mshelia', author_name: 'Dept. of Environmental Management', author_role: 'dept_admin', created_at: iso(1500), expires_at: day(9), approval_status: 'approved' },
+  { id: '00000000-0000-4000-8000-0000000000a5', title: 'Library extends opening hours during exams', body: 'The main library now opens 7am to 11pm from Monday to Saturday. Bring your student ID.', scope: 'All GSU', scope_tier: 'global', author_id: 'u-registry', author_name: 'Registry Office', author_role: 'faculty_admin', created_at: iso(2600), expires_at: day(21), approval_status: 'approved' },
 ];
 
 const events = [
@@ -156,11 +156,31 @@ const resources = [
   { id: 'r4', uploaded_by: 'u-halima', title: 'GST 201 Communication Skills summary', department: 'General Studies', level: '100', course_code: 'GST 201', downloads: 211, file_url: 'https://example.invalid/gst201.pdf', created_at: iso(60 * 24 * 30), approval_status: 'approved' },
 ];
 
+const envelope = (category, text) =>
+  `__GSU_META__:${JSON.stringify({ __gsu: 1, category, text, updatedAt: new Date().toISOString() })}`;
+
+// Matches migration 20261244: named Pulse posts keep expires_at NULL and carry
+// author_department; whispers are anonymous and expire after 7 days.
 const confessions = [
-  { id: 'g1', content: 'LT2 air conditioning is finally working. Miracles do happen.', status: 'approved', post_as: 'Campus Gist', author_name: null, created_at: iso(180), expires_at: day(30) },
-  { id: 'g2', content: 'Does anyone have the CSC 305 slides from last week? The group chat link expired.', status: 'approved', post_as: 'Lecture Hall', author_name: null, created_at: iso(95), expires_at: day(30) },
-  { id: 'g3', content: 'The canteen jollof has changed hands. Verdict: better rice, worse stew.', status: 'approved', post_as: 'Confession', author_name: null, created_at: iso(30), expires_at: day(30) },
-  { id: 'g4', content: 'Final year project defence schedule is out. Check the department board.', status: 'approved', post_as: 'Campus Gist', author_name: null, created_at: iso(300), expires_at: day(30) },
+  { id: 'p1', content: envelope('Lecture Hall', 'CSC 205 past questions (2019–2024) are compiled in one PDF in the repository under Past Questions.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(35), expires_at: null, media_url: null, media_type: null },
+  { id: 'p2', content: envelope('Campus Gist', 'Where should we hold Friday revision for ENV 201?'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(70), expires_at: null, media_url: null, media_type: null,
+    poll_question: 'Friday revision venue for ENV 201?', poll_options: ['Main Library, 2nd floor', 'LT2 reading room', 'Online voice call'], poll_ends_at: day(2) },
+  { id: 'p3', content: envelope('Shoutout', 'Big thank you to Dr. Mshelia for staying back after practicals to walk us through soil sampling!'), status: 'approved', post_as: 'named', author_id: 'u-me', author_name: 'Amina Bello Musa', author_department: 'Environmental Management', created_at: iso(140), expires_at: null, media_url: null, media_type: null },
+  { id: 'w1', content: envelope('Confession', 'The canteen jollof has changed hands. Verdict: better rice, worse stew.'), status: 'approved', post_as: 'anonymous', author_id: 'u-halima', author_name: null, author_department: null, created_at: iso(25), expires_at: day(7) },
+  { id: 'w2', content: envelope('Lecture Hall', 'LT2 air conditioning is finally working. Miracles do happen.'), status: 'approved', post_as: 'anonymous', author_id: 'u-ibrahim', author_name: null, author_department: null, created_at: iso(90), expires_at: day(7) },
+];
+
+const confessionUpvotes = [
+  { confession_id: 'p1', user_id: 'u-fatima' },
+  { confession_id: 'p1', user_id: 'u-yusuf' },
+  { confession_id: 'p3', user_id: 'u-ibrahim' },
+  { confession_id: 'w1', user_id: 'u-yusuf' },
+];
+
+const pollVotes = [
+  { post_id: 'p2', user_id: 'u-ibrahim', option_index: 0 },
+  { post_id: 'p2', user_id: 'u-fatima', option_index: 0 },
+  { post_id: 'p2', user_id: 'u-halima', option_index: 1 },
 ];
 
 const statuses = [
@@ -175,14 +195,14 @@ const appSettings = [
 ];
 
 const notifications = [
-  { id: 'nt1', user_id: 'u-me', kind: 'announcement', title: 'New notice: CSC 205 moves to Lecture Hall B', body: 'Dr. Emeka Okafor posted a notice for Science faculty.', link: 'notices', read_at: null, created_at: iso(42) },
-  { id: 'nt2', user_id: 'u-me', kind: 'message', title: 'Ibrahim Sani sent a message', body: 'See you at the library at 6.', link: 'chat:c-dm-ibrahim', read_at: null, created_at: iso(12) },
-  { id: 'nt3', user_id: 'u-me', kind: 'message', title: '3 new messages in 200L Environmental Management', body: 'The lab report template is in the materials tab.', link: 'chat:c-200l-env', read_at: null, created_at: iso(6) },
+  { id: 'nt1', user_id: 'u-me', kind: 'notice', title: 'New notice: CSC 205 moves to Lecture Hall B', body: 'Dr. Emeka Okafor posted a notice for Science faculty.', link: '?notice=00000000-0000-4000-8000-0000000000a1', read_at: null, created_at: iso(42) },
+  { id: 'nt2', user_id: 'u-me', kind: 'chat', title: 'Ibrahim Sani sent a message', body: 'See you at the library at 6.', link: '?chat=00000000-0000-4000-8000-0000000000c3', read_at: null, created_at: iso(12) },
+  { id: 'nt3', user_id: 'u-me', kind: 'chat', title: '3 new messages in 200L Environmental Management', body: 'The lab report template is in the materials tab.', link: '?chat=00000000-0000-4000-8000-0000000000c1', read_at: null, created_at: iso(6) },
   { id: 'nt4', user_id: 'u-me', kind: 'system', title: 'Your account is approved', body: 'Welcome to GSU Connect. Find your classmates in Campus.', link: 'campus', read_at: iso(60 * 24 * 30), created_at: iso(60 * 24 * 31) },
 ];
 
 const reports = [
-  { id: 'rp1', chat_id: 'c-science', message_id: 'm5', message_text: 'Someone posted a link to a fake exam timetable.', reported_user_id: 'u-yusuf', reporter_id: 'u-halima', reason: 'misinformation', details: 'The link asks for matric numbers.', status: 'open', created_at: iso(90), updated_at: iso(90) },
+  { id: 'rp1', chat_id: '00000000-0000-4000-8000-0000000000c2', message_id: 'm5', message_text: 'Someone posted a link to a fake exam timetable.', reported_user_id: 'u-yusuf', reporter_id: 'u-halima', reason: 'misinformation', details: 'The link asks for matric numbers.', status: 'open', created_at: iso(90), updated_at: iso(90) },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -218,7 +238,8 @@ const TABLE = {
   app_settings: () => appSettings,
   departments: () => departments,
   chat_invites: () => [],
-  confession_upvotes: () => [],
+  confession_upvotes: () => confessionUpvotes.filter((v) => v.user_id === 'u-me'),
+  poll_votes: () => pollVotes.filter((v) => v.user_id === 'u-me'),
   entry_config: () => [{ graduation_class_year: 2026, session_end_year: 2027 }],
   entry_changes: () => [],
 };
@@ -246,15 +267,24 @@ function applyQuery(rows, url) {
       const needle = value.replace(/%/g, '').toLowerCase();
       out = out.filter((r) => eq(r).toLowerCase().includes(needle));
     } else if (op === 'or') {
-      const clauses = value.replace(/^\(|\)$/g, '').split(',');
+      // Handles nested operators such as or(expires_at.is.null,expires_at.gt.<iso>).
+      const inner = value.replace(/^\(|\)$/g, '');
+      const groups = inner.split(/\),and\(|\),or\(/).map((g) => g.replace(/^and\(|^or\(|[()]$/g, ''));
+      const matchClause = (r, c) => {
+        const [col, o, ...v] = c.split('.');
+        const raw = v.join('.');
+        const val = raw.replace(/%/g, '').toLowerCase();
+        if (o === 'is') return raw === 'null' ? r[col] === null || r[col] === undefined : r[col] === (raw === 'true');
+        if (o === 'not') return raw === 'null' ? r[col] !== null && r[col] !== undefined : true;
+        if (o === 'gt') return r[col] != null && String(r[col]) > raw;
+        if (o === 'gte') return r[col] != null && String(r[col]) >= raw;
+        if (o === 'lt') return r[col] != null && String(r[col]) < raw;
+        if (o === 'ilike' || o === 'like') return String(r[col] ?? '').toLowerCase().includes(val);
+        if (o === 'eq') return String(r[col] ?? '') === raw;
+        return false;
+      };
       out = out.filter((r) =>
-        clauses.some((c) => {
-          const [col, o, ...v] = c.split('.');
-          const val = v.join('.').replace(/%/g, '').toLowerCase();
-          if (o === 'ilike' || o === 'like') return String(r[col] ?? '').toLowerCase().includes(val);
-          if (o === 'eq') return String(r[col] ?? '') === v.join('.');
-          return false;
-        })
+        groups.some((g) => g.split(',').every((c) => matchClause(r, c)))
       );
     }
   }
@@ -272,6 +302,8 @@ function applyQuery(rows, url) {
   return out;
 }
 
+const notificationPrefs = { push_enabled: false, notices: true, chats: true, moderation: true, quiet_hours_start: null, quiet_hours_end: null };
+
 const rpcResults = {
   entry_config: { graduationClassYear: 2026, sessionEndYear: 2027, sessionLabel: '2026/2027' },
   session_end_year: 2027,
@@ -285,14 +317,14 @@ const rpcResults = {
   founder_account: ['founder', 'admin'].includes(persona) ? 'u-me' : null,
   my_staff_vouches: [],
   my_recovery_status: null,
-  my_notification_preferences: { messages: true, announcements: true, campus: true },
+  my_notification_preferences: () => ({ ...notificationPrefs }),
   notifications_unread_count: 3,
   notifications_page: notifications,
   notice_ack_state: null,
   notice_acknowledgers: [],
   staff_vouch_candidates: [],
   search_people: people.slice(1, 6),
-  start_dm: 'c-dm-ibrahim',
+  start_dm: '00000000-0000-4000-8000-0000000000c3',
   review_signup: null,
   set_role: null,
   confirm_review_level: null,
@@ -323,10 +355,33 @@ const rpcResults = {
 };
 
 /** Mutations the UI performs during a tour: keep them in memory. */
+const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes };
+
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
-  if (method === 'PATCH' || method === 'PUT') return rows[0] ?? {};
-  if (method === 'DELETE') return null;
+  const store = ARRAY_TABLES[table];
+  if (method === 'PATCH' || method === 'PUT') {
+    if (!store) return rows[0] ?? {};
+    const targets = new Set(applyQuery(store, url));
+    for (const row of store) if (targets.has(row)) Object.assign(row, rows[0] ?? {});
+    return rows[0] ?? {};
+  }
+  if (method === 'DELETE') {
+    if (!store) return null;
+    const targets = new Set(applyQuery(store, url));
+    for (let i = store.length - 1; i >= 0; i--) if (targets.has(store[i])) store.splice(i, 1);
+    return null;
+  }
+  if (table === 'confessions') {
+    const row = { created_at: new Date().toISOString(), ...rows[0] };
+    confessions.unshift(row);
+    return row;
+  }
+  if (table === 'announcements' || table === 'events' || table === 'resources') {
+    const row = { id: `${table}-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
+    store.unshift(row);
+    return row;
+  }
   if (table === 'messages') {
     const row = { id: `m-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
     messages.push(row);
@@ -359,6 +414,8 @@ function json(res, status, body) {
 /** Feedback left by the last local sign-up attempt (see capture script). */
 let signupFeedback = null;
 
+const INITIAL_SNAPSHOT = JSON.parse(JSON.stringify(ARRAY_TABLES));
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   if (req.method === 'OPTIONS') {
@@ -376,6 +433,14 @@ const server = createServer(async (req, res) => {
   }
 
   const path = url.pathname;
+
+  if (path === '/__reset') {
+    for (const [key, rows] of Object.entries(INITIAL_SNAPSHOT)) {
+      ARRAY_TABLES[key].splice(0, ARRAY_TABLES[key].length, ...rows);
+    }
+    persona = 'student';
+    return json(res, 200, { ok: true });
+  }
 
   // Persona switch, used by the capture script between runs.
   if (path === '/__persona') {
@@ -472,6 +537,48 @@ const server = createServer(async (req, res) => {
         row.reactions = next;
         return json(res, 200, next);
       }
+      if (name === 'toggle_confession_upvote') {
+        const cid = body?.p_confession_id;
+        const idx = confessionUpvotes.findIndex((v) => v.confession_id === cid && v.user_id === 'u-me');
+        if (idx >= 0) confessionUpvotes.splice(idx, 1);
+        else confessionUpvotes.push({ confession_id: cid, user_id: 'u-me' });
+        return json(res, 200, [{
+          upvoted: idx < 0,
+          upvote_count: confessionUpvotes.filter((v) => v.confession_id === cid).length,
+        }]);
+      }
+      if (name === 'get_confession_upvote_counts') {
+        const ids = body?.p_confession_ids ?? [];
+        return json(res, 200, ids.map((id) => ({
+          confession_id: id,
+          upvote_count: confessionUpvotes.filter((v) => v.confession_id === id).length,
+        })));
+      }
+      if (name === 'vote_on_post_poll') {
+        const pid = body?.p_post_id;
+        const opt = Number(body?.p_option_index);
+        const mine = pollVotes.find((v) => v.post_id === pid && v.user_id === 'u-me');
+        if (mine) mine.option_index = opt;
+        else pollVotes.push({ post_id: pid, user_id: 'u-me', option_index: opt });
+        const post = confessions.find((c) => c.id === pid);
+        const n = post?.poll_options?.length ?? 0;
+        return json(res, 200, Array.from({ length: n }, (_, option_index) => ({
+          option_index,
+          vote_count: pollVotes.filter((v) => v.post_id === pid && v.option_index === option_index).length,
+        })));
+      }
+      if (name === 'get_post_poll_results') {
+        const ids = body?.p_post_ids ?? [];
+        const out = [];
+        for (const pid of ids) {
+          const post = confessions.find((c) => c.id === pid);
+          const n = post?.poll_options?.length ?? 0;
+          for (let option_index = 0; option_index < n; option_index++) {
+            out.push({ post_id: pid, option_index, vote_count: pollVotes.filter((v) => v.post_id === pid && v.option_index === option_index).length });
+          }
+        }
+        return json(res, 200, out);
+      }
       if (name === 'check_own_entry') return json(res, 200, meFor());
       if (name === 'elevated_workspace_access') {
         return json(res, 200, ['founder', 'admin'].includes(persona));
@@ -479,7 +586,36 @@ const server = createServer(async (req, res) => {
       if (name === 'founder_account') {
         return json(res, 200, ['founder', 'admin'].includes(persona) ? 'u-me' : null);
       }
-      if (name in rpcResults) return json(res, 200, rpcResults[name]);
+      if (name === 'my_notification_preferences') return json(res, 200, { ...notificationPrefs });
+      if (name === 'set_notification_preferences') {
+        if (body?.p_push_enabled !== null && body?.p_push_enabled !== undefined) notificationPrefs.push_enabled = body.p_push_enabled;
+        if (body?.p_notices !== null && body?.p_notices !== undefined) notificationPrefs.notices = body.p_notices;
+        if (body?.p_chats !== null && body?.p_chats !== undefined) notificationPrefs.chats = body.p_chats;
+        if (body?.p_moderation !== null && body?.p_moderation !== undefined) notificationPrefs.moderation = body.p_moderation;
+        if (body?.p_clear_quiet_hours) { notificationPrefs.quiet_hours_start = null; notificationPrefs.quiet_hours_end = null; }
+        else {
+          if (body?.p_quiet_hours_start !== undefined) notificationPrefs.quiet_hours_start = body.p_quiet_hours_start;
+          if (body?.p_quiet_hours_end !== undefined) notificationPrefs.quiet_hours_end = body.p_quiet_hours_end;
+        }
+        return json(res, 200, { ...notificationPrefs });
+      }
+      if (name === 'mark_notifications_read') {
+        let changed = 0;
+        for (const n of notifications) {
+          if (!n.read_at && (!body?.p_ids || body.p_ids.includes(n.id))) {
+            n.read_at = new Date().toISOString();
+            changed += 1;
+          }
+        }
+        return json(res, 200, changed);
+      }
+      if (name === 'notifications_unread_count') {
+        return json(res, 200, notifications.filter((n) => !n.read_at).length);
+      }
+      if (name === 'notifications_page') {
+        return json(res, 200, notifications.filter((n) => n.user_id === 'u-me'));
+      }
+      if (name in rpcResults) return json(res, 200, typeof rpcResults[name] === 'function' ? rpcResults[name](body) : rpcResults[name]);
       return json(res, 200, null);
     }
     const table = rest;
