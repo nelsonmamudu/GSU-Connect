@@ -40,7 +40,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
   onToggleTheme,
 }) => {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col justify-between border-r border-line bg-surface px-4 pb-4 pt-6 md:flex lg:w-72">
+    <aside className="glass-rail fixed bottom-3 left-3 top-3 z-30 hidden w-60 flex-col justify-between rounded-[28px] px-3.5 pb-3.5 pt-5 md:flex lg:w-[17rem]">
       <div className="flex min-h-0 flex-1 flex-col gap-6">
         <div className="flex items-center gap-3 px-2">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-brand text-on-brand">
@@ -86,12 +86,12 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
                 }}
                 className={`group relative flex min-h-[48px] w-full items-center gap-3 rounded-full px-4 text-left text-[15px] transition-colors ${
                   active
-                    ? 'chip-selected font-bold'
+                    ? 'bg-ink font-bold text-bg shadow-[0_4px_14px_rgba(20,24,27,0.16)] dark:bg-white/[0.11] dark:text-ink dark:shadow-none dark:ring-1 dark:ring-white/15'
                     : 'font-semibold text-ink-2 hover:bg-sunken hover:text-ink'
                 }`}
               >
                 <Icon
-                  className={`h-5 w-5 shrink-0 ${active ? 'text-bg' : 'text-ink-3 group-hover:text-ink-2'}`}
+                  className={`h-5 w-5 shrink-0 ${active ? 'text-bg dark:text-brand' : 'text-ink-3 group-hover:text-ink-2'}`}
                   strokeWidth={active ? 2.5 : 2}
                 />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -113,7 +113,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
         </nav>
       </div>
 
-      <div className="rounded-card border border-line bg-bg p-2">
+      <div className="rounded-[22px] border border-line bg-surface/85 p-2">
         <button
           type="button"
           onClick={onOpenProfile}

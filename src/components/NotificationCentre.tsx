@@ -14,6 +14,8 @@ import { haptic } from '../lib/haptics';
 interface NotificationCentreProps {
   uid: string;
   onOpenLink: (link: string | null) => void;
+  /** When the collapsing glass title bar is already blurred behind it. */
+  barSolid?: boolean;
 }
 
 const KIND_ICON: Record<AppNotification['kind'], React.ComponentType<{ className?: string }>> = {
@@ -45,7 +47,7 @@ function timeLabel(iso: string): string {
  * rows bumps the badge without a refresh, and opening an item marks it read and hands
  * the stored link back to the app to navigate.
  */
-export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onOpenLink }) => {
+export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onOpenLink, barSolid = false }) => {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
@@ -151,7 +153,9 @@ export const NotificationCentre: React.FC<NotificationCentreProps> = ({ uid, onO
         type="button"
         onClick={() => setOpen(true)}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
+        className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${
+          barSolid ? 'text-ink-2 hover:bg-sunken' : 'glass text-ink'
+        }`}
       >
         {unread > 0 ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Bell className="h-5 w-5" aria-hidden="true" />}
         {unread > 0 && (

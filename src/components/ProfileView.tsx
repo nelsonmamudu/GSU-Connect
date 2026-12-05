@@ -146,12 +146,14 @@ const NotificationToggle: React.FC<{
 function MemberCardFront({ user }: { user: AppUser }) {
   return (
     <div className="relative h-full min-h-[210px] overflow-hidden rounded-[28px] bg-[#064d38] p-5 text-left text-white shadow-card">
-      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#ffb400]/90" />
-      <span aria-hidden="true" className="pointer-events-none absolute -right-4 top-14 h-40 w-40 rounded-full border border-white/20" />
+      {/* Decorative Harmattan gold stays bottom-right, clear of the name and
+          department text so contrast stays AAA on the deep green. */}
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-16 h-40 w-40 rounded-full bg-[#ffb400]/90" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-8 right-4 h-28 w-28 rounded-full border border-white/20" />
       <p className="relative text-[12px] font-bold uppercase tracking-[0.14em] text-white/80">
         GSU Connect · Member
       </p>
-      <div className="relative mt-4 flex items-center gap-3.5">
+      <div className="relative mt-5 flex items-center gap-3.5">
         <UserAvatar
           name={user.fullName}
           photoURL={user.photoURL}
@@ -160,7 +162,7 @@ function MemberCardFront({ user }: { user: AppUser }) {
           roundedClass="rounded-full"
           fallbackClassName="bg-white/15 text-white"
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 pr-1">
           <p className="truncate font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">
             {user.fullName}
           </p>
@@ -170,10 +172,10 @@ function MemberCardFront({ user }: { user: AppUser }) {
           </p>
         </div>
       </div>
-      <p className="relative mt-5 truncate font-mono text-[15px] font-semibold tracking-[0.12em] text-white/90">
+      <p className="relative mt-5 truncate pr-16 font-mono text-[15px] font-semibold tracking-[0.12em] text-white/90">
         {user.idNumber}
       </p>
-      <Rotate3d className="absolute bottom-4 right-4 h-5 w-5 text-white/70" aria-hidden="true" />
+      <Rotate3d className="absolute right-4 top-4 h-5 w-5 text-white/70" aria-hidden="true" />
     </div>
   );
 }
@@ -938,18 +940,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div className="mx-auto max-w-2xl space-y-6 bg-transparent">
       {/* §11 Hero: centered avatar over green/gold glow, role + dept · level,
           serif bio, Edit profile + Share. Matric/staff ID stays off the hero. */}
+      {/* The green/gold glow comes from .app-shell[data-tab="profile"]::before,
+          which starts at the very top of the viewport behind the transparent
+          header — no boxed gradient here, so there is no horizontal seam. */}
       <section
         aria-label="Your profile"
-        className="relative -mx-4 -mt-2 overflow-hidden rounded-b-[36px] px-4 pb-5 pt-2 sm:mx-0 sm:rounded-[32px]"
+        className="relative -mx-4 -mt-2 px-4 pb-5 pt-2 sm:mx-0"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(70% 75% at 82% 0%, color-mix(in srgb,var(--brand) 34%,transparent), transparent 72%), radial-gradient(62% 65% at 4% 28%, color-mix(in srgb,var(--gold) 30%,transparent), transparent 75%)',
-          }}
-        />
         <div className="relative flex flex-col items-center text-center">
           <button
             type="button"

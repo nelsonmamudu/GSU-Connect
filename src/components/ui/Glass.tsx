@@ -232,7 +232,6 @@ export function GlassSheet({
         style={{
             height: size === 'tall' ? '90dvh' : 'auto',
           maxHeight: 'calc(100dvh - 24px)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           transform:
             reduce || shown ? `translate3d(0, ${dragY}px, 0)` : 'translate3d(0, 100%, 0)',
           opacity: reduce ? (shown ? 1 : 0) : 1,

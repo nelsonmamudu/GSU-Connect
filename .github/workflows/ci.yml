@@ -52,6 +52,7 @@ jobs:
           npm run test:palette
           npm run test:post-polls
           npm run test:create-doors
+          npm run test:liquid-glass
           npm run test:engagement
           npm run test:engagement-merge
           npm run test:leaderboard

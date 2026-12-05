@@ -94,11 +94,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
-    if (onBack) return;
     let raf = 0;
+    const threshold = onBack ? 4 : 28;
     const update = () => {
       raf = 0;
-      setCollapsed(window.scrollY > 28);
+      setCollapsed(window.scrollY > threshold);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -111,10 +111,13 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     };
   }, [onBack, title]);
 
-  const barSolid = Boolean(onBack) || collapsed;
+  const barSolid = collapsed;
 
+  // The sticky bar MUST be a sibling of the large title <header> (not nested
+  // inside it): an element can only stick within its parent's box, and the
+  // parent flex column in App.tsx spans the full page height.
   return (
-    <header className="relative z-20">
+    <>
       <div
         className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-300 ${
           barSolid ? 'glass-bar' : 'bg-transparent'
@@ -131,7 +134,9 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 }}
                 aria-label={backLabel}
                 data-shell-back="true"
-                className="gx-press -ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-sunken"
+                className={`gx-press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink ${
+                  barSolid ? 'hover:bg-sunken' : 'glass'
+                }`}
               >
                 <ChevronLeft className="h-6 w-6" aria-hidden="true" />
               </button>
@@ -159,7 +164,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                   </span>
                 }
               >
-                <NotificationCentre uid={user.uid} onOpenLink={onOpenLink} />
+                <NotificationCentre uid={user.uid} onOpenLink={onOpenLink} barSolid={barSolid} />
               </Suspense>
             )}
             {!hideAvatar && <AvatarButton user={user} onClick={onOpenProfile} />}
@@ -168,7 +173,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       </div>
 
       {!onBack && (
-        <div className="mx-auto w-full max-w-6xl px-5 pb-4 pt-1 sm:px-6 lg:px-8">
+        <header className="relative z-20 mx-auto w-full max-w-6xl px-5 pb-4 pt-1 sm:px-6 lg:px-8">
           {eyebrow && (
             <div className="mb-1 font-serif text-[19px] font-medium italic leading-snug text-ink-2">
               {eyebrow}
@@ -180,8 +185,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           {subtitle && (
             <p className="mt-1.5 text-[15px] font-medium leading-snug text-ink-2">{subtitle}</p>
           )}
-        </div>
+        </header>
       )}
-    </header>
+    </>
   );
 };

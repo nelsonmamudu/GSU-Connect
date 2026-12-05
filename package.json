@@ -32,6 +32,7 @@
     "test:palette": "tsx --test tests/palette.test.ts",
     "test:post-polls": "tsx --test tests/post-polls.test.ts",
     "test:create-doors": "tsx --test tests/create-doors.test.ts",
+    "test:liquid-glass": "tsx --test tests/liquid-glass.test.ts",
     "test:touch-targets": "node --test tests/touch-targets.test.mjs",
     "test:reduced-motion": "node --test tests/reduced-motion.test.mjs",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",

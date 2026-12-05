@@ -1876,7 +1876,7 @@ function MainApp() {
                 type="button"
                 onClick={() => handleSelectPrimaryTab('explore')}
                 aria-label="Search people and campus"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
+                className="glass gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
               >
                 <Search className="h-5 w-5" aria-hidden="true" />
               </button>

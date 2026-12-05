@@ -3,24 +3,28 @@
  *
  * Glass belongs ONLY on the floating navigation/control layer:
  *   tab bar · detached create rim · nav-bar buttons · collapsing title bar ·
- *   bottom sheets · toasts · popovers · chat composer · overlay chips on media.
+ *   bottom sheets · toasts · popovers · chat composer · segmented tracks.
  *
  * Content cards and scrolling rows stay solid paint (`.glass-card`, `.gx-card`,
  * `.neo-tile`, `.gx-row`), so text is always readable and lists cost no blur.
  *
  * `scripts/check-glass-budget.mjs` enforces that every `backdrop-filter` in the
- * app lives in this file, that no content-card class appears here, and that all
- * three solid fallbacks below remain present.
+ * app lives in this file, that no content-card class appears here, and that the
+ * solid fallbacks below remain present.
  *
- * Budget rules (§15):
- *   - max 3 glass layers on screen at once;
- *   - solid fills when navigator.deviceMemory ≤ 2 (`html[data-perf="low"]`),
- *     sustained slow frames, Lite mode (`html[data-lite="on"]`), or OS
- *     reduced-transparency.
+ * Fallback tiers (§15):
+ *   - Data Saver / 3G (`html[data-lite="on"]`): keeps translucent glass and the
+ *     zero-network ambient wash (CSS costs no data); only drops specular sheen.
+ *   - Low RAM ≤ 2GB or sustained slow frames (`html[data-perf="low"]`), OS
+ *     reduced-transparency, and `@supports not (backdrop-filter)`: opaque paint,
+ *     zero blur, contrast never depends on what scrolls underneath.
  */
 
 .glass,
-.glass-chrome {
+.glass-chrome,
+.glass-rail,
+.glass-pill,
+.gx-seg {
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: blur(22px) saturate(1.8);
@@ -47,7 +51,7 @@
     0 18px 48px -12px rgba(20, 30, 28, 0.22);
 }
 
-/* Collapsing large-title bar: Paper at ~74% with a hairline underneath. */
+/* Collapsing large-title bar: Paper at ~72% with a hairline underneath. */
 .glass-bar {
   background-color: var(--glass-bar-fill);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
@@ -72,13 +76,22 @@
   color: #ffffff;
 }
 
+/* Inside an already-blurred .glass-bar, nested icon buttons must not double-blur. */
+.glass-bar :is(.glass, .glass-pill) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--surface);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 /*
  * Soft ambient colour behind the Paper canvas. This is what gives Liquid Glass
  * something warm to refract without ever tinting a content card.
- */
-/* Isolate the shell so the -1 ambient layer sits above .app-shell's own Paper
+ * Isolate the shell so the -1 ambient layer sits above .app-shell's own Paper
  * background yet behind every child — without putting a z-index on the main
- * column (which would trap z-50 dialogs under the z-40 floating tab bar). */
+ * column (which would trap z-50 dialogs under the z-40 floating tab bar).
+ */
 .app-shell {
   isolation: isolate;
 }
@@ -90,18 +103,79 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(64% 30rem at 86% -4%, var(--ambient-a), transparent 72%),
-    radial-gradient(58% 26rem at 2% 16%, var(--ambient-b), transparent 74%);
+    radial-gradient(60% 26rem at 88% 0%, var(--ambient-a), transparent 70%),
+    radial-gradient(55% 25rem at 3% 18%, var(--ambient-b), transparent 72%);
   transition: opacity 300ms ease;
 }
 
-/*
- * Solid fallbacks. Each collapses blur to zero and restores an opaque surface
- * so contrast never depends on what happens to be scrolling underneath.
- */
+/* Tier 1 — Data Saver / Lite: zero extra network, still translucent glass. */
+html[data-lite="on"] .glass,
+html[data-lite="on"] .glass-chrome,
+html[data-lite="on"] .glass-rail,
+html[data-lite="on"] .glass-pill,
+html[data-lite="on"] .gx-seg,
+html[data-lite="on"] .glass-strong,
+html[data-lite="on"] .glass-sheet,
+html[data-lite="on"] .gx-sheet,
+html[data-lite="on"] .glass-pop,
+html[data-lite="on"] .glass-dark {
+  background-image: none;
+}
+
+/* Tier 2 — Low-memory / sustained slow frames: opaque surfaces, no blur.
+   Keep the static .app-shell::before wash: a CSS gradient costs no GPU blur. */
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-perf="low"] .glass-rail,
+html[data-perf="low"] .glass-pill,
+html[data-perf="low"] .gx-seg,
+html[data-perf="low"] .glass-strong,
+html[data-perf="low"] .glass-sheet,
+html[data-perf="low"] .gx-sheet,
+html[data-perf="low"] .glass-pop,
+html[data-perf="low"] .glass-bar,
+html[data-perf="low"] .glass-dark {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+}
+
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-perf="low"] .glass-rail,
+html[data-perf="low"] .glass-pill,
+html[data-perf="low"] .gx-seg,
+html[data-perf="low"] .glass-strong,
+html[data-perf="low"] .glass-sheet,
+html[data-perf="low"] .gx-sheet,
+html[data-perf="low"] .glass-pop,
+html[data-perf="low"] .glass-bar {
+  background-color: var(--surface);
+}
+
+html[data-perf="low"] .glass,
+html[data-perf="low"] .glass-chrome,
+html[data-perf="low"] .glass-rail,
+html[data-perf="low"] .glass-pill,
+html[data-perf="low"] .gx-seg {
+  box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
+}
+
+html[data-perf="low"] .glass-bar {
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+html[data-perf="low"] .glass-dark {
+  background-color: #14181b;
+}
+
+/* Tier 3 — OS reduced-transparency: fully opaque, no wash. */
 @media (prefers-reduced-transparency: reduce) {
   .glass,
   .glass-chrome,
+  .glass-rail,
+  .glass-pill,
+  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,
@@ -114,6 +188,9 @@
   }
   .glass,
   .glass-chrome,
+  .glass-rail,
+  .glass-pill,
+  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,
@@ -122,7 +199,10 @@
     background-color: var(--surface);
   }
   .glass,
-  .glass-chrome {
+  .glass-chrome,
+  .glass-rail,
+  .glass-pill,
+  .gx-seg {
     box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
   }
   .glass-bar {
@@ -136,74 +216,20 @@
   }
 }
 
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-perf="low"] .glass-strong,
-html[data-perf="low"] .glass-sheet,
-html[data-perf="low"] .gx-sheet,
-html[data-perf="low"] .glass-pop,
-html[data-perf="low"] .glass-bar,
-html[data-perf="low"] .glass-dark,
-html[data-lite="on"] .glass,
-html[data-lite="on"] .glass-chrome,
-html[data-lite="on"] .glass-strong,
-html[data-lite="on"] .glass-sheet,
-html[data-lite="on"] .gx-sheet,
-html[data-lite="on"] .glass-pop,
-html[data-lite="on"] .glass-bar,
-html[data-lite="on"] .glass-dark {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background-image: none;
-}
-
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-perf="low"] .glass-strong,
-html[data-perf="low"] .glass-sheet,
-html[data-perf="low"] .gx-sheet,
-html[data-perf="low"] .glass-pop,
-html[data-perf="low"] .glass-bar,
-html[data-lite="on"] .glass,
-html[data-lite="on"] .glass-chrome,
-html[data-lite="on"] .glass-strong,
-html[data-lite="on"] .glass-sheet,
-html[data-lite="on"] .gx-sheet,
-html[data-lite="on"] .glass-pop,
-html[data-lite="on"] .glass-bar {
-  background-color: var(--surface);
-}
-
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-lite="on"] .glass,
-html[data-lite="on"] .glass-chrome {
-  box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
-}
-
-html[data-perf="low"] .glass-bar,
-html[data-lite="on"] .glass-bar {
-  box-shadow: inset 0 -1px 0 var(--line);
-}
-
-html[data-perf="low"] .glass-dark,
-html[data-lite="on"] .glass-dark {
-  background-color: #14181b;
-}
-
-html[data-perf="low"] .app-shell::before,
-html[data-lite="on"] .app-shell::before {
-  display: none;
-}
-
+/* Tier 4 — Browsers without backdrop-filter support. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
   .glass-chrome,
+  .glass-rail,
+  .glass-pill,
+  .gx-seg,
   .glass-strong,
   .glass-sheet,
   .gx-sheet,
   .glass-pop,
   .glass-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     background-color: var(--surface);
     background-image: none;
   }

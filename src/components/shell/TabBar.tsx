@@ -38,7 +38,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   const activeIndex = PRIMARY_TAB_ITEMS.findIndex((item) => item.id === activeTab);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-3 px-4 pb-[max(12px,env(safe-area-inset-bottom,0px))] md:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 px-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] md:hidden">
       <nav
         aria-label="Primary navigation"
         className="glass pointer-events-auto relative grid h-[66px] w-full max-w-[380px] grid-cols-4 rounded-full p-[5px]"
@@ -110,9 +110,9 @@ export const TabBar: React.FC<TabBarProps> = ({
           onCreate();
         }}
         aria-label="Create"
-        className="gx-press pointer-events-auto grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-[0_10px_26px_-6px_rgba(6,122,82,0.55),inset_0_1.5px_1px_rgba(255,255,255,0.4)]"
+        className="gx-press pointer-events-auto grid h-[66px] w-[66px] shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-[0_12px_28px_-6px_rgba(6,122,82,0.6),inset_0_1.5px_1px_rgba(255,255,255,0.45)]"
       >
-        <Plus className="h-7 w-7" strokeWidth={2.6} aria-hidden="true" />
+        <Plus className="h-8 w-8" strokeWidth={2.6} aria-hidden="true" />
       </button>
     </div>
   );
