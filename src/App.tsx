@@ -43,14 +43,19 @@ import {
   stepShellBack,
   type AppTab,
   type PrimaryTab,
+  type SettingsSubpage,
 } from './lib/tabNavigation';
+import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
 import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
 import { useFocusMode } from './hooks/useFocusMode';
-import { FocusModeBar } from './components/FocusModeBar';
+// Only mounted while a focus session runs; kept out of the first-load bundle.
+const LazyFocusModeBar = React.lazy(() =>
+  import('./components/FocusModeBar').then((m) => ({ default: m.FocusModeBar }))
+);
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
@@ -118,12 +123,6 @@ const LazyPulseView = React.lazy(() =>
 const LazyExploreView = React.lazy(() =>
   import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView }))
 );
-const LazyPostScreen = React.lazy(() =>
-  import('./components/PostScreen').then((m) => ({ default: m.PostScreen }))
-);
-const LazySearchScreen = React.lazy(() =>
-  import('./components/SearchScreen').then((m) => ({ default: m.SearchScreen }))
-);
 
 const LazyCreateSheet = React.lazy(() =>
   import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
@@ -141,18 +140,21 @@ const LazyStatusGateScreen = React.lazy(() =>
 const LazyChatsView = React.lazy(() =>
   import('./components/ChatsView').then((m) => ({ default: m.ChatsView }))
 );
-const LazyConfessionsView = React.lazy(() =>
-  import('./components/ConfessionsView').then((m) => ({ default: m.ConfessionsView }))
+const LazyPushedRoutes = React.lazy(() =>
+  import('./components/shell/PushedRoutes').then((m) => ({ default: m.PushedRoutes }))
 );
-const LazyAnnouncementsView = React.lazy(() =>
-  import('./components/AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
-);
-const LazyPeopleView = React.lazy(() =>
-  import('./components/PeopleView').then((m) => ({ default: m.PeopleView }))
-);
-const LazyGpaCalculatorScreen = React.lazy(() =>
-  import('./components/GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
-);
+
+const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
+  appearance: 'Appearance',
+  notifications: 'Notifications',
+  language: 'Language',
+  data: 'Data & storage',
+  privacy: 'Privacy & access',
+  security: 'Account security',
+  blocked: 'Blocked people',
+  saved: 'Saved',
+  help: 'Help & who runs this',
+};
 const LazyFocusRoomScreen = React.lazy(() =>
   import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
 );
@@ -161,20 +163,8 @@ const LazyCampusView = React.lazy(() =>
 );
 import { isCurrentUserFounder } from './services/founder';
 
-const LazyRepositoryView = React.lazy(() =>
-  import('./components/RepositoryView').then((m) => ({ default: m.RepositoryView }))
-);
-const LazyCalendarView = React.lazy(() =>
-  import('./components/CalendarView').then((m) => ({ default: m.CalendarView }))
-);
-const LazyProfileView = React.lazy(() =>
-  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
-);
 const LazyAdminView = React.lazy(() =>
   import('./components/AdminView').then((m) => ({ default: m.AdminView }))
-);
-const LazyNotificationsScreen = React.lazy(() =>
-  import('./components/NotificationCentre').then((m) => ({ default: m.NotificationsScreen }))
 );
 
 const DEFAULT_PAGINATION_STATE: WorkspacePaginationState = {
@@ -353,6 +343,7 @@ function MainApp() {
     return nonceRef.current;
   }, []);
   const [exploreFiltersOpen, setExploreFiltersOpen] = useState(false);
+  const [exploreSegment, setExploreSegment] = useState<'people' | 'market' | 'rides'>('people');
   const [exploreFiltersActive, setExploreFiltersActive] = useState(false);
   const handleExploreActiveFilters = useCallback((active: boolean) => setExploreFiltersActive(active), []);
   const [chatComposeIntent, setChatComposeIntent] = useState<{
@@ -453,6 +444,9 @@ function MainApp() {
     return prefersDarkMode() ? 'dark' : 'light';
   });
   const themeChosenRef = useRef<boolean>(readStoredTheme() !== null);
+  const [themePreference, setThemePreference] = useState<ThemePreference>(
+    () => readStoredTheme() ?? 'auto'
+  );
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
@@ -516,7 +510,28 @@ function MainApp() {
   const handleToggleTheme = () => {
     // From here on the student's choice wins over the device setting.
     themeChosenRef.current = true;
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      setThemePreference(next);
+      return next;
+    });
+  };
+
+  const handleSelectTheme = (pref: ThemePreference) => {
+    haptic('selection');
+    setThemePreference(pref);
+    if (pref === 'auto') {
+      themeChosenRef.current = false;
+      try {
+        localStorage.removeItem('gsu_theme');
+      } catch {
+        // Ignore storage errors
+      }
+      setTheme(prefersDarkMode() ? 'dark' : 'light');
+      return;
+    }
+    themeChosenRef.current = true;
+    setTheme(pref);
   };
 
   useEffect(() => {
@@ -799,6 +814,9 @@ function MainApp() {
   useEffect(() => {
     if (!isApproved) return;
     const onPop = () => {
+      // Policy sheets (#sheet-terms / #sheet-privacy) are overlays, not shell routes:
+      // a fragment navigation must never step the underlying screen back.
+      if (window.location.hash === '#sheet-terms' || window.location.hash === '#sheet-privacy') return;
       const target = parseDeepLink(window.location.search, window.location.hash);
       if (target) {
         handleDeepLink(deepLinkToQuery(target));
@@ -1342,6 +1360,12 @@ function MainApp() {
   // panel. Class reps reach it too, but only for level-scoped student checks.
   const hasAdminTab =
     permissions.canAccessAdminPanel || permissions.canAccessVerificationQueue || isFounder;
+  const canPublishNotice = Boolean(
+    permissions.canPostGlobalNotice ||
+      permissions.canPostFacultyNotice ||
+      permissions.canPostDeptNotice ||
+      currentUser?.role === 'class_rep'
+  );
 
   const openReportsCount = useMemo(
     () => reports.filter((r) => r.status === 'open').length,
@@ -1962,6 +1986,14 @@ function MainApp() {
       case 'event':
         openCampusPush('timetable', { compose: true });
         break;
+      case 'sell':
+        setExploreSegment('market');
+        setActiveTab('explore');
+        break;
+      case 'ride':
+        setExploreSegment('rides');
+        setActiveTab('explore');
+        break;
       case 'notice':
         setFocusedNoticeId(null);
         setNoticeComposeNonce(nextNonce());
@@ -2287,12 +2319,7 @@ function MainApp() {
                 type="button"
                 onClick={() => {
                   haptic('light');
-                  document.getElementById('profile-settings')?.scrollIntoView({
-                    behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-                      ? 'auto'
-                      : 'smooth',
-                    block: 'start',
-                  });
+                  setActiveTab('settings');
                 }}
                 aria-label="Profile settings"
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
@@ -2310,19 +2337,56 @@ function MainApp() {
             }))}
             backLabel="Back"
           />
+        ) : activeTab === 'settings' ||
+          activeTab.startsWith('settings/') ||
+          activeTab === 'review' ? (
+          <ScreenHeader
+            title={
+              activeTab === 'settings'
+                ? 'Settings'
+                : activeTab === 'review'
+                  ? 'Verification queue'
+                  : SETTINGS_PAGE_TITLES[activeTab.slice('settings/'.length) as SettingsSubpage]
+            }
+            subtitle={activeTab === 'review' ? `${pendingUsers.length} waiting` : undefined}
+            variant="compact"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            hideAvatar
+            onOpenLink={handleDeepLink}
+            onBack={() =>
+              applyShellPatch(
+                stepShellBack({
+                  createOpen,
+                  drawerOpen: false,
+                  adminOpen,
+                  activeChatId,
+                  activeTab,
+                  profileReturnTab,
+                  postReturnTab,
+                  pushReturnTab,
+                })
+              )
+            }
+            backLabel={activeTab === 'settings' ? 'Back' : 'Back to Settings'}
+          />
         ) : null}
         {/* Pushed Notifications renders its own Final §7.14 header; Chats thread owns its bar. */}
 
 
-        <FocusModeBar
-          active={focusMode.active}
-          sessionTitle={focusMode.session?.title ?? null}
-          endsAtLabel={focusMode.endsAtLabel}
-          simulating={focusMode.simulating}
-          canSimulate={isAdminUser(currentUser) || isFounder}
-          onToggleSimulation={focusMode.toggleSimulation}
-          onOpenFocusRoom={openFocusRoom}
-        />
+        {focusMode.active ? (
+          <React.Suspense fallback={null}>
+            <LazyFocusModeBar
+              active
+              sessionTitle={focusMode.session?.title ?? null}
+              endsAtLabel={focusMode.endsAtLabel}
+              simulating={focusMode.simulating}
+              canSimulate={isAdminUser(currentUser) || isFounder}
+              onToggleSimulation={focusMode.toggleSimulation}
+              onOpenFocusRoom={openFocusRoom}
+            />
+          </React.Suspense>
+        ) : null}
 
         {!isOnline && <OfflinePill />}
 
@@ -2609,6 +2673,8 @@ function MainApp() {
                   onFiltersOpenChange={setExploreFiltersOpen}
                   onActiveFiltersChange={handleExploreActiveFilters}
                   onOpenSearch={openSearch}
+                  segment={exploreSegment}
+                  onSegmentChange={setExploreSegment}
                   onOpenStudyPartners={() => openCampusPush('partners', { from: 'explore' })}
                 />
               </React.Suspense>
@@ -2616,213 +2682,96 @@ function MainApp() {
           )}
 
           {/* Pushed screens: own their back step and unmount on pop. */}
-          {activeTab === 'announcements' && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading notices…" />}>
-                <LazyAnnouncementsView
+          {!(PRIMARY_TABS as readonly AppTab[]).includes(activeTab) &&
+            activeTab !== 'whispers' &&
+            !(activeTab === 'post' && !activePostId) &&
+            !adminOpen && (
+            <div
+              className={
+                activeTab === 'search'
+                  ? 'flex w-full flex-1 flex-col'
+                  : activeTab === 'notifications' || activeTab === 'post'
+                    ? 'gx-push-enter flex w-full flex-1 flex-col'
+                    : `gx-push-enter ${viewPadding}`
+              }
+            >
+              <React.Suspense fallback={<ShellSkeleton label="Loading…" />}>
+                <LazyPushedRoutes
+                  activeTab={activeTab}
                   currentUser={currentUser}
-                  announcements={myAnnouncements}
-                  departments={effectiveDepartments}
-                  initialScopeFilter={announcementFilterPreset?.scope}
-                  scopeFilterNonce={announcementFilterPreset?.nonce}
-                  hasMore={paginationState.hasMoreAnnouncements}
-                  loadingMore={loadingMoreKey === 'hasMoreAnnouncements'}
-                  onLoadMore={() => handleLoadMore('hasMoreAnnouncements')}
                   isFounder={isFounder}
-                  focusNoticeId={focusedNoticeId}
-                  composeNonce={noticeComposeNonce}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'post' && activePostId && (
-            <div className={`gx-push-enter mx-auto w-full max-w-[720px] px-4 pb-4 pt-2`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading post…" />}>
-                <LazyPostScreen
-                  currentUser={currentUser}
-                  postId={activePostId}
-                  initialPost={confessions.find((p) => p.id === activePostId) ?? null}
-                  authorDirectory={approvedUsers}
-                  replyCount={postReplyCounts[activePostId]}
-                  onReplyCountChange={(postId, count) =>
-                    setPostReplyCounts((prev) =>
-                      prev[postId] === count ? prev : { ...prev, [postId]: count }
-                    )
-                  }
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'search' && (
-            <div className="flex w-full flex-1 flex-col">
-              <React.Suspense fallback={<ShellSkeleton label="Loading search…" />}>
-                <LazySearchScreen
-                  currentUser={currentUser}
-                  approvedUsers={approvedUsers}
-                  announcements={myAnnouncements}
-                  confessions={confessions}
-                  resources={resources}
-                  chats={chatsForView}
-                  nowMs={presenceNowMs}
-                  onlineUserIds={onlineUserIds}
-                  onBack={() =>
-                    applyShellPatch(
-                      stepShellBack({
-                        createOpen,
-                        drawerOpen: false,
-                        adminOpen,
-                        activeChatId,
-                        activeTab,
-                        profileReturnTab,
-                        postReturnTab,
-                        pushReturnTab,
-                      })
-                    )
-                  }
-                  onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
-                  onOpenPost={(postId) => openPost(postId, 'search')}
-                  onOpenLibrary={() => openCampusPush('materials')}
-                  onStartDm={openChat}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {(activeTab === 'timetable' || activeTab === 'calendar') && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading schedule…" />}>
-                <LazyCalendarView
-                  key={activeTab}
-                  mode={activeTab === 'calendar' ? 'calendar' : 'timetable'}
-                  currentUser={currentUser}
-                  events={mergedCalendarEvents}
-                  departments={effectiveDepartments}
-                  hasMore={paginationState.hasMoreCalendarEvents}
-                  loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
-                  onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
-                  composeNonce={scheduleComposeNonce}
-                  chats={chats}
-                  onOpenChat={openChat}
-                  onToggleRsvp={handleToggleEventRsvp}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {(activeTab === 'library' || activeTab === 'academics') && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading library…" />}>
-                <LazyRepositoryView
-                  currentUser={currentUser}
-                  resources={resources}
-                  departments={effectiveDepartments}
-                  hasMore={paginationState.hasMoreResources}
-                  loadingMore={loadingMoreKey === 'hasMoreResources'}
-                  onLoadMore={() => handleLoadMore('hasMoreResources')}
                   isOnline={isOnline}
-                  composeNonce={
-                    academicsRequest?.section === 'materials' && academicsRequest.compose
-                      ? academicsRequest.nonce
-                      : 0
-                  }
-                  initialCategory={
-                    academicsRequest?.section === 'materials'
-                      ? academicsRequest.category
-                      : undefined
-                  }
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'gpa' && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading GPA calculator…" />}>
-                <LazyGpaCalculatorScreen
-                  userId={currentUser.uid}
-                  userName={currentUser.fullName}
-                  onBack={() => setActiveTab('campus')}
-                  addCourseNonce={gpaAddNonce}
-                  hideBackButton
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'partners' && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading study partners…" />}>
-                <LazyPeopleView
-                  currentUser={currentUser}
-                  approvedUsers={approvedUsers}
-                  chats={chatsForView}
-                  nowMs={presenceNowMs}
-                  onlineUserIds={onlineUserIds}
-                  hasMore={paginationState.hasMoreApprovedUsers}
-                  loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                  onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                  initialSegment="study"
-                  variant="partners"
-                  onStartDm={openChat}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'notifications' && (
-            <div className="gx-push-enter flex w-full flex-1 flex-col">
-              <React.Suspense fallback={<ShellSkeleton label="Loading notifications…" />}>
-                <LazyNotificationsScreen
-                  user={currentUser}
-                  onOpenLink={handleDeepLink}
-                  onBack={() =>
-                    applyShellPatch(
-                      stepShellBack({
-                        createOpen,
-                        drawerOpen: false,
-                        adminOpen,
-                        activeChatId,
-                        activeTab,
-                        profileReturnTab,
-                      }),
-                    )
-                  }
-                  onOpenProfile={openProfile}
-                />
-              </React.Suspense>
-            </div>
-          )}
-
-          {activeTab === 'profile' && !adminOpen && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading profile…" />}>
-                <LazyProfileView
-                  currentUser={currentUser}
                   theme={theme}
-                  stats={{
-                    connections: chatsForView.filter((chat) => chat.type === 'dm').length,
-                  }}
+                  themePreference={themePreference}
+                  onSelectTheme={handleSelectTheme}
                   onToggleTheme={handleToggleTheme}
-                  starredMessages={starredMessages}
-                  onJumpToMessage={(chatId, messageId) => {
-                    openChat(chatId);
-                    setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
+                  pagination={{
+                    state: paginationState,
+                    loadingKey: loadingMoreKey,
+                    onLoadMore: (key) => void handleLoadMore(key),
                   }}
-                  onProfileUpdated={refreshOwnProfile}
-                  onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+                  departments={effectiveDepartments}
+                  myAnnouncements={myAnnouncements}
+                  announcementFilterPreset={announcementFilterPreset}
+                  focusedNoticeId={focusedNoticeId}
+                  noticeComposeNonce={noticeComposeNonce}
+                  calendarEvents={mergedCalendarEvents}
+                  scheduleComposeNonce={scheduleComposeNonce}
+                  allChats={chats}
+                  onToggleRsvp={handleToggleEventRsvp}
+                  academicsRequest={academicsRequest}
+                  gpaAddNonce={gpaAddNonce}
                   engagementData={{
                     streak: engagement.streak,
                     points: engagement.points,
                     badges: engagement.badges,
                   }}
                   leaderboard={leaderboard}
-                  filesSharedCount={
-                    resources.filter(
-                      (r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved'
-                    ).length
+                  chats={chatsForView}
+                  confessions={confessions}
+                  approvedUsers={approvedUsers}
+                  resources={resources}
+                  starredMessages={starredMessages}
+                  pendingUsers={pendingUsers}
+                  canPublishNotice={canPublishNotice}
+                  canReview={hasAdminTab}
+                  canAccessAdmin={permissions.canAccessAdminPanel || isFounder}
+                  activePostId={activePostId}
+                  postReplyCounts={postReplyCounts}
+                  presenceNowMs={presenceNowMs}
+                  onlineUserIds={onlineUserIds}
+                  onProfileUpdated={refreshOwnProfile}
+                  onNavigate={(tab) => {
+                    haptic('light');
+                    setActiveTab(tab);
+                  }}
+                  onShellBack={() => applyShellPatch(shellBackPatch)}
+                  onOpenPost={(postId) => openPost(postId, 'pulse')}
+                  onOpenSearchPost={(postId) => openPost(postId, 'search')}
+                  onReplyCountChange={(postId, count) =>
+                    setPostReplyCounts((prev) =>
+                      prev[postId] === count ? prev : { ...prev, [postId]: count }
+                    )
                   }
+                  onComposePost={() => openGistComposer('named', false)}
+                  onAddMoment={() => handleCreatePick('moment')}
+                  onOpenStudyPartners={() => openCampusPush('partners')}
+                  onOpenLibrary={() => openCampusPush('materials')}
+                  onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
+                  onComposeNotice={() => handleCreatePick('notice')}
+                  onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
+                  onStartDm={openChat}
+                  onJumpToMessage={(chatId, messageId) => {
+                    openChat(chatId);
+                    setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
+                  }}
+                  onReviewDecided={(uid) => {
+                    setPendingUsers((prev) => prev.filter((u) => u.uid !== uid));
+                    workspaceHandleRef.current?.retryAll();
+                  }}
+                  onRefreshWorkspace={() => workspaceHandleRef.current?.retryAll()}
+                  onOpenLink={handleDeepLink}
+                  onOpenProfile={openProfile}
                 />
               </React.Suspense>
             </div>
@@ -2886,12 +2835,7 @@ function MainApp() {
           <LazyCreateSheet
             open={createOpen}
             onClose={() => setCreateOpen(false)}
-            canPublishNotice={Boolean(
-              permissions.canPostGlobalNotice ||
-                permissions.canPostFacultyNotice ||
-                permissions.canPostDeptNotice ||
-                currentUser.role === 'class_rep'
-            )}
+            canPublishNotice={canPublishNotice}
             canBroadcastRadar={isContentModeratorRole(currentUser.dbRole || currentUser.role)}
             canEditTimetable={permissions.canEditTimetable}
             onPick={handleCreatePick}

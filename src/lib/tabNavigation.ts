@@ -17,9 +17,24 @@
 
 export type PrimaryTab = 'pulse' | 'chats' | 'campus' | 'explore';
 
+/** Final §7.15 Settings drill-downs are pushes, never sheets. */
+export type SettingsSubpage =
+  | 'appearance'
+  | 'notifications'
+  | 'language'
+  | 'data'
+  | 'privacy'
+  | 'security'
+  | 'blocked'
+  | 'saved'
+  | 'help';
+
 export type AppTab =
   | PrimaryTab
   | 'profile'
+  | 'settings'
+  | `settings/${SettingsSubpage}`
+  | 'review'
   | 'notifications'
   | 'post'
   | 'search'
@@ -120,7 +135,12 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
   if (state.activeTab === 'chats' && state.activeChatId) return { activeChatId: null };
 
   const tab = resolveTabAlias(state.activeTab);
+  if (tab.startsWith('settings/')) return { activeTab: 'settings' };
   switch (tab) {
+    case 'settings':
+      return { activeTab: 'profile' };
+    case 'review':
+      return { activeTab: 'settings' };
     case 'partners':
       return { activeTab: state.pushReturnTab === 'explore' ? 'explore' : 'campus' };
     case 'announcements':

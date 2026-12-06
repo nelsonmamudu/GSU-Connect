@@ -1741,3 +1741,24 @@ html.dark .policy-scrim {
 .gx-tl-item.gx-tl-done {
   opacity: 0.55;
 }
+
+/* Explicit user setting: Settings → Appearance → Reduce motion. */
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  animation-timing-function: linear !important;
+  transition-timing-function: linear !important;
+  scroll-behavior: auto !important;
+}
+html[data-reduce-motion="true"] .gx-push-enter {
+  animation: none !important;
+}
+html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab):active,
+html[data-reduce-motion="true"] .glass-lift:hover {
+  transform: none;
+}

@@ -269,6 +269,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenPost={onOpenPost}
+          chats={chats}
         />
       ) : (
         <ConfessionsView
@@ -285,6 +286,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           hideScopeSwitcher
           feedSlot={feedSlot}
           onOpenPost={onOpenPost}
+          chats={chats}
           replyCounts={replyCounts}
           onReplyCountsChange={onReplyCountsChange}
         />

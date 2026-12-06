@@ -55,7 +55,7 @@ import {
 } from '../types';
 import { haptic } from '../lib/haptics';
 import { RoleBadge } from './RoleBadge';
-import { OverlayPortal } from './ui/OverlayPortal';
+import { GlassSheet } from './ui/Glass';
 import { useSheetOpen } from './ui/Glass';
 
 function fileTypeTone(fileName: string, mimeType?: string): string {
@@ -116,7 +116,6 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   initialCategory,
   isOnline = true,
 }) => {
-  const uploadModalTitleId = React.useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaculty, setSelectedFaculty] = useState<string>('All');
   const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
@@ -1132,43 +1131,30 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       )}
 
       {/* Upload Material Modal */}
-      {uploadOpen && (
-        <OverlayPortal>
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Upload Academic Material"
-          onClick={() => !uploading && setUploadOpen(false)}
-          className="scrim z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={uploadModalTitleId}
+      <GlassSheet
+        open={uploadOpen}
+        onClose={() => {
+          if (!uploading) setUploadOpen(false);
+        }}
+        title="Share a file"
+        size="tall"
+        action={
+          <button
+            type="submit"
+            form="upload-material-form"
+            disabled={uploading}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
           >
-            <div className="flex items-center justify-between">
-              <h3 id={uploadModalTitleId} className="text-base font-bold text-ink">
-                Upload Academic Material
-              </h3>
-              <button
-                type="button"
-                onClick={() => setUploadOpen(false)}
-                aria-label="Close upload dialog"
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {formError && (
-              <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 p-3 text-xs text-danger">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleUploadSubmit} className="space-y-3.5">
+            {uploading ? 'Uploading…' : 'Upload'}
+          </button>
+        }
+      >
+        {formError && (
+          <div role="alert" className="mb-3 rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 p-3 text-xs text-danger">
+            {formError}
+          </div>
+        )}
+        <form id="upload-material-form" onSubmit={handleUploadSubmit} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                   Attach File (PDF, Handout, Notes, Image — max {formatFileSize(MAX_RESOURCE_FILE_BYTES)})
@@ -1373,27 +1359,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 />
               </div>
 
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setUploadOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploading}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-                >
-                  {uploading ? 'Uploading...' : 'Publish Material'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-        </OverlayPortal>
-      )}
+        </form>
+      </GlassSheet>
       <FilePreviewModal
         file={
           previewItem

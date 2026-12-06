@@ -26,14 +26,27 @@ import { OverlayPortal } from './OverlayPortal';
  */
 
 export function usePrefersReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
+  const [reduce, setReduce] = useState(
+    () =>
+      (typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true') ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  );
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduce(query.matches);
-    const onChange = (event: MediaQueryListEvent) => setReduce(event.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
+    const sync = () =>
+      setReduce(
+        document.documentElement.dataset.reduceMotion === 'true' || query.matches
+      );
+    sync();
+    query.addEventListener('change', sync);
+    window.addEventListener('gsu:display-prefs-changed', sync);
+    return () => {
+      query.removeEventListener('change', sync);
+      window.removeEventListener('gsu:display-prefs-changed', sync);
+    };
   }, []);
   return reduce;
 }

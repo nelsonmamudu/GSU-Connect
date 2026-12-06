@@ -117,7 +117,7 @@ git-excluded `.design-reference/` directory.
       4-kind legend, RSVP RPCs) / GPA ring / Study partners / Explore People·Market·Rides
       previews. Verified: `phase4-qa` 15/15, `click-audit` 58/58, `phase3-qa` 12/12,
       all secret-free unit + browser-fixture suites green, first-load JS 199.8/200 KB.
-- [ ] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
+- [x] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
       Edit profile / Share / Report sheets, Profile + inline Member card opening the
       locked 3D-flip Connect Card sheet, Settings + subpages + review queue.
 - [ ] **Phase 6 — Signed-out & gates:** Final Welcome, Sign in, Forgot password,

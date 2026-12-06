@@ -7,7 +7,7 @@ import { StateBlock } from '../ui/StateBlock';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
 
-type ExploreSegment = 'people' | 'market' | 'rides';
+export type ExploreSegment = 'people' | 'market' | 'rides';
 
 interface ExploreViewProps {
   currentUser: AppUser;
@@ -27,6 +27,9 @@ interface ExploreViewProps {
   onOpenSearch?: () => void;
   /** Study buddies `Edit courses` pushes Study partners (Final §7.9). */
   onOpenStudyPartners?: () => void;
+  /** Optional controlled segment (Create -> Sell an item / Offer a ride previews). */
+  segment?: ExploreSegment;
+  onSegmentChange?: (next: ExploreSegment) => void;
 }
 
 const SEGMENTS: Array<{ key: ExploreSegment; label: string }> = [
@@ -47,9 +50,16 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   filtersOpen,
   onFiltersOpenChange,
   onActiveFiltersChange,
+  segment: controlledSegment,
+  onSegmentChange,
   ...peopleProps
 }) => {
-  const [segment, setSegment] = useState<ExploreSegment>('people');
+  const [localSegment, setLocalSegment] = useState<ExploreSegment>('people');
+  const segment = controlledSegment ?? localSegment;
+  const setSegment = (next: ExploreSegment) => {
+    setLocalSegment(next);
+    onSegmentChange?.(next);
+  };
   const isMarket = segment === 'market';
   const comingSoon =
     (isMarket && !LAUNCH_SCOPE.marketplace) ||

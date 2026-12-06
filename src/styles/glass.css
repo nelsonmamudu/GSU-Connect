@@ -234,3 +234,25 @@ html[data-perf="low"] .glass-dark {
     background-image: none;
   }
 }
+
+/* Explicit user setting: Settings → Appearance → Reduce transparency. */
+html[data-reduce-transparency="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar, .glass-dark) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+}
+html[data-reduce-transparency="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar) {
+  background-color: var(--surface);
+}
+html[data-reduce-transparency="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill) {
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
+}
+html[data-reduce-transparency="true"] .glass-bar {
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+}
+html[data-reduce-transparency="true"] .glass-dark {
+  background-color: #14181b;
+}
+html[data-reduce-transparency="true"] .app-shell::before {
+  display: none;
+}

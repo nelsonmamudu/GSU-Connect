@@ -5,6 +5,7 @@ import {
   formatShortTime,
   type AppUser,
   type CampusConfession,
+  type ChatThread,
   type Timestamp,
 } from '../types';
 import {
@@ -21,6 +22,7 @@ import {
 } from '../services/campusPhase4';
 import { formatPollTimeLeft, shouldShowPollResults, type PostPoll } from '../lib/postPolls';
 import { PostActionsBar } from './feed/PostActionsBar';
+import { PostShareSheet } from './feed/PostShareSheet';
 import { DataSaverImg } from './DataSaverImg';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
@@ -36,6 +38,7 @@ interface PostScreenProps {
   authorDirectory?: AppUser[];
   replyCount?: number;
   onReplyCountChange?: (postId: string, count: number) => void;
+  chats?: ChatThread[];
 }
 
 function normalizeName(name?: string | null): string {
@@ -79,6 +82,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
   authorDirectory = [],
   replyCount,
   onReplyCountChange,
+  chats = [],
 }) => {
   const [fetchedPost, setFetchedPost] = useState<CampusConfession | null>(initialPost);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -230,18 +234,10 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     }
   };
 
-  const handleShare = async () => {
-    const url = `${window.location.origin}/?post=${postId}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'GSU Connect', text: post?.text.slice(0, 100) || 'A post from campus', url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        showNote('Link copied.');
-      }
-    } catch {
-      // Cancelled native share sheet.
-    }
+  const [shareOpen, setShareOpen] = useState(false);
+  const handleShare = () => {
+    haptic('light');
+    setShareOpen(true);
   };
 
   const handleSendReply = async (e?: React.FormEvent) => {
@@ -490,6 +486,13 @@ export const PostScreen: React.FC<PostScreenProps> = ({
           showReplies={isNamed}
         />
       </article>
+      <PostShareSheet
+        post={shareOpen ? post : null}
+        currentUser={currentUser}
+        chats={chats}
+        onClose={() => setShareOpen(false)}
+        onToast={showNote}
+      />
 
       {isNamed && (
         <>

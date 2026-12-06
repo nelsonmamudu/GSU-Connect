@@ -87,6 +87,10 @@ export interface ListRowProps {
   destructive?: boolean;
   disabled?: boolean;
   label?: string;
+  /** Allow multi-line title/subtitle instead of single-line truncation. */
+  wrap?: boolean;
+  /** Opens a static policy sheet via index.html delegation without pushing a #hash history entry. */
+  dataSheet?: 'terms' | 'privacy';
   className?: string;
 }
 
@@ -104,23 +108,25 @@ export function ListRow({
   destructive = false,
   disabled = false,
   label,
+  wrap = false,
+  dataSheet,
   className = '',
 }: ListRowProps) {
-  const interactive = Boolean(onClick);
+  const interactive = Boolean(onClick || dataSheet);
   const sepLeft = leading ? '72px' : icon ? (rich ? '72px' : '58px') : '16px';
   const body = (
     <>
       {leading ?? (icon && <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} />)}
       <span className="min-w-0 flex-1">
         <span
-          className={`block truncate text-[16px] leading-snug ${
+          className={`block ${wrap ? 'whitespace-normal break-words' : 'truncate'} text-[16px] leading-snug ${
             destructive ? 'font-medium text-coral-ink' : 'font-medium text-ink'
           }`}
         >
           {title}
         </span>
         {subtitle && (
-          <span className="mt-0.5 block truncate text-[13px] leading-snug text-ink-2">
+          <span className={`mt-0.5 block ${wrap ? 'whitespace-normal break-words' : 'truncate'} text-[13px] leading-snug text-ink-2`}>
             {subtitle}
           </span>
         )}
@@ -138,7 +144,7 @@ export function ListRow({
   const style = { '--row-sep-left': sepLeft } as React.CSSProperties;
   if (!interactive) {
     return (
-      <div className={`gx-list-row ${className}`} style={style}>
+      <div className={`gx-list-row ${wrap ? 'items-start py-3' : ''} ${className}`} style={style}>
         {body}
       </div>
     );
@@ -147,12 +153,13 @@ export function ListRow({
     <button
       type="button"
       aria-label={label}
+      data-sheet={dataSheet}
       disabled={disabled}
       onClick={() => {
         haptic('light');
         onClick?.();
       }}
-      className={`gx-list-row cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${focusRing} ${className}`}
+      className={`gx-list-row cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${wrap ? 'items-start py-3' : ''} ${focusRing} ${className}`}
       style={style}
     >
       {body}
