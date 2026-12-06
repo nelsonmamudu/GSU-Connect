@@ -27,6 +27,7 @@ import {
   Vibrate,
   X,
 } from 'lucide-react';
+import { APP_VERSION } from '../lib/appVersion';
 import {
   changeOwnPassword,
   fetchMyDataExport,
@@ -784,7 +785,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </p>
           )}
           <p className="pt-3 text-center text-[13px] text-ink-2">
-            GSU Connect 1.0 · Gombe State University community
+            GSU Connect {APP_VERSION} · Gombe State University community
           </p>
         </div>
       </div>
@@ -1312,7 +1313,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             icon={Shield}
             tone="gray"
             title="Two-step verification"
-            value="Soon"
             trailing={
               <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
                 Soon
@@ -1667,7 +1667,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="min-w-0">
                 <p className="text-[17px] font-bold text-ink">GSU Connect</p>
                 <p className="text-[13px] leading-snug text-ink-2">
-                  Version 1.0 · Built for Gombe State University students and staff
+                  Version {APP_VERSION} · Built for Gombe State University students and staff
                 </p>
               </div>
             </div>

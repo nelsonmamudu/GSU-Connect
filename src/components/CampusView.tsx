@@ -437,7 +437,12 @@ export const CampusView: React.FC<CampusViewProps> = ({
             sub={
               unreadNotices > 0
                 ? `${unreadNotices} new for your scope`
-                : `${announcements.filter((n) => !n.status || n.status === 'approved').length} official notices`
+                : (() => {
+                    const count = announcements.filter(
+                      (n) => !n.status || n.status === 'approved',
+                    ).length;
+                    return `${count} ${count === 1 ? 'notice' : 'notices'}`;
+                  })()
             }
             badge={unreadNotices}
           />

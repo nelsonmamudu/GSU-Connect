@@ -42,6 +42,7 @@ import {
   DepartmentItem,
   formatFileSize,
   fileTypeLabel,
+  formatCompactLevelLabel,
   formatFacultyLabel,
   formatShortTime,
   GSU_FACULTIES,
@@ -750,7 +751,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             >
               <GraduationCap className="w-3.5 h-3.5" />
               <span>
-                My Dept{myTargetLevel !== 'All' ? ` · ${myTargetLevel}L` : ''}
+                My Dept
+                {myTargetLevel !== 'All' ? ` · ${formatCompactLevelLabel(myTargetLevel)}` : ''}
               </span>
             </button>
           </div>
