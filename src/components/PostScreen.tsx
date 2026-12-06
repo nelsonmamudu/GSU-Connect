@@ -373,7 +373,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
       )}
 
       {/* Full untruncated post */}
-      <article className="-mx-4 border-y border-line/70 bg-surface px-4 pb-1.5 pt-4">
+      <article className="rounded-[22px] bg-surface px-4 pb-1.5 pt-4 ring-[0.5px] ring-line">
         <div className="flex items-start gap-2.5">
           {isNamed ? (
             <UserAvatar
@@ -396,7 +396,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               </p>
               {isNamed && authorProfile && <RoleBadge role={authorProfile.role} />}
             </div>
-            <p className="mt-0.5 truncate text-[13px] text-ink-2">
+            <p className="mt-0.5 line-clamp-2 break-words text-[13px] leading-snug text-ink-2">
               {[isNamed ? deptLabel : 'anonymous', levelLabel, formatShortTime(post.createdAt)]
                 .filter(Boolean)
                 .join(' · ')}
@@ -519,7 +519,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               />
             </div>
           ) : (
-            <div className="-mx-4 divide-y divide-line/70 border-b border-line/70 bg-surface">
+            <div className="overflow-hidden rounded-[22px] divide-y divide-line/70 bg-surface ring-[0.5px] ring-line">
               {replies.map((reply) => {
                 const rProfile =
                   authorsByName.get(normalizeName(reply.authorName)) ??

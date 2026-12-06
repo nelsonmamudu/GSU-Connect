@@ -5,6 +5,7 @@ import { lockBodyScroll } from '../../lib/scrollLock';
 import { haptic } from '../../lib/haptics';
 import { focusRing } from './styles';
 import { OverlayPortal } from './OverlayPortal';
+import { shouldReduceMotion } from '../../lib/motionPref';
 
 /**
  * Floating chrome primitives (GSU Connect 2.0).
@@ -26,25 +27,19 @@ import { OverlayPortal } from './OverlayPortal';
  */
 
 export function usePrefersReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(
-    () =>
-      (typeof document !== 'undefined' && document.documentElement.dataset.reduceMotion === 'true') ||
-      (typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  );
+  const [reduce, setReduce] = useState(shouldReduceMotion);
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () =>
-      setReduce(
-        document.documentElement.dataset.reduceMotion === 'true' || query.matches
-      );
+    if (typeof window === 'undefined') return;
+    const query =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    const sync = () => setReduce(shouldReduceMotion());
     sync();
-    query.addEventListener('change', sync);
+    query?.addEventListener('change', sync);
     window.addEventListener('gsu:display-prefs-changed', sync);
     return () => {
-      query.removeEventListener('change', sync);
+      query?.removeEventListener('change', sync);
       window.removeEventListener('gsu:display-prefs-changed', sync);
     };
   }, []);

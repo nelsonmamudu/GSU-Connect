@@ -33,6 +33,8 @@ import { UserProfileModal } from './UserProfileModal';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile } from './ui/IconTile';
 import { StateBlock } from './ui/StateBlock';
+import { GlassSheet } from './ui/Glass';
+import { SheetPicker } from './ui/SheetPicker';
 import { haptic } from '../lib/haptics';
 
 interface PeopleViewProps {
@@ -487,7 +489,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   key={lvl}
                   type="button"
                   onClick={() => setStudyLevelFilter(lvl)}
-                  className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
                     studyLevelFilter === lvl
                       ? 'chip-selected'
                       : 'bg-sunken border-line text-ink-2'
@@ -569,40 +571,95 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       </div>
       )}
 
-      {(moreFiltersOpen || filtersActive) && (
-        <div className="flex flex-wrap gap-2 rounded-[22px] bg-surface p-3 ring-[0.5px] ring-line">
-          <select
-            aria-label="Filter directory by faculty"
-            value={facultyFilter}
-            onChange={(e) => setFacultyFilter(e.target.value)}
-            className="min-h-[44px] flex-1 cursor-pointer rounded-[14px] bg-fill px-3.5 text-[14px] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
+      {facultyFilter !== 'All' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-tint-bg pl-3.5 pr-1 text-[13px] font-semibold text-brand">
+            {facultyFilter}
+            <button
+              type="button"
+              onClick={() => setFacultyFilter('All')}
+              aria-label={`Clear ${facultyFilter} faculty filter`}
+              className="grid h-9 w-9 place-items-center rounded-full hover:bg-brand/10"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </span>
+          <button
+            type="button"
+            onClick={toggleMoreFilters}
+            className="inline-flex min-h-[36px] items-center rounded-full px-3 text-[13px] font-semibold text-ink-2 hover:text-ink"
           >
-            <option value="All">All faculties</option>
-            {Array.from(
-              new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
-            )
-              .sort()
-              .map((faculty) => (
-                <option key={faculty} value={faculty}>
-                  {faculty}
-                </option>
-              ))}
-          </select>
-          <select
-            aria-label="Filter directory by role"
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="min-h-[44px] flex-1 cursor-pointer rounded-[14px] bg-fill px-3.5 text-[14px] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
-          >
-            <option value="All">All roles</option>
-            {USER_ROLES.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABELS[role]}
-              </option>
-            ))}
-          </select>
+            Edit filters
+          </button>
         </div>
       )}
+
+      <GlassSheet
+        open={moreFiltersOpen}
+        onClose={() => {
+          if (!controlledFilters) setLocalFiltersOpen(false);
+          onFiltersOpenChange?.(false);
+        }}
+        title="Filters"
+        subtitle="Narrow the campus directory"
+        footer={
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setFacultyFilter('All');
+                setRoleFilter('All');
+              }}
+              className="gx-press min-h-[48px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('medium');
+                if (!controlledFilters) setLocalFiltersOpen(false);
+                onFiltersOpenChange?.(false);
+              }}
+              className="gx-press min-h-[48px] flex-[1.6] rounded-full bg-brand-fill text-[15px] font-bold text-on-brand"
+            >
+              Show {filteredUsers.length} {filteredUsers.length === 1 ? 'result' : 'results'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <span className="block px-1 text-[13px] font-semibold text-ink-2">Faculty</span>
+            <SheetPicker
+              label="Filter directory by faculty"
+              value={facultyFilter}
+              onChange={setFacultyFilter}
+              options={[
+                { value: 'All', label: 'All faculties' },
+                ...Array.from(
+                  new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
+                )
+                  .sort()
+                  .map((faculty) => ({ value: faculty, label: faculty })),
+              ]}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <span className="block px-1 text-[13px] font-semibold text-ink-2">Role</span>
+            <SheetPicker
+              label="Filter directory by role"
+              value={roleFilter}
+              onChange={setRoleFilter}
+              options={[
+                { value: 'All', label: 'All roles' },
+                ...USER_ROLES.map((role) => ({ value: role as string, label: ROLE_LABELS[role] })),
+              ]}
+            />
+          </div>
+        </div>
+      </GlassSheet>
 
       {/* Study buddies: coursemates who share classes with you (§10) */}
       {showBuddyRail && (
@@ -855,7 +912,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               type="button"
               disabled={loadingMore}
               onClick={onLoadMore}
-              className="min-h-[44px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken text-xs font-semibold text-ink-soft cursor-pointer disabled:opacity-60"
+              className="gx-press min-h-[44px] px-5 rounded-full bg-surface text-[13px] font-semibold text-ink ring-[0.5px] ring-line hover:bg-sunken cursor-pointer disabled:opacity-60"
             >
               {loadingMore ? 'Loading more...' : 'Load more members'}
             </button>

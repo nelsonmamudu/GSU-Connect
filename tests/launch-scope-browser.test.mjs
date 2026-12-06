@@ -82,7 +82,11 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       await lookup.waitFor();
       assert.equal(await lookup.isDisabled(),true);
       assert.equal(lookups.length,0);
-      await options.getByLabel('Serious safety reason').selectOption('credible_threat');
+      // Bug #2: the reason is a rounded SheetPicker (pill + radio sheet), not a native <select>.
+      await options.getByRole('button',{name:'Serious safety reason'}).click();
+      const reasonSheet=page.getByRole('dialog',{name:'Serious safety reason'});
+      await reasonSheet.getByRole('radio',{name:/Credible threat/}).click();
+      await reasonSheet.waitFor({state:'hidden'});
       await lookup.click();
       await options.getByText('Author record is unavailable.').waitFor();
       assert.deepEqual(lookups,[{cid:'00000000-0000-4000-8000-000000000001',safety_reason:'credible_threat'}]);

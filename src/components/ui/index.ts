@@ -25,6 +25,8 @@ export type { ListRowProps, ToggleProps } from './ListGroup';
 export { SectionTitle } from './SectionTitle';
 export { Select } from './Select';
 export type { SelectProps } from './Select';
+export { SheetPicker } from './SheetPicker';
+export type { SheetPickerOption } from './SheetPicker';
 export { Spinner } from './Spinner';
 export type { SpinnerProps } from './Spinner';
 export { Tabs } from './Tabs';

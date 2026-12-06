@@ -104,6 +104,7 @@ function serverSnapshot(): string {
 }
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { shouldReduceMotion } from './motionPref';
 
 export function useLiteMode(): {
   lite: boolean;
@@ -142,7 +143,7 @@ export function useGlassBudget(): void {
   useEffect(() => {
     const root = document.documentElement;
     if (root.dataset.perf === 'low') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (shouldReduceMotion()) return;
 
     let raf = 0;
     let last = 0;

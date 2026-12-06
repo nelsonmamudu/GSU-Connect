@@ -1914,9 +1914,10 @@ html.dark .policy-scrim {
  * `none` can leave an exit handler waiting for transitionend that never fires.
  */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-native-shell="true"]),
+  :root:not([data-native-shell="true"]) *,
+  :root:not([data-native-shell="true"]) *::before,
+  :root:not([data-native-shell="true"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
@@ -1925,21 +1926,14 @@ html.dark .policy-scrim {
     animation-timing-function: linear !important;
     transition-timing-function: linear !important;
   }
-  *,
-  *::before,
-  *::after {
+  :root:not([data-native-shell="true"]),
+  :root:not([data-native-shell="true"]) *,
+  :root:not([data-native-shell="true"]) *::before,
+  :root:not([data-native-shell="true"]) *::after {
     scroll-behavior: auto !important;
   }
-  button:active,
-  [role="button"]:active,
-  a:active,
-  .gx-press:active,
-  .gx-press-sm:active,
-  .gx-tab:active,
-  .neo-tile:active {
-    transform: none;
-  }
-  .glass-lift:hover {
+  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile):active,
+  :root:not([data-native-shell="true"]) .glass-lift:hover {
     transform: none;
   }
 }
@@ -2094,6 +2088,37 @@ html.dark .policy-scrim {
   background: linear-gradient(160deg, #0c8254, var(--brand-fill));
   color: #fff;
   box-shadow: 0 2px 8px rgba(10, 122, 79, 0.22);
+}
+/* ===== Bug #2: WhatsApp-grade chat — doodle wallpaper + tailed bubbles ===== */
+.gx-chat-wallpaper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='160' fill='none' stroke='rgba(10,122,79,0.07)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h16v20H14zM14 26h16'/%3E%3Cpath d='M70 14l12 12-18 18-8 2 2-8z'/%3E%3Cpath d='M112 30l18-8 18 8-18 8z M120 34v8c6 4 14 4 20 0v-8'/%3E%3Ccircle cx='40' cy='84' r='9'/%3E%3Cpath d='M40 79v5l3 3'/%3E%3Cpath d='M92 76h28a6 6 0 016 6v10a6 6 0 01-6 6h-14l-8 6v-6h-6a6 6 0 01-6-6V82a6 6 0 016-6z'/%3E%3Cpath d='M150 84l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M18 130l10-6 10 6-10 6zM28 136v8'/%3E%3Cpath d='M66 126h22v18H66zM70 126v-4h14v4'/%3E%3Cpath d='M118 128c0-6 10-6 10 0 0-6 10-6 10 0 0 6-10 12-10 12s-10-6-10-12z'/%3E%3C/svg%3E");
+  background-size: 170px 160px;
+  background-repeat: repeat;
+}
+.dark .gx-chat-wallpaper {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='160' fill='none' stroke='rgba(160,220,190,0.05)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h16v20H14zM14 26h16'/%3E%3Cpath d='M70 14l12 12-18 18-8 2 2-8z'/%3E%3Cpath d='M112 30l18-8 18 8-18 8z M120 34v8c6 4 14 4 20 0v-8'/%3E%3Ccircle cx='40' cy='84' r='9'/%3E%3Cpath d='M40 79v5l3 3'/%3E%3Cpath d='M92 76h28a6 6 0 016 6v10a6 6 0 01-6 6h-14l-8 6v-6h-6a6 6 0 01-6-6V82a6 6 0 016-6z'/%3E%3Cpath d='M150 84l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M18 130l10-6 10 6-10 6zM28 136v8'/%3E%3Cpath d='M66 126h22v18H66zM70 126v-4h14v4'/%3E%3Cpath d='M118 128c0-6 10-6 10 0 0-6 10-6 10 0 0 6-10 12-10 12s-10-6-10-12z'/%3E%3C/svg%3E");
+}
+.gx-bubble-them {
+  background: var(--surface);
+  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.13);
+}
+.gx-tail-me::before,
+.gx-tail-them::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 13px;
+}
+.gx-tail-me::before {
+  right: -8px;
+  background: #0b7f52;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.gx-tail-them::before {
+  left: -8px;
+  background: var(--surface);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 .gx-who-0 { color: #b4235a; }
 .gx-who-1 { color: #1d4ed8; }

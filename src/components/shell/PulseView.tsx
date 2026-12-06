@@ -24,6 +24,7 @@ import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
 import { haptic } from '../../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
+import { shouldReduceMotion } from '../../lib/motionPref';
 
 type PulseSegment = 'for-you' | 'my-dept' | 'whispers';
 
@@ -297,8 +298,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           type="button"
           onClick={() => {
             haptic('light');
-            const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-            window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+            window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
           }}
           aria-label="Back to top of Pulse"
           className="glass gx-press fixed bottom-28 left-1/2 z-20 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-brand min-[1000px]:bottom-8"
@@ -314,7 +314,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
 const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ notice, onOpen }) => (
   <article
     aria-label="Pinned official notice"
-    className="mx-4 mb-3 rounded-[24px] bg-[linear-gradient(160deg,rgba(10,122,79,0.14),rgba(10,122,79,0.05))] p-4 ring-[0.5px] ring-brand/25"
+    className="rounded-[24px] bg-[linear-gradient(160deg,rgba(10,122,79,0.14),rgba(10,122,79,0.05))] p-4 ring-[0.5px] ring-brand/25"
   >
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]">
       <span className="inline-flex items-center gap-1.5 font-bold text-brand">
@@ -324,7 +324,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       <span className="min-w-0 truncate text-ink-2">
         · {ANNOUNCEMENT_AUDIENCE_LABELS[notice.audienceKind || 'school']} · {formatShortTime(notice.createdAt)}
       </span>
-      <span className="ml-auto inline-flex items-center rounded-[7px] bg-brand-fill px-2 py-0.5 text-[11px] font-semibold text-on-brand">
+      <span className="ml-auto inline-flex items-center rounded-full bg-brand-fill px-2.5 py-0.5 text-[11px] font-semibold text-on-brand">
         Pinned
       </span>
     </div>
@@ -394,12 +394,12 @@ const EventSlot: React.FC<{
   };
 
   return (
-    <article className="border-b border-line/70 bg-surface px-4 py-3">
+    <article className="rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line">
       <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand">
         <CalendarDays className="h-4 w-4" aria-hidden="true" />
         Campus event
       </div>
-      <div className="mt-2 flex items-center gap-3 rounded-[22px] border-[0.5px] border-line bg-surface p-3">
+      <div className="mt-2 flex items-center gap-3">
         <span className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fill text-[11px] font-bold uppercase leading-[1.1] text-danger">
           {month}
           <b className="text-[21px] font-bold text-ink tabular-nums">{day}</b>

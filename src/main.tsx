@@ -26,6 +26,38 @@ pushBackHandler(goToHomeTab, BACK_PRIORITY.home);
 // it there, after the first paint, so a browser never downloads it at all.
 const NATIVE_BRIDGE_TIMEOUT_MS = 2000;
 
+/**
+ * Android WebView can pause CSS/WAAPI animations while backgrounded and skip
+ * the first compositor frame on return — leaving a `backwards`-fill push layer
+ * parked at translateX(100%) over a `display: none` stage until the next touch.
+ * On resume: land every in-flight animation at its end state, let push hosts
+ * clear any frozen under-layer, and nudge one compositor frame immediately.
+ */
+function recoverAfterResume() {
+  try {
+    document.getAnimations?.().forEach((animation) => {
+      if (animation.playState === 'finished' || animation.playState === 'idle') return;
+      try {
+        animation.finish();
+      } catch {
+        animation.cancel();
+      }
+    });
+  } catch {
+    // Older engines without document.getAnimations: the hosts' timers still restore.
+  }
+  window.dispatchEvent(new Event('gsu:app-resumed'));
+  const root = document.documentElement;
+  root.style.transform = 'translateZ(0)';
+  requestAnimationFrame(() => {
+    root.style.transform = '';
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) recoverAfterResume();
+});
+
 async function wireNativeShell() {
   const bridge = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   if (typeof bridge?.isNativePlatform !== 'function' || !bridge.isNativePlatform()) return;
@@ -51,6 +83,11 @@ async function wireNativeShell() {
     // A gsuconnect:// link in an email reaches the app here instead of Chrome.
     CapacitorApp.addListener('appUrlOpen', ({ url }) => {
       void handleNativeAuthLink(url).catch(() => undefined);
+    });
+
+    CapacitorApp.addListener('resume', () => {
+      recoverAfterResume();
+      syncSystemChrome(document.documentElement.classList.contains('dark'));
     });
 
     // A link that was tapped while the app was cold-stopped is *not* delivered
@@ -97,7 +134,11 @@ window.addEventListener('load', () => {
   }, 10_000);
 });
 
-// Before the first render, so a crash on the way up is still reported.
+// Before the first render, so a crash on the way up is still reported and the
+// native shell never flashes the OS Battery-Saver reduced-motion/transparency fallbacks.
+if ((globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) {
+  document.documentElement.dataset.nativeShell = 'true';
+}
 installCrashReporting();
 
 // The banner renders nothing outside the installed Android app.

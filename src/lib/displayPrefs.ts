@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativeShell } from './platform';
 
 /**
  * Final §7.15 Appearance → Text size (S/M/L/XL) and Display (Reduce transparency,
@@ -36,9 +37,13 @@ export function readReduceMotion(): boolean {
   return readFlag(RM_KEY);
 }
 
+export { shouldReduceMotion } from './motionPref';
+
 export function applyDisplayPrefs(): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  if (isNativeShell()) root.dataset.nativeShell = 'true';
+  else delete root.dataset.nativeShell;
   const ts = readTextScale();
   root.style.setProperty('--ts', String(ts));
   root.dataset.textScale = ts === 0.9 ? 's' : ts === 1.12 ? 'l' : ts === 1.25 ? 'xl' : 'm';

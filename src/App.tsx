@@ -2020,7 +2020,7 @@ function MainApp() {
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (owningPrimaryTab(activeTab) ?? profileReturnTab);
@@ -2446,7 +2446,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>

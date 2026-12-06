@@ -38,7 +38,7 @@ export function Badge({ tone = 'neutral', className = '', children }: BadgeProps
       className={`inline-flex items-center justify-center gap-1 text-[12px] font-semibold leading-none tabular-nums ${
         isCount
           ? 'min-w-[21px] h-[21px] rounded-full px-1.5 font-bold'
-          : 'rounded-[7px] px-[7px] py-[3px]'
+          : 'rounded-full px-2 py-[3px]'
       } ${tones[tone]} ${className}`}
     >
       {children}

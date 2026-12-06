@@ -38,7 +38,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
   // Final §5 Role chip: 7px radius tint chip (11–12px semibold).
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-[7px] px-[7px] py-[3px] text-[12px] font-semibold leading-none ${tone}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[12px] font-semibold leading-none ${tone}`}
     >
       {roleLabel(canonicalRole)}
     </span>

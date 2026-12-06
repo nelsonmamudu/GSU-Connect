@@ -143,7 +143,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         <div
           className={`relative mx-auto flex h-[60px] w-full items-center justify-between gap-2 px-3 sm:px-4 ${colWidth}`}
         >
-          <div className="flex min-w-0 items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {onBack ? (
               <button
                 type="button"
@@ -160,19 +160,36 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 </span>
               </button>
             ) : null}
+            {/* Root tabs left-align the collapsed title into the empty leading
+                slot so it can never run underneath the [contextual][bell] capsule. */}
+            {!onBack && (
+              <span
+                aria-hidden={!barSolid}
+                className={`min-w-0 truncate pl-1 font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink transition-[opacity,transform] duration-200 ease-out ${
+                  barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
+                }`}
+              >
+                {title}
+              </span>
+            )}
           </div>
 
-          {/* Centred 17px nav title: visible on compact bars and once scrolled. */}
-          <div
-            aria-hidden={!barSolid}
-            className={`pointer-events-none absolute inset-x-[68px] inset-y-0 flex flex-col items-center justify-center text-center transition-[opacity,transform] duration-200 ease-out ${
-              barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
-            }`}
-          >
-            <span className="max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink">
-              {title}
-            </span>
-          </div>
+          {/* Pushed nav title: centred when no trailing action; flows after Back
+              when an action occupies the right edge (Share, Mark all read, +). */}
+          {onBack && (
+            <div
+              aria-hidden={!barSolid}
+              className={`pointer-events-none absolute inset-y-0 flex min-w-0 flex-col justify-center transition-[opacity,transform] duration-200 ease-out ${
+                actions
+                  ? 'left-[62px] right-3 items-start text-left'
+                  : 'inset-x-[68px] items-center text-center'
+              } ${barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'}`}
+            >
+              <span className="max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink">
+                {title}
+              </span>
+            </div>
+          )}
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {onBack ? (

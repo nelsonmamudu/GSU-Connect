@@ -29,6 +29,7 @@ import {
   type Moment,
 } from '../types';
 import { readSavedPostIds } from '../lib/postEngagement';
+import { WEB_APP_ORIGIN } from '../lib/platform';
 import { haptic } from '../lib/haptics';
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
@@ -157,7 +158,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleShareCard = async () => {
     haptic('light');
-    const url = window.location.origin + '/';
+    const url = `${WEB_APP_ORIGIN}/`;
     const memberLine = [
       currentUser.department,
       formatCompactLevelLabel(currentUser.level, currentUser.is_alumni),
@@ -316,7 +317,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-[64px] -right-[42px] h-[168px] w-[168px] rounded-full opacity-95"
+            className="pointer-events-none absolute -bottom-[96px] -right-[56px] h-[164px] w-[164px] rounded-full opacity-90"
             style={{
               background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
             }}
@@ -328,7 +329,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </span>
               <QrCode className="h-5 w-5 text-white/85" aria-hidden="true" />
             </span>
-            <span className="mt-4 flex items-center gap-3 pr-[84px]">
+            <span className="mt-4 flex items-center gap-3 pr-[56px]">
               <UserAvatar
                 name={currentUser.fullName}
                 photoURL={currentUser.photoURL}
@@ -435,7 +436,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     </span>
                   )}
                   {post.status !== 'approved' && (
-                    <span className="mt-1.5 inline-block rounded-[7px] bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
+                    <span className="mt-1.5 inline-block rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
                       {post.status === 'hidden' ? 'Under review' : post.status}
                     </span>
                   )}
@@ -657,7 +658,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onClose={() => setShareOpen(false)}
         currentUser={currentUser}
         shareText={`${currentUser.fullName} · ${currentUser.department} on GSU Connect`}
-        shareUrl={`${window.location.origin}/`}
+        shareUrl={`${WEB_APP_ORIGIN}/`}
         chats={chats}
         onToast={showSavedToast}
       />

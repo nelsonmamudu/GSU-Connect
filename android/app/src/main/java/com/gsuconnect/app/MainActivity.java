@@ -2,6 +2,7 @@ package com.gsuconnect.app;
 
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -24,6 +25,23 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setVerticalScrollBarEnabled(false);
             getBridge().getWebView().setHorizontalScrollBarEnabled(false);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Some Android System WebView builds skip the first compositor frame after
+        // process/activity resume until the user touches the screen. Wake the
+        // renderer and invalidate the view immediately on resume.
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) {
+            webView.onResume();
+            webView.resumeTimers();
+            webView.post(() -> {
+                webView.invalidate();
+                webView.requestLayout();
+            });
         }
     }
 }

@@ -166,7 +166,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   };
 
   return (
-    <div className="gx-push-enter pb-10">
+    <div className="pb-10">
       {/* Final `nobar` search header: 42px back circle + glass field */}
       <div className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
         <div className="glass-bar">
@@ -218,6 +218,31 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 pt-3">
         {!q ? (
           <>
+            {recents.length === 0 && (
+              <section aria-label="Suggested searches">
+                <h2 className="mb-2 text-[20px] font-bold text-ink">Try searching</h2>
+                <div className="flex flex-wrap gap-2">
+                  {[currentUser.department, ...(currentUser.studyCourses || []).slice(0, 2), 'Exam timetable', 'Past questions']
+                    .filter((term, i, all): term is string => Boolean(term) && all.indexOf(term) === i)
+                    .slice(0, 5)
+                    .map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => {
+                          setQuery(term);
+                          remember(term);
+                        }}
+                        className="gx-press inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink-2 ring-1 ring-line"
+                      >
+                        <Search className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+                        <span className="truncate">{term}</span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            )}
+
             {recents.length > 0 && (
               <section aria-label="Recent searches">
                 <div className="mb-2 flex items-center justify-between">
@@ -243,18 +268,18 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                       key={r}
                       type="button"
                       onClick={() => setQuery(r)}
-                      className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink-2 ring-1 ring-line"
+                      className="gx-press inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink-2 ring-1 ring-line"
                     >
-                      <Clock className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-                      {r}
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
+                      <span className="truncate">{r}</span>
                     </button>
                   ))}
                 </div>
               </section>
             )}
 
-            <section aria-label="Latest on campus" className="space-y-2">
-              <h2 className="text-[20px] font-bold text-ink">Latest on campus</h2>
+            <section aria-label="Trending on campus" className="space-y-2">
+              <h2 className="text-[20px] font-bold text-ink">Trending on campus</h2>
               {trending.length > 0 ? (
                 <ListGroup plain>
                   {trending.map((n, i) => (

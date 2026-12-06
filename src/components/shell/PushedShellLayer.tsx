@@ -28,7 +28,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   help: 'Help & who runs this',
 };
 
-const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
+const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
 const PUSH_EASING = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
 const POP_EASING = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
 
@@ -289,6 +289,29 @@ export function PushedShellLayer({
     if (displayed.routes !== routes) setDisplayed({ tab: activeTab, routes });
   }
 
+  // Resume guard: if Android WebView paused mid-flight (or mid edge-swipe), drop
+  // every frozen/animating layer immediately so the live screen is painted.
+  useEffect(() => {
+    const settleOnResume = () => {
+      for (const el of [stageRef.current, frontRef.current, outgoingRef.current, underPreviewRef.current]) {
+        el?.getAnimations().forEach((a) => a.cancel());
+        clearDragStyles(el);
+      }
+      const stage = stageRef.current;
+      if (stage) {
+        delete stage.dataset.motion;
+        stage.style.removeProperty('--under-scroll');
+        stage.dataset.resting = displayedRef.current ? 'true' : 'false';
+      }
+      handoffRef.current = null;
+      setOutgoing(null);
+      setUnderPreview(null);
+      setMotion(displayedRef.current ? { kind: 'idle-pushed' } : { kind: 'idle-primary' });
+    };
+    window.addEventListener('gsu:app-resumed', settleOnResume);
+    return () => window.removeEventListener('gsu:app-resumed', settleOnResume);
+  }, [stageRef]);
+
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const front = frontRef.current;
@@ -326,6 +349,21 @@ export function PushedShellLayer({
       }
       // Keep the frozen stage painted underneath only for the 420ms flight.
       freezeStage(motion.scrollY);
+      const settle = () => {
+        if (cancelled) return;
+        if (stage) {
+          stage.getAnimations().forEach((a) => a.cancel());
+          clearDragStyles(stage);
+          delete stage.dataset.motion;
+          stage.style.removeProperty('--under-scroll');
+          stage.dataset.resting = 'true';
+        }
+        // Drop .gx-push-enter from the DOM node so a later background pause can
+        // never park the resting screen at its `from { translateX(100%) }` frame.
+        setMotion({ kind: 'idle-pushed' });
+      };
+      // Hard settle even if WebView pauses animations before `finished` resolves.
+      const settleTimer = window.setTimeout(settle, 470);
       if (stage) {
         stage.dataset.resting = 'false';
         const anim = stage.animate(
@@ -335,44 +373,41 @@ export function PushedShellLayer({
           ],
           { duration: 420, easing: PUSH_EASING }
         );
-        anim.finished
-          .catch(() => undefined)
-          .then(() => {
-            if (cancelled) return;
-            delete stage.dataset.motion;
-            stage.style.removeProperty('--under-scroll');
-            stage.dataset.resting = 'true';
-          });
+        anim.finished.catch(() => undefined).then(settle);
       }
       return () => {
         cancelled = true;
+        window.clearTimeout(settleTimer);
       };
     }
 
     if (motion.kind === 'push-nested') {
       if (stage) stage.dataset.resting = 'true';
-      if (out) {
+      const settle = () => {
+        if (cancelled) return;
+        setOutgoing(null);
+        setMotion({ kind: 'idle-pushed' });
+      };
+      if (out && animate) {
         out.style.setProperty('--frozen-scroll', `${Math.round(motion.scrollY)}px`);
-        if (animate) {
-          const anim = out.animate(
-            [
-              { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-              {
-                transform: 'translate3d(-26%, 0, 0)',
-                filter: 'brightness(0.9)',
-              },
-            ],
-            { duration: 420, easing: PUSH_EASING }
-          );
-          anim.finished
-            .catch(() => undefined)
-            .then(() => {
-              if (!cancelled) setOutgoing(null);
-            });
-        } else {
-          setOutgoing(null);
-        }
+        const settleTimer = window.setTimeout(settle, 470);
+        const anim = out.animate(
+          [
+            { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+            {
+              transform: 'translate3d(-26%, 0, 0)',
+              filter: 'brightness(0.9)',
+            },
+          ],
+          { duration: 420, easing: PUSH_EASING }
+        );
+        anim.finished.catch(() => undefined).then(settle);
+        return () => {
+          cancelled = true;
+          window.clearTimeout(settleTimer);
+        };
       }
+      settle();
       return () => {
         cancelled = true;
       };
@@ -449,11 +484,19 @@ export function PushedShellLayer({
           )
         );
       }
-      Promise.allSettled(animations.map((a) => a.finished)).then(() => {
-        if (!cancelled) setOutgoing(null);
-      });
+      const settlePop = () => {
+        if (cancelled) return;
+        animations.forEach((a) => a.cancel());
+        clearDragStyles(under);
+        setOutgoing(null);
+        setUnderPreview(null);
+        setMotion({ kind: toStage ? 'idle-primary' : 'idle-pushed' });
+      };
+      const popTimer = window.setTimeout(settlePop, remainingMs + 90);
+      Promise.allSettled(animations.map((a) => a.finished)).then(settlePop);
       return () => {
         cancelled = true;
+        window.clearTimeout(popTimer);
         animations.forEach((a) => a.cancel());
         clearDragStyles(under);
       };
@@ -579,7 +622,10 @@ export function PushedShellLayer({
 
 function bodyClass(tab: AppTab): string {
   if (tab === 'search') return 'flex w-full flex-1 flex-col';
-  if (tab === 'notifications' || tab === 'post') return 'flex w-full flex-1 flex-col';
+  if (tab === 'notifications') return 'flex w-full flex-1 flex-col';
+  // Pushed screens hide the floating primary tab bar; keep side padding so
+  // `-mx-4` full-width blocks inside PostScreen never clip off the right edge.
+  if (tab === 'post') return 'mx-auto flex w-full max-w-[720px] flex-1 flex-col px-4 pb-8 pt-1';
   return VIEW_PADDING;
 }
 

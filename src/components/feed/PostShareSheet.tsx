@@ -2,6 +2,7 @@ import React from 'react';
 import type { AppUser, CampusConfession, ChatThread } from '../../types';
 import { usePostEngagement } from '../../lib/postEngagement';
 import { haptic } from '../../lib/haptics';
+import { WEB_APP_ORIGIN } from '../../lib/platform';
 import { ShareSheet } from '../ShareSheet';
 
 export interface PostShareSheetProps {
@@ -40,7 +41,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
       onClose={onClose}
       currentUser={currentUser}
       shareText={shareText}
-      shareUrl={`${window.location.origin}/?post=${post.id}`}
+      shareUrl={`${WEB_APP_ORIGIN}/?post=${post.id}`}
       chats={chats}
       saved={saved}
       reposted={reposted}

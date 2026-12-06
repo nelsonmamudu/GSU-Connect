@@ -461,10 +461,10 @@ async function chapterChats(browser) {
   await tapText(page, '200L Environmental Management', { index: 0 });
   await page.waitForTimeout(1400);
   await shoot(page, '03-06-chat-group', 'Group conversation', 'A class group: sender names, reactions, timestamps and the composer. The header carries search, group info and mute.', ['chats', 'conversation']);
-  await page.getByPlaceholder(/^Message /).fill('Thanks, I will bring a printed copy on Friday.');
+  await page.getByPlaceholder(/^Message\b/).fill('Thanks, I will bring a printed copy on Friday.');
   await page.waitForTimeout(400);
   await shoot(page, '03-07-chat-composing', 'Composing a message', 'Text in the composer, before sending.', ['chats', 'conversation']);
-  await page.getByPlaceholder(/^Message /).fill('');
+  await page.getByPlaceholder(/^Message\b/).fill('');
 
   await baseViewport(page);
 
