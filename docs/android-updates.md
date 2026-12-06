@@ -33,11 +33,21 @@ is permanent for the app's lifetime:
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
 | `ANDROID_KEY_ALIAS` | the key alias inside it |
 | `ANDROID_KEY_PASSWORD` | that key's password |
+| `GOOGLE_SERVICES_JSON` | the whole `google-services.json` text, exactly as Firebase downloads it |
 
 Keep an offline copy of the keystore file and its passwords. Losing them means
 the app can never be updated in place again, and Play would need an upload-key
 reset. They are also what a Play release will be signed with if the app is
 published there later.
+
+`GOOGLE_SERVICES_JSON` is the Android app's config from Firebase (Add app →
+Android, package `com.gsuconnect.app`). The workflow writes it to
+`android/app/google-services.json`, which stays git-ignored, before Gradle runs,
+then checks that it parses and that its `package_name` is the `applicationId` in
+`android/app/build.gradle`. A release run from `main` fails when the secret is
+missing, because that APK would ship without native push; a run on any other
+branch warns and builds without it. Update the secret whenever the Firebase app
+changes — it is replaced on every run, not merged.
 
 ## Cutting a release
 
