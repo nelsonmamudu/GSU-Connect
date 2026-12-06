@@ -2627,9 +2627,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         : chat.type === 'dm'
           ? title.split(' ')[0]
           : title;
+    // A department room and its cohort room share the same title, so the tile
+    // has to say which is which: "Department" for the whole department, the
+    // cohort label ("Class of 2026", "300L") for the level room.
     const subtitle =
       chat.type === 'department'
-        ? 'Class room'
+        ? chat.gradYear || chat.level
+          ? chatLevelLabel(chat)
+          : 'Department'
         : chat.type === 'general'
           ? 'Campus'
           : chat.type === 'custom'
@@ -2668,7 +2673,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           event.preventDefault();
           setContextChatId(chat.id);
         }}
-        aria-label={`${chat.type === 'department' || chat.type === 'general' ? 'Room' : 'Pinned chat'}: ${title}${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-label={`${chat.type === 'department' || chat.type === 'general' ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
         className={`gx-press relative flex min-h-[112px] w-[96px] shrink-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3 text-center ring-[0.5px] ${
           activeChatId === chat.id
             ? 'bg-brand-soft ring-brand/40'

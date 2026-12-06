@@ -785,7 +785,7 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="GPA calculator"
-        subtitle="GSU 5.0 scale · saved on this device"
+        subtitle="GSU 5.0 scale"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}

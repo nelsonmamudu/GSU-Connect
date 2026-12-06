@@ -601,7 +601,9 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               <Target className="h-4 w-4 shrink-0 text-brand" />
               <h4 className="text-[14px] font-semibold text-ink">Target CGPA after upcoming units</h4>
             </div>
-            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+            {/* Three fixed options, so a grid keeps all of them on screen.
+                A scrolling row hid "2:2 Lower" behind an invisible scrollbar. */}
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { value: 4.5, label: 'First Class (4.50+)' },
                 { value: 3.5, label: '2:1 Upper (3.50+)' },
@@ -613,7 +615,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onClick={() =>
                     setGpaState((prev) => ({ ...prev, targetCgpa: opt.value }))
                   }
-                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center rounded-full px-2 py-1.5 text-center text-[13px] font-semibold leading-tight transition-colors ${
                     gpaState.targetCgpa === opt.value
                       ? 'chip-selected'
                       : 'bg-fill text-ink-2'

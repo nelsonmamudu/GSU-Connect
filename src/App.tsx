@@ -2141,7 +2141,14 @@ function MainApp() {
         ) : null}
       {/* Constant data-resting in JSX: PushedShellLayer owns it imperatively so
           App re-renders never clobber an in-flight push/pop/edge-swipe. */}
-      <div ref={primaryStageRef} className="gx-primary-stage" data-resting="false">
+      {/* While the admin workspace replaces the stage, the flex-1 stage would
+          otherwise keep a screen's height of empty space above it. */}
+      <div
+        ref={primaryStageRef}
+        className="gx-primary-stage"
+        data-resting="false"
+        style={adminOpen ? { display: 'none' } : undefined}
+      >
         <div className="gx-stage-scroll flex w-full flex-1 flex-col">
           {stageTab ? (
             <>
