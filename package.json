@@ -69,7 +69,8 @@
     "capture:tour": "node scripts/capture-app-tour.mjs",
     "capture:tour:states": "node qa-harness/capture-signup-final.mjs",
     "capture:tour:shrink": "node qa-harness/shrink-shots.mjs",
-    "capture:tour:pdf": "node scripts/make-tour-pdf.mjs"
+    "capture:tour:pdf": "node scripts/make-tour-pdf.mjs",
+    "test:phase4": "node supabase/tests/phase4-schedule.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

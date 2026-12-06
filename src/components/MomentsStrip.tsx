@@ -505,7 +505,7 @@ export const MomentsStrip: React.FC<{
   };
 
   return (
-    <section className="space-y-2.5">
+    <section className={hideHeader ? 'space-y-1' : 'space-y-2.5'}>
       {hideHeader ? (
         <input
           ref={inputRef}
@@ -554,9 +554,9 @@ export const MomentsStrip: React.FC<{
 
       {loading ? (
         <div className="gx-story-rail" aria-hidden="true">
-          {[0, 1, 2, 3].map((n) => (
-            <div key={n} className="w-[72px] shrink-0 space-y-2">
-              <div className="h-[72px] w-[72px] animate-pulse rounded-full bg-sunken" />
+          {[0, 1, 2, 3, 4].map((n) => (
+            <div key={n} className="w-[68px] shrink-0 space-y-2">
+              <div className="h-[64px] w-[64px] animate-pulse rounded-full bg-sunken" />
               <div className="mx-auto h-2 w-10 animate-pulse rounded-full bg-sunken" />
             </div>
           ))}
@@ -583,7 +583,7 @@ export const MomentsStrip: React.FC<{
                   avatarId={currentUser.avatarId}
                   size="xl"
                   roundedClass="rounded-full"
-                  fallbackClassName="bg-brand-soft text-brand-ink"
+                  fallbackClassName="bg-brand-fill text-on-brand"
                 />
               ) : (
                 <span className="grid h-[64px] w-[64px] place-items-center rounded-full border-2 border-dashed border-line-strong bg-brand-soft text-brand-ink">
@@ -606,7 +606,7 @@ export const MomentsStrip: React.FC<{
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
-                className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center"
+                className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
@@ -634,8 +634,8 @@ export const MomentsStrip: React.FC<{
                   )}
                 </span>
                 <span
-                  className={`mt-1.5 block w-full truncate text-[13px] leading-tight ${
-                    isSeen ? 'font-semibold text-ink-muted' : 'font-bold text-ink'
+                  className={`mt-1.5 block w-full truncate text-[12px] font-medium leading-tight ${
+                    isSeen ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
                   {moment.authorName.split(' ')[0]}

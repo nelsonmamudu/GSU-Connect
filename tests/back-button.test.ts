@@ -287,6 +287,36 @@ test('shell back walks overlays, chat, sub-view, then Pulse before exiting', () 
   assert.equal(stepShellBack(baseShell({ activeTab: 'pulse' })), null);
 });
 
+test('Phase 4 Campus pushes keep Campus highlighted and return to Campus', () => {
+  for (const tab of ['timetable', 'calendar', 'library', 'gpa', 'partners'] as const) {
+    assert.equal(owningPrimaryTab(tab), 'campus');
+    assert.deepEqual(stepShellBack(baseShell({ activeTab: tab })), { activeTab: 'campus' });
+  }
+  assert.equal(resolveTabAlias('courses'), 'timetable');
+  assert.equal(resolveTabAlias('study'), 'partners');
+});
+
+test('Study partners opened from Explore Edit courses returns to Explore', () => {
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'partners', pushReturnTab: 'explore' })),
+    { activeTab: 'explore' },
+  );
+});
+
+test('Post replies push returns to Search when opened from Search, else Pulse', () => {
+  assert.equal(owningPrimaryTab('post'), 'pulse');
+  assert.equal(owningPrimaryTab('search'), null);
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'post' })), { activeTab: 'pulse' });
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'post', postReturnTab: 'search' })),
+    { activeTab: 'search' },
+  );
+  assert.deepEqual(
+    stepShellBack(baseShell({ activeTab: 'search', profileReturnTab: 'explore' })),
+    { activeTab: 'explore' },
+  );
+});
+
 test('auth Back returns forgot to sign in and first-step signup to welcome', () => {
   assert.deepEqual(authBackDestination('forgot', 1), { mode: 'login', signupStep: 1 });
   assert.deepEqual(authBackDestination('signup', 1), { mode: 'welcome', signupStep: 1 });

@@ -105,13 +105,18 @@ git-excluded `.design-reference/` directory.
       `DesktopRail` + 240px offset / centred ≤720px column, pushed `Notifications`
       route (`?notifications=1` wired), compact `Profile` bar + settings gear,
       420ms `backwards`-fill push transition, ref-counted `GlassSheet` scroll lock.
-- [ ] **Phase 4 — Four tabs:** Pulse → Chats → Campus → Explore (including Post
+- [x] **Phase 4 — Four tabs:** Pulse → Chats → Campus → Explore (including Post
       replies push, pinned Official card, Whisper card, thread bubbles, Campus Today
       timeline + month Calendar + Focus cover, Explore search-above-tabs + Market +
-      Rides + header Filters). Wide layout: `PulseView` still switches to its legacy
-      `xl:` two-column feed+notices grid at ≥1280px inside the 720px shell column —
-      collapse to Final §4.4 single ≤720pt column (surface moments/notices inline),
-      and tighten the empty space between `ScreenHeader` subtitle and `MomentsStrip`.
+      Rides + header Filters). Wide layout: `PulseView` collapsed from its legacy
+      `xl:` two-column feed+notices grid to Final §4.4 single ≤720pt column
+      (notices/events surfaced inline), header→Moments gap tightened, `20261245`
+      live migration + PGlite suite (`test:phase4`, 25 checks), dedicated
+      `PostScreen` replies + `SearchScreen` pushes, Timetable (Mon–Fri timeline,
+      Class chat + Remind + personal schedule RPCs) / Calendar (Mon-first grid,
+      4-kind legend, RSVP RPCs) / GPA ring / Study partners / Explore People·Market·Rides
+      previews. Verified: `phase4-qa` 15/15, `click-audit` 58/58, `phase3-qa` 12/12,
+      all secret-free unit + browser-fixture suites green, first-load JS 199.8/200 KB.
 - [ ] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
       Edit profile / Share / Report sheets, Profile + inline Member card opening the
       locked 3D-flip Connect Card sheet, Settings + subpages + review queue.

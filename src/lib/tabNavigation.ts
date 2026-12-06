@@ -21,8 +21,15 @@ export type AppTab =
   | PrimaryTab
   | 'profile'
   | 'notifications'
+  | 'post'
+  | 'search'
   | 'announcements'
   | 'academics'
+  | 'timetable'
+  | 'calendar'
+  | 'library'
+  | 'gpa'
+  | 'partners'
   | 'whispers'
   | 'admin'
   // Backwards-compatible aliases from older links and saved sessions.
@@ -32,7 +39,6 @@ export type AppTab =
   | 'today'
   | 'courses'
   | 'study'
-  | 'calendar'
   | 'repository';
 
 export const PRIMARY_TABS: readonly PrimaryTab[] = ['pulse', 'chats', 'campus', 'explore'] as const;
@@ -43,9 +49,8 @@ const TAB_ALIASES: Partial<Record<AppTab, AppTab>> = {
   gist: 'whispers',
   people: 'explore',
   today: 'campus',
-  courses: 'academics',
-  study: 'academics',
-  calendar: 'academics',
+  courses: 'timetable',
+  study: 'partners',
   repository: 'academics',
   admin: 'profile',
 };
@@ -59,12 +64,18 @@ export function owningPrimaryTab(tab: AppTab): PrimaryTab | null {
   switch (resolveTabAlias(tab)) {
     case 'pulse':
     case 'whispers':
+    case 'post':
       return 'pulse';
     case 'chats':
       return 'chats';
     case 'campus':
     case 'announcements':
     case 'academics':
+    case 'timetable':
+    case 'calendar':
+    case 'library':
+    case 'gpa':
+    case 'partners':
       return 'campus';
     case 'explore':
       return 'explore';
@@ -87,6 +98,10 @@ export interface ShellNavSnapshot {
   activeTab: AppTab;
   /** Tab to return to when Profile was opened from the avatar. */
   profileReturnTab: PrimaryTab;
+  /** Screen a pushed Post was opened from (Pulse feed or global Search). */
+  postReturnTab?: 'pulse' | 'search';
+  /** Tab a Campus push was opened from (Campus toolkit, or Explore → Edit courses). */
+  pushReturnTab?: 'campus' | 'explore';
 }
 
 export interface ShellNavPatch {
@@ -106,13 +121,22 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
 
   const tab = resolveTabAlias(state.activeTab);
   switch (tab) {
+    case 'partners':
+      return { activeTab: state.pushReturnTab === 'explore' ? 'explore' : 'campus' };
     case 'announcements':
     case 'academics':
+    case 'timetable':
+    case 'calendar':
+    case 'library':
+    case 'gpa':
       return { activeTab: 'campus' };
     case 'whispers':
       return { activeTab: 'pulse' };
+    case 'post':
+      return { activeTab: state.postReturnTab === 'search' ? 'search' : 'pulse' };
     case 'profile':
     case 'notifications':
+    case 'search':
       return { activeTab: state.profileReturnTab };
     case 'pulse':
       return null;

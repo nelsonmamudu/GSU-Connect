@@ -23,7 +23,7 @@ interface SwipeRowProps {
   disabled?: boolean;
 }
 
-const ACTION_WIDTH = 64;
+const ACTION_WIDTH = 72;
 /** Travel before a press counts as a drag rather than a tap. */
 const DRAG_START = 10;
 const SNAP_MS = 240;
@@ -31,13 +31,13 @@ const SNAP_MS = 240;
 function toneClass(tone: SwipeAction['tone']): string {
   switch (tone) {
     case 'danger':
-      return 'bg-coral-fill text-white';
+      return 'bg-[#FF3B30] text-white';
     case 'brand':
-      return 'bg-brand text-on-brand';
+      return 'bg-brand-fill text-on-brand';
     case 'warn':
-      return 'bg-gold-soft text-gold-ink';
+      return 'bg-[#FF9500] text-white';
     default:
-      return 'bg-sunken text-ink';
+      return 'bg-[#8E8E93] text-white';
   }
 }
 
@@ -186,9 +186,9 @@ export function SwipeRow({
   const renderButtons = (list: SwipeAction[], side: 'left' | 'right') => (
     <div
       aria-hidden={side === 'left' ? !leftOpen : !rightOpen}
-      className={`absolute inset-y-0 ${side === 'left' ? 'left-0 pl-1.5' : 'right-0 pr-1.5'} flex items-stretch gap-1.5 py-1.5`}
+      className={`absolute inset-y-0 ${side === 'left' ? 'left-0' : 'right-0'} flex items-stretch`}
       style={{
-        width: side === 'left' ? leftWidth + 6 : rightWidth + 6,
+        width: side === 'left' ? leftWidth : rightWidth,
         opacity: side === 'left' ? leftReveal : rightReveal,
         pointerEvents: (side === 'left' ? leftOpen : rightOpen) ? 'auto' : 'none',
         transition: dragging ? 'none' : `opacity ${SNAP_MS}ms ease-out`,
@@ -205,7 +205,7 @@ export function SwipeRow({
             action.onClick();
             close();
           }}
-          className={`flex min-h-[44px] w-[58px] flex-col items-center justify-center gap-1 rounded-[18px] text-[12px] font-bold ${toneClass(action.tone)}`}
+          className={`flex min-h-[44px] w-[72px] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${toneClass(action.tone)}`}
         >
           {action.icon}
           <span>{action.label}</span>

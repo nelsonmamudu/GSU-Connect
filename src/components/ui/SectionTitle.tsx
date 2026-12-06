@@ -49,6 +49,11 @@ export function SectionTitle({
           {action}
         </button>
       )}
+      {action && !onAction && (
+        <span className="shrink-0 pr-1 text-[14px] font-normal leading-none text-ink-2">
+          {action}
+        </span>
+      )}
     </div>
   );
 }

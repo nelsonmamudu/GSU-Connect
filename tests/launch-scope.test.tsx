@@ -91,8 +91,8 @@ test('pre-signup privacy copy explains independent operation and data handling',
 
 test('GPA calculator clearly labels estimates as unofficial', () => {
   const source = readFileSync(new URL('../src/components/GpaCalculatorScreen.tsx', import.meta.url), 'utf8');
-  assert.match(source, /Estimate only\.<\/strong> This calculator is not an official GSU result or transcript/);
-  assert.match(source, /Check your grades, credit units, and the applicable grading rules/);
+  assert.match(source, /Estimate only\.<\/b> This isn’t an official GSU result or transcript/);
+  assert.match(source, /Check your grades\s+and credit units against your department’s records/);
 });
 
 test('notification settings do not present controls that do nothing', () => {

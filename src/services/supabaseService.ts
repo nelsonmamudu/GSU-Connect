@@ -156,6 +156,7 @@ export interface WorkspacePaginationState {
 export interface WorkspaceDataHandle {
   unsubscribe: () => void;
   refreshBroadcastChats: () => void;
+  refreshCalendarEvents: () => void;
   retryAll: () => void;
   loadMore: (key: keyof WorkspacePaginationState) => Promise<void>;
 }
@@ -4902,6 +4903,20 @@ export async function createMoment(input: {
   if (error) throw new Error(error.message);
 }
 
+/** Single post read for the pushed Post screen when opened from a shared ?post= link. */
+export async function fetchConfessionById(confessionId: string): Promise<CampusConfession | null> {
+  if (!confessionId) return null;
+  const { data, error } = await supabase
+    .from('confessions')
+    .select(PUBLIC_CONFESSION_COLUMNS)
+    .eq('id', confessionId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const [mapped] = await mapConfessionRowsWithUpvotes([data as ConfessionRow]);
+  return mapped ?? null;
+}
+
 export async function fetchMyConfessions(): Promise<CampusConfession[]> {
   const { data, error } = await supabase.rpc('my_confessions');
   if (error) throw new Error(error.message);
@@ -6329,6 +6344,9 @@ export function subscribeToWorkspaceData(
       }
     },
     refreshBroadcastChats: () => refreshChatsDebounced(),
+    refreshCalendarEvents: () => {
+      void refreshCalendarEvents().catch(() => undefined);
+    },
     retryAll: () => runAllInitial(),
     loadMore,
   };

@@ -204,7 +204,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       </div>
 
       {!isCompact && (
-        <header className={`relative z-20 mx-auto w-full px-4 pb-3 pt-1 ${colWidth}`}>
+        <header className={`relative z-20 mx-auto w-full px-4 ${subtitle ? 'pb-3' : 'pb-2'} pt-1 ${colWidth}`}>
           {eyebrow && (
             <div className="text-[15px] font-medium leading-snug text-ink-2">{eyebrow}</div>
           )}
