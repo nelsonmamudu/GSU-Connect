@@ -388,15 +388,21 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[13px] text-ink-2">
             <span>
-              Semester{' '}
-              <b className="text-ink tabular-nums">
-                {gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa.toFixed(2) : '—'}
-              </b>
-              {' · '}CGPA{' '}
-              <b className="text-brand tabular-nums">
-                {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
-              </b>
-              <span className="tabular-nums"> ({gpaMetrics.totalUnits}u)</span>
+              {gpaMetrics.semUnits > 0 && (
+                <>
+                  Semester{' '}
+                  <b className="text-ink tabular-nums">{gpaMetrics.semesterGpa.toFixed(2)}</b>
+                  {' · '}
+                </>
+              )}
+              {hasEnteredAnyData ? (
+                <>
+                  CGPA <b className="text-brand tabular-nums">{displayCgpa.toFixed(2)}</b>
+                  <span className="tabular-nums"> ({gpaMetrics.totalUnits}u)</span>
+                </>
+              ) : (
+                <span>No grades yet — add a course to see your semester GPA and CGPA.</span>
+              )}
             </span>
             <span className="inline-flex flex-wrap items-center gap-1 tabular-nums" aria-label="Grade mix">
               {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
@@ -569,7 +575,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   setGpaState((prev) => ({ ...prev, priorUnits: e.target.value }))
                 }
                 placeholder="0"
-                className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/40"
+                className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
             <div>
@@ -586,7 +592,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
                 }
                 placeholder="0.00"
-                className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 ${
+                className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
                   gpaMetrics.priorCgpaInvalid ? 'ring-2 ring-danger' : 'focus:ring-brand/40'
                 }`}
               />
@@ -629,7 +635,13 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-2 text-[13px] text-ink-2">
                 <span>
-                  Now <b className="text-ink tabular-nums">{hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}</b>
+                  {hasEnteredAnyData ? (
+                    <>
+                      Now <b className="text-ink tabular-nums">{displayCgpa.toFixed(2)}</b>
+                    </>
+                  ) : (
+                    <span>No CGPA yet</span>
+                  )}
                   {' → '}
                   Target <b className="text-ink tabular-nums">{gpaState.targetCgpa.toFixed(2)}</b>
                 </span>
@@ -665,7 +677,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onChange={(e) =>
                     setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
                   }
-                  className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink tabular-nums focus:outline-none ${
+                  className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
                     gpaMetrics.upcomingUnitsInvalid ? 'ring-2 ring-danger' : 'focus:ring-2 focus:ring-brand/40'
                   }`}
                 />

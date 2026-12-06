@@ -495,7 +495,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       : 'bg-sunken border-line text-ink-2'
                   }`}
                 >
-                  {lvl === 'All' ? 'All Levels' : `${lvl}L`}
+                  {lvl === 'All' ? 'Any level' : `${lvl}L`}
                 </button>
               ))}
             </div>
