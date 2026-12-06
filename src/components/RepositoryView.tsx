@@ -36,6 +36,8 @@ import {
   type OfflineResourceMeta,
 } from '../lib/offlineLibrary';
 import { FilePreviewModal } from './FilePreviewModal';
+import { SheetPicker } from './ui';
+
 import {
   AcademicResource,
   AppUser,
@@ -573,15 +575,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
-      {/* Header & primary actions */}
-      <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">Library</h2>
-          <p className="text-[13px] text-ink-2">
-            Past questions, handouts, lab manuals & study notes
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Secondary actions — the title, blurb and Share live in the shell header */}
+      <div className="flex flex-wrap items-center gap-2 px-1">
           <button
             type="button"
             onClick={() => {
@@ -613,19 +608,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           >
             My uploads
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              openUploadModal();
-            }}
-            className="gx-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand px-4 text-[14px] font-bold text-on-brand"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Share a file</span>
-          </button>
         </div>
-      </div>
 
       {/* Filter & Search Bar */}
       <div className="space-y-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card">
@@ -651,85 +634,52 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div>
-            <label htmlFor="repoFacultyFilter" className="sr-only">
-              Filter by faculty
-            </label>
-            <select
-              id="repoFacultyFilter"
-              value={selectedFaculty}
-              onChange={(e) => {
-                setSelectedFaculty(e.target.value);
-                setSelectedDepartment('All');
-              }}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
-            >
-              <option value="All">All Faculties</option>
-              {facultyOptions.map((fac) => (
-                <option key={fac} value={fac}>
-                  {formatFacultyLabel(fac)}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <SheetPicker
+            label="Filter by faculty"
+            value={selectedFaculty}
+            onChange={(next) => {
+              setSelectedFaculty(next);
+              setSelectedDepartment('All');
+            }}
+            options={[
+              { value: 'All', label: 'All faculties' },
+              ...facultyOptions.map((fac) => ({ value: fac, label: formatFacultyLabel(fac) })),
+            ]}
+          />
 
-          <div>
-            <label htmlFor="repoDeptFilter" className="sr-only">
-              Filter by department
-            </label>
-            <select
-              id="repoDeptFilter"
-              value={selectedDepartment}
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
-            >
-              <option value="All">All Departments</option>
-              {filterDepartments.map((dept) => (
-                <option key={dept.id} value={dept.name}>
-                  {dept.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SheetPicker
+            label="Filter by department"
+            value={selectedDepartment}
+            onChange={setSelectedDepartment}
+            options={[
+              { value: 'All', label: 'All departments' },
+              ...filterDepartments.map((dept) => ({ value: dept.name, label: dept.name })),
+            ]}
+          />
 
-          <div>
-            <label htmlFor="repoLevelFilter" className="sr-only">
-              Filter by level
-            </label>
-            <select
-              id="repoLevelFilter"
-              value={selectedLevel}
-              onChange={(e) => setSelectedLevel(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
-            >
-              <option value="All">All Levels</option>
-              {RESOURCE_LEVELS.map((lvl) => (
-                <option key={lvl} value={lvl}>
-                  {lvl === 'General' ? 'General / All Levels' : `${lvl} Level`}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SheetPicker
+            label="Filter by level"
+            value={selectedLevel}
+            onChange={setSelectedLevel}
+            options={[
+              { value: 'All', label: 'All levels' },
+              ...RESOURCE_LEVELS.map((lvl) => ({
+                value: lvl,
+                label: lvl === 'General' ? 'General / all levels' : `${lvl} level`,
+              })),
+            ]}
+          />
 
-          <div>
-            <label htmlFor="repoCategoryFilter" className="sr-only">
-              Filter by material type
-            </label>
-            <select
-              id="repoCategoryFilter"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
-            >
-              <option value="All">All Material Types</option>
-              {RESOURCE_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SheetPicker
+            label="Filter by material type"
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            options={[
+              { value: 'All', label: 'All material types' },
+              ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
@@ -758,16 +708,19 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <select
-              aria-label="Sort resources"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'newest' | 'downloads' | 'courseCode')}
-              className="min-h-[44px] px-2.5 rounded-lg border border-line glass-field text-[12px] font-semibold text-ink-soft focus:outline-none focus:border-focus"
-            >
-              <option value="newest">Sort: Newest</option>
-              <option value="downloads">Sort: Most Downloaded</option>
-              <option value="courseCode">Sort: Course Code (A–Z)</option>
-            </select>
+            <div className="w-[184px]">
+              <SheetPicker
+                label="Sort resources"
+                value={sortBy}
+                onChange={(next) => setSortBy(next as 'newest' | 'downloads' | 'courseCode')}
+                buttonClassName="min-h-[40px] px-3 text-[12px]"
+                options={[
+                  { value: 'newest', label: 'Newest first' },
+                  { value: 'downloads', label: 'Most downloaded' },
+                  { value: 'courseCode', label: 'Course code (A–Z)' },
+                ]}
+              />
+            </div>
             {hasActiveFilters && (
               <button
                 type="button"
