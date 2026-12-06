@@ -120,8 +120,26 @@ git-excluded `.design-reference/` directory.
 - [x] **Phase 5 — Create, composers, Profile & Settings:** Create grid + 9 composers,
       Edit profile / Share / Report sheets, Profile + inline Member card opening the
       locked 3D-flip Connect Card sheet, Settings + subpages + review queue.
-- [ ] **Phase 6 — Signed-out & gates:** Final Welcome, Sign in, Forgot password,
-      3-step Sign-up, Pending / Rejected / Suspended.
+- [x] **Phase 6 — Signed-out & gates:** Final Welcome (single calm wash, 92px
+      `.gx-logo-mark`, 3 `.gx-float-card` glass cards, 40px `GSU Connect`, 56px
+      primary + glass CTAs, hash-free Terms/Privacy sheets, desktop 2-col split),
+      Sign in / Forgot / Check inbox / Set password / 3-step Sign-up (3-bar
+      `.gx-step-bar`, 22px `.gx-inset-group` fields via `Field insetLabel` +
+      `Input inset` + `DepartmentPicker variant="inset"` with unclipped mobile
+      bottom sheet, `.gx-role-seg`, `.gx-shake` + red invalid row wash, eye toggles,
+      Final round-check consent rows, visible 4-segment strength bars), Final
+      `StaffPathPicker` radio rows + primitive-based `StaffProofAction`/`StaffVouchInbox`,
+      and Pending / Rejected / Suspended gates (`.gx-gate-hero` 14% tone wash + 56px
+      gold hourglass / red X / `#8E8E93` lock seal, `.gx-tline` review timeline,
+      reviewer/suspension reason card, inset account summary + inline detail/recovery
+      editors, Final CTA stack incl. mailto Appeal + Resubmit). Signed-out and gate
+      screens now call `useDisplayPrefs()`. Production invariants kept: sign-up order
+      stays 1 Details → 2 Account → 3 Proof (skippable), Turnstile, cooldown/lock,
+      draft persistence, `?invite=`, OCR, graduate year, recovery-email editor on
+      gates; no fake Face ID button or demo hints. Verified: `phase6-qa` 15/15,
+      `phase3/4/5-qa` 12/12, 15/15, 18/18, `click-audit` 58/58, `test:browser` 6/6,
+      masked Final-vs-current diff composites in `.design-reference/diff-phase6/`,
+      first-load JS 199.1/200 KB, CSS 27.9/40 KB.
 - [ ] **Phase 7 — Motion, accessibility & full QA:** push parallax, sheet drag
       physics, haptics, Dynamic Type S–XL (`--ts`), Reduce Transparency, dark sweep,
       53-click audit + browser-fixture suites + screenshot diffs vs Final references.

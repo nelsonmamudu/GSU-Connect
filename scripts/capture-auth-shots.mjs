@@ -518,7 +518,7 @@ const statusGates = async (browser) => {
   await page.evaluate(() => window.__setGateUser?.('pending'));
   await sleep(700);
   await expectText(page, label, ['Finish Verification', 'What happens next']);
-  await clickButton(page, label, 'Edit details');
+  await clickButton(page, label, 'Correct my details');
   await sleep(600);
   await shot(page, 'status-pending-edit-details.png');
 

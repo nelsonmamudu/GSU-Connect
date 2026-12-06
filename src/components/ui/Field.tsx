@@ -7,6 +7,8 @@ export interface FieldControl {
   hintId: string;
   describedBy: string | undefined;
   invalid: boolean;
+  /** Full accessible name when the visible label is compacted (inset rows). */
+  ariaLabel?: string;
 }
 
 const FieldContext = createContext<FieldControl | null>(null);
@@ -28,6 +30,8 @@ export interface FieldProps {
   hideLabel?: boolean;
   /** Extra element id(s) the control describes itself with, e.g. a live hint. */
   extraDescribedBy?: string;
+  /** Final §7.17 inset grouped row: compact visible label on the left; `label` stays the accessible name. */
+  insetLabel?: string;
   className?: string;
   children: React.ReactNode;
 }
@@ -41,6 +45,7 @@ export function Field({
   hint,
   hideLabel,
   extraDescribedBy,
+  insetLabel,
   className = '',
   children,
 }: FieldProps) {
@@ -52,6 +57,29 @@ export function Field({
     [error ? errorId : null, hint ? hintId : null, extraDescribedBy || null]
       .filter(Boolean)
       .join(' ') || undefined;
+
+  if (insetLabel) {
+    return (
+      <div className={`contents ${className}`}>
+        <div className="gx-inset-row" data-invalid={Boolean(error) || undefined}>
+          <label htmlFor={controlId} className="gx-inset-label">
+            <span className="sr-only">{label}</span>
+            <span aria-hidden="true">{insetLabel}</span>
+          </label>
+          <FieldContext.Provider
+            value={{ controlId, errorId, hintId, describedBy, invalid: Boolean(error), ariaLabel: label }}
+          >
+            <div className="relative flex min-w-0 flex-1 items-center">{children}</div>
+          </FieldContext.Provider>
+        </div>
+        {error && (
+          <p id={errorId} className="gx-err-text">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={className}>
@@ -74,7 +102,7 @@ export function Field({
         )}
       </label>
       <FieldContext.Provider
-        value={{ controlId, errorId, hintId, describedBy, invalid: Boolean(error) }}
+        value={{ controlId, errorId, hintId, describedBy, invalid: Boolean(error), ariaLabel: label }}
       >
         {children}
       </FieldContext.Provider>
