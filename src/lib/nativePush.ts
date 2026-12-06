@@ -11,7 +11,7 @@
  * a browser never downloads the plugin.
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
-import { PUSH_TOKEN_KEY, setNativePushState } from './pushState';
+import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
 
 type NativePermission = 'default' | 'granted' | 'denied';
 
@@ -33,6 +33,8 @@ function readToken(): string | null {
 function saveToken(token: string): void {
   try {
     window.localStorage.setItem(PUSH_TOKEN_KEY, token);
+    // This token now belongs to the signed-in account, so an older teardown is moot.
+    window.localStorage.removeItem(PUSH_TEARDOWN_PENDING_KEY);
   } catch {
     // Registration still worked; only the local copy is missing.
   }
@@ -138,6 +140,22 @@ export async function disableNativePush(): Promise<void> {
   } catch {
     // The plugin is absent or FCM is unavailable; the database row is already off.
   }
+}
+
+/**
+ * Sign-out teardown, Android half (see `runPushTeardown` in pushState.ts).
+ * `unregister()` turns FCM auto-init off and deletes this phone's token; unlike
+ * `disableNativePush` it rejects on failure, so the caller can retry later.
+ */
+export async function unregisterNativePush(): Promise<void> {
+  const { push } = await plugin();
+  await push.unregister();
+}
+
+/** The previous account's notifications must not stay in the tray. */
+export async function clearDeliveredNativePush(): Promise<void> {
+  const { push } = await plugin();
+  await push.removeAllDeliveredNotifications();
 }
 
 /**

@@ -11,8 +11,13 @@
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
 import { isNativeShell } from './platform';
-import { getNativePushState, PUSH_TOKEN_KEY } from './pushState';
-import type { PushState } from './pushState';
+import {
+  getNativePushState,
+  PUSH_TEARDOWN_PENDING_KEY,
+  PUSH_TOKEN_KEY,
+  pushTeardownRetry,
+} from './pushState';
+import type { PushState, PushTeardownSteps } from './pushState';
 
 export type { PushState };
 
@@ -113,6 +118,8 @@ export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 
     if (!token) return { ok: false, reason: 'failed' };
     await registerPushDevice(token, 'web');
     window.localStorage.setItem(PUSH_TOKEN_KEY, token);
+    // This token now belongs to the signed-in account, so an older teardown is moot.
+    window.localStorage.removeItem(PUSH_TEARDOWN_PENDING_KEY);
     return { ok: true };
   } catch {
     return { ok: false, reason: 'failed' };
@@ -150,6 +157,8 @@ export async function disablePush(): Promise<void> {
  * returning device keeps receiving after FCM rotates its token.
  */
 export async function syncExistingPushToken(): Promise<void> {
+  // Never register while the startup retry is still deleting the old token.
+  await pushTeardownRetry();
   if (isNativeShell()) {
     const { syncNativePushToken } = await import('./nativePush');
     await syncNativePushToken();
@@ -167,7 +176,49 @@ export async function syncExistingPushToken(): Promise<void> {
     if (!token) return;
     await registerPushDevice(token, 'web');
     window.localStorage.setItem(PUSH_TOKEN_KEY, token);
+    window.localStorage.removeItem(PUSH_TEARDOWN_PENDING_KEY);
   } catch {
     // Push is best effort; the in-app centre still works.
   }
+}
+
+// Sign-out teardown -------------------------------------------------------------
+
+/**
+ * Delete this browser's FCM token. `deleteToken` revokes it with FCM (needs the
+ * network); the push subscription on the app's own service worker is then
+ * dropped as well, which works offline, so the browser refuses delivery even
+ * before FCM hears about it.
+ */
+async function deleteWebPushToken(): Promise<void> {
+  if (!pushConfigured || !pushSupported()) return;
+  const registration = await navigator.serviceWorker.getRegistration('/').catch(() => undefined);
+  let failure: unknown = null;
+  try {
+    const { api, fcm } = await messagingModule();
+    await api.deleteToken(fcm);
+  } catch (error) {
+    failure = error;
+  }
+  const subscription = await registration?.pushManager.getSubscription().catch(() => null);
+  if (subscription) await subscription.unsubscribe().catch(() => undefined);
+  if (failure) throw failure;
+}
+
+/**
+ * The teardown steps for this platform. Loaded lazily by the entry points in
+ * pushState.ts (teardownPushForSignOut, startLocalPushTeardown,
+ * retryPendingPushTeardown), which own the ordering, deadline and retry flag.
+ */
+export async function pushTeardownSteps(withServer: boolean): Promise<PushTeardownSteps> {
+  const disableOnServer = withServer ? (token: string) => disablePushDevice(token) : undefined;
+  if (isNativeShell()) {
+    const { clearDeliveredNativePush, unregisterNativePush } = await import('./nativePush');
+    return {
+      disableOnServer,
+      deleteFirebaseToken: unregisterNativePush,
+      clearDelivered: clearDeliveredNativePush,
+    };
+  }
+  return { disableOnServer, deleteFirebaseToken: deleteWebPushToken };
 }

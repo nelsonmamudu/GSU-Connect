@@ -26,6 +26,19 @@ export interface DeviceRow {
   user_id: string;
 }
 
+/**
+ * Which tokens may receive a push is decided in SQL, not here:
+ * push_deliverable_devices() returns only enabled rows whose owner is approved,
+ * not expired or deleted, and whose registering session still exists (legacy
+ * rows with no session stay deliverable). Service role only.
+ */
+export function deliverableDevicesRequest(userIds: string[]): { path: string; init: RequestInit } {
+  return {
+    path: 'rpc/push_deliverable_devices',
+    init: { method: 'POST', body: JSON.stringify({ p_user_ids: userIds }) },
+  };
+}
+
 export interface PushDeps {
   now: () => number;
   fetch: typeof fetch;

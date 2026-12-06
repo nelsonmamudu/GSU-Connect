@@ -6,7 +6,13 @@
 // device.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePushSend, buildFcmPayload, signServiceAccountJwt } from '../supabase/functions/push-send/handler.ts';
+import { readFileSync } from 'node:fs';
+import {
+  handlePushSend,
+  buildFcmPayload,
+  signServiceAccountJwt,
+  deliverableDevicesRequest,
+} from '../supabase/functions/push-send/handler.ts';
 
 const TOKEN = 'test-function-token';
 
@@ -141,4 +147,18 @@ test('the signed assertion is a three-part RS256 JWT for the messaging scope', a
   assert.equal(parsed.iss, account.client_email);
   assert.match(parsed.scope, /firebase\.messaging/);
   assert.ok(signature.length > 100);
+});
+
+test('devices come from push_deliverable_devices(), never from the table directly', () => {
+  const { path, init } = deliverableDevicesRequest(['u1', 'u2']);
+  assert.equal(path, 'rpc/push_deliverable_devices');
+  assert.equal(init.method, 'POST');
+  assert.deepEqual(JSON.parse(init.body), { p_user_ids: ['u1', 'u2'] });
+
+  // index.ts is Deno-only, so its wiring is read from source.
+  const index = readFileSync(new URL('../supabase/functions/push-send/index.ts', import.meta.url), 'utf8');
+  assert.match(index, /const \{ path, init \} = deliverableDevicesRequest\(userIds\);/);
+  assert.doesNotMatch(index, /push_devices\?user_id=/, 'the unfiltered table read is gone');
+  // Dead-token retirement is unchanged (backlog), still a PATCH on the table.
+  assert.match(index, /push_devices\?token=in\./);
 });
