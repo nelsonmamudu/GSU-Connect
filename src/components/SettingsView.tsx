@@ -1,0 +1,1977 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BadgeCheck,
+  Bell,
+  Bookmark,
+  Check,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  Globe,
+  GraduationCap,
+  HardDriveDownload,
+  KeyRound,
+  LifeBuoy,
+  Lock,
+  LogOut,
+  Mail,
+  Megaphone,
+  MessageCircle,
+  Moon,
+  Shield,
+  ShieldCheck,
+  Star,
+  Sun,
+  Trash2,
+  Vibrate,
+  X,
+} from 'lucide-react';
+import {
+  changeOwnPassword,
+  fetchMyDataExport,
+  fetchMyRecoveryStatus,
+  fetchOwnRecoveryEmail,
+  isReauthRequired,
+  requestOwnAccountDeletion,
+  requestRecoveryEmailVerification,
+  signOutUser,
+  toggleBlockUser,
+  unstarMessageForUser,
+  updateUserLastSeen,
+} from '../services/supabaseService';
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+  type NotificationPreferences,
+} from '../services/notifications';
+import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
+import {
+  formatCompactLevelLabel,
+  formatFileSize,
+  formatShortTime,
+  type AppTheme,
+  type AppUser,
+  type CampusConfession,
+  type StarredMessage,
+} from '../types';
+import type { AppTab, SettingsSubpage } from '../lib/tabNavigation';
+import { SUPPORT_EMAIL } from '../lib/constants';
+import { saveFileToDevice } from '../lib/saveFile';
+import { friendlyEntryError } from '../utils/entryErrors';
+import { maskEmail } from '../utils/maskEmail';
+import { haptic, isHapticsEnabled, setHapticsEnabled } from '../lib/haptics';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
+import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
+import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
+import { readSavedPostIds } from '../lib/postEngagement';
+import {
+  setReduceMotion,
+  setReduceTransparency,
+  setTextScale,
+  useDisplayPrefs,
+  type TextScale,
+} from '../lib/displayPrefs';
+import { useTurnstile } from './Turnstile';
+import { GlassSegmented } from './ui/Glass';
+import { IconTile } from './ui/IconTile';
+import { ListGroup, ListRow, Toggle } from './ui/ListGroup';
+import { Button } from './ui/Button';
+import { StateBlock } from './ui/StateBlock';
+import { UserAvatar } from './UserAvatar';
+import { avatarGradientClass } from '../lib/avatarGradient';
+import { EditProfileSheet } from './EditProfileSheet';
+import { AvatarPickerDialog } from './AvatarPickerDialog';
+
+export type ThemePreference = 'light' | 'dark' | 'auto';
+
+export interface SettingsViewProps {
+  page: 'root' | SettingsSubpage;
+  currentUser: AppUser;
+  theme: AppTheme;
+  themePreference: ThemePreference;
+  onSelectTheme: (pref: ThemePreference) => void;
+  onToggleTheme: () => void;
+  onNavigate: (tab: AppTab) => void;
+  onOpenNotices?: () => void;
+  onOpenReview?: () => void;
+  onOpenAdminPanel?: () => void;
+  onComposeNotice?: () => void;
+  reviewCount?: number;
+  canReview?: boolean;
+  canAccessAdmin?: boolean;
+  canPublishNotice?: boolean;
+  starredMessages?: StarredMessage[];
+  onJumpToMessage?: (chatId: string, messageId: string) => void;
+  confessions?: CampusConfession[];
+  onOpenPost?: (postId: string) => void;
+  approvedUsers?: AppUser[];
+  onProfileUpdated?: () => void;
+  onOpenStudyPartners?: () => void;
+}
+
+function GroupLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="mb-2 mt-1 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+      {children}
+    </h2>
+  );
+}
+
+/**
+ * Final §7.15 Settings: every drill-down is a push (never a modal sheet).
+ * Only quick pickers (Edit profile, Change photo, Change password, Delete
+ * account, Sign-out confirmation) use dialogs above the page.
+ */
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  page,
+  currentUser,
+  theme,
+  themePreference,
+  onSelectTheme,
+  onToggleTheme,
+  onNavigate,
+  onOpenNotices,
+  onOpenReview,
+  onOpenAdminPanel,
+  onComposeNotice,
+  reviewCount = 0,
+  canReview = false,
+  canAccessAdmin = false,
+  canPublishNotice = false,
+  starredMessages = [],
+  onJumpToMessage,
+  confessions = [],
+  onOpenPost,
+  approvedUsers = [],
+  onProfileUpdated,
+  onOpenStudyPartners,
+}) => {
+  const passwordModalTitleId = React.useId();
+  const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const offlineLibrary = useOfflineLibrary(currentUser.uid);
+  const display = useDisplayPrefs();
+  const [confirmClearOffline, setConfirmClearOffline] = useState(false);
+  const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
+  const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
+
+  const showSavedToast = (message: string) => {
+    setSavedBannerText(message);
+    window.setTimeout(() => setSavedBannerText(null), 3800);
+  };
+
+  // Edit profile / photo pickers (opened from the Settings account row)
+  const [editOpen, setEditOpen] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  // Notification preferences (real DB table read by fan-out triggers & push batch)
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences | null>(null);
+  const [notifBusy, setNotifBusy] = useState<string | null>(null);
+  const [notifNotice, setNotifNotice] = useState<string | null>(null);
+  const [pushState, setPushState] = useState<PushState>(currentPushState());
+  const [quietStart, setQuietStart] = useState('22:00');
+  const [quietEnd, setQuietEnd] = useState('07:00');
+  const [hapticsOn, setHapticsState] = useState(isHapticsEnabled());
+
+  useEffect(() => {
+    if (page !== 'notifications') return;
+    let alive = true;
+    setPushState(currentPushState());
+    setNotifNotice(null);
+    fetchNotificationPreferences()
+      .then((prefs) => {
+        if (!alive) return;
+        setNotifPrefs(prefs);
+        setQuietStart(prefs.quietHoursStart ?? '22:00');
+        setQuietEnd(prefs.quietHoursEnd ?? '07:00');
+      })
+      .catch(() => {
+        if (alive) setNotifNotice('Notification settings could not be loaded.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [page]);
+
+  const applyNotificationPrefs = async (
+    patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
+    label: string
+  ) => {
+    setNotifBusy(label);
+    setNotifNotice(null);
+    try {
+      const next = await saveNotificationPreferences(patch);
+      setNotifPrefs(next);
+      setQuietStart(next.quietHoursStart ?? '22:00');
+      setQuietEnd(next.quietHoursEnd ?? '07:00');
+    } catch {
+      setNotifNotice('That change did not save. Try again.');
+    } finally {
+      setNotifBusy(null);
+    }
+  };
+
+  const togglePushNotifications = async () => {
+    if (!notifPrefs) return;
+    if (notifPrefs.pushEnabled) {
+      setNotifBusy('push');
+      await disablePush();
+      await applyNotificationPrefs({ pushEnabled: false }, 'push');
+      setPushState(currentPushState());
+      return;
+    }
+    const state = currentPushState();
+    setPushState(state);
+    if (state === 'unsupported') {
+      setNotifNotice('This browser cannot receive push. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'not_configured') {
+      setNotifNotice('Push is not set up for this campus yet. The in-app inbox still works.');
+      return;
+    }
+    if (state === 'denied') {
+      setNotifNotice('Notifications are blocked in your browser settings.');
+      return;
+    }
+    const result = await enablePush();
+    setPushState(currentPushState());
+    if (!result.ok) {
+      setNotifNotice(
+        result.reason === 'denied'
+          ? 'Notifications are blocked in your browser settings.'
+          : 'Push could not be enabled on this device.'
+      );
+      return;
+    }
+    await applyNotificationPrefs({ pushEnabled: true }, 'push');
+  };
+
+  // Recovery email
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoveryStatus, setRecoveryStatus] = useState<{
+    verified: boolean;
+    maskedEmail: string | null;
+  } | null>(null);
+  const [loadingRecovery, setLoadingRecovery] = useState(true);
+  const [editingRecovery, setEditingRecovery] = useState(false);
+  const [recoveryInput, setRecoveryInput] = useState('');
+  const recoveryCheck = useTurnstile('recovery');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [savingRecovery, setSavingRecovery] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [pendingRecovery, setPendingRecovery] = useState('');
+  const [reauthRequiredRecovery, setReauthRequiredRecovery] = useState(false);
+
+  useEffect(() => {
+    if (page !== 'security') return;
+    let active = true;
+    const load = () => {
+      setLoadingRecovery(true);
+      Promise.all([
+        fetchMyRecoveryStatus().catch(() => null),
+        fetchOwnRecoveryEmail().catch(() => ''),
+      ]).then(([status, legacy]) => {
+        if (!active) return;
+        setRecoveryStatus(status);
+        setRecoveryEmail(legacy);
+        setLoadingRecovery(false);
+      });
+    };
+    load();
+    window.addEventListener('gsu-recovery-verified', load);
+    return () => {
+      active = false;
+      window.removeEventListener('gsu-recovery-verified', load);
+    };
+  }, [page, currentUser.uid]);
+
+  const handleSaveRecoveryEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingRecovery) return;
+    const cleaned = recoveryInput.trim().toLowerCase();
+    if (cleaned.length < 5 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setRecoveryError('Please enter a valid email address.');
+      return;
+    }
+    if (!recoveryPassword) {
+      setRecoveryError('Please enter your current password.');
+      return;
+    }
+    setRecoveryError(null);
+    setSavingRecovery(true);
+    try {
+      await requestRecoveryEmailVerification(cleaned, recoveryPassword, await recoveryCheck.consume());
+      setPendingRecovery(cleaned);
+      setEditingRecovery(false);
+      setRecoveryPassword('');
+      showSavedToast(
+        'Verification link sent. Your current recovery email stays active until the new one is confirmed.'
+      );
+    } catch (err) {
+      if (isReauthRequired(err)) {
+        setReauthRequiredRecovery(true);
+        setRecoveryError(null);
+      } else {
+        setRecoveryError(friendlyEntryError(err, 'Could not update recovery email.'));
+      }
+    } finally {
+      setSavingRecovery(false);
+    }
+  };
+
+  // Change password
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const passwordCheck = useTurnstile('password');
+  const deleteCheck = useTurnstile('delete');
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingPassword) return;
+    setPasswordError(null);
+    if (!currentPasswordInput) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (newPasswordInput.length < 8) {
+      setPasswordError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      await changeOwnPassword(currentPasswordInput, newPasswordInput, await passwordCheck.consume());
+      setPasswordModalOpen(false);
+      setCurrentPasswordInput('');
+      setNewPasswordInput('');
+      setConfirmPasswordInput('');
+      showSavedToast('Password changed successfully.');
+    } catch (err) {
+      setPasswordError(friendlyEntryError(err, 'Could not change password.'));
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  // Delete account (NDPA)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletePasswordInput, setDeletePasswordInput] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteManualRequired, setDeleteManualRequired] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [cacheClearing, setCacheClearing] = useState(false);
+  const [cacheNotice, setCacheNotice] = useState<string | null>(null);
+  const [unblockBusyId, setUnblockBusyId] = useState<string | null>(null);
+
+  const closeDeleteModal = () => {
+    if (deletingAccount) return;
+    setDeleteModalOpen(false);
+    setDeleteConfirmText('');
+    setDeletePasswordInput('');
+    setDeleteError(null);
+  };
+
+  const anyDialogOpen =
+    deleteModalOpen || passwordModalOpen || signOutConfirmOpen || editOpen || avatarOpen;
+  const closeTopDialog = (): boolean => {
+    if (deleteModalOpen) {
+      closeDeleteModal();
+      return true;
+    }
+    if (passwordModalOpen && !savingPassword) {
+      setPasswordModalOpen(false);
+      setPasswordError(null);
+      return true;
+    }
+    if (signOutConfirmOpen) {
+      setSignOutConfirmOpen(false);
+      return true;
+    }
+    return false;
+  };
+  useAndroidBack(
+    deleteModalOpen || passwordModalOpen || signOutConfirmOpen,
+    closeTopDialog
+  );
+  useBodyScrollLock(deleteModalOpen || passwordModalOpen || signOutConfirmOpen);
+
+  const clearUserDeviceData = () => {
+    try {
+      localStorage.removeItem(`gsu_gpa_calc_${currentUser.uid}`);
+      localStorage.removeItem('gsu_focus_sessions_v1');
+    } catch {
+      // Ignore storage access errors
+    }
+    void clearOfflineLibrary(currentUser.uid).catch(() => undefined);
+  };
+
+  const handleDownloadMyData = async () => {
+    if (exportingData) return;
+    setExportingData(true);
+    setExportNotice(null);
+    try {
+      const data = await fetchMyDataExport(currentUser);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const safeId = (currentUser.idNumber || 'account').replace(/[^A-Za-z0-9]+/g, '-');
+      const outcome = await saveFileToDevice({
+        blob,
+        fileName: `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`,
+      });
+      const summary = `${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials`;
+      setExportNotice(
+        outcome === 'shared'
+          ? `Ready: ${summary}. Choose where to save the file.`
+          : `Downloaded: ${summary}.`
+      );
+    } catch (err) {
+      setExportNotice(
+        err instanceof Error ? `Could not prepare your data: ${err.message}` : 'Could not prepare your data.'
+      );
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleClearCache = async () => {
+    if (cacheClearing || typeof caches === 'undefined') {
+      setCacheNotice('No browser cache to clear on this device.');
+      return;
+    }
+    setCacheClearing(true);
+    setCacheNotice(null);
+    try {
+      const keys = await caches.keys();
+      // Keep the app-shell precache; drop offline library & runtime media caches.
+      const runtimeKeys = keys.filter((k) => !k.includes('precache'));
+      await Promise.all(runtimeKeys.map((k) => caches.delete(k)));
+      setCacheNotice(
+        runtimeKeys.length > 0
+          ? `Cleared ${runtimeKeys.length} runtime ${runtimeKeys.length === 1 ? 'cache' : 'caches'}.`
+          : 'Cache is already clear.'
+      );
+    } catch {
+      setCacheNotice('Could not clear cache in this browser.');
+    } finally {
+      setCacheClearing(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deletingAccount) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setDeleteError('Type DELETE in all caps to confirm.');
+      return;
+    }
+    if (!deletePasswordInput) {
+      setDeleteError('Please enter your password.');
+      return;
+    }
+    setDeleteError(null);
+    setDeletingAccount(true);
+    try {
+      const outcome = await requestOwnAccountDeletion(deletePasswordInput, await deleteCheck.consume());
+      if (outcome === 'deleted') {
+        clearUserDeviceData();
+        setDeleteModalOpen(false);
+        setDeleteConfirmText('');
+        setDeletePasswordInput('');
+        return;
+      }
+      setDeleteManualRequired(true);
+      setDeletePasswordInput('');
+    } catch (err) {
+      setDeleteError(friendlyEntryError(err, 'Could not process account deletion.'));
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const ndpaMailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    `NDPA Account & Data Deletion Request — ${currentUser.idNumber}`
+  )}&body=${encodeURIComponent(
+    `Hello GSU Connect Support,\n\nUnder the Nigeria Data Protection Act (NDPA), please permanently delete my GSU Connect account and associated personal data.\n\nFull Name: ${currentUser.fullName}\nMatric / Staff ID: ${currentUser.idNumber}\nDepartment: ${currentUser.department}\n\nThank you.`
+  )}`;
+
+  const permissionsList = (() => {
+    switch (currentUser.role) {
+      case 'founder':
+        return [
+          'Full school-wide governance and verification access',
+          'Assign administrative and academic roles',
+          'Review reports and moderate campus content',
+          'Publish notices to every audience tier',
+        ];
+      case 'faculty_admin':
+        return [
+          'Approve students and staff within your faculty',
+          'Assign permitted roles and manage scoped accounts',
+          'Review reports and moderate faculty content',
+          'Publish faculty, department, and level notices',
+        ];
+      case 'dept_admin':
+        return [
+          `Approve or reject eligible sign-ups in ${currentUser.department}`,
+          'Assign class reps and manage department accounts',
+          'Publish department and level notices',
+          'Participate in GSU General, department groups, and DMs',
+        ];
+      case 'class_rep':
+        return [
+          `Review eligible student sign-ups for ${currentUser.department} at your level`,
+          'Publish notices to your level',
+          'Participate in GSU General, cohort group, and DMs',
+        ];
+      case 'lecturer':
+        return [
+          'Publish notices to your department or its levels',
+          'Manage timetable and live-class updates within your scope',
+          'Participate in GSU General, Staff group, and DMs',
+        ];
+      case 'alumni':
+        return [
+          'Alumni member of the GSU Connect community',
+          'Start private chats with approved students, staff, and alumni',
+          'Report inappropriate messages for admin review',
+        ];
+      default:
+        return [
+          `Member of GSU General and ${currentUser.department} · ${formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}`,
+          'Start private 1-to-1 chats with approved students & staff',
+          'Report inappropriate messages for admin review',
+        ];
+    }
+  })();
+
+  const blockedIds = currentUser.blockedUsers ?? [];
+  const savedIds = readSavedPostIds(currentUser.uid);
+  const savedCount = savedIds.size;
+  const bookmarkedPosts = confessions.filter((p) => savedIds.has(p.id) && p.status === 'approved');
+  const roleLabel =
+    currentUser.role === 'student'
+      ? 'Student'
+      : currentUser.role === 'class_rep'
+        ? 'Class Rep'
+        : currentUser.role === 'lecturer'
+          ? 'Lecturer'
+          : 'Admin';
+  const liteSummary = liteSetting === 'auto' ? (liteActive ? 'Auto · on' : 'Auto') : liteSetting === 'on' ? 'On' : 'Off';
+
+  const inputCls =
+    'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/50';
+
+  let body: React.ReactNode = null;
+
+  if (page === 'root') {
+    body = (
+      <div className="space-y-4">
+        <ListGroup plain>
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="gx-list-row cursor-pointer text-left"
+            style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+            aria-label={`Edit profile for ${currentUser.fullName}`}
+          >
+            <UserAvatar
+              name={currentUser.fullName}
+              photoURL={currentUser.photoURL}
+              avatarId={currentUser.avatarId}
+              size="chat"
+              className="!h-[52px] !w-[52px]"
+              fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[17px] font-semibold text-ink">
+                {currentUser.fullName}
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                {roleLabel} · {currentUser.idNumber}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-[18px] leading-none text-ink-3">›</span>
+          </button>
+        </ListGroup>
+
+        <section>
+          <GroupLabel>Preferences</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={theme === 'dark' ? Moon : Sun}
+              tone="dark"
+              title="Appearance"
+              value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
+              chevron
+              onClick={() => onNavigate('settings/appearance')}
+            />
+            <ListRow
+              icon={Bell}
+              tone="red"
+              title="Notifications"
+              chevron
+              onClick={() => onNavigate('settings/notifications')}
+            />
+            <ListRow
+              icon={Globe}
+              tone="blue"
+              title="Language"
+              value="English"
+              chevron
+              onClick={() => onNavigate('settings/language')}
+            />
+            <ListRow
+              icon={Download}
+              tone="teal"
+              title="Data saver & storage"
+              value={liteSummary}
+              chevron
+              onClick={() => onNavigate('settings/data')}
+            />
+          </ListGroup>
+        </section>
+
+        <section>
+          <GroupLabel>Privacy &amp; safety</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Shield}
+              tone="green"
+              title="Privacy & access"
+              chevron
+              onClick={() => onNavigate('settings/privacy')}
+            />
+            <ListRow
+              icon={KeyRound}
+              tone="teal"
+              title="Account security"
+              chevron
+              onClick={() => onNavigate('settings/security')}
+            />
+            <ListRow
+              icon={X}
+              tone="gray"
+              title="Blocked people"
+              value={String(blockedIds.length)}
+              chevron
+              onClick={() => onNavigate('settings/blocked')}
+            />
+          </ListGroup>
+        </section>
+
+        <section>
+          <GroupLabel>Your content</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Star}
+              tone="gold"
+              title="Saved messages"
+              value={String(starredMessages.length)}
+              chevron
+              onClick={() => onNavigate('settings/saved')}
+            />
+            <ListRow
+              icon={Bookmark}
+              tone="orange"
+              title="Bookmarks"
+              value={String(savedCount)}
+              chevron
+              onClick={() => onNavigate('settings/saved')}
+            />
+          </ListGroup>
+        </section>
+
+        {(canReview || canPublishNotice || canAccessAdmin) && (
+          <section>
+            <GroupLabel>Staff tools</GroupLabel>
+            <ListGroup>
+              {canReview && onOpenReview && (
+                <ListRow
+                  icon={BadgeCheck}
+                  tone="gold"
+                  title="Verification queue"
+                  subtitle="Approve or reject sign-ups with proof"
+                  value={reviewCount > 0 ? String(reviewCount) : undefined}
+                  wrap
+                  chevron
+                  onClick={onOpenReview}
+                />
+              )}
+              {canPublishNotice && onComposeNotice && (
+                <ListRow
+                  icon={Megaphone}
+                  tone="orange"
+                  title="Post a notice"
+                  subtitle="Send an announcement to your students"
+                  wrap
+                  chevron
+                  onClick={onComposeNotice}
+                />
+              )}
+              {canPublishNotice && onOpenNotices && (
+                <ListRow
+                  icon={Megaphone}
+                  tone="blue"
+                  title="Posted notices"
+                  chevron
+                  onClick={onOpenNotices}
+                />
+              )}
+              {canAccessAdmin && onOpenAdminPanel && (
+                <ListRow
+                  icon={ShieldCheck}
+                  tone="purple"
+                  title="Admin workspace"
+                  subtitle="Reports, roles, groups & departments"
+                  wrap
+                  chevron
+                  onClick={onOpenAdminPanel}
+                />
+              )}
+            </ListGroup>
+          </section>
+        )}
+
+        <section>
+          <GroupLabel>Support</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={LifeBuoy}
+              tone="blue"
+              title="Help & who runs this"
+              chevron
+              onClick={() => onNavigate('settings/help')}
+            />
+          </ListGroup>
+        </section>
+
+        <div className="pt-2">
+          <Button variant="danger" className="w-full" onClick={() => setSignOutConfirmOpen(true)}>
+            <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+            Sign out
+          </Button>
+          <button
+            type="button"
+            onClick={() =>
+              void updateUserLastSeen(currentUser.uid)
+                .catch(() => undefined)
+                .then(() => signOutUser('global'))
+                .catch(() => setLogoutError('Could not sign out of all devices. Please try again.'))
+            }
+            className="mt-1 flex min-h-[44px] w-full items-center justify-center text-[13px] font-medium text-ink-3 hover:text-ink"
+          >
+            Sign out of all devices
+          </button>
+          {logoutError && (
+            <p role="alert" className="mt-1 text-center text-[13px] text-danger">
+              {logoutError}
+            </p>
+          )}
+          <p className="pt-3 text-center text-[13px] text-ink-2">
+            GSU Connect 1.0 · Gombe State University community
+          </p>
+        </div>
+      </div>
+    );
+  } else if (page === 'appearance') {
+    const cards: Array<{ key: ThemePreference; label: string; bg: string; fg: string }> = [
+      { key: 'light', label: 'Light', bg: '#F2F4F1', fg: '#0B0F0D' },
+      { key: 'dark', label: 'Dark', bg: '#0A0D0B', fg: '#FFFFFF' },
+      { key: 'auto', label: 'Auto', bg: 'linear-gradient(90deg,#F2F4F1 50%,#0A0D0B 50%)', fg: '#8E8E93' },
+    ];
+    const scales: Array<{ key: string; label: string; value: TextScale }> = [
+      { key: '0.9', label: 'S', value: 0.9 },
+      { key: '1', label: 'M', value: 1 },
+      { key: '1.12', label: 'L', value: 1.12 },
+      { key: '1.25', label: 'XL', value: 1.25 },
+    ];
+    body = (
+      <div className="space-y-5">
+        <div className="grid grid-cols-3 gap-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+          {cards.map((c) => {
+            const on = themePreference === c.key;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  haptic('selection');
+                  onSelectTheme(c.key);
+                }}
+                className="flex min-h-[44px] flex-col items-center gap-2"
+              >
+                <span
+                  className="flex w-full flex-col gap-1.5 rounded-[18px] p-2.5"
+                  style={{
+                    aspectRatio: '0.8',
+                    background: c.bg,
+                    boxShadow: `0 0 0 ${on ? 3 : 0.5}px ${on ? 'var(--tint-2)' : 'var(--line)'}`,
+                  }}
+                >
+                  <span className="h-2 w-1/2 rounded-[4px] opacity-80" style={{ background: c.fg }} />
+                  <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
+                  <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
+                </span>
+                <span className={`text-[15px] ${on ? 'font-bold text-brand' : 'font-medium text-ink'}`}>
+                  {c.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <ListGroup>
+          <ListRow
+            icon={theme === 'dark' ? Moon : Sun}
+            tone="dark"
+            title="Dark mode"
+            trailing={
+              <Toggle
+                checked={theme === 'dark'}
+                onChange={() => onToggleTheme()}
+                label="Toggle dark mode"
+              />
+            }
+          />
+        </ListGroup>
+
+        <section>
+          <GroupLabel>Text size</GroupLabel>
+          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            <div className="flex items-center gap-3">
+              <span className="text-[15px] font-semibold text-ink">A</span>
+              <div className="min-w-0 flex-1">
+                <GlassSegmented
+                  label="Text size"
+                  value={String(display.textScale)}
+                  onChange={(k) => setTextScale(Number(k) as TextScale)}
+                  items={scales.map((s) => ({ key: s.key, label: s.label }))}
+                />
+              </div>
+              <span className="text-[22px] font-bold text-ink">A</span>
+            </div>
+            <p className="mt-3 text-[15px] font-semibold text-ink">
+              Follows the system Dynamic Type scale. Every screen reflows.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <GroupLabel>Display</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Eye}
+              tone="blue"
+              title="Reduce transparency"
+              subtitle="Swaps Liquid Glass for solid surfaces"
+              wrap
+              trailing={
+                <Toggle
+                  checked={display.reduceTransparency}
+                  onChange={(v) => setReduceTransparency(v)}
+                  label="Reduce transparency"
+                />
+              }
+            />
+            <ListRow
+              icon={Vibrate}
+              tone="orange"
+              title="Reduce motion"
+              subtitle="Uses fades instead of slides"
+              wrap
+              trailing={
+                <Toggle
+                  checked={display.reduceMotion}
+                  onChange={(v) => setReduceMotion(v)}
+                  label="Reduce motion"
+                />
+              }
+            />
+          </ListGroup>
+        </section>
+      </div>
+    );
+  } else if (page === 'notifications') {
+    const quietActive = Boolean(notifPrefs?.quietHoursStart && notifPrefs?.quietHoursEnd);
+    body = (
+      <div className="space-y-5">
+        {notifNotice && (
+          <p role="status" className="rounded-[16px] bg-warn-bg px-3.5 py-2.5 text-[13px] font-medium text-warn">
+            {notifNotice}
+          </p>
+        )}
+        {!notifPrefs ? (
+          <p className="py-8 text-center text-[15px] text-ink-2">Loading…</p>
+        ) : (
+          <>
+            <section>
+              <GroupLabel>Push</GroupLabel>
+              <ListGroup>
+                <ListRow
+                  icon={Bell}
+                  tone="red"
+                  title="Push notifications"
+                  subtitle={
+                    pushState === 'granted'
+                      ? 'On for this device'
+                      : pushState === 'denied'
+                        ? 'Blocked in your browser settings'
+                        : pushState === 'not_configured'
+                          ? 'Not set up for this campus yet · inbox still works'
+                          : pushState === 'unsupported'
+                            ? 'This browser cannot receive push · inbox still works'
+                            : 'Get notified when the app is closed'
+                  }
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={notifPrefs.pushEnabled}
+                      disabled={notifBusy === 'push'}
+                      onChange={() => void togglePushNotifications()}
+                      label="Push notifications"
+                    />
+                  }
+                />
+                <ListRow
+                  icon={MessageCircle}
+                  tone="green"
+                  title="Messages"
+                  subtitle="Groups you have not muted and direct chats"
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={notifPrefs.chats}
+                      disabled={notifBusy === 'chats'}
+                      onChange={() => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats')}
+                      label="Chat messages"
+                    />
+                  }
+                />
+                <ListRow
+                  icon={Megaphone}
+                  tone="orange"
+                  title="Official notices"
+                  subtitle="Faculty, department and level"
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={notifPrefs.notices}
+                      disabled={notifBusy === 'notices'}
+                      onChange={() => void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices')}
+                      label="Notices"
+                    />
+                  }
+                />
+                <ListRow
+                  icon={Shield}
+                  tone="blue"
+                  title="Moderation"
+                  subtitle="Decisions about your reports and submissions"
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={notifPrefs.moderation}
+                      disabled={notifBusy === 'moderation'}
+                      onChange={() =>
+                        void applyNotificationPrefs({ moderation: !notifPrefs.moderation }, 'moderation')
+                      }
+                      label="Moderation"
+                    />
+                  }
+                />
+              </ListGroup>
+            </section>
+
+            <section>
+              <GroupLabel>Quiet hours</GroupLabel>
+              <ListGroup>
+                <ListRow
+                  icon={Moon}
+                  tone="purple"
+                  title="Do not disturb"
+                  subtitle={
+                    quietActive
+                      ? `${notifPrefs?.quietHoursStart} – ${notifPrefs?.quietHoursEnd} · inbox still fills silently`
+                      : '22:00 – 07:00 · no push between these times'
+                  }
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={quietActive}
+                      disabled={notifBusy === 'quiet'}
+                      onChange={(on) =>
+                        void applyNotificationPrefs(
+                          on
+                            ? { quietHoursStart: quietStart || '22:00', quietHoursEnd: quietEnd || '07:00' }
+                            : { clearQuietHours: true },
+                          'quiet'
+                        )
+                      }
+                      label="Do not disturb"
+                    />
+                  }
+                />
+                <div className="px-4 py-3" style={{ boxShadow: 'inset 0 0.5px 0 var(--line)' }}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      aria-label="Quiet hours start"
+                      value={quietStart}
+                      onChange={(e) => setQuietStart(e.target.value)}
+                      className={inputCls}
+                    />
+                    <span className="text-[13px] text-ink-2">to</span>
+                    <input
+                      type="time"
+                      aria-label="Quiet hours end"
+                      value={quietEnd}
+                      onChange={(e) => setQuietEnd(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="mt-2.5">
+                    <Button
+                      size="sm"
+                      disabled={!quietStart || !quietEnd || notifBusy === 'quiet'}
+                      onClick={() =>
+                        void applyNotificationPrefs(
+                          { quietHoursStart: quietStart, quietHoursEnd: quietEnd },
+                          'quiet'
+                        )
+                      }
+                    >
+                      Save quiet hours
+                    </Button>
+                  </div>
+                </div>
+              </ListGroup>
+              <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
+                Your in-app inbox still fills during quiet hours, so nothing is lost.
+              </p>
+            </section>
+
+            <section>
+              <GroupLabel>Feedback</GroupLabel>
+              <ListGroup>
+                <ListRow
+                  icon={Vibrate}
+                  tone="teal"
+                  title="Haptics"
+                  subtitle="Light tap feedback on the Android app"
+                  wrap
+                  trailing={
+                    <Toggle
+                      checked={hapticsOn}
+                      onChange={(on) => {
+                        setHapticsEnabled(on);
+                        setHapticsState(on);
+                      }}
+                      label="Haptics"
+                    />
+                  }
+                />
+              </ListGroup>
+            </section>
+          </>
+        )}
+      </div>
+    );
+  } else if (page === 'language') {
+    const comingSoon = ['Hausa', 'Yoruba', 'Igbo', 'Naija Pidgin'];
+    body = (
+      <div className="space-y-3">
+        <div role="radiogroup" aria-label="App language">
+        <ListGroup plain label="App language">
+          <div
+            role="radio"
+            aria-checked="true"
+            className="gx-list-row"
+            style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+          >
+            <span className="min-w-0 flex-1 text-[16px] font-semibold text-ink">English</span>
+            <Check className="h-5 w-5 shrink-0 text-brand" aria-label="Selected" />
+          </div>
+          {comingSoon.map((lang) => (
+            <div
+              key={lang}
+              role="radio"
+              aria-checked="false"
+              aria-disabled="true"
+              className="gx-list-row cursor-not-allowed"
+              style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+              onClick={() => showSavedToast(`${lang} is coming soon`)}
+            >
+              <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{lang}</span>
+              <span className="shrink-0 rounded-[7px] bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
+                {lang === 'Hausa' ? 'Coming soon' : 'Soon'}
+              </span>
+            </div>
+          ))}
+        </ListGroup>
+        </div>
+        <p className="px-1 text-[13px] leading-relaxed text-ink-2">
+          More languages are being translated by student volunteers. Dates and ₦ amounts stay
+          formatted for your device&apos;s locale in the meantime.
+        </p>
+      </div>
+    );
+  } else if (page === 'privacy') {
+    body = (
+      <div className="space-y-5">
+        <section>
+          <GroupLabel>Who can see my info</GroupLabel>
+          <ListGroup plain>
+            <div className="space-y-3 px-4 py-3.5 text-[14px] leading-relaxed text-ink-2">
+              <p>
+                <span className="font-semibold text-ink">Visible to approved GSU members:</span>{' '}
+                your full name, department, level, profile photo/avatar, role badge, and study
+                partner courses in campus directories and chats.
+              </p>
+              <p>
+                <span className="font-semibold text-ink">Always private:</span> your phone number
+                and recovery email are never shown to other members. Only you and authorized
+                reviewers can see your registration proof, and uploaded verification documents are
+                scheduled for deletion within 48 hours of a decision.
+              </p>
+            </div>
+          </ListGroup>
+        </section>
+
+        <section>
+          <GroupLabel>Account access</GroupLabel>
+          <ListGroup plain>
+            {permissionsList.map((line) => (
+              <div
+                key={line}
+                className="gx-list-row items-start py-3"
+                style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+              >
+                <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-brand" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-[15px] leading-snug text-ink">{line}</span>
+              </div>
+            ))}
+          </ListGroup>
+        </section>
+      </div>
+    );
+  } else if (page === 'security') {
+    body = (
+      <div className="space-y-5">
+        <ListGroup>
+          <div className="px-4 py-3.5">
+            <div className="flex items-start gap-3">
+              <IconTile icon={Mail} tone="orange" size="sm" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[16px] font-medium text-ink">Recovery email</p>
+                  {!editingRecovery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRecoveryInput(recoveryEmail);
+                        setRecoveryPassword('');
+                        setRecoveryError(null);
+                        setEditingRecovery(true);
+                      }}
+                      className="inline-flex min-h-[44px] items-center px-2 text-[14px] font-semibold text-brand"
+                    >
+                      {recoveryEmail ? 'Edit' : 'Add'}
+                    </button>
+                  )}
+                </div>
+                {!editingRecovery ? (
+                  <div className="mt-0.5 space-y-1.5 text-[13px] leading-snug text-ink-2">
+                    {loadingRecovery ? (
+                      <p>Loading…</p>
+                    ) : recoveryStatus?.verified ? (
+                      <p className="flex flex-wrap items-center gap-2">
+                        <span className="break-all text-ink">{recoveryStatus.maskedEmail}</span>
+                        <span className="rounded-[7px] bg-tint-bg px-2 py-0.5 text-[12px] font-semibold text-brand">
+                          Verified
+                        </span>
+                      </p>
+                    ) : recoveryEmail ? (
+                      <>
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className="break-all text-ink">{maskEmail(recoveryEmail)}</span>
+                          <span className="rounded-[7px] bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
+                            Not verified
+                          </span>
+                        </p>
+                        {recoveryStatus !== null && (
+                          <p>Confirm the link we sent to this address — it stays unverified until you do.</p>
+                        )}
+                      </>
+                    ) : (
+                      <p>No verified recovery email yet — add one so we can reach you.</p>
+                    )}
+                    {pendingRecovery && (
+                      <p className="font-medium text-warn">
+                        Pending: {maskEmail(pendingRecovery)} — open the link we sent there.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <form onSubmit={handleSaveRecoveryEmail} className="mt-2 space-y-2.5">
+                    <input
+                      type="email"
+                      required
+                      aria-label="Recovery email address"
+                      value={recoveryInput}
+                      onChange={(e) => {
+                        setRecoveryInput(e.target.value);
+                        setRecoveryError(null);
+                      }}
+                      placeholder="yourname@example.com"
+                      className={inputCls}
+                    />
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={recoveryPassword}
+                      onChange={(e) => {
+                        setRecoveryPassword(e.target.value);
+                        setRecoveryError(null);
+                      }}
+                      placeholder="Enter your current password to confirm"
+                      aria-label="Current password"
+                      className={inputCls}
+                    />
+                    {recoveryCheck.widget}
+                    <div className="flex gap-2">
+                      <Button type="submit" size="sm" disabled={savingRecovery}>
+                        {savingRecovery ? 'Saving…' : 'Send link'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="gray"
+                        disabled={savingRecovery}
+                        onClick={() => {
+                          setEditingRecovery(false);
+                          setRecoveryPassword('');
+                          setRecoveryError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                    {reauthRequiredRecovery && (
+                      <div role="alert" className="space-y-2 rounded-[14px] bg-warn-bg p-3 text-[13px] text-warn">
+                        <p>
+                          For your security, sign in again before changing your verified recovery
+                          address — this session is too old.
+                        </p>
+                        <Button size="sm" variant="gray" onClick={() => void signOutUser('local')}>
+                          Sign in again
+                        </Button>
+                      </div>
+                    )}
+                    {recoveryError && <p className="text-[13px] text-danger">{recoveryError}</p>}
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+          <ListRow
+            icon={KeyRound}
+            tone="teal"
+            title="Change password"
+            subtitle="Update your GSU Connect sign-in password"
+            wrap
+            chevron
+            onClick={() => {
+              setCurrentPasswordInput('');
+              setNewPasswordInput('');
+              setConfirmPasswordInput('');
+              setPasswordError(null);
+              setPasswordModalOpen(true);
+            }}
+          />
+          <ListRow
+            icon={Shield}
+            tone="gray"
+            title="Two-step verification"
+            value="Soon"
+            trailing={
+              <span className="rounded-[7px] bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
+                Soon
+              </span>
+            }
+          />
+        </ListGroup>
+
+        <section>
+          <GroupLabel>Signed-in devices</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={GraduationCap}
+              tone="green"
+              title="This device"
+              subtitle="Active now · current session"
+              wrap
+            />
+          </ListGroup>
+          <div className="mt-2.5">
+            <Button
+              variant="gray"
+              size="sm"
+              onClick={() =>
+                void updateUserLastSeen(currentUser.uid)
+                  .catch(() => undefined)
+                  .then(() => signOutUser('global'))
+                  .catch(() => setLogoutError('Could not sign out of all devices.'))
+              }
+            >
+              Sign out of all devices
+            </Button>
+          </div>
+        </section>
+      </div>
+    );
+  } else if (page === 'data') {
+    body = (
+      <div className="space-y-5">
+        <section>
+          <GroupLabel>Lite mode</GroupLabel>
+          <GlassSegmented<LiteModeSetting>
+            label="Lite Mode"
+            value={liteSetting}
+            onChange={(value) => setLiteSetting(value)}
+            items={[
+              { key: 'auto', label: 'Auto' },
+              { key: 'on', label: 'On' },
+              { key: 'off', label: 'Off' },
+            ]}
+          />
+          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
+            {liteModeReason(liteSetting)}. Large photos wait for a tap and story videos only play
+            on tap. Auto turns on at 2G/3G.
+          </p>
+        </section>
+
+        <section>
+          <GroupLabel>Offline library</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={HardDriveDownload}
+              tone="green"
+              title="Saved for offline"
+              subtitle={
+                offlineLibrary.count === 0
+                  ? 'Download past questions in Library to read them without internet.'
+                  : `${offlineLibrary.count} ${offlineLibrary.count === 1 ? 'file' : 'files'} · ${formatFileSize(offlineLibrary.totalBytes)} on this phone`
+              }
+              wrap
+            />
+          </ListGroup>
+          {offlineLibrary.count > 0 && (
+            <div className="mt-2.5">
+              {confirmClearOffline ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="gray" size="sm" onClick={() => setConfirmClearOffline(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="dangerSolid"
+                    size="sm"
+                    onClick={() => {
+                      setConfirmClearOffline(false);
+                      void offlineLibrary.clear().then(() =>
+                        setOfflineClearNotice('Offline files removed from this phone.')
+                      );
+                    }}
+                  >
+                    Remove all {offlineLibrary.count}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="gray"
+                  size="sm"
+                  onClick={() => {
+                    setOfflineClearNotice(null);
+                    setConfirmClearOffline(true);
+                  }}
+                >
+                  Clear offline files
+                </Button>
+              )}
+            </div>
+          )}
+          {offlineClearNotice && (
+            <p role="status" className="mt-2 text-[13px] font-medium text-brand">
+              {offlineClearNotice}
+            </p>
+          )}
+        </section>
+
+        <section>
+          <GroupLabel>Storage</GroupLabel>
+          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            <div className="flex items-baseline gap-1.5 text-[15px]">
+              <b className="text-ink tabular-nums">{formatFileSize(offlineLibrary.totalBytes)}</b>
+              <span className="text-ink-2">offline library on this device</span>
+            </div>
+            <div className="my-3 flex h-2.5 overflow-hidden rounded-full bg-fill">
+              {offlineLibrary.totalBytes > 0 && (
+                <span
+                  className="h-full bg-tint-2"
+                  style={{
+                    width: `${Math.min(100, Math.max(4, (offlineLibrary.totalBytes / (50 * 1024 * 1024)) * 100))}%`,
+                  }}
+                />
+              )}
+            </div>
+            <p className="text-[13px] text-ink-2">Library files · runtime media cache</p>
+            <div className="mt-3">
+              <Button variant="gray" size="sm" disabled={cacheClearing} onClick={() => void handleClearCache()}>
+                {cacheClearing ? 'Clearing…' : 'Clear cache'}
+              </Button>
+            </div>
+            {cacheNotice && (
+              <p role="status" className="mt-2 text-[13px] text-ink-2">
+                {cacheNotice}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <GroupLabel>Your data</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Download}
+              tone="blue"
+              title="Download my data"
+              subtitle="Account, notices you posted, files and messages sent."
+              wrap
+              value={exportingData ? 'Preparing…' : undefined}
+              onClick={() => void handleDownloadMyData()}
+            />
+          </ListGroup>
+          {exportNotice && (
+            <p role="status" className="mt-2 px-1 text-[13px] text-ink-2">
+              {exportNotice}
+            </p>
+          )}
+        </section>
+
+        <div className="rounded-[22px] bg-danger-bg p-4 ring-[0.5px] ring-danger-line">
+          <p className="text-[15px] font-bold text-danger">Delete my account &amp; data</p>
+          <p className="mb-3 mt-1 text-[13px] leading-snug text-ink-2">
+            Permanently erases your account and personal data under the Nigeria Data Protection Act
+            (NDPA).
+          </p>
+          <Button
+            variant="dangerSolid"
+            size="md"
+            onClick={() => {
+              setDeleteConfirmText('');
+              setDeletePasswordInput('');
+              setDeleteError(null);
+              setDeleteManualRequired(false);
+              setDeleteModalOpen(true);
+            }}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete account
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (page === 'blocked') {
+    body =
+      blockedIds.length === 0 ? (
+        <StateBlock
+          kind="empty"
+          icon={Shield}
+          title="No blocked people"
+          body="People you block can't message you or see your posts. They aren't told."
+        />
+      ) : (
+        <ListGroup plain>
+          {blockedIds.map((id) => {
+            const person = approvedUsers.find((u) => u.uid === id);
+            return (
+              <ListRow
+                key={id}
+                wrap
+                leading={
+                  <UserAvatar
+                    name={person?.fullName || 'GSU member'}
+                    photoURL={person?.photoURL}
+                    avatarId={person?.avatarId}
+                    size="md"
+                    fallbackClassName={avatarGradientClass(id)}
+                  />
+                }
+                title={person?.fullName || 'Blocked member'}
+                subtitle={person ? `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}` : undefined}
+                trailing={
+                  <Button
+                    variant="gray"
+                    size="sm"
+                    disabled={unblockBusyId === id}
+                    onClick={() => {
+                      setUnblockBusyId(id);
+                      void toggleBlockUser(currentUser.uid, blockedIds, id, false)
+                        .then(() => onProfileUpdated?.())
+                        .finally(() => setUnblockBusyId(null));
+                    }}
+                  >
+                    Unblock
+                  </Button>
+                }
+              />
+            );
+          })}
+        </ListGroup>
+      );
+  } else if (page === 'saved') {
+    body = (
+      <div className="space-y-6">
+        <section>
+          <GroupLabel>Starred messages</GroupLabel>
+          {starredMessages.length === 0 ? (
+            <StateBlock
+              kind="empty"
+              icon={Star}
+              title="No starred messages"
+              body="Open a message menu in any chat and tap Star to keep it here."
+            />
+          ) : (
+            <ListGroup plain>
+              {starredMessages.map((item) => (
+                <ListRow
+                  key={item.messageId}
+                  icon={Star}
+                  tone="gold"
+                  title={item.text || item.fileName || item.eventTitle || item.pollQuestion || 'Attachment'}
+                  subtitle={`${item.senderName} · ${item.chatName}`}
+                  wrap
+                  chevron
+                  onClick={() => onJumpToMessage?.(item.chatId, item.messageId)}
+                  trailing={
+                    <button
+                      type="button"
+                      aria-label="Unstar message"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void unstarMessageForUser(currentUser.uid, item.messageId);
+                      }}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-fill"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  }
+                />
+              ))}
+            </ListGroup>
+          )}
+        </section>
+
+        <section>
+          <GroupLabel>Bookmarked posts</GroupLabel>
+          {bookmarkedPosts.length === 0 ? (
+            <StateBlock
+              kind="empty"
+              icon={Bookmark}
+              title="No bookmarks"
+              body="Tap the bookmark on a post to save it."
+            />
+          ) : (
+            <ListGroup plain>
+              {bookmarkedPosts.map((post) => (
+                <ListRow
+                  key={post.id}
+                  wrap
+                  leading={
+                    <UserAvatar
+                      name={post.authorName || 'GSU Student'}
+                      size="md"
+                      fallbackClassName={avatarGradientClass(post.authorName || post.id)}
+                    />
+                  }
+                  title={post.text}
+                  subtitle={`${post.authorName || 'GSU Student'} · ${formatShortTime(post.createdAt)}`}
+                  chevron
+                  onClick={() => onOpenPost?.(post.id)}
+                />
+              ))}
+            </ListGroup>
+          )}
+        </section>
+      </div>
+    );
+  } else if (page === 'help') {
+    body = (
+      <div className="space-y-5">
+        <ListGroup>
+          <ListRow
+            icon={Mail}
+            tone="blue"
+            title="Help & support"
+            subtitle={SUPPORT_EMAIL}
+            wrap
+            onClick={() => {
+              window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                `GSU Connect Support — ${currentUser.idNumber}`
+              )}`;
+            }}
+          />
+          <ListRow
+            icon={FileText}
+            tone="gray"
+            title="Terms of use"
+            chevron
+            dataSheet="terms"
+          />
+          <ListRow
+            icon={Lock}
+            tone="green"
+            title="Privacy policy"
+            chevron
+            dataSheet="privacy"
+          />
+        </ListGroup>
+
+        <section>
+          <GroupLabel>About</GroupLabel>
+          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            <div className="flex items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-fill text-on-brand">
+                <GraduationCap className="h-[26px] w-[26px]" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[17px] font-bold text-ink">GSU Connect</p>
+                <p className="text-[13px] leading-snug text-ink-2">
+                  Version 1.0 · Built for Gombe State University students and staff
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 text-[15px] leading-[1.45] text-ink-2">
+              GSU Connect is run by a small team of students and staff volunteers. Every account is
+              reviewed by a person before joining. We don&apos;t sell your data.
+            </p>
+            <p className="mt-2 text-[13px] leading-snug text-ink-3">
+              Independent and student-built. Not affiliated with, endorsed by, or operated by
+              Gombe State University.
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
+      {savedBannerText && (
+        <p
+          role="status"
+          className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-2 text-[13px] font-semibold text-brand-ink"
+        >
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {savedBannerText}
+        </p>
+      )}
+
+      {body}
+
+      <EditProfileSheet
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        currentUser={currentUser}
+        onProfileUpdated={onProfileUpdated}
+        onSaved={showSavedToast}
+        onChangePhoto={() => setAvatarOpen(true)}
+        onOpenStudyPartners={onOpenStudyPartners}
+      />
+      <AvatarPickerDialog
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        currentUser={currentUser}
+        isAdmin={currentUser.role === 'founder' || currentUser.role.endsWith('_admin')}
+        onProfileUpdated={onProfileUpdated}
+        onSaved={showSavedToast}
+      />
+
+      {/* Sign-out confirmation (Final §7.15 alert) */}
+      {signOutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Sign out of GSU Connect?"
+          onClick={() => setSignOutConfirmOpen(false)}
+          className="scrim flex items-center justify-center p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-sheet w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float"
+          >
+            <h3 className="text-[17px] font-bold text-ink">Sign out of GSU Connect?</h3>
+            <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
+              You can sign back in with your matric number, staff ID or verified email.
+            </p>
+            <div className="mt-4 space-y-2">
+              <Button
+                variant="dangerSolid"
+                className="w-full"
+                onClick={() =>
+                  void signOutUser('local').catch(() =>
+                    setLogoutError('Could not sign out. Please try again.')
+                  )
+                }
+              >
+                Sign out
+              </Button>
+              <Button variant="gray" className="w-full" onClick={() => setSignOutConfirmOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password dialog */}
+      {passwordModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change Password"
+          onClick={() => !savingPassword && setPasswordModalOpen(false)}
+          className="scrim flex items-end justify-center p-0 sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-sheet w-full space-y-4 rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
+            aria-labelledby={passwordModalTitleId}
+          >
+            <div className="flex items-center justify-between">
+              <h3 id={passwordModalTitleId} className="text-[18px] font-bold text-ink">
+                Change password
+              </h3>
+              <button
+                type="button"
+                disabled={savingPassword}
+                onClick={() => setPasswordModalOpen(false)}
+                aria-label="Close change password dialog"
+                className="grid h-11 w-11 place-items-center rounded-full bg-fill text-ink-2"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-ink-2">Current password</label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPasswordInput}
+                  onChange={(e) => {
+                    setCurrentPasswordInput(e.target.value);
+                    setPasswordError(null);
+                  }}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                  New password (minimum 8 characters)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={newPasswordInput}
+                  onChange={(e) => {
+                    setNewPasswordInput(e.target.value);
+                    setPasswordError(null);
+                  }}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-ink-2">Confirm new password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={confirmPasswordInput}
+                  onChange={(e) => {
+                    setConfirmPasswordInput(e.target.value);
+                    setPasswordError(null);
+                  }}
+                  className={inputCls}
+                />
+              </div>
+              {passwordCheck.widget}
+              {passwordError && (
+                <p role="alert" className="rounded-[14px] bg-danger-bg px-3 py-2 text-[13px] text-danger">
+                  {passwordError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="gray"
+                  size="md"
+                  disabled={savingPassword}
+                  onClick={() => setPasswordModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" size="md" disabled={savingPassword}>
+                  {savingPassword ? 'Updating…' : 'Update Password'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Account & Data dialog (NDPA) */}
+      {deleteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete Account and Data"
+          onClick={closeDeleteModal}
+          className="scrim flex items-end justify-center p-0 sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-sheet max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-danger">
+                <Trash2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <h3 className="text-[18px] font-bold">Delete account &amp; data</h3>
+              </div>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={closeDeleteModal}
+                aria-label="Close delete account dialog"
+                className="grid h-11 w-11 place-items-center rounded-full bg-fill text-ink-2"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {deleteManualRequired ? (
+              <div className="space-y-3 text-[14px] leading-relaxed text-ink-2">
+                <div className="rounded-[16px] bg-warn-bg p-3.5 text-warn">
+                  Instant automated server erasure is not yet active on the backend, so we have not
+                  removed your account yet. Under the <strong>Nigeria Data Protection Act (NDPA)</strong>,
+                  send a verified deletion request below and our team will erase your account and data promptly.
+                </div>
+                <a
+                  href={ndpaMailtoHref}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#D92D20] px-4 text-[14px] font-semibold text-white"
+                >
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  Send NDPA deletion email ({SUPPORT_EMAIL})
+                </a>
+                <Button
+                  variant="gray"
+                  className="w-full"
+                  onClick={() => {
+                    clearUserDeviceData();
+                    void updateUserLastSeen(currentUser.uid)
+                      .catch(() => undefined)
+                      .then(() => signOutUser());
+                  }}
+                >
+                  Clear local device data &amp; sign out
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleDeleteAccount} className="space-y-3">
+                <p className="text-[14px] leading-relaxed text-ink-2">
+                  Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
+                  this permanently requests removal of your profile, credentials and personal account
+                  data from GSU Connect. This cannot be undone.
+                </p>
+                <div>
+                  <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                    Type <span className="font-mono font-bold text-danger">DELETE</span> to confirm
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={deleteConfirmText}
+                    onChange={(e) => {
+                      setDeleteConfirmText(e.target.value);
+                      setDeleteError(null);
+                    }}
+                    placeholder="DELETE"
+                    className={`${inputCls} font-mono`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                    Enter your password to confirm
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={deletePasswordInput}
+                    onChange={(e) => {
+                      setDeletePasswordInput(e.target.value);
+                      setDeleteError(null);
+                    }}
+                    placeholder="Your current password"
+                    className={inputCls}
+                  />
+                </div>
+                {deleteCheck.widget}
+                {deleteError && (
+                  <p role="alert" className="rounded-[14px] bg-danger-bg px-3 py-2 text-[13px] text-danger">
+                    {deleteError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button type="button" variant="gray" size="md" disabled={deletingAccount} onClick={closeDeleteModal}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="dangerSolid"
+                    size="md"
+                    disabled={
+                      deletingAccount ||
+                      deleteConfirmText.trim().toUpperCase() !== 'DELETE' ||
+                      !deletePasswordInput
+                    }
+                  >
+                    {deletingAccount ? 'Processing…' : 'Confirm Deletion'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

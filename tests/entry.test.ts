@@ -177,8 +177,8 @@ test('signup returns duplicate IDs to Details and has proof-sensitive completion
   assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
 });
 
-test('Appearance offers a theme toggle and no dead glass control', () => {
-  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(profile, /aria-label="Toggle dark mode"/);
-  assert.doesNotMatch(profile, /liquid-glass-level|setLevel|LiquidGlass/);
+test('Settings Appearance offers a theme toggle and no dead glass control', () => {
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /(?:aria-label|label)="Toggle dark mode"/);
+  assert.doesNotMatch(settings, /liquid-glass-level|setLevel|LiquidGlass/);
 });

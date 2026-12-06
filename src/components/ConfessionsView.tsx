@@ -41,6 +41,7 @@ import {
 import {
   AppUser,
   CampusConfession,
+  ChatThread,
   CONFESSION_CATEGORIES,
   ConfessionCategory,
   formatShortTime,
@@ -57,8 +58,11 @@ import {
   type PostPoll,
 } from '../lib/postPolls';
 import { GlassSheet } from './ui/Glass';
+import { Chip } from './ui/Chip';
+import { ListGroup } from './ui/ListGroup';
 import { IconTile } from './ui/IconTile';
 import { PostActionsBar } from './feed/PostActionsBar';
+import { PostShareSheet } from './feed/PostShareSheet';
 import { listPostReplyCounts } from '../services/campusPhase4';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
@@ -106,6 +110,8 @@ interface ConfessionsViewProps {
   feedSlot?: (afterIndex: number) => React.ReactNode;
   /** Final §7.3: tapping a post body / reply count pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
+  /** Recent chats for the Final §4.3 Share sheet rail. */
+  chats?: ChatThread[];
   /** Shell-held signed reply totals (shared with the pushed Post screen). */
   replyCounts?: Record<string, number>;
   onReplyCountsChange?: (patch: Record<string, number>) => void;
@@ -193,6 +199,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   hideScopeSwitcher = false,
   feedSlot,
   onOpenPost,
+  chats = [],
   replyCounts,
   onReplyCountsChange,
 }) => {
@@ -544,6 +551,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       }
       pollDraft = checked.draft;
     }
+    if (!bodyText && !pollDraft) {
+      setFormError('Write something first');
+      return;
+    }
     if (bodyText.length < 4 && !pollDraft) {
       setFormError('Write a little more before posting.');
       return;
@@ -655,19 +666,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     }
   };
 
-  const handleShare = async (post: CampusConfession) => {
-    const url = `${window.location.origin}/?post=${post.id}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'GSU Connect', text: 'A post from campus', url });
-      } else {
-        await navigator.clipboard.writeText(url);
-        setBannerNote('Link copied.');
-        window.setTimeout(() => setBannerNote(null), 3000);
-      }
-    } catch {
-      // A cancelled share sheet is not an error worth a banner.
-    }
+  const [shareTarget, setShareTarget] = useState<CampusConfession | null>(null);
+  const handleShare = (post: CampusConfession) => {
+    haptic('light');
+    setShareTarget(post);
   };
 
   const castLegacyVote = (postId: string, optionIndex: number) => {
@@ -1421,16 +1423,17 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       : pollOpen
         ? {
             title: 'New poll',
-            subtitle: `Posted as ${firstName} · one vote per student · closes in 72 hours.`,
+            subtitle: 'One vote per student, counted on the server. Results appear after you vote.',
             placeholder: 'Add a caption or context for your poll (optional)…',
             submit: 'Post poll',
           }
         : {
             title: 'New post',
-            subtitle: `Posted as ${currentUser.fullName} on Pulse and saved on your profile.`,
-            placeholder: 'What’s happening on campus? Share respectfully — no harassment or personal details…',
+            subtitle: `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
+            placeholder: 'What’s happening on campus?',
             submit: 'Post',
           };
+  const composerMaxLength = postAs === 'anonymous' ? 200 : 280;
 
   const viewSegments: { key: ConfessionViewMode; label: string }[] = [
     { key: 'feed', label: 'Feed' },
@@ -1709,132 +1712,158 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         </div>
       )}
 
-      {/* Composer sheet */}
+      {/* Composer sheet — Final §7.16: [Submit][X] header, author/banner, live counter, chips, Photo · Poll */}
       <GlassSheet
         open={createOpen}
         onClose={() => !submitting && setCreateOpen(false)}
         title={composerCopy.title}
-        subtitle={composerCopy.subtitle}
         size="tall"
-        footer={
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => handlePickImage(e.target.files?.[0] || null)}
-              />
-              <button
-                type="button"
-                onClick={() => imageInputRef.current?.click()}
-                aria-label="Add a picture"
-                className={`gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center ${
-                  imagePreview ? 'text-brand' : 'text-ink-soft'
-                }`}
-              >
-                <ImagePlus className="h-4 w-4" aria-hidden="true" />
-              </button>
-              {postAs === 'named' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptic('selection');
-                    setPollOpen((open) => !open);
-                  }}
-                  aria-pressed={pollOpen}
-                  aria-label={pollOpen ? 'Remove poll' : 'Add a live poll'}
-                  className={`gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center ${
-                    pollOpen ? 'text-brand' : 'text-ink-soft'
-                  }`}
-                >
-                  <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-              {room === 'all' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = postAs === 'named' ? 'anonymous' : 'named';
-                    setPostAs(next);
-                    if (next === 'anonymous') setPollOpen(false);
-                  }}
-                  aria-label={postAs === 'named' ? 'Switch to anonymous whisper' : 'Switch to named post'}
-                  className="gx-chip gx-press inline-flex h-11 items-center gap-1.5 px-3 text-[12px] font-semibold text-ink-soft"
-                >
-                  {postAs === 'named' ? <Sparkles className="h-3.5 w-3.5 text-brand" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {postAs === 'named' ? 'Named' : 'Anonymous'}
-                </button>
-              ) : (
-                <span className="inline-flex h-11 items-center gap-1.5 truncate px-1 text-[12px] font-semibold text-ink-2">
-                  {postAs === 'named' ? (
-                    <>
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
-                      <span className="truncate">As {firstName}</span>
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>7 days</span>
-                    </>
-                  )}
-                </span>
-              )}
-            </div>
-            <button
-              type="submit"
-              form="campus-composer"
-              disabled={submitting}
-              className={`min-h-[44px] shrink-0 rounded-full px-5 text-sm font-bold disabled:opacity-60 ${
-                postAs === 'anonymous' ? 'bg-ink text-bg' : 'bg-brand text-on-brand'
-              }`}
-            >
-              {submitting ? 'Posting…' : composerCopy.submit}
-            </button>
-          </div>
+        action={
+          <button
+            type="submit"
+            form="campus-composer"
+            disabled={submitting}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
+          >
+            {submitting ? 'Posting…' : composerCopy.submit}
+          </button>
         }
       >
-        <form id="campus-composer" onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex flex-wrap gap-1.5">
-            {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                aria-pressed={category === cat}
-                className={`gx-press min-h-[44px] rounded-full px-3 text-[12px] font-semibold ${
-                  category === cat ? 'bg-brand text-on-brand' : 'gx-chip text-ink-soft'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+        <form id="campus-composer" noValidate onSubmit={handleSubmit} className="space-y-3.5 pt-0.5">
+          {postAs === 'anonymous' ? (
+            <ListGroup plain>
+              <div className="flex items-start gap-3 px-4 py-3">
+                <IconTile icon={EyeOff} tone="dark" size="md" className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-bold text-ink">Your name is hidden from students</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{composerCopy.subtitle}</p>
+                </div>
+              </div>
+            </ListGroup>
+          ) : (
+            <div className="flex items-center gap-2.5 px-0.5">
+              <UserAvatar
+                name={currentUser.fullName}
+                photoURL={currentUser.photoURL}
+                avatarId={currentUser.avatarId}
+                size="lg"
+                fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
+                <p className="truncate text-[13px] text-ink-2">
+                  Posting to everyone at GSU · also in {currentUser.department || 'your dept'}’s My dept
+                </p>
+              </div>
+              {room === 'all' && (
+                <button
+                  type="button"
+                  aria-label="Switch to anonymous whisper"
+                  onClick={() => {
+                    setPostAs('anonymous');
+                    setPollOpen(false);
+                  }}
+                  className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 px-3 text-[12px] font-semibold text-ink-2"
+                >
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  Whisper instead
+                </button>
+              )}
+            </div>
+          )}
 
-          <div>
+          {pollOpen && postAs === 'named' && (
+            <div className="space-y-2.5">
+              <ListGroup plain>
+                <div className="space-y-2.5 px-3 py-3">
+                  <input
+                    type="text"
+                    required
+                    value={pollQuestion}
+                    onChange={(e) => {
+                      setPollQuestion(e.target.value);
+                      setPollError(null);
+                    }}
+                    maxLength={POLL_MAX_QUESTION}
+                    placeholder="Ask campus…"
+                    aria-label="Poll question"
+                    className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                  />
+                  {pollOptions.map((option, index) => (
+                    <div key={index} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={option}
+                        onChange={(e) => {
+                          const next = [...pollOptions];
+                          next[index] = e.target.value;
+                          setPollOptions(next);
+                          setPollError(null);
+                        }}
+                        maxLength={POLL_MAX_OPTION}
+                        placeholder={
+                          index === 0 ? 'Yes' : index === 1 ? 'No' : `Option ${index + 1} (optional)`
+                        }
+                        aria-label={`Poll option ${index + 1}`}
+                        className="min-h-[44px] min-w-0 flex-1 rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                      />
+                      {pollOptions.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== index))}
+                          aria-label={`Remove option ${index + 1}`}
+                          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-fill hover:text-danger"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ListGroup>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={pollOptions.length >= POLL_MAX_OPTIONS}
+                  onClick={() => setPollOptions([...pollOptions, ''])}
+                  className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-brand disabled:opacity-50"
+                >
+                  + Add option ({pollOptions.length}/{POLL_MAX_OPTIONS})
+                </button>
+                <span className="inline-flex min-h-[44px] items-center rounded-full bg-fill px-3 text-[13px] font-semibold text-ink-2">
+                  3 days · one vote each
+                </span>
+              </div>
+              {pollError && <p className="text-[13px] font-medium text-danger">{pollError}</p>}
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
             <textarea
               required={!pollOpen}
               minLength={pollOpen ? 0 : 4}
-              maxLength={800}
+              maxLength={composerMaxLength}
               rows={pollOpen ? 2 : 5}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder={composerCopy.placeholder}
               aria-label={postAs === 'anonymous' ? 'Whisper text' : pollOpen ? 'Poll caption (optional)' : 'Post text'}
-              className="w-full resize-none rounded-[18px] border border-line bg-sunken/70 px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+              className="w-full resize-none bg-transparent px-4 py-3.5 text-[16px] leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
             />
-            <p className="mt-1 text-right text-[12px] font-mono text-ink-muted tabular-nums">
-              {text.length} / 800
-            </p>
           </div>
+          <p className="-mt-1.5 text-right text-[13px] text-ink-3 tabular-nums">
+            {text.length}/{composerMaxLength}
+          </p>
 
           {imagePreview && (
             <div className="relative">
               <img
                 src={imagePreview}
                 alt="Selected"
-                className="max-h-56 w-full rounded-[16px] border border-line object-cover"
+                className="max-h-56 w-full rounded-[16px] object-cover ring-[0.5px] ring-line"
               />
               <button
                 type="button"
@@ -1847,92 +1876,78 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             </div>
           )}
 
-          {pollOpen && postAs === 'named' && (
-            <div className="space-y-2.5 rounded-[20px] border border-line bg-sunken/50 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-brand-ink">
-                  Live campus poll
-                </p>
-                <span className="text-[12px] text-ink-muted">72h</span>
-              </div>
-              <input
-                type="text"
-                required
-                value={pollQuestion}
-                onChange={(e) => {
-                  setPollQuestion(e.target.value);
-                  setPollError(null);
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handlePickImage(e.target.files?.[0] || null)}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              aria-label="Add a picture"
+              aria-pressed={Boolean(imagePreview)}
+              className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                imagePreview ? 'chip-selected' : 'bg-fill text-ink'
+              }`}
+            >
+              <ImagePlus className="h-[18px] w-[18px]" aria-hidden="true" />
+              Photo
+            </button>
+            {postAs === 'named' && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('selection');
+                  setPollOpen((open) => !open);
                 }}
-                maxLength={POLL_MAX_QUESTION}
-                placeholder="Ask campus a question"
-                aria-label="Poll question"
-                className="min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 text-[15px] font-semibold text-ink focus:border-brand focus:outline-none"
-              />
-              {pollOptions.map((option, index) => (
-                <div key={index} className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={option}
-                    onChange={(e) => {
-                      const next = [...pollOptions];
-                      next[index] = e.target.value;
-                      setPollOptions(next);
-                      setPollError(null);
-                    }}
-                    maxLength={POLL_MAX_OPTION}
-                    placeholder={`Option ${index + 1}`}
-                    aria-label={`Poll option ${index + 1}`}
-                    className="min-h-[44px] min-w-0 flex-1 rounded-[14px] border border-line bg-surface px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
-                  />
-                  {pollOptions.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== index))}
-                      aria-label={`Remove option ${index + 1}`}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface hover:text-danger"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  disabled={pollOptions.length >= POLL_MAX_OPTIONS}
-                  onClick={() => setPollOptions([...pollOptions, ''])}
-                  className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-brand-strong disabled:opacity-50"
-                >
-                  + Add option ({pollOptions.length}/{POLL_MAX_OPTIONS})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPollOpen(false);
-                    setPollError(null);
-                  }}
-                  className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-ink-muted"
-                >
-                  Remove poll
-                </button>
-              </div>
-              <p className="text-[12px] leading-snug text-ink-muted">
-                One vote per student, counted on the server. Results appear after you vote.
-              </p>
-              {pollError && <p className="text-[12px] font-medium text-danger">{pollError}</p>}
-            </div>
-          )}
+                aria-pressed={pollOpen}
+                aria-label={pollOpen ? 'Remove poll' : 'Add a live poll'}
+                className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                  pollOpen ? 'chip-selected' : 'bg-fill text-ink'
+                }`}
+              >
+                <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                Poll
+              </button>
+            )}
+            {room === 'all' && postAs === 'anonymous' && (
+              <button
+                type="button"
+                onClick={() => setPostAs('named')}
+                aria-label="Switch to named post"
+                className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
+              >
+                <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+                Named
+              </button>
+            )}
+          </div>
 
-          <p className="text-[12px] leading-relaxed text-ink-muted">
+          <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label="Post category">
+            {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
+              <Chip
+                key={cat}
+                active={category === cat}
+                onClick={() => setCategory(cat)}
+              >
+                {cat}
+              </Chip>
+            ))}
+          </div>
+
+          <p className="text-[12px] leading-relaxed text-ink-2">
             {postAs === 'anonymous'
               ? 'Everyone sees “Anonymous GSU Student”. Your whisper leaves the feed after 7 days; the founder can identify you only in a recorded serious-safety lookup.'
-              : `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`}
+              : composerCopy.subtitle}
           </p>
 
           {formError && (
-            <div className="rounded-[14px] border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger">
+            <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger">
               {formError}
-            </div>
+            </p>
           )}
         </form>
       </GlassSheet>
@@ -2107,18 +2122,18 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         {detailPost && renderPost(detailPost, { detail: true })}
       </GlassSheet>
 
-      {/* Report sheet */}
+      {/* Report sheet — Final §4.3 grouped private-report reasons */}
       <GlassSheet
         open={Boolean(reportTarget)}
         onClose={() => !reporting && setReportTarget(null)}
-        title="Report this post"
-        subtitle="It stays visible for now. Three reports hide it until a moderator reviews it."
+        title="Report"
+        subtitle="Reports are private. Admins review them and may contact you."
         footer={
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setReportTarget(null)}
-              className="gx-chip min-h-[44px] flex-1 text-sm font-semibold text-ink-soft"
+              className="gx-press min-h-[44px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
             >
               Cancel
             </button>
@@ -2126,33 +2141,57 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               type="button"
               disabled={reporting}
               onClick={() => void handleReport()}
-              className="min-h-[44px] flex-1 rounded-full bg-danger text-sm font-semibold text-danger-on disabled:opacity-60"
+              className="gx-press min-h-[44px] flex-1 rounded-full bg-[#D92D20] text-[15px] font-semibold text-white disabled:opacity-60"
             >
               {reporting ? 'Sending…' : 'Send report'}
             </button>
           </div>
         }
       >
-        <div className="space-y-1.5">
-          {REPORT_REASONS.map((reason) => (
-            <label
-              key={reason}
-              className={`gx-row cursor-pointer ${
-                reportReason === reason ? 'bg-brand-subtle dark:bg-brand-subtle/40' : ''
-              }`}
-            >
-              <input
-                type="radio"
-                name="report-reason"
-                checked={reportReason === reason}
-                onChange={() => setReportReason(reason)}
-                className="accent-brand"
-              />
-              <span className="text-sm font-medium text-ink">{reason}</span>
-            </label>
-          ))}
-        </div>
+        <ListGroup plain label="Report reason">
+          {REPORT_REASONS.map((reason) => {
+            const selected = reportReason === reason;
+            return (
+              <button
+                key={reason}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  haptic('selection');
+                  setReportReason(reason);
+                }}
+                className="gx-list-row cursor-pointer text-left"
+                style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+              >
+                <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{reason}</span>
+                <span
+                  aria-hidden="true"
+                  className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${
+                    selected ? 'bg-brand-fill text-on-brand' : 'ring-[1.5px] ring-line'
+                  }`}
+                >
+                  {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
+              </button>
+            );
+          })}
+        </ListGroup>
+        <p className="mt-2.5 px-1 text-[12px] leading-snug text-ink-2">
+          The post stays visible for now. Three reports hide it until a moderator reviews it.
+        </p>
       </GlassSheet>
+
+      <PostShareSheet
+        post={shareTarget}
+        currentUser={currentUser}
+        chats={chats}
+        onClose={() => setShareTarget(null)}
+        onToast={(msg) => {
+          setBannerNote(msg);
+          window.setTimeout(() => setBannerNote((cur) => (cur === msg ? null : cur)), 3000);
+        }}
+      />
     </div>
   );
 };

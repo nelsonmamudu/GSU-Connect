@@ -54,16 +54,26 @@ test('Bug C: every Create-door compose nonce starts at 0 so first mount opens th
   assert.match(gpa, /lastAddNonceRef = useRef\(0\)/);
 });
 
-test('Bug C: CreateSheet action keys are unique and Share a file vs Material preselect categories', () => {
+test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes honestly', () => {
   const sheet = read('src/components/CreateSheet.tsx');
   const keys = [...sheet.matchAll(/^\s*key:\s*'([a-z-]+)',/gm)].map((m) => m[1]);
   assert.equal(new Set(keys).size, keys.length, `duplicate CreateSheet keys: ${keys.join(', ')}`);
-  assert.ok(keys.includes('upload') && keys.includes('material'));
+  assert.deepEqual(keys, [
+    'post', 'moment', 'whisper', 'poll',
+    'chat', 'group',
+    'ask-class', 'upload', 'sell', 'ride',
+    'notice', 'radar',
+  ]);
+  assert.match(sheet, /Staff \&(?:amp;)? class reps only/);
+  assert.match(sheet, /title="Chat"/);
+  assert.doesNotMatch(sheet, /disabled=\{item\.locked\}/, 'locked staff tiles must explain why on tap, not swallow clicks');
 
   const app = read('src/App.tsx');
   assert.match(app, /case 'upload':\s*openCampusPush\('materials', \{ compose: true, category: 'Past Questions' \}\)/);
   assert.match(app, /case 'material':\s*openCampusPush\('materials', \{ compose: true, category: 'Lecture Notes' \}\)/);
   assert.match(app, /case 'event':\s*openCampusPush\('timetable', \{ compose: true \}\)/);
+  assert.match(app, /case 'sell':\s*setExploreSegment\('market'\)/);
+  assert.match(app, /case 'ride':\s*setExploreSegment\('rides'\)/);
 });
 
 test('Final RULE 4: one ambient wash on every screen, never per-tab colours', () => {

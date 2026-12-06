@@ -34,7 +34,7 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       await page.getByRole('button',{name:/What’s happening on campus\?/}).click();
       const signedComposer=page.getByRole('dialog',{name:'New post'});
       await signedComposer.waitFor();
-      await signedComposer.getByText('Posted as Test Student on Pulse and saved on your profile.').waitFor({state:'visible'});
+      await signedComposer.getByText(/Posting to everyone at GSU/).waitFor({state:'visible'});
       await signedComposer.getByText(/Signed as Test Student · Test\./).waitFor({state:'visible'});
       assert.equal(await signedComposer.getByRole('button',{name:'Switch to anonymous whisper'}).count(),0);
       await signedComposer.getByRole('button',{name:'Close New post'}).click();

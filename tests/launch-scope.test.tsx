@@ -95,15 +95,15 @@ test('GPA calculator clearly labels estimates as unofficial', () => {
   assert.match(source, /Check your grades\s+and credit units against your department’s records/);
 });
 
-test('notification settings do not present controls that do nothing', () => {
-  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  // The app has no notification settings and no working alert toggles, so the
-  // profile must not offer either. That is the whole of this test for now.
-  assert.doesNotMatch(profile, /gsu_notification_prefs_/);
-  assert.doesNotMatch(profile, /soundAlerts|announcementsAndTimetable/);
-  // Revisit when push notifications are built (after the real APK ships): this
-  // test should then assert the settings that exist, and the disclaimer that
-  // explains delivery limits, instead of merely proving their absence.
+test('notification settings are backend-backed and present no dead toggles', () => {
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  // Every category switch persists via saveNotificationPreferences and push
+  // permission uses enablePush / disablePush — no localStorage-only fakes.
+  assert.match(settings, /saveNotificationPreferences/);
+  assert.match(settings, /enablePush/);
+  assert.match(settings, /disablePush/);
+  assert.doesNotMatch(settings, /gsu_notification_prefs_/);
+  assert.doesNotMatch(settings, /soundAlerts|announcementsAndTimetable/);
 });
 
 test('Explore keeps Market and Rides visible as Coming soon without mounting deferred views', () => {
@@ -117,15 +117,15 @@ test('Explore keeps Market and Rides visible as Coming soon without mounting def
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
 });
 
-test('Settings exposes a Language sheet with Hausa marked Coming soon and not selectable yet', () => {
-  const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
-  assert.match(profile, /setProfileSheet\('language'\)/);
-  assert.match(profile, /open=\{profileSheet === 'language'\}/);
-  assert.match(profile, /Hausa/);
-  assert.match(profile, /Coming soon/);
-  assert.match(profile, /aria-disabled="true"/);
+test('Settings exposes a Language push with Hausa marked Coming soon and not selectable yet', () => {
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /onNavigate\('settings\/language'\)/);
+  assert.match(settings, /page === 'language'/);
+  assert.match(settings, /Hausa/);
+  assert.match(settings, /Coming soon/);
+  assert.match(settings, /aria-disabled="true"/);
   // English stays the only active language until a real Hausa catalog ships.
-  assert.doesNotMatch(profile, /i18n\.changeLanguage|setLocale\(['"]ha['"]\)/);
+  assert.doesNotMatch(settings, /i18n\.changeLanguage|setLocale\(['"]ha['"]\)/);
 });
 
 test('Focus Room records real streak activity, handles Android back, and ships no prototype people', () => {

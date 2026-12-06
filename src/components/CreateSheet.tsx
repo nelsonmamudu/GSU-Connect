@@ -1,23 +1,26 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
-  CalendarPlus,
+  Car,
   Camera,
-  FileUp,
-  Ghost,
-  HelpCircle,
+  EyeOff,
+  FileText,
   Lock,
   Megaphone,
-  MessageSquarePlus,
+  MessageCircle,
   PenLine,
   Radio,
+  ShoppingBag,
   Users,
 } from 'lucide-react';
 import { GlassSheet } from './ui/Glass';
+import { OverlayPortal } from './ui/OverlayPortal';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
 
 export type CreateAction =
   | 'post'
@@ -28,9 +31,12 @@ export type CreateAction =
   | 'group'
   | 'ask-class'
   | 'upload'
-  | 'material'
+  | 'sell'
+  | 'ride'
   | 'notice'
   | 'radar'
+  /** Programmatic doors kept for Library category & Timetable compose deep links. */
+  | 'material'
   | 'event';
 
 interface CreateSheetProps {
@@ -52,20 +58,22 @@ interface CreateTile {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   tone: IconTileTone;
   locked?: boolean;
-  lockLabel?: string;
+  soon?: boolean;
 }
 
 function TileGrid({
   title,
   items,
   onPick,
+  onLocked,
 }: {
   title: string;
   items: CreateTile[];
   onPick: (action: CreateAction) => void;
+  onLocked: () => void;
 }) {
   return (
-    <section>
+    <section aria-label={title}>
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
@@ -74,35 +82,35 @@ function TileGrid({
           <button
             key={item.key}
             type="button"
-            disabled={item.locked}
             aria-disabled={item.locked || undefined}
             onClick={() => {
-              if (item.locked) return;
               haptic('light');
+              if (item.locked) {
+                onLocked();
+                return;
+              }
               onPick(item.key);
             }}
-            className={`gx-press flex min-h-[106px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
-              item.locked
-                ? 'cursor-not-allowed opacity-55'
-                : 'hover:bg-sunken/60'
+            className={`gx-press flex min-h-[104px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+              item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
             <span className="flex w-full items-center justify-between">
-              <IconTile
-                icon={item.icon}
-                tone={item.locked ? 'gray' : item.tone}
-                size="md"
-              />
-              {item.locked && (
+              <IconTile icon={item.icon} tone={item.tone} size="md" />
+              {item.locked ? (
                 <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
-              )}
+              ) : item.soon ? (
+                <span className="rounded-[7px] bg-gold-soft px-1.5 py-0.5 text-[11px] font-semibold text-gold-ink">
+                  Soon
+                </span>
+              ) : null}
             </span>
             <span className="w-full min-w-0">
               <span className="block truncate text-[15px] font-bold leading-tight text-ink">
                 {item.label}
               </span>
               <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
-                {item.locked && item.lockLabel ? item.lockLabel : item.hint}
+                {item.hint}
               </span>
             </span>
           </button>
@@ -113,20 +121,31 @@ function TileGrid({
 }
 
 /**
- * One merged Create sheet (Blueprint §04): social, campus life and staff tools.
- *
- * Staff-only actions stay visible with a lock and say who can use them, so a
- * student learns the path instead of hunting for a hidden button. Every
- * unlocked tile routes into the existing screen that owns that composer.
+ * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
+ * class reps (2). Locked staff tiles stay tappable and explain why; Market and
+ * Rides route to Explore's Coming-soon previews while launch scope keeps them off.
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
   open,
   onClose,
   canPublishNotice,
   canBroadcastRadar = false,
-  canEditTimetable = false,
   onPick,
 }) => {
+  const [staffAlertOpen, setStaffAlertOpen] = useState(false);
+  const okRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) setStaffAlertOpen(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (staffAlertOpen) okRef.current?.focus();
+  }, [staffAlertOpen]);
+
+  useAndroidBack(staffAlertOpen, () => setStaffAlertOpen(false));
+  useBodyScrollLock(staffAlertOpen);
+
   const pick = (action: CreateAction) => {
     onClose();
     onPick(action);
@@ -151,7 +170,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       key: 'whisper',
       label: 'Whisper',
       hint: 'Anonymous to other students',
-      icon: Ghost,
+      icon: EyeOff,
       tone: 'dark',
     },
     {
@@ -161,11 +180,14 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       icon: BarChart3,
       tone: 'blue',
     },
+  ];
+
+  const chat: CreateTile[] = [
     {
       key: 'chat',
       label: 'New chat',
       hint: 'Message a classmate',
-      icon: MessageSquarePlus,
+      icon: MessageCircle,
       tone: 'green',
     },
     {
@@ -182,21 +204,28 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       key: 'ask-class',
       label: 'Ask the class',
       hint: 'Jump into your class room',
-      icon: HelpCircle,
+      icon: BookOpen,
       tone: 'gold',
     },
     {
       key: 'upload',
       label: 'Share a file',
       hint: 'Upload past questions',
-      icon: BookOpen,
+      icon: FileText,
       tone: 'blue',
     },
     {
-      key: 'material',
-      label: 'Material',
-      hint: 'Handout, notes or lab manual',
-      icon: FileUp,
+      key: 'sell',
+      label: 'Sell an item',
+      hint: 'List in Market',
+      icon: ShoppingBag,
+      tone: 'orange',
+    },
+    {
+      key: 'ride',
+      label: 'Offer a ride',
+      hint: 'Share the fare',
+      icon: Car,
       tone: 'teal',
     },
   ];
@@ -205,44 +234,74 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     {
       key: 'notice',
       label: 'Notice',
-      hint: 'Official update for your scope',
+      hint: 'Class reps, lecturers & admins',
       icon: Megaphone,
       tone: 'orange',
       locked: !canPublishNotice,
-      lockLabel: 'Class Reps, Lecturers & Admins',
     },
     {
       key: 'radar',
       label: 'Class radar',
-      hint: 'Venue change, cancellation, exam',
+      hint: 'Quick check: is class holding?',
       icon: Radio,
       tone: 'red',
       locked: !canBroadcastRadar,
-      lockLabel: 'Class Reps, Lecturers & Admins',
-    },
-    {
-      key: 'event',
-      label: 'Timetable',
-      hint: 'Schedule a class or exam',
-      icon: CalendarPlus,
-      tone: 'teal',
-      locked: !canEditTimetable,
-      lockLabel: 'Timetable editors & staff',
     },
   ];
 
   return (
-    <GlassSheet
-      open={open}
-      onClose={onClose}
-      title="Create"
-      subtitle="Share something with your campus"
-    >
-      <div className="space-y-6 px-1 pb-2 pt-1">
-        <TileGrid title="Social" items={social} onPick={pick} />
-        <TileGrid title="Campus life" items={life} onPick={pick} />
-        <TileGrid title="Staff & class tools" items={staff} onPick={pick} />
-      </div>
-    </GlassSheet>
+    <>
+      <GlassSheet
+        open={open}
+        onClose={onClose}
+        title="Create"
+        subtitle="Share something with your campus"
+      >
+        <div className="space-y-5 px-1 pb-2 pt-1">
+          <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+        </div>
+      </GlassSheet>
+
+      {staffAlertOpen && (
+        <OverlayPortal>
+          <div className="fixed inset-0 z-[85] grid place-items-center px-6">
+            <button
+              type="button"
+              aria-label="Dismiss"
+              tabIndex={-1}
+              onClick={() => setStaffAlertOpen(false)}
+              className="absolute inset-0 cursor-default bg-black/35"
+            />
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="create-staff-lock-title"
+              aria-describedby="create-staff-lock-body"
+              className="glass-sheet relative w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float"
+            >
+              <h3 id="create-staff-lock-title" className="text-[17px] font-bold text-ink">
+                Staff &amp; class reps only
+              </h3>
+              <p id="create-staff-lock-body" className="mt-1.5 text-[14px] leading-snug text-ink-2">
+                Notices and Class radar are for class reps, lecturers and department admins.
+              </p>
+              <div className="mt-4 flex justify-center">
+                <button
+                  ref={okRef}
+                  type="button"
+                  onClick={() => setStaffAlertOpen(false)}
+                  className={`gx-press inline-flex min-h-[44px] min-w-[120px] items-center justify-center rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand ${focusRing}`}
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        </OverlayPortal>
+      )}
+    </>
   );
 };

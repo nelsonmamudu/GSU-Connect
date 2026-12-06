@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Search, Users, X } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { createAdminGroup, searchPeople } from '../services/supabaseService';
 import {
   AcademicLevel,
@@ -14,7 +14,7 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { UserAvatar } from './UserAvatar';
-import { OverlayPortal } from './ui/OverlayPortal';
+import { GlassSheet } from './ui/Glass';
 
 interface CreateGroupModalProps {
   currentUser: AppUser;
@@ -38,7 +38,6 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onCreated,
 }) => {
-  const createGroupTitleId = React.useId();
 
   const isAdmin = isAdminUser(currentUser);
   const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
@@ -150,32 +149,23 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   };
 
   return (
-    <OverlayPortal>
-    <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div
-        className="w-full sm:max-w-lg lg lg-sheet sheet-rise rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92dvh] overflow-y-auto"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={createGroupTitleId}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
-            <h3 id={createGroupTitleId} className="text-base font-bold text-ink">Create Group</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close create group modal"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <GlassSheet
+      open
+      onClose={onClose}
+      title="New group"
+      size="tall"
+      action={
+        <button
+          type="submit"
+          form="create-group-form"
+          disabled={busy}
+          className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
+        >
+          {busy ? 'Creating…' : 'Create'}
+        </button>
+      }
+    >
+      <form id="create-group-form" onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label htmlFor="groupNameInput" className="block text-xs font-semibold text-ink-soft mb-1.5">
               Group Name
@@ -363,30 +353,12 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
           )}
 
           {error && (
-            <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 px-3.5 py-2.5 text-xs text-danger">
+            <div role="alert" className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 px-3.5 py-2.5 text-xs text-danger">
               {error}
             </div>
           )}
 
-          <div className="flex gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-            >
-              {busy ? 'Creating...' : 'Create Group'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-    </OverlayPortal>
+      </form>
+    </GlassSheet>
   );
 };

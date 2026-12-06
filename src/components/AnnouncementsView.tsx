@@ -38,7 +38,7 @@ import {
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
-import { OverlayPortal } from './ui/OverlayPortal';
+import { GlassSheet } from './ui/Glass';
 import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
 import {
   canReviewScopedItem,
@@ -996,40 +996,28 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         </div>
       )}
 
-      {composerOpen && (
-        <OverlayPortal>
-        <div
-          className="scrim z-[70] flex items-end justify-center sm:items-center sm:p-4"
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="notice-composer-title"
-            className="glass-sheet sheet-rise max-h-[86dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] p-5 pb-safe sm:max-w-lg sm:rounded-[32px] sm:p-6"
+      <GlassSheet
+        open={composerOpen}
+        onClose={() => {
+          if (submitting) return;
+          setComposerOpen(false);
+          resetComposer();
+        }}
+        title="New notice"
+        subtitle="One photo or PDF can go with it."
+        size="tall"
+        action={
+          <button
+            type="submit"
+            form="notice-composer-form"
+            disabled={submitting || attachmentBusy}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 id="notice-composer-title" className="text-base font-semibold text-ink">New notice</h2>
-                <p className="text-[13px] text-ink-muted">
-                  One photo or PDF can go with it.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (submitting) return;
-                  setComposerOpen(false);
-                  resetComposer();
-                }}
-                aria-label="Close notice editor"
-                className="flex h-11 w-11 -mr-2 -mt-2 items-center justify-center rounded-lg text-ink-muted hover:bg-sunken cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handlePublish} className="space-y-4">
+            {submitting ? 'Sending…' : needsReview ? 'Submit' : 'Publish'}
+          </button>
+        }
+      >
+        <form id="notice-composer-form" onSubmit={handlePublish} className="space-y-4">
               <div>
                 <p className={labelClass}>Who is this for?</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1239,35 +1227,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               </div>
 
               {error && (
-                <div className="rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-[13px] text-danger">
+                <div role="alert" className="rounded-lg border border-danger-line bg-danger-bg px-3 py-2 text-[13px] text-danger">
                   {error}
                 </div>
               )}
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setComposerOpen(false);
-                    resetComposer();
-                  }}
-                  className="min-h-[44px] flex-1 rounded-lg border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting || attachmentBusy}
-                  className="min-h-[44px] flex-1 rounded-lg bg-brand text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? 'Sending…' : needsReview ? 'Send for review' : 'Publish'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-        </OverlayPortal>
-      )}
+        </form>
+      </GlassSheet>
     </div>
   );
 };

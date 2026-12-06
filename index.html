@@ -93,6 +93,17 @@
     <script>
       // The two policy sheets are plain HTML so they open before React mounts and
       // stay reachable from any screen. Solid surfaces, no glass engine needed.
+      // Pre-paint display prefs (kept in HTML so the JS stays in the lazy Settings chunk).
+      try {
+        var r = document.documentElement;
+        var ts = Number(localStorage.getItem('gsu_text_scale_v1')) || 1;
+        if (ts === 0.9 || ts === 1.12 || ts === 1.25) {
+          r.style.setProperty('--ts', String(ts));
+          r.style.fontSize = (16 * ts).toFixed(2) + 'px';
+        }
+        if (localStorage.getItem('gsu_reduce_transparency_v1') === '1') r.dataset.reduceTransparency = 'true';
+        if (localStorage.getItem('gsu_reduce_motion_v1') === '1') r.dataset.reduceMotion = 'true';
+      } catch (e) {}
       (function () {
         var open = null;
         var opener = null;

@@ -14,16 +14,20 @@ const card = readFileSync(new URL('../src/components/ConnectCard.tsx', import.me
 const invariantsDoc = readFileSync(new URL('../docs/product-invariants.md', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-test('Profile hero opens My card in the My connect card sheet, not inline on the scroll', () => {
+test('Profile inline Member card hero and My card open the 3D My connect card sheet', () => {
   assert.match(profile, /import \{ RotatingConnectCard \} from '\.\/ConnectCard';/);
   assert.match(profile, /setProfileSheet\('card'\)/);
-  assert.match(profile, />\s*My card\s*</);
+  assert.match(profile, /action="My card"/);
+  assert.match(profile, /aria-label="Open My connect card"/);
   assert.match(profile, /open=\{profileSheet === 'card'\}/);
   assert.match(profile, /title="My connect card"/);
   assert.match(profile, /<RotatingConnectCard/);
-  // No static inline Member card section left sitting on the Profile page.
-  assert.doesNotMatch(profile, /aria-label="Member card"/);
-  assert.doesNotMatch(profile, /<SectionTitle>Member card<\/SectionTitle>/);
+  // Final §7.15 inline green/gold Member card hero previews identity and opens
+  // the sheet — it never flattens away the rotating card.
+  assert.match(profile, /aria-label="Member card"/);
+  assert.match(profile, /GSU Connect · Member/);
+  // The static-only ConnectCardFront must not replace RotatingConnectCard on Profile.
+  assert.doesNotMatch(profile, /<ConnectCardFront/);
 });
 
 test('the connect card genuinely rotates in 3D and swaps instantly under reduced motion', () => {
@@ -51,6 +55,6 @@ test('the connect card keeps its verified scan back, disclaimer and Share card a
 
 test('the lock is documented where redesigns start', () => {
   assert.match(invariantsDoc, /rotating connect card/i);
-  assert.match(invariantsDoc, /must not\s+sit inline|not inline/i);
+  assert.match(invariantsDoc, /never replace or strand the 3D-flip sheet/i);
   assert.match(readme, /docs\/product-invariants\.md/);
 });
