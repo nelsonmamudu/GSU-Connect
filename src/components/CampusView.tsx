@@ -366,11 +366,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
         )}
       </section>
 
-      {/* Today timeline (Final `.tl`) */}
+      {/* Today timeline (Final `.tl`). When nothing is scheduled at all the hero
+          already invites adding a class, so the day and week empty cards stay out. */}
+      {(todayRows.length > 0 || comingUp.length > 0) && (
       <section aria-label="Today's schedule">
-        <SectionTitle action="Timetable" onAction={() => onOpenAcademics('timetable')}>
-          Today
-        </SectionTitle>
+        <SectionTitle>Today</SectionTitle>
         {todayRows.length === 0 ? (
           <div className="rounded-[22px] bg-surface px-5 py-6 text-center ring-[0.5px] ring-line">
             <p className="font-serif text-[28px] font-medium italic leading-tight text-ink">
@@ -424,6 +424,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
           </div>
         )}
       </section>
+      )}
 
       {/* Your toolkit: 6 vivid-squircle tiles (Final `.tile`) */}
       <section aria-label="Your toolkit">
@@ -437,7 +438,12 @@ export const CampusView: React.FC<CampusViewProps> = ({
             sub={
               unreadNotices > 0
                 ? `${unreadNotices} new for your scope`
-                : `${announcements.filter((n) => !n.status || n.status === 'approved').length} official notices`
+                : (() => {
+                    const count = announcements.filter(
+                      (n) => !n.status || n.status === 'approved',
+                    ).length;
+                    return `${count} ${count === 1 ? 'notice' : 'notices'}`;
+                  })()
             }
             badge={unreadNotices}
           />
@@ -506,21 +512,12 @@ export const CampusView: React.FC<CampusViewProps> = ({
       </section>
 
       {/* Coming up (Final `.ev` 46×50 date block inside a 22px group) */}
+      {comingUp.length > 0 && (
       <section aria-label="Coming up">
-        <SectionTitle action="Calendar" onAction={openCalendar}>
+        <SectionTitle action="See all" onAction={openCalendar}>
           Coming up
         </SectionTitle>
-        {comingUp.length === 0 ? (
-          <div className="rounded-[22px] bg-surface py-1 ring-[0.5px] ring-line">
-            <StateBlock
-              icon={CalendarDays}
-              title="Nothing ahead yet"
-              body="Exams, deadlines and campus events will show here."
-              className="!py-6"
-            />
-          </div>
-        ) : (
-          <ListGroup plain>
+        <ListGroup plain>
             {comingUp.map((event) => {
               const d = new Date(`${event.date}T00:00:00`);
               return (
@@ -542,8 +539,8 @@ export const CampusView: React.FC<CampusViewProps> = ({
               );
             })}
           </ListGroup>
-        )}
       </section>
+      )}
 
       {/* Class check-in sheet (Final `SHEETS.checkin`, honest local-only copy) */}
       <GlassSheet

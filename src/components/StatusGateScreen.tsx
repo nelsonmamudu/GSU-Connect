@@ -811,7 +811,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             )}
             {showPickers && (
               <p className="text-[12px] leading-relaxed text-ink-2">
-                Private verification file. Scheduled for deletion within 24 hours after approval; replaced copies too.
+                Private verification file. Scheduled for deletion within 48 hours of approval; replaced copies too.
               </p>
             )}
           </section>
@@ -1168,7 +1168,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           )}
           {isPending && !showPickers && (
             <p>
-              Private verification file. Scheduled for deletion within 24 hours of a decision.
+              Private verification file. Scheduled for deletion within 48 hours of a decision.
             </p>
           )}
         </footer>

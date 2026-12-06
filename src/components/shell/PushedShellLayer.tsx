@@ -729,10 +729,7 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Calendar"
-        subtitle={new Date().toLocaleDateString(undefined, {
-          month: 'long',
-          year: 'numeric',
-        })}
+        subtitle="Classes, exams, deadlines and campus events"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
