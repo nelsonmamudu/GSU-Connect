@@ -19,7 +19,7 @@ type NativePermission = 'default' | 'granted' | 'denied';
 const TOKEN_WAIT_MS = 15_000;
 
 async function plugin() {
-  return (await import('@capacitor/push-notifications')).PushNotifications;
+  return { push: (await import('@capacitor/push-notifications')).PushNotifications };
 }
 
 function readToken(): string | null {
@@ -55,7 +55,7 @@ function toPermission(receive: string): NativePermission {
 /** Ask the plugin where permission stands, and remember it for the UI. */
 export async function nativePermission(): Promise<NativePermission> {
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const status = await push.checkPermissions();
     const state = toPermission(status.receive);
     setNativePushState(state);
@@ -70,7 +70,7 @@ export async function nativePermission(): Promise<NativePermission> {
  * awaited here. The listeners are removed either way: a second call must not
  * leave duplicates behind that would fire with a stale token.
  */
-async function registerAndWait(push: Awaited<ReturnType<typeof plugin>>): Promise<string | null> {
+async function registerAndWait(push: Awaited<ReturnType<typeof plugin>>['push']): Promise<string | null> {
   return new Promise<string | null>((resolve) => {
     let settled = false;
     const handles: Array<{ remove: () => Promise<void> }> = [];
@@ -104,7 +104,7 @@ export async function enableNativePush(): Promise<{
   reason?: NativePermission | 'failed';
 }> {
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const current = await push.checkPermissions();
     const status = current.receive === 'granted' ? current : await push.requestPermissions();
     const state = toPermission(status.receive);
@@ -133,7 +133,7 @@ export async function disableNativePush(): Promise<void> {
     clearToken();
   }
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     await push.unregister().catch(() => undefined);
   } catch {
     // The plugin is absent or FCM is unavailable; the database row is already off.
@@ -148,7 +148,7 @@ export async function disableNativePush(): Promise<void> {
 export async function syncNativePushToken(): Promise<void> {
   if ((await nativePermission()) !== 'granted') return;
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const token = await registerAndWait(push);
     if (!token) return;
     await registerPushDevice(token, 'android');
@@ -165,7 +165,7 @@ export async function syncNativePushToken(): Promise<void> {
  */
 export async function installNativePush(): Promise<void> {
   await nativePermission();
-  const push = await plugin();
+  const { push } = await plugin();
 
   await push.addListener('pushNotificationActionPerformed', (action) => {
     const data = action.notification?.data as Record<string, unknown> | undefined;
