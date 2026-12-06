@@ -70,6 +70,8 @@ interface ScreenHeaderProps {
   onOpenLink?: (link: string | null) => void;
   onBack?: () => void;
   backLabel?: string;
+  /** Frozen push/pop snapshots set false so only the live bar exposes data-shell-back. */
+  shellBackAttr?: boolean;
   /**
    * `large` (default): transparent bar over a 34px Large Title; past 30px of
    * scroll the glass bar + centred 17px title fade in (Final §4.1).
@@ -102,6 +104,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   onOpenLink: _onOpenLink,
   onBack,
   backLabel = 'Back',
+  shellBackAttr = true,
   variant = 'large',
   wide = false,
 }) => {
@@ -149,7 +152,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                   onBack();
                 }}
                 aria-label={backLabel}
-                data-shell-back="true"
+                data-shell-back={shellBackAttr ? 'true' : undefined}
                 className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
               >
                 <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">

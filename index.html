@@ -99,8 +99,9 @@
         var ts = Number(localStorage.getItem('gsu_text_scale_v1')) || 1;
         if (ts === 0.9 || ts === 1.12 || ts === 1.25) {
           r.style.setProperty('--ts', String(ts));
-          r.style.fontSize = (16 * ts).toFixed(2) + 'px';
+          r.dataset.textScale = ts === 0.9 ? 's' : ts === 1.12 ? 'l' : 'xl';
         }
+        if (r.style.fontSize) r.style.fontSize = '';
         if (localStorage.getItem('gsu_reduce_transparency_v1') === '1') r.dataset.reduceTransparency = 'true';
         if (localStorage.getItem('gsu_reduce_motion_v1') === '1') r.dataset.reduceMotion = 'true';
       } catch (e) {}

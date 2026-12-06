@@ -43,10 +43,10 @@ import {
   stepShellBack,
   type AppTab,
   type PrimaryTab,
-  type SettingsSubpage,
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
+import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
@@ -60,7 +60,7 @@ import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayo
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Plus, Radio, Search, Settings, SlidersHorizontal, SquarePen, Upload, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
 import {
   fetchMyMutedChatIds,
   fetchProfileById,
@@ -140,21 +140,10 @@ const LazyStatusGateScreen = React.lazy(() =>
 const LazyChatsView = React.lazy(() =>
   import('./components/ChatsView').then((m) => ({ default: m.ChatsView }))
 );
-const LazyPushedRoutes = React.lazy(() =>
-  import('./components/shell/PushedRoutes').then((m) => ({ default: m.PushedRoutes }))
+const LazyPushedShellLayer = React.lazy(() =>
+  import('./components/shell/PushedShellLayer').then((m) => ({ default: m.PushedShellLayer }))
 );
 
-const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
-  appearance: 'Appearance',
-  notifications: 'Notifications',
-  language: 'Language',
-  data: 'Data & storage',
-  privacy: 'Privacy & access',
-  security: 'Account security',
-  blocked: 'Blocked people',
-  saved: 'Saved',
-  help: 'Help & who runs this',
-};
 const LazyFocusRoomScreen = React.lazy(() =>
   import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
 );
@@ -369,6 +358,7 @@ function MainApp() {
   // Per-tab scroll memory: switching back to a tab lands where you left it;
   // pushed screens (Notices, Academics, Profile, Admin) always start at the top.
   const scrollPositionsRef = useRef<Partial<Record<AppTab, number>>>({});
+  const primaryStageRef = useRef<HTMLDivElement | null>(null);
   const previousTabRef = useRef<AppTab>(activeTab);
   useLayoutEffect(() => {
     const prev = previousTabRef.current;
@@ -2029,6 +2019,87 @@ function MainApp() {
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
   const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
+  const stageTab: PrimaryTab | null = adminOpen
+    ? null
+    : (owningPrimaryTab(activeTab) ?? profileReturnTab);
+
+  const pushedRoutes: PushedRoutesProps = {
+    activeTab: activeTab,
+    currentUser: currentUser,
+    isFounder: isFounder,
+    isOnline: isOnline,
+    theme: theme,
+    themePreference: themePreference,
+    onSelectTheme: handleSelectTheme,
+    onToggleTheme: handleToggleTheme,
+    pagination: {
+      state: paginationState,
+      loadingKey: loadingMoreKey,
+      onLoadMore: (key) => void handleLoadMore(key),
+    },
+    departments: effectiveDepartments,
+    myAnnouncements: myAnnouncements,
+    announcementFilterPreset: announcementFilterPreset,
+    focusedNoticeId: focusedNoticeId,
+    noticeComposeNonce: noticeComposeNonce,
+    calendarEvents: mergedCalendarEvents,
+    scheduleComposeNonce: scheduleComposeNonce,
+    allChats: chats,
+    onToggleRsvp: handleToggleEventRsvp,
+    academicsRequest: academicsRequest,
+    gpaAddNonce: gpaAddNonce,
+    engagementData: {
+      streak: engagement.streak,
+      points: engagement.points,
+      badges: engagement.badges,
+    },
+    leaderboard: leaderboard,
+    chats: chatsForView,
+    confessions: confessions,
+    approvedUsers: approvedUsers,
+    resources: resources,
+    starredMessages: starredMessages,
+    pendingUsers: pendingUsers,
+    canPublishNotice: canPublishNotice,
+    canReview: hasAdminTab,
+    canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
+    activePostId: activePostId,
+    postReplyCounts: postReplyCounts,
+    presenceNowMs: presenceNowMs,
+    onlineUserIds: onlineUserIds,
+    onProfileUpdated: refreshOwnProfile,
+    onNavigate: (tab) => {
+      haptic('light');
+      setActiveTab(tab);
+    },
+    onShellBack: () => applyShellPatch(shellBackPatch),
+    onOpenPost: (postId) => openPost(postId, 'pulse'),
+    onOpenSearchPost: (postId) => openPost(postId, 'search'),
+    onReplyCountChange: (postId, count) =>
+      setPostReplyCounts((prev) =>
+        prev[postId] === count ? prev : { ...prev, [postId]: count }
+      ),
+    onComposePost: () => openGistComposer('named', false),
+    onAddMoment: () => handleCreatePick('moment'),
+    onOpenStudyPartners: () => openCampusPush('partners'),
+    onOpenLibrary: () => openCampusPush('materials'),
+    onOpenNotice: (noticeId) => openNoticeBoard(noticeId),
+    onComposeNotice: () => handleCreatePick('notice'),
+    onOpenAdminPanel: hasAdminTab ? () => setAdminPanelOpen(true) : undefined,
+    onStartDm: openChat,
+    onJumpToMessage: (chatId, messageId) => {
+      openChat(chatId);
+      setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
+    },
+    onReviewDecided: (uid) => {
+      setPendingUsers((prev) => prev.filter((u) => u.uid !== uid));
+      workspaceHandleRef.current?.retryAll();
+    },
+    onRefreshWorkspace: () => workspaceHandleRef.current?.retryAll(),
+    onOpenLink: handleDeepLink,
+    onOpenProfile: openProfile,
+  };
+
 
   return (
     <div
@@ -2065,7 +2136,14 @@ function MainApp() {
             onBack={() => setAdminPanelOpen(false)}
             backLabel="Back to Profile"
           />
-        ) : activeTab === 'pulse' ? (
+        ) : null}
+      {/* Constant data-resting in JSX: PushedShellLayer owns it imperatively so
+          App re-renders never clobber an in-flight push/pop/edge-swipe. */}
+      <div ref={primaryStageRef} className="gx-primary-stage" data-resting="false">
+        <div className="gx-stage-scroll flex w-full flex-1 flex-col">
+          {stageTab ? (
+            <>
+              {stageTab === 'pulse' ? (
           <ScreenHeader
             title="Pulse"
             eyebrow={`${greetingForHour()}, ${firstName}`}
@@ -2085,7 +2163,7 @@ function MainApp() {
               </button>
             }
           />
-        ) : activeTab === 'chats' && !inChatThread ? (
+        ) : stageTab === 'chats' && !inChatThread ? (
           <ScreenHeader
             title="Chats"
             subtitle={
@@ -2112,7 +2190,7 @@ function MainApp() {
               </button>
             }
           />
-        ) : activeTab === 'campus' ? (
+        ) : stageTab === 'campus' ? (
           <ScreenHeader
             title="Campus"
             eyebrow={todayLine}
@@ -2128,7 +2206,7 @@ function MainApp() {
             onOpenLink={handleDeepLink}
             contextual={streakControl}
           />
-        ) : activeTab === 'explore' ? (
+        ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
             subtitle="Find a coursemate, study buddy or lecturer"
@@ -2141,7 +2219,7 @@ function MainApp() {
               <button
                 type="button"
                 onClick={() => {
-                  haptic('selection');
+                  haptic('light');
                   setExploreFiltersOpen((v) => !v);
                 }}
                 aria-label="Faculty and role filters"
@@ -2157,221 +2235,10 @@ function MainApp() {
               </button>
             }
           />
-        ) : activeTab === 'announcements' ? (
-          <ScreenHeader
-            title="Notice board"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab('campus')}
-            backLabel="Back to Campus"
-          />
-        ) : activeTab === 'post' ? (
-          <ScreenHeader
-            title="Post"
-            variant="compact"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            hideAvatar
-            onOpenLink={handleDeepLink}
-            onBack={() =>
-              applyShellPatch(
-                stepShellBack({
-                  createOpen,
-                  drawerOpen: false,
-                  adminOpen,
-                  activeChatId,
-                  activeTab,
-                  profileReturnTab,
-                  postReturnTab,
-                  pushReturnTab,
-                })
-              )
-            }
-            backLabel={postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
-          />
-        ) : activeTab === 'timetable' ? (
-          <ScreenHeader
-            title="Timetable"
-            subtitle={
-              currentUser.department
-                ? `${currentUser.department} · ${formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}`
-                : 'Your weekly classes'
-            }
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab('campus')}
-            backLabel="Back to Campus"
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setScheduleComposeNonce(nextNonce());
-                }}
-                aria-label="Add to schedule"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-              >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
-                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-                </span>
-              </button>
-            }
-          />
-        ) : activeTab === 'calendar' ? (
-          <ScreenHeader
-            title="Calendar"
-            subtitle={new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab('campus')}
-            backLabel="Back to Campus"
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setScheduleComposeNonce(nextNonce());
-                }}
-                aria-label="Add to schedule"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-              >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
-                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-                </span>
-              </button>
-            }
-          />
-        ) : activeTab === 'library' || activeTab === 'academics' ? (
-          <ScreenHeader
-            title="Library"
-            subtitle="Past questions, handouts, lab manuals and study notes"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab('campus')}
-            backLabel="Back to Campus"
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setAcademicsRequest({
-                    section: 'materials',
-                    compose: true,
-                    nonce: nextNonce(),
-                  });
-                }}
-                className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
-              >
-                <Upload className="h-4 w-4" aria-hidden="true" />
-                Share
-              </button>
-            }
-          />
-        ) : activeTab === 'gpa' ? (
-          <ScreenHeader
-            title="GPA calculator"
-            subtitle="GSU 5.0 scale · saved on this device"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab('campus')}
-            backLabel="Back to Campus"
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setGpaAddNonce(nextNonce());
-                }}
-                aria-label="Add course"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-              >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
-                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-                </span>
-              </button>
-            }
-          />
-        ) : activeTab === 'partners' ? (
-          <ScreenHeader
-            title="Study partners"
-            subtitle="Coursemates revising the same courses"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            onOpenLink={handleDeepLink}
-            onBack={() => setActiveTab(pushReturnTab === 'explore' ? 'explore' : 'campus')}
-            backLabel={pushReturnTab === 'explore' ? 'Back to Explore' : 'Back to Campus'}
-          />
-        ) : activeTab === 'profile' ? (
-          <ScreenHeader
-            title="Profile"
-            variant="compact"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            hideAvatar
-            onOpenLink={handleDeepLink}
-            actions={
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setActiveTab('settings');
-                }}
-                aria-label="Profile settings"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
-              >
-                <Settings className="h-[22px] w-[22px]" aria-hidden="true" />
-              </button>
-            }
-            onBack={() => applyShellPatch(stepShellBack({
-              createOpen,
-              drawerOpen: false,
-              adminOpen,
-              activeChatId,
-              activeTab,
-              profileReturnTab,
-            }))}
-            backLabel="Back"
-          />
-        ) : activeTab === 'settings' ||
-          activeTab.startsWith('settings/') ||
-          activeTab === 'review' ? (
-          <ScreenHeader
-            title={
-              activeTab === 'settings'
-                ? 'Settings'
-                : activeTab === 'review'
-                  ? 'Verification queue'
-                  : SETTINGS_PAGE_TITLES[activeTab.slice('settings/'.length) as SettingsSubpage]
-            }
-            subtitle={activeTab === 'review' ? `${pendingUsers.length} waiting` : undefined}
-            variant="compact"
-            user={currentUser}
-            onOpenProfile={openProfile}
-            hideAvatar
-            onOpenLink={handleDeepLink}
-            onBack={() =>
-              applyShellPatch(
-                stepShellBack({
-                  createOpen,
-                  drawerOpen: false,
-                  adminOpen,
-                  activeChatId,
-                  activeTab,
-                  profileReturnTab,
-                  postReturnTab,
-                  pushReturnTab,
-                })
-              )
-            }
-            backLabel={activeTab === 'settings' ? 'Back' : 'Back to Settings'}
-          />
-        ) : null}
-        {/* Pushed Notifications renders its own Final §7.14 header; Chats thread owns its bar. */}
+              ) : null}
+            </>
+          ) : null}
+
 
 
         {focusMode.active ? (
@@ -2526,7 +2393,7 @@ function MainApp() {
           </div>
         )}
 
-        <main className="flex w-full flex-1 flex-col bg-transparent">
+          <main className="flex w-full flex-1 flex-col bg-transparent">
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
               <React.Suspense fallback={null}>
@@ -2540,7 +2407,7 @@ function MainApp() {
           {showPrimary('pulse') && (
             <section
               aria-label="Pulse"
-              hidden={activeTab !== 'pulse'}
+              hidden={stageTab !== 'pulse'}
               className={viewPadding}
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading Pulse…" />}>
@@ -2573,7 +2440,7 @@ function MainApp() {
           {showPrimary('chats') && (
             <section
               aria-label="Chats"
-              hidden={activeTab !== 'chats'}
+              hidden={stageTab !== 'chats'}
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
@@ -2618,7 +2485,7 @@ function MainApp() {
           {showPrimary('campus') && (
             <section
               aria-label="Campus"
-              hidden={activeTab !== 'campus'}
+              hidden={stageTab !== 'campus'}
               className={viewPadding}
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading Campus…" />}>
@@ -2655,7 +2522,7 @@ function MainApp() {
           {showPrimary('explore') && (
             <section
               aria-label="Explore"
-              hidden={activeTab !== 'explore'}
+              hidden={stageTab !== 'explore'}
               className={viewPadding}
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading Explore…" />}>
@@ -2681,104 +2548,43 @@ function MainApp() {
             </section>
           )}
 
-          {/* Pushed screens: own their back step and unmount on pop. */}
-          {!(PRIMARY_TABS as readonly AppTab[]).includes(activeTab) &&
-            activeTab !== 'whispers' &&
-            !(activeTab === 'post' && !activePostId) &&
-            !adminOpen && (
-            <div
-              className={
-                activeTab === 'search'
-                  ? 'flex w-full flex-1 flex-col'
-                  : activeTab === 'notifications' || activeTab === 'post'
-                    ? 'gx-push-enter flex w-full flex-1 flex-col'
-                    : `gx-push-enter ${viewPadding}`
-              }
-            >
-              <React.Suspense fallback={<ShellSkeleton label="Loading…" />}>
-                <LazyPushedRoutes
-                  activeTab={activeTab}
-                  currentUser={currentUser}
-                  isFounder={isFounder}
-                  isOnline={isOnline}
-                  theme={theme}
-                  themePreference={themePreference}
-                  onSelectTheme={handleSelectTheme}
-                  onToggleTheme={handleToggleTheme}
-                  pagination={{
-                    state: paginationState,
-                    loadingKey: loadingMoreKey,
-                    onLoadMore: (key) => void handleLoadMore(key),
-                  }}
-                  departments={effectiveDepartments}
-                  myAnnouncements={myAnnouncements}
-                  announcementFilterPreset={announcementFilterPreset}
-                  focusedNoticeId={focusedNoticeId}
-                  noticeComposeNonce={noticeComposeNonce}
-                  calendarEvents={mergedCalendarEvents}
-                  scheduleComposeNonce={scheduleComposeNonce}
-                  allChats={chats}
-                  onToggleRsvp={handleToggleEventRsvp}
-                  academicsRequest={academicsRequest}
-                  gpaAddNonce={gpaAddNonce}
-                  engagementData={{
-                    streak: engagement.streak,
-                    points: engagement.points,
-                    badges: engagement.badges,
-                  }}
-                  leaderboard={leaderboard}
-                  chats={chatsForView}
-                  confessions={confessions}
-                  approvedUsers={approvedUsers}
-                  resources={resources}
-                  starredMessages={starredMessages}
-                  pendingUsers={pendingUsers}
-                  canPublishNotice={canPublishNotice}
-                  canReview={hasAdminTab}
-                  canAccessAdmin={permissions.canAccessAdminPanel || isFounder}
-                  activePostId={activePostId}
-                  postReplyCounts={postReplyCounts}
-                  presenceNowMs={presenceNowMs}
-                  onlineUserIds={onlineUserIds}
-                  onProfileUpdated={refreshOwnProfile}
-                  onNavigate={(tab) => {
-                    haptic('light');
-                    setActiveTab(tab);
-                  }}
-                  onShellBack={() => applyShellPatch(shellBackPatch)}
-                  onOpenPost={(postId) => openPost(postId, 'pulse')}
-                  onOpenSearchPost={(postId) => openPost(postId, 'search')}
-                  onReplyCountChange={(postId, count) =>
-                    setPostReplyCounts((prev) =>
-                      prev[postId] === count ? prev : { ...prev, [postId]: count }
-                    )
-                  }
-                  onComposePost={() => openGistComposer('named', false)}
-                  onAddMoment={() => handleCreatePick('moment')}
-                  onOpenStudyPartners={() => openCampusPush('partners')}
-                  onOpenLibrary={() => openCampusPush('materials')}
-                  onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
-                  onComposeNotice={() => handleCreatePick('notice')}
-                  onOpenAdminPanel={hasAdminTab ? () => setAdminPanelOpen(true) : undefined}
-                  onStartDm={openChat}
-                  onJumpToMessage={(chatId, messageId) => {
-                    openChat(chatId);
-                    setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
-                  }}
-                  onReviewDecided={(uid) => {
-                    setPendingUsers((prev) => prev.filter((u) => u.uid !== uid));
-                    workspaceHandleRef.current?.retryAll();
-                  }}
-                  onRefreshWorkspace={() => workspaceHandleRef.current?.retryAll()}
-                  onOpenLink={handleDeepLink}
-                  onOpenProfile={openProfile}
-                />
-              </React.Suspense>
-            </div>
-          )}
+          </main>
+        </div>
+      </div>
 
-          {adminOpen && (
-            <div className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
+      <React.Suspense fallback={null}>
+        <LazyPushedShellLayer
+          activeTab={activeTab}
+          adminOpen={adminOpen}
+          routes={pushedRoutes}
+          currentUser={currentUser}
+          onOpenProfile={openProfile}
+          onOpenLink={handleDeepLink}
+          onShellBack={() => applyShellPatch(shellBackPatch)}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+          onAddSchedule={() => setScheduleComposeNonce(nextNonce())}
+          onShareMaterials={() =>
+            setAcademicsRequest({ section: 'materials', compose: true, nonce: nextNonce() })
+          }
+          onAddCourse={() => setGpaAddNonce(nextNonce())}
+          pendingCount={pendingUsers.length}
+          postReturnTab={postReturnTab}
+          pushReturnTab={pushReturnTab}
+          profileReturnTab={profileReturnTab}
+          stageRef={primaryStageRef}
+          getStageScroll={() => {
+            const back = shellBackPatch?.activeTab;
+            const target =
+              back && (PRIMARY_TABS as readonly AppTab[]).includes(back)
+                ? (back as PrimaryTab)
+                : (stageTab ?? HOME_TAB);
+            return scrollPositionsRef.current[target] ?? 0;
+          }}
+        />
+      </React.Suspense>
+
+      {adminOpen && (
+        <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
               <React.Suspense fallback={<ShellSkeleton label="Loading admin workspace…" />}>
                 <LazyAdminView
                   currentUser={{ ...currentUser, grants: grantRoles }}
@@ -2816,9 +2622,9 @@ function MainApp() {
                   }}
                 />
               </React.Suspense>
-            </div>
-          )}
         </main>
+      )}
+
       </div>
 
       <TabBar

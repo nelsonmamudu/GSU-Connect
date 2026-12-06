@@ -1253,6 +1253,110 @@ html.dark .scrim-soft {
   animation: gx-push-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
 }
 
+/* Final §3.5 push/pop parallax layers. Only active during flight or an edge
+   swipe: at rest neither the primary stage nor the pushed screen keeps a
+   transform/filter containing block, so fixed overlays & sticky bars stay free. */
+.gx-primary-stage {
+  display: flex;
+  width: 100%;
+  flex: 1 1 0%;
+  flex-direction: column;
+}
+
+.gx-primary-stage[data-resting='true'] {
+  display: none;
+}
+
+.gx-primary-stage[data-motion='freeze-under'] {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg);
+}
+
+.gx-primary-stage[data-motion='freeze-under'] .gx-stage-scroll {
+  transform: translate3d(0, calc(-1px * var(--under-scroll, 0px)), 0);
+}
+
+.gx-frozen-layer {
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg);
+}
+
+.gx-frozen-layer > .gx-frozen-scroll {
+  transform: translate3d(0, calc(-1px * var(--frozen-scroll, 0px)), 0);
+}
+
+.gx-pop-front {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+}
+
+.gx-nested-under {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Mobile Chat thread (<1000px) push + frozen chat-list parallax. */
+@media (max-width: 999px) {
+  [data-thread-frozen='true'] {
+    display: flex !important;
+  }
+
+  [data-thread-frozen='true'] > * {
+    transform: translate3d(0, calc(-1px * var(--list-scroll, 0px)), 0);
+  }
+
+  .gx-thread-enter {
+    animation: gx-push-in 420ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  }
+}
+
+[data-push-motion='push-stage'] > .gx-push-enter,
+[data-push-motion='push-nested'] > .gx-push-enter {
+  background-color: var(--bg);
+}
+
+/* Final §3.2 / §10 Dynamic Type reflow: at XL on narrow phones (and any AX1–AX5
+   category), tab labels collapse to icons (buttons keep aria-label) and paired
+   action rows stack so scaled labels never clip or truncate. */
+@media (max-width: 400px) {
+  :root[data-text-scale='xl'] .gx-tab-label,
+  :root[data-text-scale='ax1'] .gx-tab-label,
+  :root[data-text-scale='ax2'] .gx-tab-label,
+  :root[data-text-scale='ax3'] .gx-tab-label,
+  :root[data-text-scale='ax4'] .gx-tab-label,
+  :root[data-text-scale='ax5'] .gx-tab-label {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  :root[data-text-scale='xl'] .gx-action-row,
+  :root[data-text-scale='ax1'] .gx-action-row,
+  :root[data-text-scale='ax2'] .gx-action-row,
+  :root[data-text-scale='ax3'] .gx-action-row,
+  :root[data-text-scale='ax4'] .gx-action-row,
+  :root[data-text-scale='ax5'] :is(.gx-action-row, .gx-sheet-footer > .flex) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  :root[data-text-scale='xl'] .gx-action-row > *,
+  :root[data-text-scale='ax1'] .gx-action-row > *,
+  :root[data-text-scale='ax2'] .gx-action-row > *,
+  :root[data-text-scale='ax3'] .gx-action-row > *,
+  :root[data-text-scale='ax4'] .gx-action-row > *,
+  :root[data-text-scale='ax5'] :is(.gx-action-row, .gx-sheet-footer > .flex) > * {
+    width: 100%;
+  }
+}
+
 /* ---- Final §7.17 Signed-out & verification gates ------------------------ */
 
 .gx-logo-mark {

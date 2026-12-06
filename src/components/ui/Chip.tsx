@@ -36,7 +36,7 @@ export function Chip({
       aria-label={label}
       disabled={disabled}
       onClick={() => {
-        haptic('selection');
+        haptic('light');
         onClick?.();
       }}
       className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[14px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} ${

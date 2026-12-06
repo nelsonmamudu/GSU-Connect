@@ -601,7 +601,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               size="sm"
               variant="gray"
               onClick={() => {
-                haptic('selection');
+                haptic('light');
                 setCardFlipped((f) => !f);
               }}
             >

@@ -152,6 +152,7 @@ interface DragState {
   lastAt: number;
   travelled: number;
   velocity: number;
+  crossedThreshold: boolean;
 }
 
 export function GlassSheet({
@@ -174,31 +175,44 @@ export function GlassSheet({
   const drag = useRef<DragState | null>(null);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [settlingBack, setSettlingBack] = useState(false);
 
   useEffect(() => {
     if (open) {
       setMounted(true);
+      setDragY(0);
+      setSettlingBack(false);
       const frame = requestAnimationFrame(() => setShown(true));
       return () => cancelAnimationFrame(frame);
     }
     setShown(false);
+    // Final §3.5 exit is 300ms (150ms fade under reduced motion): a 240ms timer
+    // used to unmount mid-slide. `onTransitionEnd` unmounts exactly on finish;
+    // this timer is only the fallback when no transition event fires.
     const timer = window.setTimeout(() => {
       setMounted(false);
       setDragY(0);
-    }, 240);
+    }, reduce ? 170 : 330);
     return () => window.clearTimeout(timer);
-  }, [open]);
+  }, [open, reduce]);
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return;
-    if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest('button, a, input, select, textarea')
+    )
+      return;
     drag.current = {
       startY: event.clientY,
       lastY: event.clientY,
       lastAt: performance.now(),
       travelled: 0,
       velocity: 0,
+      crossedThreshold: false,
     };
+    setSettlingBack(false);
     setDragging(true);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
@@ -206,13 +220,26 @@ export function GlassSheet({
   const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
-    const travelled = Math.max(0, event.clientY - state.startY);
+    const raw = event.clientY - state.startY;
+    // Downward pull tracks 1:1; pulling up past the top meets rubber-band resistance.
+    const travelled = raw >= 0 ? raw : -Math.min(28, Math.pow(-raw, 0.72));
     const now = performance.now();
     const elapsed = now - state.lastAt;
-    if (elapsed > 0) state.velocity = (event.clientY - state.lastY) / elapsed;
+    if (elapsed > 0) {
+      const instant = (event.clientY - state.lastY) / elapsed;
+      state.velocity = state.velocity * 0.6 + instant * 0.4;
+    }
     state.lastY = event.clientY;
     state.lastAt = now;
     state.travelled = travelled;
+    // One selection tick as the thumb crosses 110pt, with hysteresis so hovering
+    // on the boundary never turns into a buzz.
+    if (travelled >= 110 && !state.crossedThreshold) {
+      state.crossedThreshold = true;
+      haptic('selection');
+    } else if (travelled < 92) {
+      state.crossedThreshold = false;
+    }
     setDragY(travelled);
   };
 
@@ -220,12 +247,20 @@ export function GlassSheet({
     const state = drag.current;
     drag.current = null;
     setDragging(false);
-    setDragY(0);
     if (!state) return;
     // Final §3.5: a flick down closes early; a slow pull dismisses past 110pt.
     const flicked = state.velocity > 0.65 && state.travelled > 24;
     const pulled = state.travelled > 110;
-    if (flicked || pulled) onClose();
+    if (flicked || pulled) {
+      // Keep the current offset: `shown -> false` then coasts from the finger to
+      // 100% instead of snapping back to 0 for a frame before sliding away.
+      haptic('light');
+      onClose();
+      return;
+    }
+    setSettlingBack(true);
+    setDragY(0);
+    window.setTimeout(() => setSettlingBack(false), 350);
   };
 
   if (!mounted) return null;
@@ -239,12 +274,25 @@ export function GlassSheet({
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-200 dark:bg-[rgba(0,0,0,0.68)]"
-        style={{ opacity: shown ? 1 : 0 }}
+        style={{
+          opacity: shown ? Math.max(0.12, 1 - Math.max(0, dragY) / 320) : 0,
+          transition: dragging ? 'none' : undefined,
+        }}
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        onTransitionEnd={(event) => {
+          if (
+            !open &&
+            event.target === event.currentTarget &&
+            (event.propertyName === 'transform' || (reduce && event.propertyName === 'opacity'))
+          ) {
+            setMounted(false);
+            setDragY(0);
+          }
+        }}
         className="gx-sheet gx-rim relative flex w-full max-w-xl flex-col overflow-hidden outline-none"
         style={{
             height: size === 'tall' ? '90dvh' : 'auto',
@@ -256,9 +304,11 @@ export function GlassSheet({
             ? 'none'
             : reduce
               ? 'opacity 150ms ease-out'
-              : shown
-                ? 'transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1)'
-                : 'transform 300ms cubic-bezier(0.4, 0, 1, 1)',
+              : settlingBack
+                ? 'transform 340ms cubic-bezier(0.22, 1.28, 0.36, 1)'
+                : shown
+                  ? 'transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1)'
+                  : 'transform 300ms cubic-bezier(0.4, 0, 1, 1)',
         }}
       >
         <div
@@ -267,7 +317,7 @@ export function GlassSheet({
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          style={{ touchAction: dragging ? 'none' : 'pan-y' }}
+          style={{ touchAction: 'none' }}
         >
           {/* Final §5 Sheet: grabber centred across the full sheet width. */}
           <div className="flex justify-center pb-1 pt-2.5">
@@ -307,7 +357,7 @@ export function GlassSheet({
 
         {footer && (
           <div
-            className="relative z-10 shrink-0 border-t px-4 pt-3 pb-3"
+            className="gx-sheet-footer relative z-10 shrink-0 border-t px-4 pt-3 pb-3"
             style={{ borderColor: 'var(--gx-hairline)', background: 'var(--gx-glass-strong)' }}
           >
             {footer}

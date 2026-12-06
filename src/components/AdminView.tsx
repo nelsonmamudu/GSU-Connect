@@ -1,4 +1,5 @@
 import {chooseLevelMessage, clearLevelWarning, levelDifference} from '../utils/entryRules';
+import { haptic } from '../lib/haptics';
 import { supabase } from '../lib/supabase';
 import { usePermissions } from '../config/permissions';
 import { useAndroidBack } from '../lib/backButton';
@@ -1794,18 +1795,26 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           aria-checked={Boolean(user.is_exempt)}
                           aria-label={`Keep ${user.fullName} as mentor (exempt)`}
                           disabled={busyId === user.uid}
-                          onClick={() => handleToggleAlumniExempt(user)}
-                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-60 ${
-                            user.is_exempt
-                              ? 'bg-brand border-brand'
-                              : 'glass-toggle border-line'
-                          }`}
+                          onClick={() => {
+                            haptic('light');
+                            handleToggleAlumniExempt(user);
+                          }}
+                          className="-my-2.5 -mr-2 grid h-11 w-12 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-60"
                         >
                           <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-resting transition-transform ${
-                              user.is_exempt ? 'translate-x-5.5' : 'translate-x-1'
+                            aria-hidden="true"
+                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                              user.is_exempt
+                                ? 'bg-brand border-brand'
+                                : 'glass-toggle border-line'
                             }`}
-                          />
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-resting transition-transform ${
+                                user.is_exempt ? 'translate-x-5.5' : 'translate-x-1'
+                              }`}
+                            />
+                          </span>
                         </button>
                         <span>Keep as mentor (exempt)</span>
                       </label>

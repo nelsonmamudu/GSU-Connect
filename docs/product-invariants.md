@@ -55,20 +55,48 @@ The flippable **connect card** is a permanent signature of GSU Connect.
 1. **Every non-primary destination is a push, not a primary tab.** Profile,
    Settings (`settings` and `settings/<subpage>`), Verification queue (`review`),
    Search, Notifications, Post detail, Announcements, Calendar, Repository, GPA
-   and People render in the lazy `PushedRoutes` group with a compact back header;
-   Back walks `subpage → settings → profile → owning primary tab`
-   (`stepShellBack` in `src/lib/tabNavigation.ts`).
-2. **Display preferences apply before first paint.** Theme, text scale (`--ts`),
-   Reduce Transparency and Reduce Motion are read by the inline `<head>` script
-   in `index.html` (and shared via `src/lib/displayPrefs.ts`) so a reload never
-   flashes the wrong theme or glass opacity. Choosing **Auto** theme clears
-   `gsu_theme` so `prefers-color-scheme` wins again.
+   and People render inside lazy `src/components/shell/PushedShellLayer.tsx`
+   (push `ScreenHeader` + `PushedRoutes`); Back walks
+   `subpage → settings → profile → owning primary tab` (`stepShellBack` in
+   `src/lib/tabNavigation.ts`). Push runs 420ms `cubic-bezier(.2,.9,.25,1)` with
+   the previous screen (primary stage or nested push) parallaxing to
+   `translateX(-26%)` + `brightness(.9)`; pop keeps the outgoing screen mounted
+   for 360ms (`cubic-bezier(.4,.1,.3,1)`) above the revealed screen. Left-edge
+   swipe back (`src/lib/useEdgeSwipeBack.ts`) resumes from finger lift-off;
+   mobile chat threads share the same physics via `src/lib/useMobileThreadMotion.ts`.
+   Every animation is `backwards` CSS or fill:none WAAPI and frozen layers return
+   to normal flow (`display:none` on `[data-resting="true"]`) on finish — never
+   leave a resting `transform`/`filter` containing block on stage or front.
+2. **Display preferences apply before first paint, and `--ts` scales fonts only.**
+   Theme, text scale (`--ts` + `data-text-scale`: S `0.9` · M `1` · L `1.12` ·
+   XL `1.25`), Reduce Transparency and Reduce Motion are read by the inline
+   script in `index.html` (and shared via `src/lib/displayPrefs.ts`) so a reload
+   never flashes the wrong theme or glass opacity. Choosing **Auto** theme clears
+   `gsu_theme` so `prefers-color-scheme` wins again. Never scale root `fontSize`
+   (layout `rem` boxes must stay 16px-based): `scripts/vite-dynamic-type.mjs`
+   wraps every CSS `px`/`rem` `font-size`, `px`/`rem` `line-height` and Tailwind
+   `--text-*` token in `calc(... * var(--ts, 1))` exactly once. At XL on ≤400px,
+   `.gx-tab-label` collapses to icon-only (buttons keep `aria-label`) and
+   `.gx-action-row` / `.gx-sheet-footer > .flex` stack vertically. Reduce
+   Transparency / OS reduced-transparency / `data-perf="low"` must keep
+   `.glass-bar` unmasked (`mask-image: none`) and `--gx-glass-strong` opaque.
 3. **Composers are Final `GlassSheet`s with a header CTA.** Pulse (named 280 /
    whisper 200), Notice, Share a file, New group and Add to schedule all use
    `GlassSheet` (single `role="dialog"`, drag-to-dismiss, Escape/back handling,
    green header action pill). The Pulse composer uses `noValidate` so empty or
    too-short drafts surface the inline `role="alert"` instead of a native tooltip.
-4. **Static policy sheets are overlays, never shell history entries.** Settings →
+   The non-scrolling sheet header must keep `touchAction: 'none'` so mobile
+   browsers do not claim vertical pans; >110pt pull (with hysteresis `selection`
+   tick) or flick >0.65px/ms dismisses from the current finger offset, shorter
+   pulls spring back, and close unmounts on `transitionend` (330ms fallback /
+   170ms reduced-motion), never mid-slide.
+4. **Haptics follow Final §3.6.** `light` on tab change, like, chip, toggle ·
+   `medium` on send and check-in success · `success` on approve/submit ·
+   `warning` on destructive alert · `selection` on segmented/picker/drag
+   thresholds, never on scroll. Settings → Notifications → Haptics
+   (`gsu_haptics_enabled_v1`) gates everything before any native call or
+   `gsu:haptic` event.
+5. **Static policy sheets are overlays, never shell history entries.** Settings →
    Help → Terms of use / Privacy policy open `#sheet-terms` / `#sheet-privacy` via
    `ListRow dataSheet` delegation in `index.html` without mutating
    `window.location.hash`. `App.tsx` also ignores `popstate` for `#sheet-terms`
@@ -80,3 +108,4 @@ The flippable **connect card** is a permanent signature of GSU Connect.
 - `tests/back-button.test.ts` (push stack + policy-sheet hash guard)
 - `tests/launch-scope.test.tsx` and `tests/launch-scope-browser.test.mjs`
 - `tests/entry.test.ts` (pre-paint display preferences & lazy route groups)
+- `tests/phase7-motion-type.test.mjs` (`npm run test:phase7`: Dynamic Type plugin, push/pop rest cleanliness, sheet exit & haptics §3.6, opaque tiers)

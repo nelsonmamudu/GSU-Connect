@@ -1,7 +1,8 @@
-// Haptics (Blueprint §12).
+// Haptics (Final Blueprint §3.6).
 //
-// Light tick on tab change, like, and send; medium on a successful upload;
-// selection on segmented/chip changes. Never on scroll.
+// light: tab change, like, chip, toggle · medium: send, check-in success ·
+// success: approve/submit · warning: destructive alert · selection: picker
+// scroll / segmented thumb / drag threshold. Never on scroll.
 //
 // `@capacitor/haptics` is dynamically imported ONLY inside the native shell, so
 // a browser session never downloads it and SSR/unit tests never touch it.
@@ -50,10 +51,14 @@ function loadHaptics(): Promise<HapticsModule | null> {
  * 45ms so scrubbing across chips never turns into a buzz.
  */
 export function haptic(style: HapticStyle = 'light'): void {
-  if (!isNativeShell() || !isHapticsEnabled()) return;
+  if (!isHapticsEnabled()) return;
   const now = Date.now();
   if ((style === 'light' || style === 'selection') && now - lastTickAt < 45) return;
   lastTickAt = now;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('gsu:haptic', { detail: style }));
+  }
+  if (!isNativeShell()) return;
 
   void loadHaptics().then((mod) => {
     if (!mod) return;

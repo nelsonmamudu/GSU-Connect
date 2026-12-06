@@ -738,7 +738,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                       full
                       disabled={uploadingIdCard}
                       onClick={() => {
-                        haptic('selection');
+                        haptic('light');
                         setChoosingReplacement(true);
                         setFeedback(null);
                       }}
@@ -1104,7 +1104,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
               size="lg"
               full
               onClick={() => {
-                haptic('selection');
+                haptic('light');
                 handleOpenEditDetails();
               }}
               className="min-h-[50px]"

@@ -1,0 +1,834 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Plus, Settings, Upload } from 'lucide-react';
+import type { AppUser } from '../../types';
+import { formatCompactLevelLabel } from '../../types';
+import {
+  PRIMARY_TABS,
+  owningPrimaryTab,
+  stepShellBack,
+  type AppTab,
+  type PrimaryTab,
+  type SettingsSubpage,
+} from '../../lib/tabNavigation';
+import { haptic } from '../../lib/haptics';
+import { useEdgeSwipeBack, type SwipeHandoff } from '../../lib/useEdgeSwipeBack';
+import { usePrefersReducedMotion } from '../ui/Glass';
+import { ScreenHeader } from './ScreenHeader';
+import { PushedRoutes, type PushedRoutesProps } from './PushedRoutes';
+
+const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
+  appearance: 'Appearance',
+  notifications: 'Notifications',
+  language: 'Language',
+  data: 'Data & storage',
+  privacy: 'Privacy & access',
+  security: 'Account security',
+  blocked: 'Blocked people',
+  saved: 'Saved',
+  help: 'Help & who runs this',
+};
+
+const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
+const PUSH_EASING = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
+const POP_EASING = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
+
+function isPushedTab(tab: AppTab, activePostId: string | null): boolean {
+  return (
+    !(PRIMARY_TABS as readonly AppTab[]).includes(tab) &&
+    tab !== 'whispers' &&
+    tab !== 'admin' &&
+    !(tab === 'post' && !activePostId)
+  );
+}
+
+/** True when moving `from -> to` is a back step (pop) rather than a drill-in (push). */
+function isBackStep(
+  from: AppTab,
+  to: AppTab,
+  returns: {
+    profileReturnTab: PrimaryTab;
+    postReturnTab?: 'pulse' | 'search';
+    pushReturnTab?: 'campus' | 'explore';
+  }
+): boolean {
+  return (
+    stepShellBack({
+      createOpen: false,
+      drawerOpen: false,
+      adminOpen: false,
+      activeChatId: null,
+      activeTab: from,
+      ...returns,
+    })?.activeTab === to
+  );
+}
+
+function clearDragStyles(el: HTMLElement | null | undefined) {
+  if (!el) return;
+  el.style.transform = '';
+  el.style.filter = '';
+  el.style.boxShadow = '';
+  delete el.dataset.swiping;
+}
+
+interface Frame {
+  tab: AppTab;
+  routes: PushedRoutesProps;
+}
+
+type Motion =
+  | { kind: 'idle-primary' }
+  | { kind: 'idle-pushed' }
+  | { kind: 'push-stage'; scrollY: number }
+  | { kind: 'push-nested'; scrollY: number }
+  | { kind: 'pop-stage'; scrollY: number; handoff: SwipeHandoff | null }
+  | { kind: 'pop-nested'; scrollY: number; handoff: SwipeHandoff | null };
+
+export interface PushedShellLayerProps {
+  activeTab: AppTab;
+  adminOpen: boolean;
+  routes: PushedRoutesProps;
+  currentUser: AppUser;
+  onOpenProfile: () => void;
+  onOpenLink: (link: string | null) => void;
+  onShellBack: () => void;
+  onNavigateTab: (tab: AppTab) => void;
+  onAddSchedule: () => void;
+  onShareMaterials: () => void;
+  onAddCourse: () => void;
+  pendingCount: number;
+  postReturnTab: 'pulse' | 'search';
+  pushReturnTab: 'campus' | 'explore';
+  profileReturnTab: PrimaryTab;
+  stageRef: React.RefObject<HTMLDivElement | null>;
+  getStageScroll: () => number;
+}
+
+/**
+ * Final §3.5 / §4.3 pushed navigation host (lazy-loaded; zero entry-chunk cost).
+ *
+ * Owns every non-primary screen (header + PushedRoutes body) and keeps it alive
+ * across pops so pop-out (360ms) can finish before unmounting — `App.tsx`
+ * previously unmounted pushed routes on the very frame Back was pressed.
+ *
+ * - Push 420ms `cubic-bezier(.2,.9,.25,1)`: incoming `100% -> 0`, previous screen
+ *   `-26%` + `brightness(.9)` underneath (works from a primary tab AND nested
+ *   pushes like Settings -> Appearance or Search -> Post).
+ * - Pop 360ms: outgoing `0 -> 100%` above, revealed screen `-26% -> 0` + `1`.
+ * - Interactive left-edge swipe resumes from the exact finger lift-off offset.
+ * - Every animation is fill:none WAAPI (or `.gx-push-enter` `backwards`), and
+ *   frozen layers return to normal flow on finish, so `position: fixed` sheets
+ *   and sticky headers are never trapped in a transformed ancestor at rest.
+ */
+export function PushedShellLayer({
+  activeTab,
+  adminOpen,
+  routes,
+  currentUser,
+  onOpenProfile,
+  onOpenLink,
+  onShellBack,
+  onNavigateTab,
+  onAddSchedule,
+  onShareMaterials,
+  onAddCourse,
+  pendingCount,
+  postReturnTab,
+  pushReturnTab,
+  profileReturnTab,
+  stageRef,
+  getStageScroll,
+}: PushedShellLayerProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const pushedNow = !adminOpen && isPushedTab(activeTab, routes.activePostId);
+  const [displayed, setDisplayed] = useState<Frame | null>(() =>
+    pushedNow ? { tab: activeTab, routes } : null
+  );
+  const [outgoing, setOutgoing] = useState<Frame | null>(null);
+  const [underPreview, setUnderPreview] = useState<Frame | null>(null);
+  const [motion, setMotion] = useState<Motion>(() => ({
+    kind: pushedNow ? 'idle-pushed' : 'idle-primary',
+  }));
+
+  const frontRef = useRef<HTMLDivElement | null>(null);
+  const outgoingRef = useRef<HTMLDivElement | null>(null);
+  const underPreviewRef = useRef<HTMLDivElement | null>(null);
+  const handoffRef = useRef<SwipeHandoff | null>(null);
+  const getStageScrollRef = useRef(getStageScroll);
+  getStageScrollRef.current = getStageScroll;
+
+  const prevRef = useRef<{ tab: AppTab; pushed: boolean; adminOpen: boolean }>({
+    tab: activeTab,
+    pushed: pushedNow,
+    adminOpen,
+  });
+  const displayedRef = useRef<Frame | null>(displayed);
+  displayedRef.current = displayed;
+
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab };
+  const routesRef = useRef(routes);
+  routesRef.current = routes;
+
+  const backTargetFor = (tab: AppTab): AppTab | null =>
+    stepShellBack({
+      createOpen: false,
+      drawerOpen: false,
+      adminOpen: false,
+      activeChatId: null,
+      activeTab: tab,
+      ...returnsRef.current,
+    })?.activeTab ?? null;
+
+  const swipeUnderIsStage =
+    Boolean(displayed) &&
+    (() => {
+      if (!displayed) return false;
+      const target = backTargetFor(displayed.tab);
+      return !target || !isPushedTab(target, routes.activePostId);
+    })();
+
+  const unfreezeStage = () => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.getAnimations().forEach((a) => a.cancel());
+    clearDragStyles(stage);
+    delete stage.dataset.motion;
+    stage.style.removeProperty('--under-scroll');
+    stage.dataset.resting = displayedRef.current ? 'true' : 'false';
+  };
+
+  const freezeStage = (scrollY: number) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    stage.dataset.resting = 'false';
+    stage.dataset.motion = 'freeze-under';
+    stage.style.setProperty('--under-scroll', `${Math.max(0, Math.round(scrollY))}px`);
+  };
+
+  const swipeUnderRef = useMemo<React.RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        return swipeUnderIsStage ? stageRef.current : underPreviewRef.current;
+      },
+    }),
+    [stageRef, swipeUnderIsStage]
+  );
+
+  useEdgeSwipeBack({
+    enabled: Boolean(displayed) && !outgoing && !adminOpen,
+    reducedMotion,
+    frontRef,
+    underRef: swipeUnderRef,
+    onLock: () => {
+      if (!displayedRef.current) return;
+      if (swipeUnderIsStage) {
+        freezeStage(getStageScrollRef.current());
+        return;
+      }
+      const target = backTargetFor(displayedRef.current.tab);
+      if (target && isPushedTab(target, routesRef.current.activePostId)) {
+        setUnderPreview({
+          tab: target,
+          routes: { ...routesRef.current, activeTab: target },
+        });
+      }
+    },
+    onCancelSettled: () => {
+      unfreezeStage();
+      setUnderPreview(null);
+    },
+    onCommit: (handoff) => {
+      handoffRef.current = handoff;
+      clearDragStyles(frontRef.current);
+      clearDragStyles(stageRef.current);
+      clearDragStyles(underPreviewRef.current);
+      onShellBack();
+    },
+  });
+
+  if (
+    prevRef.current.tab !== activeTab ||
+    prevRef.current.pushed !== pushedNow ||
+    prevRef.current.adminOpen !== adminOpen
+  ) {
+    const prev = prevRef.current;
+    prevRef.current = { tab: activeTab, pushed: pushedNow, adminOpen };
+    const scrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    const handoff = handoffRef.current;
+    handoffRef.current = null;
+    const prevFrame = displayedRef.current;
+    setUnderPreview(null);
+
+    if (!prev.pushed && pushedNow) {
+      setOutgoing(null);
+      setDisplayed({ tab: activeTab, routes });
+      setMotion({ kind: 'push-stage', scrollY });
+    } else if (prev.pushed && pushedNow) {
+      const popping = isBackStep(prev.tab, activeTab, {
+        profileReturnTab,
+        postReturnTab,
+        pushReturnTab,
+      });
+      setOutgoing(prevFrame);
+      setDisplayed({ tab: activeTab, routes });
+      setMotion(
+        popping ? { kind: 'pop-nested', scrollY, handoff } : { kind: 'push-nested', scrollY }
+      );
+    } else if (prev.pushed && !pushedNow) {
+      setOutgoing(prevFrame);
+      setDisplayed(null);
+      setMotion({ kind: 'pop-stage', scrollY, handoff });
+    } else {
+      setOutgoing(null);
+      setDisplayed(null);
+      setMotion({ kind: 'idle-primary' });
+    }
+  } else if (pushedNow && displayed) {
+    // Live workspace updates while a pushed screen is at rest.
+    if (displayed.routes !== routes) setDisplayed({ tab: activeTab, routes });
+  }
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const front = frontRef.current;
+    const out = outgoingRef.current;
+    const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 999px)').matches;
+    const animate = !reducedMotion && narrow;
+    let cancelled = false;
+
+    if (motion.kind === 'idle-primary') {
+      if (stage) {
+        stage.getAnimations().forEach((a) => a.cancel());
+        clearDragStyles(stage);
+        delete stage.dataset.motion;
+        stage.style.removeProperty('--under-scroll');
+        stage.dataset.resting = 'false';
+      }
+      return;
+    }
+
+    if (motion.kind === 'idle-pushed') {
+      if (stage) {
+        clearDragStyles(stage);
+        delete stage.dataset.motion;
+        stage.style.removeProperty('--under-scroll');
+        stage.dataset.resting = 'true';
+      }
+      return;
+    }
+
+    if (motion.kind === 'push-stage') {
+      setOutgoing(null);
+      if (!animate) {
+        if (stage) stage.dataset.resting = 'true';
+        return;
+      }
+      // Keep the frozen stage painted underneath only for the 420ms flight.
+      freezeStage(motion.scrollY);
+      if (stage) {
+        stage.dataset.resting = 'false';
+        const anim = stage.animate(
+          [
+            { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+            { transform: 'translate3d(-26%, 0, 0)', filter: 'brightness(0.9)' },
+          ],
+          { duration: 420, easing: PUSH_EASING }
+        );
+        anim.finished
+          .catch(() => undefined)
+          .then(() => {
+            if (cancelled) return;
+            delete stage.dataset.motion;
+            stage.style.removeProperty('--under-scroll');
+            stage.dataset.resting = 'true';
+          });
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (motion.kind === 'push-nested') {
+      if (stage) stage.dataset.resting = 'true';
+      if (out) {
+        out.style.setProperty('--frozen-scroll', `${Math.round(motion.scrollY)}px`);
+        if (animate) {
+          const anim = out.animate(
+            [
+              { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+              {
+                transform: 'translate3d(-26%, 0, 0)',
+                filter: 'brightness(0.9)',
+              },
+            ],
+            { duration: 420, easing: PUSH_EASING }
+          );
+          anim.finished
+            .catch(() => undefined)
+            .then(() => {
+              if (!cancelled) setOutgoing(null);
+            });
+        } else {
+          setOutgoing(null);
+        }
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (motion.kind === 'pop-stage' || motion.kind === 'pop-nested') {
+      const toStage = motion.kind === 'pop-stage';
+      const p = motion.handoff?.progress ?? 0;
+      const width = typeof window !== 'undefined' ? window.innerWidth : 390;
+      const remainingMs = motion.handoff
+        ? Math.min(
+            320,
+            Math.max(130, Math.round(((1 - p) * width) / Math.max(1.1, motion.handoff.velocity)))
+          )
+        : 360;
+
+      if (stage) {
+        stage.getAnimations().forEach((a) => a.cancel());
+        clearDragStyles(stage);
+        stage.style.removeProperty('--under-scroll');
+        if (toStage) {
+          delete stage.dataset.motion;
+          stage.dataset.resting = 'false';
+        } else {
+          delete stage.dataset.motion;
+          stage.dataset.resting = 'true';
+        }
+      }
+      if (out) out.style.setProperty('--frozen-scroll', `${Math.round(motion.scrollY)}px`);
+      clearDragStyles(out);
+
+      if (!animate) {
+        setOutgoing(null);
+        return;
+      }
+
+      const under = toStage ? stage : front;
+      const animations: Animation[] = [];
+      if (out) {
+        clearDragStyles(out);
+        animations.push(
+          out.animate(
+            [
+              {
+                transform: `translate3d(${(p * 100).toFixed(3)}%, 0, 0)`,
+                boxShadow: p > 0 ? '-18px 0 40px rgba(0, 0, 0, 0.16)' : 'none',
+              },
+              {
+                transform: 'translate3d(100%, 0, 0)',
+                boxShadow: '-18px 0 40px rgba(0, 0, 0, 0.16)',
+                offset: 0.85,
+              },
+              { transform: 'translate3d(100%, 0, 0)', boxShadow: 'none' },
+            ],
+            { duration: remainingMs, easing: POP_EASING }
+          )
+        );
+      }
+      if (under) {
+        clearDragStyles(under);
+        animations.push(
+          under.animate(
+            [
+              {
+                transform: `translate3d(${(-26 * (1 - p)).toFixed(3)}%, 0, 0)`,
+                filter: `brightness(${(0.9 + 0.1 * p).toFixed(4)})`,
+              },
+              { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
+            ],
+            {
+              duration: motion.handoff ? remainingMs + 40 : 360,
+              easing: POP_EASING,
+            }
+          )
+        );
+      }
+      Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+        if (!cancelled) setOutgoing(null);
+      });
+      return () => {
+        cancelled = true;
+        animations.forEach((a) => a.cancel());
+        clearDragStyles(under);
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [motion, reducedMotion]);
+
+  if (!displayed && !outgoing) return null;
+
+  const popping = motion.kind === 'pop-stage' || motion.kind === 'pop-nested';
+  const nestedUnder =
+    motion.kind === 'pop-nested' ||
+    (motion.kind === 'push-nested' && Boolean(outgoing)) ||
+    Boolean(underPreview);
+
+  return (
+    <main
+      aria-label="Detail screen"
+      className={`relative flex w-full flex-1 flex-col bg-transparent ${
+        nestedUnder ? 'min-h-[100dvh]' : ''
+      }`}
+      data-push-motion={motion.kind}
+    >
+      {displayed && (
+        <div
+          ref={frontRef}
+          key={displayed.tab}
+          data-push-layer="front"
+          className={`${bodyClass(displayed.tab)} ${
+            motion.kind === 'push-stage' || motion.kind === 'push-nested' ? 'gx-push-enter' : ''
+          }`}
+          style={
+            nestedUnder
+              ? {
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: popping ? 1 : 2,
+                  background: 'var(--bg)',
+                }
+              : undefined
+          }
+        >
+          <PushedHeader
+            tab={displayed.tab}
+            currentUser={currentUser}
+            onOpenProfile={onOpenProfile}
+            onOpenLink={onOpenLink}
+            onShellBack={onShellBack}
+            onNavigateTab={onNavigateTab}
+            onAddSchedule={onAddSchedule}
+            onShareMaterials={onShareMaterials}
+            onAddCourse={onAddCourse}
+            pendingCount={pendingCount}
+            postReturnTab={postReturnTab}
+            pushReturnTab={pushReturnTab}
+          />
+          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} />
+        </div>
+      )}
+
+      {underPreview && (
+        <div
+          ref={underPreviewRef}
+          data-push-layer="preview"
+          inert
+          aria-hidden="true"
+          className={`gx-frozen-layer gx-nested-under ${bodyClass(underPreview.tab)}`}
+        >
+          <div className="gx-frozen-scroll">
+            <PushedHeader
+              frozen
+              tab={underPreview.tab}
+              currentUser={currentUser}
+              onOpenProfile={onOpenProfile}
+              onOpenLink={onOpenLink}
+              onShellBack={() => undefined}
+              onNavigateTab={() => undefined}
+              onAddSchedule={() => undefined}
+              onShareMaterials={() => undefined}
+              onAddCourse={() => undefined}
+              pendingCount={pendingCount}
+              postReturnTab={postReturnTab}
+              pushReturnTab={pushReturnTab}
+            />
+            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} />
+          </div>
+        </div>
+      )}
+
+      {outgoing && (
+        <div
+          ref={outgoingRef}
+          data-push-layer="outgoing"
+          inert
+          aria-hidden="true"
+          className={`gx-frozen-layer ${bodyClass(outgoing.tab)} ${
+            popping ? 'gx-pop-front' : 'gx-nested-under'
+          }`}
+        >
+          <div className="gx-frozen-scroll">
+            <PushedHeader
+              frozen
+              tab={outgoing.tab}
+              currentUser={currentUser}
+              onOpenProfile={onOpenProfile}
+              onOpenLink={onOpenLink}
+              onShellBack={() => undefined}
+              onNavigateTab={() => undefined}
+              onAddSchedule={() => undefined}
+              onShareMaterials={() => undefined}
+              onAddCourse={() => undefined}
+              pendingCount={pendingCount}
+              postReturnTab={postReturnTab}
+              pushReturnTab={pushReturnTab}
+            />
+            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} />
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function bodyClass(tab: AppTab): string {
+  if (tab === 'search') return 'flex w-full flex-1 flex-col';
+  if (tab === 'notifications' || tab === 'post') return 'flex w-full flex-1 flex-col';
+  return VIEW_PADDING;
+}
+
+interface PushedHeaderProps {
+  tab: AppTab;
+  frozen?: boolean;
+  currentUser: AppUser;
+  onOpenProfile: () => void;
+  onOpenLink: (link: string | null) => void;
+  onShellBack: () => void;
+  onNavigateTab: (tab: AppTab) => void;
+  onAddSchedule: () => void;
+  onShareMaterials: () => void;
+  onAddCourse: () => void;
+  pendingCount: number;
+  postReturnTab: 'pulse' | 'search';
+  pushReturnTab: 'campus' | 'explore';
+}
+
+function PushedHeader({
+  tab,
+  frozen = false,
+  currentUser,
+  onOpenProfile,
+  onOpenLink,
+  onShellBack,
+  onNavigateTab,
+  onAddSchedule,
+  onShareMaterials,
+  onAddCourse,
+  pendingCount,
+  postReturnTab,
+  pushReturnTab,
+}: PushedHeaderProps) {
+  if (tab === 'announcements') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Notice board"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+      />
+    );
+  }
+  if (tab === 'post') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Post"
+        variant="compact"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        hideAvatar
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel={postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+      />
+    );
+  }
+  if (tab === 'timetable') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Timetable"
+        subtitle={
+          currentUser.department
+            ? `${currentUser.department} · ${formatCompactLevelLabel(
+                currentUser.level,
+                currentUser.is_alumni
+              )}`
+            : 'Your weekly classes'
+        }
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onAddSchedule();
+            }}
+            aria-label="Add to schedule"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          >
+            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+              <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+            </span>
+          </button>
+        }
+      />
+    );
+  }
+  if (tab === 'calendar') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Calendar"
+        subtitle={new Date().toLocaleDateString(undefined, {
+          month: 'long',
+          year: 'numeric',
+        })}
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onAddSchedule();
+            }}
+            aria-label="Add to schedule"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          >
+            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+              <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+            </span>
+          </button>
+        }
+      />
+    );
+  }
+  if (tab === 'library' || tab === 'academics') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Library"
+        subtitle="Past questions, handouts, lab manuals and study notes"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onShareMaterials();
+            }}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            Share
+          </button>
+        }
+      />
+    );
+  }
+  if (tab === 'gpa') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="GPA calculator"
+        subtitle="GSU 5.0 scale · saved on this device"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel="Back to Campus"
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onAddCourse();
+            }}
+            aria-label="Add course"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          >
+            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+              <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+            </span>
+          </button>
+        }
+      />
+    );
+  }
+  if (tab === 'partners') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Study partners"
+        subtitle="Coursemates revising the same courses"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel={pushReturnTab === 'explore' ? 'Back to Explore' : 'Back to Campus'}
+      />
+    );
+  }
+  if (tab === 'profile') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title="Profile"
+        variant="compact"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        hideAvatar
+        onOpenLink={onOpenLink}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onNavigateTab('settings');
+            }}
+            aria-label="Profile settings"
+            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
+          >
+            <Settings className="h-[22px] w-[22px]" aria-hidden="true" />
+          </button>
+        }
+        onBack={onShellBack}
+        backLabel="Back"
+      />
+    );
+  }
+  if (tab === 'settings' || tab.startsWith('settings/') || tab === 'review') {
+    return (
+      <ScreenHeader
+        shellBackAttr={!frozen}
+        title={
+          tab === 'settings'
+            ? 'Settings'
+            : tab === 'review'
+            ? 'Verification queue'
+            : SETTINGS_PAGE_TITLES[tab.slice('settings/'.length) as SettingsSubpage]
+        }
+        subtitle={tab === 'review' ? `${pendingCount} waiting` : undefined}
+        variant="compact"
+        user={currentUser}
+        onOpenProfile={onOpenProfile}
+        hideAvatar
+        onOpenLink={onOpenLink}
+        onBack={onShellBack}
+        backLabel={tab === 'settings' ? 'Back' : 'Back to Settings'}
+      />
+    );
+  }
+  return null;
+}

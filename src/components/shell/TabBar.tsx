@@ -113,7 +113,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => {
-                  if (!active) haptic('selection');
+                  if (!active) haptic('light');
                   onSelect(item.id);
                 }}
                 className={`gx-press relative z-10 flex min-h-[46px] min-w-[44px] flex-col items-center justify-center gap-[3px] rounded-[28px] transition-colors ${focusRing} ${
@@ -138,7 +138,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   )}
                 </span>
                 <span
-                  className={`text-[11px] leading-none transition-[opacity,max-height] duration-200 ${
+                  className={`gx-tab-label text-[11px] leading-none transition-[opacity,max-height] duration-200 ${
                     minimised ? 'max-h-0 overflow-hidden opacity-0' : 'max-h-4 opacity-100'
                   }`}
                 >

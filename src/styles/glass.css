@@ -161,8 +161,14 @@ html[data-perf="low"] .glass-pill {
   box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
 }
 
+html[data-perf="low"] {
+  --gx-glass-strong: var(--surface);
+}
+
 html[data-perf="low"] .glass-bar {
   box-shadow: inset 0 -1px 0 var(--line);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 html[data-perf="low"] .glass-dark {
@@ -171,6 +177,9 @@ html[data-perf="low"] .glass-dark {
 
 /* Tier 3 — OS reduced-transparency: fully opaque, no wash. */
 @media (prefers-reduced-transparency: reduce) {
+  :root {
+    --gx-glass-strong: var(--surface);
+  }
   .glass,
   .glass-chrome,
   .glass-rail,
@@ -204,6 +213,8 @@ html[data-perf="low"] .glass-dark {
   }
   .glass-bar {
     box-shadow: inset 0 -1px 0 var(--line-strong);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .glass-dark {
     background-color: #14181b;
@@ -247,8 +258,13 @@ html[data-reduce-transparency="true"] :is(.glass, .glass-chrome, .glass-rail, .g
 html[data-reduce-transparency="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill) {
   box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
 }
+html[data-reduce-transparency="true"] {
+  --gx-glass-strong: var(--surface);
+}
 html[data-reduce-transparency="true"] .glass-bar {
   box-shadow: inset 0 -1px 0 var(--line-strong);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 html[data-reduce-transparency="true"] .glass-dark {
   background-color: #14181b;

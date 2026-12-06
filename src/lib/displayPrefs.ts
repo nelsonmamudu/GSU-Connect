@@ -41,7 +41,10 @@ export function applyDisplayPrefs(): void {
   const root = document.documentElement;
   const ts = readTextScale();
   root.style.setProperty('--ts', String(ts));
-  root.style.fontSize = `${(16 * ts).toFixed(2)}px`;
+  root.dataset.textScale = ts === 0.9 ? 's' : ts === 1.12 ? 'l' : ts === 1.25 ? 'xl' : 'm';
+  // Final §3.2 scales type via `--ts`, not layout rem boxes. Clear any inline
+  // root font-size left by an older session so chrome stays fixed-size.
+  if (root.style.fontSize) root.style.fontSize = '';
   if (readReduceTransparency()) root.dataset.reduceTransparency = 'true';
   else delete root.dataset.reduceTransparency;
   if (readReduceMotion()) root.dataset.reduceMotion = 'true';
