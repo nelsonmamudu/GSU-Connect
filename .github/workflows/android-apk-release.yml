@@ -97,7 +97,19 @@ jobs:
       - name: Build signed APK
         run: |
           cd android
-          ./gradlew assembleRelease --no-daemon
+          set +e
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee ../gradle-build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # Surface the real cause as annotations (readable from the Checks API
+            # and the run summary without downloading the full log).
+            grep -E "error:|e: |What went wrong|\.(java|kt|xml):[0-9]+|AAPT|Lint found|Execution failed|> " ../gradle-build.log \
+              | grep -v "^> Task" | head -25 | while IFS= read -r line; do
+                echo "::error title=Gradle::${line}"
+              done
+            exit "$status"
+          fi
 
       - name: Verify the APK is signed and correctly versioned
         run: |
@@ -111,6 +123,8 @@ jobs:
           grep -q "versionName='$VERSION_NAME'" apk-badging.txt || { echo "::error::APK versionName does not match version.properties"; exit 1; }
 
       - name: Publish release
+        # Only main publishes. A dispatch on any other branch is a dry-run build.
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

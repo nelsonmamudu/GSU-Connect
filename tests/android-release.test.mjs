@@ -140,3 +140,25 @@ test('a device re-registers when FCM rotates its token', () => {
   assert.match(lib, /api\.getToken\(fcm/);
   assert.match(lib, /registerPushDevice\(token, 'web'\)/);
 });
+
+test('Android XML resources are well-formed (no "--" inside comments)', async () => {
+  // The resource merger rejects `--` inside <!-- --> comments, which fails
+  // assembleRelease (1.0.5 broke on a "Matches --bg" note in app_colors.xml).
+  const { readdirSync, statSync } = await import('node:fs');
+  const walk = (dir) =>
+    readdirSync(dir).flatMap((name) => {
+      const full = path.join(dir, name);
+      return statSync(full).isDirectory() ? walk(full) : full.endsWith('.xml') ? [full] : [];
+    });
+  const files = walk(path.join(ROOT, 'android/app/src/main'));
+  assert.ok(files.length > 0, 'expected Android XML resources');
+  for (const file of files) {
+    const xml = readFileSync(file, 'utf8');
+    for (const [, body] of xml.matchAll(/<!--([\s\S]*?)-->/g)) {
+      assert.ok(
+        !body.includes('--') && !body.endsWith('-'),
+        `${path.relative(ROOT, file)}: XML comments may not contain "--"`,
+      );
+    }
+  }
+});
