@@ -27,6 +27,15 @@ const KIND_META: Record<
   system: { icon: Bell, tone: 'blue' },
 };
 
+type NotificationFilter = 'all' | 'unread' | 'messages' | 'notices';
+
+const FILTERS: { id: NotificationFilter; label: string; match: (n: AppNotification) => boolean }[] = [
+  { id: 'all', label: 'All', match: () => true },
+  { id: 'unread', label: 'Unread', match: (n) => !n.readAt },
+  { id: 'messages', label: 'Messages', match: (n) => n.kind === 'chat' },
+  { id: 'notices', label: 'Notices', match: (n) => n.kind === 'notice' || n.kind === 'moderation' },
+];
+
 function timeLabel(iso: string): string {
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) return '';
@@ -203,6 +212,8 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
 }) => {
   const { items, unread, loading, error, pushPrompt, retry, openItem, markAll, askForPush } =
     useNotifications(user.uid, onOpenLink);
+  const [filter, setFilter] = useState<NotificationFilter>('all');
+  const filtered = items.filter((item) => FILTERS.find((f) => f.id === filter)!.match(item));
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
   const todayMs = todayStart.getTime();
@@ -242,7 +253,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
           ) : undefined
         }
       />
-      <div className="mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12">
+      <div className="mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12">
         {pushPrompt && (
           <button
             type="button"
@@ -262,6 +273,45 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
           </button>
         )}
 
+        {!loading && !error && items.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="Filter notifications"
+            className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {FILTERS.map((f) => {
+              const active = filter === f.id;
+              const count = f.id === 'unread' ? unread : 0;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    haptic('selection');
+                    setFilter(f.id);
+                  }}
+                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors ${focusRing} ${
+                    active ? 'bg-brand-fill text-white' : 'bg-fill text-ink hover:bg-sunken'
+                  }`}
+                >
+                  {f.label}
+                  {count > 0 && (
+                    <span
+                      className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
+                        active ? 'bg-white/25 text-white' : 'bg-brand-fill text-white'
+                      }`}
+                    >
+                      {count > 99 ? '99+' : count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {loading ? (
           <SkeletonRows label="Loading notifications…" rows={5} className="-mx-4" />
         ) : error ? (
@@ -278,10 +328,22 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             title="Nothing yet"
             body="Notices and messages addressed to you will appear here."
           />
+        ) : filtered.length === 0 ? (
+          <StateBlock
+            icon={filter === 'unread' ? CheckCheck : Bell}
+            title={filter === 'unread' ? 'All caught up' : 'Nothing here yet'}
+            body={
+              filter === 'unread'
+                ? 'You have read every notification.'
+                : filter === 'messages'
+                  ? 'Mentions and messages addressed to you will appear here.'
+                  : 'Campus notices and moderation updates will appear here.'
+            }
+          />
         ) : (
           <div className="space-y-6">
             {(['Today', 'Earlier'] as const).map((group) => {
-              const grouped = items.filter((item) =>
+              const grouped = filtered.filter((item) =>
                 group === 'Today'
                   ? Date.parse(item.createdAt) >= todayMs
                   : Date.parse(item.createdAt) < todayMs,
@@ -311,7 +373,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
                             <span className="min-w-0 flex-1">
                               <span className="flex items-baseline justify-between gap-2">
                                 <span
-                                  className={`truncate text-[16px] leading-snug ${
+                                  className={`line-clamp-2 text-[16px] leading-snug ${
                                     isUnread ? 'font-semibold text-ink' : 'font-medium text-ink'
                                   }`}
                                 >

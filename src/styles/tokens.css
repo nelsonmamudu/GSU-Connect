@@ -129,7 +129,7 @@
   /* Liquid Glass fills (material rules live only in glass.css). */
   --glass-fill: rgba(255, 255, 255, 0.56);
   --glass-fill-strong: rgba(255, 255, 255, 0.84);
-  --glass-bar-fill: rgba(255, 255, 255, 0.78);
+  --glass-bar-fill: rgba(250, 251, 250, 0.94);
   --glass-dark-fill: rgba(11, 14, 13, 0.46);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.95);
@@ -221,7 +221,7 @@ html.dark {
 
   --glass-fill: rgba(38, 44, 41, 0.55);
   --glass-fill-strong: rgba(38, 44, 41, 0.84);
-  --glass-bar-fill: rgba(21, 25, 23, 0.8);
+  --glass-bar-fill: rgba(18, 22, 20, 0.94);
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-top: rgba(255, 255, 255, 0.22);
@@ -236,10 +236,12 @@ html.dark {
     rgba(255, 255, 255, 0.05) 100%
   );
 
-  /* Same wash geometry in dark: green 22%, gold 12% (Final 10-styles.css). */
+  /* Dark wash covers the whole viewport so OLED phones never see a flat black void:
+     green top-left, warm gold top-right, and a quiet deep-green floor. */
   --wash:
     radial-gradient(120% 46% at 0% 0%, rgba(18, 165, 108, 0.22), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.12), transparent 62%);
+    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.12), transparent 62%),
+    radial-gradient(120% 55% at 50% 100%, rgba(10, 122, 79, 0.16), transparent 70%);
 
   --sh-card: 0 0 0 0.5px var(--line);
   --sh-hero: 0 18px 36px rgba(0, 0, 0, 0.45);
@@ -282,7 +284,7 @@ html.dark {
   --pink-ink: #b81d43;
   --glass-fill: rgba(255, 255, 255, 0.56);
   --glass-fill-strong: rgba(255, 255, 255, 0.84);
-  --glass-bar-fill: rgba(255, 255, 255, 0.78);
+  --glass-bar-fill: rgba(250, 251, 250, 0.94);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.95);
   --glass-shadow:

@@ -96,6 +96,10 @@
       // Pre-paint display prefs (kept in HTML so the JS stays in the lazy Settings chunk).
       try {
         var r = document.documentElement;
+        var savedTheme = localStorage.getItem('gsu_theme');
+        var dark = savedTheme === 'dark' || (savedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        r.classList.toggle('dark', dark);
+        r.dataset.theme = dark ? 'dark' : 'light';
         var ts = Number(localStorage.getItem('gsu_text_scale_v1')) || 1;
         if (ts === 0.9 || ts === 1.12 || ts === 1.25) {
           r.style.setProperty('--ts', String(ts));

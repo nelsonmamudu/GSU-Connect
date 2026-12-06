@@ -15,6 +15,7 @@ import {
 import { DepartmentPicker } from './DepartmentPicker';
 import { UserAvatar } from './UserAvatar';
 import { GlassSheet } from './ui/Glass';
+import { SheetPicker } from './ui/SheetPicker';
 
 interface CreateGroupModalProps {
   currentUser: AppUser;
@@ -153,7 +154,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       open
       onClose={onClose}
       title="New group"
-      size="tall"
+      size={scopeType === 'invited' || scopeType === 'deptLevel' ? 'tall' : 'default'}
       action={
         <button
           type="submit"
@@ -207,8 +208,8 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                         : 'border-line bg-surface text-ink hover:border-line'
                     }`}
                   >
-                    <p className="text-[13px] font-bold">{opt.label}</p>
-                    <p className={`mt-0.5 text-[12px] leading-snug ${active ? 'text-bg/75' : 'text-ink-2'}`}>
+                    <p className={`text-[13px] font-bold ${active ? 'text-white' : 'text-ink'}`}>{opt.label}</p>
+                    <p className={`mt-0.5 text-[12px] leading-snug ${active ? 'text-white/85' : 'text-ink-2'}`}>
                       {opt.hint}
                     </p>
                   </button>
@@ -236,25 +237,18 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
               {scopeType === 'deptLevel' && (
                 <div>
-                  <label
-                    htmlFor="groupLevelSelect"
-                    className="block text-xs font-semibold text-ink-soft mb-1.5"
-                  >
+                  <span className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Level
-                  </label>
-                  <select
-                    id="groupLevelSelect"
+                  </span>
+                  <SheetPicker<AcademicLevel>
+                    label="Level"
                     value={level}
-                    onChange={(e) => setLevel(e.target.value as AcademicLevel)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
-                  >
-                    {STUDENT_LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl} Level
-                      </option>
-                    ))}
-                    <option value="Staff">Staff / Lecturers</option>
-                  </select>
+                    onChange={setLevel}
+                    options={[
+                      ...STUDENT_LEVELS.map((lvl) => ({ value: lvl as AcademicLevel, label: `${lvl} Level` })),
+                      { value: 'Staff' as AcademicLevel, label: 'Staff / Lecturers' },
+                    ]}
+                  />
                 </div>
               )}
             </div>
@@ -315,7 +309,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                             photoURL={member.photoURL}
                             avatarId={member.avatarId}
                             size="sm"
-                            roundedClass="rounded-xl"
+                            roundedClass="rounded-full"
                             fallbackClassName="bg-sunken text-ink-soft"
                           />
                           <div className="min-w-0">
@@ -336,7 +330,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                         </div>
 
                         <div
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                             checked
                               ? 'bg-brand border-brand text-on-brand'
                               : 'border-line glass-field'

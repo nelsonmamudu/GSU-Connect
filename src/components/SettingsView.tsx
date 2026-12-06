@@ -1121,7 +1121,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => showSavedToast(`${lang} is coming soon`)}
             >
               <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{lang}</span>
-              <span className="shrink-0 rounded-[7px] bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
+              <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
                 {lang === 'Hausa' ? 'Coming soon' : 'Soon'}
               </span>
             </div>
@@ -1205,7 +1205,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     ) : recoveryStatus?.verified ? (
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="break-all text-ink">{recoveryStatus.maskedEmail}</span>
-                        <span className="rounded-[7px] bg-tint-bg px-2 py-0.5 text-[12px] font-semibold text-brand">
+                        <span className="rounded-full bg-tint-bg px-2 py-0.5 text-[12px] font-semibold text-brand">
                           Verified
                         </span>
                       </p>
@@ -1213,7 +1213,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <>
                         <p className="flex flex-wrap items-center gap-2">
                           <span className="break-all text-ink">{maskEmail(recoveryEmail)}</span>
-                          <span className="rounded-[7px] bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
+                          <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
                             Not verified
                           </span>
                         </p>
@@ -1314,7 +1314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             title="Two-step verification"
             value="Soon"
             trailing={
-              <span className="rounded-[7px] bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
+              <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
                 Soon
               </span>
             }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
+  Loader2,
   ArchiveRestore,
   ChevronLeft,
   Ban,
@@ -321,7 +322,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
-  const [groupInfoTab, setGroupInfoTab] = useState<'members' | 'media' | 'docs' | 'links'>('members');
+  const [groupInfoTab, setGroupInfoTab] = useState<'members' | 'media' | 'settings'>('members');
+  const [groupMemberQuery, setGroupMemberQuery] = useState('');
   const [groupMemberDocs, setGroupMemberDocs] = useState<ChatMember[]>([]);
   const [groupInfoDmBusyUid, setGroupInfoDmBusyUid] = useState<string | null>(null);
   const [viewOncePhoto, setViewOncePhoto] = useState(false);
@@ -387,6 +389,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [newChatQuery, setNewChatQuery] = useState('');
+  const [newChatBusyUid, setNewChatBusyUid] = useState<string | null>(null);
   const [callsSheetOpen, setCallsSheetOpen] = useState(false);
   const [threadMenuOpen, setThreadMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -712,6 +716,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       ? `${peer.department} · ${levelLabel} · ${peer.idNumber}`
       : `${peer.department} · ${levelLabel}`;
   };
+
+  const newChatPeople = useMemo(() => {
+    if (!newChatOpen) return [];
+    const q = newChatQuery.trim().toLowerCase();
+    return approvedUsers
+      .filter((u) => u.uid !== currentUser.uid && u.status === 'approved')
+      .filter((u) => !q || `${u.fullName} ${u.department}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const sameA = a.department === currentUser.department ? 0 : 1;
+        const sameB = b.department === currentUser.department ? 0 : 1;
+        return sameA - sameB || a.fullName.localeCompare(b.fullName);
+      })
+      .slice(0, q ? 30 : 12);
+  }, [newChatOpen, newChatQuery, approvedUsers, currentUser.uid, currentUser.department]);
+
+  const lastMineMessageId = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].senderId === currentUser.uid) return messages[i].id;
+    }
+    return null;
+  }, [messages, currentUser.uid]);
 
   const totalUnread = useMemo(
     () =>
@@ -3497,16 +3522,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 type="button"
                 onClick={openActiveThreadInfo}
                 aria-label={`Open info for ${getChatDisplayTitle(activeChat)}`}
-                className="absolute inset-x-[70px] inset-y-0 z-0 mx-auto flex min-h-[48px] min-w-0 items-center justify-center gap-2.5 rounded-full px-1 text-center transition-colors hover:bg-sunken/50 xl:static xl:inset-auto xl:mx-0 xl:flex-1 xl:justify-start xl:py-0.5 xl:pl-0.5 xl:pr-2 xl:text-left"
+                className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 text-left transition-colors hover:bg-sunken/50"
               >
                 {renderThreadAvatar(
-                  activeChat.type === 'dm' && getDmPeer(activeChat)
-                    ? 'hidden xl:block'
-                    : 'hidden xl:grid',
+                  activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid',
                 )}
 
-                <span className="min-w-0 max-w-full xl:flex-1">
-                  <span className="flex min-w-0 items-center justify-center gap-1.5 xl:justify-start">
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-[17px] font-semibold leading-tight text-ink">
                       {getChatDisplayTitle(activeChat)}
                     </span>
@@ -3524,7 +3547,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       {typingSummary}
                     </span>
                   ) : (
-                    <span className="mt-0.5 flex items-center justify-center gap-1 truncate text-[12px] font-medium text-ink-2 xl:justify-start">
+                    <span className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[12px] font-medium text-ink-2">
                       {activeChat.type === 'dm' && getDmPeer(activeChat) ? (
                         <>
                           <span
@@ -3557,20 +3580,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </span>
               </button>
 
-              <div className="relative z-10 ml-auto flex shrink-0 items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    haptic('light');
-                    openActiveThreadInfo();
-                  }}
-                  aria-label={`Open ${getChatDisplayTitle(activeChat)} details`}
-                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full xl:hidden"
-                >
-                  {renderThreadAvatar(
-                    activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid',
-                  )}
-                </button>
+              <div className="relative z-10 flex shrink-0 items-center gap-0.5">
                 {activeChat.type === 'dm' &&
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
@@ -3902,7 +3912,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="flex flex-1 flex-col overflow-y-auto bg-transparent px-3 py-4 sm:px-5"
+                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-5"
               >
               {loadingMessages ? (
                 <div className="space-y-3 py-2" aria-label="Loading messages">
@@ -3984,7 +3994,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   {messages.map((msg, idx) => {
                   const isMine = msg.senderId === currentUser.uid;
                   const prevMsg = idx > 0 ? messages[idx - 1] : null;
-                  const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
                   const RUN_WINDOW_MS = 5 * 60 * 1000;
                   const sameRun = (a: ChatMessage | null, b: ChatMessage) =>
                     Boolean(
@@ -3997,7 +4006,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         ) <= RUN_WINDOW_MS
                     );
                   const isFirstInRun = !sameRun(prevMsg, msg);
-                  const isLastInRun = !sameRun(msg, nextMsg ?? msg);
                   const showSenderName = isFirstInRun;
                   const isMsgPending = pendingMessageIds.has(msg.id);
                   const msgMs = !isMsgPending ? msg.createdAt?.toMillis() ?? 0 : 0;
@@ -4010,7 +4018,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       new Date(msgDateMs).toDateString() !== new Date(prevMsgDateMs).toDateString());
                   const dateDividerNode = showDateDivider ? (
                     <div className="my-3 flex justify-center">
-                      <span className="rounded-full border border-line bg-surface px-3.5 py-1 text-[12px] font-semibold text-ink-2">
+                      <span className="rounded-full bg-surface/95 px-3.5 py-1 text-[12px] font-semibold text-ink-2 shadow-[0_1px_1.5px_rgba(11,20,26,0.13)]">
                         {formatDateDividerLabel(msgDateMs)}
                       </span>
                     </div>
@@ -4072,10 +4080,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           }))
                       : [];
 
+                  // WhatsApp-style: ticks live inside the bubble; the "Read by"
+                  // line appears only under my latest message once someone has read it.
                   const showReceiptRow =
                     !isMsgPending &&
                     activeChat.type !== 'dm' &&
-                    (isMine || msgReaders.length > 0);
+                    isMine &&
+                    msg.id === lastMineMessageId &&
+                    msgReaders.length > 0;
                   const isExpanded = expandedReceiptMsgId === msg.id;
                   const seenSummary =
                     msgReaders.length === 1
@@ -4161,14 +4173,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }`}
                     >
                       <div
-                        className={`flex max-w-[82%] items-end gap-1 ${
+                        className={`flex max-w-[82%] items-start gap-1.5 ${
                           !isMine && activeChat.type !== 'dm' ? '' : 'max-w-[78%]'
                         }`}
                       >
                         {!isMine && activeChat.type !== 'dm' && (() => {
                           const senderProfile = userMap.get(msg.senderId);
                           const canOpenSender = Boolean(senderProfile);
-                          if (!isLastInRun) {
+                          if (!isFirstInRun) {
                             return <span className="w-11 shrink-0" aria-hidden="true" />;
                           }
                           return (
@@ -4177,7 +4189,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               disabled={!canOpenSender}
                               onClick={() => canOpenSender && openUserProfile(msg.senderId)}
                               aria-label={canOpenSender ? `View ${msg.senderName}'s profile` : msg.senderName}
-                              className={`grid h-11 w-11 shrink-0 place-items-end rounded-full ${
+                              className={`-mt-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full ${
                                 canOpenSender ? '' : 'cursor-default'
                               }`}
                             >
@@ -4262,10 +4274,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji);
                             }
                           }}
-                          className={`max-w-full select-text rounded-[20px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.32] ${
+                          className={`relative max-w-full select-text rounded-[18px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.32] ${
                             isMine
-                              ? `gx-bubble-me ${isLastInRun ? 'rounded-br-[6px]' : ''}`
-                              : `bg-surface text-ink ring-[0.5px] ring-line ${isLastInRun ? 'rounded-bl-[6px]' : ''}`
+                              ? `gx-bubble-me ${isFirstInRun ? 'gx-tail-me rounded-tr-[4px]' : ''}`
+                              : `gx-bubble-them text-ink ${isFirstInRun ? 'gx-tail-them rounded-tl-[4px]' : ''}`
                           } ${actionSheetMsgId === msg.id ? 'ring-2 ring-focus' : ''}`}
                         >
                           {!isMine && activeChat.type !== 'dm' && showSenderName && (() => {
@@ -4948,12 +4960,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 </div>
                               )}
                             </>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[12px] text-ink-muted">
-                              <Check className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-                              <span>Sent</span>
-                            </span>
-                          )}
+                          ) : null}
                         </div>
                       )}
                     </div>
@@ -5298,7 +5305,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       placeholder={
                         editingMessage
                           ? 'Edit your message…'
-                          : `Message ${getChatDisplayTitle(activeChat)}…`
+                          : 'Message'
                       }
                       aria-label="Message"
                       className="h-[46px] w-full min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
@@ -5432,11 +5439,25 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {newChatOpen && (
         <GlassSheet
           open={newChatOpen}
-          onClose={() => setNewChatOpen(false)}
+          onClose={() => {
+            setNewChatOpen(false);
+            setNewChatQuery('');
+          }}
           title="New chat"
-          subtitle="Start a conversation, group or campus notice"
+          subtitle="Message a classmate, start a group or post a notice"
         >
-          <div className="space-y-2">
+          <label className="mb-3 flex min-h-[46px] items-center gap-2.5 rounded-full bg-fill px-4">
+            <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
+            <input
+              type="search"
+              value={newChatQuery}
+              onChange={(e) => setNewChatQuery(e.target.value)}
+              placeholder="Search name or department"
+              aria-label="Search people to message"
+              className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
+            />
+          </label>
+          <div className={`space-y-2 ${newChatQuery.trim() ? 'hidden' : ''}`}>
             <button
               type="button"
               onClick={() => {
@@ -5502,6 +5523,65 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </button>
             )}
           </div>
+
+          <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+            {newChatQuery.trim() ? 'People' : 'Suggested'}
+          </h3>
+          {newChatPeople.length === 0 ? (
+            <p className="px-1 py-6 text-center text-[14px] text-ink-2">
+              No one matches “{newChatQuery.trim()}”. Try Find people for the full directory.
+            </p>
+          ) : (
+            <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              {newChatPeople.map((person, idx) => (
+                <button
+                  key={person.uid}
+                  type="button"
+                  disabled={newChatBusyUid !== null}
+                  onClick={async () => {
+                    haptic('light');
+                    setNewChatBusyUid(person.uid);
+                    try {
+                      const dmChatId = await openOrCreateDmChat(currentUser, person);
+                      setNewChatOpen(false);
+                      setNewChatQuery('');
+                      onSelectChat(dmChatId);
+                    } catch (err) {
+                      setSendError(err instanceof Error ? err.message : 'Could not open direct chat.');
+                    } finally {
+                      setNewChatBusyUid(null);
+                    }
+                  }}
+                  className={`flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-fill/50 disabled:opacity-60 ${
+                    idx > 0 ? 'border-t border-line/60' : ''
+                  }`}
+                >
+                  <UserAvatar
+                    name={person.fullName}
+                    photoURL={person.photoURL}
+                    avatarId={person.avatarId}
+                    size="md"
+                    roundedClass="rounded-full"
+                    fallbackClassName="bg-brand-soft text-brand-ink"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-[16px] font-semibold text-ink">{person.fullName}</span>
+                      <RoleBadge role={person.role} showStudent={false} />
+                    </span>
+                    <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                      {person.department} · {formatCompactLevelLabel(person.level, person.is_alumni)}
+                    </span>
+                  </span>
+                  {newChatBusyUid === person.uid ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand" aria-hidden="true" />
+                  ) : (
+                    <MessageSquare className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </GlassSheet>
       )}
 
@@ -6295,7 +6375,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         />
       )}
 
-      {/* Group Info & Media / Docs / Links Hub Drawer */}
+      {/* Group info (WhatsApp-grade): hero, quick actions, Members / Media / Settings */}
       {groupInfoOpen && activeChat && activeChat.type !== 'dm' && (
         <div
           role="dialog"
@@ -6306,138 +6386,226 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-chrome w-full max-w-md h-full border-l border-line/60 flex flex-col"
+            className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-bg xl:border-l xl:border-line/60"
           >
-            <div className="p-4 sm:p-5 border-b border-line flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-brand text-on-brand flex items-center justify-center shrink-0">
-                  <Users className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-ink truncate">
-                    {getChatDisplayTitle(activeChat)}
-                  </h3>
-                  <p className="text-xs text-ink-muted truncate">
-                    {getChatSubtitle(activeChat)}
-                  </p>
-                </div>
-              </div>
+            <div className="glass-bar sticky top-0 z-10 flex min-h-[56px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
               <button
                 type="button"
                 onClick={() => setGroupInfoOpen(false)}
                 aria-label="Close group info"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken shrink-0"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
               >
-                <X className="w-5 h-5" />
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
               </button>
+              <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink">Group info</span>
             </div>
 
-            {/* Hub Tabs */}
-            <div className="px-4 py-2.5 border-b border-line grid grid-cols-4 gap-1 bg-sunken/70 dark:bg-canvas/40">
+            <section className="px-5 pb-5 pt-3 text-center">
+              <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
+                <Users className="h-10 w-10" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
+                {getChatDisplayTitle(activeChat)}
+              </h3>
+              <p className="mt-1 text-[14px] text-ink-2">
+                Group · {groupInfoMembers.length} {groupInfoMembers.length === 1 ? 'member' : 'members'}
+                {activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}
+              </p>
+              {getChatSubtitle(activeChat) !== 'Group' && (
+                <p className="mt-1 text-[14px] leading-snug text-ink-2">{getChatSubtitle(activeChat)}</p>
+              )}
+
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                {[
+                  {
+                    key: 'search',
+                    label: 'Search',
+                    icon: <Search className="h-5 w-5" aria-hidden="true" />,
+                    onClick: () => {
+                      setGroupInfoOpen(false);
+                      setInChatSearchOpen(true);
+                      setInChatSearchQuery('');
+                    },
+                  },
+                  {
+                    key: 'mute',
+                    label: mutedChatIds.has(activeChat.id) ? 'Unmute' : 'Mute',
+                    icon: mutedChatIds.has(activeChat.id) ? (
+                      <Bell className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <BellOff className="h-5 w-5" aria-hidden="true" />
+                    ),
+                    onClick: () => void handleToggleMuteChat(activeChat.id),
+                  },
+                  {
+                    key: 'pin',
+                    label: pinnedChatSet.has(activeChat.id) ? 'Unpin' : 'Pin',
+                    icon: (
+                      <Pin
+                        className={`h-5 w-5 ${pinnedChatSet.has(activeChat.id) ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
+                    ),
+                    onClick: () => void handleTogglePinChat(activeChat.id),
+                  },
+                ].map((action) => (
+                  <button
+                    key={action.key}
+                    type="button"
+                    onClick={() => {
+                      haptic('light');
+                      action.onClick();
+                    }}
+                    className="gx-press flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-surface text-[13px] font-semibold text-ink ring-[0.5px] ring-line"
+                  >
+                    <span className="text-brand">{action.icon}</span>
+                    {action.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Tabs with a sliding underline (WhatsApp Members / Media / Settings) */}
+            <div className="sticky top-[calc(56px+env(safe-area-inset-top,0px))] z-[5] grid grid-cols-3 border-b border-line bg-bg" role="tablist" aria-label="Group info sections">
               {(
                 [
-                  { id: 'members', label: 'Members', count: groupInfoMembers.length },
-                  { id: 'media', label: 'Media', count: groupHubData.mediaImages.length + groupHubData.voiceNotes.length },
-                  { id: 'docs', label: 'Docs', count: groupHubData.docs.length },
-                  { id: 'links', label: 'Links', count: groupHubData.links.length },
+                  { id: 'members', label: 'Members' },
+                  { id: 'media', label: 'Media' },
+                  { id: 'settings', label: 'Settings' },
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setGroupInfoTab(tab.id)}
-                  className={`min-h-[44px] rounded-full px-3 text-[13px] font-semibold transition-colors ${
-                    groupInfoTab === tab.id ? 'chip-selected' : 'text-ink-2 hover:text-ink'
+                  role="tab"
+                  aria-selected={groupInfoTab === tab.id}
+                  onClick={() => {
+                    haptic('selection');
+                    setGroupInfoTab(tab.id);
+                  }}
+                  className={`relative min-h-[48px] text-[15px] font-semibold transition-colors ${
+                    groupInfoTab === tab.id ? 'text-ink' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
-                  {tab.label} ({tab.count})
+                  {tab.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand transition-opacity ${
+                      groupInfoTab === tab.id ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
                 </button>
               ))}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 space-y-3 px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-4">
               {groupInfoTab === 'members' && (
-                groupInfoMembers.length === 0 ? (
-                  <p className="text-xs text-ink-muted text-center py-8">
-                    No members loaded yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {groupInfoMembers.map((member) => {
-                      const canInspect = member.uid !== currentUser.uid && Boolean(member.userObj);
-                      return (
-                        <div
-                          key={member.uid}
-                          onClick={() => {
-                            if (canInspect) openUserProfile(member.uid);
-                          }}
-                          className={`p-2.5 rounded-2xl border border-line/70 dark:border-line bg-sunken/60 dark:bg-sunken/50 flex items-center gap-3 ${
-                            canInspect ? 'cursor-pointer hover:border-success-line dark:hover:border-brand transition-colors' : ''
-                          }`}
-                        >
-                          <div className="relative shrink-0">
-                            <UserAvatar
-                              name={member.fullName}
-                              photoURL={member.userObj?.photoURL}
-                              avatarId={member.userObj?.avatarId}
-                              size="md"
-                              roundedClass="rounded-full"
-                              fallbackClassName="bg-brand-subtle dark:bg-brand-subtle/70 text-brand"
-                            />
-                            <span
-                              className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-surface ${
-                                member.online ? 'bg-brand' : 'bg-sunken'
-                              }`}
-                            />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs font-bold text-ink truncate">
-                                {member.uid === currentUser.uid ? 'You' : member.fullName}
-                              </span>
-                              <RoleBadge role={member.role} showStudent={false} />
-                            </div>
-                            <p className="text-[12px] text-ink-muted truncate mt-0.5">
-                              {member.department} ·{' '}
-                              {formatCompactLevelLabel(
-                                member.level,
-                                member.isAlumni || member.userObj?.is_alumni
-                              )}
-                              {canViewMemberIdNumber(currentUser, member.uid) && member.idNumber && (
-                                <>
-                                  {' · '}
-                                  <span className="font-mono">{member.idNumber}</span>
-                                </>
-                              )}{' '}
-                              ·{' '}
-                              <span className={member.online ? 'text-brand font-medium' : ''}>
-                                {member.online ? 'Online' : 'Offline'}
-                              </span>
-                            </p>
-                          </div>
-                          {member.uid !== currentUser.uid && (
-                            <button
-                              type="button"
-                              disabled={groupInfoDmBusyUid === member.uid}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMessageGroupMember(member.uid, member);
-                              }}
-                              aria-label={`Message ${member.fullName}`}
-                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
+                <>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-[14px] font-medium text-ink-2">
+                      {groupInfoMembers.length} {groupInfoMembers.length === 1 ? 'member' : 'members'}
+                    </span>
                   </div>
-                )
+                  {groupInfoMembers.length > 6 && (
+                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
+                      <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
+                      <input
+                        type="search"
+                        value={groupMemberQuery}
+                        onChange={(e) => setGroupMemberQuery(e.target.value)}
+                        placeholder="Search members"
+                        aria-label="Search group members"
+                        className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
+                      />
+                    </label>
+                  )}
+                  {groupInfoMembers.length === 0 ? (
+                    <p className="py-8 text-center text-[14px] text-ink-2">Loading members…</p>
+                  ) : (
+                    <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                      {[...groupInfoMembers]
+                        .sort((a, b) =>
+                          a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : Number(b.online) - Number(a.online) || a.fullName.localeCompare(b.fullName),
+                        )
+                        .filter((m) => {
+                          const q = groupMemberQuery.trim().toLowerCase();
+                          return !q || `${m.fullName} ${m.department}`.toLowerCase().includes(q);
+                        })
+                        .map((member, idx) => {
+                          const isMe = member.uid === currentUser.uid;
+                          const canInspect = !isMe && Boolean(member.userObj);
+                          return (
+                            <div
+                              key={member.uid}
+                              className={`flex min-h-[64px] items-center gap-3 px-3.5 py-2 ${idx > 0 ? 'border-t border-line/60' : ''}`}
+                            >
+                              <button
+                                type="button"
+                                disabled={!canInspect}
+                                onClick={() => canInspect && openUserProfile(member.uid)}
+                                className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+                                aria-label={isMe ? 'You' : `View ${member.fullName}'s profile`}
+                              >
+                                <span className="relative shrink-0">
+                                  <UserAvatar
+                                    name={member.fullName}
+                                    photoURL={member.userObj?.photoURL}
+                                    avatarId={member.userObj?.avatarId}
+                                    size="md"
+                                    roundedClass="rounded-full"
+                                    fallbackClassName="bg-brand-soft text-brand-ink"
+                                  />
+                                  {member.online && (
+                                    <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand-fill ring-2 ring-surface" />
+                                  )}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex min-w-0 items-center gap-1.5">
+                                    <span className="truncate text-[16px] font-semibold text-ink">
+                                      {isMe ? 'You' : member.fullName}
+                                    </span>
+                                    <RoleBadge role={member.role} showStudent={false} />
+                                  </span>
+                                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                                    {member.online ? (
+                                      <span className="font-medium text-brand">Online</span>
+                                    ) : (
+                                      `${member.department} · ${formatCompactLevelLabel(member.level, member.isAlumni || member.userObj?.is_alumni)}`
+                                    )}
+                                    {canViewMemberIdNumber(currentUser, member.uid) && member.idNumber && (
+                                      <span className="font-mono"> · {member.idNumber}</span>
+                                    )}
+                                  </span>
+                                </span>
+                              </button>
+                              {!isMe && (
+                                <button
+                                  type="button"
+                                  disabled={groupInfoDmBusyUid === member.uid}
+                                  onClick={() => handleMessageGroupMember(member.uid, member)}
+                                  aria-label={`Message ${member.fullName}`}
+                                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fill text-brand disabled:opacity-50"
+                                >
+                                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </>
               )}
 
               {groupInfoTab === 'media' && (
-                groupHubData.mediaImages.length === 0 && groupHubData.voiceNotes.length === 0 ? (
+                <div className="space-y-6">
+                  <section aria-label="Photos and voice notes" className="space-y-2.5">
+                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+                      Photos &amp; voice notes ({groupHubData.mediaImages.length + groupHubData.voiceNotes.length})
+                    </h4>
+                    {groupHubData.mediaImages.length === 0 && groupHubData.voiceNotes.length === 0 ? (
                   <div className="text-center py-10 space-y-2">
                     <ImageIcon className="w-7 h-7 text-ink-3 mx-auto" />
                     <p className="text-xs text-ink-muted">
@@ -6499,11 +6667,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       </div>
                     )}
                   </div>
-                )
-              )}
-
-              {groupInfoTab === 'docs' && (
-                groupHubData.docs.length === 0 ? (
+                )}
+                  </section>
+                  <section aria-label="Documents" className="space-y-2.5">
+                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+                      Docs ({groupHubData.docs.length})
+                    </h4>
+                    {groupHubData.docs.length === 0 ? (
                   <div className="text-center py-10 space-y-2">
                     <FileText className="w-7 h-7 text-ink-3 mx-auto" />
                     <p className="text-xs text-ink-muted">
@@ -6589,11 +6759,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       );
                     })}
                   </div>
-                )
-              )}
-
-              {groupInfoTab === 'links' && (
-                groupHubData.links.length === 0 ? (
+                )}
+                  </section>
+                  <section aria-label="Links" className="space-y-2.5">
+                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+                      Links ({groupHubData.links.length})
+                    </h4>
+                    {groupHubData.links.length === 0 ? (
                   <div className="text-center py-10 space-y-2">
                     <Link2 className="w-7 h-7 text-ink-3 mx-auto" />
                     <p className="text-xs text-ink-muted">
@@ -6637,7 +6809,86 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       </div>
                     ))}
                   </div>
-                )
+                )}
+                  </section>
+                </div>
+              )}
+
+              {groupInfoTab === 'settings' && (
+                <div className="space-y-4">
+                  <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                    {[
+                      {
+                        key: 'notify',
+                        icon: mutedChatIds.has(activeChat.id) ? BellOff : Bell,
+                        title: 'Notifications',
+                        sub: mutedChatIds.has(activeChat.id) ? 'Muted on this account' : 'All messages',
+                        onClick: () => void handleToggleMuteChat(activeChat.id),
+                      },
+                      {
+                        key: 'pin',
+                        icon: Pin,
+                        title: pinnedChatSet.has(activeChat.id) ? 'Unpin from top of Chats' : 'Pin to top of Chats',
+                        sub: 'Keep this room above your other chats',
+                        onClick: () => void handleTogglePinChat(activeChat.id),
+                      },
+                      {
+                        key: 'starred',
+                        icon: Star,
+                        title: 'Starred messages',
+                        sub: `${starredMessages.filter((m) => m.chatId === activeChat.id).length} saved in this room`,
+                        onClick: () => {
+                          setGroupInfoOpen(false);
+                          setStarredModalOpen(true);
+                        },
+                      },
+                      {
+                        key: 'archive',
+                        icon: Archive,
+                        title: 'Archive conversation',
+                        sub: 'Hide it from Chats until a new message arrives',
+                        onClick: () => {
+                          setGroupInfoOpen(false);
+                          handleArchiveChat(activeChat.id, true);
+                          onSelectChat(null);
+                        },
+                      },
+                    ].map((row, idx) => {
+                      const RowIcon = row.icon;
+                      return (
+                        <button
+                          key={row.key}
+                          type="button"
+                          onClick={() => {
+                            haptic('light');
+                            row.onClick();
+                          }}
+                          className={`flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-fill/50 ${idx > 0 ? 'border-t border-line/60' : ''}`}
+                        >
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fill text-ink-2">
+                            <RowIcon className="h-[18px] w-[18px]" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[16px] font-medium text-ink">{row.title}</span>
+                            <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">{row.sub}</span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-start gap-3 rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint-bg text-brand">
+                      <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[16px] font-medium text-ink">Privacy</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
+                        Only members of this room can read its messages. Long-press a message to report it to campus moderators.
+                      </span>
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
           </div>

@@ -52,15 +52,14 @@
     0 18px 48px -12px rgba(20, 30, 28, 0.22);
 }
 
-/* Collapsing large-title bar: Paper at ~72% with a hairline underneath. */
+/* Collapsing large-title bar: Paper at ~92% with a hairline underneath.
+   No bottom feather mask: Android WebView drops sticky+mask+backdrop-filter
+   layers on scroll/resume, letting avatars and headings show through the bar. */
 .glass-bar {
   background-color: var(--glass-bar-fill);
   -webkit-backdrop-filter: blur(24px) saturate(1.8);
   backdrop-filter: blur(24px) saturate(1.8);
   box-shadow: inset 0 -1px 0 var(--line);
-  /* Final §4.1: bottom 8% feathers into the scrolling content. */
-  -webkit-mask-image: linear-gradient(#000 92%, transparent);
-  mask-image: linear-gradient(#000 92%, transparent);
 }
 
 /* Controls over photos, video and the Campus streak flame. */
@@ -222,6 +221,12 @@ html[data-perf="low"] .glass-dark {
   .app-shell::before {
     display: none;
   }
+}
+
+/* Native shell: Android Battery Saver flips OS reduced-transparency on WebView.
+   Keep the ambient wash & glass unless Settings → Reduce transparency is on. */
+html[data-native-shell="true"]:not([data-reduce-transparency="true"]) .app-shell::before {
+  display: block;
 }
 
 /* Tier 4 — Browsers without backdrop-filter support. */

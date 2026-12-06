@@ -19,6 +19,7 @@ import { BACK_PRIORITY, useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { haptic } from '../lib/haptics';
 import { OverlayPortal } from './ui/OverlayPortal';
+import { SheetPicker } from './ui/SheetPicker';
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
@@ -227,27 +228,21 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
 
         <div className="mt-8 w-full text-center sm:mt-12">
           <p className="text-[15px] font-semibold text-white/70">Focus room</p>
-          <div className="mx-auto mt-3 max-w-[280px]">
-            <label htmlFor="focus-course" className="sr-only">
-              Course for this focus session
-            </label>
-            <select
-              id="focus-course"
+          <div className="mx-auto mt-3 flex max-w-[280px] justify-center">
+            <SheetPicker
+              label="Course for this focus session"
               value={course}
               disabled={running}
-              onChange={(event) => {
-                haptic('selection');
-                setCourse(event.target.value);
-              }}
-              className="min-h-[44px] w-full cursor-pointer rounded-full border border-white/15 bg-white/10 px-4 text-center text-[16px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7dd3fc] [&>option]:bg-[#0e1513] [&>option]:text-white"
-            >
-              {courseOptions.map((code) => (
-                <option key={code} value={code}>
-                  {code}
-                </option>
-              ))}
-              <option value={SELF_STUDY_LABEL}>{SELF_STUDY_LABEL}</option>
-            </select>
+              tone="dark"
+              icon={Timer}
+              options={[
+                ...courseOptions.map((code) => ({ value: code, label: code })),
+                { value: SELF_STUDY_LABEL, label: SELF_STUDY_LABEL },
+              ]}
+              onChange={setCourse}
+              className="w-auto min-w-[180px] max-w-full justify-center px-5 text-[16px] font-bold"
+              buttonClassName="[&>span:nth-child(2)]:flex-none"
+            />
           </div>
         </div>
 

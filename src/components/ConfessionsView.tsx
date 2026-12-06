@@ -13,6 +13,7 @@ import {
   Ghost,
   Heart,
   ImagePlus,
+  Link2,
   MessageCircle,
   MoreHorizontal,
   Plus,
@@ -59,6 +60,8 @@ import {
 } from '../lib/postPolls';
 import { GlassSheet } from './ui/Glass';
 import { Chip } from './ui/Chip';
+import { SheetPicker } from './ui/SheetPicker';
+import { WEB_APP_ORIGIN } from '../lib/platform';
 import { ListGroup } from './ui/ListGroup';
 import { IconTile } from './ui/IconTile';
 import { PostActionsBar } from './feed/PostActionsBar';
@@ -878,7 +881,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </div>
         )}
 
-        {(viewMode === 'reported' || options.detail) && canReadUnmaskLog && (
+        {canReadUnmaskLog &&
+          isAnonymous &&
+          (viewMode === 'reported' || (options.detail && lookupsFor(post.id).length > 0)) && (
           <div className="mx-4 mb-3 rounded-[12px] border border-line bg-sunken px-3 py-2 text-[12px] leading-snug text-ink-soft">
             {lookupsFor(post.id).length > 0 ? (
               <span>
@@ -1007,7 +1012,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-post={post.id}
-          className="border-b border-line/70 bg-surface px-4 pb-1.5 pt-3.5"
+          className="rounded-[22px] bg-surface px-4 pb-1.5 pt-3.5 ring-[0.5px] ring-line"
         >
           <div className="flex items-start gap-2.5">
             <UserAvatar
@@ -1025,7 +1030,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 </p>
                 {authorProfile && <RoleBadge role={authorProfile.role} />}
                 {!authorProfile && post.category !== 'Campus Gist' && (
-                  <span className="rounded-[7px] bg-tint-bg px-1.5 py-0.5 text-[11px] font-semibold text-brand">
+                  <span className="rounded-full bg-tint-bg px-2 py-0.5 text-[11px] font-semibold text-brand">
                     {post.category}
                   </span>
                 )}
@@ -1643,20 +1648,14 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         )
       ) : null}
       {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && (
-        <div className={hideScopeSwitcher && room === 'named' ? '-mx-4 border-t border-line/70 bg-surface pt-3' : 'space-y-3'}>
+        <div className="space-y-3">
           {feedSlot(-1)}
           {feedSlot(0)}
           {feedSlot(1)}
         </div>
       )}
       {viewMode !== 'feed' ? null : visiblePosts.length > 0 && (
-        <div
-          className={
-            hideScopeSwitcher && room === 'named'
-              ? '-mx-4 border-t border-line/70 bg-surface pt-3'
-              : 'space-y-3'
-          }
-        >
+        <div className="space-y-3">
           {viewMode === 'feed' && feedSlot?.(-1)}
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>
@@ -1682,7 +1681,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
 
       {viewMode === 'feed' && (
-        <div className="pt-2 text-center">
+        <div className="pb-4 pt-3 text-center">
           {hideScopeSwitcher && (
             <div className="mb-1 flex flex-wrap items-center justify-center gap-1">
               {hideScopeSwitcher && (
@@ -1751,7 +1750,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
-                <p className="truncate text-[13px] text-ink-2">
+                <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">
                   Posting to everyone at GSU · also in {currentUser.department || 'your dept'}’s My dept
                 </p>
               </div>
@@ -1968,7 +1967,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDetailPostId(menuPost.id);
+                  openPostDetail(menuPost.id);
                   setMenuPost(null);
                 }}
                 className="gx-row"
@@ -1977,10 +1976,42 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   <Eye className="h-4 w-4" />
                 </span>
                 <span className="text-sm font-semibold text-ink">
-                  {LAUNCH_SCOPE.anonymousComments ? 'Open post & comments' : 'Open full post'}
+                  {LAUNCH_SCOPE.anonymousComments || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
                 </span>
               </button>
             )}
+            {menuPost.status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleShare(menuPost);
+                  setMenuPost(null);
+                }}
+                className="gx-row"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                  <Share2 className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">Share post</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
+                void navigator.clipboard?.writeText(url).then(
+                  () => showToastNote('Post link copied.'),
+                  () => showToastNote('Could not copy link on this device.'),
+                );
+                setMenuPost(null);
+              }}
+              className="gx-row"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Copy link</span>
+            </button>
             {!myPostIds.has(menuPost.id) && (
               <button
                 type="button"
@@ -2067,28 +2098,29 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 </button>
               ))}
 
-            {canUnmaskAuthor && menuPost.postAs !== 'named' && (
+            {canUnmaskAuthor && menuPost.postAs !== 'named' && !myPostIds.has(menuPost.id) && (
               <div className="space-y-2 rounded-[16px] border border-line bg-sunken/60 p-3">
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Serious safety lookup
                 </p>
-                <select
-                  aria-label="Serious safety reason"
+                <SheetPicker
+                  label="Serious safety reason"
+                  placeholder="Safety reason"
                   value={revealReasons[menuPost.id] || ''}
-                  onChange={(event) =>
+                  onChange={(next) =>
                     setRevealReasons((previous) => ({
                       ...previous,
-                      [menuPost.id]: event.target.value as ConfessionSafetyReason | '',
+                      [menuPost.id]: next as ConfessionSafetyReason | '',
                     }))
                   }
-                  className="min-h-[44px] w-full rounded-full border border-line bg-surface px-3 text-xs text-ink"
-                >
-                  <option value="">Safety reason</option>
-                  <option value="credible_threat">Credible threat</option>
-                  <option value="harassment_or_doxxing">Harassment or doxxing</option>
-                  <option value="minor_safety">Minor safety</option>
-                  <option value="other_serious_safety">Other serious safety issue</option>
-                </select>
+                  className="bg-surface text-[13px] ring-[0.5px] ring-line"
+                  options={[
+                    { value: 'credible_threat', label: 'Credible threat' },
+                    { value: 'harassment_or_doxxing', label: 'Harassment or doxxing' },
+                    { value: 'minor_safety', label: 'Minor safety' },
+                    { value: 'other_serious_safety', label: 'Other serious safety issue' },
+                  ]}
+                />
                 <button
                   type="button"
                   disabled={!revealReasons[menuPost.id] || revealingAuthorId === menuPost.id}

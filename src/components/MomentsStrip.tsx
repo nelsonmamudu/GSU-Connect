@@ -97,6 +97,9 @@ function readVideoDuration(file: File): Promise<number> {
  * record a canvas stream.
  */
 async function compressVideo(file: File, durationSeconds: number): Promise<File> {
+  // Clips already under 12 MB upload directly: real-time canvas re-encoding on a
+  // phone costs up to 60s and WebView often blocks gesture-less video.play().
+  if (file.size <= 12 * 1024 * 1024) return file;
   if (typeof MediaRecorder === 'undefined') return file;
   const supportsCapture = 'captureStream' in HTMLCanvasElement.prototype;
   if (!supportsCapture) return file;
@@ -109,10 +112,15 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
   video.preload = 'auto';
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error('Could not open that video.'));
-    });
+    await Promise.race([
+      new Promise<void>((resolve, reject) => {
+        video.onloadeddata = () => resolve();
+        video.onerror = () => reject(new Error('Could not open that video.'));
+      }),
+      new Promise<void>((_, reject) =>
+        window.setTimeout(() => reject(new Error('Video decode timed out')), 5000)
+      ),
+    ]);
 
     const maxSide = 720;
     const scale = Math.min(1, maxSide / Math.max(video.videoWidth || 720, video.videoHeight || 1280));
@@ -142,6 +150,16 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
 
     recorder.start(400);
     await video.play().catch(() => undefined);
+    // Autoplay blocked by WebView without a fresh gesture: upload the original
+    // clip rather than recording a frozen canvas until "Compressing…" hangs.
+    if (video.paused) {
+      try {
+        recorder.stop();
+      } catch {
+        // Already inactive.
+      }
+      return file;
+    }
 
     const draw = () => {
       if (video.paused || video.ended) return;
@@ -152,9 +170,24 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
 
     const limitMs = Math.min(durationSeconds || 60, MOMENT_MAX_SECONDS) * 1000;
     const startedAt = performance.now();
+    let lastAdvanceAt = startedAt;
+    let lastTime = -1;
+    let stalled = false;
     await new Promise<void>((resolve) => {
       const tick = () => {
-        if (video.ended || performance.now() - startedAt >= limitMs) {
+        const now = performance.now();
+        if (video.currentTime !== lastTime) {
+          lastTime = video.currentTime;
+          lastAdvanceAt = now;
+        }
+        // If playback stalls for >2.5s (codec/decoder stall in WebView), bail out
+        // to the original file instead of trapping the user on "Compressing…".
+        if (now - lastAdvanceAt > 2500) {
+          stalled = true;
+          resolve();
+          return;
+        }
+        if (video.ended || now - startedAt >= limitMs) {
           resolve();
           return;
         }
@@ -162,6 +195,14 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
       };
       tick();
     });
+    if (stalled) {
+      try {
+        recorder.stop();
+      } catch {
+        // Ignore.
+      }
+      return file;
+    }
 
     recorder.stop();
     await stopped;
@@ -623,22 +664,13 @@ export const MomentsStrip: React.FC<{
                       className={`h-full w-full object-cover ${isSeen ? 'opacity-60' : 'opacity-100'}`}
                     />
                   </span>
-                  {moment.authorId === currentUserId && (
-                    <span
-                      role="img"
-                      aria-label="Your moment"
-                      className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-surface bg-brand text-on-brand"
-                    >
-                      <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                    </span>
-                  )}
                 </span>
                 <span
                   className={`mt-1.5 block w-full truncate text-[12px] font-medium leading-tight ${
                     isSeen ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
-                  {moment.authorName.split(' ')[0]}
+                  {moment.authorId === currentUserId ? 'You' : moment.authorName.split(' ')[0]}
                 </span>
               </button>
             );

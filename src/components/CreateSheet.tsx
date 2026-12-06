@@ -91,7 +91,7 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press flex min-h-[104px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press flex min-h-[96px] flex-col items-start gap-2 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
@@ -100,7 +100,7 @@ function TileGrid({
               {item.locked ? (
                 <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
               ) : item.soon ? (
-                <span className="rounded-[7px] bg-gold-soft px-1.5 py-0.5 text-[11px] font-semibold text-gold-ink">
+                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
                   Soon
                 </span>
               ) : null}
@@ -256,8 +256,9 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         onClose={onClose}
         title="Create"
         subtitle="Share something with your campus"
+        size="tall"
       >
-        <div className="space-y-5 px-1 pb-2 pt-1">
+        <div className="space-y-5 px-1 pb-8 pt-1">
           <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />

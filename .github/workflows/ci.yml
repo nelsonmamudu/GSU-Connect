@@ -55,6 +55,7 @@ jobs:
           npm run test:liquid-glass
           npm run test:primitives
           npm run test:phase7
+          npm run test:auth-layout
           npm run test:modals
           npm run test:connect-card
           npm run test:engagement

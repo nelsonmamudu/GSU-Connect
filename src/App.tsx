@@ -14,6 +14,7 @@ const LazyRecoveryEmailPrompt = React.lazy(() =>
 );
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
+import { syncSystemChrome } from './lib/systemChrome';
 
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
 
@@ -446,6 +447,7 @@ function MainApp() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    syncSystemChrome(theme === 'dark');
     // The policy sheets in index.html and the native shell both read the
     // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;
@@ -2018,7 +2020,7 @@ function MainApp() {
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (owningPrimaryTab(activeTab) ?? profileReturnTab);
@@ -2444,7 +2446,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-[720px] px-4 pb-32 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>

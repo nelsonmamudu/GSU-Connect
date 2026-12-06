@@ -169,12 +169,19 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       ],
       { duration: 420, easing: PUSH_EASING }
     );
+    // Hard-settle even if WebView pauses animations while backgrounded: unfreeze
+    // the list AND remove .gx-thread-enter so `backwards` never re-parks it off-screen.
     const timer = window.setTimeout(() => {
       thread.classList.remove('gx-thread-enter');
-    }, 430);
+      anim.cancel();
+      restoreList();
+      listRectRef.current = null;
+    }, 470);
     anim.finished
       .catch(() => undefined)
       .then(() => {
+        window.clearTimeout(timer);
+        thread.classList.remove('gx-thread-enter');
         restoreList();
         listRectRef.current = null;
       });
@@ -228,20 +235,35 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       ],
       { duration: handoff ? remainingMs + 40 : 360, easing: POP_EASING }
     );
-    Promise.allSettled([a1.finished, ...(a2 ? [a2.finished] : [])]).then(() => {
+    let settled = false;
+    const settlePop = () => {
+      if (settled) return;
+      settled = true;
       removeOverlay();
       restoreList();
       listRectRef.current = null;
+    };
+    const popTimer = window.setTimeout(settlePop, remainingMs + 90);
+    Promise.allSettled([a1.finished, ...(a2 ? [a2.finished] : [])]).then(() => {
+      window.clearTimeout(popTimer);
+      settlePop();
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, reducedMotion]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const onResume = () => {
       removeOverlay();
       restoreList();
-    },
+      threadRef.current?.classList.remove('gx-thread-enter');
+      listRectRef.current = null;
+    };
+    window.addEventListener('gsu:app-resumed', onResume);
+    return () => {
+      window.removeEventListener('gsu:app-resumed', onResume);
+      removeOverlay();
+      restoreList();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  }, []);
 }

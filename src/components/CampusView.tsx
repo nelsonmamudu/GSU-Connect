@@ -87,14 +87,14 @@ function ToolkitTile({
         haptic('light');
         onClick();
       }}
-      className="gx-press relative flex min-h-[106px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left ring-[0.5px] ring-line"
+      className="gx-press relative flex min-h-[112px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left ring-[0.5px] ring-line"
     >
       <IconTile icon={icon} tone={tone} size="md" />
       <span className="block min-w-0 w-full">
-        <span className="block truncate text-[17px] font-semibold leading-tight text-ink">
+        <span className="block truncate text-[16px] font-semibold leading-tight text-ink">
           {title}
         </span>
-        <span className="mt-0.5 block truncate text-[13px] leading-snug text-ink-2">{sub}</span>
+        <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.3] text-ink-2">{sub}</span>
       </span>
       {badge > 0 && (
         <span
@@ -260,7 +260,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[60px] -right-[46px] h-[170px] w-[170px] rounded-full opacity-95"
+          className="pointer-events-none absolute -bottom-[92px] -right-[58px] h-[164px] w-[164px] rounded-full opacity-90"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
           }}
@@ -340,15 +340,15 @@ export const CampusView: React.FC<CampusViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="relative z-[1] max-w-[28ch]">
-            <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-[12px] px-2.5 text-[12px] font-semibold text-white">
+          <div className="relative z-[1] max-w-[30ch]">
+            <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-white">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Nothing scheduled ahead
             </span>
             <p className="mt-3 font-serif text-[28px] font-medium italic leading-[1.15]">
               Your week is wide open.
             </p>
-            <p className="mt-1.5 text-[15px] leading-snug text-white/80">
+            <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85">
               Add lectures, tests and deadlines so Up next and Focus mode can keep you on track.
             </p>
             <button
@@ -496,8 +496,8 @@ export const CampusView: React.FC<CampusViewProps> = ({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[17px] font-semibold leading-tight">Focus room</span>
-              <span className="mt-0.5 block truncate text-[13px] leading-snug text-white/70">
-                25-min Pomodoro · sessions count toward your streak
+              <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-white/75">
+                25-min Pomodoro · counts toward your streak
               </span>
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-white/60" aria-hidden="true" />
