@@ -236,4 +236,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gsu-connect-release-apk
-          path: gsu-connect-*.apk
+          # Publish release stages gsu-connect-<version>.apk, but it only runs
+          # on main. Fall back to Gradle's output so a branch dry-run still
+          # leaves an APK to download.
+          path: |
+            gsu-connect-*.apk
+            android/app/build/outputs/apk/release/app-release.apk
