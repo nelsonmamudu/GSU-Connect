@@ -15,6 +15,7 @@ import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { errorTextClass, focusRing } from './ui/styles';
 import { IconTile } from './ui/IconTile';
+import { BrandCap } from './ui/BrandCap';
 import { haptic } from '../lib/haptics';
 import { useDisplayPrefs } from '../lib/displayPrefs';
 import React, { useEffect, useRef, useState } from 'react';
@@ -26,7 +27,6 @@ import {
   Eye,
   EyeOff,
   FileText,
-  GraduationCap,
   IdCard as IdCardIcon,
   Clock,
   Lock,
@@ -141,56 +141,82 @@ function StepProgress({ step }: { step: SignupStep }) {
 }
 
 /**
- * Final §7.17 Welcome: the 92px brand mark above three floating glass previews
- * (official notice, classmate chat, next class) on the single calm wash.
+ * Welcome hero: the 92px brand mark (gold tassel) above three realistic campus
+ * alerts — an official notice notification, a classmate chat bubble and a
+ * timetable reminder. Cards sit in flex flow with alternating alignment so no
+ * font scale or narrow viewport can ever make them collide.
  */
 function WelcomeStack() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto h-[336px] w-full max-w-[360px] select-none lg:h-[420px] lg:max-w-[440px]"
+      className="gx-welcome-stack mx-auto flex w-full max-w-[352px] select-none flex-col items-center lg:max-w-[420px]"
     >
-      <div className="pointer-events-none absolute inset-x-0 top-1 flex justify-center lg:top-8">
-        <div className="gx-logo-mark lg:h-[104px] lg:w-[104px] lg:rounded-[34px]">
-          <GraduationCap className="h-12 w-12 lg:h-14 lg:w-14" strokeWidth={1.8} />
-        </div>
+      <div className="gx-logo-mark lg:h-[100px] lg:w-[100px] lg:rounded-[32px]">
+        <BrandCap className="h-[62px] w-[62px] lg:h-[68px] lg:w-[68px]" />
       </div>
 
-      <div className="glass-strong gx-float-card left-0 top-[120px] w-[208px] lg:top-[148px] lg:w-[228px]">
-        <div className="flex items-center gap-1.5 text-brand">
-          <Megaphone className="h-3.5 w-3.5" />
-          <span className="text-[12px] font-bold">Official · Faculty</span>
-        </div>
-        <p className="mt-1.5 font-serif text-[15px] font-bold leading-[1.2] text-ink">
-          CSC 205 moves to Lecture Hall B
-        </p>
-      </div>
-
-      <div
-        className="glass-strong gx-float-card right-0 top-[192px] w-[188px] lg:top-[226px] lg:w-[206px]"
-        style={{ animationDelay: '-2s' }}
-      >
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f7c948] to-[#e5a00d] text-[12px] font-bold text-[#3a2a00]">
-            IS
+      <div className="mt-4 flex w-full flex-col gap-2.5 lg:mt-6 lg:gap-3">
+        {/* 1 · Official notice — lock-screen style notification */}
+        <div className="glass-strong gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start lg:max-w-[310px]">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
+            <Megaphone className="h-[18px] w-[18px]" />
           </span>
-          <span className="min-w-0">
-            <span className="block text-[12px] font-bold leading-tight text-ink">Ibrahim</span>
-            <span className="block text-[12px] leading-snug text-ink-2">See you at the library at 6 📚</span>
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-[12px] font-semibold text-ink-2">Official · Faculty</span>
+              <span className="shrink-0 text-[11px] text-ink-3">now</span>
+            </div>
+            <p className="mt-0.5 font-serif text-[14.5px] font-bold leading-[1.2] text-ink">
+              CSC 205 moves to Lecture Hall B
+            </p>
+            <p className="mt-0.5 text-[12px] leading-snug text-ink-2">Room change · Monday 8:00 AM</p>
+          </div>
         </div>
-      </div>
 
-      <div
-        className="glass-strong gx-float-card left-[22px] top-[266px] w-[172px] lg:left-4 lg:top-[312px] lg:w-[188px]"
-        style={{ animationDelay: '-4s' }}
-      >
-        <div className="flex items-center gap-2.5">
+        {/* 2 · Classmate chat — real speech bubble with tail + sender header */}
+        <div
+          className="gx-float-card w-[90%] max-w-[286px] rotate-1 self-end lg:max-w-[306px]"
+          style={{ animationDelay: '-2s' }}
+        >
+          <div className="glass-strong gx-chat-card">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f7c948] to-[#e5a00d] text-[12px] font-bold text-[#3a2a00]">
+              IS
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="flex items-center gap-1 truncate text-[12.5px] font-bold text-ink">
+                  Ibrahim
+                  <span className="font-medium text-brand">· Chats</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-ink-3">2m ago</span>
+              </div>
+              <div className="gx-chat-bubble mt-1.5">
+                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6 📚</p>
+                <span className="mt-0.5 flex items-center justify-end gap-0.5 text-[10.5px] text-ink-3">
+                  12:24
+                  <Check className="h-3 w-3 text-brand" strokeWidth={2.4} />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 3 · Next class — timetable reminder notification */}
+        <div
+          className="glass-strong gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start lg:max-w-[286px]"
+          style={{ animationDelay: '-4s' }}
+        >
           <IconTile icon={Clock} tone="green" size="sm" />
-          <span>
-            <span className="block text-[12px] font-bold leading-tight text-ink">ENV 203</span>
-            <span className="block text-[12px] leading-snug text-ink-2">starts in 19 min</span>
-          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate text-[12px] font-semibold text-ink-2">Timetable</span>
+              <span className="shrink-0 rounded-full bg-brand-subtle px-2 py-0.5 text-[10.5px] font-semibold text-brand">
+                in 19 min
+              </span>
+            </div>
+            <p className="mt-0.5 text-[13.5px] font-bold leading-tight text-ink">ENV 203 starts soon</p>
+          </div>
         </div>
       </div>
     </div>
@@ -213,6 +239,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   );
   // Focus targets, one per screen: a mode switch moves focus here instead of
   // leaving it on a button that has just unmounted.
+  const scrollContainerRef = useRef<HTMLFormElement | HTMLDivElement | null>(null);
   const welcomeHeadingRef = useRef<HTMLHeadingElement>(null);
   const loginHeadingRef = useRef<HTMLHeadingElement>(null);
   const signupHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -424,6 +451,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  // Every mode or step is a fresh screen: never inherit the previous screen's
+  // scroll offset (e.g. Step 3 scrolled down -> Sign in / Status opening mid-page).
+  useEffect(() => {
+    scrollContainerRef.current?.scrollTo({ top: 0, left: 0 });
+    window.scrollTo(0, 0);
+  }, [mode, step, signupComplete, forgotSent]);
+
   const [resendSeconds, setResendSeconds] = useState(60);
   const [resending, setResending] = useState(false);
   // The confirmation replaces the form, so it takes focus and announces itself
@@ -988,7 +1022,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 haptic('light');
                 changeAccountType(type);
               }}
-              className={`gx-press inline-flex min-h-[44px] items-center justify-center rounded-[11px] px-3 text-[14px] transition-colors cursor-pointer ${focusRing} ${
+              className={`gx-press inline-flex min-h-[44px] items-center justify-center rounded-full px-3 text-[14px] transition-colors cursor-pointer ${focusRing} ${
                 selected ? 'font-semibold' : 'font-medium text-ink-2 hover:text-ink'
               }`}
             >
@@ -1006,7 +1040,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       className="gx-inset-group"
     >
       <legend className="sr-only">Age and policy confirmation</legend>
-      <label className="gx-inset-row cursor-pointer">
+      <label className="gx-inset-row cursor-pointer py-3">
         <IconTile icon={ShieldCheck} tone="green" size="sm" />
         <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-ink">
           I am 18 or older
@@ -1031,28 +1065,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <Check className="h-3.5 w-3.5" strokeWidth={3} />
         </span>
       </label>
-      <label className="gx-inset-row cursor-pointer py-3">
+      <label className="gx-inset-row cursor-pointer py-3.5">
         <IconTile icon={FileText} tone="green" size="sm" />
-        <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-ink">
-          I agree to the{' '}
-          <a
-            href="#sheet-terms"
-            data-sheet="terms"
-            onClick={(e) => e.stopPropagation()}
-            className={`inline-flex min-h-[44px] items-center -my-3 px-0.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}
-          >
-            Terms of Use
-          </a>{' '}
-          and{' '}
-          <a
-            href="#sheet-privacy"
-            data-sheet="privacy"
-            onClick={(e) => e.stopPropagation()}
-            className={`inline-flex min-h-[44px] items-center -my-3 px-0.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}
-          >
-            Privacy Policy
-          </a>
-          <span className="mt-0.5 block text-[13px] font-normal text-ink-2">
+        <span className="min-w-0 flex-1 text-[15px] font-medium leading-[1.45] text-ink">
+          <span className="flex flex-wrap items-center">
+            <span>I agree to the&nbsp;</span>
+            <a
+              href="#sheet-terms"
+              data-sheet="terms"
+              onClick={(e) => e.preventDefault()}
+              className={`gx-policy-link inline-flex min-h-[44px] items-center font-semibold text-brand underline underline-offset-2 ${focusRing}`}
+            >
+              Terms of Use
+            </a>
+            <span>&nbsp;and&nbsp;</span>
+            <a
+              href="#sheet-privacy"
+              data-sheet="privacy"
+              onClick={(e) => e.preventDefault()}
+              className={`gx-policy-link inline-flex min-h-[44px] items-center font-semibold text-brand underline underline-offset-2 ${focusRing}`}
+            >
+              Privacy Policy
+            </a>
+          </span>
+          <span className="block text-[13px] font-normal leading-snug text-ink-2">
             Reviewed by a person before you can join
           </span>
         </span>
@@ -1069,7 +1105,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         />
         <span
           aria-hidden="true"
-          className={`mt-0.5 pointer-events-none grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface ${
+          className={`pointer-events-none grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface ${
             termsAccepted ? 'bg-brand-fill text-white' : 'text-transparent shadow-[inset_0_0_0_2px_var(--ink-3)]'
           }`}
         >
@@ -1282,13 +1318,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <legend className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
               Level{sessionLabel ? ` · ${sessionLabel}` : ''}
             </legend>
-            <div className="grid grid-cols-3 gap-2">
-              {[...availableLevels, 'graduate' as const].map((value) => {
+            <div className="grid grid-cols-3 gap-2.5">
+              {[...availableLevels, 'graduate' as const].map((value, index, all) => {
                 const selected = level === value;
+                const spansTwo = all.length % 3 === 2 && index === all.length - 1;
                 return (
                   <label
                     key={value}
-                    className={`gx-press relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center rounded-[14px] px-2 text-[14px] font-semibold transition-colors ${focusRing} ${
+                    className={`gx-press relative flex min-h-[48px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-center text-[14px] font-semibold transition-colors ${spansTwo ? 'col-span-2' : ''} ${focusRing} ${
                       selected
                         ? 'bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
                         : 'bg-surface text-ink shadow-[0_0_0_0.5px_var(--gx-hairline)] hover:bg-sunken'
@@ -1307,12 +1344,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       className="sr-only"
                     />
                     {value === 'graduate' ? (
-                      <>
-                        <span className="leading-tight">Graduate</span>
-                        <span className={`text-[12px] font-medium leading-tight ${selected ? 'text-white/85' : 'text-ink-2'}`}>
-                          {graduationLevelLabel()}
+                      <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
+                        <span>Graduate</span>
+                        <span className={`text-[12px] font-medium ${selected ? 'text-white/85' : 'text-ink-2'}`}>
+                          · {graduationLevelLabel()}
                         </span>
-                      </>
+                      </span>
                     ) : (
                       <span className="tabular-nums">{value}L</span>
                     )}
@@ -1342,7 +1379,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       >
         <Field
           label="Recovery email"
-          insetLabel="Recovery"
+          insetLabel="Email"
           htmlFor="email"
           error={fieldErrors.email}
         >
@@ -1376,7 +1413,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             autoComplete="tel"
             onChange={(e) => setPhone(e.target.value)}
             onBlur={() => touchField('phone')}
-            placeholder="Optional · 0803 123 4567"
+            placeholder="0803 123 4567"
           />
         </Field>
 
@@ -1396,7 +1433,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             autoComplete="new-password"
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => touchField('password')}
-            placeholder="At least 8 characters"
+            placeholder="8+ chars"
             trailing={
               <button
                 type="button"
@@ -1425,7 +1462,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             autoComplete="new-password"
             onChange={(e) => setConfirmPassword(e.target.value)}
             onBlur={() => touchField('confirmPassword')}
-            placeholder="Repeat your password"
+            placeholder="Repeat password"
           />
         </Field>
       </div>
@@ -1513,7 +1550,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         {mode === 'welcome' ? (
           <div
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[248px] pt-2 lg:overflow-visible lg:pb-10 lg:pt-6"
+            ref={scrollContainerRef as React.RefObject<HTMLDivElement>}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-safe-3 lg:overflow-visible lg:pb-10 lg:pt-6"
             style={safeAreaX}
           >
             {offlinePill}
@@ -1521,7 +1559,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="lg:order-2">
                 <WelcomeStack />
               </div>
-              <div className="auth-rise lg:order-1">
+              <div className="auth-rise mt-4 lg:order-1 lg:mt-0">
                 <h1
                   ref={welcomeHeadingRef}
                   tabIndex={-1}
@@ -1538,13 +1576,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
             </main>
 
-            <div
-              className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[460px] px-6 pb-[max(16px,env(safe-area-inset-bottom,0px))] pt-3 lg:static lg:mx-0 lg:mt-8 lg:w-full lg:max-w-[420px] lg:px-0 lg:pb-0"
-              style={{
-                background:
-                  'linear-gradient(to top, var(--bg) 72%, color-mix(in srgb, var(--bg) 0%, transparent) 100%)',
-              }}
-            >
+            <div className="mt-6 w-full shrink-0 pb-[max(20px,env(safe-area-inset-bottom,0px))] lg:mx-0 lg:mt-8 lg:max-w-[420px] lg:pb-0">
               <div className="flex flex-col gap-3">
                 <Button
                   type="button"
@@ -1572,27 +1604,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 aria-label="Policies and support before signup"
                 className="mt-2 text-center text-[0.8125rem] leading-relaxed text-ink-2"
               >
-                <p>
-                  By continuing you agree to the{' '}
+                <p className="flex flex-wrap items-center justify-center leading-[1.7]">
+                  <span>By continuing you agree to the&nbsp;</span>
                   <a
                     href="#sheet-terms" data-sheet="terms"
-                    className={`inline-flex min-h-[44px] items-center -my-3 px-1 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
+                    className={`gx-policy-link inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
                   >
                     Terms of Use
-                  </a>{' '}
-                  and{' '}
+                  </a>
+                  <span>&nbsp;and&nbsp;</span>
                   <a
                     href="#sheet-privacy" data-sheet="privacy"
-                    className={`inline-flex min-h-[44px] items-center -my-3 px-1 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
+                    className={`gx-policy-link inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
                   >
                     Privacy Policy
-                  </a>
-                  .
+                  </a>.
                 </p>
-                <p className="mt-1">
+                <p className="flex min-h-[44px] items-center justify-center">
                   <a
                     href={SUPPORT_MAILTO}
-                    className={`inline-flex min-h-[44px] items-center px-1 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
+                    className={`inline-flex min-h-[44px] items-center px-2 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
                   >
                     Contact support
                   </a>
@@ -1641,9 +1672,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 >
                   Sign in to continue
                 </Button>
-                <p className="text-[0.8125rem] leading-relaxed text-ink-2">
-                  Need help?{' '}
-                  <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center -my-3 px-1 align-middle font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
+                <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.8125rem] leading-relaxed text-ink-2">
+                  <span>Need help?</span>
+                  <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
                     Contact support
                   </a>
                 </p>
@@ -1652,9 +1683,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </main>
         ) : (
           <form
+            ref={scrollContainerRef as React.RefObject<HTMLFormElement>}
             onSubmit={handleSubmit}
             noValidate
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-safe-3"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(24px,env(safe-area-inset-bottom,0px))]"
             style={safeAreaX}
           >
             <main className="flex shrink-0 flex-col pb-2 pt-1">
@@ -1708,7 +1740,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             setIdNumber(entryIdentifier(e.target.value, false, true));
                             touchField('idNumber');
                           }}
-                          placeholder="UG21/CS/1001 or you@gmail.com"
+                          placeholder="Matric no. or email"
                         />
                       </Field>
 
@@ -1773,9 +1805,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">
                       If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
                     </p>
-                    <p className="mt-5 text-[0.8125rem] text-ink-2">
-                      Can’t reach that email?{' '}
-                      <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center -my-3 px-1 align-middle font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
+                    <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center mt-5 text-[0.8125rem] text-ink-2">
+                      <span>Can’t reach that email?</span>
+                      <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
                         Contact support
                       </a>
                     </p>
@@ -1823,7 +1855,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             setForgotIdentifier(entryIdentifier(e.target.value, false, true));
                             touchField('forgotIdentifier');
                           }}
-                          placeholder="UG21/CS/1001 or you@gmail.com"
+                          placeholder="Matric no. or email"
                         />
                       </Field>
                     </div>
@@ -1875,12 +1907,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         ? `Try again in 0:${String(loginCooldown).padStart(2, '0')}`
                         : 'Sign in'}
                   </Button>
-                  <p className="text-center text-[0.875rem] text-ink-2">
-                    New here?{' '}
+                  <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.875rem] text-ink-2">
+                    <span>New here?</span>
                     <button
                       type="button"
                       onClick={() => switchMode('signup')}
-                      className={`inline-flex min-h-[44px] items-center px-1 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
+                      className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
                     >
                       Create account
                     </button>
@@ -1966,8 +1998,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         loadingLabel="Creating account…"
                         className="min-h-[54px]"
                       >
-                        {idCardFile ? 'Create my account' : 'Create account and add proof later'}
+                        Create account
                       </Button>
+                      {!idCardFile && (
+                        <p className="px-3 text-center text-[12.5px] leading-snug text-ink-2">
+                          No file yet? You can add proof from your status screen after creating your account.
+                        </p>
+                      )}
                     </>
                   ) : (
                     <Button
@@ -1981,12 +2018,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     </Button>
                   )}
                   {step === 1 && (
-                    <p className="text-center text-[0.875rem] text-ink-2">
-                      Already have an account?{' '}
+                    <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.875rem] text-ink-2">
+                      <span>Already have an account?</span>
                       <button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className={`inline-flex min-h-[44px] items-center px-1 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
+                        className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
                       >
                         Sign in
                       </button>
@@ -2153,7 +2190,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                   autoComplete="new-password"
                   onChange={(e) => setPassword(e.target.value)}
                   onBlur={() => touch('password')}
-                  placeholder="Minimum 8 characters"
+                  placeholder="8+ chars"
                   trailing={
                     <button
                       type="button"
@@ -2183,7 +2220,7 @@ export const SetPasswordScreen: React.FC<{ onComplete: () => void }> = ({ onComp
                   autoComplete="new-password"
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   onBlur={() => touch('confirmPassword')}
-                  placeholder="Repeat your new password"
+                  placeholder="Repeat password"
                 />
               </Field>
             </div>

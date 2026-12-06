@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches --bg in src/styles/tokens.css so edge-to-edge strips blend in. -->
+    <color name="app_window_bg">#f2f4f1</color>
+</resources>

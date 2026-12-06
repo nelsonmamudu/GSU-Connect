@@ -14,6 +14,7 @@ const LazyRecoveryEmailPrompt = React.lazy(() =>
 );
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
+import { syncSystemChrome } from './lib/systemChrome';
 
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
 
@@ -446,6 +447,7 @@ function MainApp() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    syncSystemChrome(theme === 'dark');
     // The policy sheets in index.html and the native shell both read the
     // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;

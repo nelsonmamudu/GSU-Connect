@@ -111,7 +111,7 @@ test('authentication entry copy and identifier paths exclude phone and include v
   for (const copy of [
     'Sign in with your matric number, staff ID or email.',
     'Matric number, staff ID or email',
-    'UG21/CS/1001 or you@gmail.com',
+    'Matric no. or email',
     'Enter your Matric Number, Staff ID or email.',
     'Enter your matric number, staff ID or email. We’ll send a link to your recovery email.',
     'If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.',

@@ -89,6 +89,12 @@ export function ProofDropzone({
   const acceptHint = accept.includes('application/pdf')
     ? 'JPEG, PNG, WebP or PDF, up to 3 MB'
     : 'JPEG, PNG or WebP, up to 3 MB';
+  const [coarsePointer] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches,
+  );
 
   return (
     <div
@@ -198,7 +204,9 @@ export function ProofDropzone({
               <span className="block text-[12px] text-ink-muted">{acceptHint}</span>
             </span>
             <span className="text-[12px] leading-relaxed text-ink-muted">
-              Tap to browse, or drop a file here. Redact unrelated details.
+              {coarsePointer
+                ? 'Tap to choose from your phone. Redact unrelated details.'
+                : 'Tap to browse, or drop a file here. Redact unrelated details.'}
             </span>
           </button>
         </div>
@@ -237,7 +245,7 @@ export function ProofDropzone({
           if (!disabled) cameraRef.current?.click();
         }}
         disabled={disabled}
-        className="camera-only min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
+        className="camera-only min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-sunken disabled:opacity-60 cursor-pointer"
       >
         <Camera className="w-4 h-4 text-brand" />
         Take photo

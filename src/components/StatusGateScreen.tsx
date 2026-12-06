@@ -102,6 +102,12 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   departments, onChecked,
 }) => {
   useDisplayPrefs();
+  // Arriving from a scrolled signup/auth screen must always land at the top of
+  // the status card, never halfway down the page.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelector('.app-shell')?.scrollTo?.({ top: 0, left: 0 });
+  }, [user.uid, user.status]);
   const [uploadingIdCard, setUploadingIdCard] = useState(false);
   const [staffPath,setStaffPath]=useState<StaffPath>(()=>{const hint=authUser?.user_metadata?.staff_proof_route;return location.hash.startsWith('#staff-confirm=')?'email':Object.hasOwn(staffPaths,hint)?hint:'email';});
   useEffect(()=>{const route=()=>{if(location.hash.startsWith('#staff-confirm='))setStaffPath('email')};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
@@ -564,7 +570,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
 
   return (
     <div className="app-shell min-h-[100dvh] bg-transparent">
-      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-safe-3 pt-safe sm:px-5">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-safe-3 sm:px-5">
         {/* Final §7.17 status hero: 14% tone wash + solid 56px squircle. */}
         <section className="gx-gate-hero mt-2" style={heroStyle}>
           <div className="relative">
@@ -831,11 +837,13 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             {summaryRow(
               'Status',
               <Badge tone={statusBadgeTone} className="capitalize">
-                {hasIdCard === null
-                  ? 'Checking…'
-                  : isPending && !hasIdCard
-                    ? 'Incomplete'
-                    : user.status}
+                {isRejected || isSuspended
+                  ? user.status
+                  : hasIdCard === null
+                    ? 'Checking…'
+                    : isPending && !hasIdCard
+                      ? 'Incomplete'
+                      : user.status}
               </Badge>,
             )}
 
@@ -931,7 +939,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             {user.email &&
               summaryRow(
                 'GSU email',
-                <span className="break-all font-mono text-[12px]">{user.email}</span>,
+                <span className="block truncate font-mono text-[12px]" title={user.email}>{user.email}</span>,
               )}
 
             {!editingRecovery ? (
@@ -1148,17 +1156,17 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             </p>
           )}
           {(isRejected || isSuspended) && (
-            <p>
-              Think this is a mistake? Contact support at{' '}
+            <p className="flex min-h-[44px] flex-wrap items-center justify-center">
+              <span>Think this is a mistake? Contact support at&nbsp;</span>
               <a
                 href={SUPPORT_MAILTO}
-                className={`inline-flex min-h-[44px] items-center -my-3 px-0.5 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
+                className={`inline-flex min-h-[44px] items-center px-0.5 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
               >
                 {SUPPORT_EMAIL}
               </a>
             </p>
           )}
-          {isPending && (
+          {isPending && !showPickers && (
             <p>
               Private verification file. Scheduled for deletion within 24 hours of a decision.
             </p>

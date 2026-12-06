@@ -5,6 +5,7 @@ import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';
+import { syncSystemChrome } from './lib/systemChrome';
 import {
   BACK_PRIORITY,
   closeOpenChat,
@@ -28,6 +29,7 @@ const NATIVE_BRIDGE_TIMEOUT_MS = 2000;
 async function wireNativeShell() {
   const bridge = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   if (typeof bridge?.isNativePlatform !== 'function' || !bridge.isNativePlatform()) return;
+  syncSystemChrome(document.documentElement.classList.contains('dark'));
   const { App: CapacitorApp } = await import('@capacitor/app');
 
   // Android hardware back: an open overlay, then an open chat, then history,

@@ -49,7 +49,7 @@ export function Input({
           aria-label={resolvedAriaLabel}
           aria-invalid={resolvedInvalid || undefined}
           aria-describedby={resolvedDescribedBy}
-          className={`min-h-[48px] w-full min-w-0 flex-1 rounded-lg bg-transparent px-1 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${trailing ? 'pr-11' : ''} ${className}`}
+          className={`gx-inset-input min-h-[48px] w-full min-w-0 flex-1 rounded-none bg-transparent px-1 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-0 ${trailing ? 'pr-11' : ''} ${className}`}
           {...rest}
         />
         {trailing && (

@@ -172,12 +172,27 @@
     caret-color: var(--color-caret);
   }
 
+  /* Touch screens & the Android WebView scroll without a grey bar on the edge;
+     visible thin thumbs are reserved for mouse/trackpad (fine pointer) desktops. */
+  * {
+    scrollbar-width: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--color-scrollbar-thumb) transparent;
   }
 
   ::-webkit-scrollbar {
+    display: block;
     width: 10px;
     height: 10px;
   }
@@ -1373,20 +1388,78 @@ html.dark .scrim-soft {
 }
 
 .gx-float-card {
-  position: absolute;
-  border-radius: 22px;
-  padding: 12px 14px;
+  position: relative;
   animation: gx-floaty 6s ease-in-out infinite;
+}
+
+.gx-notify-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 20px;
+  padding: 10px 12px;
+}
+
+.gx-chat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 20px;
+  padding: 10px 12px 12px;
+}
+
+/* Incoming iMessage-style bubble with a speech tail on the top-left corner. */
+.gx-chat-bubble {
+  position: relative;
+  border-radius: 4px 14px 14px 14px;
+  padding: 7px 10px;
+  background: var(--tint-bg, var(--sunken));
+}
+
+.gx-chat-bubble::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid var(--tint-bg, var(--sunken));
+  border-left: 7px solid transparent;
 }
 
 @keyframes gx-floaty {
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-5px);
   }
 }
 
 html[data-lite="on"] .gx-float-card {
   animation: none;
+}
+
+/* Shorter phones (≤760px viewport height): tighten the Welcome hero so the
+   heading, copy and both CTAs fit on one screen without squeezing text. */
+@media (max-height: 760px) and (max-width: 1023px) {
+  .gx-welcome-stack .gx-logo-mark {
+    width: 70px;
+    height: 70px;
+    border-radius: 23px;
+  }
+
+  .gx-welcome-stack .gx-logo-mark > svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .gx-welcome-stack > div:last-child {
+    margin-top: 10px;
+    gap: 7px;
+  }
+
+  .gx-notify-card,
+  .gx-chat-card {
+    padding: 8px 10px;
+  }
 }
 
 .gx-step-bar {
@@ -1437,11 +1510,52 @@ html[data-lite="on"] .gx-float-card {
 }
 
 .gx-inset-label {
-  width: 96px;
+  width: 82px;
   flex: none;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--ink);
+}
+
+@media (min-width: 400px) {
+  .gx-inset-label {
+    width: 90px;
+  }
+}
+
+.gx-inset-row:focus-within {
+  background: color-mix(in srgb, var(--sunken) 65%, var(--surface));
+}
+
+.gx-inset-row[data-invalid="true"]:focus-within {
+  background: rgba(255, 59, 48, 0.1);
+}
+
+/* iOS inset-field focus: soft row tint + a 3px brand leading accent bar. Never
+   a floating blue ring (Android WebView marks tapped text inputs focus-visible). */
+.gx-inset-row:has(.gx-inset-input:focus-visible)::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand, var(--color-brand, #0a7a4f));
+  pointer-events: none;
+}
+
+/* Inline policy links inside sentences: expand the tap target invisibly instead
+   of using min-h-[44px] + negative margins (which overlapped the next line). */
+.gx-policy-link {
+  position: relative;
+  border-radius: 6px;
+}
+
+.gx-policy-link::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
 }
 
 .gx-err-text {
@@ -1558,12 +1672,12 @@ html[data-lite="on"] .gx-float-card {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
-  border-radius: 14px;
+  border-radius: 9999px;
   background: var(--fill);
 }
 
 .gx-role-seg > button[aria-pressed="true"] {
-  border-radius: 11px;
+  border-radius: 9999px;
   background: var(--surface);
   color: var(--ink);
   box-shadow:
