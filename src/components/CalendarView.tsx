@@ -58,16 +58,16 @@ type PersonalKind = 'class' | 'event' | 'due' | 'exam';
 
 const KIND_BAR: Record<CalendarEventType, string> = {
   campus_event: 'var(--tint-2)',
-  seminar: '#0A84FF',
+  seminar: 'var(--brand-deep)',
   deadline: 'var(--gold)',
-  exam: '#FF3B30',
+  exam: 'var(--red)',
 };
 
 const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
   { key: 'class', label: 'class', color: 'var(--tint-2)' },
-  { key: 'event', label: 'event', color: '#0A84FF' },
+  { key: 'event', label: 'event', color: 'var(--brand-deep)' },
   { key: 'due', label: 'due', color: 'var(--gold)' },
-  { key: 'exam', label: 'exam', color: '#FF3B30' },
+  { key: 'exam', label: 'exam', color: 'var(--red)' },
 ];
 
 const WEEKDAYS = [

@@ -7,7 +7,7 @@ import {
   reviewDecisionHtml,
 } from '../supabase/functions/review-decision-email/handler';
 
-const approvedText = "Hi Amina, good news: your GSU Connect account has been approved. Open the app and sign in with your matric number to join your class groups and read official notices. For your privacy, the verification document you uploaded is scheduled for deletion within 24 hours. Questions? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.";
+const approvedText = "Hi Amina, good news: your GSU Connect account has been approved. Open the app and sign in with your matric number to join your class groups and read official notices. For your privacy, the verification document you uploaded is scheduled for deletion within 48 hours. Questions? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.";
 const rejectedText = "Hi Musa, a reviewer couldn’t approve your registration yet. Open the app to see the reason and send replacement proof. You can also correct your department and level, then resubmit. Think this is a mistake? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.";
 const workerToken = 'review-worker-test-token-1234567890';
 

@@ -62,7 +62,7 @@ export function reviewDecisionCopy(
   if (decision === 'approved') {
     return {
       subject: 'You’re approved on GSU Connect',
-      text: `Hi ${firstName}, good news: your GSU Connect account has been approved. Open the app and sign in with your ${loginLabel} to join your class groups and read official notices. For your privacy, the verification document you uploaded is scheduled for deletion within 24 hours. Questions? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.`,
+      text: `Hi ${firstName}, good news: your GSU Connect account has been approved. Open the app and sign in with your ${loginLabel} to join your class groups and read official notices. For your privacy, the verification document you uploaded is scheduled for deletion within 48 hours. Questions? Write to support@gsuconnect.com. — GSU Connect. Independent and student-built; not an official GSU service.`,
     };
   }
   return {

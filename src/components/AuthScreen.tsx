@@ -164,7 +164,7 @@ function WelcomeStack() {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[12px] font-semibold text-ink-2">Official · Faculty</span>
+              <span className="truncate text-[12px] font-semibold text-ink-2">Notice · Faculty</span>
               <span className="shrink-0 text-[11px] text-ink-3">now</span>
             </div>
             <p className="mt-0.5 font-serif text-[14.5px] font-bold leading-[1.2] text-ink">
@@ -212,10 +212,10 @@ function WelcomeStack() {
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-[12px] font-semibold text-ink-2">Timetable</span>
               <span className="shrink-0 rounded-full bg-brand-subtle px-2 py-0.5 text-[10.5px] font-semibold text-brand">
-                in 19 min
+                10:00
               </span>
             </div>
-            <p className="mt-0.5 text-[13.5px] font-bold leading-tight text-ink">ENV 203 starts soon</p>
+            <p className="mt-0.5 text-[13.5px] font-bold leading-tight text-ink">ENV 203 · Lecture Hall 2</p>
           </div>
         </div>
       </div>
@@ -1188,7 +1188,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             note={ocrHint}
           />
           <p className="px-2 text-[13px] leading-relaxed text-ink-2">
-            Private verification file. Scheduled for deletion within 24 hours of a decision.
+            Private verification file. Scheduled for deletion within 48 hours of a decision.
           </p>
         </>
       ) : (

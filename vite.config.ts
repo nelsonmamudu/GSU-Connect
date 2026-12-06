@@ -1,9 +1,26 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import {readFileSync} from 'node:fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {resolveRelease} from './scripts/release.mjs';
 import {dynamicTypeCss} from './scripts/vite-dynamic-type.mjs';
+
+// The Play version students see in Settings → Help. Read from the file
+// build.gradle also reads, so the two can never disagree.
+function resolveAppVersion() {
+  try {
+    const props = readFileSync(
+      path.resolve(import.meta.dirname, 'android/version.properties'),
+      'utf8',
+    );
+    const match = /^VERSION_NAME\s*=\s*(.+)$/m.exec(props);
+    if (match) return match[1].trim();
+  } catch {
+    // Web-only checkout without the Android project: fall back below.
+  }
+  return '1.0.4';
+}
 
 export default defineConfig(() => {
   return {
@@ -12,6 +29,7 @@ export default defineConfig(() => {
     // runtime so a stale tab can offer a reload instead of quietly breaking.
     define: {
       __RELEASE__: JSON.stringify(resolveRelease()),
+      __APP_VERSION__: JSON.stringify(resolveAppVersion()),
     },
     resolve: {
       alias: {
