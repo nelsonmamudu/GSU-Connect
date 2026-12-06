@@ -140,9 +140,23 @@ git-excluded `.design-reference/` directory.
       `phase3/4/5-qa` 12/12, 15/15, 18/18, `click-audit` 58/58, `test:browser` 6/6,
       masked Final-vs-current diff composites in `.design-reference/diff-phase6/`,
       first-load JS 199.1/200 KB, CSS 27.9/40 KB.
-- [ ] **Phase 7 — Motion, accessibility & full QA:** push parallax, sheet drag
+- [x] **Phase 7 — Motion, accessibility & full QA:** push parallax, sheet drag
       physics, haptics, Dynamic Type S–XL (`--ts`), Reduce Transparency, dark sweep,
       53-click audit + browser-fixture suites + screenshot diffs vs Final references.
+      Evidence: lazy `PushedShellLayer` + `useEdgeSwipeBack` + `useMobileThreadMotion`
+      deliver 420ms push / `-26%` + `brightness(.9)` parallax / 360ms pop (nested
+      pushes included) with zero resting transform containing blocks;
+      `scripts/vite-dynamic-type.mjs` scales all CSS type by `--ts` while root rem
+      stays 16px (XL ≤400px icon-only tabs + stacked action rows); `GlassSheet`
+      mobile touch drag (>110pt hysteresis tick, rubber-band overdrag, live scrim
+      fade) + `transitionend` exit unmount (no 240ms cut-off); §3.6 haptics sweep
+      gated by master switch; opaque tiers drop `.glass-bar` feather mask and make
+      sheet footers opaque; unique notification realtime topics fix strict/bell↔inbox
+      resubscribe crash. Gates: `test:phase7` 7/7, tsx 269/269, `test:browser` 11/11,
+      `launch-scope:browser` 8/8, `touch-targets` 4/4, `reduced-motion` 1/1,
+      `phase3/4/5/6/7-qa` 12/15/18/15/19 passed, `click-audit` 58/58 (0 page errors),
+      Final-vs-current diff composites in `.design-reference/diff-phase6/` and
+      `.design-reference/diff-phase7/`, first-load JS 198.6/200 KB, CSS 28.3/40 KB.
 
 Every phase must keep green: `npm run lint`, `npm run build`, `npm run check:budget`
 (≤200 KB first-load JS, ≤40 KB CSS gz), `test:palette`, `test:liquid-glass`,

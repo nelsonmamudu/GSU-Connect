@@ -229,7 +229,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
 
   const doCheckin = () => {
     if (!upNext || !checkinKey) return;
-    haptic('success');
+    haptic('medium');
     const stamp = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     const next = { ...checkins, [checkinKey]: stamp };
     setCheckins(next);

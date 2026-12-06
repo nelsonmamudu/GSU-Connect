@@ -128,7 +128,7 @@ export function RotatingConnectCard({ user, flipped, onFlip }: RotatingConnectCa
       type="button"
       data-connect-card="rotating"
       onClick={() => {
-        haptic('selection');
+        haptic('light');
         onFlip();
       }}
       aria-pressed={flipped}

@@ -65,7 +65,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               onClick={() => {
-                if (!active) haptic('selection');
+                if (!active) haptic('light');
                 onSelect(item.id);
               }}
               className={`group relative flex h-[44px] w-full items-center gap-3 rounded-[12px] px-3.5 text-left text-[15px] transition-colors ${focusRing} ${

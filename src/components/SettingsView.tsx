@@ -759,7 +759,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </section>
 
         <div className="pt-2">
-          <Button variant="danger" className="w-full" onClick={() => setSignOutConfirmOpen(true)}>
+          <Button variant="danger" className="w-full" onClick={() => {
+              haptic('warning');
+              setSignOutConfirmOpen(true);
+            }}>
             <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
             Sign out
           </Button>
@@ -1077,8 +1080,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <Toggle
                       checked={hapticsOn}
                       onChange={(on) => {
+                        if (!on) haptic('light');
                         setHapticsEnabled(on);
                         setHapticsState(on);
+                        if (on) haptic('light');
                       }}
                       label="Haptics"
                     />
@@ -1486,6 +1491,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               setDeletePasswordInput('');
               setDeleteError(null);
               setDeleteManualRequired(false);
+              haptic('warning');
               setDeleteModalOpen(true);
             }}
           >

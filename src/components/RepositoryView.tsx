@@ -584,7 +584,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              haptic('selection');
+              haptic('light');
               setOnlyOffline((v) => !v);
             }}
             aria-pressed={onlyOffline}
@@ -600,7 +600,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              haptic('selection');
+              haptic('light');
               setOnlyMine((v) => !v);
             }}
             aria-pressed={onlyMine}
@@ -1046,7 +1046,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              haptic('selection');
+                              haptic('warning');
                               setConfirmRemoveOfflineId(item.id);
                             }}
                             aria-label={`${item.title} saved offline. Tap to remove offline copy`}

@@ -340,7 +340,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const toggleReminder = (ev: CalendarEvent) => {
-    haptic('selection');
+    haptic('light');
     const key = `${ev.courseCode || ev.title}|${ev.startTime}`;
     setReminders((prev) => {
       const next = new Set(prev);
@@ -887,7 +887,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      haptic('selection');
+                      haptic('light');
                       setKind(l.key);
                     }}
                     className={`gx-press inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold capitalize ${

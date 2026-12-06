@@ -985,7 +985,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               type="button"
               aria-pressed={selected}
               onClick={() => {
-                haptic('selection');
+                haptic('light');
                 changeAccountType(type);
               }}
               className={`gx-press inline-flex min-h-[44px] items-center justify-center rounded-[11px] px-3 text-[14px] transition-colors cursor-pointer ${focusRing} ${
@@ -1016,7 +1016,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           type="checkbox"
           checked={ageConfirmed}
           onChange={(e) => {
-            haptic('selection');
+            haptic('light');
             setAgeConfirmed(e.target.checked);
             if (e.target.checked) setConsentError('');
           }}
@@ -1061,7 +1061,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           type="checkbox"
           checked={termsAccepted}
           onChange={(e) => {
-            haptic('selection');
+            haptic('light');
             setTermsAccepted(e.target.checked);
             if (e.target.checked) setConsentError('');
           }}

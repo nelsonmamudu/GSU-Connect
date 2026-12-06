@@ -47,6 +47,8 @@ function timeLabel(iso: string): string {
  * at a time: `NotificationBell` on root tab headers, or `NotificationsScreen`
  * once the inbox is pushed (Final §4.3: drill-downs push, never sheet).
  */
+let notificationChannelSeq = 0;
+
 export function useNotifications(uid: string, onOpenLink?: (link: string | null) => void) {
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
@@ -87,8 +89,11 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, [uid, refresh]);
 
   useEffect(() => {
+    // Unique topic per subscriber: supabase-js reuses channels by topic, and an
+    // async removeChannel from the bell (or a strict-mode remount) may still be
+    // unsubscribing when the inbox subscribes with the same `notifications:uid`.
     const channel = supabase
-      .channel(`notifications:${uid}`)
+      .channel(`notifications:${uid}:${++notificationChannelSeq}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` },

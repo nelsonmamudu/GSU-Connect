@@ -34,6 +34,7 @@
     "test:create-doors": "tsx --test tests/create-doors.test.ts",
     "test:liquid-glass": "tsx --test tests/liquid-glass.test.ts",
     "test:primitives": "tsx --test tests/primitives-final.test.tsx",
+    "test:phase7": "node --test tests/phase7-motion-type.test.mjs",
     "test:modals": "node --test tests/modal-semantics.test.mjs",
     "test:connect-card": "tsx --test tests/connect-card.test.ts",
     "test:touch-targets": "node --test tests/touch-targets.test.mjs",

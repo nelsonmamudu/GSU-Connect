@@ -50,7 +50,7 @@ export function Tabs<T extends string>({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => { haptic('selection'); onChange(tab.key); }}
+              onClick={() => { haptic('light'); onChange(tab.key); }}
               className={`relative min-h-[44px] shrink-0 cursor-pointer rounded-[11px] px-4 text-[13px] whitespace-nowrap ${focusRing} ${
                 active ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'
               }`}

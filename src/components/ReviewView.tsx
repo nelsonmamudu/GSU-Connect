@@ -137,7 +137,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     reason?: string
   ) => {
     if (busyId) return;
-    haptic(decision === 'approved' ? 'success' : 'medium');
+    haptic(decision === 'approved' ? 'success' : 'warning');
     setBusyId(user.uid);
     setBanner(null);
     setErrorById((prev) => ({ ...prev, [user.uid]: '' }));

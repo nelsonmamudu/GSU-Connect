@@ -549,7 +549,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              haptic('selection');
+              haptic('light');
               toggleMoreFilters();
             }}
             aria-expanded={moreFiltersOpen}
@@ -723,7 +723,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               role="tab"
               aria-selected={chip.active}
               onClick={() => {
-                haptic('selection');
+                haptic('light');
                 chip.pick();
               }}
               className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors ${

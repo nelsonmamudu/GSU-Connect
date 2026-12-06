@@ -152,6 +152,7 @@ import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { haptic } from '../lib/haptics';
+import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { SwipeRow } from './ui/SwipeRow';
@@ -554,6 +555,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     () => chats.find((c) => c.id === activeChatId) || null,
     [chats, activeChatId]
   );
+  const listColRef = useRef<HTMLDivElement | null>(null);
+  const threadColRef = useRef<HTMLDivElement | null>(null);
+  useMobileThreadMotion({
+    active: Boolean(activeChatId),
+    listRef: listColRef,
+    threadRef: threadColRef,
+    onBack: () => onSelectChat(null),
+  });
 
   const canBroadcastRadar = isContentModeratorRole(currentUser.dbRole || currentUser.role);
 
@@ -1281,6 +1290,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const textToSend = draft;
     const replyTarget = activeReplyTarget;
+    haptic('medium');
     setDraft('');
     setReplyingTo(null);
     setSendError(null);
@@ -1520,6 +1530,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const replyTarget = activeReplyTarget;
     const sendAsViewOnce = viewOnceVoice;
     try {
+      haptic('medium');
       await sendVoiceMessage(
         targetChatId,
         currentUser,
@@ -1913,6 +1924,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setSendingMedia(true);
     setSendError(null);
     try {
+      haptic('medium');
       await sendImageMessage(
         activeChat.id,
         currentUser,
@@ -1939,6 +1951,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setSendingMedia(true);
     setSendError(null);
     try {
+      haptic('medium');
       await sendDocumentMessage(
         activeChat.id,
         currentUser,
@@ -2732,7 +2745,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             label: 'Delete',
             tone: 'danger',
             icon: <Trash2 className="h-5 w-5" aria-hidden="true" />,
-            onClick: () => setDeleteChatTarget(chat),
+            onClick: () => {
+            haptic('warning');
+            setDeleteChatTarget(chat);
+          },
           },
         ]}
       >
@@ -2990,6 +3006,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
+        ref={listColRef}
         className={`flex flex-col gap-3 min-w-0 ${
           activeChat ? 'hidden xl:flex' : 'flex'
         }`}
@@ -3092,7 +3109,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 aria-selected={active}
                 type="button"
                 onClick={() => {
-                  haptic('selection');
+                  haptic('light');
                   setListFilter(chip.id);
                 }}
                 className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
@@ -3378,7 +3395,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 key: 'hide',
                 label: 'Hide from this device',
                 icon: <Trash2 className="h-4 w-4" />,
-                run: () => setDeleteChatTarget(contextChat),
+                run: () => {
+                  haptic('warning');
+                  setDeleteChatTarget(contextChat);
+                },
               },
             ].map((action) => (
               <button
@@ -3435,6 +3455,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Right column: Active conversation */}
       <div
+        ref={threadColRef}
         className={`@container relative min-w-0 flex-col overflow-hidden bg-bg xl:border xl:border-line xl:bg-surface ${
           activeChat
             ? 'flex h-[100dvh] xl:h-[calc(100dvh-2rem)] xl:rounded-card'
@@ -5244,7 +5265,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       type="button"
                       data-attachment-area="true"
                       onClick={() => {
-                        haptic('selection');
+                        haptic('light');
                         setAttachmentMenuOpen((prev) => !prev);
                       }}
                       aria-label={attachmentMenuOpen ? 'Close attachment menu' : 'Attach photo, document, poll, event or contact'}

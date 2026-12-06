@@ -1527,7 +1527,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
-                  haptic('selection');
+                  haptic('light');
                   setActiveCategory(cat);
                 }}
                 className={`gx-press inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ${
@@ -1900,7 +1900,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  haptic('selection');
+                  haptic('light');
                   setPollOpen((open) => !open);
                 }}
                 aria-pressed={pollOpen}
