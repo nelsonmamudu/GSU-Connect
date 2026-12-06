@@ -9,13 +9,14 @@ import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../lib/constants';
 import { mapProfileRowToAppUser } from '../services/supabaseService';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  CheckCircle2,
+  Check,
   ChevronDown,
-  Clock,
-  Edit3,
+  Hourglass,
   IdCard,
-  LogOut,
+  Lock,
+  Pencil,
   ShieldAlert,
+  X,
   XCircle,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -41,8 +42,9 @@ import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
-import { Select } from './ui/Select';
-import { errorTextClass } from './ui/styles';
+import { focusRing } from './ui/styles';
+import { haptic } from '../lib/haptics';
+import { useDisplayPrefs } from '../lib/displayPrefs';
 import { trackFunnel } from '../services/funnel';
 import { graduationLevelLabel, isGraduateLevel } from '../utils/graduationClass';
 import { statusGateBackAction, useAndroidBack } from '../lib/backButton';
@@ -74,33 +76,21 @@ function TimelineRow({
   label: string;
   hint?: string;
 }) {
+  const state = done ? 'done' : current ? 'current' : 'upcoming';
   return (
-    <li className="flex items-start gap-3 py-2.5">
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-          done
-            ? 'bg-brand text-on-brand'
-            : current
-              ? 'border-2 border-brand'
-              : 'border border-line-strong'
-        }`}
-      >
-        {done && <CheckCircle2 className="w-3 h-3" />}
+    <li className="gx-tline">
+      <span aria-hidden="true" className="gx-tline-dot" data-state={state}>
+        {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p
-          className={`text-[13px] font-semibold ${
-            done || current
-              ? 'text-ink'
-              : 'text-ink-muted'
+          className={`text-[16px] font-semibold leading-snug ${
+            state === 'upcoming' ? 'text-ink-2' : 'text-ink'
           }`}
         >
           {label}
         </p>
-        {hint && (
-          <p className="text-[13px] text-ink-muted leading-relaxed mt-0.5">{hint}</p>
-        )}
+        {hint && <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{hint}</p>}
       </div>
     </li>
   );
@@ -111,6 +101,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   authUser,
   departments, onChecked,
 }) => {
+  useDisplayPrefs();
   const [uploadingIdCard, setUploadingIdCard] = useState(false);
   const [staffPath,setStaffPath]=useState<StaffPath>(()=>{const hint=authUser?.user_metadata?.staff_proof_route;return location.hash.startsWith('#staff-confirm=')?'email':Object.hasOwn(staffPaths,hint)?hint:'email';});
   useEffect(()=>{const route=()=>{if(location.hash.startsWith('#staff-confirm='))setStaffPath('email')};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
@@ -474,11 +465,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     } finally { setUploadingIdCard(false); setUploadStep(''); }
   };
 
-  const Icon = isSuspended
-    ? ShieldAlert
-    : isRejected
-      ? XCircle
-      : Clock;
+  const Icon = isSuspended ? Lock : isRejected ? X : Hourglass;
   const title = isSuspended
     ? 'Account Suspended'
     : isRejected
@@ -500,11 +487,13 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
       : hasIdCard===null ? 'Check whether your proof has reached the review queue.' : hasIdCard ? 'Your proof has been submitted.' : 'Your account exists. Complete verification below to enter the review queue.';
 
   const statusBadgeTone =
-    user.status === 'approved'
-      ? 'brand'
-      : isRejected || isSuspended
+    isSuspended
+      ? 'neutral'
+      : isRejected
         ? 'danger'
-        : 'warn';
+        : hasIdCard === null || !hasIdCard
+          ? 'warn'
+          : 'brand';
 
   // The status gate has no browser history, so an unclaimed hardware Back used
   // to close the app. Close inline work first; at the gate root, mirror the
@@ -539,205 +528,286 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     return true;
   });
 
-  // One tone set drives the band, the seal and the status label, so the three
-  // gates can never drift apart visually.
-  const gateTone = isSuspended || isRejected ? 'danger' : hasIdCard ? 'brand' : 'warn';
+  // One tone pair drives the hero wash, seal and eyebrow across all three gates.
+  const heroStyle = (
+    isSuspended
+      ? { '--gate-tone': '#8E8E93', '--gate-ink': 'var(--ink-2)' }
+      : isRejected
+        ? { '--gate-tone': 'var(--color-danger)', '--gate-ink': 'var(--color-danger)' }
+        : { '--gate-tone': 'var(--gold)', '--gate-ink': 'var(--color-warn)' }
+  ) as React.CSSProperties;
+
   const gateLabel = isSuspended
-    ? 'Account suspended'
+    ? 'Account paused'
     : isRejected
       ? 'Action needed'
-      : hasIdCard
-        ? 'In review'
-        : 'Setup incomplete';
+      : hasIdCard === null
+        ? 'Checking status'
+        : hasIdCard
+          ? 'Under review'
+          : 'Action needed';
+
+  const appealMailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+    `Account suspension appeal — ${user.idNumber}`,
+  )}&body=${encodeURIComponent(
+    `Hello GSU Connect support,\n\nI would like to appeal the suspension on my account (${user.idNumber}).\n\nWhat happened:\n`,
+  )}`;
+
+  const summaryRow = (label: string, value: React.ReactNode) => (
+    <div className="gx-inset-row py-2.5">
+      <span className="w-[108px] shrink-0 text-[14px] text-ink-2">{label}</span>
+      <span className="min-w-0 flex-1 break-words text-right text-[14px] font-medium text-ink">
+        {value}
+      </span>
+    </div>
+  );
 
   return (
-    <div className="app-shell flex min-h-[100dvh] items-center justify-center bg-transparent px-4 py-10">
-      <div
-        className="gx-status-card w-full max-w-lg space-y-5 p-5 pt-6 sm:p-7 sm:pt-8"
-        data-tone={gateTone}
-        style={
-          {
-            '--gx-status-tone':
-              gateTone === 'danger'
-                ? 'var(--color-danger)'
-                : gateTone === 'warn'
-                  ? 'var(--color-warn)'
-                  : 'var(--color-brand)',
-            '--gx-status-wash':
-              gateTone === 'danger'
-                ? 'var(--color-danger-bg)'
-                : gateTone === 'warn'
-                  ? 'var(--color-warn-bg)'
-                  : 'var(--color-brand-subtle)',
-            '--gx-status-ink':
-              gateTone === 'danger'
-                ? 'var(--color-danger)'
-                : gateTone === 'warn'
-                  ? 'var(--color-warn)'
-                  : 'var(--color-brand)',
-          } as React.CSSProperties
-        }
-      >
-        <div className="flex items-start gap-3.5">
-          <span aria-hidden="true" className="gx-status-seal">
-            <Icon className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <p
-              className="text-[12px] font-semibold uppercase tracking-[0.1em]"
-              style={{ color: 'var(--gx-status-ink)' }}
-            >
+    <div className="app-shell min-h-[100dvh] bg-transparent">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-safe-3 pt-safe sm:px-5">
+        {/* Final §7.17 status hero: 14% tone wash + solid 56px squircle. */}
+        <section className="gx-gate-hero mt-2" style={heroStyle}>
+          <div className="relative">
+            <span aria-hidden="true" className="gx-gate-seal">
+              <Icon className="h-7 w-7" strokeWidth={2.2} />
+            </span>
+            <p className="gx-gate-eyebrow mt-4 text-[12px] font-bold uppercase tracking-[0.08em]">
               {gateLabel}
             </p>
-            <h1 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[24px]">
+            <h1 className="mt-2 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
               {title}
             </h1>
-            <p className="text-[13px] leading-relaxed text-ink-body">{description}</p>
+            <p className="mt-2 text-[15px] leading-[1.4] text-ink-2">{description}</p>
           </div>
-        </div>
+        </section>
 
-        {isPending && !isLecturerRequest && hasIdCard === false && (
-          <p role="status" className="rounded-lg border border-warn-line bg-warn-bg p-3 text-[13px] font-semibold text-warn">Upload proof to enter the review queue.</p>
+        {(isRejected || isSuspended) && user.rejectionReason && (
+          <section
+            role="note"
+            aria-label={isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
+            className={`rounded-[22px] p-4 ${
+              isRejected
+                ? 'bg-danger-bg shadow-[inset_0_0_0_0.5px_var(--color-danger-line)]'
+                : 'bg-surface shadow-[0_0_0_0.5px_var(--gx-hairline)]'
+            }`}
+          >
+            <p
+              className={`flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.08em] ${
+                isRejected ? 'text-danger' : 'text-ink-2'
+              }`}
+            >
+              {isSuspended ? (
+                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
+            </p>
+            <p className="mt-2 text-[15px] leading-[1.4] text-ink">{user.rejectionReason}</p>
+          </section>
         )}
+
         {isPending && (
-          <div className="border-t border-line pt-4 space-y-3">
-            <p className="text-[13px] font-semibold text-ink">What happens next</p>
-            <ol className="divide-y divide-line border-y border-line">
-              <TimelineRow done label="Account created" />
+          <section aria-label="What happens next">
+            <h2 className="px-1 pb-2 pt-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+              What happens next
+            </h2>
+            {isPending && !isLecturerRequest && hasIdCard === false && (
+              <p
+                role="status"
+                className="mb-3 rounded-[16px] bg-warn-bg px-4 py-3 text-[14px] font-semibold text-warn shadow-[inset_0_0_0_0.5px_var(--color-warn-line)]"
+              >
+                Upload proof to enter the review queue.
+              </p>
+            )}
+            <ol className="rounded-[22px] bg-surface px-[18px] pb-1 pt-[18px] shadow-[0_0_0_0.5px_var(--gx-hairline)]">
+              <TimelineRow done label="Account created" hint="You can sign in at any time." />
               <TimelineRow
                 done={Boolean(hasIdCard)}
-                current={!hasIdCard}
+                current={hasIdCard === false}
                 label={hasIdCard ? 'Proof submitted' : 'Proof needed'}
-                hint={hasIdCard ? undefined : 'Upload a photo or PDF to enter the review queue.'}
+                hint={
+                  hasIdCard
+                    ? 'Your proof is in the review queue.'
+                    : 'Upload a photo or PDF to enter the review queue.'
+                }
               />
               <TimelineRow
                 done={false}
                 current={Boolean(hasIdCard)}
                 label="Review decision"
-                hint={isLecturerRequest ? 'An admin will review your staff submission.' : 'An authorized reviewer will check your submission.'}
+                hint={
+                  isLecturerRequest
+                    ? 'An admin will review your staff submission.'
+                    : 'An authorized reviewer will check your submission.'
+                }
               />
             </ol>
-            <p className="text-[13px] text-ink-muted leading-relaxed">
+            <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
               Review timing depends on admin availability, so there is no fixed
               deadline. This page updates automatically once a decision is made —
               or tap “Check status” to look again.
             </p>
+          </section>
+        )}
+
+        {!isSuspended && authUser && isLecturerRequest && (
+          <div className="space-y-3">
+            <StaffPathPicker
+              value={staffPath}
+              onChange={(next) => {
+                setStaffPath(next);
+                setFeedback(null);
+              }}
+            />
+            {method && (
+              <p className="px-1 text-[13px] leading-relaxed text-ink-2">
+                Evidence received: <span className="font-semibold text-ink">{method}</span>. Final admin review is required.
+              </p>
+            )}
+            <StaffProofAction path={staffPath} state={vouchState} onUpdate={() => void check()} />
           </div>
         )}
 
-        <div className="flex flex-col items-center gap-1.5">
-          <Button type="button" variant="outline" onClick={()=>void check(true)} loading={checking} loadingLabel="Checking…">
-            Check status
-          </Button>
-          <p role="status" className="text-[13px] text-ink-muted text-center">{checkMessage}</p>
-        </div>
-        {(isRejected || isSuspended) && (
-          <div className="space-y-2.5 text-left">
-            {user.rejectionReason && (
-              <div
-                role="note"
-                className="rounded-xl border border-danger-line bg-danger-bg p-3.5"
-              >
-                <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-danger">
-                  {isSuspended ? (
-                    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+        {!isSuspended && authUser && (!isLecturerRequest || staffPath === 'id' || staffPath === 'document') && (
+          <section
+            aria-label="Verification proof"
+            className="space-y-3 rounded-[22px] bg-surface p-4 shadow-[0_0_0_0.5px_var(--gx-hairline)]"
+          >
+            <h2 className="text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+              Verification proof
+            </h2>
+
+            {attachedFileName && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  {proofPreviewUrl && !attachedIsPdf ? (
+                    <img
+                      src={proofPreviewUrl}
+                      alt="Preview of attached proof"
+                      className="h-16 w-16 shrink-0 rounded-[14px] object-cover shadow-[0_0_0_0.5px_var(--gx-hairline)]"
+                    />
                   ) : (
-                    <XCircle className="h-3 w-3" aria-hidden="true" />
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-tint-bg text-brand">
+                      <IdCard className="h-5 w-5" aria-hidden="true" />
+                    </span>
                   )}
-                  {isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
-                </p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-ink">
-                  {user.rejectionReason}
-                </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-[14px] font-semibold leading-snug text-ink">
+                      {attachedFileName}
+                    </p>
+                    <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
+                      {needsReplacement
+                        ? 'Upload a replacement to resubmit'
+                        : 'Attached for reviewer verification'}
+                    </p>
+                    {proofPreviewUrl && attachedIsPdf && (
+                      <a
+                        href={proofPreviewUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-semibold text-brand hover:underline ${focusRing}`}
+                      >
+                        Open PDF
+                      </a>
+                    )}
+                    {!proofPreviewUrl && proofPreviewLoading && (
+                      <p className="mt-1 text-[12px] text-ink-2">Loading preview…</p>
+                    )}
+                  </div>
+                </div>
+
+                {!showPickers &&
+                  (submitFailed ? (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      full
+                      loading={uploadingIdCard}
+                      loadingLabel={uploadStep || 'Submitting…'}
+                      onClick={() => void submitOnly()}
+                      className="min-h-[44px]"
+                    >
+                      Retry submission
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="gray"
+                      size="sm"
+                      full
+                      disabled={uploadingIdCard}
+                      onClick={() => {
+                        haptic('selection');
+                        setChoosingReplacement(true);
+                        setFeedback(null);
+                      }}
+                      className="min-h-[44px]"
+                    >
+                      Replace file
+                    </Button>
+                  ))}
               </div>
             )}
-            <p className="text-[13px] text-ink-body text-center leading-relaxed">
-              Think this is a mistake? Contact support at{' '}
-              <a
-                href={SUPPORT_MAILTO}
-                className="font-semibold text-brand hover:underline"
-              >
-                {SUPPORT_EMAIL}
-              </a>
-            </p>
-          </div>
-        )}
 
-        {!isSuspended && authUser && isLecturerRequest && <><StaffPathPicker value={staffPath} onChange={setStaffPath}/>
-          {method && <p>Evidence received: {method}. Final admin review is required.</p>}
-          <StaffProofAction path={staffPath} state={vouchState} onUpdate={()=>void check()}/></>}
-        {!isSuspended && authUser && (!isLecturerRequest || staffPath==='id' || staffPath==='document') && (
-          <section aria-label="Verification proof" className="border-t border-line pt-4 space-y-2">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              {attachedFileName && <div className="flex items-start gap-2.5 min-w-0">
-                <IdCard className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                <div className="min-w-0 space-y-1">
-                  {attachedFileName ? (
-                    <>
-                      {proofPreviewUrl && !attachedIsPdf ? (
-                        <img
-                          src={proofPreviewUrl}
-                          alt="Preview of attached proof"
-                          className="mt-1 h-28 w-28 rounded-xl border border-line object-cover"
-                        />
-                      ) : proofPreviewUrl && attachedIsPdf ? (
-                        <a
-                          href={proofPreviewUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
-                        >
-                          <IdCard className="w-3.5 h-3.5" /> Open PDF
-                        </a>
-                      ) : proofPreviewLoading ? (
-                        <p className="mt-1 text-xs text-ink-muted">Loading preview…</p>
-                      ) : null}
-                      <p className="text-[13px] font-semibold text-ink leading-snug break-all">
-                        {attachedFileName}
-                      </p>
-                      <p className="text-[13px] text-ink-muted leading-relaxed">
-                        {needsReplacement ? 'Upload a replacement to resubmit' : 'Attached for reviewer verification'}
-                      </p>
-                    </>
-                  ) : null}
-                </div>
-              </div>}
-              {!showPickers && (submitFailed ? (
-                <Button type="button" loading={uploadingIdCard} onClick={() => void submitOnly()}>
-                  Retry submission
-                </Button>
-              ) : (
-                <Button type="button" variant="outline" disabled={uploadingIdCard}
-                  onClick={() => { setChoosingReplacement(true); setFeedback(null); }}>
-                  Replace file
-                </Button>
-              ))}
-            </div>
             {showPickers && (
               <div className="space-y-2">
                 <ProofDropzone
+                  variant="hero"
                   file={null}
-                  onFile={(file) => { if (file) void handleProofFile(file); }}
-                  accept={isLecturerRequest && staffPath === 'id' ? ['image/*'] : ['image/*', 'application/pdf']}
+                  onFile={(file) => {
+                    if (file) void handleProofFile(file);
+                  }}
+                  accept={
+                    isLecturerRequest && staffPath === 'id'
+                      ? ['image/*']
+                      : ['image/*', 'application/pdf']
+                  }
                   disabled={uploadingIdCard}
                   title={isRejected ? 'Upload a replacement' : 'Upload proof of status'}
                   required
                   chooseLabel={isRejected ? 'Choose replacement' : 'Choose photo or PDF'}
-                  onCancel={() => noFile(isLecturerRequest && staffPath === 'id' ? 'image/*' : 'image/*,application/pdf')}
+                  onCancel={() =>
+                    noFile(
+                      isLecturerRequest && staffPath === 'id'
+                        ? 'image/*'
+                        : 'image/*,application/pdf',
+                    )
+                  }
                 />
                 {choosingReplacement && !needsReplacement && (
-                  <Button type="button" variant="ghost" disabled={uploadingIdCard}
-                    onClick={() => { setChoosingReplacement(false); setFeedback(null); }}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    full
+                    disabled={uploadingIdCard}
+                    onClick={() => {
+                      setChoosingReplacement(false);
+                      setFeedback(null);
+                    }}
+                    className="min-h-[44px]"
+                  >
                     Cancel
                   </Button>
                 )}
               </div>
             )}
-            {uploadStep && <p role="status" className="text-sm font-semibold">{uploadStep}</p>}
-            {compressionNote && <p role="status" className="text-xs text-ink-muted">{compressionNote}</p>}
-            {showPickers && <p className="text-xs text-ink-muted leading-relaxed">
-              Private verification file. Scheduled for deletion within 24 hours after approval; replaced copies too.
-            </p>}
+
+            {uploadStep && (
+              <p role="status" className="text-[14px] font-semibold text-brand">
+                {uploadStep}
+              </p>
+            )}
+            {compressionNote && (
+              <p role="status" className="text-[13px] text-ink-2">
+                {compressionNote}
+              </p>
+            )}
+            {showPickers && (
+              <p className="text-[12px] leading-relaxed text-ink-2">
+                Private verification file. Scheduled for deletion within 24 hours after approval; replaced copies too.
+              </p>
+            )}
           </section>
         )}
 
@@ -747,192 +817,353 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           </Alert>
         )}
 
-        <div className="border-t border-line pt-4 space-y-2.5 text-[13px]">
-          <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">Full name</span>
-            <span className="font-semibold text-ink text-right">
-              {toTitleCase(user.fullName)}
-            </span>
-          </div>
-          <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">
-              {user.accountType === 'staff' ? 'Staff ID' : 'Matric No.'}
-            </span>
-            <span className="font-mono font-medium text-ink text-right">{user.idNumber}</span>
-          </div>
-          <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">Requested role</span>
-            <span className="font-semibold text-ink text-right">
-              {isLecturerRequest ? 'Lecturer / Staff' : 'Student'}
-            </span>
-          </div>
+        <section aria-label="Your details">
+          <h2 className="px-1 pb-2 pt-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+            Your details
+          </h2>
+          <div className="gx-inset-group">
+            {summaryRow('Full name', toTitleCase(user.fullName))}
+            {summaryRow(
+              user.accountType === 'staff' ? 'Staff ID' : 'Matric No.',
+              <span className="font-mono text-[13px]">{user.idNumber}</span>,
+            )}
+            {summaryRow('Role', isLecturerRequest ? 'Lecturer / Staff' : 'Student')}
+            {summaryRow(
+              'Status',
+              <Badge tone={statusBadgeTone} className="capitalize">
+                {hasIdCard === null
+                  ? 'Checking…'
+                  : isPending && !hasIdCard
+                    ? 'Incomplete'
+                    : user.status}
+              </Badge>,
+            )}
 
-          {!editingDetails ? (
-            <>
-              <div className="flex justify-between gap-3">
-                <span className="text-ink-muted">
-                  {user.accountType === 'staff' ? 'Department / Office' : 'Department'}
-                </span>
-                <span className="font-medium text-ink text-right">
-                  {displayDepartment}
-                </span>
-              </div>
-              <div className="flex justify-between items-center gap-3">
-                <span className="text-ink-muted">Level</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-ink text-right">
-                    {formatLevelLabel(displayLevel, user.is_alumni)}
-                  </span>
-                  {canEditStudentDetails && (
-                    <Button type="button" variant="ghost" size="sm" onClick={handleOpenEditDetails}
-                      className="text-brand hover:bg-transparent px-2">
-                      <Edit3 className="w-3 h-3" />
-                      <span>Edit details</span>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            <form
-              onSubmit={handleSaveDetails}
-              className="rounded-[24px] border border-line bg-surface p-4 space-y-3"
-            >
-              <Field label="Department" htmlFor="edit-pending-department">
-                <DepartmentPicker
-                  id="edit-pending-department"
-                  departments={departments}
-                  value={editDepartment}
-                  onChange={setEditDepartment}
-                />
-              </Field>
-
-              <Field label="Level" htmlFor="edit-pending-level">
-                <div className="relative">
-                  <Select
-                    id="edit-pending-level"
-                    value={editLevel}
-                    onChange={(e) => setEditLevel(e.target.value as AcademicLevel | '')}
-                    className="appearance-none w-full pr-10 font-medium tabular-nums"
-                  >
-                    <option value="">Select level</option>
-                    {availableLevels.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {isGraduateLevel(lvl)?lvl:`${lvl} Level`}
-                      </option>
-                    ))}
-                  </Select>
-                  <ChevronDown className="w-4 h-4 text-ink-muted shrink-0 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </Field>
-
-              {detailsError && <Alert variant="error">{detailsError}</Alert>}
-
-              <div className="flex items-center justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={savingDetails}
-                  onClick={() => {
-                    setEditingDetails(false);
-                    setDetailsError(null);
-                  }}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" loading={savingDetails} loadingLabel="Saving…">
-                  Save
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {user.email && (
-            <div className="flex justify-between gap-3">
-              <span className="text-ink-muted">GSU email</span>
-              <span className="font-mono text-xs text-ink text-right break-all">
-                {user.email}
-              </span>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-ink-muted shrink-0">Recovery email</span>
-              <div className="flex items-center gap-1 min-w-0">
-                {!editingRecovery && (
-                  <span className="truncate text-[13px] font-medium text-ink">
-                    {loadingRecovery ? 'Loading…' : recoveryEmail || 'Not set'}
-                  </span>
+            {!editingDetails ? (
+              <>
+                {summaryRow(
+                  user.accountType === 'staff' ? 'Dept / Office' : 'Department',
+                  displayDepartment,
                 )}
-                {!editingRecovery && authUser && !loadingRecovery && (
-                  <Button type="button" variant="ghost" size="sm" onClick={handleOpenEditRecovery}
-                    className="text-brand hover:bg-transparent px-2 whitespace-nowrap shrink-0">
-                    <Edit3 className="w-3 h-3" />
-                    <span>Edit</span>
+                {summaryRow('Level', formatLevelLabel(displayLevel, user.is_alumni))}
+              </>
+            ) : (
+              <form onSubmit={handleSaveDetails} className="gx-inset-row block py-2">
+                <div className="-mx-4">
+                  <Field
+                    label="Department"
+                    insetLabel="Department"
+                    htmlFor="edit-pending-department"
+                  >
+                    <DepartmentPicker
+                      variant="inset"
+                      id="edit-pending-department"
+                      departments={departments}
+                      value={editDepartment}
+                      onChange={setEditDepartment}
+                    />
+                  </Field>
+                  <div className="gx-inset-row">
+                    <label
+                      htmlFor="edit-pending-level"
+                      className="gx-inset-label"
+                    >
+                      Level
+                    </label>
+                    <div className="relative min-w-0 flex-1">
+                      <select
+                        id="edit-pending-level"
+                        aria-label="Level"
+                        value={editLevel}
+                        onChange={(e) =>
+                          setEditLevel(e.target.value as AcademicLevel | '')
+                        }
+                        className={`min-h-[54px] w-full appearance-none bg-transparent pr-8 text-[16px] text-ink cursor-pointer ${focusRing}`}
+                      >
+                        <option value="">Choose…</option>
+                        {availableLevels.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {isGraduateLevel(lvl) ? lvl : `${lvl} Level`}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+                      />
+                    </div>
+                  </div>
+                </div>
+                {detailsError && (
+                  <div className="-mx-4 mt-2">
+                    <p role="alert" className="gx-err-text">
+                      {detailsError}
+                    </p>
+                  </div>
+                )}
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="gray"
+                    size="sm"
+                    disabled={savingDetails}
+                    onClick={() => {
+                      setEditingDetails(false);
+                      setDetailsError(null);
+                    }}
+                    className="min-h-[44px]"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    loading={savingDetails}
+                    loadingLabel="Saving…"
+                    className="min-h-[44px]"
+                  >
+                    Save
+                  </Button>
+                </div>
+              </form>
+            )}
+
+            {user.email &&
+              summaryRow(
+                'GSU email',
+                <span className="break-all font-mono text-[12px]">{user.email}</span>,
+              )}
+
+            {!editingRecovery ? (
+              <div className="gx-inset-row py-1.5">
+                <span className="w-[108px] shrink-0 text-[14px] text-ink-2">
+                  Recovery email
+                </span>
+                <span className="min-w-0 flex-1 truncate text-right text-[14px] font-medium text-ink">
+                  {loadingRecovery ? 'Loading…' : recoveryEmail || 'Not set'}
+                </span>
+                {authUser && !loadingRecovery && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleOpenEditRecovery}
+                    className="-mr-2 min-h-[44px] shrink-0 px-3 text-brand"
+                  >
+                    Edit
                   </Button>
                 )}
               </div>
-            </div>
-            {editingRecovery && (
-              <form onSubmit={handleSaveRecovery} className="space-y-2 pt-0.5">
-                <Field label="Current password" htmlFor="status-recovery-password">
+            ) : (
+              <form onSubmit={handleSaveRecovery} className="relative">
+                <Field
+                  label="Recovery email"
+                  insetLabel="Email"
+                  htmlFor="status-recovery-email"
+                  error={recoveryError ?? undefined}
+                >
                   <Input
-                    id="status-recovery-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={recoveryPassword}
-                    onChange={e=>setRecoveryPassword(e.target.value)}
-                  />
-                </Field>
-                <Field label="Recovery email" htmlFor="status-recovery-email" error={recoveryError ?? undefined}>
-                  <Input
+                    inset
                     id="status-recovery-email"
                     type="email"
                     required
                     maxLength={120}
+                    autoComplete="email"
                     value={recoveryInput}
                     onChange={(e) => setRecoveryInput(e.target.value)}
                     placeholder="e.g. yourname@gmail.com"
                   />
                 </Field>
-                {recoveryCheck.widget}
-                <div className="flex justify-end gap-2">
-                  <Button type="submit" size="sm" loading={savingRecovery} loadingLabel="Saving…">
-                    Save
-                  </Button>
-                  <Button type="button" variant="outline" size="sm" disabled={savingRecovery}
+                <Field
+                  label="Current password"
+                  insetLabel="Password"
+                  htmlFor="status-recovery-password"
+                >
+                  <Input
+                    inset
+                    id="status-recovery-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={recoveryPassword}
+                    onChange={(e) => setRecoveryPassword(e.target.value)}
+                    placeholder="Required to confirm"
+                  />
+                </Field>
+                <div className="px-4 pt-2 empty:hidden">{recoveryCheck.widget}</div>
+                <div className="flex justify-end gap-2 px-4 pb-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="gray"
+                    size="sm"
+                    disabled={savingRecovery}
                     onClick={() => {
-                      setEditingRecovery(false); setRecoveryPassword('');
+                      setEditingRecovery(false);
+                      setRecoveryPassword('');
                       setRecoveryError(null);
-                    }}>
+                    }}
+                    className="min-h-[44px]"
+                  >
                     Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    loading={savingRecovery}
+                    loadingLabel="Saving…"
+                    className="min-h-[44px]"
+                  >
+                    Save
                   </Button>
                 </div>
               </form>
             )}
-            <p className="text-[13px] text-ink-muted">
-              Password reset links are sent here. You’ll be asked to verify this inbox after approval.
-            </p>
           </div>
+          <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
+            Password reset links are sent to your recovery email. You’ll be asked to verify this inbox after approval.
+          </p>
+        </section>
 
-          <div className="flex justify-between items-center gap-3">
-            <span className="text-ink-muted">Status</span>
-            <Badge tone={statusBadgeTone} className="capitalize px-2.5">
-              {hasIdCard===null?'Checking…':isPending && !hasIdCard?'Incomplete':user.status}
-            </Badge>
-          </div>
+        {/* Final CTA stack: 50–54px solid primary, tint secondary, gray sign out. */}
+        <div className="space-y-3 pt-1">
+          {isSuspended ? (
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                full
+                onClick={() => {
+                  haptic('light');
+                  window.location.href = appealMailto;
+                }}
+                className="min-h-[54px]"
+              >
+                Appeal this decision
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                full
+                onClick={() => void check(true)}
+                loading={checking}
+                loadingLabel="Checking…"
+                className="min-h-[50px]"
+              >
+                Check status
+              </Button>
+            </>
+          ) : isRejected ? (
+            <>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                full
+                disabled={!attachedFileName || uploadingIdCard}
+                loading={uploadingIdCard && Boolean(attachedFileName)}
+                loadingLabel={uploadStep || 'Submitting…'}
+                onClick={() => void (attachedFileName ? submitOnly() : check(true))}
+                className="min-h-[54px]"
+              >
+                Resubmit for review
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                full
+                onClick={() => void check(true)}
+                loading={checking}
+                loadingLabel="Checking…"
+                className="min-h-[50px]"
+              >
+                Check status
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              full
+              onClick={() => void check(true)}
+              loading={checking}
+              loadingLabel="Checking…"
+              className="min-h-[54px]"
+            >
+              Check status
+            </Button>
+          )}
+
+          {canEditStudentDetails && !editingDetails && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              full
+              onClick={() => {
+                haptic('selection');
+                handleOpenEditDetails();
+              }}
+              className="min-h-[50px]"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              <span>Correct my details</span>
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="gray"
+            size="lg"
+            full
+            onClick={async () => {
+              haptic('light');
+              await updateUserLastSeen(user.uid).catch(() => undefined);
+              await signOutUser();
+            }}
+            className="min-h-[54px]"
+          >
+            Sign out
+          </Button>
+
+          <p role="status" aria-live="polite" className="text-center text-[13px] leading-snug text-ink-2 empty:hidden">
+            {checkMessage}
+          </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          full
-          onClick={async () => {
-            await updateUserLastSeen(user.uid).catch(() => undefined);
-            await signOutUser();
-          }}
-        >
-          <span>Sign out</span>
-        </Button>
+        <footer className="space-y-1.5 px-4 pb-4 text-center text-[13px] leading-relaxed text-ink-2">
+          {isSuspended && (
+            <p>
+              Read the{' '}
+              <a
+                href="#sheet-terms"
+                data-sheet="terms"
+                className={`inline-flex min-h-[44px] items-center px-1 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
+              >
+                Terms of Use
+              </a>
+            </p>
+          )}
+          {(isRejected || isSuspended) && (
+            <p>
+              Think this is a mistake? Contact support at{' '}
+              <a
+                href={SUPPORT_MAILTO}
+                className={`inline-flex min-h-[44px] items-center -my-3 px-0.5 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
+              >
+                {SUPPORT_EMAIL}
+              </a>
+            </p>
+          )}
+          {isPending && (
+            <p>
+              Private verification file. Scheduled for deletion within 24 hours of a decision.
+            </p>
+          )}
+        </footer>
       </div>
     </div>
   );

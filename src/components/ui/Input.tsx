@@ -14,6 +14,8 @@ export interface InputProps
   trailing?: React.ReactNode;
   /** Extra classes for the wrapper, not the input. */
   wrapperClassName?: string;
+  /** Final §7.17 inset grouped-field row: borderless control inside a 22px group. */
+  inset?: boolean;
 }
 
 export function Input({
@@ -24,14 +26,38 @@ export function Input({
   id,
   invalid,
   describedBy,
+  inset = false,
+  'aria-label': ariaLabel,
   ...rest
 }: InputProps) {
   const ctx = useFieldControl();
   const resolvedId = id ?? ctx?.controlId;
+  const resolvedAriaLabel = ariaLabel ?? (ctx?.ariaLabel && ctx.ariaLabel.length > 0 ? ctx.ariaLabel : undefined);
   const resolvedInvalid = invalid ?? ctx?.invalid;
   const resolvedDescribedBy = describedBy ?? ctx?.describedBy;
   const padding = Icon ? 'pl-10' : '';
   const trailingPad = trailing ? 'pr-12' : '';
+
+  if (inset) {
+    return (
+      <div className={`relative flex min-w-0 flex-1 items-center ${wrapperClassName}`}>
+        {Icon && (
+          <Icon className="pointer-events-none mr-2 h-4 w-4 shrink-0 text-ink-3" />
+        )}
+        <input
+          id={resolvedId}
+          aria-label={resolvedAriaLabel}
+          aria-invalid={resolvedInvalid || undefined}
+          aria-describedby={resolvedDescribedBy}
+          className={`min-h-[48px] w-full min-w-0 flex-1 rounded-lg bg-transparent px-1 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus ${trailing ? 'pr-11' : ''} ${className}`}
+          {...rest}
+        />
+        {trailing && (
+          <div className="absolute right-0 top-1/2 -translate-y-1/2">{trailing}</div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`relative ${wrapperClassName}`}>

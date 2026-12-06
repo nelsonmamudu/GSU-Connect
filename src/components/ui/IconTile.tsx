@@ -51,7 +51,7 @@ export function IconTile({ icon: Icon, tone = 'green', size = 'md', className = 
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center ${s.box} ${tones[tone]} ${className}`}
+      className={`pointer-events-none grid shrink-0 place-items-center ${s.box} ${tones[tone]} ${className}`}
     >
       <Icon className={s.icon} aria-hidden="true" />
     </span>

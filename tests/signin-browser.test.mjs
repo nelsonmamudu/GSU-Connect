@@ -153,7 +153,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   await page.waitForTimeout(1200);
   assert.match(await page.getByRole('button', {name:/Resend link in/}).innerText(),/0:(5[78]|59)/);
   await page.getByRole('button', {name:'Back to sign in'}).click();
-  await page.getByRole('heading', {name:'Welcome back'}).waitFor();
+  await page.getByRole('heading', {name:'Sign in'}).waitFor();
 });
 
 test('Set new password announces strength and updates every checklist rule live', async t => {

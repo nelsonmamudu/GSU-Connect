@@ -194,7 +194,7 @@ export function ProofDropzone({
               <Upload className="h-5 w-5" />
             </span>
             <span className="space-y-1">
-              <span className="block text-[15px] font-semibold text-ink">Choose photo or PDF</span>
+              <span className="block text-[15px] font-semibold text-ink">{chooseLabel || 'Choose photo or PDF'}</span>
               <span className="block text-[12px] text-ink-muted">{acceptHint}</span>
             </span>
             <span className="text-[12px] leading-relaxed text-ink-muted">

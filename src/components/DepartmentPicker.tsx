@@ -11,6 +11,8 @@ interface DepartmentPickerProps {
   customPlaceholder?: string;
   /** Keep the popup opaque on flows that intentionally reserve glass for primary controls. */
   solid?: boolean;
+  /** Final §7.17 inset grouped-field row: borderless trigger & custom input. */
+  variant?: 'default' | 'inset';
 }
 
 export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
@@ -21,7 +23,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   customOptionLabel = 'Other (Type your department)',
   customPlaceholder = 'Enter your department name (e.g. Environmental Management)',
   solid: _solid = false,
+  variant = 'default',
 }) => {
+  const inset = variant === 'inset';
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [isOtherMode, setIsOtherMode] = useState(false);
@@ -147,7 +151,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="relative space-y-2">
+    <div ref={containerRef} className={`relative ${inset ? 'min-w-0 flex-1' : 'space-y-2'}`}>
       <button
         id={id}
         ref={triggerRef}
@@ -155,14 +159,16 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-h-[48px] px-4 rounded-[16px] border border-line bg-surface hover:border-line-strong text-left text-[14px] flex items-center justify-between gap-2 focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20 transition-colors cursor-pointer"
+        className={inset
+          ? 'flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 rounded-lg px-1 text-left text-[16px] focus:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer'
+          : 'w-full min-h-[48px] px-4 rounded-[16px] border border-line bg-surface hover:border-line-strong text-left text-[14px] flex items-center justify-between gap-2 focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20 transition-colors cursor-pointer'}
       >
-        <span className="min-w-0 truncate text-ink font-medium">
+        <span className={`min-w-0 truncate ${inset ? (!value && !isOtherMode ? 'text-ink-3' : 'text-ink') : 'text-ink font-medium'}`}>
           {isOtherMode
-            ? 'Other (Custom department)'
+            ? (inset ? (value || 'Other department') : 'Other (Custom department)')
             : matchedItem
               ? matchedItem.name
-              : value || 'Select department'}
+              : value || (inset ? 'Choose…' : 'Select department')}
         </span>
         <ChevronDown
           className={`w-4 h-4 text-ink-muted dark:text-ink-muted shrink-0 transition-transform ${
@@ -178,7 +184,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           onClick={() => setOpen(false)}
           className="fixed inset-0 z-30 bg-black/45"
         />
-        <div className="absolute z-40 left-0 right-0 mt-1.5 overflow-hidden rounded-[28px] border border-line bg-surface shadow-float">
+        <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-md overflow-hidden rounded-[28px] border border-line bg-surface shadow-float sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-1.5 sm:max-w-none">
           <div className="p-2 border-b border-line bg-sunken/60">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -311,7 +317,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
               onChange(e.target.value);
             }}
             placeholder={customPlaceholder}
-            className="w-full min-h-[44px] px-3.5 rounded-[16px] border border-brand bg-surface text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15"
+            className={inset
+              ? 'mt-1 min-h-[44px] w-full min-w-0 rounded-lg bg-transparent px-1 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+              : 'w-full min-h-[44px] px-3.5 rounded-[16px] border border-brand bg-surface text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:ring-2 focus:ring-focus/15'}
           />
         </div>
       )}

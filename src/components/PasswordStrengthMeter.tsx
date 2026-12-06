@@ -29,7 +29,7 @@ export function PasswordStrengthMeter({
   const strength = passwordStrength(value);
   const barTone = (filled: boolean) =>
     !filled
-      ? 'bg-sunken'
+      ? 'bg-fill-2'
       : strength.score <= 1
         ? 'bg-danger'
         : strength.score === 2
@@ -48,7 +48,7 @@ export function PasswordStrengthMeter({
         {[0, 1, 2, 3].map((i) => (
           <span
             key={i}
-            className={`h-1.5 flex-1 rounded-full ${barTone(i < strength.score)}`}
+            className={`h-1 flex-1 rounded-full ${barTone(i < strength.score)}`}
           />
         ))}
       </div>
