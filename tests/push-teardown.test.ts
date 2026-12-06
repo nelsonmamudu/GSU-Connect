@@ -197,6 +197,37 @@ test('3. startup retry: no session call, deletes the FCM token, clears the flag 
   assert.match(fn(push, 'export async function syncExistingPushToken'), /await pushTeardownRetry\(\);/);
 });
 
+test('3b. startup retry while offline: skipped, nothing loaded, flag kept; runs once back online', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const setOnline = (onLine: boolean) =>
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine } });
+  try {
+    store.clear();
+    store.set(PUSH_TEARDOWN_PENDING_KEY, '1');
+    const log: string[] = [];
+    const steps = loader({ deleteFirebaseToken: async () => void log.push('deleteToken') });
+
+    setOnline(false);
+    let loaded = false;
+    const offline = await retryPendingPushTeardown(async (withServer) => {
+      loaded = true;
+      return steps(withServer);
+    });
+    assert.equal(offline, false);
+    assert.equal(loaded, false, 'the push chunk is not even loaded');
+    assert.deepEqual(log, []);
+    assert.equal(isPushTeardownPending(), true, 'flag left for a later launch');
+
+    setOnline(true);
+    assert.equal(await retryPendingPushTeardown(steps), true);
+    assert.deepEqual(log, ['deleteToken']);
+    assert.equal(isPushTeardownPending(), false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    else delete (globalThis as { navigator?: unknown }).navigator;
+  }
+});
+
 // 4 ---------------------------------------------------------------------------
 test('4. Android: mocked Capacitor plugin gets disable, unregister, then the tray cleared', async () => {
   const calls: string[] = [];

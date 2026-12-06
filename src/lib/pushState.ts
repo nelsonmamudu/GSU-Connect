@@ -111,6 +111,10 @@ export type PushTeardownLoader = (withServer: boolean) => Promise<PushTeardownSt
 const loadPushSteps: PushTeardownLoader = async (withServer) =>
   (await import('./push')).pushTeardownSteps(withServer);
 
+/** Only an explicit `false` counts: `onLine === true` does not prove a connection. */
+const isOffline = (): boolean =>
+  (globalThis as { navigator?: { onLine?: boolean } }).navigator?.onLine === false;
+
 const inNativeShell = (): boolean =>
   Boolean(
     (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
@@ -181,6 +185,9 @@ export const pushTeardownRetry = (): Promise<boolean> | null => pendingRetry;
  */
 export function retryPendingPushTeardown(load: PushTeardownLoader = loadPushSteps): Promise<boolean> {
   if (!isPushTeardownPending()) return Promise.resolve(true);
+  // Offline: Android's unregister() resolves before FCM is reached, so a retry
+  // now could clear the flag without deleting anything. Leave it for a later launch.
+  if (isOffline()) return Promise.resolve(false);
   pendingRetry = teardownWith(load, false).catch(() => false);
   return pendingRetry;
 }

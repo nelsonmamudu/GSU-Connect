@@ -13,6 +13,16 @@ const migration = readFileSync(
   new URL('../migrations/20261246_push_session_teardown.sql', import.meta.url),
   'utf8'
 );
+const rollback = readFileSync(
+  new URL('../rollbacks/20261246_push_session_teardown_down.sql', import.meta.url),
+  'utf8'
+);
+
+// md5(pg_get_functiondef(...)) of the live production definitions before 20261246.
+const LIVE_MD5 = {
+  register_push_device: 'e49580156f86d475808a83ba2d8b7cab',
+  delete_own_account: '36eef25c153a5c4c99e02e005bcacd76',
+};
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const tok = (name) => `fcm-token-${name}-${'x'.repeat(24)}`;
@@ -275,6 +285,43 @@ const deliverable = async (db, sql, users) => {
   await assert.rejects(db.query('select token from public.push_devices'), /permission denied/);
   await reset(sql);
   console.log('ok 6 - push_deliverable_devices is service-role only; the table stays closed to clients');
+  await db.close();
+}
+
+// 7. The rollback restores the live definitions byte for byte and removes the rest.
+{
+  const { db, sql } = await makeDb();
+  await register(db, sql, live, sess(1), tok('live'));
+  await sql(rollback);
+
+  const { rows: col } = await db.query(
+    `select 1 from information_schema.columns where table_schema = 'public' and table_name = 'push_devices' and column_name = 'session_id'`
+  );
+  assert.equal(col.length, 0, 'session_id dropped');
+  const { rows: fn } = await db.query(
+    `select 1 from pg_proc where proname = 'push_deliverable_devices'`
+  );
+  assert.equal(fn.length, 0, 'push_deliverable_devices dropped');
+  const { rows: defs } = await db.query(
+    `select proname, md5(pg_get_functiondef(oid)) as md5 from pg_proc
+      where pronamespace = 'public'::regnamespace and proname in ('register_push_device', 'delete_own_account')`
+  );
+  assert.deepEqual(
+    Object.fromEntries(defs.map((r) => [r.proname, r.md5])),
+    LIVE_MD5,
+    'restored definitions are identical to production before 20261246'
+  );
+
+  // The restored functions still work against the restored table.
+  await register(db, sql, mover, sess(8), tok('live'));
+  const { rows } = await db.query('select user_id from public.push_devices where token = $1', [tok('live')]);
+  assert.equal(rows[0].user_id, mover, 'old register still moves the token');
+  for (const role of ['anon']) {
+    await sql(`set role ${role}`);
+    await assert.rejects(db.query(`select public.register_push_device('${tok('x')}')`), /permission denied/);
+    await reset(sql);
+  }
+  console.log('ok 7 - rollback restores the live functions exactly and drops the column and the sender function');
   await db.close();
 }
 
