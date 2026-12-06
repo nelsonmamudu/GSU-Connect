@@ -7,7 +7,6 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -32,6 +31,8 @@ import { useFounderAccount } from '../hooks/useFounder';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { SectionTitle } from './ui/SectionTitle';
+import { IconTile } from './ui/IconTile';
+import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
 
 interface PeopleViewProps {
@@ -51,6 +52,14 @@ interface PeopleViewProps {
   filtersOpen?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
   onActiveFiltersChange?: (active: boolean) => void;
+  /** Final §7.9 pushed Study partners layout (courses card on top, Message pills). */
+  variant?: 'explore' | 'partners';
+  /** Explore owns the search field above People / Market / Rides (Final §7.5). */
+  hideSearch?: boolean;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  /** `Edit courses` on the Study buddies rail pushes Study partners. */
+  onOpenStudyPartners?: () => void;
 }
 
 function formatOfflineLastSeen(diffMs: number): string {
@@ -77,9 +86,20 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   filtersOpen: filtersOpenProp,
   onFiltersOpenChange,
   onActiveFiltersChange,
+  variant = 'explore',
+  hideSearch = false,
+  search: searchProp,
+  onSearchChange,
+  onOpenStudyPartners,
 }) => {
   const founderUid = useFounderAccount();
-  const [search, setSearch] = useState('');
+  const isPartners = variant === 'partners';
+  const [localSearch, setLocalSearch] = useState('');
+  const search = searchProp ?? localSearch;
+  const setSearch = (value: string) => {
+    if (onSearchChange) onSearchChange(value);
+    else setLocalSearch(value);
+  };
   const [remoteSearchUsers, setRemoteSearchUsers] = useState<AppUser[] | null>(null);
   const [searchingRemote, setSearchingRemote] = useState(false);
   const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>(initialSegment);
@@ -182,10 +202,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       .filter((u) => u.uid !== currentUser.uid)
       .filter((u) => {
         if (segment === 'dept') return u.department === currentUser.department;
-        if (segment === 'staff') {
+        if (!isPartners && segment === 'staff') {
           return u.accountType === 'staff' || u.role === 'lecturer' || isAdminUser(u);
         }
-        if (segment === 'study') {
+        if (isPartners || segment === 'study') {
           if (u.accountType === 'staff' && (!u.studyCourses || u.studyCourses.length === 0)) {
             return false;
           }
@@ -214,7 +234,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         );
       });
 
-    if (segment === 'study') {
+    if (isPartners || segment === 'study') {
       return [...list].sort((a, b) => {
         const aCourses = a.studyCourses || [];
         const bCourses = b.studyCourses || [];
@@ -233,6 +253,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
     return list.sort((a, b) => a.fullName.localeCompare(b.fullName));
   }, [
+    isPartners,
     combinedDirectory,
     currentUser.uid,
     currentUser.department,
@@ -279,6 +300,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   }, [combinedDirectory, currentUser.uid, currentUser.department, myCourseSet, onlineUserIds]);
 
   const showBuddyRail =
+    !isPartners &&
     segment === 'all' &&
     !search.trim() &&
     facultyFilter === 'All' &&
@@ -338,8 +360,150 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     }
   };
 
+  const studyPartnerTools = (
+    <div className="space-y-3">
+          <form
+            onSubmit={handleSaveStudyProfile}
+            aria-label="My study courses"
+            className="space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <IconTile icon={BookOpen} tone="green" size="sm" />
+                <h3 className="text-[17px] font-semibold text-ink">My study courses</h3>
+                <span className="rounded-full bg-tint-bg px-2.5 py-0.5 text-[12px] font-bold text-brand">
+                  Open
+                </span>
+              </div>
+              {studySavedBanner && (
+                <span role="status" className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand">
+                  <Check className="w-4 h-4" />
+                  <span>Saved</span>
+                </span>
+              )}
+            </div>
+            <p className="text-[13px] leading-snug text-ink-2">
+              Add the courses you’re reading (max 8) so classmates can match with you.
+            </p>
+
+            {myCourses.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {myCourses.map((course) => (
+                  <span
+                    key={course}
+                    className="chip-selected inline-flex min-h-[44px] items-center gap-0.5 rounded-full pl-3.5 pr-0.5 text-[14px] font-semibold"
+                  >
+                    <span>{course}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMyCourses((prev) => prev.filter((c) => c !== course))
+                      }
+                      aria-label={`Remove ${course}`}
+                      className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-5 flex gap-1.5">
+                <input
+                  type="text"
+                  maxLength={20}
+                  value={newCourseInput}
+                  onChange={(e) => setNewCourseInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddCourseChip();
+                    }
+                  }}
+                  placeholder="Add course (e.g. CHM 201)"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-[14px] bg-fill px-3 text-[14px] font-semibold uppercase text-ink placeholder:normal-case placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCourseChip}
+                  disabled={myCourses.length >= 8}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-fill px-3.5 text-[14px] font-semibold text-ink disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add</span>
+                </button>
+              </div>
+
+              <div className="sm:col-span-5 relative">
+                <MapPin className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={myStudySpot}
+                  onChange={(e) => setMyStudySpot(e.target.value)}
+                  placeholder="Spot (e.g. Library, 2nd floor)"
+                  className="min-h-[44px] w-full rounded-[14px] bg-fill pl-8 pr-3 text-[14px] text-ink placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <button
+                  type="submit"
+                  disabled={savingStudyProfile}
+                  className="min-h-[44px] w-full rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
+                >
+                  {savingStudyProfile ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Study Match Filters */}
+          <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center">
+            <div className="flex-1 relative">
+              <input
+                type="text"
+                value={studyCourseFilter}
+                onChange={(e) => setStudyCourseFilter(e.target.value)}
+                placeholder="Filter by course code (e.g. CSC 301)"
+                className="min-h-[44px] w-full rounded-[14px] bg-fill pl-3.5 pr-10 text-[14px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+              />
+              {studyCourseFilter && (
+                <button
+                  type="button"
+                  onClick={() => setStudyCourseFilter('')}
+                  aria-label="Clear course code filter"
+                  className="h-11 w-11 rounded-full flex items-center justify-center text-ink-3 hover:text-ink absolute right-0.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5">
+              {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setStudyLevelFilter(lvl)}
+                  className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                    studyLevelFilter === lvl
+                      ? 'chip-selected'
+                      : 'bg-sunken border-line text-ink-2'
+                  }`}
+                >
+                  {lvl === 'All' ? 'All Levels' : `${lvl}L`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+  );
+
   return (
     <div className="space-y-4">
+      {isPartners && studyPartnerTools}
       {actionError && (
         <div
           role="alert"
@@ -357,9 +521,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       )}
 
-      {/* Search: name, department or course code (§10) */}
+      {/* Search: name, department or course code (Final `.search` 20px --fill bar) */}
+      {!hideSearch && !isPartners && (
       <div className="flex items-center gap-2">
-        <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-4 text-ink-3 shadow-card focus-within:border-focus">
+        <label className="relative flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-[20px] bg-fill px-3 text-ink-2 focus-within:ring-2 focus-within:ring-brand/30">
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           <input
             type="search"
@@ -389,10 +554,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             }}
             aria-expanded={moreFiltersOpen}
             aria-label="Faculty and role filters"
-            className={`gx-press relative grid h-12 w-12 shrink-0 place-items-center rounded-full border ${
+            className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${
               moreFiltersOpen || filtersActive
-                ? 'chip-selected border-transparent'
-                : 'border-line bg-surface text-ink-2 shadow-card'
+                ? 'chip-selected'
+                : 'bg-fill text-ink-2'
             }`}
           >
             <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
@@ -402,14 +567,15 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           </button>
         )}
       </div>
+      )}
 
       {(moreFiltersOpen || filtersActive) && (
-        <div className="flex flex-wrap gap-2 rounded-[24px] border border-line/70 bg-surface p-3 shadow-card">
+        <div className="flex flex-wrap gap-2 rounded-[22px] bg-surface p-3 ring-[0.5px] ring-line">
           <select
             aria-label="Filter directory by faculty"
             value={facultyFilter}
             onChange={(e) => setFacultyFilter(e.target.value)}
-            className="min-h-[44px] flex-1 rounded-full border border-line bg-sunken px-4 text-[13px] font-semibold text-ink focus:outline-none focus:border-focus cursor-pointer"
+            className="min-h-[44px] flex-1 cursor-pointer rounded-[14px] bg-fill px-3.5 text-[14px] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
           >
             <option value="All">All faculties</option>
             {Array.from(
@@ -426,7 +592,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             aria-label="Filter directory by role"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="min-h-[44px] flex-1 rounded-full border border-line bg-sunken px-4 text-[13px] font-semibold text-ink focus:outline-none focus:border-focus cursor-pointer"
+            className="min-h-[44px] flex-1 cursor-pointer rounded-[14px] bg-fill px-3.5 text-[14px] font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
           >
             <option value="All">All roles</option>
             {USER_ROLES.map((role) => (
@@ -441,22 +607,25 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       {/* Study buddies: coursemates who share classes with you (§10) */}
       {showBuddyRail && (
         <section aria-label="Study buddies" className="pt-1">
-          <SectionTitle action="Edit courses" onAction={() => setSegment('study')}>
+          <SectionTitle
+            action="Edit courses"
+            onAction={() => (onOpenStudyPartners ? onOpenStudyPartners() : setSegment('study'))}
+          >
             Study buddies
           </SectionTitle>
-          <p className="-mt-2 mb-3 px-1 text-[14px] text-ink-2">
+          <p className="-mt-2 mb-2.5 px-1 text-[13px] text-ink-2">
             {myCourseSet.size > 0
               ? 'Coursemates who share classes with you'
               : 'Add your courses to match with people reading the same thing'}
           </p>
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
             {studyBuddyRail.map((person) => {
               const shared = (person.studyCourses || []).filter((c) => myCourseSet.has(c.toUpperCase()));
               const online = checkOnline(person);
               return (
                 <article
                   key={person.uid}
-                  className="w-[176px] shrink-0 overflow-hidden rounded-[28px] border border-line/70 bg-surface shadow-card"
+                  className="flex w-[152px] shrink-0 flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line"
                 >
                   <button
                     type="button"
@@ -466,48 +635,49 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       setProfileModalUid(person.uid);
                     }}
                     aria-label={`View ${person.fullName}'s profile`}
-                    className="relative grid h-[112px] w-full place-items-center bg-brand-soft/70"
+                    className="gx-press relative -m-2 grid min-h-[80px] min-w-[80px] place-items-center rounded-full"
                   >
-                    <UserAvatar
-                      name={person.fullName}
-                      photoURL={person.photoURL}
-                      avatarId={person.avatarId}
-                      size="2xl"
-                      roundedClass="rounded-full"
-                      fallbackClassName="bg-surface text-brand-ink"
-                    />
-                    {online && (
-                      <span
-                        aria-label="Online"
-                        className="absolute bottom-2.5 right-[calc(50%-36px)] h-3.5 w-3.5 rounded-full bg-brand ring-2 ring-surface"
+                    <span className="relative block">
+                      <UserAvatar
+                        name={person.fullName}
+                        photoURL={person.photoURL}
+                        avatarId={person.avatarId}
+                        size="xl"
+                        roundedClass="rounded-full"
+                        fallbackClassName="bg-brand-soft text-brand-ink"
+                        className="!h-[64px] !w-[64px]"
                       />
-                    )}
-                  </button>
-                  <div className="p-3">
-                    <p className="truncate text-[16px] font-semibold text-ink">
-                      {person.fullName.trim().split(/\s+/)[0]}
-                    </p>
-                    <p className="truncate text-[13px] text-ink-3">
-                      {person.department || person.faculty || 'GSU'} ·{' '}
-                      {formatCompactLevelLabel(person.level, person.is_alumni)}
-                    </p>
-                    <span className="mt-2 inline-flex max-w-full items-center truncate rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-brand-ink">
-                      {shared.length > 0
-                        ? `${shared.length} shared · ${shared[0]}`
-                        : person.department === currentUser.department
-                          ? 'Same department'
-                          : person.studySpot || 'Open to study'}
+                      {online && (
+                        <span
+                          aria-label="Online"
+                          className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-brand-fill ring-2 ring-surface"
+                        />
+                      )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleMessage(person)}
-                      disabled={openingUid === person.uid}
-                      className="gx-press mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-brand text-[14px] font-semibold text-on-brand disabled:opacity-60"
-                    >
-                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                      {openingUid === person.uid ? 'Opening…' : 'Message'}
-                    </button>
-                  </div>
+                  </button>
+                  <p className="w-full truncate text-[15px] font-semibold text-ink">
+                    {person.fullName.trim().split(/\s+/)[0]}
+                  </p>
+                  <p className="w-full truncate text-[12px] text-ink-2">
+                    {person.department || person.faculty || 'GSU'}
+                  </p>
+                  <span className="my-1 inline-flex max-w-full items-center truncate rounded-full bg-fill px-2.5 py-0.5 text-[12px] font-semibold text-ink-2">
+                    {shared.length > 0
+                      ? `${shared.length} shared · ${shared[0]}`
+                      : person.department === currentUser.department
+                        ? 'Same dept'
+                        : person.studySpot || 'Open to study'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleMessage(person)}
+                    disabled={openingUid === person.uid}
+                    aria-label={`Message ${person.fullName}`}
+                    className="gx-press mt-1 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-brand-fill text-[14px] font-bold text-on-brand disabled:opacity-60"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                    {openingUid === person.uid ? 'Opening…' : 'Message'}
+                  </button>
                 </article>
               );
             })}
@@ -515,25 +685,38 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </section>
       )}
 
-      {/* Directory filter chips (§06: selected is ink, not green) */}
       <div>
-        <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">
+        {isPartners ? (
+          <div className="mb-1 flex items-center justify-end px-1">
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
+              <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill' : 'bg-line-strong'}`} />
+              {onlineCount} online
+            </span>
+          </div>
+        ) : (
+          <SectionTitle
+            className="!mb-1"
+            action={`${onlineCount} online`}
+            onAction={undefined}
+          >
             {segment === 'study' ? 'Study partners' : 'Directory'}
-          </h2>
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-3">
-            <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand' : 'bg-line-strong'}`} />
-            {onlineCount} online
-          </span>
-        </div>
-        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8" role="tablist" aria-label="Directory sections">
-          {[
-            { id: 'all', label: 'All', active: segment === 'all' && roleFilter !== 'class_rep', pick: () => { setSegment('all'); setRoleFilter('All'); } },
-            { id: 'dept', label: 'My dept', active: segment === 'dept', pick: () => { setSegment('dept'); setRoleFilter('All'); } },
-            { id: 'reps', label: 'Class reps', active: segment === 'all' && roleFilter === 'class_rep', pick: () => { setSegment('all'); setRoleFilter('class_rep'); } },
-            { id: 'staff', label: 'Lecturers', active: segment === 'staff', pick: () => { setSegment('staff'); setRoleFilter('All'); } },
-            { id: 'study', label: 'Study buddies', active: segment === 'study', pick: () => { setSegment('study'); setRoleFilter('All'); } },
-          ].map((chip) => (
+          </SectionTitle>
+        )}
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5" role="tablist" aria-label="Directory sections">
+          {(isPartners
+            ? [
+                { id: 'all', label: 'All', active: (segment === 'all' || segment === 'study') && roleFilter !== 'class_rep', pick: () => { setSegment('all'); setRoleFilter('All'); } },
+                { id: 'dept', label: 'My dept', active: segment === 'dept', pick: () => { setSegment('dept'); setRoleFilter('All'); } },
+                { id: 'reps', label: 'Class reps', active: roleFilter === 'class_rep', pick: () => { setSegment('all'); setRoleFilter('class_rep'); } },
+              ]
+            : [
+                { id: 'all', label: 'All', active: segment === 'all' && roleFilter !== 'class_rep', pick: () => { setSegment('all'); setRoleFilter('All'); } },
+                { id: 'dept', label: 'My dept', active: segment === 'dept', pick: () => { setSegment('dept'); setRoleFilter('All'); } },
+                { id: 'reps', label: 'Class reps', active: segment === 'all' && roleFilter === 'class_rep', pick: () => { setSegment('all'); setRoleFilter('class_rep'); } },
+                { id: 'staff', label: 'Lecturers', active: segment === 'staff', pick: () => { setSegment('staff'); setRoleFilter('All'); } },
+                { id: 'study', label: 'Study buddies', active: segment === 'study', pick: () => { setSegment('study'); setRoleFilter('All'); } },
+              ]
+          ).map((chip) => (
             <button
               key={chip.id}
               type="button"
@@ -547,170 +730,28 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 chip.active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
               }`}
             >
-              {chip.id === 'study' && <BookOpen className="h-4 w-4" aria-hidden="true" />}
               {chip.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Study Partner Finder Tools & My Study Profile */}
-      {segment === 'study' && (
-        <div className="space-y-3">
-          <form
-            onSubmit={handleSaveStudyProfile}
-            className="space-y-3.5 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card sm:p-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-brand" />
-                <div>
-                  <h3 className="text-sm font-bold text-ink">
-                    My Study Courses &amp; Preferred Spot
-                  </h3>
-                  <p className="text-xs text-ink-muted">
-                    Add courses you are reading (max 8) so classmates in the same course can match with you.
-                  </p>
-                </div>
-              </div>
-              {studySavedBanner && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand">
-                  <Check className="w-4 h-4" />
-                  <span>Study profile saved</span>
-                </span>
-              )}
-            </div>
-
-            {myCourses.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {myCourses.map((course) => (
-                  <span
-                    key={course}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-brand-soft pl-3.5 pr-1 text-[13px] font-bold text-brand-ink"
-                  >
-                    <span>{course}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMyCourses((prev) => prev.filter((c) => c !== course))
-                      }
-                      aria-label={`Remove ${course}`}
-                      className="grid h-11 w-11 place-items-center rounded-full hover:text-danger cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <div className="sm:col-span-5 flex gap-1.5">
-                <input
-                  type="text"
-                  maxLength={20}
-                  value={newCourseInput}
-                  onChange={(e) => setNewCourseInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddCourseChip();
-                    }
-                  }}
-                  placeholder="Add course (e.g. CHM 201)"
-                  className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink uppercase placeholder:normal-case focus:outline-none focus:border-focus"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddCourseChip}
-                  disabled={myCourses.length >= 8}
-                  className="min-h-[44px] px-3 rounded-xl bg-sunken hover:bg-sunken text-xs font-semibold text-ink-soft inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
-
-              <div className="sm:col-span-5 relative">
-                <MapPin className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={myStudySpot}
-                  onChange={(e) => setMyStudySpot(e.target.value)}
-                  placeholder="Preferred spot (e.g. Main Library, Science LT)"
-                  className="w-full min-h-[44px] pl-8 pr-3 rounded-xl border border-line bg-sunken text-xs text-ink focus:outline-none focus:border-focus"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <button
-                  type="submit"
-                  disabled={savingStudyProfile}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold cursor-pointer"
-                >
-                  {savingStudyProfile ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {/* Study Match Filters */}
-          <div className="flex flex-col gap-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card sm:flex-row sm:items-center">
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                value={studyCourseFilter}
-                onChange={(e) => setStudyCourseFilter(e.target.value)}
-                placeholder="Filter by course code (e.g. CHM 201, CSC 301)..."
-                className="w-full min-h-[44px] pl-3.5 pr-9 rounded-xl border border-line bg-sunken text-xs font-semibold text-ink focus:outline-none focus:border-focus"
-              />
-              {studyCourseFilter && (
-                <button
-                  type="button"
-                  onClick={() => setStudyCourseFilter('')}
-                  aria-label="Clear course code filter"
-                  className="h-11 w-11 rounded-full flex items-center justify-center text-ink-3 hover:text-ink absolute right-0.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-              {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setStudyLevelFilter(lvl)}
-                  className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
-                    studyLevelFilter === lvl
-                      ? 'chip-selected'
-                      : 'bg-sunken border-line text-ink-2'
-                  }`}
-                >
-                  {lvl === 'All' ? 'All Levels' : `${lvl}L`}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {!isPartners && segment === 'study' && studyPartnerTools}
 
       {filteredUsers.length === 0 ? (
-        <div className="glass-card p-10 text-center space-y-2">
-          <Users className="w-8 h-8 text-ink-3 mx-auto" />
-          <h3 className="text-base font-bold text-ink">
-            {searchingRemote ? 'Searching campus directory...' : 'No matching members'}
-          </h3>
-          <p className="text-sm text-ink-muted">
-            {segment === 'study'
-              ? 'No students matched that course code or level yet. Try clearing filters or add your own study courses above!'
-              : 'Try another name, or change the faculty or role filter.'}
-          </p>
-        </div>
+        <StateBlock
+          kind="empty"
+          icon={Users}
+          title={searchingRemote ? 'Searching campus directory…' : 'No matching members'}
+          body={
+            isPartners || segment === 'study'
+              ? 'Add your courses above or clear the course and level filters to meet more study partners.'
+              : 'Try another name, or change the faculty or role filter.'
+          }
+        />
       ) : (
         <>
-        <div className="grid grid-cols-1 overflow-hidden rounded-[28px] border border-line/70 bg-surface shadow-card divide-y divide-line md:grid-cols-2 md:gap-3 md:divide-y-0 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:shadow-none">
+        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
           {filteredUsers.map((person) => {
             const lastSeenMs = person.lastSeen?.toMillis() ?? null;
             const diffMs = lastSeenMs !== null ? Math.max(0, nowMs - lastSeenMs) : null;
@@ -727,7 +768,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition-colors hover:bg-sunken/40 md:rounded-[24px] md:border md:border-line/70 md:bg-surface md:shadow-card"
+                className="flex min-h-[68px] items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-fill/60"
               >
                 <button
                   type="button"
@@ -746,13 +787,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       size="chat"
                       roundedClass="rounded-full"
                       fallbackClassName="bg-brand-soft text-brand-ink"
-                      className="!h-[50px] !w-[50px]"
+                      className="!h-[48px] !w-[48px]"
                     />
                     <span
                       title={statusTooltip}
                       aria-label={recentlyActive ? 'Online now' : 'Offline'}
-                      className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-[2.5px] ring-surface ${
-                        recentlyActive ? 'bg-brand' : 'bg-ink-3/35'
+                      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-surface ${
+                        recentlyActive ? 'bg-brand-fill' : 'bg-ink-3/35'
                       }`}
                     />
                   </span>
@@ -767,7 +808,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   className="min-h-[44px] min-w-0 flex-1 py-0.5 text-left"
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate text-[15.5px] font-semibold leading-tight text-ink">
+                    <span className="truncate text-[16px] font-semibold leading-tight tracking-[-0.01em] text-ink">
                       {person.fullName}
                     </span>
                     <RoleBadge
@@ -775,13 +816,16 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       founder={Boolean(founderUid && founderUid === person.uid)}
                     />
                   </span>
-                  <span className="mt-1 block truncate text-[13.5px] leading-tight text-ink-3">
-                    {person.department} · {formatCompactLevelLabel(person.level, person.is_alumni)}
-                    {recentlyActive
-                      ? ' · Online'
-                      : segment === 'study' && sharedCourse
-                        ? ` · ${sharedCourse}`
-                        : ''}
+                  <span className="mt-0.5 block truncate text-[14px] leading-tight text-ink-2">
+                    {isPartners
+                      ? `${(personCourses.length ? personCourses.slice(0, 2) : [person.department || 'GSU']).join(' · ')} · ${person.studySpot || 'Library'}`
+                      : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
+                          recentlyActive
+                            ? ' · Online'
+                            : segment === 'study' && sharedCourse
+                              ? ` · ${sharedCourse}`
+                              : ''
+                        }`}
                   </span>
                 </button>
 
@@ -791,9 +835,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   disabled={openingUid === person.uid}
                   aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
                   title={`Message ${person.fullName}`}
-                  className="gx-chip gx-press grid h-11 w-11 shrink-0 place-items-center text-brand-strong disabled:opacity-60"
+                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold disabled:opacity-60 ${
+                    isPartners
+                      ? 'bg-brand-fill text-on-brand'
+                      : 'bg-fill text-brand'
+                  }`}
                 >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  {isPartners && (openingUid === person.uid ? 'Opening…' : 'Message')}
                 </button>
               </div>
             );

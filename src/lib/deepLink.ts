@@ -9,6 +9,7 @@
 export type AppDeepLink =
   | { kind: 'chat'; chatId: string }
   | { kind: 'notice'; noticeId: string }
+  | { kind: 'post'; postId: string }
   | { kind: 'notifications' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,6 +36,9 @@ export function parseDeepLink(search: string, hash = ''): AppDeepLink | null {
   const notice = params.get('notice');
   if (notice && UUID.test(notice)) return { kind: 'notice', noticeId: notice };
 
+  const post = params.get('post');
+  if (post && UUID.test(post)) return { kind: 'post', postId: post };
+
   if (params.get('notifications') === '1') return { kind: 'notifications' };
 
   return null;
@@ -47,6 +51,8 @@ export function deepLinkToQuery(link: AppDeepLink): string {
       return `?chat=${link.chatId}`;
     case 'notice':
       return `?notice=${link.noticeId}`;
+    case 'post':
+      return `?post=${link.postId}`;
     default:
       return '?notifications=1';
   }

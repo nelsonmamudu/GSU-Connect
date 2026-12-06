@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Building2,
-  CalendarDays,
-  Clock,
+  Bell,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
-  MapPin,
+  MessageCircle,
   Pencil,
   Plus,
-  Search,
   Trash2,
   X,
 } from 'lucide-react';
@@ -16,198 +16,208 @@ import {
   deleteCalendarEvent,
   updateCalendarEvent,
 } from '../services/supabaseService';
+import {
+  addPersonalScheduleEntry,
+  deletePersonalScheduleEntry,
+} from '../services/campusPhase4';
 import { downloadCalendarEventIcs } from '../utils/fileHelpers';
 import {
-  AppUser,
-  CALENDAR_EVENT_TYPE_LABELS,
   CALENDAR_LEVELS,
-  CalendarEvent,
-  CalendarEventType,
-  CalendarLevel,
-  DepartmentItem,
+  type AppUser,
+  type CalendarEvent,
+  type CalendarEventType,
+  type CalendarLevel,
+  type ChatThread,
+  type DepartmentItem,
   isAdminUser,
 } from '../types';
-import { RoleBadge } from './RoleBadge';
 import { usePermissions } from '../config/permissions';
-import { GlassSegmented } from './ui/Glass';
-import { OverlayPortal } from './ui/OverlayPortal';
+import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { ListGroup, ListRow } from './ui/ListGroup';
+import { SectionTitle } from './ui/SectionTitle';
+import { Button } from './ui/Button';
 import { haptic } from '../lib/haptics';
+import { formatTime12, localDateKey, sortEventsChronologically, toMinutes } from '../lib/campusSchedule';
 
-interface CalendarViewProps {
+export interface CalendarViewProps {
+  mode?: 'timetable' | 'calendar';
   currentUser: AppUser;
   events: CalendarEvent[];
   departments: DepartmentItem[];
+  chats?: ChatThread[];
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
-  /** Incremented by Create → Timetable to open the event editor when permitted. */
+  /** Incremented by the header `+` / Create → Timetable to open Add to schedule. */
   composeNonce?: number;
+  onOpenChat?: (chatId: string) => void;
+  onToggleRsvp?: (eventId: string) => Promise<boolean>;
 }
 
-const EVENT_TYPE_STYLES: Record<
-  CalendarEventType,
-  { card: string; dot: string; bar: string; pill: string; label: string }
-> = {
-  exam: {
-    card: 'border-line/70 bg-surface',
-    dot: 'bg-coral-fill',
-    bar: 'bg-coral-fill',
-    pill: 'bg-coral-soft text-coral-ink',
-    label: 'text-coral-ink',
-  },
-  seminar: {
-    card: 'border-line/70 bg-surface',
-    dot: 'bg-sky-fill',
-    bar: 'bg-sky-fill',
-    pill: 'bg-sky-soft text-sky-ink',
-    label: 'text-sky-ink',
-  },
-  deadline: {
-    card: 'border-line/70 bg-surface',
-    dot: 'bg-gold',
-    bar: 'bg-gold',
-    pill: 'bg-gold-soft text-gold-ink',
-    label: 'text-gold-ink',
-  },
-  campus_event: {
-    card: 'border-line/70 bg-surface',
-    dot: 'bg-brand',
-    bar: 'bg-brand',
-    pill: 'bg-brand-soft text-brand-ink',
-    label: 'text-brand-ink',
-  },
+type PersonalKind = 'class' | 'event' | 'due' | 'exam';
+
+const KIND_BAR: Record<CalendarEventType, string> = {
+  campus_event: 'var(--tint-2)',
+  seminar: '#0A84FF',
+  deadline: 'var(--gold)',
+  exam: '#FF3B30',
 };
 
-function formatCalendarDateHeading(dateStr: string): string {
-  const parts = dateStr.split('-').map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
-  const d = new Date(parts[0], parts[1] - 1, parts[2]);
-  return d.toLocaleDateString([], {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
+  { key: 'class', label: 'class', color: 'var(--tint-2)' },
+  { key: 'event', label: 'event', color: '#0A84FF' },
+  { key: 'due', label: 'due', color: 'var(--gold)' },
+  { key: 'exam', label: 'exam', color: '#FF3B30' },
+];
+
+const WEEKDAYS = [
+  { key: '1', day: 1, label: 'Mon' },
+  { key: '2', day: 2, label: 'Tue' },
+  { key: '3', day: 3, label: 'Wed' },
+  { key: '4', day: 4, label: 'Thu' },
+  { key: '5', day: 5, label: 'Fri' },
+];
+
+/** Next occurrence of a Mon–Fri weekday (1=Mon … 5=Fri) from today. */
+function dateForWeekday(targetDay: number): string {
+  const d = new Date();
+  const delta = (targetDay - weekdayOf(localDateKey(d)) + 7) % 7;
+  d.setDate(d.getDate() + delta);
+  return localDateKey(d);
 }
 
-function getTodayDateString(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+function toEventType(kind: PersonalKind): CalendarEventType {
+  switch (kind) {
+    case 'event':
+      return 'seminar';
+    case 'due':
+      return 'deadline';
+    case 'exam':
+      return 'exam';
+    default:
+      return 'campus_event';
+  }
 }
 
-function getRelativeDayTag(dateKey: string, todayKey: string): string | null {
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey < todayKey) return 'Past';
-  const [y1, m1, d1] = todayKey.split('-').map(Number);
-  const [y2, m2, d2] = dateKey.split('-').map(Number);
-  if ([y1, m1, d1, y2, m2, d2].some(Number.isNaN)) return null;
-  const diffDays = Math.round(
-    (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000
-  );
-  if (diffDays === 1) return 'Tomorrow';
-  if (diffDays > 1 && diffDays <= 14) return `In ${diffDays} days`;
-  return null;
+function weekdayOf(dateKey: string): number {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const js = new Date(y, m - 1, d).getDay();
+  return js === 0 ? 7 : js; // Mon = 1 .. Sun = 7
 }
 
+function diffDays(a: string, b: string): number {
+  const [y1, m1, d1] = a.split('-').map(Number);
+  const [y2, m2, d2] = b.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
+function monthGridCells(year: number, month: number): Array<string | null> {
+  const first = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7; // Mon-first blanks
+  const cells: Array<string | null> = Array.from({ length: lead }, () => null);
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    cells.push(
+      `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+    );
+  }
+  return cells;
+}
+
+function shortTime(hhmm?: string | null): string {
+  return formatTime12(hhmm).replace(':00', '').replace(' ', '');
+}
+
+function entryTitle(ev: Pick<CalendarEvent, 'courseCode' | 'title'>): string {
+  const code = ev.courseCode?.trim() ?? '';
+  const title = ev.title?.trim() ?? '';
+  if (!code) return title;
+  if (!title) return code;
+  return title.toUpperCase().startsWith(code.toUpperCase()) ? title : `${code} · ${title}`;
+}
+
+function readReminders(uid: string): Set<string> {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(`gsu_class_reminders:${uid}`) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Final §7.6 Timetable (Mon–Fri timeline) and §7.7 month Calendar, sharing one
+ * Add-to-schedule sheet: personal blocks go to `personal_schedule_entries`
+ * (20261245); timetable editors can also publish scoped department events.
+ */
 export const CalendarView: React.FC<CalendarViewProps> = ({
+  mode = 'calendar',
   currentUser,
   events,
   departments,
+  chats = [],
   hasMore = false,
   loadingMore = false,
   onLoadMore,
   composeNonce = 0,
+  onOpenChat,
+  onToggleRsvp,
 }) => {
-  const entryModalTitleId = React.useId();
   const canManage = usePermissions(currentUser).canEditTimetable;
   const isAdmin = isAdminUser(currentUser);
+  const todayKey = localDateKey();
+  const todayWeekday = weekdayOf(todayKey);
 
-  const [scopeTab, setScopeTab] = useState<'all' | 'mine' | 'exams'>('all');
-  const [typeFilter, setTypeFilter] = useState<'all' | CalendarEventType>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showPast, setShowPast] = useState(false);
+  const [viewYear, setViewYear] = useState(() => Number(todayKey.slice(0, 4)));
+  const [viewMonth, setViewMonth] = useState(() => Number(todayKey.slice(5, 7)) - 1);
+  const [selectedDate, setSelectedDate] = useState(todayKey);
+  const [day, setDay] = useState<number>(todayWeekday <= 5 ? todayWeekday : 1);
+  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
+  const [reminders, setReminders] = useState<Set<string>>(() => readReminders(currentUser.uid));
+  const [note, setNote] = useState<string | null>(null);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  // Entry actions
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
-  // Modal form fields
+  // Add-to-schedule sheet
+  const [modalOpen, setModalOpen] = useState(false);
+  const [scope, setScope] = useState<'personal' | 'department'>('personal');
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [kind, setKind] = useState<PersonalKind>('class');
   const [title, setTitle] = useState('');
-  const [eventType, setEventType] = useState<CalendarEventType>('exam');
-  const [date, setDate] = useState(getTodayDateString());
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('11:00');
-  const [venue, setVenue] = useState('');
   const [courseCode, setCourseCode] = useState('');
+  const [date, setDate] = useState(todayKey);
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('10:00');
+  const [venue, setVenue] = useState('');
   const [department, setDepartment] = useState(currentUser.department || 'All GSU');
-  const [level, setLevel] = useState<CalendarLevel>('All');
+  const [level, setLevel] = useState<CalendarLevel>(
+    currentUser.level === 'Staff' ? 'All' : (currentUser.level as CalendarLevel),
+  );
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const todayStr = getTodayDateString();
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [note]);
 
-  const filteredEvents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return events
-      .filter((ev) => {
-        if (!showPast && ev.date < todayStr) return false;
-        if (
-          scopeTab === 'mine' &&
-          ev.department !== currentUser.department &&
-          ev.department !== 'All GSU'
-        ) {
-          return false;
-        }
-        if (scopeTab === 'exams' && ev.eventType !== 'exam') return false;
-        if (typeFilter !== 'all' && ev.eventType !== typeFilter) return false;
-        if (!q) return true;
-        return (
-          ev.title.toLowerCase().includes(q) ||
-          ev.courseCode.toLowerCase().includes(q) ||
-          ev.venue.toLowerCase().includes(q) ||
-          ev.department.toLowerCase().includes(q) ||
-          ev.description.toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => {
-        const dateDiff = a.date.localeCompare(b.date);
-        if (dateDiff !== 0) return dateDiff;
-        return a.startTime.localeCompare(b.startTime);
-      });
-  }, [events, showPast, todayStr, scopeTab, currentUser.department, typeFilter, searchQuery]);
-
-  const groupedDates = useMemo(() => {
-    const groups = new Map<string, CalendarEvent[]>();
-    for (const ev of filteredEvents) {
-      const list = groups.get(ev.date);
-      if (list) {
-        list.push(ev);
-      } else {
-        groups.set(ev.date, [ev]);
-      }
-    }
-    return Array.from(groups.entries());
-  }, [filteredEvents]);
-
-  const openCreateModal = () => {
+  const openCreateModal = (presetDate = selectedDate, defaultScope?: 'personal' | 'department') => {
     setEditingEvent(null);
+    setScope(defaultScope ?? 'personal');
+    setKind(mode === 'timetable' ? 'class' : 'event');
     setTitle('');
-    setEventType('exam');
-    setDate(getTodayDateString());
-    setStartTime('09:00');
-    setEndTime('11:00');
-    setVenue('');
     setCourseCode('');
+    setDate(presetDate || todayKey);
+    setStartTime('09:00');
+    setEndTime('10:00');
+    setVenue('');
     setDepartment(currentUser.department || 'All GSU');
-    setLevel(
-      currentUser.level === 'Staff' ? 'All' : (currentUser.level as CalendarLevel)
-    );
+    setLevel(currentUser.level === 'Staff' ? 'All' : (currentUser.level as CalendarLevel));
     setDescription('');
     setFormError(null);
     setModalOpen(true);
@@ -217,19 +227,32 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   useEffect(() => {
     if (!composeNonce || composeNonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeNonce;
-    if (canManage) openCreateModal();
+    openCreateModal(
+      mode === 'timetable' ? dateForWeekday(day) : selectedDate,
+      canManage ? 'department' : 'personal',
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [composeNonce, canManage]);
+  }, [composeNonce]);
 
   const openEditModal = (ev: CalendarEvent) => {
+    if (ev.personal || ev.id.startsWith('personal:')) return;
     setEditingEvent(ev);
+    setScope('department');
+    setKind(
+      ev.eventType === 'exam'
+        ? 'exam'
+        : ev.eventType === 'deadline'
+          ? 'due'
+          : ev.eventType === 'seminar'
+            ? 'event'
+            : 'class',
+    );
     setTitle(ev.title);
-    setEventType(ev.eventType);
+    setCourseCode(ev.courseCode);
     setDate(ev.date);
     setStartTime(ev.startTime);
     setEndTime(ev.endTime);
     setVenue(ev.venue);
-    setCourseCode(ev.courseCode);
     setDepartment(ev.department);
     setLevel(ev.level);
     setDescription(ev.description);
@@ -237,36 +260,167 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setModalOpen(true);
   };
 
+  const eventsByDate = useMemo(() => {
+    const map = new Map<string, CalendarEvent[]>();
+    for (const ev of sortEventsChronologically(events)) {
+      const list = map.get(ev.date);
+      if (list) list.push(ev);
+      else map.set(ev.date, [ev]);
+    }
+    return map;
+  }, [events]);
+
+  const cells = useMemo(() => monthGridCells(viewYear, viewMonth), [viewYear, viewMonth]);
+  const selectedEvents = eventsByDate.get(selectedDate) ?? [];
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  // Weekly Timetable: classes on the selected weekday within ±5 weeks, deduped
+  // so a recurring lecture appears on its weekday across the semester.
+  const dayClasses = useMemo(() => {
+    const seen = new Set<string>();
+    const out: CalendarEvent[] = [];
+    const sorted = [...events].sort((a, b) => {
+      const da = Math.abs(diffDays(todayKey, a.date));
+      const db = Math.abs(diffDays(todayKey, b.date));
+      return da - db || a.startTime.localeCompare(b.startTime);
+    });
+    for (const ev of sorted) {
+      if (weekdayOf(ev.date) !== day) continue;
+      if (ev.eventType !== 'campus_event' && !ev.personal) continue;
+      if (Math.abs(diffDays(todayKey, ev.date)) > 35) continue;
+      const sig = `${ev.courseCode}|${ev.title}|${ev.startTime}`;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      out.push(ev);
+    }
+    return out.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  }, [events, day, todayKey]);
+
+  const upcomingAssessments = useMemo(
+    () =>
+      sortEventsChronologically(
+        events.filter(
+          (e) => e.date >= todayKey && (e.eventType === 'exam' || e.eventType === 'deadline'),
+        ),
+      ).slice(0, 3),
+    [events, todayKey],
+  );
+
+  const classChat = useMemo(
+    () =>
+      chats.find((c) => c.type === 'department' && c.department === currentUser.department) ??
+      chats.find((c) => c.type === 'department') ??
+      chats.find((c) => c.type !== 'dm') ??
+      null,
+    [chats, currentUser.department],
+  );
+
+  const shiftMonth = (delta: number) => {
+    haptic('selection');
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const handleRsvp = async (ev: CalendarEvent) => {
+    if (!onToggleRsvp || rsvpBusyId || ev.personal) return;
+    haptic('light');
+    setRsvpBusyId(ev.id);
+    try {
+      const going = await onToggleRsvp(ev.id);
+      setNote(going ? 'RSVP confirmed · added to Calendar' : 'RSVP cancelled');
+    } catch {
+      setNote('Could not update RSVP. Try again.');
+    } finally {
+      setRsvpBusyId(null);
+    }
+  };
+
+  const toggleReminder = (ev: CalendarEvent) => {
+    haptic('selection');
+    const key = `${ev.courseCode || ev.title}|${ev.startTime}`;
+    setReminders((prev) => {
+      const next = new Set(prev);
+      const on = !next.has(key);
+      if (on) next.add(key);
+      else next.delete(key);
+      try {
+        window.localStorage.setItem(`gsu_class_reminders:${currentUser.uid}`, JSON.stringify([...next]));
+      } catch {
+        // Ignore storage errors.
+      }
+      setNote(on ? 'Reminder set · 15 min before class' : 'Reminder removed');
+      return next;
+    });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
     setFormError(null);
+    if (title.trim().length < 2) {
+      setFormError('Give this entry a title (at least 2 characters).');
+      return;
+    }
     if (endTime && endTime <= startTime) {
       setFormError('End time must be after start time.');
       return;
     }
+    if (scope === 'department' && venue.trim().length < 1) {
+      setFormError('Please provide a venue or hall for department posts.');
+      return;
+    }
     setSaving(true);
     try {
-      const payload = {
-        title,
-        description,
-        eventType,
-        date,
-        startTime,
-        endTime,
-        venue,
-        courseCode,
-        department: canManage ? department : currentUser.department,
-        level,
-      };
-      if (editingEvent) {
-        await updateCalendarEvent(currentUser, editingEvent.id, payload);
+      if (scope === 'personal' && !editingEvent) {
+        await addPersonalScheduleEntry({
+          title: title.trim(),
+          courseCode: courseCode.trim().toUpperCase(),
+          kind,
+          date,
+          startTime,
+          endTime,
+          venue: venue.trim(),
+        });
+        setNote('Added to your personal schedule');
+      } else if (editingEvent) {
+        await updateCalendarEvent(currentUser, editingEvent.id, {
+          title: title.trim(),
+          description: description.trim(),
+          eventType: toEventType(kind),
+          date,
+          startTime,
+          endTime,
+          venue: venue.trim(),
+          courseCode: courseCode.trim().toUpperCase(),
+          department,
+          level,
+        });
       } else {
-        await createCalendarEvent(currentUser, payload);
+        await createCalendarEvent(currentUser, {
+          title: title.trim(),
+          description: description.trim(),
+          eventType: toEventType(kind),
+          date,
+          startTime,
+          endTime,
+          venue: venue.trim(),
+          courseCode: courseCode.trim().toUpperCase(),
+          department: canManage ? department : currentUser.department,
+          level,
+        });
       }
+      if (scope === 'department') {
+        window.dispatchEvent(new CustomEvent('gsu:calendar-events-changed'));
+        setNote(editingEvent ? 'Department entry updated' : 'Published to department');
+      }
+      setSelectedDate(date);
       setModalOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to save timetable entry.');
+      setFormError(err instanceof Error ? err.message : 'Could not save this entry.');
     } finally {
       setSaving(false);
     }
@@ -277,335 +431,403 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     setBannerError(null);
     setBusyId(ev.id);
     try {
-      await deleteCalendarEvent(ev.id);
+      if (ev.personal || ev.id.startsWith('personal:')) {
+        await deletePersonalScheduleEntry(ev.id);
+      } else {
+        await deleteCalendarEvent(ev.id);
+        window.dispatchEvent(new CustomEvent('gsu:calendar-events-changed'));
+      }
       if (confirmDeleteId === ev.id) setConfirmDeleteId(null);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Failed to delete entry.');
+      setBannerError(err instanceof Error ? err.message : 'Could not remove that entry.');
     } finally {
       setBusyId(null);
     }
   };
 
-  return (
-    <div className="max-w-4xl mx-auto space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
-          <GlassSegmented
-            label="Calendar scope"
-            items={[
-              { key: 'all', label: 'All campus' },
-              { key: 'mine', label: 'My dept' },
-              { key: 'exams', label: 'Exams' },
-            ]}
-            value={scopeTab}
-            onChange={(next) => {
-              haptic('selection');
-              setScopeTab(next);
-            }}
-          />
-        </div>
-        {canManage && (
+  const renderEntryActions = (ev: CalendarEvent) => {
+    const personal = Boolean(ev.personal || ev.id.startsWith('personal:'));
+    const canModify = personal || isAdmin || (canManage && ev.authorId === currentUser.uid);
+    return (
+      <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          onClick={() => {
+            void downloadCalendarEventIcs(ev).catch(() => undefined);
+          }}
+          aria-label={`Add ${ev.title} to device calendar (.ics)`}
+          title="Save to device calendar (.ics)"
+          className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+        </button>
+        {canModify && !personal && (
           <button
             type="button"
-            onClick={() => {
-              haptic('light');
-              openCreateModal();
-            }}
-            className="gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-4 text-[14px] font-bold text-on-brand"
+            onClick={() => openEditModal(ev)}
+            aria-label={`Edit ${ev.title}`}
+            className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Add entry</span>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
-      </div>
-
-      {/* Search & filters */}
-      <div className="space-y-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] font-semibold text-ink-2">
-            Exams, seminars, deadlines & campus events
-          </p>
-          <label className="-my-2 inline-flex min-h-[44px] shrink-0 cursor-pointer select-none items-center gap-2 text-[13px] font-semibold text-ink-2">
-            <input
-              type="checkbox"
-              checked={showPast}
-              onChange={(e) => setShowPast(e.target.checked)}
-              className="h-4 w-4 rounded accent-brand cursor-pointer"
-            />
-            <span>Past dates</span>
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <div className="relative sm:col-span-8">
-            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search course code or venue"
-              aria-label="Search calendar events"
-              className="w-full min-h-[44px] pl-10 pr-10 rounded-2xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-focus"
-            />
-            {searchQuery && (
+        {canModify &&
+          (confirmDeleteId === ev.id ? (
+            <>
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear calendar search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                disabled={busyId === ev.id}
+                onClick={() => void handleDelete(ev)}
+                className="min-h-[44px] rounded-full bg-[#FF3B30] px-3 text-[13px] font-bold text-white"
               >
-                <X className="w-4 h-4" />
+                Confirm
               </button>
-            )}
-          </div>
-
-          <div className="sm:col-span-4">
-            <label htmlFor="calTypeFilter" className="sr-only">
-              Filter by event type
-            </label>
-            <select
-              id="calTypeFilter"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as 'all' | CalendarEventType)}
-              className="w-full min-h-[44px] px-3.5 rounded-2xl border border-line glass-field text-xs sm:text-sm font-medium text-ink dark:text-ink-soft focus:outline-none focus:border-focus"
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(null)}
+                aria-label="Cancel delete"
+                className="grid h-11 w-11 place-items-center rounded-full text-ink-2"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteId(ev.id)}
+              aria-label={`Delete ${ev.title}`}
+              className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:text-danger"
             >
-              <option value="all">All Event Types</option>
-              {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
-                <option key={key} value={key}>
-                  {CALENDAR_EVENT_TYPE_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Clean Color Key */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[12px] text-ink-muted">
-          {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
-            <span key={key} className="inline-flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${EVENT_TYPE_STYLES[key].dot}`} />
-              <span>{CALENDAR_EVENT_TYPE_LABELS[key]}</span>
-            </span>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
           ))}
-        </div>
       </div>
+    );
+  };
 
-      {bannerError && (
-        <div className="rounded-2xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger px-4 py-3 text-xs text-danger flex items-center justify-between gap-2">
-          <span>{bannerError}</span>
-          <button
-            type="button"
-            onClick={() => setBannerError(null)}
-            className="text-danger hover:text-danger cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+  const fieldClass =
+    'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[16px] text-ink outline-none placeholder:text-ink-2 focus:ring-2 focus:ring-brand/40';
+
+  return (
+    <div className="space-y-4 pb-6">
+      {(note || bannerError) && (
+        <div
+          role={bannerError ? 'alert' : 'status'}
+          className={`rounded-[16px] px-3.5 py-2.5 text-[13px] font-medium ${
+            bannerError
+              ? 'bg-coral-soft text-coral-ink'
+              : 'bg-brand-soft text-brand-ink'
+          }`}
+        >
+          {bannerError || note}
         </div>
       )}
 
-      {/* Chronological Timetable List */}
-      {groupedDates.length === 0 ? (
-        <div className="glass-card p-10 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center mx-auto">
-            <CalendarDays className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-ink">
-            No scheduled events found
-          </h3>
-          <p className="text-xs text-ink-muted max-w-sm mx-auto">
-            {canManage
-              ? 'Post upcoming exam dates, departmental seminars, or registration deadlines for students.'
-              : 'Upcoming department exams and campus schedules posted by admins, lecturers, or class reps will appear here.'}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {groupedDates.map(([dateKey, dayEvents]) => {
-            const isPast = dateKey < todayStr;
-            const relTag = getRelativeDayTag(dateKey, todayStr);
-            return (
-              <section key={dateKey} className="space-y-2.5">
-                <div className="flex items-center justify-between px-1">
-                  <h3 className="text-[13px] font-bold text-ink-2 flex items-center gap-2">
-                    <span>{formatCalendarDateHeading(dateKey)}</span>
-                    {relTag && (
-                      <span
-                        className={`text-[12px] normal-case ${
-                          relTag === 'Today'
-                            ? 'font-bold text-brand'
-                            : relTag === 'Tomorrow'
-                              ? 'font-semibold text-info'
-                              : relTag === 'Past'
-                                ? 'font-medium text-ink-muted'
-                                : 'font-medium text-ink-muted'
-                        }`}
-                      >
-                        · {relTag}
-                      </span>
-                    )}
-                  </h3>
-                  <span className="text-[12px] font-mono text-ink-muted">
-                    {dayEvents.length} {dayEvents.length === 1 ? 'entry' : 'entries'}
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {dayEvents.map((ev) => {
-                    const style = EVENT_TYPE_STYLES[ev.eventType] || EVENT_TYPE_STYLES.campus_event;
-                    const canModifyEntry =
-                      isAdmin || (canManage && ev.authorId === currentUser.uid);
-
-                    return (
-                      <article
-                        key={ev.id}
-                        className={`flex gap-3 rounded-[26px] border p-4 shadow-card ${style.card} ${
-                          isPast ? 'opacity-75' : ''
-                        }`}
-                      >
-                        <span aria-hidden="true" className={`w-1.5 shrink-0 rounded-full ${style.bar}`} />
-                        {/* Date badge: the anchor of the card, scanned before the title. */}
-                        <div
-                          className="flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[14px] border border-line bg-sunken text-center"
+      {mode === 'calendar' ? (
+        <>
+          {/* Final §7.7 month grid inside a 22px hairline card */}
+          <section
+            aria-label="Month calendar"
+            className="rounded-[22px] bg-surface px-2 pb-2.5 pt-1.5 ring-[0.5px] ring-line"
+          >
+            <div className="mb-1 flex items-center justify-between px-1">
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+                className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <p className="text-[16px] font-bold text-ink">{monthLabel}</p>
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+                className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-ink-2">
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                <span key={i} className="py-1.5">
+                  {d}
+                </span>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-y-0.5">
+              {cells.map((key, i) => {
+                if (!key) return <span key={`blank-${i}`} className="h-11" />;
+                const dayNum = Number(key.slice(8, 10));
+                const isToday = key === todayKey;
+                const isSel = key === selectedDate;
+                const hasEv = eventsByDate.has(key);
+                return (
+                  <div key={key} className="flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('selection');
+                        setSelectedDate(key);
+                      }}
+                      aria-label={`${new Date(`${key}T00:00:00`).toLocaleDateString(undefined, {
+                        weekday: 'long',
+                        month: 'long',
+                        day: 'numeric',
+                      })}${hasEv ? ', has entries' : ''}`}
+                      aria-pressed={isSel}
+                      aria-current={isToday ? 'date' : undefined}
+                      className={`gx-press relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[16px] tabular-nums ${
+                        isSel
+                          ? 'bg-brand-fill font-bold text-white'
+                          : isToday
+                            ? 'bg-tint-bg font-bold text-brand'
+                            : 'font-medium text-ink hover:bg-fill'
+                      }`}
+                    >
+                      {dayNum}
+                      {hasEv && !isSel && (
+                        <span
                           aria-hidden="true"
-                        >
-                          <span className="text-[12px] font-bold uppercase leading-none text-ink-3">
-                            {new Date(`${dateKey}T00:00:00`).toLocaleDateString([], { month: 'short' })}
-                          </span>
-                          <span className="mt-0.5 text-[17px] font-extrabold leading-none tabular-nums text-ink">
-                            {new Date(`${dateKey}T00:00:00`).getDate()}
-                          </span>
-                        </div>
-                        <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1 min-w-0">
-                            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs">
-                              <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold ${style.pill}`}
-                              >
-                                {CALENDAR_EVENT_TYPE_LABELS[ev.eventType]}
-                              </span>
-                              {ev.courseCode && (
-                                <>
-                                  <span className="text-ink-muted" aria-hidden="true">
-                                    ·
-                                  </span>
-                                  <span className="font-mono font-bold text-ink">
-                                    {ev.courseCode}
-                                  </span>
-                                </>
-                              )}
-                              <span className="text-ink-muted" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="font-medium text-ink-body dark:text-ink-soft">
-                                {ev.level === 'All' ? 'All Levels' : `${ev.level}L`}
-                              </span>
-                            </div>
+                          className="absolute bottom-[4px] h-[5px] w-[5px] rounded-full bg-gold"
+                        />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
-                            <h4 className="font-display text-[18px] font-bold text-ink leading-tight tracking-[-0.015em]">
-                              {ev.title}
-                            </h4>
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void downloadCalendarEventIcs(ev).catch(() => undefined);
-                              }}
-                              aria-label={`Add ${ev.title} to device calendar (.ics)`}
-                              title="Save to device calendar (.ics)"
-                              className="min-h-[44px] px-2.5 rounded-xl flex items-center gap-1 text-xs font-semibold text-ink-body dark:text-ink-soft hover:text-brand hover:bg-sunken cursor-pointer"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">.ics</span>
-                            </button>
-
-                            {canModifyEntry && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => openEditModal(ev)}
-                                  aria-label={`Edit ${ev.title}`}
-                                  title="Edit entry"
-                                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-sunken cursor-pointer"
-                                >
-                                  <Pencil className="w-4 h-4" />
-                                </button>
-                                {confirmDeleteId === ev.id ? (
-                                  <div className="inline-flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDelete(ev)}
-                                      disabled={busyId === ev.id}
-                                      className="min-h-[44px] px-2 rounded-lg bg-danger hover:bg-danger text-danger-on text-[12px] font-semibold cursor-pointer"
-                                    >
-                                      {busyId === ev.id ? '...' : 'Confirm'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteId(null)}
-                                      className="min-h-[44px] px-2 rounded-lg bg-sunken text-[12px] font-semibold text-ink-body dark:text-ink-soft cursor-pointer"
-                                    >
-                                      Cancel
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteId(ev.id)}
-                                    disabled={busyId === ev.id}
-                                    aria-label={`Delete ${ev.title}`}
-                                    title="Delete entry"
-                                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-sunken cursor-pointer"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {ev.description && (
-                          <p className="text-xs text-ink-soft leading-relaxed whitespace-pre-line">
-                            {ev.description}
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[12px] text-ink-body dark:text-ink-soft">
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-sunken px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-ink-soft">
-                              <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
-                              <span>
-                                {ev.startTime}
-                                {ev.endTime ? ` – ${ev.endTime}` : ''}
-                              </span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <MapPin className="w-3.5 h-3.5 text-ink-muted" />
-                              <span>{ev.venue}</span>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <Building2 className="w-3.5 h-3.5 text-ink-muted" />
-                              <span>{ev.department}</span>
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-                            <span className="truncate">Posted by {ev.authorName}</span>
-                            <RoleBadge role={ev.authorRole} />
-                          </div>
-                        </div>
-                        </div>
-                      </article>
-                    );
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
+            <h2 className="text-[17px] font-semibold text-ink">
+              {selectedDate === todayKey
+                ? 'Today'
+                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
                   })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+            </h2>
+            <span className="text-[15px] text-ink-2">
+              {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
+            </span>
+            <span className="ml-auto inline-flex flex-wrap items-center gap-x-2.5 text-[12px] text-ink-2">
+              {LEGEND.map((l) => (
+                <span key={l.key} className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: l.color }}
+                    aria-hidden="true"
+                  />
+                  {l.label}
+                </span>
+              ))}
+            </span>
+          </div>
+
+          {selectedEvents.length === 0 ? (
+            <div className="rounded-[22px] bg-surface px-5 py-8 text-center ring-[0.5px] ring-line">
+              <p className="text-[15px] text-ink-2">Nothing on this day.</p>
+              <button
+                type="button"
+                onClick={() => openCreateModal(selectedDate, 'personal')}
+                className="gx-press mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add to schedule
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {selectedEvents.map((ev) => {
+                const canRsvp =
+                  !ev.personal &&
+                  Boolean(onToggleRsvp) &&
+                  (ev.eventType === 'seminar' || ev.eventType === 'campus_event');
+                return (
+                  <div
+                    key={ev.id}
+                    className="flex items-center gap-3 rounded-[22px] bg-surface px-3.5 py-3 ring-[0.5px] ring-line"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 shrink-0 self-stretch rounded-full"
+                      style={{ background: KIND_BAR[ev.eventType] || 'var(--tint-2)' }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-[16px] font-semibold leading-snug text-ink">
+                        {entryTitle(ev)}
+                      </p>
+                      <p className="truncate text-[13px] text-ink-2">
+                        {[
+                          `${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}`,
+                          ev.venue || 'Venue TBA',
+                          ev.personal ? 'Personal' : ev.department,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                    {canRsvp && (
+                      <button
+                        type="button"
+                        disabled={rsvpBusyId === ev.id}
+                        aria-pressed={Boolean(ev.rsvpGoing)}
+                        onClick={() => void handleRsvp(ev)}
+                        className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-bold ${
+                          ev.rsvpGoing ? 'bg-fill text-ink' : 'bg-brand-fill text-on-brand'
+                        }`}
+                      >
+                        {ev.rsvpGoing ? (
+                          <>
+                            Going <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          </>
+                        ) : (
+                          'RSVP'
+                        )}
+                      </button>
+                    )}
+                    {renderEntryActions(ev)}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Final §7.6 Timetable: Mon–Fri segmented switch + `.tl` timeline */}
+          <GlassSegmented
+            label="Weekday"
+            items={WEEKDAYS.map((d) => ({ key: d.key, label: d.label }))}
+            value={String(day)}
+            onChange={(next) => {
+              haptic('selection');
+              setDay(Number(next));
+            }}
+          />
+
+          {dayClasses.length === 0 ? (
+            <div className="rounded-[22px] bg-surface px-5 py-7 text-center ring-[0.5px] ring-line">
+              <p className="font-serif text-[28px] font-medium italic leading-tight text-ink">
+                A free day.
+              </p>
+              <p className="mx-auto mt-2 max-w-[30ch] text-[15px] leading-snug text-ink-2">
+                Nothing scheduled. A good day to get ahead.
+              </p>
+              <button
+                type="button"
+                onClick={() => openCreateModal(selectedDate, 'personal')}
+                className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a study block
+              </button>
+            </div>
+          ) : (
+            <div className="gx-tl">
+              {dayClasses.map((ev) => {
+                const isToday = day === todayWeekday;
+                const now = new Date();
+                const nowMin = now.getHours() * 60 + now.getMinutes();
+                const start = toMinutes(ev.startTime) ?? 0;
+                const parsedEnd = toMinutes(ev.endTime);
+                const end = parsedEnd !== null && parsedEnd > start ? parsedEnd : start + 60;
+                const isDone = isToday && nowMin >= end;
+                const isNow = isToday && nowMin >= start && nowMin < end;
+                const reminderOn = reminders.has(`${ev.courseCode || ev.title}|${ev.startTime}`);
+                return (
+                  <div
+                    key={ev.id}
+                    className={`gx-tl-item ${
+                      isDone ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-[16px] font-semibold leading-snug text-ink">
+                          {entryTitle(ev)}
+                        </p>
+                        <p className="mt-0.5 truncate text-[13px] text-ink-2">
+                          {[ev.venue || 'Venue TBA', !ev.personal ? ev.authorName : 'Personal']
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-[13px] font-semibold tabular-nums ${
+                          isNow ? 'text-brand' : 'text-ink-2'
+                        }`}
+                      >
+                        {shortTime(ev.startTime)}
+                        {ev.endTime ? `–${shortTime(ev.endTime)}` : ''}
+                      </span>
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      {classChat && onOpenChat && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            haptic('light');
+                            onOpenChat(classChat.id);
+                          }}
+                          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-tint-bg px-3.5 text-[13px] font-bold text-brand"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          Class chat
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-pressed={reminderOn}
+                        onClick={() => toggleReminder(ev)}
+                        className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ${
+                          reminderOn ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
+                        }`}
+                      >
+                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                        {reminderOn ? 'Reminder on' : 'Remind'}
+                      </button>
+                      <span className="ml-auto">{renderEntryActions(ev)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="text-center text-[13px] text-ink-2">
+            Tap + to add a personal class or study block.
+          </p>
+
+          {upcomingAssessments.length > 0 && (
+            <section aria-label="Upcoming exams and deadlines" className="pt-2">
+              <SectionTitle size="sm">Deadlines &amp; exams</SectionTitle>
+              <ListGroup plain>
+                {upcomingAssessments.map((ev) => (
+                  <ListRow
+                    key={ev.id}
+                    leading={
+                      <span
+                        className="h-9 w-1.5 rounded-full"
+                        style={{ background: KIND_BAR[ev.eventType] }}
+                        aria-hidden="true"
+                      />
+                    }
+                    title={entryTitle(ev)}
+                    subtitle={`${new Date(`${ev.date}T00:00:00`).toLocaleDateString(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })} · ${formatTime12(ev.startTime)}`}
+                    trailing={renderEntryActions(ev)}
+                  />
+                ))}
+              </ListGroup>
+            </section>
+          )}
+        </>
       )}
 
       {hasMore && onLoadMore && (
@@ -614,279 +836,215 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className="min-h-[44px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+            className="gx-chip gx-press min-h-[44px] rounded-full px-5 text-[13px] font-semibold text-ink-2 disabled:opacity-60"
           >
-            {loadingMore ? 'Loading more...' : 'Load more calendar events'}
+            {loadingMore ? 'Loading more…' : 'Load older entries'}
           </button>
         </div>
       )}
 
-      {/* Create / Edit Entry Modal */}
-      {modalOpen && canManage && (
-        <OverlayPortal>
-        <div className="scrim z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[32px] p-6 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={entryModalTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <h3 id={entryModalTitleId} className="text-base font-bold text-ink">
-                {editingEvent ? 'Update Timetable Entry' : 'New Timetable / Event Entry'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close calendar dialog"
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:bg-sunken cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      {/* Add to schedule / Edit entry sheet */}
+      <GlassSheet
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingEvent ? 'Edit entry' : 'Add to schedule'}
+        subtitle={
+          scope === 'personal' && !editingEvent
+            ? 'Only you can see personal classes and study blocks.'
+            : 'Published to everyone in the selected department and level.'
+        }
+      >
+        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+          {canManage && !editingEvent && (
+            <GlassSegmented
+              label="Schedule scope"
+              items={[
+                { key: 'personal', label: 'Personal' },
+                { key: 'department', label: 'Department' },
+              ]}
+              value={scope}
+              onChange={(next) => {
+                haptic('selection');
+                setScope(next);
+              }}
+            />
+          )}
+
+          {formError && (
+            <div role="alert" className="rounded-[14px] bg-coral-soft px-3.5 py-2.5 text-[13px] font-medium text-coral-ink">
+              {formError}
             </div>
+          )}
 
-            {formError && (
-              <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 p-3 text-xs text-danger">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleSave} className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="calType"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
+          <div>
+            <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Type</span>
+            <div className="grid grid-cols-4 gap-2" role="group" aria-label="Entry type">
+              {LEGEND.map((l) => {
+                const active = kind === l.key;
+                return (
+                  <button
+                    key={l.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      haptic('selection');
+                      setKind(l.key);
+                    }}
+                    className={`gx-press inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold capitalize ${
+                      active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
+                    }`}
                   >
-                    Entry Type
-                  </label>
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: active ? '#fff' : l.color }}
+                      aria-hidden="true"
+                    />
+                    {l.label === 'due' ? 'Deadline' : l.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="sm:col-span-2 block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Title</span>
+              <input
+                type="text"
+                required
+                maxLength={140}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. ENV 203 Practical"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Course code</span>
+              <input
+                type="text"
+                maxLength={20}
+                value={courseCode}
+                onChange={(e) => setCourseCode(e.target.value)}
+                placeholder="ENV 203"
+                className={`${fieldClass} uppercase`}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Date</span>
+              <input
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Starts</span>
+              <input
+                type="time"
+                required
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Ends</span>
+              <input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-[13px] font-semibold text-ink-2">Venue</span>
+            <input
+              type="text"
+              maxLength={100}
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+              placeholder="e.g. Block C Lab"
+              className={fieldClass}
+            />
+          </label>
+
+          {(scope === 'department' || editingEvent) && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Department</span>
                   <select
-                    id="calType"
-                    value={eventType}
-                    onChange={(e) => setEventType(e.target.value as CalendarEventType)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                    className={fieldClass}
                   >
-                    {(Object.keys(CALENDAR_EVENT_TYPE_LABELS) as CalendarEventType[]).map((key) => (
-                      <option key={key} value={key}>
-                        {CALENDAR_EVENT_TYPE_LABELS[key]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="calCourseCode"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Course Code (optional)
-                  </label>
-                  <input
-                    id="calCourseCode"
-                    type="text"
-                    maxLength={20}
-                    value={courseCode}
-                    onChange={(e) => setCourseCode(e.target.value)}
-                    placeholder="e.g., PHYS 401"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink uppercase focus:outline-none focus:border-focus"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calTitle"
-                  className="block text-xs font-semibold text-ink-soft mb-1"
-                >
-                  Title
-                </label>
-                <input
-                  id="calTitle"
-                  type="text"
-                  required
-                  maxLength={140}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., First Semester Exam / Departmental Seminar"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label
-                    htmlFor="calDate"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Date
-                  </label>
-                  <input
-                    id="calDate"
-                    type="date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="calStart"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Start Time
-                  </label>
-                  <input
-                    id="calStart"
-                    type="time"
-                    required
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="calEnd"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    End Time (optional)
-                  </label>
-                  <input
-                    id="calEnd"
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calVenue"
-                  className="block text-xs font-semibold text-ink-soft mb-1"
-                >
-                  Venue / Hall
-                </label>
-                <input
-                  id="calVenue"
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={venue}
-                  onChange={(e) => setVenue(e.target.value)}
-                  placeholder="e.g., Faculty of Science Twin Lecture Theatre"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="calDept"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Department Scope
-                  </label>
-                  {isAdmin ? (
-                    <select
-                      id="calDept"
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                    >
-                      <option value="All GSU">All GSU (University-wide)</option>
-                      {departments.map((d) => (
+                    {(isAdmin || department === 'All GSU') && <option value="All GSU">All GSU</option>}
+                    {!isAdmin && !departments.some((d) => d.name === currentUser.department) && (
+                      <option value={currentUser.department}>{currentUser.department}</option>
+                    )}
+                    {departments
+                      .filter((d) => isAdmin || d.name === currentUser.department)
+                      .map((d) => (
                         <option key={d.id} value={d.name}>
                           {d.name}
                         </option>
                       ))}
-                    </select>
-                  ) : canManage ? (
-                    <select
-                      id="calDept"
-                      value={department === 'All GSU' ? 'All GSU' : currentUser.department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                    >
-                      <option value={currentUser.department}>{currentUser.department} (your department)</option>
-                      <option value="All GSU">All GSU (University-wide)</option>
-                    </select>
-                  ) : (
-                    <input
-                      id="calDept"
-                      type="text"
-                      readOnly
-                      value={currentUser.department}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken dark:bg-sunken/50 text-sm text-ink-body dark:text-ink-soft"
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="calLevel"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Target Level
-                  </label>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Level</span>
                   <select
-                    id="calLevel"
                     value={level}
                     onChange={(e) => setLevel(e.target.value as CalendarLevel)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
+                    className={fieldClass}
                   >
                     {CALENDAR_LEVELS.map((lvl) => (
                       <option key={lvl} value={lvl}>
-                        {lvl === 'All' ? 'All Levels' : `${lvl} Level`}
+                        {lvl === 'All' ? 'All levels' : `${lvl} Level`}
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calDesc"
-                  className="block text-xs font-semibold text-ink-soft mb-1"
-                >
-                  Details / Instructions (optional)
                 </label>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">
+                  Notes (optional)
+                </span>
                 <textarea
-                  id="calDesc"
                   rows={2}
                   maxLength={1000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Bring ID card, exam clearance slip, or lab coat..."
-                  className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
+                  placeholder="Bring lab coat, calculator or clearance slip…"
+                  className={`${fieldClass} py-2.5`}
                 />
-              </div>
+              </label>
+            </>
+          )}
 
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-                >
-                  {saving ? 'Saving...' : editingEvent ? 'Save Changes' : 'Post Entry'}
-                </button>
-              </div>
-            </form>
+          <div className="flex gap-2.5 pt-1">
+            <Button
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => setModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" size="lg" loading={saving} className="flex-1">
+              {editingEvent ? 'Save changes' : scope === 'personal' ? 'Add to my schedule' : 'Publish entry'}
+            </Button>
           </div>
-        </div>
-        </OverlayPortal>
-      )}
+        </form>
+      </GlassSheet>
     </div>
   );
 };

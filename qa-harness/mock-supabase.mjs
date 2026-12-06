@@ -166,6 +166,7 @@ const confessions = [
   { id: 'p2', content: envelope('Campus Gist', 'Where should we hold Friday revision for ENV 201?'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(70), expires_at: null, media_url: null, media_type: null,
     poll_question: 'Friday revision venue for ENV 201?', poll_options: ['Main Library, 2nd floor', 'LT2 reading room', 'Online voice call'], poll_ends_at: day(2) },
   { id: 'p3', content: envelope('Shoutout', 'Big thank you to Dr. Mshelia for staying back after practicals to walk us through soil sampling!'), status: 'approved', post_as: 'named', author_id: 'u-me', author_name: 'Amina Bello Musa', author_department: 'Environmental Management', created_at: iso(140), expires_at: null, media_url: null, media_type: null },
+  { id: '44444444-4444-4444-8444-444444444444', content: envelope('Lecture Hall', 'Lab report template is up in Materials. Deadline is Friday 4pm — please do not leave it for Thursday night.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(220), expires_at: null, media_url: null, media_type: null },
   { id: 'w1', content: envelope('Confession', 'The canteen jollof has changed hands. Verdict: better rice, worse stew.'), status: 'approved', post_as: 'anonymous', author_id: 'u-halima', author_name: null, author_department: null, created_at: iso(25), expires_at: day(7) },
   { id: 'w2', content: envelope('Lecture Hall', 'LT2 air conditioning is finally working. Miracles do happen.'), status: 'approved', post_as: 'anonymous', author_id: 'u-ibrahim', author_name: null, author_department: null, created_at: iso(90), expires_at: day(7) },
 ];
@@ -354,8 +355,22 @@ const rpcResults = {
   update_own_pending_details: null,
 };
 
+// Phase 4 (20261245): signed post replies + likes, event RSVPs, personal schedule.
+const postReplies = [
+  { id: '11111111-1111-4111-8111-111111111111', post_id: 'p1', user_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_role: 'student', author_department: 'Environmental Management', body: 'Thanks Ibrahim — this saved me before the quiz.', created_at: iso(20) },
+  { id: '22222222-2222-4222-8222-222222222222', post_id: 'p1', user_id: 'u-fatima', author_name: 'Fatima Bello', author_role: 'class_rep', author_department: 'Computer Science', body: 'Chapter 4 questions are very close to last year’s paper.', created_at: iso(8) },
+];
+const postReplyLikes = [
+  { reply_id: '11111111-1111-4111-8111-111111111111', user_id: 'u-fatima' },
+  { reply_id: '11111111-1111-4111-8111-111111111111', user_id: 'u-me' },
+];
+const eventRsvps = [];
+const personalSchedule = [
+  { id: '33333333-3333-4333-8333-333333333333', user_id: 'u-me', title: 'ENV 203 Revision block', course_code: 'ENV 203', kind: 'class', entry_date: dateOnly(1), start_time: '16:00', end_time: '17:30', venue: 'Main Library' },
+];
+
 /** Mutations the UI performs during a tour: keep them in memory. */
-const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes };
+const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes, postReplies, postReplyLikes, eventRsvps, personalSchedule };
 
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
@@ -584,6 +599,107 @@ const server = createServer(async (req, res) => {
           }
         }
         return json(res, 200, out);
+      }
+      if (name === 'post_reply_counts') {
+        const ids = body?.p_posts ?? [];
+        return json(res, 200, ids.map((id) => ({
+          post_id: id,
+          reply_count: postReplies.filter((r) => r.post_id === id).length,
+        })));
+      }
+      if (name === 'list_post_replies') {
+        const pid = body?.p_post;
+        const post = confessions.find((c) => c.id === pid);
+        if (!post || post.post_as !== 'named') return json(res, 403, { message: 'Replies are only available on named posts.' });
+        const rows = postReplies
+          .filter((r) => r.post_id === pid)
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map((r) => ({
+            id: r.id,
+            body: r.body,
+            created_at: r.created_at,
+            author_id: r.user_id,
+            author_name: r.author_name,
+            author_role: r.author_role || 'student',
+            author_department: r.author_department || null,
+            like_count: postReplyLikes.filter((l) => l.reply_id === r.id).length,
+            liked_by_me: postReplyLikes.some((l) => l.reply_id === r.id && l.user_id === 'u-me'),
+            mine: r.user_id === 'u-me',
+          }));
+        return json(res, 200, rows);
+      }
+      if (name === 'submit_post_reply') {
+        const pid = body?.p_post;
+        const text = String(body?.p_body ?? '').trim();
+        const post = confessions.find((c) => c.id === pid);
+        if (!post || post.post_as !== 'named' || text.length < 1 || text.length > 500) {
+          return json(res, 400, { message: 'Reply must be 1–500 characters on a named post.' });
+        }
+        const me = meFor();
+        const id = crypto.randomUUID();
+        postReplies.push({
+          id,
+          post_id: pid,
+          user_id: 'u-me',
+          author_name: me.full_name,
+          author_role: me.role || 'student',
+          author_department: me.department || null,
+          body: text,
+          created_at: new Date().toISOString(),
+        });
+        return json(res, 200, id);
+      }
+      if (name === 'toggle_post_reply_like') {
+        const rid = body?.p_reply;
+        const idx = postReplyLikes.findIndex((l) => l.reply_id === rid && l.user_id === 'u-me');
+        if (idx >= 0) postReplyLikes.splice(idx, 1);
+        else postReplyLikes.push({ reply_id: rid, user_id: 'u-me' });
+        return json(res, 200, [{
+          liked: idx < 0,
+          like_count: postReplyLikes.filter((l) => l.reply_id === rid).length,
+        }]);
+      }
+      if (name === 'my_event_rsvps') {
+        return json(res, 200, eventRsvps.filter((r) => r.user_id === 'u-me').map((r) => ({ event_id: r.event_id })));
+      }
+      if (name === 'event_rsvp_counts') {
+        const ids = body?.p_events ?? [];
+        return json(res, 200, ids.map((id) => ({
+          event_id: id,
+          going_count: eventRsvps.filter((r) => r.event_id === id).length,
+        })));
+      }
+      if (name === 'toggle_event_rsvp') {
+        const eid = body?.p_event;
+        const idx = eventRsvps.findIndex((r) => r.event_id === eid && r.user_id === 'u-me');
+        if (idx >= 0) eventRsvps.splice(idx, 1);
+        else eventRsvps.push({ event_id: eid, user_id: 'u-me' });
+        return json(res, 200, idx < 0);
+      }
+      if (name === 'list_personal_schedule') {
+        return json(res, 200, personalSchedule.filter((r) => r.user_id === 'u-me'));
+      }
+      if (name === 'add_personal_schedule_entry') {
+        const title = String(body?.p_title ?? '').trim();
+        if (title.length < 2 || title.length > 140) return json(res, 400, { message: 'Title must be 2–140 characters.' });
+        const id = crypto.randomUUID();
+        personalSchedule.push({
+          id,
+          user_id: 'u-me',
+          title,
+          course_code: String(body?.p_course_code ?? '').trim(),
+          kind: body?.p_kind || 'class',
+          entry_date: body?.p_date,
+          start_time: body?.p_start_time,
+          end_time: body?.p_end_time || null,
+          venue: String(body?.p_venue ?? '').trim(),
+        });
+        return json(res, 200, id);
+      }
+      if (name === 'delete_personal_schedule_entry') {
+        const idx = personalSchedule.findIndex((r) => r.id === body?.p_id && r.user_id === 'u-me');
+        if (idx >= 0) personalSchedule.splice(idx, 1);
+        return json(res, 200, null);
       }
       if (name === 'check_own_entry') return json(res, 200, meFor());
       if (name === 'elevated_workspace_access') {

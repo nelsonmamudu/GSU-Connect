@@ -5,8 +5,6 @@ import {
   Calculator,
   CheckCircle2,
   Copy,
-  Info,
-  Plus,
   RotateCcw,
   Target,
   Trash2,
@@ -24,35 +22,42 @@ import {
   type StoredGpaState,
 } from '../utils/gpaState';
 import { fetchMyGpaState, saveMyGpaState } from '../services/supabaseService';
+import { Button } from './ui/Button';
+import { IconTile } from './ui/IconTile';
+import { SectionTitle } from './ui/SectionTitle';
 
 interface GpaCalculatorScreenProps {
   userId: string;
   userName: string;
-  onBack: () => void;
+  onBack?: () => void;
+  /** Header `+` button increments this to append a course row. */
+  addCourseNonce?: number;
+  /** Final §7.8: the shell's Back to Campus button owns navigation. */
+  hideBackButton?: boolean;
 }
 
 function getGsuStanding(gpa: number): { label: string; toneClass: string } {
   if (gpa >= 4.5) {
     return {
-      label: 'First Class Honours',
+      label: 'First class',
       toneClass: 'bg-brand-subtle text-brand dark:bg-brand-subtle/80',
     };
   }
   if (gpa >= 3.5) {
     return {
-      label: 'Second Class Upper (2:1)',
+      label: 'Second class upper',
       toneClass: 'bg-success-line text-success dark:bg-success-bg/80',
     };
   }
   if (gpa >= 2.4) {
     return {
-      label: 'Second Class Lower (2:2)',
+      label: 'Second class lower',
       toneClass: 'bg-warn-line text-warn dark:bg-warn-bg/80',
     };
   }
   if (gpa >= 1.5) {
     return {
-      label: 'Third Class',
+      label: 'Third class',
       toneClass: 'bg-orange-100 text-orange-800 dark:bg-orange-950/80 dark:text-orange-300',
     };
   }
@@ -82,6 +87,8 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   userId,
   userName,
   onBack,
+  addCourseNonce = 0,
+  hideBackButton = false,
 }) => {
   const [copiedGpa, setCopiedGpa] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -105,6 +112,27 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   const initialGpaStateRef = useRef(gpaState);
   const gpaHydratedRef = useRef(false);
   const [gpaSync, setGpaSync] = useState<'loading' | 'account' | 'device' | 'error'>('loading');
+
+  const addCourse = () =>
+    setGpaState((prev) => ({
+      ...prev,
+      courses: [
+        ...prev.courses,
+        {
+          id: `c_${Date.now()}_${prev.courses.length + 1}`,
+          code: '',
+          units: 3,
+          grade: 'A',
+        },
+      ],
+    }));
+
+  const lastAddNonceRef = useRef(0);
+  useEffect(() => {
+    if (!addCourseNonce || addCourseNonce === lastAddNonceRef.current) return;
+    lastAddNonceRef.current = addCourseNonce;
+    addCourse();
+  }, [addCourseNonce]);
 
   // The account copy wins when it exists; otherwise the entries already on this
   // device are pushed up once so nothing is lost when sync first turns on.
@@ -258,370 +286,170 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
     }
   };
 
+  const ringValue = gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa : hasEnteredAnyData ? displayCgpa : 0;
+  const ringPct = Math.min(100, Math.max(0, (ringValue / 5) * 100));
+
   return (
     <div className="max-w-2xl mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-sunken cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Academics</span>
-        </button>
-      </div>
+      {!hideBackButton && onBack && (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink hover:bg-fill-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Campus</span>
+          </button>
+        </div>
+      )}
 
-      <section
-        aria-label="GSU 5.0 GPA and CGPA Calculator"
-        className="space-y-5 rounded-[28px] border border-line/70 bg-surface p-5 shadow-card sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center shrink-0">
-              <Calculator className="w-5 h-5" />
-            </div>
+      <section aria-label="GSU 5.0 GPA and CGPA Calculator" className="space-y-4">
+        {/* Compact toolbar: heading kept for landmarks; + lives in the shell header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <IconTile icon={Calculator} tone="green" size="sm" />
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-ink">
+              <h2 className="truncate text-[15px] font-bold text-ink">
                 GSU 5.0 GPA / CGPA Calculator
               </h2>
-              <p className="text-xs text-ink-muted">
-                A=5 · B=4 · C=3 · D=2 · E=1 · F=0
-              </p>
-              <p className="text-[12px] text-ink-muted" role="status">
+              <p className="text-[12px] text-ink-2" role="status">
                 {gpaSync === 'loading'
-                  ? 'Loading your saved GPA…'
+                  ? 'Loading saved entries…'
                   : gpaSync === 'account'
-                    ? 'Saved to your account'
+                    ? 'Saved to your account · A=5 B=4 C=3 D=2 E=1 F=0'
                     : gpaSync === 'error'
-                      ? 'Saved on this device — account sync failed'
+                      ? 'Saved on this device · sync retry pending'
                       : 'Saved on this device'}
               </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={!hasEnteredAnyData}
               onClick={handleCopyGpaSummary}
-              className="min-h-[44px] px-3 rounded-xl border border-line hover:bg-sunken disabled:opacity-50 text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-3 text-[13px] font-semibold text-ink disabled:opacity-50"
             >
               {copiedGpa ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-brand" />
-                  <span>Copied</span>
-                </>
+                <CheckCircle2 className="h-4 w-4 text-brand" />
               ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Summary</span>
-                </>
+                <Copy className="h-4 w-4" />
               )}
+              <span>{copiedGpa ? 'Copied' : 'Copy Summary'}</span>
             </button>
             <button
               type="button"
               onClick={handleApplySemesterToPrior}
               disabled={gpaMetrics.semUnits === 0}
-              title="Roll current semester units & points into Prior Standing and clear this semester's courses"
-              className="min-h-[44px] px-3 rounded-xl border border-success-line bg-brand-subtle/70 dark:bg-brand-subtle/50 hover:bg-brand-subtle dark:hover:bg-brand-subtle/50 disabled:opacity-50 text-xs font-semibold text-brand cursor-pointer"
+              title="Roll current semester units & points into Prior standing and clear this semester's courses"
+              className="gx-press inline-flex min-h-[44px] items-center rounded-full bg-tint-bg px-3 text-[13px] font-semibold text-brand disabled:opacity-50"
             >
               Roll to Prior
             </button>
-            <button
-              type="button"
-              onClick={() => setGpaState(EMPTY_GPA_STATE)}
-              className="min-h-[44px] px-3 rounded-xl border border-line hover:bg-sunken text-xs font-semibold text-ink-body dark:text-ink-soft inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
           </div>
         </div>
 
-        {/* GSU 5.0 ring hero (§09) */}
-        <div className="relative grid place-items-center rounded-[28px] border border-line/70 bg-sunken/60 py-6">
-          <svg width="176" height="176" viewBox="0 0 176 176" className="-rotate-90" aria-hidden="true">
-            <circle cx="88" cy="88" r="74" fill="none" stroke="var(--line)" strokeWidth="14" />
-            <circle
-              cx="88"
-              cy="88"
-              r="74"
-              fill="none"
-              stroke="var(--brand)"
-              strokeWidth="14"
-              strokeLinecap="round"
-              strokeDasharray={2 * Math.PI * 74}
-              strokeDashoffset={2 * Math.PI * 74 * (1 - Math.min(1, Math.max(0, (hasEnteredAnyData ? displayCgpa : 0) / 5)))}
-              className="transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
-            />
-          </svg>
-          <div className="absolute text-center">
-            <p className="font-display text-[54px] font-extrabold leading-none tracking-[-0.05em] text-ink tabular-nums">
-              {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
-            </p>
-            <p className="mt-1 text-[13px] font-medium text-ink-3 tabular-nums">
-              {hasEnteredAnyData ? `${gpaMetrics.totalUnits} units · of 5.00` : 'Add courses to begin'}
-            </p>
-          </div>
-          <span className={`mt-4 inline-flex h-8 items-center rounded-full px-4 text-[14px] font-bold ${currentStanding.toneClass}`}>
-            {hasEnteredAnyData ? currentStanding.label : 'No standing yet'}
-          </span>
-        </div>
-
-        <div
-          role="note"
-          className="rounded-2xl border border-warn-line bg-warn-bg px-3.5 py-3 text-xs text-warn dark:border-warn/70 dark:bg-warn-bg/50 dark:text-warn-line"
-        >
-          <strong>Estimate only.</strong> This calculator is not an official GSU result or transcript. Check your grades, credit units, and the applicable grading rules with your department or official student records before relying on the figures.
-        </div>
-
-        {/* Device-only storage notice */}
-        <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-ink-body dark:text-ink-soft">
-          <Info className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" />
-          <span>
-            Calculator data is saved only on this device. Clearing your browser data or signing in on another device will not carry these entries over.
-          </span>
-        </div>
-
-        {/* Live Score Summary */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-2xl bg-sunken dark:bg-sunken/70 p-3.5 border border-line">
-            <p className="text-[12px] font-semibold text-ink-muted">
-              Semester GPA
-            </p>
-            <p className="text-2xl font-extrabold text-ink mt-1 tabular-nums">
-              {gpaMetrics.semUnits > 0 ? (
-                <>
-                  {gpaMetrics.semesterGpa.toFixed(2)}
-                  <span className="text-xs font-semibold text-ink-muted">
-                    {' '}
-                    / 5.00
-                  </span>
-                </>
-              ) : (
-                '—'
-              )}
-            </p>
-            <p className="text-[12px] text-ink-muted mt-0.5 tabular-nums">
-              {gpaMetrics.semUnits > 0
-                ? `${gpaMetrics.semUnits} units · ${gpaMetrics.semPoints} pts`
-                : 'No semester courses yet'}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-success-line/70 bg-brand-subtle/70 p-3.5 shadow-resting dark:border-success-line/60 dark:bg-brand-subtle/40">
-            <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-brand">
-              Cumulative CGPA
-            </p>
-            <p className="mt-1 text-[28px] font-extrabold leading-none text-brand tabular-nums">
-              {hasEnteredAnyData ? (
-                <>
-                  {displayCgpa.toFixed(2)}
-                  <span className="text-xs font-semibold text-brand/70">
-                    {' '}
-                    / 5.00
-                  </span>
-                </>
-              ) : (
-                '—'
-              )}
-            </p>
-            <p className="text-[12px] text-brand/80 mt-0.5 tabular-nums">
-              {hasEnteredAnyData ? `${gpaMetrics.totalUnits} total units` : 'Add courses or prior standing'}
-            </p>
-
-          </div>
-
-          <div className="rounded-2xl bg-sunken dark:bg-sunken/70 p-3.5 border border-line flex flex-col justify-between">
-            <p className="text-[12px] font-semibold text-ink-muted flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-warn" />
-              <span>Based on what you&apos;ve entered</span>
-            </p>
-            <div className="mt-2">
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold ${currentStanding.toneClass}`}
-              >
-                {currentStanding.label}
-              </span>
+        {/* Final §7.8 conic ring card + Units / Points / Courses */}
+        <div className="rounded-[22px] bg-surface p-5 ring-[0.5px] ring-line">
+          <div
+            role="img"
+            aria-label={`Current ${gpaMetrics.semUnits > 0 ? 'semester GPA' : 'CGPA'} ${(gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa : hasEnteredAnyData ? displayCgpa : 0).toFixed(2)} out of 5.00`}
+            className="relative mx-auto grid h-[190px] w-[190px] place-items-center rounded-full"
+            style={{
+              background: `conic-gradient(var(--tint-2) ${ringPct}%, var(--fill) 0)`,
+            }}
+          >
+            <div className="absolute inset-[14px] rounded-full bg-surface" />
+            <div className="relative text-center">
+              <p className="text-[44px] font-bold leading-none tracking-[-1px] text-ink tabular-nums">
+                {hasEnteredAnyData ? ringValue.toFixed(2) : '0.00'}
+              </p>
+              <p className="mt-1.5 max-w-[132px] text-[14px] leading-snug text-ink-2">
+                {hasEnteredAnyData ? getGsuStanding(ringValue).label : 'Add courses to begin'}
+              </p>
             </div>
           </div>
-        </div>
 
-        {/* Grade Distribution Summary */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-          <span className="font-semibold text-ink-muted mr-1">
-            Grade Mix:
-          </span>
-          {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
-            <span
-              key={g}
-              className={`px-2 py-0.5 rounded-lg font-mono font-bold tabular-nums border ${
-                gpaMetrics.gradeCounts[g] > 0
-                  ? 'bg-brand-subtle dark:bg-brand-subtle/60 border-success-line text-brand'
-                  : 'bg-sunken dark:bg-sunken/50 border-line text-ink-muted'
-              }`}
-            >
-              {g}:{gpaMetrics.gradeCounts[g]}
+          <div className="mt-4 grid grid-cols-3 text-center">
+            <div>
+              <p className="text-[20px] font-bold text-ink tabular-nums">{gpaMetrics.semUnits}</p>
+              <p className="text-[14px] text-ink-2">Units</p>
+            </div>
+            <div>
+              <p className="text-[20px] font-bold text-ink tabular-nums">{gpaMetrics.semPoints}</p>
+              <p className="text-[14px] text-ink-2">Points</p>
+            </div>
+            <div>
+              <p className="text-[20px] font-bold text-ink tabular-nums">{gpaState.courses.length}</p>
+              <p className="text-[14px] text-ink-2">Courses</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[13px] text-ink-2">
+            <span>
+              Semester{' '}
+              <b className="text-ink tabular-nums">
+                {gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa.toFixed(2) : '—'}
+              </b>
+              {' · '}CGPA{' '}
+              <b className="text-brand tabular-nums">
+                {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
+              </b>
+              <span className="tabular-nums"> ({gpaMetrics.totalUnits}u)</span>
             </span>
-          ))}
-        </div>
-
-        {/* Prior Cumulative Standing (Optional) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div>
-            <label className="block text-[12px] font-semibold text-ink-body dark:text-ink-soft mb-1">
-              Prior Earned Units (before this semester)
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={400}
-              step={1}
-              value={gpaState.priorUnits}
-              onChange={(e) =>
-                setGpaState((prev) => ({ ...prev, priorUnits: e.target.value }))
-              }
-              placeholder="0"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-line bg-sunken text-sm text-ink tabular-nums focus:outline-none focus:border-focus"
-            />
-          </div>
-          <div>
-            <label className="block text-[12px] font-semibold text-ink-body dark:text-ink-soft mb-1">
-              Prior CGPA (0.00 – 5.00)
-            </label>
-            <input
-              type="number"
-              min={0}
-              max={5}
-              step={0.01}
-              value={gpaState.priorCgpa}
-              onChange={(e) =>
-                setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
-              }
-              placeholder="0.00"
-              className={`w-full min-h-[44px] px-3 rounded-xl border bg-sunken dark:bg-sunken text-sm text-ink dark:text-ink tabular-nums focus:outline-none ${
-                gpaMetrics.priorCgpaInvalid
-                  ? 'border-danger focus:border-danger'
-                  : 'border-line focus:border-focus'
-              }`}
-            />
-            {gpaMetrics.priorCgpaInvalid && (
-              <p className="text-[12px] text-danger mt-1">
-                Enter a value between 0.00 and 5.00.
-              </p>
-            )}
+            <span className="inline-flex flex-wrap items-center gap-1 tabular-nums" aria-label="Grade mix">
+              {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
+                <span
+                  key={g}
+                  className={`rounded-md px-1.5 py-0.5 text-[12px] font-bold ${
+                    gpaMetrics.gradeCounts[g] > 0 ? 'bg-tint-bg text-brand' : 'bg-fill text-ink-3'
+                  }`}
+                >
+                  {g}:{gpaMetrics.gradeCounts[g]}
+                </span>
+              ))}
+            </span>
           </div>
         </div>
 
-        {/* Course Rows */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-              This Semester Courses
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                setGpaState((prev) => ({
-                  ...prev,
-                  courses: [
-                    ...prev.courses,
-                    {
-                      id: `c_${Date.now()}_${prev.courses.length + 1}`,
-                      code: '',
-                      units: 3,
-                      grade: 'A',
-                    },
-                  ],
-                }))
-              }
-              className="min-h-[44px] px-3 rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Course</span>
-            </button>
-          </div>
-
+        {/* Courses ListGroup (Final §7.8 steppers + A–F grade pills) */}
+        <div>
+          <SectionTitle action="Add Course" onAction={addCourse}>
+            Courses
+          </SectionTitle>
           {gpaState.courses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-sunken/70 dark:bg-sunken/30 p-5 text-center space-y-2">
-              <p className="text-xs text-ink-muted">
-                No courses added yet. Tap &ldquo;Add Course&rdquo; to enter your credit units and grades.
+            <div className="rounded-[22px] bg-surface px-5 py-6 text-center ring-[0.5px] ring-line">
+              <p className="text-[15px] text-ink-2">
+                No courses yet. Tap <b className="text-ink">Add Course</b> or <b className="text-ink">+</b> above to enter units and grades.
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-line overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
               {gpaState.courses.map((course, idx) => {
-                const rowPts =
-                  Math.max(0, Math.round(Number(course.units) || 0)) *
-                  (GSU_GRADE_POINTS[course.grade] ?? 0);
+                const units = Math.max(1, Math.min(6, Math.round(Number(course.units) || 1)));
+                const rowPts = units * (GSU_GRADE_POINTS[course.grade] ?? 0);
+                const updateCourse = (patch: Partial<GpaCourseEntry>) =>
+                  setGpaState((prev) => ({
+                    ...prev,
+                    courses: prev.courses.map((item) =>
+                      item.id === course.id ? { ...item, ...patch } : item,
+                    ),
+                  }));
                 return (
-                  <div
-                    key={course.id}
-                    className="grid grid-cols-12 gap-2 items-center bg-sunken/80 dark:bg-sunken/50 rounded-2xl p-2 border border-line"
-                  >
-                    <input
-                      type="text"
-                      aria-label={`Course ${idx + 1} code`}
-                      value={course.code}
-                      maxLength={24}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setGpaState((prev) => ({
-                          ...prev,
-                          courses: prev.courses.map((item) =>
-                            item.id === course.id ? { ...item, code: val } : item
-                          ),
-                        }));
-                      }}
-                      placeholder="e.g. GST 101"
-                      className="col-span-12 sm:col-span-4 min-h-[44px] px-2.5 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus"
-                    />
-
-                    <select
-                      aria-label={`Course ${idx + 1} units`}
-                      value={course.units}
-                      onChange={(e) => {
-                        const units = Number(e.target.value);
-                        setGpaState((prev) => ({
-                          ...prev,
-                          courses: prev.courses.map((item) =>
-                            item.id === course.id ? { ...item, units } : item
-                          ),
-                        }));
-                      }}
-                      className="col-span-4 sm:col-span-3 min-h-[44px] px-2 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus"
-                    >
-                      {[1, 2, 3, 4, 5, 6].map((u) => (
-                        <option key={u} value={u}>
-                          {u} {u === 1 ? 'Unit' : 'Units'}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      aria-label={`Course ${idx + 1} grade`}
-                      value={course.grade}
-                      onChange={(e) => {
-                        const grade = e.target.value as GsuGradeLetter;
-                        setGpaState((prev) => ({
-                          ...prev,
-                          courses: prev.courses.map((item) =>
-                            item.id === course.id ? { ...item, grade } : item
-                          ),
-                        }));
-                      }}
-                      className="col-span-4 sm:col-span-3 min-h-[44px] px-2 rounded-xl border border-line/80 glass-card text-xs font-bold text-ink focus:outline-none focus:border-focus"
-                    >
-                      {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
-                        <option key={g} value={g}>
-                          {g} ({GSU_GRADE_POINTS[g]})
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1">
-                      <span className="text-[12px] font-mono tabular-nums font-semibold text-ink-muted px-1.5">
-                        {rowPts}pt
+                  <div key={course.id} className="space-y-2.5 px-3.5 py-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        aria-label={`Course ${idx + 1} code`}
+                        value={course.code}
+                        maxLength={24}
+                        onChange={(e) => updateCourse({ code: e.target.value.toUpperCase() })}
+                        placeholder={`Course ${idx + 1} (e.g. CSC 301)`}
+                        className="min-h-[44px] min-w-0 flex-1 rounded-[12px] bg-fill px-3 text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                      />
+                      <span className="shrink-0 text-[13px] font-semibold text-ink-2 tabular-nums">
+                        {rowPts} pts
                       </span>
                       <button
                         type="button"
@@ -633,10 +461,69 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                         }
                         title={`Points: ${rowPts}`}
                         aria-label={`Remove course ${course.code || idx + 1}`}
-                        className="flex h-11 w-11 items-center justify-center rounded-full text-ink-muted hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 cursor-pointer"
+                        className="-mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-danger-bg hover:text-danger"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div
+                        role="group"
+                        aria-label={`Course ${idx + 1} units`}
+                        className="inline-flex min-h-[44px] items-center rounded-[12px] bg-fill p-0.5"
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Fewer units for course ${course.code || idx + 1}`}
+                          disabled={units <= 1}
+                          onClick={() => updateCourse({ units: Math.max(1, units - 1) })}
+                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                        >
+                          −
+                        </button>
+                        <output className="min-w-[62px] text-center text-[14px] font-semibold text-ink tabular-nums">
+                          {units} {units === 1 ? 'unit' : 'units'}
+                        </output>
+                        <button
+                          type="button"
+                          aria-label={`More units for course ${course.code || idx + 1}`}
+                          disabled={units >= 6}
+                          onClick={() => updateCourse({ units: Math.min(6, units + 1) })}
+                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div
+                        role="radiogroup"
+                        aria-label={`Course ${idx + 1} grade`}
+                        className="flex items-center gap-0.5"
+                      >
+                        {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => {
+                          const on = course.grade === g;
+                          return (
+                            <button
+                              key={g}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              aria-label={`Grade ${g} (${GSU_GRADE_POINTS[g]} points) for course ${course.code || idx + 1}`}
+                              onClick={() => updateCourse({ grade: g })}
+                              className="grid h-11 w-11 place-items-center rounded-full"
+                            >
+                              <span
+                                className={`grid h-8 w-8 place-items-center rounded-full text-[13px] font-bold transition-colors ${
+                                  on ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
+                                }`}
+                              >
+                                {g}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 );
@@ -645,16 +532,76 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
           )}
         </div>
 
-        {/* Target Tracker */}
-        <div className="rounded-2xl bg-sunken dark:bg-sunken/60 border border-line p-4 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-brand shrink-0" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
-                Target CGPA after these units
-              </h3>
+        {/* Final §7.8 gold estimate note + centred Reset */}
+        <div
+          role="note"
+          className="rounded-[22px] bg-gold-soft px-3.5 py-3 text-[14px] leading-snug text-ink"
+        >
+          <b>Estimate only.</b> This isn’t an official GSU result or transcript. Check your grades
+          and credit units against your department’s records.
+        </div>
+        <div className="flex justify-center">
+          <Button variant="gray" size="md" onClick={() => setGpaState(EMPTY_GPA_STATE)}>
+            <RotateCcw className="h-4 w-4" />
+            Reset
+          </Button>
+        </div>
+
+        {/* Cumulative standing & target planner (real GSU CGPA tools, Final 22px group) */}
+        <div className="space-y-4 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+          <div className="flex items-center gap-2">
+            <IconTile icon={Award} tone="gold" size="sm" />
+            <h3 className="text-[17px] font-semibold text-ink">Prior standing &amp; target CGPA</h3>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                Prior earned units
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={400}
+                step={1}
+                value={gpaState.priorUnits}
+                onChange={(e) =>
+                  setGpaState((prev) => ({ ...prev, priorUnits: e.target.value }))
+                }
+                placeholder="0"
+                className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/40"
+              />
             </div>
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl glass-card overflow-x-auto">
+            <div>
+              <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                Prior CGPA (0.00 – 5.00)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={5}
+                step={0.01}
+                value={gpaState.priorCgpa}
+                onChange={(e) =>
+                  setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
+                }
+                placeholder="0.00"
+                className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 ${
+                  gpaMetrics.priorCgpaInvalid ? 'ring-2 ring-danger' : 'focus:ring-brand/40'
+                }`}
+              />
+              {gpaMetrics.priorCgpaInvalid && (
+                <p className="mt-1 text-[12px] text-danger">Enter a value between 0.00 and 5.00.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 border-t border-line pt-3.5">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 shrink-0 text-brand" />
+              <h4 className="text-[14px] font-semibold text-ink">Target CGPA after upcoming units</h4>
+            </div>
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
               {[
                 { value: 4.5, label: 'First Class (4.50+)' },
                 { value: 3.5, label: '2:1 Upper (3.50+)' },
@@ -666,114 +613,94 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onClick={() =>
                     setGpaState((prev) => ({ ...prev, targetCgpa: opt.value }))
                   }
-                  className={`min-h-[44px] px-2.5 rounded-lg text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
                     gpaState.targetCgpa === opt.value
                       ? 'chip-selected'
-                      : 'text-ink-2 hover:bg-sunken'
+                      : 'bg-fill text-ink-2'
                   }`}
                 >
                   {opt.label}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="space-y-2 rounded-xl border border-line bg-surface p-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">
-                Progress to {gpaState.targetCgpa.toFixed(2)}
-              </span>
-              <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums text-brand">
-                {targetProgressPct}%
-              </span>
-            </div>
-            {/* Track and fill: the fill is the only colour, so the number is unambiguous. */}
-            <div
-              role="progressbar"
-              aria-valuenow={targetProgressPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Progress from current CGPA to the ${gpaState.targetCgpa.toFixed(2)} target`}
-              className="relative h-2.5 w-full overflow-hidden rounded-full bg-sunken"
-            >
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2 text-[13px] text-ink-2">
+                <span>
+                  Now <b className="text-ink tabular-nums">{hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}</b>
+                  {' → '}
+                  Target <b className="text-ink tabular-nums">{gpaState.targetCgpa.toFixed(2)}</b>
+                </span>
+                <span className="font-bold text-brand tabular-nums">{targetProgressPct}%</span>
+              </div>
               <div
-                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-300 ease-out"
-                style={{ width: `${Math.max(targetProgressPct, hasEnteredAnyData ? 2 : 0)}%` }}
-              />
-            </div>
-            <div className="flex items-baseline justify-between gap-2 text-[12px] tabular-nums text-ink-muted">
-              <span>
-                Now{' '}
-                <span className="font-bold text-ink-soft">
-                  {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
-                </span>
-              </span>
-              <span>
-                Target{' '}
-                <span className="font-bold text-ink-soft">
-                  {gpaState.targetCgpa.toFixed(2)}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-            <div className="sm:w-48 shrink-0">
-              <label className="block text-[12px] font-semibold text-ink-body dark:text-ink-soft mb-1">
-                Upcoming Credit Units
-              </label>
-              <input
-                type="number"
-                min={1}
-                max={200}
-                step={1}
-                placeholder="e.g. 24"
-                value={gpaState.upcomingUnits}
-                onChange={(e) =>
-                  setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
-                }
-                className={`w-full min-h-[44px] px-3 rounded-xl border glass-panel text-xs font-semibold text-ink dark:text-ink tabular-nums focus:outline-none ${
-                  gpaMetrics.upcomingUnitsInvalid
-                    ? 'border-danger focus:border-danger'
-                    : 'border-line focus:border-focus'
-                }`}
-              />
-              {gpaMetrics.upcomingUnitsInvalid && (
-                <p className="text-[12px] text-danger mt-1">
-                  Must be between 1 and 200 units.
-                </p>
-              )}
+                role="progressbar"
+                aria-valuenow={targetProgressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Progress from current CGPA to the ${gpaState.targetCgpa.toFixed(2)} target`}
+                className="h-2 w-full overflow-hidden rounded-full bg-fill"
+              >
+                <div
+                  className="h-full rounded-full bg-brand-fill transition-[width] duration-300 ease-out"
+                  style={{ width: `${Math.max(targetProgressPct, hasEnteredAnyData ? 2 : 0)}%` }}
+                />
+              </div>
             </div>
 
-            <div className="flex-1 rounded-xl glass-card px-3.5 py-2.5">
-              {!gpaMetrics.hasUpcomingUnits ? (
-                <p className="text-xs text-ink-muted">
-                  Enter your upcoming credit units to see the average GPA needed to hit {gpaState.targetCgpa.toFixed(2)}.
-                </p>
-              ) : gpaMetrics.requiredAvg > 5 ? (
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-warn">
-                    Needs {gpaMetrics.requiredAvg.toFixed(2)} GPA over next {gpaMetrics.upcomingU} units
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="shrink-0 sm:w-44">
+                <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                  Upcoming credit units
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  step={1}
+                  placeholder="e.g. 24"
+                  value={gpaState.upcomingUnits}
+                  onChange={(e) =>
+                    setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
+                  }
+                  className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink tabular-nums focus:outline-none ${
+                    gpaMetrics.upcomingUnitsInvalid ? 'ring-2 ring-danger' : 'focus:ring-2 focus:ring-brand/40'
+                  }`}
+                />
+                {gpaMetrics.upcomingUnitsInvalid && (
+                  <p className="mt-1 text-[12px] text-danger">Must be between 1 and 200 units.</p>
+                )}
+              </div>
+
+              <div className="flex-1 rounded-[14px] bg-fill px-3.5 py-2.5">
+                {!gpaMetrics.hasUpcomingUnits ? (
+                  <p className="text-[14px] text-ink-2">
+                    Enter upcoming credit units to see the GPA needed to hit{' '}
+                    {gpaState.targetCgpa.toFixed(2)}.
                   </p>
-                  <p className="text-[12px] text-ink-muted">
-                    Exceeds 5.00 max in {gpaMetrics.upcomingU} units — add more upcoming credit units or pick a different target.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-brand flex items-center gap-1.5">
-                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {alreadyAtTarget
-                        ? `On track! Keep ≥ ${safeRequiredAvg.toFixed(2)} GPA over next ${gpaMetrics.upcomingU} units`
-                        : `Target ${gpaState.targetCgpa.toFixed(2)}: Need ${safeRequiredAvg.toFixed(2)} GPA over next ${gpaMetrics.upcomingU} units`}
-                    </span>
-                  </p>
-                  <p className="text-[12px] text-ink-muted">
-                    {describeGradeMixHint(safeRequiredAvg)}
-                  </p>
-                </div>
-              )}
+                ) : gpaMetrics.requiredAvg > 5 ? (
+                  <div className="space-y-0.5">
+                    <p className="text-[14px] font-bold text-warn">
+                      Needs {gpaMetrics.requiredAvg.toFixed(2)} GPA over next {gpaMetrics.upcomingU} units
+                    </p>
+                    <p className="text-[13px] text-ink-2">
+                      Exceeds the 5.00 max — add more upcoming units or adjust the target.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    <p className="flex items-center gap-1.5 text-[14px] font-bold text-brand">
+                      <TrendingUp className="h-4 w-4 shrink-0" />
+                      <span>
+                        {alreadyAtTarget
+                          ? `On track! Keep ≥ ${safeRequiredAvg.toFixed(2)} GPA over next ${gpaMetrics.upcomingU} units`
+                          : `Need ${safeRequiredAvg.toFixed(2)} GPA over next ${gpaMetrics.upcomingU} units`}
+                      </span>
+                    </p>
+                    <p className="text-[13px] text-ink-2">{describeGradeMixHint(safeRequiredAvg)}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

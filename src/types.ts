@@ -635,6 +635,10 @@ export interface CalendarEvent {
   authorRole: UserRole;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
+  /** Personal timetable/study block from list_personal_schedule (id = personal:…). */
+  personal?: boolean;
+  /** Signed-in user tapped RSVP / Going on this event. */
+  rsvpGoing?: boolean;
 }
 
 export type StatusType = 'text' | 'image';

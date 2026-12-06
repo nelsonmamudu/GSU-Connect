@@ -50,13 +50,12 @@ import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
 import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
 import { useFocusMode } from './hooks/useFocusMode';
-import { localDateKey } from './lib/campusSchedule';
 import { FocusModeBar } from './components/FocusModeBar';
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, Settings, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Plus, Radio, Search, Settings, SlidersHorizontal, SquarePen, Upload, WifiOff, X } from 'lucide-react';
 import {
   fetchMyMutedChatIds,
   fetchProfileById,
@@ -119,6 +118,12 @@ const LazyPulseView = React.lazy(() =>
 const LazyExploreView = React.lazy(() =>
   import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView }))
 );
+const LazyPostScreen = React.lazy(() =>
+  import('./components/PostScreen').then((m) => ({ default: m.PostScreen }))
+);
+const LazySearchScreen = React.lazy(() =>
+  import('./components/SearchScreen').then((m) => ({ default: m.SearchScreen }))
+);
 
 const LazyCreateSheet = React.lazy(() =>
   import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
@@ -150,11 +155,6 @@ const LazyGpaCalculatorScreen = React.lazy(() =>
 );
 const LazyFocusRoomScreen = React.lazy(() =>
   import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
-);
-// A whole screen that is only reached from Campus: it does not belong on the
-// first load.
-const LazyAcademicsView = React.lazy(() =>
-  import('./components/AcademicsView').then((m) => ({ default: m.AcademicsView }))
 );
 const LazyCampusView = React.lazy(() =>
   import('./components/CampusView').then((m) => ({ default: m.CampusView }))
@@ -304,8 +304,21 @@ function MainApp() {
   const [resources, setResources] = useState<AcademicResource[]>([]);
   const [, setMarketplaceListings] = useState<MarketplaceListing[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [personalEvents, setPersonalEvents] = useState<CalendarEvent[]>([]);
+  const [rsvpEventIds, setRsvpEventIds] = useState<ReadonlySet<string>>(() => new Set());
+  const mergedCalendarEvents = useMemo(
+    () => [
+      ...calendarEvents.map((ev) =>
+        Boolean(ev.rsvpGoing) === rsvpEventIds.has(ev.id)
+          ? ev
+          : { ...ev, rsvpGoing: rsvpEventIds.has(ev.id) }
+      ),
+      ...personalEvents,
+    ],
+    [calendarEvents, personalEvents, rsvpEventIds]
+  );
   // Class-time Focus Mode: on while today's timetable covers the current minute.
-  const focusMode = useFocusMode(calendarEvents);
+  const focusMode = useFocusMode(mergedCalendarEvents);
   const [focusRoomOpen, setFocusRoomOpen] = useState(false);
   const [, setRideErrands] = useState<RideErrandPost[]>([]);
   const [confessions, setConfessions] = useState<CampusConfession[]>([]);
@@ -326,6 +339,12 @@ function MainApp() {
   // render (React #310).
   const [createOpen, setCreateOpen] = useState(false);
   const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
+  const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search'>('pulse');
+  const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
+  const [postReplyCounts, setPostReplyCounts] = useState<Record<string, number>>({});
+  const [scheduleComposeNonce, setScheduleComposeNonce] = useState(0);
+  const [gpaAddNonce, setGpaAddNonce] = useState(0);
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<PrimaryTab>>(() => new Set());
   const [mutedChatIds, setMutedChatIds] = useState<ReadonlySet<string>>(() => new Set());
   const nonceRef = useRef(0);
@@ -701,8 +720,64 @@ function MainApp() {
       setAdminPanelOpen(false);
       setFocusedNoticeId(target.noticeId);
       setActiveTab('announcements');
+      return;
+    }
+    if (target.kind === 'post') {
+      setAdminPanelOpen(false);
+      setActivePostId(target.postId);
+      setPostReturnTab('pulse');
+      setActiveTab('post');
     }
   }, [openNotifications]);
+
+  /** Drop consumed ?post= / ?notice= / ?chat= params when Back leaves a deep link. */
+  const clearDeepLinkQuery = useCallback(() => {
+    const params = new URLSearchParams(window.location.search);
+    let changed = false;
+    for (const key of ['post', 'notice', 'chat', 'notifications']) {
+      if (params.has(key)) {
+        params.delete(key);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    const qs = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
+    );
+  }, []);
+
+  const openPost = useCallback((postId: string, from: 'pulse' | 'search' = 'pulse') => {
+    haptic('light');
+    setAdminPanelOpen(false);
+    setActivePostId(postId);
+    setPostReturnTab(from);
+    setActiveTab('post');
+  }, []);
+
+  const openSearch = useCallback(() => {
+    haptic('light');
+    setAdminPanelOpen(false);
+    setActiveTab((prev) => {
+      const owner = owningPrimaryTab(prev);
+      if (owner) setProfileReturnTab(owner);
+      return 'search';
+    });
+  }, []);
+
+  const handleToggleEventRsvp = useCallback(async (eventId: string): Promise<boolean> => {
+    const { toggleEventRsvp } = await import('./services/campusPhase4');
+    const going = await toggleEventRsvp(eventId);
+    setRsvpEventIds((prev) => {
+      const next = new Set(prev);
+      if (going) next.add(eventId);
+      else next.delete(eventId);
+      return next;
+    });
+    return going;
+  }, []);
 
   useEffect(() => {
     if (!isApproved) return;
@@ -725,11 +800,61 @@ function MainApp() {
     if (!isApproved) return;
     const onPop = () => {
       const target = parseDeepLink(window.location.search, window.location.hash);
-      if (target) handleDeepLink(deepLinkToQuery(target));
+      if (target) {
+        handleDeepLink(deepLinkToQuery(target));
+      } else {
+        setActiveTab((current) => {
+          const patch = stepShellBack({
+            createOpen: false,
+            drawerOpen: false,
+            adminOpen: false,
+            activeChatId: null,
+            activeTab: current,
+            profileReturnTab,
+            postReturnTab,
+            pushReturnTab,
+          });
+          return patch?.activeTab ?? current;
+        });
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [isApproved, handleDeepLink]);
+  }, [isApproved, handleDeepLink, profileReturnTab, postReturnTab, pushReturnTab]);
+
+  // Phase 4 (20261245): merge personal schedule blocks and event RSVPs into the
+  // shared calendar so Pulse, Campus Today, Timetable and Focus all stay in sync.
+  useEffect(() => {
+    if (!isApproved || !uid) {
+      setPersonalEvents([]);
+      setRsvpEventIds(new Set());
+      return;
+    }
+    let alive = true;
+    const refresh = () => {
+      void import('./services/campusPhase4')
+        .then(({ fetchPersonalScheduleEvents, fetchMyEventRsvps }) =>
+          Promise.all([fetchPersonalScheduleEvents(uid), fetchMyEventRsvps()])
+        )
+        .then(([entries, rsvps]) => {
+          if (!alive) return;
+          setPersonalEvents(entries);
+          setRsvpEventIds(rsvps);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    const refreshEvents = () => workspaceHandleRef.current?.refreshCalendarEvents();
+    window.addEventListener('gsu:personal-schedule-changed', refresh);
+    window.addEventListener('gsu:event-rsvps-changed', refresh);
+    window.addEventListener('gsu:calendar-events-changed', refreshEvents);
+    return () => {
+      alive = false;
+      window.removeEventListener('gsu:personal-schedule-changed', refresh);
+      window.removeEventListener('gsu:event-rsvps-changed', refresh);
+      window.removeEventListener('gsu:calendar-events-changed', refreshEvents);
+    };
+  }, [isApproved, uid]);
 
   // The founder is decided server-side by the owner account, never by profile data.
   useEffect(() => {
@@ -1242,6 +1367,8 @@ function MainApp() {
     activeChatId,
     activeTab,
     profileReturnTab,
+    postReturnTab,
+    pushReturnTab,
   });
   const shellBackRef = useRef(shellBackPatch);
   shellBackRef.current = shellBackPatch;
@@ -1251,6 +1378,7 @@ function MainApp() {
       const patch = shellBackRef.current;
       if (!patch) return false;
       haptic('light');
+      if (patch.activeTab !== undefined) clearDeepLinkQuery();
       if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
       if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
       if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
@@ -1689,7 +1817,8 @@ function MainApp() {
   const activePrimaryTab = owningPrimaryTab(activeTab);
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
-  const hideMobileTabBar = inChatThread || adminOpen;
+  const hideMobileTabBar =
+    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search';
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -1711,12 +1840,16 @@ function MainApp() {
     if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
     if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
     if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
-    if (patch.activeTab !== undefined) setActiveTab(patch.activeTab);
+    if (patch.activeTab !== undefined) {
+      setActiveTab(patch.activeTab);
+      clearDeepLinkQuery();
+    }
     return true;
   };
 
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
     setAdminPanelOpen(false);
+    clearDeepLinkQuery();
     if (activeTab === tab) {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
@@ -1743,17 +1876,40 @@ function MainApp() {
     scope?: 'all' | 'global' | 'department' | 'level' | 'faculty'
   ) => {
     setFocusedNoticeId(noticeId);
+    // A board open is read-only: never replay an earlier Create -> Notice nonce.
+    setNoticeComposeNonce(0);
     if (scope) setAnnouncementFilterPreset({ scope, nonce: nextNonce() });
     setActiveTab('announcements');
   };
 
-  const openAcademics = (
-    section: 'timetable' | 'materials' | 'gpa' | 'partners' = 'timetable',
-    compose = false,
-    category?: ResourceCategory
+  const openCampusPush = (
+    section: 'timetable' | 'calendar' | 'materials' | 'gpa' | 'partners' = 'timetable',
+    options: { compose?: boolean; category?: ResourceCategory; from?: 'campus' | 'explore' } = {}
   ) => {
-    setAcademicsRequest({ section, compose, category, nonce: nextNonce() });
-    setActiveTab('academics');
+    haptic('light');
+    setAdminPanelOpen(false);
+    setPushReturnTab(options.from ?? 'campus');
+    // Pushes mount fresh (key={activeTab}) with lastComposeNonceRef = 0: always
+    // clear one-shot compose intents unless THIS navigation requested compose,
+    // so Timetable's + never re-opens the sheet when Calendar mounts next.
+    if (section === 'materials') {
+      setAcademicsRequest(
+        options.compose
+          ? {
+              section: 'materials',
+              compose: true,
+              category: options.category,
+              nonce: nextNonce(),
+            }
+          : null,
+      );
+      setActiveTab('library');
+      return;
+    }
+    setScheduleComposeNonce(
+      options.compose && (section === 'timetable' || section === 'calendar') ? nextNonce() : 0,
+    );
+    setActiveTab(section);
   };
 
   const openFocusRoom = () => {
@@ -1798,13 +1954,13 @@ function MainApp() {
         break;
       }
       case 'upload':
-        openAcademics('materials', true, 'Past Questions');
+        openCampusPush('materials', { compose: true, category: 'Past Questions' });
         break;
       case 'material':
-        openAcademics('materials', true, 'Lecture Notes');
+        openCampusPush('materials', { compose: true, category: 'Lecture Notes' });
         break;
       case 'event':
-        openAcademics('timetable', true);
+        openCampusPush('timetable', { compose: true });
         break;
       case 'notice':
         setFocusedNoticeId(null);
@@ -1830,9 +1986,9 @@ function MainApp() {
   const streakControl = (
     <button
       type="button"
-      onClick={() => openAcademics('timetable')}
+      onClick={openFocusRoom}
       className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
-      aria-label={`${engagement.streak.current} day study streak. Open academics`}
+      aria-label={`Focus streak: ${engagement.streak.current} days. Open Focus room`}
     >
       <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
@@ -1881,11 +2037,6 @@ function MainApp() {
           <ScreenHeader
             title="Pulse"
             eyebrow={`${greetingForHour()}, ${firstName}`}
-            subtitle={
-              hasUnreadAnnouncements
-                ? 'New official notices for your scope'
-                : 'Moments, notices and campus whispers'
-            }
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -1894,7 +2045,7 @@ function MainApp() {
             contextual={
               <button
                 type="button"
-                onClick={() => handleSelectPrimaryTab('explore')}
+                onClick={openSearch}
                 aria-label="Search people and campus"
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
               >
@@ -1983,14 +2134,145 @@ function MainApp() {
             onBack={() => setActiveTab('campus')}
             backLabel="Back to Campus"
           />
-        ) : activeTab === 'academics' ? (
+        ) : activeTab === 'post' ? (
           <ScreenHeader
-            title="Academics"
+            title="Post"
+            variant="compact"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            hideAvatar
+            onOpenLink={handleDeepLink}
+            onBack={() =>
+              applyShellPatch(
+                stepShellBack({
+                  createOpen,
+                  drawerOpen: false,
+                  adminOpen,
+                  activeChatId,
+                  activeTab,
+                  profileReturnTab,
+                  postReturnTab,
+                  pushReturnTab,
+                })
+              )
+            }
+            backLabel={postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+          />
+        ) : activeTab === 'timetable' ? (
+          <ScreenHeader
+            title="Timetable"
+            subtitle={
+              currentUser.department
+                ? `${currentUser.department} · ${formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}`
+                : 'Your weekly classes'
+            }
             user={currentUser}
             onOpenProfile={openProfile}
             onOpenLink={handleDeepLink}
             onBack={() => setActiveTab('campus')}
             backLabel="Back to Campus"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setScheduleComposeNonce(nextNonce());
+                }}
+                aria-label="Add to schedule"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+              >
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
+              </button>
+            }
+          />
+        ) : activeTab === 'calendar' ? (
+          <ScreenHeader
+            title="Calendar"
+            subtitle={new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+            user={currentUser}
+            onOpenProfile={openProfile}
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab('campus')}
+            backLabel="Back to Campus"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setScheduleComposeNonce(nextNonce());
+                }}
+                aria-label="Add to schedule"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+              >
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
+              </button>
+            }
+          />
+        ) : activeTab === 'library' || activeTab === 'academics' ? (
+          <ScreenHeader
+            title="Library"
+            subtitle="Past questions, handouts, lab manuals and study notes"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab('campus')}
+            backLabel="Back to Campus"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setAcademicsRequest({
+                    section: 'materials',
+                    compose: true,
+                    nonce: nextNonce(),
+                  });
+                }}
+                className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
+              >
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Share
+              </button>
+            }
+          />
+        ) : activeTab === 'gpa' ? (
+          <ScreenHeader
+            title="GPA calculator"
+            subtitle="GSU 5.0 scale · saved on this device"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab('campus')}
+            backLabel="Back to Campus"
+            actions={
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setGpaAddNonce(nextNonce());
+                }}
+                aria-label="Add course"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+              >
+                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+                  <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
+                </span>
+              </button>
+            }
+          />
+        ) : activeTab === 'partners' ? (
+          <ScreenHeader
+            title="Study partners"
+            subtitle="Coursemates revising the same courses"
+            user={currentUser}
+            onOpenProfile={openProfile}
+            onOpenLink={handleDeepLink}
+            onBack={() => setActiveTab(pushReturnTab === 'explore' ? 'explore' : 'campus')}
+            backLabel={pushReturnTab === 'explore' ? 'Back to Explore' : 'Back to Campus'}
           />
         ) : activeTab === 'profile' ? (
           <ScreenHeader
@@ -2202,7 +2484,7 @@ function MainApp() {
                   currentUser={currentUser}
                   chats={chatsForList}
                   announcements={myAnnouncements}
-                  calendarEvents={calendarEvents}
+                  calendarEvents={mergedCalendarEvents}
                   confessions={confessions}
                   approvedUsers={approvedUsers}
                   isFounder={isFounder}
@@ -2211,9 +2493,13 @@ function MainApp() {
                   onLoadMoreConfessions={() => handleLoadMore('hasMoreConfessions')}
                   composeIntent={gistComposeIntent}
                   momentAddNonce={momentAddNonce}
+                  replyCounts={postReplyCounts}
+                  onReplyCountsChange={setPostReplyCounts}
                   onOpenChat={openChat}
+                  onOpenPost={(postId) => openPost(postId, 'pulse')}
+                  onToggleRsvp={handleToggleEventRsvp}
                   onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
-                  onOpenCalendar={() => openAcademics('timetable')}
+                  onOpenCalendar={() => openCampusPush('calendar')}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                 />
               </React.Suspense>
@@ -2238,7 +2524,8 @@ function MainApp() {
                   approvedUsers={approvedUsers}
                   onlineUserIds={onlineUserIds}
                   departments={effectiveDepartments}
-                  calendarEvents={calendarEvents}
+                  calendarEvents={mergedCalendarEvents}
+                  onOpenSearch={openSearch}
                   focusMode={{
                     active: focusMode.active,
                     endsAtLabel: focusMode.endsAtLabel,
@@ -2273,7 +2560,7 @@ function MainApp() {
               <React.Suspense fallback={<ShellSkeleton label="Loading Campus…" />}>
                 <LazyCampusView
                   currentUser={currentUser}
-                  calendarEvents={calendarEvents}
+                  calendarEvents={mergedCalendarEvents}
                   announcements={myAnnouncements}
                   unreadNotices={
                     noticeCounts.global +
@@ -2286,7 +2573,11 @@ function MainApp() {
                   onlineUserIds={onlineUserIds}
                   resourceCount={resources.length}
                   onOpenNotices={() => openNoticeBoard(null)}
-                  onOpenAcademics={(section) => openAcademics(section ?? 'timetable')}
+                  onOpenAcademics={(section) =>
+                    openCampusPush(section === 'materials' ? 'materials' : (section ?? 'timetable'))
+                  }
+                  onOpenCalendar={() => openCampusPush('calendar')}
+                  onToggleRsvp={handleToggleEventRsvp}
                   onBrowsePeople={() => handleSelectPrimaryTab('explore')}
                   onOpenChat={openChat}
                   onOpenFocusRoom={openFocusRoom}
@@ -2317,6 +2608,8 @@ function MainApp() {
                   filtersOpen={exploreFiltersOpen}
                   onFiltersOpenChange={setExploreFiltersOpen}
                   onActiveFiltersChange={handleExploreActiveFilters}
+                  onOpenSearch={openSearch}
+                  onOpenStudyPartners={() => openCampusPush('partners', { from: 'explore' })}
                 />
               </React.Suspense>
             </section>
@@ -2343,83 +2636,136 @@ function MainApp() {
             </div>
           )}
 
-          {activeTab === 'academics' && (
-            <div className={`gx-push-enter ${viewPadding}`}>
-              <React.Suspense fallback={<ShellSkeleton label="Loading academics…" />}>
-                <LazyAcademicsView
+          {activeTab === 'post' && activePostId && (
+            <div className={`gx-push-enter mx-auto w-full max-w-[720px] px-4 pb-4 pt-2`}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading post…" />}>
+                <LazyPostScreen
                   currentUser={currentUser}
-                  resourceCount={resources.length}
-                  upcomingCount={
-                    calendarEvents.filter((event) => event.date >= localDateKey()).length
+                  postId={activePostId}
+                  initialPost={confessions.find((p) => p.id === activePostId) ?? null}
+                  authorDirectory={approvedUsers}
+                  replyCount={postReplyCounts[activePostId]}
+                  onReplyCountChange={(postId, count) =>
+                    setPostReplyCounts((prev) =>
+                      prev[postId] === count ? prev : { ...prev, [postId]: count }
+                    )
                   }
-                  onProfileUpdated={refreshOwnProfile}
-                  onOpenFocusRoom={openFocusRoom}
-                  sectionRequest={academicsRequest}
-                  gpa={(onBack) => (
-                    <React.Suspense fallback={<ShellSkeleton label="Loading GPA calculator…" />}>
-                      <LazyGpaCalculatorScreen
-                        userId={currentUser.uid}
-                        userName={currentUser.fullName}
-                        onBack={onBack}
-                      />
-                    </React.Suspense>
-                  )}
-                  studyPartners={
-                    <React.Suspense fallback={<ShellSkeleton label="Loading people…" />}>
-                      <LazyPeopleView
-                        currentUser={currentUser}
-                        approvedUsers={approvedUsers}
-                        chats={chatsForView}
-                        nowMs={presenceNowMs}
-                        onlineUserIds={onlineUserIds}
-                        hasMore={paginationState.hasMoreApprovedUsers}
-                        loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
-                        onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
-                        initialSegment="study"
-                        onStartDm={openChat}
-                      />
-                    </React.Suspense>
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {activeTab === 'search' && (
+            <div className="flex w-full flex-1 flex-col">
+              <React.Suspense fallback={<ShellSkeleton label="Loading search…" />}>
+                <LazySearchScreen
+                  currentUser={currentUser}
+                  approvedUsers={approvedUsers}
+                  announcements={myAnnouncements}
+                  confessions={confessions}
+                  resources={resources}
+                  chats={chatsForView}
+                  nowMs={presenceNowMs}
+                  onlineUserIds={onlineUserIds}
+                  onBack={() =>
+                    applyShellPatch(
+                      stepShellBack({
+                        createOpen,
+                        drawerOpen: false,
+                        adminOpen,
+                        activeChatId,
+                        activeTab,
+                        profileReturnTab,
+                        postReturnTab,
+                        pushReturnTab,
+                      })
+                    )
                   }
-                  repository={
-                    <React.Suspense fallback={<ShellSkeleton label="Loading past questions…" />}>
-                      <LazyRepositoryView
-                        currentUser={currentUser}
-                        resources={resources}
-                        departments={effectiveDepartments}
-                        hasMore={paginationState.hasMoreResources}
-                        loadingMore={loadingMoreKey === 'hasMoreResources'}
-                        onLoadMore={() => handleLoadMore('hasMoreResources')}
-                        isOnline={isOnline}
-                        composeNonce={
-                          academicsRequest?.section === 'materials' && academicsRequest.compose
-                            ? academicsRequest.nonce
-                            : 0
-                        }
-                        initialCategory={
-                          academicsRequest?.section === 'materials'
-                            ? academicsRequest.category
-                            : undefined
-                        }
-                      />
-                    </React.Suspense>
+                  onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
+                  onOpenPost={(postId) => openPost(postId, 'search')}
+                  onOpenLibrary={() => openCampusPush('materials')}
+                  onStartDm={openChat}
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {(activeTab === 'timetable' || activeTab === 'calendar') && (
+            <div className={`gx-push-enter ${viewPadding}`}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading schedule…" />}>
+                <LazyCalendarView
+                  key={activeTab}
+                  mode={activeTab === 'calendar' ? 'calendar' : 'timetable'}
+                  currentUser={currentUser}
+                  events={mergedCalendarEvents}
+                  departments={effectiveDepartments}
+                  hasMore={paginationState.hasMoreCalendarEvents}
+                  loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
+                  onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
+                  composeNonce={scheduleComposeNonce}
+                  chats={chats}
+                  onOpenChat={openChat}
+                  onToggleRsvp={handleToggleEventRsvp}
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {(activeTab === 'library' || activeTab === 'academics') && (
+            <div className={`gx-push-enter ${viewPadding}`}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading library…" />}>
+                <LazyRepositoryView
+                  currentUser={currentUser}
+                  resources={resources}
+                  departments={effectiveDepartments}
+                  hasMore={paginationState.hasMoreResources}
+                  loadingMore={loadingMoreKey === 'hasMoreResources'}
+                  onLoadMore={() => handleLoadMore('hasMoreResources')}
+                  isOnline={isOnline}
+                  composeNonce={
+                    academicsRequest?.section === 'materials' && academicsRequest.compose
+                      ? academicsRequest.nonce
+                      : 0
                   }
-                  timetable={
-                    <React.Suspense fallback={<ShellSkeleton label="Loading timetable…" />}>
-                      <LazyCalendarView
-                        currentUser={currentUser}
-                        events={calendarEvents}
-                        departments={effectiveDepartments}
-                        hasMore={paginationState.hasMoreCalendarEvents}
-                        loadingMore={loadingMoreKey === 'hasMoreCalendarEvents'}
-                        onLoadMore={() => handleLoadMore('hasMoreCalendarEvents')}
-                        composeNonce={
-                          academicsRequest?.section === 'timetable' && academicsRequest.compose
-                            ? academicsRequest.nonce
-                            : 0
-                        }
-                      />
-                    </React.Suspense>
+                  initialCategory={
+                    academicsRequest?.section === 'materials'
+                      ? academicsRequest.category
+                      : undefined
                   }
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {activeTab === 'gpa' && (
+            <div className={`gx-push-enter ${viewPadding}`}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading GPA calculator…" />}>
+                <LazyGpaCalculatorScreen
+                  userId={currentUser.uid}
+                  userName={currentUser.fullName}
+                  onBack={() => setActiveTab('campus')}
+                  addCourseNonce={gpaAddNonce}
+                  hideBackButton
+                />
+              </React.Suspense>
+            </div>
+          )}
+
+          {activeTab === 'partners' && (
+            <div className={`gx-push-enter ${viewPadding}`}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading study partners…" />}>
+                <LazyPeopleView
+                  currentUser={currentUser}
+                  approvedUsers={approvedUsers}
+                  chats={chatsForView}
+                  nowMs={presenceNowMs}
+                  onlineUserIds={onlineUserIds}
+                  hasMore={paginationState.hasMoreApprovedUsers}
+                  loadingMore={loadingMoreKey === 'hasMoreApprovedUsers'}
+                  onLoadMore={() => handleLoadMore('hasMoreApprovedUsers')}
+                  initialSegment="study"
+                  variant="partners"
+                  onStartDm={openChat}
                 />
               </React.Suspense>
             </div>
@@ -2557,7 +2903,7 @@ function MainApp() {
         <React.Suspense fallback={null}>
           <LazyFocusRoomScreen
             userId={currentUser.uid}
-            calendarEvents={calendarEvents}
+            calendarEvents={mergedCalendarEvents}
             activeCourseCode={focusMode.session?.courseCode ?? null}
             streak={engagement.streak}
             onClose={() => setFocusRoomOpen(false)}

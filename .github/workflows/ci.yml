@@ -59,6 +59,7 @@ jobs:
           npm run test:engagement
           npm run test:engagement-merge
           npm run test:leaderboard
+          npm run test:phase4
           npm run check:migrations
           npm run test:capability-seed
           npm run test:crash

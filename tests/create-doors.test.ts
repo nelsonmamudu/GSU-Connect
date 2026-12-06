@@ -41,7 +41,6 @@ test('Bug C: every Create-door compose nonce starts at 0 so first mount opens th
     'src/components/RepositoryView.tsx',
     'src/components/CalendarView.tsx',
     'src/components/AnnouncementsView.tsx',
-    'src/components/AcademicsView.tsx',
     'src/components/ChatsView.tsx',
   ];
   for (const rel of targets) {
@@ -51,6 +50,8 @@ test('Bug C: every Create-door compose nonce starts at 0 so first mount opens th
   }
   const moments = read('src/components/MomentsStrip.tsx');
   assert.match(moments, /lastAddNonceRef = useRef\(0\)/);
+  const gpa = read('src/components/GpaCalculatorScreen.tsx');
+  assert.match(gpa, /lastAddNonceRef = useRef\(0\)/);
 });
 
 test('Bug C: CreateSheet action keys are unique and Share a file vs Material preselect categories', () => {
@@ -60,8 +61,9 @@ test('Bug C: CreateSheet action keys are unique and Share a file vs Material pre
   assert.ok(keys.includes('upload') && keys.includes('material'));
 
   const app = read('src/App.tsx');
-  assert.match(app, /case 'upload':\s*openAcademics\('materials', true, 'Past Questions'\)/);
-  assert.match(app, /case 'material':\s*openAcademics\('materials', true, 'Lecture Notes'\)/);
+  assert.match(app, /case 'upload':\s*openCampusPush\('materials', \{ compose: true, category: 'Past Questions' \}\)/);
+  assert.match(app, /case 'material':\s*openCampusPush\('materials', \{ compose: true, category: 'Lecture Notes' \}\)/);
+  assert.match(app, /case 'event':\s*openCampusPush\('timetable', \{ compose: true \}\)/);
 });
 
 test('Final RULE 4: one ambient wash on every screen, never per-tab colours', () => {

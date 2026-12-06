@@ -57,8 +57,12 @@ import {
   type PostPoll,
 } from '../lib/postPolls';
 import { GlassSheet } from './ui/Glass';
+import { IconTile } from './ui/IconTile';
+import { PostActionsBar } from './feed/PostActionsBar';
+import { listPostReplyCounts } from '../services/campusPhase4';
 import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
+import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
@@ -98,8 +102,13 @@ interface ConfessionsViewProps {
   authorDirectory?: AppUser[];
   /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
   hideScopeSwitcher?: boolean;
-  /** Optional cards (Official / Event) woven into the stream after post 1 & 3. */
+  /** Optional cards (Official / Event) woven into the stream (-1 = before post 0). */
   feedSlot?: (afterIndex: number) => React.ReactNode;
+  /** Final §7.3: tapping a post body / reply count pushes Post detail + replies. */
+  onOpenPost?: (postId: string) => void;
+  /** Shell-held signed reply totals (shared with the pushed Post screen). */
+  replyCounts?: Record<string, number>;
+  onReplyCountsChange?: (patch: Record<string, number>) => void;
 }
 
 type ConfessionViewMode = 'feed' | 'reported' | 'mine';
@@ -183,6 +192,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   authorDirectory = [],
   hideScopeSwitcher = false,
   feedSlot,
+  onOpenPost,
+  replyCounts,
+  onReplyCountsChange,
 }) => {
   const hasFounderAccess =
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
@@ -238,6 +250,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentReviewOpen, setCommentReviewOpen] = useState(false);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [localReplyCounts, setLocalReplyCounts] = useState<Record<string, number>>({});
   const [reports, setReports] = useState<CampusReportRow[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportTarget, setReportTarget] = useState<CampusConfession | null>(null);
@@ -315,6 +328,51 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       .catch(() => undefined);
     return () => { alive = false; };
   }, [approvedList, commentsOpenId]);
+
+  const namedPostIdsKey = useMemo(
+    () =>
+      room === 'anonymous'
+        ? ''
+        : approvedList
+            .filter((c) => c.postAs === 'named')
+            .map((c) => c.id)
+            .join(','),
+    [approvedList, room],
+  );
+
+  // Signed replies on named posts load regardless of LAUNCH_SCOPE.anonymousComments
+  // (which only gates anonymous whisper comments).
+  useEffect(() => {
+    if (!namedPostIdsKey) return;
+    const ids = namedPostIdsKey.split(',');
+    let alive = true;
+    listPostReplyCounts(ids)
+      .then((counts) => {
+        if (!alive) return;
+        if (onReplyCountsChange) onReplyCountsChange(counts);
+        else setLocalReplyCounts((prev) => ({ ...prev, ...counts }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [namedPostIdsKey, onReplyCountsChange]);
+
+  const openPostDetail = useCallback(
+    (postId: string) => {
+      haptic('light');
+      if (onOpenPost && hideScopeSwitcher) onOpenPost(postId);
+      else setDetailPostId(postId);
+    },
+    [onOpenPost, hideScopeSwitcher],
+  );
+
+  const showToastNote = useCallback((message: string) => {
+    setBannerNote(message);
+    window.setTimeout(() => {
+      setBannerNote((cur) => (cur === message ? null : cur));
+    }, 2600);
+  }, []);
 
   const myPostIds = useMemo(
     () => new Set([...mySubmissions.map((p) => p.id)]),
@@ -668,14 +726,35 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     const timeLeft = formatPollTimeLeft(poll.endsAt);
     return (
       <div className="mt-3">
-        {caption && (
-          <p className="gx-post-body mb-2.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
-            {caption}
+        {caption &&
+          (onOpenPost && hideScopeSwitcher ? (
+            <button
+              type="button"
+              onClick={() => openPostDetail(post.id)}
+              aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
+              className="gx-post-body mb-2.5 block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[15px] leading-[1.45] text-ink"
+            >
+              {caption}
+            </button>
+          ) : (
+            <p className="gx-post-body mb-2.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
+              {caption}
+            </p>
+          ))}
+        {onOpenPost && hideScopeSwitcher ? (
+          <button
+            type="button"
+            onClick={() => openPostDetail(post.id)}
+            aria-label={`Open poll: ${poll.question}`}
+            className="block min-h-[44px] w-full text-left font-display text-[20px] font-bold leading-snug tracking-[-0.02em] text-ink"
+          >
+            {poll.question}
+          </button>
+        ) : (
+          <p className="font-display text-[20px] font-bold leading-snug tracking-[-0.02em] text-ink">
+            {poll.question}
           </p>
         )}
-        <p className="font-display text-[20px] font-bold leading-snug tracking-[-0.02em] text-ink">
-          {poll.question}
-        </p>
         <div className="mt-3 space-y-2">
           {poll.options.map((option, index) => {
             const votes = poll.counts[index] ?? 0;
@@ -694,15 +773,15 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     ? `${option}: ${pct}% (${votes} ${votes === 1 ? 'vote' : 'votes'})${chosen ? ', your vote' : ''}`
                     : `Vote for ${option}`
                 }
-                className={`gx-press relative flex min-h-[48px] w-full items-center overflow-hidden rounded-2xl px-4 text-left text-[15px] font-medium text-ink ${
-                  showResults ? 'bg-sunken cursor-default' : 'bg-sunken ring-1 ring-line hover:ring-brand/60'
+                className={`gx-press relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[12px] px-3 text-left text-[15px] font-medium text-ink ${
+                  showResults ? 'cursor-default bg-fill' : 'bg-fill hover:ring-1 hover:ring-brand/40'
                 }`}
               >
                 {showResults && (
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-y-0 left-0 transition-[width] duration-700 ease-out motion-reduce:transition-none ${
-                      votes === top && total > 0 ? 'bg-brand/25' : 'bg-ink/10'
+                    className={`absolute inset-y-0 left-0 transition-[width] duration-500 ease-out motion-reduce:transition-none ${
+                      chosen ? 'bg-brand/30' : votes === top && total > 0 ? 'bg-tint-bg' : 'bg-tint-bg'
                     }`}
                     style={{ width: `${pct}%` }}
                   />
@@ -721,9 +800,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           })}
         </div>
         <p className="mt-2.5 text-[13px] text-ink-3 tabular-nums" aria-live="polite">
-          {showResults
-            ? `${total} ${total === 1 ? 'vote' : 'votes'}`
-            : 'Vote to see live results'}
+          {`${total.toLocaleString()} ${total === 1 ? 'vote' : 'votes'} · ${
+            showResults ? (poll.myVote !== null ? 'You voted' : 'Final results') : 'Results show after you vote'
+          }`}
           {timeLeft ? ` · ${timeLeft}` : ''}
         </p>
       </div>
@@ -737,13 +816,16 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     const authorChecked = Object.prototype.hasOwnProperty.call(revealedAuthors, post.id);
     const isAnonymous = post.postAs !== 'named';
     const isMine = myPostIds.has(post.id);
-    const comments = commentCounts[post.id] || 0;
+    const comments = isAnonymous
+      ? commentCounts[post.id] || 0
+      : replyCounts?.[post.id] ?? localReplyCounts[post.id] ?? 0;
     const serverPoll = pollPatches[post.id] ?? post.poll ?? null;
     const legacyPoll = !serverPoll ? parseLegacyPoll(post.text) : null;
     const authorProfile =
       !isAnonymous && post.authorName ? authorsByName.get(normalizeName(post.authorName)) : undefined;
     const isWhisperCard = isAnonymous && room === 'anonymous' && !options.detail;
     const isShoutout =
+      !hideScopeSwitcher &&
       !isAnonymous &&
       post.category === 'Shoutout' &&
       !serverPoll &&
@@ -843,79 +925,204 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
     if (isWhisperCard) {
       return (
-        <article key={post.id} className="rounded-[22px] bg-white/[0.07] p-4 text-white">
-          <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
-              style={{ background: `hsl(${hue} 70% 55% / 0.22)` }}
-            >
-              <Ghost className="h-[18px] w-[18px]" style={{ color: `hsl(${hue} 90% 76%)` }} />
+        <article
+          key={post.id}
+          className="relative overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#1c2220,#101412)] p-4 text-white"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-[30px] -top-[30px] h-[120px] w-[120px] rounded-full bg-[radial-gradient(circle,rgba(175,82,222,0.5),transparent_70%)]"
+          />
+          <div className="relative z-[1] flex items-center gap-2">
+            <EyeOff className="h-[18px] w-[18px] shrink-0 text-white/85" aria-hidden="true" />
+            <span className="shrink-0 text-[15px] font-bold">Whisper{isMine ? ' · you' : ''}</span>
+            <span className="min-w-0 truncate text-[12px] text-white/60">
+              · anonymous · {formatShortTime(post.createdAt)}
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold leading-tight">
-                Anonymous{isMine ? ' (you)' : ''}
+            <span className="ml-auto">{menuButton}</span>
+          </div>
+
+          <p className="gx-post-body relative z-[1] mb-1 mt-3 whitespace-pre-wrap break-words font-serif text-[21px] leading-[1.28] text-white">
+            “{post.text}”
+          </p>
+
+          {postMedia[post.id] && (
+            <div className="relative z-[1]">
+              <DataSaverImg
+                src={postMedia[post.id]}
+                displayWidth={480}
+                alt="Attached to whisper"
+                className="mt-2 max-h-80 w-full rounded-[16px] object-cover"
+              />
+            </div>
+          )}
+
+          <div className="relative z-[1]">
+            {post.status === 'approved' ? (
+              <PostActionsBar
+                uid={currentUser.uid}
+                postId={post.id}
+                replyCount={comments}
+                likeCount={upvoteCount}
+                liked={hasUpvoted}
+                likeBusy={upvotingId === post.id}
+                onToggleLike={() => void handleUpvote(post)}
+                onOpenReplies={() => openPostDetail(post.id)}
+                onShare={() => void handleShare(post)}
+                onToast={showToastNote}
+                showReplies={LAUNCH_SCOPE.anonymousComments}
+                zeroReplyLabel="Reply"
+                dark
+                likeAriaLabel={hasUpvoted ? 'Remove heat' : 'Add heat'}
+              />
+            ) : (
+              <p className="mt-2 text-[12px] text-white/70">
+                {post.status === 'hidden' ? 'Under moderator review' : 'Removed by a moderator'}
               </p>
-              <p className="truncate text-[12px] text-white/60">
-                {post.category} · {formatShortTime(post.createdAt)}
-                {post.status !== 'approved' && ` · ${post.status === 'hidden' ? 'under review' : post.status}`}
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {reportBadge}
+              <span className="text-[12px] text-white/55">
+                {post.category}
+                {daysLeft !== null && ` · ${daysLeft === 0 ? 'leaves today' : `${daysLeft}d left`}`}
+              </span>
+            </div>
+          </div>
+          {commentsBlock}
+          {moderationFooter}
+        </article>
+      );
+    }
+
+    // Final §7.1 Pulse signed post: full-bleed surface row separated by hairlines.
+    if (hideScopeSwitcher && !isAnonymous && room === 'named') {
+      const levelText = authorProfile?.level
+        ? authorProfile.level.replace(/level/i, '').trim()
+        : '';
+      const levelLabel =
+        levelText && /^\d{3}/.test(levelText) ? `${levelText.slice(0, 3)}L` : levelText;
+      return (
+        <article
+          key={post.id}
+          data-pulse-post={post.id}
+          className="border-b border-line/70 bg-surface px-4 pb-1.5 pt-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <UserAvatar
+              name={post.authorName || 'GSU Student'}
+              photoURL={authorProfile?.photoURL}
+              avatarId={authorProfile?.avatarId}
+              size="lg"
+              roundedClass="rounded-full"
+              fallbackClassName={avatarGradientClass(post.authorName || post.id)}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="truncate text-[15px] font-semibold leading-tight text-ink">
+                  {post.authorName || 'GSU Student'}
+                </p>
+                {authorProfile && <RoleBadge role={authorProfile.role} />}
+                {!authorProfile && post.category !== 'Campus Gist' && (
+                  <span className="rounded-[7px] bg-tint-bg px-1.5 py-0.5 text-[11px] font-semibold text-brand">
+                    {post.category}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 truncate text-[13px] text-ink-2">
+                {[deptLabel, levelLabel, formatShortTime(post.createdAt)].filter(Boolean).join(' · ')}
+                {post.status !== 'approved' && (
+                  <span className="ml-1 font-semibold text-warn">
+                    · {post.status === 'hidden' ? 'under review' : post.status}
+                  </span>
+                )}
               </p>
             </div>
             {menuButton}
           </div>
 
-          <p className="gx-post-body mt-3 whitespace-pre-wrap break-words text-[16px] leading-[1.45] text-white/95">
-            {post.text}
-          </p>
-
-          {postMedia[post.id] && (
-            <DataSaverImg
-              src={postMedia[post.id]}
-              displayWidth={480}
-              alt="Attached to whisper"
-              className="mt-3 max-h-80 w-full rounded-[16px] object-cover"
-            />
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {post.status === 'approved' ? (
-              <>
-                <button
-                  type="button"
-                  disabled={upvotingId === post.id}
-                  onClick={() => void handleUpvote(post)}
-                  aria-pressed={hasUpvoted}
-                  className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold tabular-nums ${
-                    hasUpvoted ? 'bg-[#ff7a45] text-[#2a1000]' : 'bg-white/10 text-white/85 hover:bg-white/15'
-                  }`}
-                >
-                  <Flame className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} aria-hidden="true" />
-                  {upvoteCount > 0 ? upvoteCount : 'Heat'}
-                </button>
-                {LAUNCH_SCOPE.anonymousComments && (
+          <div className="mt-2">
+            {serverPoll ? (
+              renderPollBody(post, serverPoll, post.text)
+            ) : legacyPoll ? (
+              <div className="space-y-2">
+                <p className="text-[16px] font-semibold leading-snug text-ink">{legacyPoll.poll.q}</p>
+                {legacyPoll.poll.o.map((option, index) => {
+                  const selected = legacyVotes[post.id] === index;
+                  return (
+                    <button
+                      key={`${post.id}-legacy-${index}`}
+                      type="button"
+                      onClick={() => castLegacyVote(post.id, index)}
+                      aria-pressed={selected}
+                      className={`gx-press flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] px-3 text-left text-[15px] font-medium ${
+                        selected ? 'bg-brand/20 text-ink' : 'bg-fill text-ink'
+                      }`}
+                    >
+                      <span className="truncate">{option}</span>
+                      {selected && <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+                {legacyPoll.caption && (
                   <button
                     type="button"
-                    onClick={() => setDetailPostId(post.id)}
-                    className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-[14px] font-semibold tabular-nums text-white/85 hover:bg-white/15"
+                    onClick={() => openPostDetail(post.id)}
+                    className="block min-h-[44px] w-full text-left text-[16px] leading-[1.38] text-ink"
                   >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    {comments > 0 ? comments : 'Reply'}
+                    {legacyPoll.caption}
                   </button>
                 )}
-              </>
+              </div>
             ) : (
-              <span className="text-[12px] text-white/70">
-                {post.status === 'hidden' ? 'Under moderator review' : 'Removed by a moderator'}
-              </span>
-            )}
-            {reportBadge}
-            {daysLeft !== null && (
-              <span className={`${reportCountFor(post.id) > 0 ? '' : 'ml-auto'} text-[12px] font-medium text-white/55 tabular-nums`}>
-                {daysLeft === 0 ? 'Leaving today' : `${daysLeft}d left`}
-              </span>
+              <button
+                type="button"
+                onClick={() => openPostDetail(post.id)}
+                aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
+                className="gx-post-body block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[16px] leading-[1.38] text-ink"
+              >
+                {post.text}
+              </button>
             )}
           </div>
-          {commentsBlock}
+
+          {postMedia[post.id] && (
+            <button
+              type="button"
+              onClick={() => openPostDetail(post.id)}
+              aria-label="Open post photo"
+              className="mt-2.5 block w-full overflow-hidden rounded-[18px] text-left"
+            >
+              <DataSaverImg
+                src={postMedia[post.id]}
+                displayWidth={640}
+                alt="Attached to campus post"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </button>
+          )}
+
+          {post.status === 'approved' ? (
+            <PostActionsBar
+              uid={currentUser.uid}
+              postId={post.id}
+              replyCount={comments}
+              likeCount={upvoteCount}
+              liked={hasUpvoted}
+              likeBusy={upvotingId === post.id}
+              onToggleLike={() => void handleUpvote(post)}
+              onOpenReplies={() => openPostDetail(post.id)}
+              onShare={() => void handleShare(post)}
+              onToast={showToastNote}
+            />
+          ) : (
+            <p className="flex min-h-[44px] items-center gap-1.5 text-[12px] text-ink-3">
+              <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+              {post.status === 'hidden'
+                ? 'Hidden after reports until a moderator reviews it'
+                : 'Removed by a moderator'}
+            </p>
+          )}
+          {reportBadge}
           {moderationFooter}
         </article>
       );
@@ -1007,7 +1214,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               avatarId={authorProfile?.avatarId}
               size="lg"
               roundedClass="rounded-full"
-              fallbackClassName="bg-brand text-on-brand"
+              fallbackClassName={avatarGradientClass(post.authorName || post.id)}
             />
           )}
           <div className="min-w-0 flex-1">
@@ -1235,36 +1442,47 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     <div className="space-y-3">
       {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
-      {/* Composer trigger — Whispers uses the bottom CTA inside the dark room. */}
-      {room !== 'anonymous' && viewMode === 'feed' && (
+      {/* Final §7.1 `.compose` row under the segment for both Pulse & Whispers. */}
+      {viewMode === 'feed' && (
         <button
           type="button"
           onClick={openComposer}
-          className="gx-press flex min-h-[64px] w-full items-center gap-3 rounded-[28px] border border-line/70 bg-surface p-3 text-left shadow-card"
+          className="gx-press flex min-h-[56px] w-full items-center gap-2.5 rounded-[24px] bg-surface px-3 py-1.5 text-left ring-[0.5px] ring-line"
         >
           <UserAvatar
             name={currentUser.fullName}
             photoURL={currentUser.photoURL}
             avatarId={currentUser.avatarId}
-            size="lg"
+            size="sm"
             roundedClass="rounded-full"
-            fallbackClassName="bg-brand text-on-brand"
+            fallbackClassName="bg-brand-fill text-on-brand"
+            className="!h-[36px] !w-[36px]"
           />
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-ink">
-              {deptOnly
+          <span className="min-w-0 flex-1 text-[16px] leading-snug text-ink-2">
+            {room === 'anonymous'
+              ? 'Whisper something anonymously…'
+              : deptOnly
                 ? `Say something to ${currentUser.department || 'your department'}…`
                 : 'What’s happening on campus?'}
-            </span>
-            <span className="block truncate text-[13px] text-ink-3">
-              Text, photo or live poll · posted with your name
-            </span>
           </span>
-          <span className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-bold text-on-brand">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Post
+          <span className="inline-flex h-11 shrink-0 items-center rounded-full bg-brand-fill px-5 text-[14px] font-bold text-on-brand">
+            {room === 'anonymous' ? 'Whisper' : 'Post'}
           </span>
         </button>
+      )}
+
+      {room === 'anonymous' && viewMode === 'feed' && hideScopeSwitcher && (
+        <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3 ring-[0.5px] ring-line">
+          <IconTile icon={EyeOff} tone="dark" size="md" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold leading-tight text-ink">
+              Anonymous, but never unmoderated
+            </p>
+            <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
+              Whispers hide your name from students. Moderators can still act on abuse.
+            </p>
+          </div>
+        </div>
       )}
 
       {bannerNote && (
@@ -1310,7 +1528,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   setActiveCategory(cat);
                 }}
                 className={`gx-press inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ${
-                  active ? 'bg-white text-[#13171a]' : 'bg-white/10 text-white/85 hover:bg-white/15'
+                  active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
                 }`}
               >
                 {cat}
@@ -1329,14 +1547,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('feed')}
-              className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ${
-                room === 'anonymous' ? 'bg-white/10 text-white' : 'bg-sunken text-ink'
-              }`}
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-3.5 text-[13px] font-semibold text-ink"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back to feed
             </button>
-            <span className={`text-[13px] font-semibold ${room === 'anonymous' ? 'text-white/80' : 'text-ink-2'}`}>
+            <span className="text-[13px] font-semibold text-ink-2">
               {viewMode === 'mine' ? 'Your posts' : viewMode === 'reported' ? 'Reported posts' : ''}
             </span>
           </div>
@@ -1391,12 +1607,12 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       )}
 
       {(viewMode === 'mine' && loadingMine) || (viewMode === 'reported' && loadingReports) ? (
-        <div className={`rounded-[28px] p-10 text-center text-sm ${room === 'anonymous' ? 'bg-white/[0.07] text-white/70' : 'bg-surface text-ink-muted'}`}>
+        <div className="rounded-[22px] bg-surface p-10 text-center text-sm text-ink-2 ring-[0.5px] ring-line">
           Loading…
         </div>
       ) : visiblePosts.length === 0 ? (
         viewMode === 'feed' && room === 'anonymous' ? (
-          <p className="py-10 text-center text-[15px] text-white/65">Quiet in here. Say something.</p>
+          <p className="py-10 text-center text-[15px] text-ink-2">Quiet in here. Say something.</p>
         ) : (
           <div className="space-y-2 rounded-[28px] border border-line/70 bg-surface p-8 text-center shadow-card">
             <Sparkles className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
@@ -1424,13 +1640,21 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         )
       ) : null}
       {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && (
-        <div className="space-y-3">
+        <div className={hideScopeSwitcher && room === 'named' ? '-mx-4 border-t border-line/70 bg-surface pt-3' : 'space-y-3'}>
+          {feedSlot(-1)}
           {feedSlot(0)}
           {feedSlot(1)}
         </div>
       )}
       {viewMode !== 'feed' ? null : visiblePosts.length > 0 && (
-        <div className="space-y-3">
+        <div
+          className={
+            hideScopeSwitcher && room === 'named'
+              ? '-mx-4 border-t border-line/70 bg-surface pt-3'
+              : 'space-y-3'
+          }
+        >
+          {viewMode === 'feed' && feedSlot?.(-1)}
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>
               {renderPost(post)}
@@ -1447,24 +1671,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className={`gx-press min-h-[44px] rounded-full px-5 text-[13px] font-semibold disabled:opacity-60 ${
-              room === 'anonymous' ? 'bg-white/10 text-white' : 'gx-chip text-ink-soft'
-            }`}
+            className="gx-chip gx-press min-h-[44px] rounded-full px-5 text-[13px] font-semibold text-ink-2 disabled:opacity-60"
           >
             {loadingMore ? 'Loading more…' : 'Load older posts'}
           </button>
         </div>
-      )}
-
-      {room === 'anonymous' && viewMode === 'feed' && (
-        <button
-          type="button"
-          onClick={openComposer}
-          className="gx-press flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-[#13171a]"
-        >
-          <Ghost className="h-[18px] w-[18px]" aria-hidden="true" />
-          Whisper something
-        </button>
       )}
 
       {viewMode === 'feed' && (
@@ -1475,9 +1686,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('mine')}
-                  className={`gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold ${
-                    room === 'anonymous' ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink'
-                  }`}
+                  className="gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
                 >
                   See my posts
                 </button>
@@ -1486,9 +1695,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('reported')}
-                  className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ${
-                    room === 'anonymous' ? 'text-white/70 hover:text-white' : 'text-ink-2 hover:text-ink'
-                  }`}
+                  className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
                 >
                   <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                   Review reported
@@ -1496,8 +1703,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               )}
             </div>
           )}
-          <p className={`px-6 pb-1 text-[13px] ${room === 'anonymous' ? 'text-white/55' : 'text-ink-3'}`}>
-            You’re all caught up. Go to class.
+          <p className="px-6 pb-1 text-[13px] text-ink-2">
+            You’re all caught up. Go to class. 🎓
           </p>
         </div>
       )}

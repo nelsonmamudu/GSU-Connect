@@ -605,7 +605,7 @@ html.dark {
  */
 .gx-story-rail {
   display: flex;
-  gap: 0.75rem;
+  gap: 14px;
   overflow-x: auto;
   padding-block: 2px 6px;
   scroll-snap-type: x proximity;
@@ -618,19 +618,13 @@ html.dark {
   display: none;
 }
 
-/* An unseen story earns the ring; a seen one recedes to a hairline. */
+/* Final §7.1: gold → tint2 unseen ring; neutral l3 once seen. */
 .gx-story-ring {
-  background: conic-gradient(
-    from 140deg,
-    var(--color-emerald-400),
-    var(--color-emerald-600) 35%,
-    var(--color-accent) 70%,
-    var(--color-emerald-400)
-  );
+  background: conic-gradient(var(--gold), var(--tint-2), var(--gold));
 }
 
 .gx-story-ring-seen {
-  background: var(--color-line);
+  background: var(--line-strong);
 }
 
 .gx-story-ring:active {
@@ -1686,4 +1680,64 @@ html.dark .policy-scrim {
 .gx-heart-pop {
   /* Collapsed globally to 0.01ms by the prefers-reduced-motion rule above. */
   animation: gx-heart-pop 750ms var(--gx-ease) both;
+}
+
+/* ===== Phase 4: Final §7.2 chat bubbles & §7.4 Campus timeline ===== */
+.gx-bubble-me {
+  background: linear-gradient(160deg, #0c8254, var(--brand-fill));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(10, 122, 79, 0.22);
+}
+.gx-who-0 { color: #b4235a; }
+.gx-who-1 { color: #1d4ed8; }
+.gx-who-2 { color: #9a5300; }
+.gx-who-3 { color: #6d28d9; }
+.gx-who-4 { color: #0e7490; }
+.gx-who-5 { color: #0a7a4f; }
+.dark .gx-who-0 { color: #ff7aa8; }
+.dark .gx-who-1 { color: #7db0ff; }
+.dark .gx-who-2 { color: #ffb35c; }
+.dark .gx-who-3 { color: #c79bff; }
+.dark .gx-who-4 { color: #5fd3e6; }
+.dark .gx-who-5 { color: #4be0a0; }
+
+.gx-tl {
+  position: relative;
+  padding-left: 22px;
+}
+.gx-tl::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--line);
+}
+.gx-tl-item {
+  position: relative;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 12px 14px;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.gx-tl-item::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--bg);
+  border: 2.5px solid var(--ink-3, var(--line));
+}
+.gx-tl-item.gx-tl-now::before {
+  border-color: var(--tint-2);
+  background: var(--tint-2);
+  box-shadow: 0 0 0 5px var(--tint-bg);
+}
+.gx-tl-item.gx-tl-done {
+  opacity: 0.55;
 }

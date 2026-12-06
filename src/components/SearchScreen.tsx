@@ -1,0 +1,409 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  ChevronLeft,
+  Clock,
+  FileText,
+  Flame,
+  Megaphone,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  ANNOUNCEMENT_AUDIENCE_LABELS,
+  formatShortTime,
+  type AcademicResource,
+  type Announcement,
+  type AppUser,
+  type CampusConfession,
+  type ChatThread,
+} from '../types';
+import { openOrCreateDmChat } from '../services/supabaseService';
+import { ListGroup, ListRow } from './ui/ListGroup';
+import { StateBlock } from './ui/StateBlock';
+import { RoleBadge } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
+import { avatarGradientClass } from '../lib/avatarGradient';
+import { UserProfileModal } from './UserProfileModal';
+import { haptic } from '../lib/haptics';
+
+const RECENT_KEY = 'gsu_search_recent_v1';
+
+function readRecents(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 8)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+interface SearchScreenProps {
+  currentUser: AppUser;
+  approvedUsers: AppUser[];
+  announcements: Announcement[];
+  confessions: CampusConfession[];
+  resources: AcademicResource[];
+  chats: ChatThread[];
+  nowMs: number;
+  onlineUserIds?: Set<string>;
+  initialQuery?: string;
+  onBack: () => void;
+  onOpenNotice: (noticeId: string) => void;
+  onOpenPost: (postId: string) => void;
+  onOpenLibrary: () => void;
+  onStartDm: (chatId: string) => void;
+}
+
+/** Final §7.13 pushed Search: one field across People, Notices, Posts and Library. */
+export const SearchScreen: React.FC<SearchScreenProps> = ({
+  currentUser,
+  approvedUsers,
+  announcements,
+  confessions,
+  resources,
+  chats,
+  nowMs,
+  onlineUserIds,
+  initialQuery = '',
+  onBack,
+  onOpenNotice,
+  onOpenPost,
+  onOpenLibrary,
+  onStartDm,
+}) => {
+  const [query, setQuery] = useState(initialQuery);
+  const [recents, setRecents] = useState<string[]>(readRecents);
+  const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => inputRef.current?.focus(), 120);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !selectedUser) onBack();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onBack, selectedUser]);
+
+  const remember = (term: string) => {
+    const clean = term.trim();
+    if (!clean) return;
+    const next = [clean, ...recents.filter((r) => r.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+    setRecents(next);
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage failures.
+    }
+  };
+
+  const q = query.trim().toLowerCase();
+
+  const people = useMemo(() => {
+    if (!q) return [];
+    return approvedUsers
+      .filter((u) => u.uid !== currentUser.uid)
+      .filter((u) =>
+        [u.fullName, u.department, u.faculty, ...(u.studyCourses || [])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q),
+      )
+      .slice(0, 6);
+  }, [approvedUsers, currentUser.uid, q]);
+
+  const notices = useMemo(() => {
+    if (!q) return [];
+    return announcements
+      .filter((n) => !n.status || n.status === 'approved')
+      .filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [announcements, q]);
+
+  const posts = useMemo(() => {
+    if (!q) return [];
+    return confessions
+      .filter((p) => p.status === 'approved' && p.postAs === 'named')
+      .filter((p) => `${p.text} ${p.poll?.question || ''}`.toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [confessions, q]);
+
+  const files = useMemo(() => {
+    if (!q) return [];
+    return resources
+      .filter((r) => !r.approvalStatus || r.approvalStatus === 'approved')
+      .filter((r) => `${r.title} ${r.courseCode || ''} ${r.department || ''}`.toLowerCase().includes(q))
+      .slice(0, 5);
+  }, [resources, q]);
+
+  const trending = useMemo(
+    () =>
+      announcements
+        .filter((n) => !n.status || n.status === 'approved')
+        .slice(0, 4),
+    [announcements],
+  );
+
+  const hasResults = people.length + notices.length + posts.length + files.length > 0;
+  const selectedDm = selectedUser
+    ? chats.find(
+        (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid),
+      )
+    : undefined;
+
+  const commitAnd = (fn: () => void) => {
+    remember(query);
+    haptic('light');
+    fn();
+  };
+
+  return (
+    <div className="gx-push-enter pb-10">
+      {/* Final `nobar` search header: 42px back circle + glass field */}
+      <div className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
+        <div className="glass-bar">
+          <div className="mx-auto flex h-[64px] w-full max-w-[720px] items-center gap-2 px-3">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onBack();
+              }}
+              aria-label="Back"
+              data-shell-back="true"
+              className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
+              <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
+                <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+              </span>
+            </button>
+            <label className="glass flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5">
+              <Search className="h-[18px] w-[18px] shrink-0 text-ink-2" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="People, notices, posts, courses"
+                aria-label="Search campus"
+                autoComplete="off"
+                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    inputRef.current?.focus();
+                  }}
+                  aria-label="Clear search"
+                  className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 pt-3">
+        {!q ? (
+          <>
+            {recents.length > 0 && (
+              <section aria-label="Recent searches">
+                <div className="mb-2 flex items-center justify-between">
+                  <h2 className="text-[20px] font-bold text-ink">Recent</h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRecents([]);
+                      try {
+                        window.localStorage.removeItem(RECENT_KEY);
+                      } catch {
+                        // Ignore.
+                      }
+                    }}
+                    className="gx-press inline-flex min-h-[44px] items-center rounded-full px-3 text-[14px] font-semibold text-brand"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recents.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setQuery(r)}
+                      className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink-2 ring-1 ring-line"
+                    >
+                      <Clock className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section aria-label="Latest on campus" className="space-y-2">
+              <h2 className="text-[20px] font-bold text-ink">Latest on campus</h2>
+              {trending.length > 0 ? (
+                <ListGroup plain>
+                  {trending.map((n, i) => (
+                    <ListRow
+                      key={n.id}
+                      leading={
+                        <span className="grid w-6 place-items-center text-[16px] font-bold text-ink-3 tabular-nums">
+                          {i + 1}
+                        </span>
+                      }
+                      title={n.title}
+                      subtitle={`${ANNOUNCEMENT_AUDIENCE_LABELS[n.audienceKind || 'school']} · ${formatShortTime(n.createdAt)}`}
+                      trailing={
+                        i < 2 ? (
+                          <Flame className="h-4 w-4 text-brand" aria-hidden="true" />
+                        ) : undefined
+                      }
+                      onClick={() => onOpenNotice(n.id)}
+                    />
+                  ))}
+                </ListGroup>
+              ) : (
+                <p className="text-[14px] text-ink-2">
+                  Search classmates, lecturers, official notices, course codes or Pulse posts.
+                </p>
+              )}
+            </section>
+          </>
+        ) : !hasResults ? (
+          <StateBlock
+            icon={Search}
+            title={`No results for “${query.trim()}”`}
+            body="Check the spelling or try a course code like CSC 205."
+          />
+        ) : (
+          <>
+            {people.length > 0 && (
+              <section aria-label="People results" className="space-y-2">
+                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">People</h2>
+                <ListGroup plain>
+                  {people.map((u) => (
+                    <ListRow
+                      key={u.uid}
+                      leading={
+                        <UserAvatar
+                          name={u.fullName}
+                          photoURL={u.photoURL}
+                          avatarId={u.avatarId}
+                          size="sm"
+                          roundedClass="rounded-full"
+                          fallbackClassName={avatarGradientClass(u.uid || u.fullName)}
+                        />
+                      }
+                      title={
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {u.fullName}
+                          <RoleBadge role={u.role} />
+                        </span>
+                      }
+                      subtitle={u.department || u.faculty || 'GSU'}
+                      chevron
+                      onClick={() => commitAnd(() => setSelectedUser(u))}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            )}
+
+            {notices.length > 0 && (
+              <section aria-label="Notice results" className="space-y-2">
+                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Notices</h2>
+                <ListGroup>
+                  {notices.map((n) => (
+                    <ListRow
+                      key={n.id}
+                      icon={Megaphone}
+                      tone="orange"
+                      title={n.title}
+                      subtitle={`${ANNOUNCEMENT_AUDIENCE_LABELS[n.audienceKind || 'school']} · ${formatShortTime(n.createdAt)}`}
+                      chevron
+                      onClick={() => commitAnd(() => onOpenNotice(n.id))}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            )}
+
+            {posts.length > 0 && (
+              <section aria-label="Post results" className="space-y-2">
+                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Posts</h2>
+                <ListGroup plain>
+                  {posts.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      leading={
+                        <UserAvatar
+                          name={p.authorName || 'GSU Student'}
+                          size="sm"
+                          roundedClass="rounded-full"
+                          fallbackClassName={avatarGradientClass(p.authorName || p.id)}
+                        />
+                      }
+                      title={<span className="line-clamp-1 font-normal">{p.text}</span>}
+                      subtitle={`${p.authorName || 'GSU Student'} · ${formatShortTime(p.createdAt)}`}
+                      chevron
+                      onClick={() => commitAnd(() => onOpenPost(p.id))}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            )}
+
+            {files.length > 0 && (
+              <section aria-label="Library results" className="space-y-2">
+                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Library</h2>
+                <ListGroup>
+                  {files.map((f) => (
+                    <ListRow
+                      key={f.id}
+                      icon={!f.approvalStatus || f.approvalStatus === 'approved' ? FileText : BookOpen}
+                      tone="blue"
+                      title={f.title}
+                      subtitle={[f.courseCode, f.category].filter(Boolean).join(' · ')}
+                      chevron
+                      onClick={() => commitAnd(onOpenLibrary)}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+
+      {selectedUser && (
+        <UserProfileModal
+          currentUser={currentUser}
+          targetUser={selectedUser}
+          dmChat={selectedDm}
+          nowMs={nowMs}
+          isOnline={onlineUserIds?.has(selectedUser.uid)}
+          onClose={() => setSelectedUser(null)}
+          onMessage={async (target) => {
+            const chatId = await openOrCreateDmChat(currentUser, target);
+            setSelectedUser(null);
+            onStartDm(chatId);
+          }}
+        />
+      )}
+    </div>
+  );
+};

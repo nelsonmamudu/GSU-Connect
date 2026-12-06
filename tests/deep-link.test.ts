@@ -28,6 +28,13 @@ test('chat wins over notice when both are present, and noise is ignored', () => 
   assert.deepEqual(link, { kind: 'chat', chatId: CHAT });
 });
 
+test('a shared Pulse post link opens the pushed Post screen', () => {
+  const link = { kind: 'post' as const, postId: NOTICE };
+  assert.deepEqual(parseDeepLink(`?post=${NOTICE}`), link);
+  assert.deepEqual(parseNotificationLink(deepLinkToQuery(link)), link);
+  assert.equal(parseDeepLink('?post=not-a-uuid'), null);
+});
+
 test('the notification inbox has its own link', () => {
   assert.deepEqual(parseDeepLink('?notifications=1'), { kind: 'notifications' });
 });
