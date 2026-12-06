@@ -68,6 +68,88 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
+      - name: Write Firebase config
+        env:
+          # The Android app's Firebase config. Public ids only, but per-app and
+          # not source, so it lives in a secret and lands in a git-ignored file.
+          # android/app/build.gradle applies the google-services plugin only when
+          # this file exists: without it the APK builds but native push is dark.
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          # A release must have push. Every other build may go without it, but
+          # say so loudly rather than shipping a silently push-less APK.
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error::GOOGLE_SERVICES_JSON secret missing - Android build would have no push"
+              exit 1
+            fi
+            echo "::warning::GOOGLE_SERVICES_JSON secret missing - building without native push"
+            exit 0
+          fi
+
+          # The file is written only after it passes the checks below, so a bad
+          # secret cannot leave a half-usable config behind for Gradle to pick
+          # up. Nothing here prints the value: the log is readable by anyone who
+          # can read the repository.
+          python3 - <<'PY'
+          import json, os, re, sys
+
+          raw = os.environ.get('GOOGLE_SERVICES_JSON', '')
+
+          try:
+              config = json.loads(raw)
+          except ValueError:
+              print('::error::GOOGLE_SERVICES_JSON is not valid JSON - the secret is corrupt, so no file was written')
+              sys.exit(1)
+
+          if not isinstance(config, dict) or not isinstance(config.get('client'), list):
+              print('::error::GOOGLE_SERVICES_JSON has no client list - it is not a google-services.json for an Android app')
+              sys.exit(1)
+
+          # The plugin writes every app_id in client[] into resources. A config
+          # for another package still builds, and then mints tokens the sender
+          # cannot deliver to this app.
+          strays = []
+          for client in config['client']:
+              if isinstance(client, dict):
+                  info = client.get('client_info') or {}
+                  android = info.get('android_client_info') or {}
+                  package = android.get('package_name')
+                  if package:
+                      strays.append(package)
+
+          gradle = open('android/app/build.gradle', encoding='utf-8').read()
+          match = re.search(r'^\s*applicationId\s+["\']([^"\']+)["\']', gradle, re.MULTILINE)
+          if not match:
+              print('::error::could not read applicationId from android/app/build.gradle')
+              sys.exit(1)
+          app_id = match.group(1)
+
+          if not strays:
+              print('::error::GOOGLE_SERVICES_JSON names no android app package - expected %s' % app_id)
+              sys.exit(1)
+
+          wrong = sorted({p for p in strays if p != app_id})
+          if wrong:
+              print('::error::GOOGLE_SERVICES_JSON is for %s but the app id is %s - push would go to the wrong app'
+                    % (', '.join(wrong), app_id))
+              sys.exit(1)
+
+          path = 'android/app/google-services.json'
+          with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f:
+              f.write(raw)
+
+          print('google-services.json written for %s (git-ignored, not printed)' % app_id)
+          PY
+
+          # The file must never become source, in this workflow or by a later
+          # commit made on a runner.
+          git check-ignore -q android/app/google-services.json \
+            || { echo "::error::android/app/google-services.json is not git-ignored"; exit 1; }
+          test -s android/app/google-services.json \
+            || { echo "::error::google-services.json was not written"; exit 1; }
+
       - name: Write signing key
         env:
           KEYSTORE_PART1: ${{ secrets.ANDROID_KEYSTORE_PART1 }}
