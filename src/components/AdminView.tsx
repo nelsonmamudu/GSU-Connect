@@ -1730,7 +1730,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         value={user.department}
                         disabled={busyId === user.uid}
                         onChange={(e) => handleRequestDepartmentChange(user, e.target.value)}
-                        className="min-h-[44px] max-w-[200px] px-2.5 rounded-full border border-line bg-sunken text-[13px] font-medium text-ink focus:outline-none focus:border-brand disabled:opacity-60"
+                        className="min-h-[44px] max-w-full px-2.5 rounded-full border border-line bg-sunken text-[13px] font-medium text-ink focus:outline-none focus:border-brand disabled:opacity-60"
                       >
                         {!departments.some((d) => d.name === user.department) && (
                           <option value={user.department}>{user.department}</option>

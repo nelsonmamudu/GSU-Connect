@@ -483,7 +483,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 </button>
               )}
             </div>
-            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => (
                 <button
                   key={lvl}
@@ -495,7 +495,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       : 'bg-sunken border-line text-ink-2'
                   }`}
                 >
-                  {lvl === 'All' ? 'All Levels' : `${lvl}L`}
+                  {lvl === 'All' ? 'Any level' : `${lvl}L`}
                 </button>
               ))}
             </div>

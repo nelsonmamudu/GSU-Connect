@@ -604,8 +604,8 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
       </ul>
 
       <p className="text-[12px] leading-snug text-ink-muted">
-        The database is the last word: row-level security and the can_*() functions repeat these
-        checks on the server, so a stale app cannot widen anyone's reach.
+        This list and the server check the same permissions. Even an out-of-date app cannot give
+        anyone more reach than their role allows.
       </p>
     </div>
   );

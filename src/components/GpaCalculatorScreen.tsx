@@ -388,15 +388,21 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-[13px] text-ink-2">
             <span>
-              Semester{' '}
-              <b className="text-ink tabular-nums">
-                {gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa.toFixed(2) : '—'}
-              </b>
-              {' · '}CGPA{' '}
-              <b className="text-brand tabular-nums">
-                {hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}
-              </b>
-              <span className="tabular-nums"> ({gpaMetrics.totalUnits}u)</span>
+              {gpaMetrics.semUnits > 0 && (
+                <>
+                  Semester{' '}
+                  <b className="text-ink tabular-nums">{gpaMetrics.semesterGpa.toFixed(2)}</b>
+                  {' · '}
+                </>
+              )}
+              {hasEnteredAnyData ? (
+                <>
+                  CGPA <b className="text-brand tabular-nums">{displayCgpa.toFixed(2)}</b>
+                  <span className="tabular-nums"> ({gpaMetrics.totalUnits}u)</span>
+                </>
+              ) : (
+                <span>No grades yet — add a course to see your semester GPA and CGPA.</span>
+              )}
             </span>
             <span className="inline-flex flex-wrap items-center gap-1 tabular-nums" aria-label="Grade mix">
               {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => (
@@ -569,7 +575,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   setGpaState((prev) => ({ ...prev, priorUnits: e.target.value }))
                 }
                 placeholder="0"
-                className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/40"
+                className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
             </div>
             <div>
@@ -586,7 +592,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
                 }
                 placeholder="0.00"
-                className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 ${
+                className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink tabular-nums focus:outline-none focus:ring-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
                   gpaMetrics.priorCgpaInvalid ? 'ring-2 ring-danger' : 'focus:ring-brand/40'
                 }`}
               />
@@ -601,7 +607,9 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               <Target className="h-4 w-4 shrink-0 text-brand" />
               <h4 className="text-[14px] font-semibold text-ink">Target CGPA after upcoming units</h4>
             </div>
-            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+            {/* Three fixed options, so a grid keeps all of them on screen.
+                A scrolling row hid "2:2 Lower" behind an invisible scrollbar. */}
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { value: 4.5, label: 'First Class (4.50+)' },
                 { value: 3.5, label: '2:1 Upper (3.50+)' },
@@ -613,7 +621,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onClick={() =>
                     setGpaState((prev) => ({ ...prev, targetCgpa: opt.value }))
                   }
-                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                  className={`flex min-h-[44px] items-center justify-center rounded-full px-2 py-1.5 text-center text-[13px] font-semibold leading-tight transition-colors ${
                     gpaState.targetCgpa === opt.value
                       ? 'chip-selected'
                       : 'bg-fill text-ink-2'
@@ -627,7 +635,13 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-2 text-[13px] text-ink-2">
                 <span>
-                  Now <b className="text-ink tabular-nums">{hasEnteredAnyData ? displayCgpa.toFixed(2) : '—'}</b>
+                  {hasEnteredAnyData ? (
+                    <>
+                      Now <b className="text-ink tabular-nums">{displayCgpa.toFixed(2)}</b>
+                    </>
+                  ) : (
+                    <span>No CGPA yet</span>
+                  )}
                   {' → '}
                   Target <b className="text-ink tabular-nums">{gpaState.targetCgpa.toFixed(2)}</b>
                 </span>
@@ -663,7 +677,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   onChange={(e) =>
                     setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
                   }
-                  className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink tabular-nums focus:outline-none ${
+                  className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
                     gpaMetrics.upcomingUnitsInvalid ? 'ring-2 ring-danger' : 'focus:ring-2 focus:ring-brand/40'
                   }`}
                 />

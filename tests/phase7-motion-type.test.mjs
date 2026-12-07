@@ -65,7 +65,7 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
 
   assert.match(app, /lazyChunk\(\(\) =>\s*import\('\.\/components\/shell\/PushedShellLayer'\)/);
   assert.doesNotMatch(app, /^import \{ PushedRoutes \}/m);
-  assert.match(app, /className="gx-primary-stage" data-resting="false"/);
+  assert.match(app, /className="gx-primary-stage"\s+data-resting="false"/);
   const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*min-\[1000px\]:pl-\[240px\][^"]*)"/);
   assert.ok(mainCol);
   assert.doesNotMatch(mainCol[1], /z-\[?\d+\]?/);

@@ -692,16 +692,23 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return compact ? `${numeric}L` : `${numeric} Level`;
   };
 
+  /**
+   * The row and the thread header already use the room name as their title, so
+   * the subtitle carries only the part that tells rooms apart (level, cohort or
+   * audience) instead of repeating the department name underneath it.
+   */
   const getChatSubtitle = (chat: ChatThread): string => {
     if (chat.type === 'general') return 'All approved GSU students & staff';
     if (chat.type === 'department') {
-      return `${chat.department} · ${chatLevelLabel(chat)}`;
+      return chatLevelLabel(chat);
     }
     if (chat.type === 'custom') {
       if (chat.accessKey === 'invited') return 'Invite-only group';
       if (chat.accessKey?.startsWith('deptLevel:')) {
         const levelText = chat.level ? formatLevelLabel(chat.level) : 'All levels';
-        return `${chat.department} · ${levelText}`;
+        const namedAfterDepartment =
+          (chat.name || '').trim().toLowerCase() === (chat.department || '').trim().toLowerCase();
+        return namedAfterDepartment ? levelText : `${chat.department} · ${levelText}`;
       }
       if (chat.accessKey?.startsWith('dept:')) {
         return `${chat.department} · All levels`;
@@ -2627,9 +2634,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         : chat.type === 'dm'
           ? title.split(' ')[0]
           : title;
+    // A department room and its cohort room share the same title, so the tile
+    // has to say which is which: "Department" for the whole department, the
+    // cohort label ("Class of 2026", "300L") for the level room.
     const subtitle =
       chat.type === 'department'
-        ? 'Class room'
+        ? chat.gradYear || chat.level
+          ? chatLevelLabel(chat)
+          : 'Department'
         : chat.type === 'general'
           ? 'Campus'
           : chat.type === 'custom'
@@ -2668,7 +2680,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           event.preventDefault();
           setContextChatId(chat.id);
         }}
-        aria-label={`${chat.type === 'department' || chat.type === 'general' ? 'Room' : 'Pinned chat'}: ${title}${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-label={`${chat.type === 'department' || chat.type === 'general' ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
         className={`gx-press relative flex min-h-[112px] w-[96px] shrink-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3 text-center ring-[0.5px] ${
           activeChatId === chat.id
             ? 'bg-brand-soft ring-brand/40'
@@ -2699,8 +2711,26 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     );
   };
 
+  /**
+   * A department room and its cohort room can share a name — both read
+   * "Science Laboratory Technology". When a name appears more than once, the row
+   * adds the level or cohort so the two entries are not identical in the list.
+   */
+  const chatTitleCounts = new Map<string, number>();
+  for (const chat of chats) {
+    const key = getChatDisplayTitle(chat).trim().toLowerCase();
+    chatTitleCounts.set(key, (chatTitleCounts.get(key) || 0) + 1);
+  }
+  const chatRowRoomTag = (chat: ChatThread): string | null => {
+    if (chat.type !== 'department' && !chat.accessKey?.startsWith('deptLevel:')) return null;
+    if ((chatTitleCounts.get(getChatDisplayTitle(chat).trim().toLowerCase()) || 0) < 2) return null;
+    const label = chatLevelLabel(chat, true);
+    return label === 'All levels' ? null : label;
+  };
+
   const renderChatRow = (chat: ChatThread) => {
     const isSelected = chat.id === activeChatId;
+    const roomTag = chatRowRoomTag(chat);
     const isPinned = pinnedChatSet.has(chat.id);
     const isArchived = archivedChatSet.has(chat.id);
     const isMuted = mutedChatIds.has(chat.id);
@@ -2799,6 +2829,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 <span className="truncate text-[17px] font-semibold leading-snug text-ink">
                   {title}
                 </span>
+                {roomTag && (
+                  <span className="shrink-0 rounded-full bg-sunken px-1.5 py-[2px] text-[11px] font-bold leading-tight text-ink-2">
+                    {roomTag}
+                  </span>
+                )}
                 {peer && <RoleBadge role={peer.role} />}
               </span>
               <span
@@ -3118,11 +3153,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         )}
 
-        {/* Filter chips: selected is ink, Radar uses Alert Coral */}
+        {/* Filter chips: selected is ink, Radar uses Alert Coral. They wrap so
+            the last chip is never clipped on a narrow phone. */}
         <div
           role="tablist"
           aria-label="Filter conversations"
-          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 py-0.5"
+          className="flex flex-wrap items-center gap-2 py-0.5"
         >
           {filterChips.map((chip) => {
             const active = listFilter === chip.id;

@@ -332,9 +332,15 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
                 <span className="font-medium text-white/65"> · {focusedMinutes} min focused</span>
               </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white tabular-nums">
+            {/* The sessions and minutes are local to this device; the flame is
+                the account's campus streak, so it says so rather than sitting
+                beside the device numbers as a bare digit. */}
+            <span
+              aria-label={`Campus streak: ${streak.current} ${streak.current === 1 ? 'day' : 'days'}`}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white tabular-nums"
+            >
               <Flame className="h-4 w-4 text-[#fbbf24]" aria-hidden="true" fill="currentColor" />
-              {streak.current}
+              {streak.current}-day streak
             </span>
           </div>
           <p className="mt-3 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-white/65">
