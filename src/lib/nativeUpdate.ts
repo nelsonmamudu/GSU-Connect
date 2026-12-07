@@ -37,6 +37,13 @@ export interface ApkUpdate {
   version: string;
   url: string;
   sizeBytes: number;
+  /**
+   * The SHA-256 the release notes publish for this APK (`release.body`), lower
+   * case, or null when the release does not state one. `downloadAndInstall`
+   * refuses an APK whose digest does not match, so a release published before
+   * the notes carried a checksum is offered but cannot install itself.
+   */
+  sha256: string | null;
 }
 
 type ReleaseAsset = { name?: string; browser_download_url?: string; size?: number };
@@ -44,8 +51,32 @@ type Release = {
   tag_name?: string;
   draft?: boolean;
   prerelease?: boolean;
+  body?: string;
   assets?: ReleaseAsset[];
 };
+
+/**
+ * The checksum the release notes print, or null.
+ *
+ * `android-apk-release.yml` writes exactly one such line into the notes:
+ *
+ *   SHA-256 (both APK names, same file): <64 hex>
+ *
+ * It is the only checksum in a release body, so this takes the first match
+ * rather than trying to associate a line with an asset name. Matching is
+ * deliberately narrow: a bare 64-hex string elsewhere in the notes must not be
+ * mistaken for the APK's digest.
+ */
+export function publishedSha256(body: string | undefined): string | null {
+  if (typeof body !== 'string') return null;
+  // Same line only ([^\n]), and the digest must stand alone: the lookarounds
+  // stop "SHA-256: aaaa…" from matching a 64-character slice of a longer run of
+  // hex. Searching the line rather than the whole body is what makes
+  // "SHA-256 (both APK names, same file): …" work — "both" contains hex
+  // letters, so a [^0-9a-f] gap cannot span it.
+  const match = /SHA-256[^\n]*?(?<![0-9a-fA-F])([0-9a-fA-F]{64})(?![0-9a-fA-F])/i.exec(body);
+  return match ? match[1].toLowerCase() : null;
+}
 
 function versionParts(text: string): number[] | null {
   const cleaned = text.trim().replace(/^v/i, '');
@@ -163,6 +194,7 @@ export async function checkForApkUpdate(
       version,
       url: asset.browser_download_url,
       sizeBytes: typeof asset.size === 'number' ? asset.size : 0,
+      sha256: publishedSha256(release.body),
     };
     if (!best || isNewerVersion(candidate.version, best.version)) best = candidate;
   }
@@ -259,64 +291,303 @@ async function installedVersion(): Promise<string | null> {
   }
 }
 
-export type InstallOutcome = 'opened-installer' | 'opened-settings' | 'opened-browser';
+/** What the Install screen should say, and what the next tap should do. */
+export type InstallState =
+  | 'opened-installer'
+  | 'needs-permission'
+  | 'downloading'
+  | 'downloaded'
+  | 'rejected';
+
+export type InstallOutcome =
+  | { state: 'opened-installer' }
+  /**
+   * Android would not show the install prompt because this app is not allowed
+   * to install unknown apps. The settings screen has already been opened; the
+   * next tap retries with the permission the user just granted.
+   */
+  | { state: 'needs-permission' }
+  /** The APK is downloaded and verified; the install prompt can be retried. */
+  | { state: 'downloaded' }
+  /**
+   * The APK was refused: its package name is not this app's, or its SHA-256 is
+   * not the one the release published. Nothing was handed to the installer.
+   * `message` is written for the student, not the log.
+   */
+  | { state: 'rejected'; message: string };
+
+/** The APK's package name must be this app's, or Android is installing a stranger. */
+export const EXPECTED_PACKAGE = 'com.gsuconnect.app';
+
+const PERMISSION_MESSAGE =
+  'GSU Connect needs permission to install updates. Turn on "Allow from this source", then come back and tap Install.';
+
+/** Files in the app cache, where the FileProvider can hand them to Android. */
+const UPDATE_FOLDER = 'apk-updates';
+
+function updateFileName(update: ApkUpdate): string {
+  return `${UPDATE_FOLDER}/gsu-connect-${update.version}.apk`;
+}
+
+
+/** The package name inside an APK, read from the binary AndroidManifest.xml. */
+export interface ApkIdentity {
+  packageName: string;
+  sha256: string;
+}
+
+export type ApkVerification =
+  | { ok: true }
+  | { ok: false; message: string };
+
+/**
+ * Refuses an APK that is not this app, or not the file the release published.
+ *
+ * Two independent checks, because they catch different attacks. The package
+ * name catches an APK that would replace a different application (or be
+ * refused by Android with a confusing message). The SHA-256 catches a correct
+ * package with altered contents: a swapped asset, a truncated download, or a
+ * mirror that served something else. Only the checksum the release notes print
+ * is accepted, so a release without one fails closed rather than installing
+ * unverified.
+ */
+export function verifyApk(
+  update: ApkUpdate,
+  identity: ApkIdentity,
+  expectedPackage: string = EXPECTED_PACKAGE
+): ApkVerification {
+  if (identity.packageName !== expectedPackage) {
+    return {
+      ok: false,
+      message: `The update is for a different app (${identity.packageName || 'unknown'}), so it was not installed.`,
+    };
+  }
+  if (!update.sha256) {
+    return {
+      ok: false,
+      message: 'This release does not publish a checksum, so the update could not be verified. Install it from the download page instead.',
+    };
+  }
+  if (identity.sha256.toLowerCase() !== update.sha256.toLowerCase()) {
+    return {
+      ok: false,
+      message: 'The downloaded update did not match its published checksum, so it was not installed. Try again.',
+    };
+  }
+  return { ok: true };
+}
+
+export interface InstallDeps {
+  /** Opens the install-permission screen for this app. */
+  openInstallSettings: () => Promise<void>;
+  /** Android's canRequestPackageInstalls(), through the plugin. */
+  canInstall: () => Promise<boolean>;
+  /** Downloads the APK into the app cache; returns its path. */
+  download: (url: string, path: string) => Promise<string>;
+  /** The app's own package name, or null when it cannot be read. */
+  installedPackage: () => Promise<string | null>;
+  /** The APK's package name and SHA-256, from the file on disk. */
+  inspect: (path: string) => Promise<ApkIdentity>;
+  /** Hands the file to Android's package installer. */
+  install: (options: { uri: string }) => Promise<void>;
+}
+
+/** The real Capacitor wiring, kept out of the logic so tests can drive it. */
+async function nativeDeps(): Promise<InstallDeps | null> {
+  const [{ Capacitor, registerPlugin }, { Filesystem, Directory }, { APK_INSPECTOR_PLUGIN }] =
+    await Promise.all([
+      import('@capacitor/core'),
+      import('@capacitor/filesystem'),
+      import('./apkInspector'),
+    ]);
+
+  if (
+    !Capacitor.isPluginAvailable('AppUpdater') ||
+    !Capacitor.isPluginAvailable(APK_INSPECTOR_PLUGIN)
+  ) {
+    return null;
+  }
+
+  type UpdaterPlugin = {
+    install: (options: { uri: string }) => Promise<void>;
+    canInstall: () => Promise<{ allowed: boolean }>;
+    openInstallSettings: () => Promise<void>;
+  };
+  type InspectorPlugin = {
+    inspect: (options: { uri: string }) => Promise<{ packageName: string; sha256: string }>;
+  };
+
+  const updater = registerPlugin<UpdaterPlugin>('AppUpdater');
+  const inspector = registerPlugin<InspectorPlugin>(APK_INSPECTOR_PLUGIN);
+
+  return {
+    openInstallSettings: async () => {
+      await updater.openInstallSettings();
+    },
+    canInstall: async () => {
+      const result = await updater.canInstall();
+      return Boolean(result?.allowed);
+    },
+    download: async (url, path) => {
+      try {
+        await Filesystem.mkdir({ path: UPDATE_FOLDER, directory: Directory.Cache, recursive: true });
+      } catch {
+        // Already there, or the platform creates it on write.
+      }
+      const downloaded = await Filesystem.downloadFile({
+        url,
+        path,
+        directory: Directory.Cache,
+      });
+      const uri = downloaded?.path;
+      if (!uri) throw new Error('The update did not download.');
+      return uri;
+    },
+    installedPackage: async () => EXPECTED_PACKAGE,
+    inspect: async (path) => {
+      const result = await inspector.inspect({ uri: path });
+      return { packageName: result.packageName, sha256: result.sha256 };
+    },
+    install: async (options) => {
+      await updater.install({ uri: options.uri });
+    },
+  };
+}
+
+/**
+ * The install flow, in one place and free of Capacitor so every branch is
+ * testable.
+ *
+ * Order matters. The permission is checked *before* the download: a phone that
+ * has not allowed installs would otherwise spend 10 MB of the student's data
+ * only to be told it cannot install. The APK is inspected on disk before it is
+ * offered to Android, and a refusal never opens a browser.
+ */
+export async function installUpdate(
+  update: ApkUpdate,
+  deps: InstallDeps
+): Promise<InstallOutcome> {
+  // 1. Permission first, so a refusal costs no data.
+  let allowed = false;
+  try {
+    allowed = await deps.canInstall();
+  } catch {
+    // The plugin could not answer. Let Android be the judge at install time
+    // (step 4) rather than blocking an install that might work.
+    allowed = true;
+  }
+  if (!allowed) {
+    await deps.openInstallSettings().catch(() => undefined);
+    return { state: 'needs-permission' };
+  }
+
+  // 2. Download.
+  let uri: string;
+  try {
+    uri = await deps.download(update.url, updateFileName(update));
+  } catch {
+    return {
+      state: 'rejected',
+      message: 'The update could not be downloaded. Check your connection and try again.',
+    };
+  }
+
+  // 3. Verify before anything is handed to Android.
+  let identity: ApkIdentity;
+  try {
+    identity = await deps.inspect(uri);
+  } catch {
+    return {
+      state: 'rejected',
+      message: 'The downloaded update could not be checked, so it was not installed. Try again.',
+    };
+  }
+  let installedPackage: string | null = null;
+  try {
+    installedPackage = await deps.installedPackage();
+  } catch {
+    installedPackage = null;
+  }
+  const verdict = verifyApk(
+    update,
+    identity,
+    installedPackage || EXPECTED_PACKAGE
+  );
+  if (!verdict.ok) return { state: 'rejected', message: verdict.message };
+
+  // 4. Hand it over.
+  try {
+    await deps.install({ uri });
+    return { state: 'opened-installer' };
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === 'ALLOW_UNKNOWN_SOURCES') {
+      // The permission was revoked between step 1 and step 4, or Android's own
+      // check disagreed. Open the settings screen and say so; the file is
+      // already verified and stays in the cache for the retry.
+      await deps.openInstallSettings().catch(() => undefined);
+      return { state: 'needs-permission' };
+    }
+    return {
+      state: 'rejected',
+      message: 'Android did not open the install screen. Try again, or install from the download page.',
+    };
+  }
+}
 
 /**
  * Downloads the APK to the app cache and hands it to Android's installer.
  *
  * A cache file is deliberate: the package never needs to outlive the install,
- * and it is inside the directory the app's FileProvider already exposes. If the
- * phone has not allowed installs from this app, Android's settings screen opens
- * and the next tap installs.
+ * and it is inside the directory the app's FileProvider already exposes. There
+ * is no browser fallback: opening Chrome downloaded the file but installed
+ * nothing, which is exactly what a student reported on 1.0.6.
  */
-export async function downloadAndInstall(update: ApkUpdate): Promise<InstallOutcome> {
-  const [{ Filesystem, Directory }, { Capacitor, registerPlugin }] = await Promise.all([
-    import('@capacitor/filesystem'),
-    import('@capacitor/core'),
-  ]);
-
-  if (!Capacitor.isPluginAvailable('AppUpdater')) {
-    window.open(update.url, '_blank');
-    return 'opened-browser';
+export async function downloadAndInstall(
+  update: ApkUpdate,
+  overrides: Partial<InstallDeps> = {}
+): Promise<InstallOutcome> {
+  const deps = await nativeDeps();
+  if (!deps) {
+    return {
+      state: 'rejected',
+      message: 'This version of the app cannot install updates. Install the new version from the download page.',
+    };
   }
-
-  const folder = 'apk-updates';
-  try {
-    await Filesystem.mkdir({ path: folder, directory: Directory.Cache, recursive: true });
-  } catch {
-    // Already there, or the platform creates it on write.
-  }
-
-  const downloaded = await Filesystem.downloadFile({
-    url: update.url,
-    path: `${folder}/gsu-connect-${update.version}.apk`,
-    directory: Directory.Cache,
-  });
-
-  // Android reports this as a file:// URI; the plugin accepts either form.
-  const uri = downloaded?.path;
-  if (!uri) throw new Error('The update did not download.');
-
-  const AppUpdater = registerPlugin<{ install: (options: { uri: string }) => Promise<void> }>(
-    'AppUpdater'
-  );
-  try {
-    await AppUpdater.install({ uri });
-    return 'opened-installer';
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'ALLOW_UNKNOWN_SOURCES') return 'opened-settings';
-    window.open(update.url, '_blank');
-    return 'opened-browser';
-  }
+  return installUpdate(update, { ...deps, ...overrides });
 }
 
-export type ApkUpdateState = 'idle' | 'working' | 'error';
+export type ApkUpdateState = 'idle' | 'working' | 'error' | 'needs-permission';
+
+/** What the banner shows for each outcome, and whether it is an error. */
+export function outcomeMessage(outcome: InstallOutcome): {
+  state: ApkUpdateState;
+  message: string;
+} {
+  switch (outcome.state) {
+    case 'opened-installer':
+      return { state: 'idle', message: 'Finish the install in the Android prompt.' };
+    case 'needs-permission':
+      return {
+        state: 'needs-permission',
+        // The settings screen is already open behind this message. Saying which
+        // switch to flip is the difference between a shrug and a fixed phone.
+        message:
+          'Turn on "Allow from this source" for GSU Connect, then come back and tap Install.',
+      };
+    case 'downloaded':
+      return { state: 'idle', message: 'Tap Install to finish.' };
+    case 'rejected':
+      return { state: 'error', message: outcome.message };
+  }
+}
 
 export function useApkUpdate(): {
   update: ApkUpdate | null;
   state: ApkUpdateState;
   message: string | null;
+  /** True when the last tap was refused for the install permission. */
+  needsPermission: boolean;
   install: () => void;
   dismiss: () => void;
 } {
@@ -347,18 +618,15 @@ export function useApkUpdate(): {
     setMessage('Downloading the update…');
     void downloadAndInstall(update)
       .then((outcome) => {
-        setState('idle');
-        setMessage(
-          outcome === 'opened-settings'
-            ? 'Allow installs from GSU Connect, then tap Update again.'
-            : outcome === 'opened-browser'
-              ? 'Opening the download in your browser.'
-              : 'Finish the install in the Android prompt.'
-        );
+        const shown = outcomeMessage(outcome);
+        setState(shown.state);
+        setMessage(shown.message);
       })
       .catch(() => {
+        // installUpdate never throws; this is the last-resort net for a bug in
+        // the wiring. It still does not open a browser.
         setState('error');
-        setMessage('The update could not be downloaded. Check your connection and try again.');
+        setMessage('The update could not be installed. Try again from the download page.');
       });
   }, [update, state]);
 
@@ -366,6 +634,7 @@ export function useApkUpdate(): {
     update: dismissed ? null : update,
     state,
     message,
+    needsPermission: state === 'needs-permission',
     install,
     dismiss: () => setDismissed(true),
   };
