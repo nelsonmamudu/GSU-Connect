@@ -8,11 +8,23 @@ through Play, a new APK has to be handed out and installed by the app itself.
 
 - **Publishing:** `.github/workflows/android-apk-release.yml` builds a signed
   release APK from `android/version.properties` and publishes it as a GitHub
-  release tagged `android-v<versionName>`.
+  release tagged `android-v<versionName>`, under two names and the same bytes:
+  `gsu-connect-<versionName>.apk` (what a phone downloads) and
+  `gsu-connect.apk` (a moving alias, so
+  `https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk`
+  always serves the newest build). A re-run of a version refreshes only the
+  alias: the versioned asset is never replaced once published, and both names
+  carry the SHA-256 printed in the release notes.
 - **Checking:** `src/lib/nativeUpdate.ts` asks the GitHub releases API for the
   newest `android-v*` release, compares it with the installed version
   (`App.getInfo().version`), and shows `NativeUpdateBanner` when it is newer.
-  One check per launch, at most one every six hours, never in a browser.
+  One check per launch, never in a browser.
+- **Quiet on failure:** 403 and 429 are how GitHub says "rate limited", and the
+  app treats them as "not this launch": no banner, no message, no error and no
+  retry until the app is next opened. Only an answer from GitHub starts the
+  six-hour window, which is stored in `localStorage` under
+  `gsu-connect:apk-check` (Unix epoch ms of the last answered check), so an
+  offline phone or a GitHub outage does not cost the next launch its turn.
 - **Installing:** the banner downloads the APK into the app cache through
   Capacitor Filesystem, then `AppUpdaterPlugin.java` hands it to Android's
   package installer through the app's existing FileProvider. Android asks once
@@ -55,16 +67,37 @@ changes — it is replaced on every run, not merged.
    the new version.
 2. Merge that to `main`.
 3. Run the **Android APK release** workflow from `main`.
-4. The new release appears under Releases with the APK and its SHA-256. Installed
-   apps see it within one launch (or six hours).
+4. The new release appears under Releases with both APK names and the SHA-256.
+   Installed apps see it within one launch (or six hours).
 
 The workflow does not bump the version itself: a release nobody can trace back to
 a commit in `main` is worse than one more manual step.
 
 ## Limits worth knowing
 
-- The GitHub releases API is rate-limited per address, not per phone. A failed
-  check is silent: the app simply does not offer an update that launch.
+- One launch costs **one** request to `api.github.com`: the releases list is
+  fetched once and every `android-v*` release is read from that single answer.
+  Nothing else in the app calls GitHub. The 1.0.6 name fetches the APK itself,
+  which is a `github.com` download and not part of the API quota.
+- That request is unauthenticated, so it draws on a quota of 60 an hour per
+  **address**, not per phone. A campus NAT or a carrier's CGNAT is one address
+  for everyone behind it, so a few hundred launches in an hour can spend it.
+  Once it is spent, GitHub returns 403 and every check in that hour backs off
+  silently.
+- The six-hour window keeps a single installed phone to at most four of those
+  sixty; the guard is the launch and the timer, not the network.
+
+## What would remove the quota entirely (not built)
+
+Checked at planning time, not implemented: have
+`android-apk-release.yml` write the release facts to a small file on the site
+it already deploys (`https://gsuconnect.com/version.json` — `version`, `url`,
+`sizeBytes`, written in the publish step beside the release), and read that
+first. Serving it from Vercel costs no GitHub quota and no key, the response is
+a few hundred bytes instead of the releases list, and GitHub is only touched for
+the APK download the student actually asked for. The trade-off is one more thing
+that can drift out of sync, which is why it needs the same SHA the notes print.
+Until then the cost is one GitHub call per launch.
 - Updates are prompted, not silent. Android will not replace a running app
   without the user confirming the install.
 - If the app is ever published on Play, Play's own update mechanism takes over

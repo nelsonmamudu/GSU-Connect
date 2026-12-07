@@ -69,6 +69,35 @@ test('the release script refuses to build without the upload key', () => {
   assert.match(pkg.scripts['test:all'], /test:release/);
 });
 
+test('the publish step ships a versioned and a stable APK name', () => {
+  // Two names, one file: the versioned asset is what a phone downloads, and
+  // `gsu-connect.apk` is a permanent link to the newest build. A re-run must
+  // only ever replace the alias, never the bytes under a published version.
+  const workflow = read('.github/workflows/android-apk-release.yml');
+  const publish = workflow.slice(workflow.indexOf('- name: Publish release'));
+
+  assert.match(publish, /STABLE="gsu-connect\.apk"/);
+  assert.match(publish, /gh release upload "\$TAG" "\$STABLE" --clobber/,
+    'the stable alias must be the one replaced');
+  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE"/,
+    'a new tag must carry both names');
+  assert.doesNotMatch(publish, /gh release upload "\$TAG" "\$APK" --clobber/,
+    'a versioned asset must not be clobbered');
+  const commands = publish
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  assert.equal(
+    commands.filter((line) => line.includes('--clobber')).length,
+    1,
+    'exactly one clobbered asset, on a command line'
+  );
+  // A re-run must not replace the bytes under an already-published version.
+  assert.match(publish, /gh release view "\$TAG" --json assets/,
+    'the existing assets are listed before uploading the versioned APK');
+  assert.match(publish, /sha256sum/, 'the notes still pin the checksum');
+});
+
 test('the store copy fits Play limits and names the non-affiliation', () => {
   const doc = read('docs/play-store-listing.md');
   const field = (marker) => {
