@@ -13,6 +13,11 @@ const LazyRecoveryEmailConfirm = lazyChunk(() =>
 const LazyRecoveryEmailPrompt = lazyChunk(() =>
   import('./components/RecoveryEmailPrompt').then((m) => ({ default: m.RecoveryEmailPrompt }))
 );
+// The push pre-prompt fires once, at most twice in a device's life, so its
+// sheet is not worth entry-bundle bytes.
+const LazyPushPrepGate = lazyChunk(() =>
+  import('./components/PushPrepGate').then((m) => ({ default: m.PushPrepGate }))
+);
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
@@ -2674,6 +2679,14 @@ function MainApp() {
       {authUser && (
         <React.Suspense fallback={null}>
           <LazyRecoveryEmailConfirm />
+        </React.Suspense>
+      )}
+
+      {/* One-time push pre-prompt. Lazy so the sheet's copy and icons stay out
+          of the first-load bundle; it renders nothing until it has a verdict. */}
+      {currentUser && (
+        <React.Suspense fallback={null}>
+          <LazyPushPrepGate signedIn />
         </React.Suspense>
       )}
     </div>

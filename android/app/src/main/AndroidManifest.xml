@@ -47,6 +47,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Android 13+ gates notifications behind a runtime grant. The Capacitor
+         push plugin declares this in its own @Permission annotation, but it is
+         declared here too: this is the permission the pre-prompt asks for, and
+         a manifest that does not name it reads as if the app never needed it. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 </manifest>

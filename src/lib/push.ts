@@ -68,6 +68,39 @@ export function currentPushState(): PushState {
   return 'default';
 }
 
+/**
+ * Re-reads permission on the current platform and returns it as a PushState.
+ *
+ * `currentPushState()` is synchronous and, inside the app, returns whatever the
+ * plugin last reported (pushState.ts keeps that cache because Android has no
+ * synchronous permission call). A prompt that decides from a stale cache would
+ * ask a granted student to grant again, so the gate calls this first.
+ */
+export async function refreshPushState(): Promise<PushState> {
+  if (isNativeShell()) {
+    if (!nativePushConfigured) return 'not_configured';
+    // `nativePermission` stores the answer for `currentPushState()` too.
+    const { nativePermission } = await import('./nativePush');
+    return nativePermission();
+  }
+  return currentPushState();
+}
+
+/**
+ * Opens this app's notification settings on the phone.
+ *
+ * The web has no per-origin notification settings page; `chrome://settings`
+ * is not linkable from a page, so this is a no-op in a browser and the sheet's
+ * copy is written to work without it.
+ */
+export async function nativeSettingsOpener(): Promise<void> {
+  if (!isNativeShell()) return;
+  const { Capacitor, registerPlugin } = await import('@capacitor/core');
+  if (!Capacitor.isPluginAvailable('AppUpdater')) return;
+  const updater = registerPlugin<{ openNotificationSettings: () => Promise<void> }>('AppUpdater');
+  await updater.openNotificationSettings();
+}
+
 async function messagingModule() {
   const [{ initializeApp, getApps, getApp }, messaging] = await Promise.all([
     import('firebase/app'),

@@ -69,6 +69,43 @@ public class AppUpdaterPlugin extends Plugin {
         }
     }
 
+    /**
+     * Opens this app's notification settings.
+     *
+     * Android 13+ reports POST_NOTIFICATIONS as "denied" once the student has
+     * switched notifications off, and no further dialog will appear. The only
+     * recovery is this screen, so the app links to it rather than asking again.
+     */
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        // ACTION_APP_NOTIFICATION_SETTINGS is API 26+ (this app ships minSdk 24),
+        // so the older app-details page is used below it. That page still has
+        // the Notifications row, one tap further in.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                settings.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+                call.resolve();
+                return;
+            } catch (Exception e) {
+                // Some OEM skins do not resolve the deep link; fall through to
+                // the app-details page rather than failing the student.
+            }
+        }
+        try {
+            Intent details = new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName()));
+            details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(details);
+            call.resolve();
+        } catch (Exception fallback) {
+            call.reject("Android did not open the notification settings.", "NO_SETTINGS", fallback);
+        }
+    }
+
     @PluginMethod
     public void install(PluginCall call) {
         String raw = call.getString("uri", "");
