@@ -7,6 +7,7 @@ import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { isNativeShell } from '../lib/platform';
+import { startLocalPushTeardown, teardownPushForSignOut } from '../lib/pushState';
 import {
   AcademicLevel,
   AccountType,
@@ -721,6 +722,9 @@ export async function completePasswordChange(): Promise<{ othersRevoked: boolean
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
+  // Push first, while the session can still turn this device's row off. Bounded
+  // (about 3 s) and never throws; anything unfinished is retried at next launch.
+  await teardownPushForSignOut();
   clearCachedWorkspaceStorage();
   clearAuthLocalState();
   const { error } = await supabase.auth.signOut({ scope });
@@ -766,6 +770,9 @@ export function subscribeToAuthState(
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
       clearCachedWorkspaceStorage();
+      // The session may have ended elsewhere (revoked, expired, another tab):
+      // delete the FCM token locally; no session is needed for that.
+      startLocalPushTeardown();
     }
     if (active) callback(event, session);
   });

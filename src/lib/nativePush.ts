@@ -11,7 +11,7 @@
  * a browser never downloads the plugin.
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
-import { PUSH_TOKEN_KEY, setNativePushState } from './pushState';
+import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
 
 type NativePermission = 'default' | 'granted' | 'denied';
 
@@ -19,7 +19,7 @@ type NativePermission = 'default' | 'granted' | 'denied';
 const TOKEN_WAIT_MS = 15_000;
 
 async function plugin() {
-  return (await import('@capacitor/push-notifications')).PushNotifications;
+  return { push: (await import('@capacitor/push-notifications')).PushNotifications };
 }
 
 function readToken(): string | null {
@@ -33,6 +33,8 @@ function readToken(): string | null {
 function saveToken(token: string): void {
   try {
     window.localStorage.setItem(PUSH_TOKEN_KEY, token);
+    // This token now belongs to the signed-in account, so an older teardown is moot.
+    window.localStorage.removeItem(PUSH_TEARDOWN_PENDING_KEY);
   } catch {
     // Registration still worked; only the local copy is missing.
   }
@@ -55,7 +57,7 @@ function toPermission(receive: string): NativePermission {
 /** Ask the plugin where permission stands, and remember it for the UI. */
 export async function nativePermission(): Promise<NativePermission> {
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const status = await push.checkPermissions();
     const state = toPermission(status.receive);
     setNativePushState(state);
@@ -70,7 +72,7 @@ export async function nativePermission(): Promise<NativePermission> {
  * awaited here. The listeners are removed either way: a second call must not
  * leave duplicates behind that would fire with a stale token.
  */
-async function registerAndWait(push: Awaited<ReturnType<typeof plugin>>): Promise<string | null> {
+async function registerAndWait(push: Awaited<ReturnType<typeof plugin>>['push']): Promise<string | null> {
   return new Promise<string | null>((resolve) => {
     let settled = false;
     const handles: Array<{ remove: () => Promise<void> }> = [];
@@ -104,7 +106,7 @@ export async function enableNativePush(): Promise<{
   reason?: NativePermission | 'failed';
 }> {
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const current = await push.checkPermissions();
     const status = current.receive === 'granted' ? current : await push.requestPermissions();
     const state = toPermission(status.receive);
@@ -133,11 +135,27 @@ export async function disableNativePush(): Promise<void> {
     clearToken();
   }
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     await push.unregister().catch(() => undefined);
   } catch {
     // The plugin is absent or FCM is unavailable; the database row is already off.
   }
+}
+
+/**
+ * Sign-out teardown, Android half (see `runPushTeardown` in pushState.ts).
+ * `unregister()` turns FCM auto-init off and deletes this phone's token; unlike
+ * `disableNativePush` it rejects on failure, so the caller can retry later.
+ */
+export async function unregisterNativePush(): Promise<void> {
+  const { push } = await plugin();
+  await push.unregister();
+}
+
+/** The previous account's notifications must not stay in the tray. */
+export async function clearDeliveredNativePush(): Promise<void> {
+  const { push } = await plugin();
+  await push.removeAllDeliveredNotifications();
 }
 
 /**
@@ -148,7 +166,7 @@ export async function disableNativePush(): Promise<void> {
 export async function syncNativePushToken(): Promise<void> {
   if ((await nativePermission()) !== 'granted') return;
   try {
-    const push = await plugin();
+    const { push } = await plugin();
     const token = await registerAndWait(push);
     if (!token) return;
     await registerPushDevice(token, 'android');
@@ -165,7 +183,7 @@ export async function syncNativePushToken(): Promise<void> {
  */
 export async function installNativePush(): Promise<void> {
   await nativePermission();
-  const push = await plugin();
+  const { push } = await plugin();
 
   await push.addListener('pushNotificationActionPerformed', (action) => {
     const data = action.notification?.data as Record<string, unknown> | undefined;
