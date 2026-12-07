@@ -249,7 +249,7 @@ jobs:
             # the only asset that gets --clobber.
             gh release upload "$TAG" "$STABLE" --clobber
           else
-            gh release create "$TAG" "$APK" "$STABLE" --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
+            gh release create "$TAG" "$APK" "$STABLE" --latest --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
           fi
 
       - name: Upload APK artifact

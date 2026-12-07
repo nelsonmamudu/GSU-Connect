@@ -79,8 +79,14 @@ test('the publish step ships a versioned and a stable APK name', () => {
   assert.match(publish, /STABLE="gsu-connect\.apk"/);
   assert.match(publish, /gh release upload "\$TAG" "\$STABLE" --clobber/,
     'the stable alias must be the one replaced');
-  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE"/,
-    'a new tag must carry both names');
+  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE" --latest/,
+    'a new tag must carry both names and claim Latest explicitly');
+  assert.equal((publish.match(/gh release create/g) || []).length, 1,
+    'exactly one create call, so --latest cannot be lost');
+  // --latest is per release: `releases/latest/download/gsu-connect.apk` only
+  // points at this build if this build is the release GitHub calls Latest.
+  // 1.0.6 was published without it, so 1.0.7 must not inherit that.
+  assert.doesNotMatch(publish, /--latest=false/);
   assert.doesNotMatch(publish, /gh release upload "\$TAG" "\$APK" --clobber/,
     'a versioned asset must not be clobbered');
   const commands = publish
