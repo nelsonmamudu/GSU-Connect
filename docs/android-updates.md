@@ -26,12 +26,23 @@ through Play, a new APK has to be handed out and installed by the app itself.
   `gsu-connect:apk-check` (Unix epoch ms of the last answered check), so an
   offline phone or a GitHub outage does not cost the next launch its turn.
 - **Installing:** the banner downloads the APK into the app cache through
-  Capacitor Filesystem, then `AppUpdaterPlugin.java` hands it to Android's
-  package installer through the app's existing FileProvider. Android asks once
-  for permission to install from this app (`REQUEST_INSTALL_PACKAGES`); if that
-  permission is missing the plugin opens the settings screen instead of failing.
-- **Fallback:** if the native plugin is unavailable or the installer cannot be
-  opened, the download URL is opened in the phone's browser.
+  Capacitor Filesystem, verifies it, then `AppUpdaterPlugin.java` hands it to
+  Android's package installer through the app's existing FileProvider. Android
+  asks once for permission to install from this app
+  (`REQUEST_INSTALL_PACKAGES`); the app checks that grant *before* downloading,
+  so a phone without it is sent straight to the settings page for this app
+  instead of spending 10 MB first. The banner becomes a one-screen explanation
+  with an **Install** button that resumes once the switch is on.
+- **Verifying:** `ApkInspectorPlugin.java` reads the package name Android would
+  see (`PackageManager.getPackageArchiveInfo`) and the file's SHA-256, both
+  natively. The install is refused, with a plain message, when the package is
+  not `com.gsuconnect.app` or the digest is not the one the release notes print
+  (`SHA-256 (both APK names, same file): …`, written by
+  `android-apk-release.yml`). A release that publishes no checksum fails closed.
+- **No browser fallback:** opening the download in Chrome installs nothing —
+  that was reported on a real 1.0.6 phone — so every failure now ends in the
+  app with an explanation and a retry. The download page remains the manual
+  route.
 
 ## The signing key is the whole thing
 

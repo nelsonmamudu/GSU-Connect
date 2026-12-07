@@ -21,33 +21,70 @@ import java.nio.charset.StandardCharsets;
  * URI with a one-shot read grant, which only native code can build. The path
  * accepted from the web layer is confined to this app's own cache directory, so
  * a compromised page cannot ask Android to install some other file.
+ *
+ * The web layer checks {@link #canInstall} before it spends data on a download,
+ * and only calls {@link #install} once it has verified the file's package name
+ * and SHA-256 (ApkInspectorPlugin). This class deliberately does not verify:
+ * it moves bytes, it does not judge them.
  */
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
+
+    /** Android 8+ gates installs behind a per-app user grant. */
+    private boolean needsUserGrant() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !getContext().getPackageManager().canRequestPackageInstalls();
+    }
+
+    /**
+     * Whether Android would show the install prompt right now.
+     *
+     * Answered before the download so a phone without the permission is sent to
+     * settings without spending the student's data first.
+     */
+    @PluginMethod
+    public void canInstall(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("allowed", !needsUserGrant());
+        call.resolve(result);
+    }
+
+    /** Opens this app's "install unknown apps" screen. */
+    @PluginMethod
+    public void openInstallSettings(PluginCall call) {
+        if (!needsUserGrant()) {
+            // Nothing to grant; say so rather than flashing a settings screen.
+            call.resolve();
+            return;
+        }
+        try {
+            Intent settings = new Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getContext().getPackageName()));
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(settings);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Android did not open the install permission screen.", "NO_SETTINGS", e);
+        }
+    }
 
     @PluginMethod
     public void install(PluginCall call) {
         String raw = call.getString("uri", "");
         File apk = cacheFileFrom(raw);
         if (apk == null || !apk.isFile()) {
-            call.reject("The downloaded update is missing.");
+            call.reject("The downloaded update is missing.", "MISSING_FILE");
             return;
         }
 
-        // Android 8+ requires the user to allow installs from this app once.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && !getContext().getPackageManager().canRequestPackageInstalls()) {
-            try {
-                Intent settings = new Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getContext().getPackageName()));
-                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(settings);
-                call.reject("ALLOW_UNKNOWN_SOURCES",
-                        "Allow installs from GSU Connect, then tap Update again.");
-            } catch (Exception e) {
-                call.reject("Android did not open the install permission screen.", e);
-            }
+        // The last gate before Android's own. The web layer checks this first,
+        // but the permission can be revoked between the check and this call, and
+        // Android's answer is the one that counts.
+        if (needsUserGrant()) {
+            call.reject(
+                    "Allow installs from GSU Connect, then tap Install again.",
+                    "ALLOW_UNKNOWN_SOURCES");
             return;
         }
 
@@ -65,7 +102,7 @@ public class AppUpdaterPlugin extends Plugin {
             result.put("opened", true);
             call.resolve(result);
         } catch (Exception e) {
-            call.reject("Could not open the installer.", e);
+            call.reject("Could not open the installer.", "NO_INSTALLER", e);
         }
     }
 
