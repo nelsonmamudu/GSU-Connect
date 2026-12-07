@@ -725,11 +725,19 @@ export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise
   // Push first, while the session can still turn this device's row off. Bounded
   // (about 3 s) and never throws; anything unfinished is retried at next launch.
   await teardownPushForSignOut();
-  clearCachedWorkspaceStorage();
-  clearAuthLocalState();
-  const { error } = await supabase.auth.signOut({ scope });
-  if (error) {
-    throw new Error(error.message);
+  try {
+    // Before any local key is dropped: the sb-*-auth-token is what lets the
+    // server call below revoke this session remotely. The old order cleared it
+    // first, so a signed-out phone kept a live server session behind it.
+    const { error } = await supabase.auth.signOut({ scope });
+    if (error) {
+      throw new Error(error.message);
+    }
+  } finally {
+    // Local cleanup always runs — including when the call above fails or the
+    // error is thrown — so the phone ends up clean either way.
+    clearCachedWorkspaceStorage();
+    clearAuthLocalState();
   }
 }
 
