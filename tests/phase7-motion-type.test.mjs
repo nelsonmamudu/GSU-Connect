@@ -63,7 +63,7 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
   const layer = read('src/components/shell/PushedShellLayer.tsx');
   const css = stripComments(read('src/index.css'));
 
-  assert.match(app, /React\.lazy\(\(\) =>\s*import\('\.\/components\/shell\/PushedShellLayer'\)/);
+  assert.match(app, /lazyChunk\(\(\) =>\s*import\('\.\/components\/shell\/PushedShellLayer'\)/);
   assert.doesNotMatch(app, /^import \{ PushedRoutes \}/m);
   assert.match(app, /className="gx-primary-stage" data-resting="false"/);
   const mainCol = app.match(/<div className="([^"]*min-h-\[100dvh\][^"]*min-\[1000px\]:pl-\[240px\][^"]*)"/);

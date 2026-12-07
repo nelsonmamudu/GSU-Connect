@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
+import { retryPendingPushTeardown } from './lib/pushState';
 import { NativeUpdateBanner } from './components/NativeUpdateBanner';
 import { syncSystemChrome } from './lib/systemChrome';
 import {
@@ -110,7 +111,7 @@ async function wireNativeShell() {
 // build has deleted. Vite fires this event instead of failing silently; reload
 // once so the page picks up the current HTML. The guard stops a broken chunk from
 // reloading forever, and is cleared once a load actually succeeds.
-const CHUNK_RELOAD_KEY = 'gsu:chunk-reload';
+import { CHUNK_RELOAD_KEY } from './lib/lazyChunk';
 
 window.addEventListener('vite:preloadError', (event) => {
   try {
@@ -140,6 +141,10 @@ if ((globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacit
   document.documentElement.dataset.nativeShell = 'true';
 }
 installCrashReporting();
+
+// A sign-out that was offline or interrupted left its push teardown unfinished:
+// delete the old FCM token now. Needs no session; a no-op when nothing is owed.
+void retryPendingPushTeardown();
 
 // The banner renders nothing outside the installed Android app.
 createRoot(document.getElementById('root')!).render(
