@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { lazyChunk } from '../../lib/lazyChunk';
 import { Bell, ChevronLeft } from 'lucide-react';
 import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
@@ -7,7 +8,7 @@ import { focusRing } from '../ui/styles';
 
 // Lazy so push registration + the notifications service stay out of the
 // signed-out first load; loads alongside the signed-in shell.
-const NotificationBell = lazy(() =>
+const NotificationBell = lazyChunk(() =>
   import('../NotificationCentre').then((m) => ({ default: m.NotificationBell })),
 );
 
