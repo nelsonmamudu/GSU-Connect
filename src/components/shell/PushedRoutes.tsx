@@ -15,33 +15,34 @@ import type { WorkspacePaginationState } from '../../services/supabaseService';
 import type { AppTab } from '../../lib/tabNavigation';
 import type { Badge, PointsBreakdown, StreakState } from '../../lib/engagement';
 import type { BoardState } from '../../lib/campusEngagement';
+import { lazyChunk } from '../../lib/lazyChunk';
 import { SkeletonRows } from '../ui/DataState';
 import { ProfileView } from '../ProfileView';
 import { SettingsView, type SettingsViewProps, type ThemePreference } from '../SettingsView';
 import { ReviewView } from '../ReviewView';
 
-const LazyAnnouncementsView = React.lazy(() =>
+const LazyAnnouncementsView = lazyChunk(() =>
   import('../AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
 );
-const LazyCalendarView = React.lazy(() =>
+const LazyCalendarView = lazyChunk(() =>
   import('../CalendarView').then((m) => ({ default: m.CalendarView }))
 );
-const LazyRepositoryView = React.lazy(() =>
+const LazyRepositoryView = lazyChunk(() =>
   import('../RepositoryView').then((m) => ({ default: m.RepositoryView }))
 );
-const LazyGpaCalculatorScreen = React.lazy(() =>
+const LazyGpaCalculatorScreen = lazyChunk(() =>
   import('../GpaCalculatorScreen').then((m) => ({ default: m.GpaCalculatorScreen }))
 );
-const LazyPeopleView = React.lazy(() =>
+const LazyPeopleView = lazyChunk(() =>
   import('../PeopleView').then((m) => ({ default: m.PeopleView }))
 );
-const LazyPostScreen = React.lazy(() =>
+const LazyPostScreen = lazyChunk(() =>
   import('../PostScreen').then((m) => ({ default: m.PostScreen }))
 );
-const LazySearchScreen = React.lazy(() =>
+const LazySearchScreen = lazyChunk(() =>
   import('../SearchScreen').then((m) => ({ default: m.SearchScreen }))
 );
-const LazyNotificationsScreen = React.lazy(() =>
+const LazyNotificationsScreen = lazyChunk(() =>
   import('../NotificationCentre').then((m) => ({ default: m.NotificationsScreen }))
 );
 

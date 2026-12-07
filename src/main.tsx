@@ -111,7 +111,7 @@ async function wireNativeShell() {
 // build has deleted. Vite fires this event instead of failing silently; reload
 // once so the page picks up the current HTML. The guard stops a broken chunk from
 // reloading forever, and is cleared once a load actually succeeds.
-const CHUNK_RELOAD_KEY = 'gsu:chunk-reload';
+import { CHUNK_RELOAD_KEY } from './lib/lazyChunk';
 
 window.addEventListener('vite:preloadError', (event) => {
   try {

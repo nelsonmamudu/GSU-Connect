@@ -1,15 +1,16 @@
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
+import { lazyChunk } from './lib/lazyChunk';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
-const LazyStaffVouchInbox = React.lazy(() =>
+const LazyStaffVouchInbox = lazyChunk(() =>
   import('./components/StaffVerification').then((m) => ({ default: m.StaffVouchInbox }))
 );
-const LazyRecoveryEmailConfirm = React.lazy(() =>
+const LazyRecoveryEmailConfirm = lazyChunk(() =>
   import('./components/RecoveryEmailConfirm').then((m) => ({ default: m.RecoveryEmailConfirm }))
 );
-const LazyRecoveryEmailPrompt = React.lazy(() =>
+const LazyRecoveryEmailPrompt = lazyChunk(() =>
   import('./components/RecoveryEmailPrompt').then((m) => ({ default: m.RecoveryEmailPrompt }))
 );
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
@@ -54,7 +55,7 @@ import { TabBar } from './components/shell/TabBar';
 import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
 import { useFocusMode } from './hooks/useFocusMode';
 // Only mounted while a focus session runs; kept out of the first-load bundle.
-const LazyFocusModeBar = React.lazy(() =>
+const LazyFocusModeBar = lazyChunk(() =>
   import('./components/FocusModeBar').then((m) => ({ default: m.FocusModeBar }))
 );
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -118,42 +119,42 @@ import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 
 // Lazy shell destinations and the merged Create sheet: only loaded when shown.
-const LazyPulseView = React.lazy(() =>
+const LazyPulseView = lazyChunk(() =>
   import('./components/shell/PulseView').then((m) => ({ default: m.PulseView }))
 );
-const LazyExploreView = React.lazy(() =>
+const LazyExploreView = lazyChunk(() =>
   import('./components/shell/ExploreView').then((m) => ({ default: m.ExploreView }))
 );
 
-const LazyCreateSheet = React.lazy(() =>
+const LazyCreateSheet = lazyChunk(() =>
   import('./components/CreateSheet').then((m) => ({ default: m.CreateSheet }))
 );
 
-const LazyAuthScreen = React.lazy(() =>
+const LazyAuthScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.AuthScreen }))
 );
-const LazySetPasswordScreen = React.lazy(() =>
+const LazySetPasswordScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.SetPasswordScreen }))
 );
-const LazyStatusGateScreen = React.lazy(() =>
+const LazyStatusGateScreen = lazyChunk(() =>
   import('./components/StatusGateScreen').then((m) => ({ default: m.StatusGateScreen }))
 );
-const LazyChatsView = React.lazy(() =>
+const LazyChatsView = lazyChunk(() =>
   import('./components/ChatsView').then((m) => ({ default: m.ChatsView }))
 );
-const LazyPushedShellLayer = React.lazy(() =>
+const LazyPushedShellLayer = lazyChunk(() =>
   import('./components/shell/PushedShellLayer').then((m) => ({ default: m.PushedShellLayer }))
 );
 
-const LazyFocusRoomScreen = React.lazy(() =>
+const LazyFocusRoomScreen = lazyChunk(() =>
   import('./components/FocusRoomScreen').then((m) => ({ default: m.FocusRoomScreen }))
 );
-const LazyCampusView = React.lazy(() =>
+const LazyCampusView = lazyChunk(() =>
   import('./components/CampusView').then((m) => ({ default: m.CampusView }))
 );
 import { isCurrentUserFounder } from './services/founder';
 
-const LazyAdminView = React.lazy(() =>
+const LazyAdminView = lazyChunk(() =>
   import('./components/AdminView').then((m) => ({ default: m.AdminView }))
 );
 
