@@ -1,80 +1,72 @@
 // Guards the Android download redirect and the /download page.
 //
-// The redirect must reach Android phones only, on "/" only, and must never
-// catch iPhones or desktop browsers. The page must point at the direct APK
-// release asset, carry the install guide, and keep the non-affiliation line.
+// The redirect is a tiny inline script in index.html, not a vercel.json rule.
+// Email links land on "/" with their token in the URL fragment, which a server
+// redirect cannot see; the script only sends a plain root visit on
+// gsuconnect.com from an Android browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (relative) => readFileSync(path.join(ROOT, relative), 'utf8');
 
 const config = JSON.parse(read('vercel.json'));
+const indexHtml = read('index.html');
 const page = read('public/download.html');
 
 const APK_URL =
   'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk';
 
-const ANDROID_UAS = [
-  'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36',
-  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/24.0 Chrome/117.0.0.0 Mobile Safari/537.36',
-  'Mozilla/5.0 (Android 14; Mobile; rv:122.0) Gecko/122.0 Firefox/122.0',
-];
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36';
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+const DESKTOP_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-const IPHONE_UAS = [
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
-  'Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
-];
-
-const DESKTOP_UAS = [
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15',
-];
-
-/** Redirects gated on the request host (the pre-existing www/vercel.app pair). */
-function hostGated(redirect) {
-  return (redirect.has || []).some((condition) => condition.type === 'host');
+/** The first inline <script> in index.html — the redirect. */
+function redirectScript() {
+  const match = indexHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'index.html must contain an inline script');
+  return match[1];
 }
 
-/** Redirects that fire regardless of host — the ones this change is allowed to add. */
-function globalRedirects() {
-  return config.redirects.filter((redirect) => !hostGated(redirect));
+/** Run the script against a stubbed location/navigator; return the replace() target. */
+function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent }) {
+  const context = {
+    location: {
+      hostname,
+      pathname,
+      hash,
+      search,
+      replace(url) {
+        context.__replaced = url;
+      },
+    },
+    navigator: { userAgent },
+  };
+  vm.createContext(context);
+  vm.runInContext(redirectScript(), context);
+  return context.__replaced;
 }
 
-test('only "/" is redirected for Android user agents, and nothing else is redirected', () => {
-  const added = globalRedirects();
-  assert.equal(added.length, 1, 'this change may add exactly one non-host redirect');
-
-  const [redirect] = added;
-  assert.equal(redirect.source, '/', 'the redirect must match the root path only');
-  assert.equal(redirect.destination, '/download');
-  assert.equal(redirect.permanent, false, 'the target can change, so it must not be a permanent redirect');
-
-  const condition = (redirect.has || []).find((item) => item.type === 'header');
-  assert.ok(condition, 'the redirect must be gated on a request header');
-  assert.equal(condition.key, 'user-agent');
-  assert.equal(typeof condition.value, 'string');
-});
-
-test('the Android condition matches phones and rejects iPhone and desktop', () => {
-  const [redirect] = globalRedirects();
-  const condition = (redirect.has || []).find((item) => item.type === 'header');
-  const pattern = new RegExp(condition.value);
-
-  for (const ua of ANDROID_UAS) assert.match(ua, pattern, `Android phone UA must redirect: ${ua}`);
-  for (const ua of [...IPHONE_UAS, ...DESKTOP_UAS]) {
-    assert.doesNotMatch(ua, pattern, `non-Android UA must not redirect: ${ua}`);
+test('vercel.json has no user-agent redirect; only the host redirects remain', () => {
+  assert.equal(config.redirects.length, 2, 'the /download UA redirect must be gone');
+  for (const redirect of config.redirects) {
+    assert.ok(
+      (redirect.has || []).some((condition) => condition.type === 'host'),
+      'the only redirects left must be host-gated'
+    );
+    assert.notEqual(redirect.source, '/', 'no redirect may target the root path');
   }
+  const hosts = config.redirects.map((redirect) => redirect.destination);
+  assert.ok(hosts.includes('https://gsuconnect.com/$1'));
 });
 
-test('the other redirect and rewrite paths are untouched', () => {
-  // The pre-existing host redirects stay exactly as they were.
-  const hosts = config.redirects.filter(hostGated).map((redirect) => redirect.destination);
-  assert.ok(hosts.includes('https://gsuconnect.com/$1'));
-
-  // /download is a static page rewrite, registered before the SPA catch-all.
+test('the /download rewrite is registered before the SPA catch-all', () => {
   const rewrites = config.rewrites;
   const download = rewrites.findIndex(
     (rewrite) => rewrite.source === '/download' && rewrite.destination === '/download.html'
@@ -88,6 +80,76 @@ test('the other redirect and rewrite paths are untouched', () => {
     assert.ok(
       rewrites.some((rewrite) => rewrite.source === source && rewrite.destination === `${source}.html`),
       `${source} must keep its static page rewrite`
+    );
+  }
+});
+
+test('the redirect script is the first thing in <head> and stays under 400 bytes', () => {
+  assert.match(indexHtml, /<head>\s*<script>/, 'the script must sit at the very top of <head>');
+  const bytes = Buffer.byteLength(redirectScript(), 'utf8');
+  assert.ok(bytes < 400, `the script must stay under 400 bytes (is ${bytes})`);
+});
+
+test('plain Android Chrome on gsuconnect.com redirects; email links and other hosts do not', () => {
+  // The one case that redirects.
+  assert.equal(
+    redirectTarget({
+      hostname: 'gsuconnect.com',
+      pathname: '/',
+      userAgent: ANDROID_UA,
+    }),
+    '/download'
+  );
+
+  // Email links: the token is in the fragment, so these must never redirect.
+  for (const hash of [
+    '#access_token=abc&refresh_token=def&type=signup',
+    '#access_token=abc&refresh_token=def&type=recovery',
+    '#recovery-confirm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    '#staff-confirm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  ]) {
+    assert.equal(
+      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', hash, userAgent: ANDROID_UA }),
+      undefined,
+      `Android with ${hash.split('=')[0]} must not redirect`
+    );
+  }
+
+  // A query string (Supabase error callbacks) is not a plain root visit either.
+  assert.equal(
+    redirectTarget({
+      hostname: 'gsuconnect.com',
+      pathname: '/',
+      search: '?error_code=otp_expired&error_description=expired',
+      userAgent: ANDROID_UA,
+    }),
+    undefined,
+    'Android with an error_code query must not redirect'
+  );
+
+  // The bundled Android app runs on a different host and must never redirect.
+  assert.equal(
+    redirectTarget({ hostname: 'localhost', pathname: '/', userAgent: ANDROID_UA }),
+    undefined,
+    'the native shell host must not redirect'
+  );
+
+  // Non-root paths and other hosts never redirect.
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/terms', userAgent: ANDROID_UA }),
+    undefined
+  );
+  assert.equal(
+    redirectTarget({ hostname: 'www.gsuconnect.com', pathname: '/', userAgent: ANDROID_UA }),
+    undefined
+  );
+
+  // iPhone and desktop never redirect.
+  for (const userAgent of [IPHONE_UA, DESKTOP_UA]) {
+    assert.equal(
+      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent }),
+      undefined,
+      `must not redirect: ${userAgent}`
     );
   }
 });

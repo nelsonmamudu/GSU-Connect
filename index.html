@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      (function () {
+        if (
+          location.hostname === 'gsuconnect.com' &&
+          location.pathname === '/' &&
+          !location.hash &&
+          !location.search &&
+          /Android/i.test(navigator.userAgent)
+        ) location.replace('/download');
+      })();
+    </script>
     <meta charset="UTF-8" />
     <!-- interactive-widget: on Android the keyboard shrinks the page (so the
          message box stays visible) instead of covering it. -->
