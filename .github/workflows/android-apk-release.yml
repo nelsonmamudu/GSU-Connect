@@ -212,8 +212,16 @@ jobs:
         run: |
           set -euo pipefail
           APK="gsu-connect-${VERSION_NAME}.apk"
+          STABLE="gsu-connect.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          # A second copy under a name that never changes, so a link to
+          # /releases/latest/download/gsu-connect.apk always hands out the newest
+          # APK. It is deliberately not tagged with a version: the bytes are
+          # what the tag plus the SHA-256 below identify.
+          cp android/app/build/outputs/apk/release/app-release.apk "$STABLE"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          test "$(sha256sum "$STABLE" | cut -d' ' -f1)" = "$SHA" \
+            || { echo "::error::$STABLE and $APK differ"; exit 1; }
           TAG="android-v${VERSION_NAME}"
           cat > notes.md <<EOF
           GSU Connect ${VERSION_NAME} for Android (versionCode ${VERSION_CODE}).
@@ -224,12 +232,24 @@ jobs:
           installs from your browser or file manager the first time. The app
           checks for newer releases itself and offers the update in a banner.
 
-          SHA-256: ${SHA}
+          Latest APK, always this release: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${STABLE}
+
+          SHA-256 (both APK names, same file): ${SHA}
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            # The versioned asset is what a phone may already have downloaded:
+            # upload it only when this tag lacks it, never replace its bytes.
+            EXISTING=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+            if printf '%s\n' "$EXISTING" | grep -qxF "$APK"; then
+              echo "::notice::$APK is already on $TAG - left as published"
+            else
+              gh release upload "$TAG" "$APK"
+            fi
+            # The unversioned name is a moving alias, so it is replaced: this is
+            # the only asset that gets --clobber.
+            gh release upload "$TAG" "$STABLE" --clobber
           else
-            gh release create "$TAG" "$APK" --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
+            gh release create "$TAG" "$APK" "$STABLE" --latest --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
           fi
 
       - name: Upload APK artifact
