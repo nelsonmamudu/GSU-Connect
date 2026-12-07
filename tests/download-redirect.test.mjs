@@ -158,14 +158,22 @@ test('the download page points at the APK and keeps the install and non-affiliat
   assert.ok(page.includes(`href="${APK_URL}"`), 'the button must link to the latest APK asset');
   assert.match(page, /Download GSU Connect for Android/);
 
-  // The 3-step Android guide.
+  // The 4-step Android guide.
+  assert.match(page, /Install it in 4 steps/);
   assert.match(page, /Allow installs from this browser/);
   assert.match(page, /Open the file/);
   assert.match(page, /Tap Install/);
 
-  // The unknown-app warning, expected outside Google Play.
+  // The Google Play Protect step: an outside-Google-Play scan prompt is expected.
+  assert.match(page, /Google Play Protect/);
+  assert.match(page, /App scan recommended/);
+  assert.match(page, /Scan app/);
+
+  // The unknown-app warning, expected outside Google Play, on first install and updates.
   assert.match(page, /unknown-app warning/);
   assert.match(page, /outside Google Play/);
+  assert.match(page, /same screen can appear/);
+  assert.match(page, /later updates/);
 
   // iPhone and desktop routes.
   assert.match(page, /iPhone: use the web app, then Add to Home Screen/);
