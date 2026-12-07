@@ -24,6 +24,10 @@
       "destination": "/privacy.html"
     },
     {
+      "source": "/download",
+      "destination": "/download.html"
+    },
+    {
       "source": "/terms",
       "destination": "/terms.html"
     },
