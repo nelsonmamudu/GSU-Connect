@@ -70,6 +70,22 @@ public class AppUpdaterPlugin extends Plugin {
     }
 
     /**
+     * The real Android API level, for push diagnostics.
+     *
+     * POST_NOTIFICATIONS only exists from API 33. Without this number a
+     * "permission denied" report from a 32-or-lower phone cannot be told apart
+     * from the same report on a 33+ phone, which is exactly the distinction the
+     * 1.0.8 investigation needed. The WebView's user agent carries the release
+     * name ("Android 13"), not the SDK integer, so it cannot answer this.
+     */
+    @PluginMethod
+    public void apiLevel(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("sdkInt", Build.VERSION.SDK_INT);
+        call.resolve(result);
+    }
+
+    /**
      * Opens this app's notification settings.
      *
      * Android 13+ reports POST_NOTIFICATIONS as "denied" once the student has

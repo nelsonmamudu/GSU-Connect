@@ -12,6 +12,12 @@
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
 import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
+import {
+  reportGateFailure,
+  reportRpcFailure,
+  reportTokenFailure,
+  type TokenFailure,
+} from './pushDiagnostics';
 
 type NativePermission = 'default' | 'granted' | 'denied';
 
@@ -72,31 +78,40 @@ export async function nativePermission(): Promise<NativePermission> {
  * awaited here. The listeners are removed either way: a second call must not
  * leave duplicates behind that would fire with a stale token.
  */
-async function registerAndWait(push: Awaited<ReturnType<typeof plugin>>['push']): Promise<string | null> {
-  return new Promise<string | null>((resolve) => {
+interface TokenResult {
+  token: string | null;
+  /** Set only when `token` is null, and the reason is worth reporting. */
+  failure?: TokenFailure;
+}
+
+async function registerAndWait(
+  push: Awaited<ReturnType<typeof plugin>>['push']
+): Promise<TokenResult> {
+  return new Promise<TokenResult>((resolve) => {
     let settled = false;
     const handles: Array<{ remove: () => Promise<void> }> = [];
 
-    const finish = (token: string | null) => {
+    const finish = (token: string | null, failure?: TokenFailure) => {
       if (settled) return;
       settled = true;
       globalThis.clearTimeout(timer);
       for (const handle of handles) void handle.remove().catch(() => undefined);
-      resolve(token);
+      resolve(failure ? { token, failure } : { token });
     };
 
-    const timer = globalThis.setTimeout(() => finish(null), TOKEN_WAIT_MS);
+    const timer = globalThis.setTimeout(() => finish(null, 'timeout'), TOKEN_WAIT_MS);
 
     void push
       .addListener('registration', (event) => finish(event.value))
       .then((handle) => handles.push(handle))
-      .catch(() => finish(null));
+      // A listener that will not attach means the plugin is not really there.
+      .catch(() => finish(null, 'registrationError'));
     void push
-      .addListener('registrationError', () => finish(null))
+      .addListener('registrationError', () => finish(null, 'registrationError'))
       .then((handle) => handles.push(handle))
-      .catch(() => finish(null));
+      .catch(() => finish(null, 'registrationError'));
 
-    void push.register().catch(() => finish(null));
+    void push.register().catch(() => finish(null, 'register'));
   });
 }
 
@@ -111,11 +126,23 @@ export async function enableNativePush(): Promise<{
     const status = current.receive === 'granted' ? current : await push.requestPermissions();
     const state = toPermission(status.receive);
     setNativePushState(state);
-    if (state !== 'granted') return { ok: false, reason: state };
+    if (state !== 'granted') {
+      // A student who taps "Turn on" and declines is not an error worth a row;
+      // the gate in syncNativePushToken reports the standing state instead.
+      return { ok: false, reason: state };
+    }
 
-    const token = await registerAndWait(push);
-    if (!token) return { ok: false, reason: 'failed' };
-    await registerPushDevice(token, 'android');
+    const { token, failure } = await registerAndWait(push);
+    if (!token) {
+      if (failure) reportTokenFailure(failure, TOKEN_WAIT_MS);
+      return { ok: false, reason: 'failed' };
+    }
+    try {
+      await registerPushDevice(token, 'android');
+    } catch (error) {
+      reportRpcFailure(error);
+      return { ok: false, reason: 'failed' };
+    }
     saveToken(token);
     return { ok: true };
   } catch {
@@ -164,15 +191,31 @@ export async function clearDeliveredNativePush(): Promise<void> {
  * ever showing a prompt.
  */
 export async function syncNativePushToken(): Promise<void> {
-  if ((await nativePermission()) !== 'granted') return;
+  // Reported, not just returned: this was the silent gate behind the 1.0.8
+  // report, where eight minutes of a granted phone produced no row and no error.
+  const permission = await nativePermission();
+  if (permission !== 'granted') {
+    void reportGateFailure(permission).catch(() => undefined);
+    return;
+  }
   try {
     const { push } = await plugin();
-    const token = await registerAndWait(push);
-    if (!token) return;
-    await registerPushDevice(token, 'android');
+    const { token, failure } = await registerAndWait(push);
+    if (!token) {
+      if (failure) reportTokenFailure(failure, TOKEN_WAIT_MS);
+      return;
+    }
+    try {
+      await registerPushDevice(token, 'android');
+    } catch (error) {
+      reportRpcFailure(error);
+      return;
+    }
     saveToken(token);
   } catch {
-    // Push is best effort; the in-app centre still works.
+    // The plugin itself is unreachable (absent AAR, no FCM). Report the shape
+    // of the failure without the token: a missing plugin must be visible.
+    reportTokenFailure('register', TOKEN_WAIT_MS);
   }
 }
 

@@ -48,6 +48,12 @@ function recoverAfterResume() {
     // Older engines without document.getAnimations: the hosts' timers still restore.
   }
   window.dispatchEvent(new Event('gsu:app-resumed'));
+  // Re-check notification permission and refresh the FCM token. This is the
+  // return-from-Settings path: the student switches notifications on in the
+  // system screen, comes back, and this is the only thing that notices. Owned
+  // by main.ts (not the bell) so it runs whether or not the bell is mounted,
+  // and throttled to one sync per 60 s inside `foregroundSync`.
+  void foregroundSync?.onForeground();
   const root = document.documentElement;
   root.style.transform = 'translateZ(0)';
   requestAnimationFrame(() => {
@@ -58,6 +64,15 @@ function recoverAfterResume() {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) recoverAfterResume();
 });
+
+/**
+ * Set once the native shell is up. Resumes can arrive before this exists (the
+ * bridge is imported after the first paint), so it is optional.
+ */
+let foregroundSync: import('./lib/pushResync').ForegroundSync | null = null;
+
+/** Mirrors the Supabase session so a resume never has to await one. */
+let signedInNow = false;
 
 async function wireNativeShell() {
   const bridge = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
@@ -102,6 +117,27 @@ async function wireNativeShell() {
     // missing plugin or google-services.json must not stop the app starting.
     const { installNativePush } = await import('./lib/nativePush');
     await installNativePush();
+
+    // Foreground re-sync: signed in, at most once per 60 s, on top of the
+    // mount-time sync the bell already does. `getSession()` reads the cached
+    // session and only hits the network when it has to refresh a token, so this
+    // is cheap to ask on every resume.
+    const [{ createForegroundSync }, { syncExistingPushToken }, { supabase }] = await Promise.all([
+      import('./lib/pushResync'),
+      import('./lib/push'),
+      import('./lib/supabase'),
+    ]);
+    foregroundSync = createForegroundSync({
+      signedIn: () => signedInNow,
+      run: syncExistingPushToken,
+    });
+    // Mirrored here rather than read on each resume: onAuthStateChange is the
+    // only reliable signal, and it also covers a sign-out mid-session. The
+    // subscription lives as long as the shell does, so it is never removed.
+    supabase.auth.onAuthStateChange((_event, session) => {
+      signedInNow = Boolean(session?.user);
+    });
+    signedInNow = Boolean((await supabase.auth.getSession()).data.session?.user);
   } catch {
     // A missing plugin must never keep the app from starting.
   }
