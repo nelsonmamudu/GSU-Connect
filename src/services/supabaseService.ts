@@ -4,6 +4,7 @@ import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
 import { withTimeout } from '../utils/timeout';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { teardownPushForSignOut } from '../lib/pushState';
 import { PRIVATE_CAMPUS_MEDIA } from '../config/storageFlags';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import {
@@ -1935,6 +1936,8 @@ export async function requestOwnAccountDeletion(
 
   const { error } = await supabase.rpc('delete_own_account');
   if (!error) {
+    // Same order as signOutUser: push teardown first, then the sign-out.
+    await teardownPushForSignOut();
     await supabase.auth.signOut().catch(() => undefined);
     return 'deleted';
   }

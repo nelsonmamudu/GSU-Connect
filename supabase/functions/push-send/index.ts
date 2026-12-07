@@ -5,7 +5,13 @@
 //   PUSH_FUNCTION_TOKEN       a long random value; the same value goes in Vault as
 //                             push_function_token, so only the database can call us
 //   PUSH_FUNCTION_URL         optional; push_dispatch() reads its copy from Vault
-import { handlePushSend, type DeviceRow, type NotificationRow, type ServiceAccount } from './handler.ts';
+import {
+  deliverableDevicesRequest,
+  handlePushSend,
+  type DeviceRow,
+  type NotificationRow,
+  type ServiceAccount,
+} from './handler.ts';
 
 const url = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -49,10 +55,10 @@ Deno.serve(async (req) => {
         (await rest<NotificationRow[]>(
           `notifications?id=in.(${ids.join(',')})&select=id,user_id,kind,title,body,link`
         )) ?? [],
-      loadDevices: async (userIds) =>
-        (await rest<DeviceRow[]>(
-          `push_devices?user_id=in.(${userIds.join(',')})&enabled=is.true&select=token,user_id`
-        )) ?? [],
+      loadDevices: async (userIds) => {
+        const { path, init } = deliverableDevicesRequest(userIds);
+        return (await rest<DeviceRow[]>(path, init)) ?? [];
+      },
       disableDevices: async (tokens) => {
         await rest(`push_devices?token=in.(${tokens.join(',')})`, {
           method: 'PATCH',
