@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         // Registered before the bridge starts so the web layer can find them on
         // first use. Capacitor requires this order.
         registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(ApkInspectorPlugin.class);
         registerPlugin(SystemChromePlugin.class);
         super.onCreate(savedInstanceState);
 

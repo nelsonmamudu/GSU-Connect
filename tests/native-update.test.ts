@@ -11,8 +11,14 @@ import test from 'node:test';
 import {
   CHECK_INTERVAL_MS,
   CHECK_STORAGE_KEY,
+  EXPECTED_PACKAGE,
   createUpdateChecker,
+  installUpdate,
   isNewerVersion,
+  outcomeMessage,
+  publishedSha256,
+  type ApkUpdate,
+  type InstallDeps,
   type ThrottleStore,
 } from '../src/lib/nativeUpdate';
 
@@ -184,4 +190,260 @@ test('drafts, prereleases, other tags and asset-less releases are not updates', 
   const checker = createUpdateChecker({ request, store: null, now: () => T0 });
 
   assert.equal((await checker.check('1.0.5')).status, 'current');
+});
+
+// ---------------------------------------------------------------------------
+// The install flow.
+//
+// Every branch of installUpdate() is driven through injected dependencies, so
+// the paths that used to fall back to Chrome are asserted rather than assumed.
+// ---------------------------------------------------------------------------
+
+const GOOD_SHA = 'd103a1d75bcc2f3ac14de783d3c579c59b1dbc932f37afe44179aaedffb478fd';
+
+function update(overrides: Partial<ApkUpdate> = {}): ApkUpdate {
+  return {
+    version: '1.0.7',
+    url: 'https://example.test/gsu-connect-1.0.7.apk',
+    sizeBytes: 10545424,
+    sha256: GOOD_SHA,
+    ...overrides,
+  };
+}
+
+/** Records what the flow did, and lets a test make any one step fail. */
+function deps(overrides: Partial<InstallDeps> = {}) {
+  const calls = {
+    canInstall: 0,
+    openInstallSettings: 0,
+    download: 0,
+    inspect: 0,
+    install: 0,
+  };
+  const base: InstallDeps = {
+    canInstall: async () => {
+      calls.canInstall += 1;
+      return true;
+    },
+    openInstallSettings: async () => {
+      calls.openInstallSettings += 1;
+    },
+    download: async () => {
+      calls.download += 1;
+      return '/data/cache/apk-updates/gsu-connect-1.0.7.apk';
+    },
+    installedPackage: async () => EXPECTED_PACKAGE,
+    inspect: async () => {
+      calls.inspect += 1;
+      return { packageName: EXPECTED_PACKAGE, sha256: GOOD_SHA };
+    },
+    install: async () => {
+      calls.install += 1;
+    },
+  };
+  return { calls, deps: { ...base, ...overrides } as InstallDeps };
+}
+
+test('the happy path installs in-app and never opens a browser', async () => {
+  const { calls, deps: d } = deps();
+  const outcome = await installUpdate(update(), d);
+
+  assert.deepEqual(outcome, { state: 'opened-installer' });
+  assert.equal(calls.download, 1);
+  assert.equal(calls.inspect, 1, 'the APK is inspected before it is handed over');
+  assert.equal(calls.install, 1);
+  assert.equal(calls.openInstallSettings, 0);
+});
+
+test('permission is asked before any data is spent on the download', async () => {
+  const { calls, deps: d } = deps({ canInstall: async () => {
+    calls.canInstall += 1;
+    return false;
+  } });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.deepEqual(outcome, { state: 'needs-permission' });
+  assert.equal(calls.openInstallSettings, 1, 'the settings screen is opened for the user');
+  assert.equal(calls.download, 0, 'no 10 MB download for a phone that cannot install');
+  assert.equal(calls.install, 0);
+});
+
+test('a permission revoked between check and install resumes in app, not Chrome', async () => {
+  // canInstall said yes, then Android refused at install time. This is the
+  // exact path that used to end in a browser tab.
+  const { calls, deps: d } = deps({
+    install: async () => {
+      calls.install += 1;
+      throw Object.assign(new Error('Allow installs'), { code: 'ALLOW_UNKNOWN_SOURCES' });
+    },
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.deepEqual(outcome, { state: 'needs-permission' });
+  assert.equal(calls.openInstallSettings, 1, 'settings opens instead of a browser');
+});
+
+test('a download failure is a plain error, never a browser', async () => {
+  for (const error of [new Error('offline'), Object.assign(new Error('no space'), { code: 'FILE_NOTCREATED' })]) {
+    const { calls, deps: d } = deps({
+      download: async () => {
+        calls.download += 1;
+        throw error;
+      },
+    });
+
+    const outcome = await installUpdate(update(), d);
+
+    assert.equal(outcome.state, 'rejected');
+    assert.match((outcome as { message: string }).message, /could not be downloaded/i);
+    assert.equal(calls.inspect, 0, 'nothing to inspect');
+    assert.equal(calls.install, 0);
+  }
+});
+
+test('a wrong package name is rejected with a plain message', async () => {
+  const { calls, deps: d } = deps({
+    inspect: async () => ({ packageName: 'com.evil.clone', sha256: GOOD_SHA }),
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.equal(outcome.state, 'rejected');
+  assert.match((outcome as { message: string }).message, /different app/i);
+  assert.equal(calls.install, 0, 'a stranger package is never handed to Android');
+});
+
+test('a checksum mismatch is rejected and says so', async () => {
+  const { calls, deps: d } = deps({
+    inspect: async () => ({ packageName: EXPECTED_PACKAGE, sha256: 'a'.repeat(64) }),
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.equal(outcome.state, 'rejected');
+  assert.match((outcome as { message: string }).message, /checksum/i);
+  assert.equal(calls.install, 0);
+});
+
+test('a release that publishes no checksum fails closed', async () => {
+  const { calls, deps: d } = deps();
+
+  const outcome = await installUpdate(update({ sha256: null }), d);
+
+  assert.equal(outcome.state, 'rejected');
+  assert.match((outcome as { message: string }).message, /does not publish a checksum/i);
+  assert.equal(calls.install, 0, 'unverifiable APKs are not installed');
+});
+
+test('an inspector that cannot read the file is rejected, not installed', async () => {
+  const { calls, deps: d } = deps({
+    inspect: async () => {
+      throw new Error('not an apk');
+    },
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.equal(outcome.state, 'rejected');
+  assert.match((outcome as { message: string }).message, /could not be checked/i);
+  assert.equal(calls.install, 0);
+});
+
+test('a canInstall() that throws lets Android be the judge at install time', async () => {
+  // The plugin is unavailable or the platform is old: do not block the install.
+  const { calls, deps: d } = deps({
+    canInstall: async () => {
+      throw new Error('plugin not available');
+    },
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.deepEqual(outcome, { state: 'opened-installer' });
+  assert.equal(calls.install, 1);
+});
+
+test('the installed package name is used as the expectation when it can be read', async () => {
+  const seen: string[] = [];
+  const { deps: d } = deps({
+    installedPackage: async () => 'com.gsuconnect.app',
+    inspect: async () => ({ packageName: 'com.gsuconnect.app', sha256: GOOD_SHA }),
+    install: async () => {
+      seen.push('installed');
+    },
+  });
+
+  await installUpdate(update(), d);
+  assert.deepEqual(seen, ['installed']);
+});
+
+test('an unreadable installed package falls back to the pinned package name', async () => {
+  const { calls, deps: d } = deps({
+    installedPackage: async () => {
+      throw new Error('cannot read');
+    },
+  });
+
+  const outcome = await installUpdate(update(), d);
+
+  assert.deepEqual(outcome, { state: 'opened-installer' });
+  assert.equal(calls.install, 1);
+});
+
+test('never a window.open: the browser fallback is gone from the source', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/lib/nativeUpdate.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /window\.open\(/, 'opening a browser installs nothing');
+  assert.doesNotMatch(source, /opened-browser/);
+});
+
+test('the published SHA-256 is read from the release notes', () => {
+  const body = [
+    'GSU Connect 1.0.7 for Android (versionCode 8).',
+    '',
+    'Built from commit f45dece97875e342add3dc4c5cd388b3d905e275.',
+    '',
+    `SHA-256 (both APK names, same file): ${GOOD_SHA}`,
+    '',
+  ].join('\n');
+
+  assert.equal(publishedSha256(body), GOOD_SHA);
+  assert.equal(publishedSha256(undefined), null, 'no notes, no checksum');
+  assert.equal(publishedSha256('no digest here'), null);
+  // A different 64-hex string elsewhere is not picked up.
+  assert.equal(publishedSha256(`deployment ${'b'.repeat(64)} is live`), null);
+  // Upper case in the notes is normalised.
+  assert.equal(publishedSha256(`SHA-256: ${GOOD_SHA.toUpperCase()}`), GOOD_SHA);
+});
+
+test('the release notes checksum reaches the update the banner offers', async () => {
+  const { request } = stub(200, [
+    release('1.0.7', { body: `SHA-256 (both APK names, same file): ${GOOD_SHA}` }),
+  ]);
+  const checker = createUpdateChecker({ request, store: null, now: () => T0 });
+  const result = await checker.check('1.0.6');
+
+  assert.equal(result.status, 'update');
+  assert.equal(result.update?.sha256, GOOD_SHA);
+});
+
+test('a banner outcome maps to the right message and state', () => {
+  assert.deepEqual(outcomeMessage({ state: 'opened-installer' }), {
+    state: 'idle',
+    message: 'Finish the install in the Android prompt.',
+  });
+  const permission = outcomeMessage({ state: 'needs-permission' });
+  assert.equal(permission.state, 'needs-permission');
+  assert.match(permission.message, /Allow from this source/);
+  assert.match(permission.message, /tap Install/);
+  assert.deepEqual(outcomeMessage({ state: 'downloaded' }), {
+    state: 'idle',
+    message: 'Tap Install to finish.',
+  });
+  assert.deepEqual(outcomeMessage({ state: 'rejected', message: 'nope' }), {
+    state: 'error',
+    message: 'nope',
+  });
 });
