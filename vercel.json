@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "header", "key": "user-agent", "value": "Android" }],
+      "destination": "/download",
+      "permanent": false
+    },
+    {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.gsuconnect.com" }],
       "destination": "https://gsuconnect.com/$1",
@@ -22,6 +28,10 @@
     {
       "source": "/privacy",
       "destination": "/privacy.html"
+    },
+    {
+      "source": "/download",
+      "destination": "/download.html"
     },
     {
       "source": "/terms",
