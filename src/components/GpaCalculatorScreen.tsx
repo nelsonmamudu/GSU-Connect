@@ -484,7 +484,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           aria-label={`Fewer units for course ${course.code || idx + 1}`}
                           disabled={units <= 1}
                           onClick={() => updateCourse({ units: Math.max(1, units - 1) })}
-                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                          className="grid h-11 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
                         >
                           −
                         </button>
@@ -496,7 +496,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           aria-label={`More units for course ${course.code || idx + 1}`}
                           disabled={units >= 6}
                           onClick={() => updateCourse({ units: Math.min(6, units + 1) })}
-                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                          className="grid h-11 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
                         >
                           +
                         </button>

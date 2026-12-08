@@ -328,8 +328,14 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
                 Today on this device
               </p>
               <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
-                {sessionsToday} {sessionsToday === 1 ? 'session' : 'sessions'}
-                <span className="font-medium text-white/65"> · {focusedMinutes} min focused</span>
+                {sessionsToday === 0 ? (
+                  'No sessions yet'
+                ) : (
+                  <>
+                    {sessionsToday} {sessionsToday === 1 ? 'session' : 'sessions'}
+                    <span className="font-medium text-white/65"> · {focusedMinutes} min focused</span>
+                  </>
+                )}
               </p>
             </div>
             {/* The sessions and minutes are local to this device; the flame is

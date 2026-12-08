@@ -687,7 +687,11 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                Showing {filteredResources.length} of {mergedResources.length} study materials
+                {mergedResources.length === 0
+                  ? 'No study materials shared yet'
+                  : `Showing ${filteredResources.length} of ${mergedResources.length} study ${
+                      mergedResources.length === 1 ? 'material' : 'materials'
+                    }`}
               </span>
             </span>
             <button
@@ -725,7 +729,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="font-semibold text-brand hover:underline cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-full px-2 font-semibold text-brand hover:underline cursor-pointer"
               >
                 Reset filters
               </button>
@@ -740,7 +744,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           <button
             type="button"
             onClick={() => setBannerError(null)}
-            className="text-danger hover:text-danger cursor-pointer"
+            aria-label="Dismiss error"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -757,7 +762,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             type="button"
             onClick={() => setUploadNotice(null)}
             aria-label="Dismiss upload message"
-            className="text-brand hover:text-brand cursor-pointer"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand hover:text-brand cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

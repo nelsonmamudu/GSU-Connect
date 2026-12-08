@@ -165,6 +165,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 slot so it can never run underneath the [contextual][bell] capsule. */}
             {!onBack && (
               <span
+                title={title}
+                aria-label={barSolid ? title : undefined}
                 aria-hidden={!barSolid}
                 className={`min-w-0 truncate pl-1 font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink transition-[opacity,transform] duration-200 ease-out ${
                   barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
@@ -186,7 +188,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                   : 'inset-x-[68px] items-center text-center'
               } ${barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'}`}
             >
-              <span className="max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink">
+              <span
+                title={title}
+                aria-label={barSolid ? title : undefined}
+                className="pointer-events-auto max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink"
+              >
                 {title}
               </span>
             </div>

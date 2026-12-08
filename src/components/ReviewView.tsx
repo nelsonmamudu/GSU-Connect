@@ -257,7 +257,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void openProof(user)}
-                    className="min-h-[36px] shrink-0 rounded-full px-2 text-[14px] font-semibold text-brand"
+                    className="-my-1.5 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2.5 text-[14px] font-semibold text-brand"
                   >
                     View
                   </button>

@@ -63,7 +63,7 @@ export const MediaImage: React.FC<MediaImageProps> = ({
       <button
         type="button"
         onClick={() => setRevealed(true)}
-        className={`relative flex items-center justify-center overflow-hidden ${className}`}
+        className={`relative flex min-h-[44px] min-w-[44px] items-center justify-center overflow-hidden ${className}`}
         style={frameStyle}
         aria-label={`Load photo: ${alt}`}
       >

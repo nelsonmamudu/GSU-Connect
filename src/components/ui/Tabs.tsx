@@ -52,7 +52,7 @@ export function Tabs<T extends string>({
               role="tab"
               aria-selected={active}
               onClick={() => { haptic('light'); onChange(tab.key); }}
-              className={`relative flex min-h-[44px] w-full min-w-0 items-center justify-center cursor-pointer rounded-[11px] px-2.5 text-[13px] whitespace-nowrap ${focusRing} ${
+              className={`relative flex min-h-[44px] w-full min-w-0 items-center justify-center cursor-pointer rounded-[11px] px-2.5 py-1.5 text-center text-[13px] leading-tight ${focusRing} ${
                 active ? 'font-semibold text-ink' : 'font-medium text-ink-2 hover:text-ink'
               }`}
             >
@@ -62,11 +62,11 @@ export function Tabs<T extends string>({
                   className="gx-pill-in absolute inset-0 rounded-[11px] bg-surface shadow-[0_2px_6px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-[#3a413e]"
                 />
               )}
-              <span className="relative z-10 inline-flex min-w-0 items-center gap-1.5">
-                {Icon && <Icon className="w-3.5 h-3.5" />}
-                <span className="truncate">{tab.label}</span>
+              <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5">
+                {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
+                <span className="line-clamp-2 break-words">{tab.label}</span>
                 {typeof tab.count === 'number' && (
-                  <span className="tabular-nums">{tab.count}</span>
+                  <span className="shrink-0 tabular-nums">{tab.count}</span>
                 )}
               </span>
             </button>

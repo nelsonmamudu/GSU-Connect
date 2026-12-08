@@ -84,7 +84,7 @@ export function AnonymousComments({postId}:{postId:string}) {
     </ul>
     {pilot==='allowed' && more && <button type="button" disabled={loading} onClick={()=>{const last=rows[rows.length-1];if(last) void load(true,{time:last.createdAt,id:last.id});}} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{loading?'Loading…':'Load older comments'}</button>}
     {pilot==='allowed' && <form onSubmit={submit} className="space-y-2">
-      {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="underline underline-offset-2">Cancel</button></p>}
+      {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="hit-44 inline-flex items-center px-1 underline underline-offset-2">Cancel</button></p>}
       <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
       <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line/80 glass-card p-2 text-sm" />
       <p id={`comment-count-${postId}`} className="text-[12px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>
@@ -128,7 +128,7 @@ export function AnonymousCommentReview() {
     {!loading&&!rows.length&&!error&&<p className="text-xs text-ink-muted">No pending or reported comments.</p>}
     <ul className="space-y-3">{rows.map(row=><li key={row.id} className="rounded-xl border border-line p-3">
       <p className="text-sm whitespace-pre-wrap break-words">{row.body}</p>
-      <p className="text-xs text-ink-muted">{row.status} · {row.openReports} open reports {row.reportReasons.length>0?`(${row.reportReasons.join(', ')})`:''}</p>
+      <p className="text-xs text-ink-muted">{row.status} · {row.openReports === 0 ? 'No open reports' : `${row.openReports} open ${row.openReports === 1 ? 'report' : 'reports'}`} {row.reportReasons.length>0?`(${row.reportReasons.join(', ')})`:''}</p>
       <p className="text-xs text-ink-muted">Post reference: {row.postId}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {row.status==='pending' && <><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'approve')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Approve</button><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'reject')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Reject</button></>}

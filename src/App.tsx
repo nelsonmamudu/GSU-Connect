@@ -53,6 +53,7 @@ import {
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
+import { shouldReduceMotion } from './lib/motionPref';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -1618,7 +1619,7 @@ function MainApp() {
             </p>
             <a
               href={SUPPORT_MAILTO}
-              className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
               <span>{SUPPORT_EMAIL}</span>
@@ -1873,8 +1874,7 @@ function MainApp() {
     setAdminPanelOpen(false);
     clearDeepLinkQuery();
     if (activeTab === tab) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     setActiveTab(tab);
@@ -2018,7 +2018,9 @@ function MainApp() {
       type="button"
       onClick={openFocusRoom}
       className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
-      aria-label={`Focus streak: ${engagement.streak.current} days. Open Focus room`}
+      aria-label={`Focus streak: ${engagement.streak.current} ${
+        engagement.streak.current === 1 ? 'day' : 'days'
+      }. Open Focus room`}
     >
       <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
