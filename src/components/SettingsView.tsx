@@ -1974,8 +1974,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <form onSubmit={handleDeleteAccount} className="space-y-3">
                 <p className="text-[14px] leading-relaxed text-ink-2">
                   Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
-                  this permanently requests removal of your profile, credentials and personal account
-                  data from GSU Connect. This cannot be undone.
+                  this permanently deletes your profile, your login and your personal account data.
+                  Messages you already sent stay in their chats, shown as a deleted account. This
+                  cannot be undone.
                 </p>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-ink-2">
