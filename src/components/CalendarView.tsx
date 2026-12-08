@@ -710,7 +710,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
           {dayClasses.length === 0 ? (
             <div className="rounded-[22px] bg-surface px-5 py-7 text-center ring-[0.5px] ring-line">
-              <p className="font-serif text-[28px] font-medium italic leading-tight text-ink">
+              <p className="text-[28px] font-medium leading-tight text-ink">
                 A free day.
               </p>
               <p className="mx-auto mt-2 max-w-[30ch] text-[15px] leading-snug text-ink-2">

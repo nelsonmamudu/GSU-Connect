@@ -3302,7 +3302,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : !trimmedSearch &&
           chats.length === 0 ? (
           <div className="rounded-card border border-line bg-surface p-7 text-center">
-            <p className="font-serif text-[24px] font-medium italic leading-snug text-ink">
+            <p className="text-[24px] font-medium leading-snug text-ink">
               Your class room is being set up.
             </p>
             <p className="mx-auto mt-2 max-w-[30ch] text-[15px] leading-relaxed text-ink-2">
@@ -3325,7 +3325,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-sunken text-ink-2">
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h3 className="font-serif text-[22px] font-medium italic text-ink">
+            <h3 className="text-[22px] font-medium text-ink">
               {listFilter === 'unread'
                 ? 'Nothing unread.'
                 : listFilter === 'classes'
@@ -3361,7 +3361,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-sunken text-ink-2">
               <Search className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h3 className="font-serif text-[22px] font-medium italic text-ink">No chats found.</h3>
+            <h3 className="text-[22px] font-medium text-ink">No chats found.</h3>
             <p className="mx-auto max-w-[32ch] text-[15px] leading-relaxed text-ink-2">
               Nothing matches &ldquo;{searchQuery.trim()}&rdquo;. Try searching people in Explore to start a new chat.
             </p>
@@ -3528,7 +3528,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand-ink">
               <MessageSquare className="h-7 w-7" aria-hidden="true" />
             </div>
-            <h3 className="font-serif text-[24px] font-medium italic text-ink">
+            <h3 className="text-[24px] font-medium text-ink">
               Pick up a conversation.
             </h3>
             <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-ink-2">
@@ -3984,7 +3984,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </div>
               ) : messages.length === 0 ? (
                 <div className="m-auto max-w-[30ch] py-10 text-center">
-                  <p className="font-serif text-[24px] font-medium italic leading-snug text-ink">
+                  <p className="text-[24px] font-medium leading-snug text-ink">
                     No messages yet.
                   </p>
                   <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
@@ -4353,7 +4353,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                           {isDeleted ? (
                             <p
-                              className={`text-sm italic leading-relaxed ${
+                              className={`text-sm leading-relaxed ${
                                 isMine
                                   ? 'text-on-brand/85'
                                   : 'text-ink-muted'
@@ -4361,7 +4361,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             >
                               {DELETED_MESSAGE_PLACEHOLDER}
                               <span
-                                className={`ml-2 inline-block align-baseline font-mono text-[12px] not-italic tabular-nums opacity-70`}
+                                className={`ml-2 inline-block align-baseline font-mono text-[12px] tabular-nums opacity-70`}
                               >
                                 {formatShortTime(msg.createdAt)}
                               </span>
@@ -4369,13 +4369,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           ) : msg.isViewOnce ? (
                             msg.viewOnceOpenedAt ? (
                               <div
-                                className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-dashed text-xs italic ${
+                                className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-dashed text-xs ${
                                   isMine
                                     ? 'border-on-brand/40 text-on-brand/85'
                                     : 'border-line text-ink-muted'
                                 }`}
                               >
-                                <span className="w-5 h-5 rounded-full border border-dashed border-current flex items-center justify-center text-[12px] font-bold not-italic">
+                                <span className="w-5 h-5 rounded-full border border-dashed border-current flex items-center justify-center text-[12px] font-bold">
                                   1
                                 </span>
                                 <span>Opened</span>
@@ -4896,7 +4896,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 />
                               )}
                               <span className="tabular-nums">{formatShortTime(msg.createdAt)}</span>
-                              {msg.editedAt && <span className="italic">· Edited</span>}
+                              {msg.editedAt && <span>· Edited</span>}
                               {isMine && isMsgPending ? (
                                 <Clock
                                   className="h-3.5 w-3.5"
@@ -7429,7 +7429,7 @@ const CallsSheet: React.FC<CallsSheetProps> = ({
           </div>
         ) : visible.length === 0 ? (
           <div className="rounded-card border border-line bg-surface px-5 py-8 text-center">
-            <p className="font-serif text-[20px] font-medium italic text-ink">
+            <p className="text-[20px] font-medium text-ink">
               {filter === 'missed' ? 'No missed calls.' : 'No calls yet.'}
             </p>
             <p className="mt-1 text-[14px] text-ink-2">

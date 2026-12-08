@@ -949,6 +949,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             <span className="ml-auto">{menuButton}</span>
           </div>
 
+          {/* type-allow: whisper-quote */}
           <p className="gx-post-body relative z-[1] mb-1 mt-3 whitespace-pre-wrap break-words font-serif text-[21px] leading-[1.28] text-white">
             “{post.text}”
           </p>

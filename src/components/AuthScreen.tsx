@@ -167,7 +167,7 @@ function WelcomeStack() {
               <span className="truncate text-[12px] font-semibold text-ink-2">Notice · Faculty</span>
               <span className="shrink-0 text-[11px] text-ink-3">now</span>
             </div>
-            <p className="mt-0.5 font-serif text-[14.5px] font-bold leading-[1.2] text-ink">
+            <p className="mt-0.5 text-[14.5px] font-bold leading-[1.2] text-ink">
               CSC 205 moves to Lecture Hall B
             </p>
             <p className="mt-0.5 text-[12px] leading-snug text-ink-2">Room change · Monday 8:00 AM</p>

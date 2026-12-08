@@ -774,6 +774,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       )}
                   </div>
 
+                  {/* type-allow: official-notice-headline */}
                   <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</h2>
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-2">
                     {item.body}

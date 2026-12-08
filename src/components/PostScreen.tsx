@@ -453,6 +453,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
           </div>
         ) : (
           <p
+            /* type-allow: whisper-quote */
             className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.38] ${
               isNamed ? 'text-[17px] text-ink' : 'font-serif text-[22px] text-ink'
             }`}
