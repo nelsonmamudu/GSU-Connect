@@ -26,12 +26,39 @@ jobs:
       - name: Typecheck (app and edge functions)
         run: npm run lint
 
+      # The same two repository variables android-apk-release.yml builds with,
+      # under the same names, so CI and the release workflow measure the same
+      # bundle. Without them Rollup folds the Supabase client differently and the
+      # entry chunk comes out ~2.5 KB smaller: a PR could be green here and still
+      # fail the release budget. That is exactly what happened on #193
+      # (195.5 KB here, 200.2 KB in the release workflow).
+      #
+      # The `||` fallbacks matter for fork pull requests: GitHub does not pass
+      # repository variables to a workflow triggered by a PR from a fork, and an
+      # unset var reads as an empty string, which would make src/lib/supabase.ts
+      # throw on import and break the build outright. These are same-shaped
+      # dummies, not credentials — a Supabase URL and a JWT-shaped anon key of
+      # the usual length, whose `ref` claim is the placeholder
+      # `abcdefghijklmnopqrst`. What changes the bundle is the literal being
+      # present at build time, not its value, so a fork PR still measures the
+      # same bytes as a same-repo branch.
+      #
+      # Deliberately NOT pull_request_target: that runs with this repo's token
+      # and secrets while building unreviewed code — the classic pwn request.
+      # A fork PR gets dummies and no privileges, which is exactly right.
       - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://abcdefghijklmnopqrst.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiY2RlZmdoaWprbG1ub3BxcnN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.ZHVtbXlzaWduYXR1cmVub3RhcmVhbHNlY3JldA' }}
         run: npm run build
 
       # A Play build and a deploy are the two things nobody can hot-fix, so the
-      # bundle budget is a gate here and not just a local habit.
+      # bundle budget is a gate here and not just a local habit. Same env as the
+      # build above, so this number is the one that ships.
       - name: Bundle budget
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://abcdefghijklmnopqrst.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFiY2RlZmdoaWprbG1ub3BxcnN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjAwMDAwMDAwMH0.ZHVtbXlzaWduYXR1cmVub3RhcmVhbHNlY3JldA' }}
         run: npm run check:budget
 
       # The supabase/*.mjs suites talk to a live project and need service keys,
