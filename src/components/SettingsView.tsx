@@ -48,8 +48,8 @@ import {
 } from '../services/notifications';
 import {
   currentPushState,
-  disablePush,
-  enablePush,
+  pushDisable,
+  pushEnable,
   nativeSettingsOpener,
   refreshPushState,
   type PushState,
@@ -243,9 +243,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (!notifPrefs) return;
     if (notifPrefs.pushEnabled) {
       setNotifBusy('push');
-      await disablePush();
-      await applyNotificationPrefs({ pushEnabled: false }, 'push');
+      // `pushDisable` clears the row *and* writes pushEnabled = false in one
+      // place. The old code did the row here and the preference separately,
+      // which is the pair that could drift.
+      await pushDisable();
+      setNotifPrefs((prev) => (prev ? { ...prev, pushEnabled: false } : prev));
       setPushState(currentPushState());
+      setNotifBusy(null);
       return;
     }
     const state = currentPushState();
@@ -261,7 +265,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (state === 'denied') {
       // Permanently denied: no dialog can appear, so go to the only place that
       // can change the answer. On the shell that is this app's notification
-      // screen; `enablePush()` would resolve `denied` again and say nothing.
+      // screen; `pushEnable()` would resolve `denied` again and say nothing.
       if (isNativeShell()) {
         setNotifBusy('push');
         try {
@@ -282,8 +286,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     // requests permission and only then registers. This is the case that
     // matters after an update: permission reads `default`, not `denied`, and
     // used to fall through to a notice instead of a dialog.
-    const result = await enablePush();
+    setNotifBusy('push');
+    // `pushEnable` writes pushEnabled = true on success, in the same call that
+    // writes the row. Doing it here separately is what let the toggle read OFF
+    // while the device was registered.
+    const result = await pushEnable();
     setPushState(currentPushState());
+    setNotifBusy(null);
     if (!result.ok) {
       setNotifNotice(
         result.reason === 'denied'
@@ -292,7 +301,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       );
       return;
     }
-    await applyNotificationPrefs({ pushEnabled: true }, 'push');
+    // Re-read rather than assuming: the write is server-side and the row is
+    // the authority for what the switch shows.
+    try {
+      const next = await fetchNotificationPreferences();
+      setNotifPrefs(next);
+    } catch {
+      setNotifPrefs((prev) => (prev ? { ...prev, pushEnabled: true } : prev));
+    }
   };
 
   // Recovery email

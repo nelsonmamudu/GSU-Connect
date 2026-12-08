@@ -13,10 +13,13 @@ import { disablePushDevice, registerPushDevice } from '../services/notifications
 import { isNativeShell } from './platform';
 import {
   getNativePushState,
+  markPushPreference,
   PUSH_TEARDOWN_PENDING_KEY,
   PUSH_TOKEN_KEY,
   pushTeardownRetry,
+  readPushPreferenceCache,
 } from './pushState';
+import { decideSync } from './pushPreferences';
 import type { PushState, PushTeardownSteps } from './pushState';
 
 export type { PushState };
@@ -47,6 +50,34 @@ export const pushSupported = () =>
   'serviceWorker' in navigator &&
   'PushManager' in window &&
   'Notification' in window;
+
+/**
+ * Does this student want push? Server first, local cache as the fallback.
+ *
+ * `false` from either source is obeyed by every automatic path. A server read
+ * that falls back to nothing — signed out, offline, a cold start with no
+ * session yet — answers `null`, which means "could not ask". That is not a
+ * refusal: `decideSync` lets it through rather than silently stopping push for
+ * a student who never touched the toggle.
+ *
+ * Read through `decideSync` so the precedence is tested as a pure function
+ * rather than inferred from the order of two `if`s here.
+ */
+export async function readPushPreference(): Promise<boolean | null> {
+  const cached = readPushPreferenceCache();
+  let fromServer: boolean | null = null;
+  try {
+    const { fetchPushEnabled } = await import('../services/notifications');
+    fromServer = await fetchPushEnabled();
+  } catch {
+    fromServer = null;
+  }
+  // The server is authoritative when it answers; the cache carries the answer
+  // while it does not. `false` from the cache still wins, because a failed read
+  // is not permission to override a choice the student already made.
+  if (fromServer !== null) return fromServer;
+  return cached;
+}
 
 /** Why native push cannot run here, when it cannot. */
 export type NativePushCapability = 'available' | 'plugin_missing' | 'bridge_missing';
@@ -171,8 +202,60 @@ async function nativePushCapability(): Promise<NativePushCapability> {
   }
 }
 
-/** Ask for permission and register the device. Safe to call only from a click. */
-export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 'failed' }> {
+/**
+ * Enable push and set the preference — the one way a *student* turns push on.
+ *
+ * Called by the pre-prompt sheet's Turn on, the Settings toggle, and the
+ * notification centre's push card. Each of those is a click, and each of them
+ * means "I want push", so the preference has to move with the device row:
+ * 1.0.9 only wrote the row, and a student who had earlier switched push off was
+ * left registered, delivering, and looking switched off in Settings.
+ *
+ * The preference is written only after a successful registration, and its own
+ * failure never fails the enable: the row is what delivers, the preference is
+ * what the UI reads, and reporting a working device as broken would be worse
+ * than a stale toggle that the next Settings visit corrects.
+ */
+export async function pushEnable(): Promise<{ ok: boolean; reason?: PushState | 'failed' }> {
+  const result = await enablePushDevice();
+  if (result.ok) {
+    // Local cache first so an immediate Settings read agrees even if the RPC
+    // is slow, then the server. Both are best-effort.
+    markPushPreference(true);
+    const { setPushEnabled } = await import('../services/notifications');
+    await setPushEnabled(true);
+  }
+  return result;
+}
+
+/**
+ * Disable push and clear the preference — the one way a student turns it off.
+ *
+ * Both platforms, and the preference is cleared even when the device-side
+ * teardown has nothing to do (no stored token, already-unregistered plugin):
+ * a browser whose notification permission is `denied` still has a preference,
+ * and leaving it true would keep the server's per-kind fan-out and the settings
+ * UI disagreeing with the student's last explicit choice.
+ */
+export async function pushDisable(): Promise<void> {
+  try {
+    await disablePushDeviceRow();
+  } finally {
+    markPushPreference(false);
+    const { setPushEnabled } = await import('../services/notifications');
+    await setPushEnabled(false);
+  }
+}
+
+/**
+ * Device-level enable: permission, then a token, then the push_devices row.
+ * Safe to call only from a click.
+ *
+ * Deliberately not exported. Going through `pushEnable` is what keeps the
+ * preference in step with the row; calling this directly is how the sheet
+ * registered a device while the Settings toggle kept reading OFF.
+ */
+async function enablePushDevice(): Promise<{ ok: boolean; reason?: PushState | 'failed' }> {
   if (isNativeShell()) {
     const capability = await nativePushCapability();
     if (capability !== 'available') {
@@ -212,8 +295,11 @@ export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 
   }
 }
 
-/** Stop this browser receiving push. The inbox keeps filling up either way. */
-export async function disablePush(): Promise<void> {
+/**
+ * Device-level disable: the push_devices row, the FCM token, the tray.
+ * Internal — see `pushDisable`, which also clears the preference.
+ */
+async function disablePushDeviceRow(): Promise<void> {
   if (isNativeShell()) {
     const { disableNativePush } = await import('./nativePush');
     await disableNativePush();
@@ -245,7 +331,21 @@ export async function disablePush(): Promise<void> {
 export async function syncExistingPushToken(): Promise<void> {
   // Never register while the startup retry is still deleting the old token.
   await pushTeardownRetry();
+
+  // The student's last explicit answer wins over every automatic path. This
+  // runs on mount and on every foreground, and a background refresh is not
+  // consent: re-registering here after a Settings toggle-off would put the row
+  // back and silently undo the choice — the same drift the toggle fix removes,
+  // in the other direction.
+  const decision = decideSync({
+    pushEnabled: await readPushPreference(),
+    pushConfigured: true,
+  });
+  if (!decision.run) return;
+
   if (isNativeShell()) {
+    // The plugin re-reads permission live in here, which is the whole point:
+    // the cached value is stale exactly on the resume after a grant.
     const { syncNativePushToken } = await import('./nativePush');
     await syncNativePushToken();
     return;
