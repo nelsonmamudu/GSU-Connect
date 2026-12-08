@@ -647,6 +647,9 @@ export const MomentsStrip: React.FC<{
                 key={moment.id}
                 type="button"
                 onClick={() => setActiveIndex(index)}
+                aria-label={`${isSeen ? 'Seen' : 'New'} moment from ${
+                  moment.authorId === currentUserId ? 'you' : moment.authorName
+                }`}
                 className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center"
                 style={{ scrollSnapAlign: 'start' }}
               >
