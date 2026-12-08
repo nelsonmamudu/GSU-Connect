@@ -292,6 +292,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     return () => scan.current?.abort();
   }, [accountType, mode]);
 
+  // The keyboard squeezing the visible area must never strand the caret below
+  // the fold: whenever the visual viewport changes shape, re-scroll the focused
+  // field just enough to keep it in view. `nearest` keeps the adjustment small
+  // so an opening keyboard never causes a layout jump.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const reveal = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.matches('input, textarea, select, [contenteditable="true"]')) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    viewport.addEventListener('resize', reveal);
+    return () => viewport.removeEventListener('resize', reveal);
+  }, []);
+
   // A quiet status line, not a blocking dialog: it appears when the device is
   // offline and dismisses itself the moment connectivity returns.
   useEffect(() => {
@@ -594,11 +611,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     idNumber: () => {
       if (duplicateIdError && mode === 'signup') return duplicateIdError;
       if (idNumber.trim().length >= 3) return undefined;
-      if (mode === 'login') return 'Enter your Matric Number, Staff ID or email.';
+      if (mode === 'login') return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
       if (mode === 'forgot') {
-        return 'Enter your Matric Number, Staff ID or email.';
+        return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
       }
-      return accountType === 'staff' ? 'Enter your Staff ID.' : 'Enter your Matric Number.';
+      return accountType === 'staff'
+        ? 'Enter your Staff ID (e.g. GSU/STF/1042).'
+        : 'Enter your Matric Number (e.g. UG21/CS/1001).';
     },
     department: () =>
       department.trim().length < 2
@@ -628,7 +647,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
-        ? 'Enter your Matric Number, Staff ID or email.'
+        ? 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.'
         : undefined,
   };
 
@@ -1251,7 +1270,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         <Field
           label={isStaff ? 'Staff ID' : 'Matric Number'}
-          insetLabel={isStaff ? 'Staff ID' : 'Matric no.'}
+          insetLabel={isStaff ? 'Staff ID' : 'Matric Number'}
           htmlFor="idNumber"
           error={fieldErrors.idNumber}
           hint="Spaces and lowercase are fine — keep the slashes as printed."
@@ -1532,7 +1551,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ))}
         </ul>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-          Use 8+ characters with at least one letter and one number. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'staff ID' : 'matric number'}.
+          Use 8+ characters with at least one letter and one number. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'Staff ID' : 'Matric Number'}.
         </p>
       </div>
     </div>
@@ -1764,7 +1783,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       Sign in
                     </h1>
                     <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
-                      Sign in with your matric number, staff ID or email.
+                      Sign in with your Matric Number, Staff ID or email.
                     </p>
                   </div>
 
@@ -1780,7 +1799,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onAnimationEnd={() => setShake(false)}
                     >
                       <Field
-                        label="Matric number, staff ID or email"
+                        label="Matric Number, Staff ID or email"
                         insetLabel="ID"
                         htmlFor="idNumber"
                         error={fieldErrors.idNumber}
@@ -1893,7 +1912,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         Reset password
                       </h1>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-                        Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.
+                        Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email. We’ll send a link to the recovery email on your account.
                       </p>
                     </div>
 
@@ -1902,7 +1921,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onAnimationEnd={() => setShake(false)}
                     >
                       <Field
-                        label="Matric number, staff ID or email"
+                        label="Matric Number, Staff ID or email"
                         insetLabel="ID"
                         htmlFor="forgotIdentifier"
                         error={fieldErrors.forgotIdentifier}

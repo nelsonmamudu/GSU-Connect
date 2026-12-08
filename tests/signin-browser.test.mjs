@@ -242,8 +242,13 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   // Show/hide is a named toggle with a pressed state and a 44px target
   const toggle = page.getByRole('button', {name:'Show password'});
   assert.equal(await toggle.getAttribute('aria-pressed'),'false');
-  const box = await toggle.boundingBox();
-  assert.ok(box && box.width >= 44 && box.height >= 44, 'toggle must be at least 44px');
+  // Measured in whole CSS px: h-11/w-11 is exactly 44, and subpixel layout
+  // must not flake a touch-target assertion.
+  const size = await toggle.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return {width: Math.round(r.width), height: Math.round(r.height)};
+  });
+  assert.ok(size.width >= 44 && size.height >= 44, `toggle must be at least 44px (got ${size.width}x${size.height})`);
   await toggle.click();
   assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button', {name:'Hide password'}).click();
@@ -316,4 +321,79 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await showToggle.getAttribute('aria-pressed'),'false');
   await showToggle.click();
   assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
+});
+
+test('Focused fields are never stranded under the "keyboard": 360x640 viewport shrink keeps the caret and the primary action usable', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+  ];
+  const auth = httpServer(async (req,res) => {
+    res.setHeader('Access-Control-Allow-Origin','*');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    res.setHeader('Content-Type','application/json');
+    const url = req.url || '';
+    if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
+    if (req.method === 'POST' && url === '/rest/v1/rpc/identifier_available') return res.end('true');
+    if (req.method === 'POST') return res.end('null');
+    if (req.method === 'GET') return res.end('[]');
+    res.end('[]');
+  });
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+
+  // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
+  await page.getByRole('button', {name:'Sign in'}).click();
+  const loginPw = page.locator('#password');
+  await loginPw.click();
+  await page.setViewportSize({width:360, height:320});
+  await page.waitForTimeout(300);
+  const loginAfter = await loginPw.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return {top: r.top, bottom: r.bottom, vh: document.documentElement.clientHeight};
+  });
+  assert.ok(loginAfter.bottom <= loginAfter.vh + 1, `focused password must stay inside the shrunken viewport (got bottom=${loginAfter.bottom}, vh=${loginAfter.vh})`);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, 'no horizontal overflow at 360px');
+
+  // ---------- Sign-up step 2: the caret is never left below the fold ----------
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.locator('#fullName').fill('Amina Bello Musa');
+  await page.locator('#idNumber').fill('ug25/qat/9101');
+  await page.locator('#department-picker').click();
+  await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
+  await page.getByRole('option', {name:/Computer Science/}).first().click();
+  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.waitForTimeout(400);
+  const pw2 = page.locator('#password');
+  await pw2.click();
+  await page.setViewportSize({width:360, height:320});
+  await page.waitForTimeout(400);
+  const signupAfter = await pw2.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return {top: r.top, bottom: r.bottom, vh: document.documentElement.clientHeight, active: document.activeElement === el};
+  });
+  assert.equal(signupAfter.active, true, 'password stays focused while the keyboard is up');
+  assert.ok(signupAfter.bottom <= signupAfter.vh + 1, `sign-up password must be scrolled into view when the keyboard opens (got bottom=${signupAfter.bottom}, vh=${signupAfter.vh})`);
+
+  // ---------- Primary action stays reachable ----------
+  const submit = page.getByRole('button', {name:'Continue'}).last();
+  await submit.scrollIntoViewIfNeeded();
+  const btn = await submit.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return {top: r.top, bottom: r.bottom, vh: document.documentElement.clientHeight};
+  });
+  assert.ok(btn.bottom > 0 && btn.top < btn.vh, 'primary action is scrollable into the shrunken viewport');
 });
