@@ -49,7 +49,8 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
 
   const identifier = page.getByLabel('Matric number, staff ID or email');
   const pw = page.locator('#password');
-  assert.equal(await identifier.getAttribute('placeholder'),'Matric no. or email');
+  // CH1: placeholder carries the forgiving-input guidance (example ID, or email).
+  assert.equal(await identifier.getAttribute('placeholder'),'UG25/QAT/9101 or email');
   assert.equal(await pw.getAttribute('minlength'),null);
   assert.equal(await pw.evaluate(el=>el.required),true);
 

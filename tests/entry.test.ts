@@ -112,7 +112,8 @@ test('authentication entry copy and identifier paths exclude phone and include v
   for (const copy of [
     'Sign in with your matric number, staff ID or email.',
     'Matric number, staff ID or email',
-    'Matric no. or email',
+    // CH1: the placeholder doubles as forgiving-input guidance (example ID, or email).
+    'UG25/QAT/9101 or email',
     'Enter your Matric Number, Staff ID or email.',
     'Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.',
     'If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.',

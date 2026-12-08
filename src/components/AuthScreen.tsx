@@ -102,9 +102,15 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
 };
 
 // Mixed login/reset fields also accept email. Keep ambiguous text verbatim until blur.
+/**
+ * Forgiving ID/email entry: pasted or typed whitespace (including the trailing
+ * space from a copy) is dropped, and ID-like input is capitalised. Validation
+ * rules are unchanged — this only tidies what is displayed.
+ */
 function entryIdentifier(value: string, idOnly = false, finished = false) {
-  return idOnly || (!value.includes('@') && (value.includes('/') || finished))
-    ? value.toUpperCase() : value;
+  const tidy = value.replace(/\s+/g, '');
+  return idOnly || (!tidy.includes('@') && (tidy.includes('/') || finished))
+    ? tidy.toUpperCase() : tidy;
 }
 
 interface AuthScreenProps {
@@ -1731,6 +1737,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           maxLength={120}
                           value={idNumber}
                           autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           autoComplete="username"
                           inputMode="text"
                           enterKeyHint="next"
@@ -1740,7 +1748,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             setIdNumber(entryIdentifier(e.target.value, false, true));
                             touchField('idNumber');
                           }}
-                          placeholder="Matric no. or email"
+                          placeholder="UG25/QAT/9101 or email"
                         />
                       </Field>
 
@@ -1757,6 +1765,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           required
                           value={password}
                           autoComplete="current-password"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          enterKeyHint="go"
                           onChange={(e) => setPassword(e.target.value)}
                           onBlur={() => touchField('password')}
                           placeholder="Required"
@@ -1765,6 +1777,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                               type="button"
                               onClick={() => setShowPassword((prev) => !prev)}
                               aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              aria-pressed={showPassword}
                               className={`grid h-11 w-11 place-items-center rounded-full text-ink-3 hover:text-ink cursor-pointer ${focusRing}`}
                             >
                               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -1846,16 +1859,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           maxLength={120}
                           value={forgotIdentifier}
                           autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           autoComplete="username"
                           inputMode="text"
-                          enterKeyHint="next"
+                          enterKeyHint="go"
                           
                           onChange={(e) => setForgotIdentifier(entryIdentifier(e.target.value))}
                           onBlur={(e) => {
                             setForgotIdentifier(entryIdentifier(e.target.value, false, true));
                             touchField('forgotIdentifier');
                           }}
-                          placeholder="Matric no. or email"
+                          placeholder="UG25/QAT/9101 or email"
                         />
                       </Field>
                     </div>
