@@ -192,3 +192,128 @@ test('Set new password announces strength and updates every checklist rule live'
   await page.getByText('Passwords do not match.').waitFor();
   assert.equal(await confirm.evaluate(el=>el === document.activeElement),true,'first invalid confirmation receives focus');
 });
+test('Login, forgot and sign-up fields carry the full attribute contract; sign-up tidied input and a live rules checklist', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+    {id:'d2',name:'Business Administration',faculty:'Faculty of Management Sciences',duration_years:4},
+  ];
+  const auth = httpServer(async (req,res) => {
+    res.setHeader('Access-Control-Allow-Origin','*');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    res.setHeader('Content-Type','application/json');
+    const url = req.url || '';
+    if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
+    if (req.method === 'GET' && url.startsWith('/rest/v1/app_settings')) {
+      if (url.includes('policy_version')) return res.end(JSON.stringify([{value:'2026-11'}]));
+      return res.end(JSON.stringify([{key:'allowed_email_domain', value:'gsu.edu.ng'}]));
+    }
+    if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST') return res.end('null');
+    res.end('[]');
+  });
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:360,height:640},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+
+  // ---------- Sign-in attribute contract (360 x 640) ----------
+  await page.getByRole('button', {name:'Sign in'}).click();
+  const idField = page.locator('#idNumber');
+  assert.equal(await idField.getAttribute('autocomplete'),'username');
+  assert.equal(await idField.getAttribute('autocapitalize'),'none');
+  assert.equal(await idField.getAttribute('autocorrect'),'off');
+  assert.equal(await idField.getAttribute('spellcheck'),'false');
+  assert.equal(await idField.getAttribute('inputmode'),'text');
+  assert.equal(await idField.getAttribute('enterkeyhint'),'next');
+  const loginPw = page.locator('#password');
+  assert.equal(await loginPw.getAttribute('autocomplete'),'current-password');
+  assert.equal(await loginPw.getAttribute('enterkeyhint'),'go');
+  assert.equal(await loginPw.getAttribute('spellcheck'),'false');
+  // Show/hide is a named toggle with a pressed state and a 44px target
+  const toggle = page.getByRole('button', {name:'Show password'});
+  assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+  const box = await toggle.boundingBox();
+  assert.ok(box && box.width >= 44 && box.height >= 44, 'toggle must be at least 44px');
+  await toggle.click();
+  assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('button', {name:'Hide password'}).click();
+  // Forgot identifier sends from the keyboard (enterkeyhint=go), not "next"
+  await page.getByRole('button', {name:'Forgot your password?'}).click();
+  assert.equal(await page.locator('#forgotIdentifier').getAttribute('enterkeyhint'),'go');
+  assert.equal(await page.locator('#forgotIdentifier').getAttribute('spellcheck'),'false');
+  // Back out: forgot → sign-in (Back to sign in), sign-in → welcome (Back to welcome)
+  await page.getByRole('button', {name:'Back to sign in'}).click();
+  await page.getByRole('button', {name:'Back to welcome'}).click();
+
+  // ---------- Sign-up step 1 ----------
+  await page.getByRole('button', {name:'Create account'}).click();
+  const fullName = page.locator('#fullName');
+  assert.equal(await fullName.getAttribute('autocomplete'),'name');
+  assert.equal(await fullName.getAttribute('autocapitalize'),'words');
+  assert.equal(await fullName.getAttribute('enterkeyhint'),'next');
+  const signupId = page.locator('#idNumber');
+  assert.equal(await signupId.getAttribute('autocapitalize'),'characters');
+  assert.equal(await signupId.getAttribute('autocorrect'),'off');
+  assert.equal(await signupId.getAttribute('spellcheck'),'false');
+  // Forgiving input: spaces and lowercase are tidied on blur; the rules are unchanged
+  await signupId.fill('ug25/qat/ 9101');
+  await signupId.blur();
+  assert.equal(await signupId.inputValue(),'UG25/QAT/9101');
+  const describedBy = await signupId.getAttribute('aria-describedby');
+  assert.match(describedBy || '', /idNumber-help/);
+  await page.getByText('Spaces and lowercase are fine — keep the slashes as printed.').waitFor();
+
+  // ---------- Advance to step 2 ----------
+  await fullName.fill('Ada Lovelace');
+  await page.locator('#department-picker').click();
+  await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
+  await page.getByRole('option', {name:/Computer Science/}).click();
+  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+
+  // ---------- Step 2 attribute contract ----------
+  const email = page.locator('#email');
+  assert.equal(await email.getAttribute('inputmode'),'email');
+  assert.equal(await email.getAttribute('enterkeyhint'),'next');
+  assert.equal(await email.getAttribute('autocapitalize'),'none');
+  assert.equal(await email.getAttribute('spellcheck'),'false');
+  assert.equal(await page.locator('#phone').getAttribute('inputmode'),'tel');
+  const password = page.locator('#password');
+  assert.equal(await password.getAttribute('enterkeyhint'),'next');
+  assert.equal(await password.getAttribute('autocomplete'),'new-password');
+  assert.equal(await page.locator('#confirmPassword').getAttribute('enterkeyhint'),'go');
+
+  // ---------- Rules checklist names unmet rules, and updates live ----------
+  const rules = page.getByRole('list', {name:'Password requirements'});
+  await rules.waitFor();
+  assert.equal(await rules.locator('[data-rule-met="true"]').count(),0);
+  await password.fill('password1');
+  assert.equal(await rules.locator('[data-rule-met="true"]').count(),3,'a common password must leave the common-password rule unmet');
+  await password.fill('CedarRiver2048');
+  assert.equal(await rules.locator('[data-rule-met="true"]').count(),4);
+  assert.match(await password.getAttribute('aria-describedby') || '',/signup-password-rules/);
+
+  // ---------- Confirm mismatch names the problem and takes focus ----------
+  await email.fill('ada@example.com');
+  await page.locator('#confirmPassword').fill('SomethingElse2048');
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByText('Passwords do not match.').waitFor();
+  assert.equal(await page.locator('#confirmPassword').evaluate(el => el === document.activeElement),true,'mismatch must send focus to the confirmation field');
+
+  // ---------- Show/hide is a named toggle with a pressed state ----------
+  const showToggle = page.getByRole('button', {name:'Show password'});
+  assert.equal(await showToggle.getAttribute('aria-pressed'),'false');
+  await showToggle.click();
+  assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
+});
