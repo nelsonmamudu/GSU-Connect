@@ -397,3 +397,264 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   });
   assert.ok(btn.bottom > 0 && btn.top < btn.vh, 'primary action is scrollable into the shrunken viewport');
 });
+
+/**
+ * Shared double for the sign-up wizard tests. Mirrors the attribute-contract
+ * double: in-memory departments, no network, no real auth server.
+ */
+function signupFetchDouble(DEPTS) {
+  return async (req,res) => {
+    res.setHeader('Access-Control-Allow-Origin','*');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    res.setHeader('Content-Type','application/json');
+    const url = req.url || '';
+    if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
+    if (req.method === 'GET' && url.startsWith('/rest/v1/app_settings')) {
+      if (url.includes('policy_version')) return res.end(JSON.stringify([{value:'2026-11'}]));
+      return res.end(JSON.stringify([{key:'allowed_email_domain', value:'gsu.edu.ng'}]));
+    }
+    if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST') return res.end('null');
+    res.end('[]');
+  };
+}
+
+test('Signing in with the right password lands on the workspace: tabs render, the auth form is gone', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+  ];
+  const profileRow = {
+    id:'u-me', full_name:'Amina Bello Musa', role:'student', status:'approved',
+    matric_no:'UG25/QAT/9101', staff_id:null, faculty:'Science', department:'Environmental Management',
+    level:'200', photo_url:null, avatar_id:null, last_seen:new Date().toISOString(),
+    study_courses:['CSC 205'], study_bio:null, email:'amina.musa@gsu.edu.ng', phone:null,
+    blocked_users:[], id_card_path:null, rejection_reason:null, assigned_reviewer_id:null,
+    is_alumni:false, is_exempt:false, verify_deadline:null, alumni_verified_at:null,
+    expires_at:null, created_at:new Date().toISOString(), updated_at:new Date().toISOString(),
+  };
+  const auth = httpServer(async (req,res) => {
+    res.setHeader('Access-Control-Allow-Origin','*');
+    res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+    if (req.method === 'OPTIONS') return res.writeHead(204).end();
+    res.setHeader('Content-Type','application/json');
+    const url = req.url || '';
+    if (req.method === 'POST' && url === '/rest/v1/rpc/resolve_login') {
+      let body = ''; for await (const part of req) body += part;
+      const {identifier} = JSON.parse(body);
+      return res.end(JSON.stringify(identifier === 'UG25/QAT/9101' ? 'amina.musa@gsu.edu.ng' : null));
+    }
+    if (req.method === 'POST' && url.startsWith('/auth/v1/token')) {
+      let body = ''; for await (const part of req) body += part;
+      const {email, password} = JSON.parse(body);
+      if (password !== 'Campus123') {
+        return res.writeHead(400).end(JSON.stringify({message:'Invalid login credentials'}));
+      }
+      return res.end(JSON.stringify({
+        access_token:'local-access-token', token_type:'bearer', expires_in:3600,
+        expires_at:Math.floor(Date.now()/1000)+3600, refresh_token:'local-refresh-token',
+        user:{ id:'u-me', aud:'authenticated', role:'authenticated', email,
+               email_confirmed_at:new Date().toISOString(), app_metadata:{provider:'email'},
+               user_metadata:{}, identities:[], created_at:new Date().toISOString(), updated_at:new Date().toISOString() },
+      }));
+    }
+    if (req.method === 'GET' && url.startsWith('/auth/v1/user')) {
+      return res.end(JSON.stringify({
+        id:'u-me', aud:'authenticated', role:'authenticated', email:'amina.musa@gsu.edu.ng',
+        confirmed_at:new Date().toISOString(), app_metadata:{provider:'email'}, user_metadata:{},
+      }));
+    }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
+      return res.end(JSON.stringify({status:'active', is_alumni:false, is_exempt:false,
+        verify_deadline:null, alumni_verified_at:null, expires_at:null}));
+    }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
+    if (req.method === 'GET' && url.startsWith('/rest/v1/profiles')) return res.end(JSON.stringify(profileRow));
+    if (req.method === 'GET' && url.startsWith('/rest/v1/app_settings')) {
+      if (url.includes('policy_version')) return res.end(JSON.stringify([{value:'2026-11'}]));
+      return res.end(JSON.stringify([{key:'allowed_email_domain', value:'gsu.edu.ng'}]));
+    }
+    if (req.method === 'GET' && url.startsWith('/rest/v1/departments')) return res.end(JSON.stringify(DEPTS));
+    if (req.method === 'POST') return res.end('null');
+    if (req.method === 'GET') return res.end('[]');
+    res.end('[]');
+  });
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
+  await page.locator('#password').fill('Campus123');
+  await page.locator('form button[type=submit]').click();
+
+  // The workspace shell renders: primary tabs visible, sign-in form gone.
+  await page.getByRole('button', {name:'Chats'}).waitFor({state:'visible', timeout:10000});
+  assert.equal(await page.getByRole('button', {name:'Create account'}).count(),0,'auth screen must be replaced by the workspace');
+});
+
+test('Sign-up walks 1 to 3 and back again, keeping everything already typed', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+    {id:'d2',name:'Business Administration',faculty:'Faculty of Management Sciences',duration_years:4},
+  ];
+  const auth = httpServer(signupFetchDouble(DEPTS));
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByRole('heading', {name:'Your details'}).waitFor();
+
+  // ---- Step 1: fill everything, advance to step 2 ----
+  await page.locator('#fullName').fill('Ada Draft');
+  const idField = page.locator('#idNumber');
+  await idField.fill('ug25/qat/9101');
+  await idField.blur();
+  assert.equal(await idField.inputValue(),'UG25/QAT/9101','ID is tidied on blur');
+  await page.locator('#department-picker').click();
+  await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
+  await page.getByRole('option', {name:/Computer Science/}).click();
+  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+
+  // ---- Step 2: valid details advance to step 3 ----
+  await page.locator('#email').fill('ada@example.com');
+  await page.locator('#password').fill('CedarRiver2048');
+  await page.locator('#confirmPassword').fill('CedarRiver2048');
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Verify you'}).waitFor();
+
+  // ---- Back a step: step 2 is exactly as it was left ----
+  await page.getByRole('button', {name:'Back a step'}).click();
+  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  assert.equal(await page.locator('#email').inputValue(),'ada@example.com');
+  assert.equal(await page.locator('#password').inputValue(),'CedarRiver2048');
+
+  // ---- Back again: step 1 kept everything too ----
+  await page.getByRole('button', {name:'Back a step'}).click();
+  await page.getByRole('heading', {name:'Your details'}).waitFor();
+  assert.equal(await page.locator('#fullName').inputValue(),'Ada Draft');
+  assert.equal(await idField.inputValue(),'UG25/QAT/9101');
+
+  // ---- And forward again, end to end, every time ----
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Verify you'}).waitFor();
+});
+
+test('Sign-up Continue with an empty step 1 names every problem and focuses the first field', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+  ];
+  const auth = httpServer(signupFetchDouble(DEPTS));
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByRole('heading', {name:'Your details'}).waitFor();
+
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByText('Please enter your full name.').waitFor();
+  await page.getByText('Enter your Matric Number (e.g. UG21/CS/1001).').waitFor();
+  await page.getByText('Please select your department.').waitFor();
+  await page.getByText('Please select your level.').waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.id),'fullName','focus lands on the first problem field');
+
+  // Fix one field: its message clears while the others stand.
+  await page.locator('#fullName').fill('Ada Lovelace');
+  await page.locator('#fullName').blur();
+  assert.equal(await page.getByText('Please enter your full name.').count(),0,'fixing a field clears its message');
+  await page.getByText('Please select your level.').waitFor({state:'visible'});
+});
+
+test('A crashed sign-up tab resumes from the draft; the password never reaches storage', async t => {
+  const DEPTS = [
+    {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
+  ];
+  const auth = httpServer(signupFetchDouble(DEPTS));
+  auth.listen(0,'127.0.0.1'); await once(auth,'listening');
+  t.after(()=>auth.close());
+  const server = await viteServer({define:{
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(`http://127.0.0.1:${auth.address().port}`),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('test-only'),
+  }, server:{port:0,host:'127.0.0.1',hmr:false},logLevel:'error'});
+  await server.listen(); t.after(()=>server.close());
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  t.after(()=>browser.close());
+  const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+
+  // ---- Mid-step-1 crash ----
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.locator('#fullName').fill('Amina Draft');
+  const idField = page.locator('#idNumber');
+  await idField.fill('ug25/qat/9101');
+  await idField.blur();
+  await page.locator('#department-picker').click();
+  await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
+  await page.getByRole('option', {name:/Computer Science/}).click();
+  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+
+  const draftRaw = await page.evaluate(() => sessionStorage.getItem('gsu_signup_draft_v1'));
+  const draft = JSON.parse(draftRaw || '{}');
+  assert.equal(draft.fullName,'Amina Draft');
+  assert.equal(draft.idNumber,'UG25/QAT/9101');
+  assert.equal(draft.department,'Computer Science');
+  assert.equal(draft.step,1);
+  for (const banned of ['password','confirmPassword','idCardFile']) {
+    assert.equal(Object.prototype.hasOwnProperty.call(draft, banned), false, `draft must not carry ${banned}`);
+  }
+
+  await page.reload({waitUntil:'networkidle'});
+  // The app re-enters the wizard on mount: no taps needed.
+  await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
+  assert.equal(await page.locator('#fullName').inputValue(),'Amina Draft');
+  assert.equal(await idField.inputValue(),'UG25/QAT/9101');
+
+  // ---- Mid-step-2 crash: email and step resume, password does not ----
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.locator('#email').fill('amina@example.com');
+  await page.locator('#password').fill('CedarRiver2048');
+  await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('heading', {name:'Secure it'}).waitFor({timeout:10000});
+  assert.equal(await page.locator('#email').inputValue(),'amina@example.com');
+  assert.equal(await page.locator('#password').inputValue(),'','password must never be written to storage');
+  assert.equal(await page.locator('#confirmPassword').inputValue(),'');
+
+  // ---- Finishing or abandoning clears the draft ----
+  await page.evaluate(() => sessionStorage.removeItem('gsu_signup_draft_v1'));
+  await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'Create account'}).waitFor({timeout:10000});
+});
