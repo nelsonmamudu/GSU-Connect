@@ -5,6 +5,7 @@ import {
   Bookmark,
   Check,
   CheckCircle2,
+  Contrast,
   Download,
   Eye,
   FileText,
@@ -79,6 +80,7 @@ import {
   DEFAULT_GLASS_LEVEL,
   glassLevelValueText,
   setGlassLevel,
+  setIncreaseContrast,
   setReduceMotion,
   setReduceTransparency,
   setTextScale,
@@ -867,54 +869,57 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     ];
     body = (
       <div className="space-y-5">
-        <div className="grid grid-cols-3 gap-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-          {cards.map((c) => {
-            const on = themePreference === c.key;
-            return (
-              <button
-                key={c.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  haptic('selection');
-                  onSelectTheme(c.key);
-                }}
-                className="flex min-h-[44px] flex-col items-center gap-2"
-              >
-                <span
-                  className="flex w-full flex-col gap-1.5 rounded-[18px] p-2.5"
-                  style={{
-                    aspectRatio: '0.8',
-                    background: c.bg,
-                    boxShadow: `0 0 0 ${on ? 3 : 0.5}px ${on ? 'var(--tint-2)' : 'var(--line)'}`,
+        <section className="space-y-3">
+          <GroupLabel>Theme</GroupLabel>
+          <div className="grid grid-cols-3 gap-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            {cards.map((c) => {
+              const on = themePreference === c.key;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    haptic('selection');
+                    onSelectTheme(c.key);
                   }}
+                  className="flex min-h-[44px] flex-col items-center gap-2"
                 >
-                  <span className="h-2 w-1/2 rounded-[4px] opacity-80" style={{ background: c.fg }} />
-                  <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
-                  <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
-                </span>
-                <span className={`text-[15px] ${on ? 'font-bold text-brand' : 'font-medium text-ink'}`}>
-                  {c.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span
+                    className="flex w-full flex-col gap-1.5 rounded-[18px] p-2.5"
+                    style={{
+                      aspectRatio: '0.8',
+                      background: c.bg,
+                      boxShadow: `0 0 0 ${on ? 3 : 0.5}px ${on ? 'var(--tint-2)' : 'var(--line)'}`,
+                    }}
+                  >
+                    <span className="h-2 w-1/2 rounded-[4px] opacity-80" style={{ background: c.fg }} />
+                    <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
+                    <span className="h-[30px] rounded-[8px] opacity-15" style={{ background: c.fg }} />
+                  </span>
+                  <span className={`text-[15px] ${on ? 'font-bold text-brand' : 'font-medium text-ink'}`}>
+                    {c.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        <ListGroup>
-          <ListRow
-            icon={theme === 'dark' ? Moon : Sun}
-            tone="dark"
-            title="Dark mode"
-            trailing={
-              <Toggle
-                checked={theme === 'dark'}
-                onChange={() => onToggleTheme()}
-                label="Toggle dark mode"
-              />
-            }
-          />
-        </ListGroup>
+          <ListGroup>
+            <ListRow
+              icon={theme === 'dark' ? Moon : Sun}
+              tone="dark"
+              title="Dark mode"
+              trailing={
+                <Toggle
+                  checked={theme === 'dark'}
+                  onChange={() => onToggleTheme()}
+                  label="Toggle dark mode"
+                />
+              }
+            />
+          </ListGroup>
+        </section>
 
         <section>
           <GroupLabel>Liquid Glass</GroupLabel>
@@ -946,7 +951,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex min-h-[44px] items-center justify-between gap-2">
                 <span className="text-[13px] font-medium text-ink-2">Clearer</span>
                 {display.glassLevel !== DEFAULT_GLASS_LEVEL &&
                   !display.reduceTransparency &&
@@ -988,7 +993,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <section>
           <GroupLabel>Text size</GroupLabel>
-          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+          <div className="gx-card rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
             <div className="flex items-center gap-3">
               <span className="text-[15px] font-semibold text-ink">A</span>
               <div className="min-w-0 flex-1">
@@ -1002,7 +1007,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span className="text-[22px] font-bold text-ink">A</span>
             </div>
             <p className="mt-3 text-[15px] font-semibold text-ink">
-              Follows the system Dynamic Type scale. Every screen reflows.
+              Follows your text size across the app.
             </p>
           </div>
         </section>
@@ -1014,13 +1019,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Eye}
               tone="blue"
               title="Reduce transparency"
-              subtitle="Swaps Liquid Glass for solid surfaces"
+              subtitle="Swaps Liquid Glass for solid surfaces."
               wrap
               trailing={
                 <Toggle
                   checked={display.reduceTransparency}
                   onChange={(v) => setReduceTransparency(v)}
                   label="Reduce transparency"
+                />
+              }
+            />
+            <ListRow
+              icon={Contrast}
+              tone="green"
+              title="Increase contrast"
+              subtitle="Darker text, stronger borders and solid surfaces."
+              wrap
+              trailing={
+                <Toggle
+                  checked={display.increaseContrast}
+                  onChange={(v) => setIncreaseContrast(v)}
+                  label="Increase contrast"
                 />
               }
             />
