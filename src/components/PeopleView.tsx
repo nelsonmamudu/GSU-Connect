@@ -709,13 +709,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         avatarId={person.avatarId}
                         size="xl"
                         roundedClass="rounded-full"
-                        fallbackClassName="bg-brand-soft text-brand-ink"
                         className="!h-[64px] !w-[64px]"
                       />
                       {online && (
                         <span
                           aria-label="Online"
-                          className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-brand-fill ring-2 ring-surface"
+                          className="absolute bottom-0 right-0 h-4 w-4 rounded-full bg-brand-fill ring-2 ring-surface"
                         />
                       )}
                     </span>
@@ -865,7 +864,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       avatarId={person.avatarId}
                       size="chat"
                       roundedClass="rounded-full"
-                      fallbackClassName="bg-brand-soft text-brand-ink"
                       className="!h-[48px] !w-[48px]"
                     />
                     <span

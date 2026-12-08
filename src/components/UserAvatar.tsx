@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getInitials, PRESET_AVATARS, PresetAvatarOption } from '../types';
 import { useOptimizedImage } from '../hooks/useOptimizedImage';
+import { avatarGradientClass } from '../lib/avatarGradient';
 
 /**
  * Avatars render at 28–80px, so they always use the ≤480px CDN thumbnail when
@@ -113,7 +114,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   avatarId,
   size = 'md',
   roundedClass = 'rounded-full',
-  fallbackClassName = 'bg-brand-subtle dark:bg-brand-subtle/70 text-brand',
+  fallbackClassName,
   className = '',
 }) => {
   const [imgError, setImgError] = useState(false);
@@ -126,6 +127,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const preset = avatarId ? PRESET_AVATARS.find((p) => p.id === avatarId) : undefined;
   const sizeClass = SIZE_CLASSES[size];
   const iconSizeClass = ICON_SIZE_CLASSES[size];
+  const resolvedFallback = fallbackClassName ?? avatarGradientClass(name);
 
   if (cleanPhoto && !imgError) {
     return (
@@ -154,7 +156,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} ${fallbackClassName} font-semibold flex items-center justify-center ${className}`}
+      className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} ${resolvedFallback} font-semibold flex items-center justify-center ${className}`}
     >
       {getInitials(name)}
     </div>

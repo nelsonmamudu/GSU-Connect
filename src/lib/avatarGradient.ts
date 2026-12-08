@@ -1,16 +1,14 @@
 /**
- * Final §2 `GR` initials gradients: deterministic per name/user id so named
- * authors and reply writers without a photo don't all share one flat green disc.
- * Kept outside the eager `UserAvatar` chunk; imported by lazy feed/post/search views.
+ * Final §2 `GR` initials gradients: six deterministic brand gradients with
+ * crisp white initials so every member without a photo gets accessible contrast.
  */
 const INITIALS_GRADIENTS = [
-  'from-[#34d399] to-[#0a7a4f]',
-  'from-[#fbbf24] to-[#d97706]',
-  'from-[#60a5fa] to-[#2563eb]',
-  'from-[#f472b6] to-[#db2777]',
-  'from-[#a78bfa] to-[#7c3aed]',
-  'from-[#2dd4bf] to-[#0d9488]',
-  'from-[#3b6b5a] to-[#0b3d2e]',
+  'from-[#0a7a4f] to-[#0b3d2e]',
+  'from-[#b34700] to-[#7a2a00]',
+  'from-[#0b5fcc] to-[#063a75]',
+  'from-[#8e3cc7] to-[#3d1264]',
+  'from-[#0e7c8c] to-[#073f4a]',
+  'from-[#c22343] to-[#5e1230]',
 ] as const;
 
 export function avatarGradientClass(seed: string): string {
