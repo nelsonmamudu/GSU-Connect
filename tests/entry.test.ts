@@ -110,12 +110,12 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const resetFallback = readFileSync(new URL('../supabase/migrations/20261247_password_reset_unverified_fallback.sql', import.meta.url), 'utf8');
 
   for (const copy of [
-    'Sign in with your matric number, staff ID or email.',
-    'Matric number, staff ID or email',
+    'Sign in with your Matric Number, Staff ID or email.',
+    'Matric Number, Staff ID or email',
     // CH1: the placeholder doubles as forgiving-input guidance (example ID, or email).
     'UG25/QAT/9101 or email',
-    'Enter your Matric Number, Staff ID or email.',
-    'Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.',
+    'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.',
+    'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email. We’ll send a link to the recovery email on your account.',
     'If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.',
   ]) assert.ok(screen.includes(copy), copy);
   // The success screen must not promise an email unconditionally: the public
