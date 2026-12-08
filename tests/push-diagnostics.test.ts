@@ -29,6 +29,7 @@ globalThis.fetch = (async (_url: string, init?: { body?: string }) => {
 
 const { reportCrash, reportDiagnostic, resetCrashBudgetForTests } = await import('../src/lib/crash');
 const {
+  reportPermissionDowngrade,
   PUSH_DIAGNOSTIC_KIND,
   hasReported,
   reportGateFailure,
@@ -132,7 +133,7 @@ test('syncNativePushToken reports the gate instead of returning silently', () =>
   // `diagnostics()` — what matters is that it still happens.
   assert.match(
     nativeSource,
-    /if \(permission !== 'granted'\) \{\s*void diagnostics\(\)\.then\(\(d\) => d\.reportGateFailure\(permission\)\)/
+    /if \(permission !== 'granted'\) \{\s*void diagnostics\(\)\s*\.then\(\(d\) => d\.reportGateFailure\(permission\)\)/
   );
 });
 

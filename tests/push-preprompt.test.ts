@@ -29,7 +29,7 @@ function inputs(overrides: Partial<PromptInputs> = {}): PromptInputs {
   return {
     permission: 'default',
     denialKind: 'dismissible',
-    deviceRegistered: false,
+    deviceEnabled: false,
     pushConfigured: true,
     signedIn: true,
     state: EMPTY_PROMPT_STATE,
@@ -126,10 +126,20 @@ test('the settings sheet does not spend one of the two dismissals', () => {
   assert.equal(decision.show, true);
 });
 
-test('a registered device is never asked', () => {
-  const decision = decidePrompt(inputs({ deviceRegistered: true }));
+test('an ENABLED device is never asked', () => {
+  const decision = decidePrompt(inputs({ deviceEnabled: true }));
   assert.equal(decision.show, false);
   assert.equal(decision.show === false && decision.reason, 'registered');
+});
+
+test('a DISABLED device does ask — the exact 1.0.8 -> 1.0.9 case', () => {
+  // The phone still holds a token in localStorage (so the old
+  // `deviceRegistered` check returned true and suppressed the sheet), but its
+  // server row was switched off by push-send when FCM rejected the token, and
+  // the update moved permission from an implied GRANTED to a real `default`.
+  const decision = decidePrompt(inputs({ permission: 'default', deviceEnabled: false }));
+  assert.equal(decision.show, true);
+  assert.equal(decision.show === true && decision.kind, 'ask');
 });
 
 test('signed out, unconfigured and already-shown-this-launch all stay quiet', () => {
@@ -138,10 +148,17 @@ test('signed out, unconfigured and already-shown-this-launch all stay quiet', ()
   assert.equal(decidePrompt(inputs({ shownThisLaunch: true })).show, false);
 });
 
-test('granted outranks a stale registered-token check', () => {
-  // Permission is the authority; a token row can lag behind a revoked grant.
-  const decision = decidePrompt(inputs({ permission: 'granted', deviceRegistered: true }));
+test('granted outranks a stale enabled-device belief', () => {
+  // Permission is the authority; the local belief can lag behind a revoked grant.
+  const decision = decidePrompt(inputs({ permission: 'granted', deviceEnabled: true }));
   assert.equal(decision.show, false);
+});
+
+test('a disabled device still obeys the twice / three-day rule', () => {
+  const twice: PromptState = { ...EMPTY_PROMPT_STATE, dismissals: 2, lastDismissedAt: T0 };
+  const decision = decidePrompt(inputs({ deviceEnabled: false, state: twice }));
+  assert.equal(decision.show, false);
+  assert.equal(decision.show === false && decision.reason, 'dismissed-twice');
 });
 
 test('storage round-trips and survives corruption', () => {
@@ -207,4 +224,42 @@ test('no microphone or camera permission is requested by this change', () => {
     .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
     .join('\n');
   assert.doesNotMatch(source, /getUserMedia|requestPermissions|RECORD_AUDIO|CAMERA/);
+});
+
+// The 1.0.9 build shipped with every VITE_FIREBASE_* value empty, because
+// android-apk-release.yml passes only VITE_SUPABASE_*. The gate derived
+// `pushConfigured` from those values even on the shell, so the policy hit
+// 'not-configured' before it ever looked at the permission — the sheet could
+// not appear on any phone, in any permission state. These pin the two sides of
+// that flag: the shell is configured regardless of build-time web env, a
+// browser still is not.
+test('the shell asks on a fresh install even with empty VITE_FIREBASE_* values', () => {
+  // push.ts now answers `true` for the shell; decidePrompt must ask.
+  const verdict = decidePrompt({
+    ...inputs({ deviceEnabled: false }),
+    pushConfigured: true,
+    permission: 'default',
+    denialKind: 'dismissible',
+  });
+  assert.deepEqual(verdict, { show: true, kind: 'ask' });
+});
+
+test('the same inputs on a browser with no Firebase env stay not-configured', () => {
+  const verdict = decidePrompt({ ...inputs({ deviceEnabled: false }), pushConfigured: false });
+  assert.deepEqual(verdict, { show: false, reason: 'not-configured' });
+});
+
+test('a shell must never reach not-configured, because the flag is now the shell itself', () => {
+  // Pins the wiring in PushPrepGate: the native branch calls nativePushConfigured(),
+  // which is `isNativeShell()`. If that ever reverts to reading the web env, this
+  // pair of assertions is what catches it.
+  const gate = readFileSync(new URL('../src/components/PushPrepGate.tsx', import.meta.url), 'utf8');
+  assert.match(
+    gate,
+    /isNativeShell\(\)\s*\?\s*nativePushConfigured\(\)\s*:\s*pushConfiguredForGate\(\)/,
+    'the gate must not derive shell configuration from the web Firebase env'
+  );
+
+  const push = readFileSync(new URL('../src/lib/push.ts', import.meta.url), 'utf8');
+  assert.match(push, /export const nativePushConfigured\s*=\s*\(\s*\)\s*:\s*boolean\s*=>\s*isNativeShell\(\)/);
 });

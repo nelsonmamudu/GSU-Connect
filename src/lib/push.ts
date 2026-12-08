@@ -48,19 +48,37 @@ export const pushSupported = () =>
   'PushManager' in window &&
   'Notification' in window;
 
+/** Why native push cannot run here, when it cannot. */
+export type NativePushCapability = 'available' | 'plugin_missing' | 'bridge_missing';
+
 /**
- * The installed app has its own push, with no service worker involved: the
- * Capacitor plugin mints an Android token for the same FCM project, and it
- * registers as 'android' in the same table.
+ * Native push needs no web config at all.
+ *
+ * This used to require `VITE_FIREBASE_PROJECT_ID`, `_MESSAGING_SENDER_ID` and
+ * `_APP_ID`. They are build-time values for the *web* SDK, and the Android
+ * release workflow never passed them, so every APK shipped with all three
+ * empty: `nativePushConfigured` was false, `currentPushState()` said
+ * `not_configured`, the Settings toggle answered "not set up for this campus",
+ * and `PushPrepGate` hid the sheet — on a build whose native push was in fact
+ * fully configured.
+ *
+ * Native push is not configured by these variables. The Capacitor plugin
+ * (`@capacitor/push-notifications`) and `android/app/google-services.json` are
+ * the whole configuration, and the `google-services` Gradle plugin applies
+ * itself only when that file exists — so the honest answer is "this is the
+ * shell", and a genuinely missing plugin or FCM registration is detected where
+ * it actually happens, in `enableNativePush()`, which reports it instead of
+ * silently returning.
+ *
+ * Kept as a function (rather than a constant read of `isNativeShell()`) so the
+ * shell check is evaluated at call time, not at module-init time.
  */
-export const nativePushConfigured = Boolean(
-  firebaseConfig.projectId && firebaseConfig.messagingSenderId && firebaseConfig.appId
-);
+export const nativePushConfigured = (): boolean => isNativeShell();
 
 export function currentPushState(): PushState {
   // In the WebView the browser push APIs are missing but native push is not, so
   // the answer comes from the plugin's last permission check instead.
-  if (isNativeShell()) return nativePushConfigured ? getNativePushState() : 'not_configured';
+  if (isNativeShell()) return nativePushConfigured() ? getNativePushState() : 'not_configured';
   if (!pushSupported()) return 'unsupported';
   if (!pushConfigured) return 'not_configured';
   if (Notification.permission === 'granted') return 'granted';
@@ -78,7 +96,7 @@ export function currentPushState(): PushState {
  */
 export async function refreshPushState(): Promise<PushState> {
   if (isNativeShell()) {
-    if (!nativePushConfigured) return 'not_configured';
+    if (!nativePushConfigured()) return 'not_configured';
     // `nativePermission` stores the answer for `currentPushState()` too.
     const { nativePermission } = await import('./nativePush');
     return nativePermission();
@@ -126,10 +144,45 @@ async function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
   });
 }
 
+/**
+ * Is native push actually usable on this install?
+ *
+ * Two separate faults, deliberately kept apart because they need different
+ * fixes: `plugin_missing` means this APK was built without
+ * `@capacitor/push-notifications`, `bridge_missing` means the Capacitor bridge
+ * itself is absent (a web build masquerading as a shell, or a broken bridge).
+ * Neither is something a student can resolve, so neither is surfaced as
+ * "not set up for this campus".
+ *
+ * The check is `Capacitor.isPluginAvailable('PushNotifications')`, not an
+ * import: importing the module would throw on a build without it, and a throw
+ * here is indistinguishable from a dead bridge.
+ */
+async function nativePushCapability(): Promise<NativePushCapability> {
+  try {
+    const bridge = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (typeof bridge?.isNativePlatform !== 'function' || !bridge.isNativePlatform()) {
+      return 'bridge_missing';
+    }
+    const { Capacitor } = await import('@capacitor/core');
+    return Capacitor.isPluginAvailable('PushNotifications') ? 'available' : 'plugin_missing';
+  } catch {
+    return 'plugin_missing';
+  }
+}
+
 /** Ask for permission and register the device. Safe to call only from a click. */
 export async function enablePush(): Promise<{ ok: boolean; reason?: PushState | 'failed' }> {
   if (isNativeShell()) {
-    if (!nativePushConfigured) return { ok: false, reason: 'not_configured' };
+    const capability = await nativePushCapability();
+    if (capability !== 'available') {
+      // Reported, not merely returned: the whole 1.0.9 report exists because a
+      // push path could decline and tell nobody. No token travels either way.
+      void import('./pushDiagnostics')
+        .then((d) => d.reportPluginMissing(capability))
+        .catch(() => undefined);
+      return { ok: false, reason: 'failed' };
+    }
     const { enableNativePush } = await import('./nativePush');
     return enableNativePush();
   }

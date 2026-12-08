@@ -68,8 +68,16 @@ export interface PromptInputs {
   permission: PermissionState;
   /** For `denied`: whether asking again could still show anything. */
   denialKind: DenialKind;
-  /** True when this device already has a registered push token. */
-  deviceRegistered: boolean;
+  /**
+   * True when this install has a push token it believes is still ENABLED.
+   *
+   * Deliberately not "has ever registered": `push-send` flips a row to
+   * `enabled = false` when FCM rejects the token, and the phone is never told.
+   * A phone that updated 1.0.8 -> 1.0.9 still holds a token in localStorage
+   * while its server row is dead, so "ever registered" hid the prompt on
+   * exactly the installs that needed it. See readDeviceState() in pushState.ts.
+   */
+  deviceEnabled: boolean;
   /** True when push is configured at all; nothing to offer otherwise. */
   pushConfigured: boolean;
   /** True after the first successful sign-in. */
@@ -97,8 +105,9 @@ export function decidePrompt(input: PromptInputs): PromptDecision {
   if (!input.signedIn) return { show: false, reason: 'signed-out' };
   if (!input.pushConfigured) return { show: false, reason: 'not-configured' };
   if (input.permission === 'granted') return { show: false, reason: 'granted' };
-  if (input.deviceRegistered) {
-    // A token exists, so this phone is already receiving. Asking would be noise.
+  if (input.deviceEnabled) {
+    // An enabled row exists, so this phone is already receiving. Asking would
+    // be noise.
     return { show: false, reason: 'registered' };
   }
   if (input.state.turnedOn) return { show: false, reason: 'already-asked' };

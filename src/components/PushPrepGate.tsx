@@ -9,7 +9,7 @@ import {
   refreshPushState,
 } from '../lib/push';
 import { isNativeShell } from '../lib/platform';
-import { getNativePushState, PUSH_TOKEN_KEY } from '../lib/pushState';
+import { getNativePushState, hasEnabledDevice } from '../lib/pushState';
 import {
   browserStore,
   decidePrompt,
@@ -31,13 +31,14 @@ function pushConfiguredForGate(): boolean {
   return pushConfigured && currentPushState() !== 'unsupported';
 }
 
-function hasRegisteredToken(): boolean {
-  try {
-    return Boolean(globalThis.localStorage?.getItem(PUSH_TOKEN_KEY));
-  } catch {
-    return false;
-  }
-}
+/**
+ * Replaces the old token-presence check, which only asked whether a token
+ * string existed. That is not the same as having a working device: after the
+ * 1.0.8 -> 1.0.9 update the token was still in localStorage while the server
+ * row had been disabled, so the sheet was suppressed on exactly the phones
+ * that needed it. `hasEnabledDevice()` reads the local belief, which a
+ * downgrade clears (see nativePush.syncNativePushToken).
+ */
 
 /**
  * Decides, once per launch, whether the push pre-prompt should appear.
@@ -48,6 +49,16 @@ function hasRegisteredToken(): boolean {
 export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
   const [decision, setDecision] = useState<'ask' | 'settings' | null>(null);
   const [open, setOpen] = useState(false);
+  // Bumped on every foreground so the policy is re-evaluated: the twice/3-days
+  // rule is about elapsed time, and a student who returns days later in the same
+  // session (an app left open on a charger) should be eligible again.
+  const [foreground, setForeground] = useState(0);
+
+  useEffect(() => {
+    const onResume = () => setForeground((n) => n + 1);
+    window.addEventListener('gsu:app-resumed', onResume);
+    return () => window.removeEventListener('gsu:app-resumed', onResume);
+  }, []);
 
   useEffect(() => {
     if (!signedIn || shownThisLaunch) return;
@@ -56,7 +67,10 @@ export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
     void (async () => {
       // Ask the plugin/browser where permission actually stands before deciding.
       const permission = toPermissionState(await refreshPushState());
-      const pushConfigured = isNativeShell() ? nativePushConfigured : pushConfiguredForGate();
+      // The shell does not consult the web Firebase env: native push is configured
+// by google-services.json, which the APK either has or does not. Requiring the
+// web vars here is what hid this sheet on the real 1.0.9 build.
+const pushConfigured = isNativeShell() ? nativePushConfigured() : pushConfiguredForGate();
 
       // On the web, 'denied' means the browser will not prompt again for this
       // origin — always permanent. Inside the app, `checkPermissions()` cannot
@@ -74,7 +88,7 @@ export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
       const verdict = decidePrompt({
         permission,
         denialKind,
-        deviceRegistered: hasRegisteredToken(),
+        deviceEnabled: hasEnabledDevice(),
         pushConfigured,
         signedIn,
         state: stored,
@@ -91,7 +105,7 @@ export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
     return () => {
       alive = false;
     };
-  }, [signedIn]);
+  }, [signedIn, foreground]);
 
   const notNow = useCallback(() => {
     const store = browserStore();

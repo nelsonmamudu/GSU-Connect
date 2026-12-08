@@ -11,7 +11,14 @@
  * a browser never downloads the plugin.
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
-import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
+import {
+  markDeviceDisabled,
+  markDeviceEnabled,
+  PUSH_TEARDOWN_PENDING_KEY,
+  PUSH_TOKEN_KEY,
+  readDeviceState,
+  setNativePushState,
+} from './pushState';
 import type { TokenFailure } from './pushDiagnostics';
 
 /**
@@ -52,6 +59,8 @@ function saveToken(token: string): void {
   } catch {
     // Registration still worked; only the local copy is missing.
   }
+  // The server accepted the row: this install has a live, enabled device.
+  markDeviceEnabled();
 }
 
 function clearToken(): void {
@@ -60,6 +69,7 @@ function clearToken(): void {
   } catch {
     // Nothing to clear.
   }
+  markDeviceDisabled();
 }
 
 function toPermission(receive: string): NativePermission {
@@ -123,7 +133,14 @@ async function registerAndWait(
   });
 }
 
-/** Permission first, then a token, then the same device row web push writes. */
+/**
+ * Permission first, then a token, then the same device row web push writes.
+ *
+ * The plugin itself being unreachable is *not* "not configured" any more: that
+ * word is for a browser bundle with no Firebase env, and on the shell it asked
+ * a student to fix a build fault. A missing plugin or a dead FCM path now
+ * reports its own row and answers `failed`.
+ */
 export async function enableNativePush(): Promise<{
   ok: boolean;
   reason?: NativePermission | 'failed';
@@ -142,7 +159,15 @@ export async function enableNativePush(): Promise<{
 
     const { token, failure } = await registerAndWait(push);
     if (!token) {
-      if (failure) void diagnostics().then((d) => d.reportTokenFailure(failure, TOKEN_WAIT_MS));
+      if (failure) {
+        void diagnostics().then((d) => {
+          d.reportTokenFailure(failure, TOKEN_WAIT_MS);
+          // A wait that ends without a token is FCM or the network, never the
+          // permission (that was checked above). Named separately so the two
+          // cannot be confused again in a report.
+          void d.reportFcmUnavailable(failure);
+        });
+      }
       return { ok: false, reason: 'failed' };
     }
     try {
@@ -203,7 +228,19 @@ export async function syncNativePushToken(): Promise<void> {
   // report, where eight minutes of a granted phone produced no row and no error.
   const permission = await nativePermission();
   if (permission !== 'granted') {
-    void diagnostics().then((d) => d.reportGateFailure(permission)).catch(() => undefined);
+    void diagnostics()
+      .then((d) => d.reportGateFailure(permission))
+      .catch(() => undefined);
+    // A *downgrade* is a different event from "never granted": this install had
+    // an enabled row, and now it cannot receive. Report it once per launch with
+    // the API level, and stop claiming the row is enabled — that stale belief is
+    // what hid the pre-prompt after the 1.0.8 -> 1.0.9 update.
+    if (readDeviceState().enabled) {
+      markDeviceDisabled();
+      void diagnostics()
+        .then((d) => d.reportPermissionDowngrade(permission))
+        .catch(() => undefined);
+    }
     return;
   }
   try {
