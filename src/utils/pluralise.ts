@@ -16,5 +16,7 @@ export function pluralise(
 }
 
 export function formatOnlineCount(count: number): string {
-  return count <= 0 ? 'No one online' : `${count.toLocaleString('en-GB')} online`;
+  return count <= 0
+    ? 'No one active right now'
+    : `${count.toLocaleString('en-GB')} online`;
 }

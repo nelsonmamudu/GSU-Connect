@@ -23,8 +23,8 @@ test('pluralise formats 0, 1, and plural counts with UK locale and optional zero
   assert.equal(pluralise(1, 'message'), '1 message');
 });
 
-test('formatOnlineCount replaces bare "0 online" with "No one online"', () => {
-  assert.equal(formatOnlineCount(0), 'No one online');
+test('formatOnlineCount replaces bare "0 online" with "No one active right now"', () => {
+  assert.equal(formatOnlineCount(0), 'No one active right now');
   assert.equal(formatOnlineCount(1), '1 online');
   assert.equal(formatOnlineCount(42), '42 online');
 });
