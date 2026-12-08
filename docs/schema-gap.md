@@ -94,3 +94,147 @@ is therefore not proven. What *is* proven is the gap table above, by direct cata
 
 The baseline migration is a new file with no dependants — delete it. `scripts/capture-live-schema.sh`
 and this report are new files — delete them. No database object is created or altered by this task.
+
+---
+
+## 2026-12-08 operator runbook — hardening migrations 20261247–20261250 and HSTS
+
+This section is the only part of this file that is an operational procedure. The
+historical audit above remains a snapshot; it is **not** a restoration recipe.
+Do not use it to replay a baseline or to recreate production from scratch.
+
+### Scope
+
+These instructions cover only:
+
+- `supabase/migrations/20261247_password_reset_unverified_fallback.sql`
+- `supabase/migrations/20261248_revoke_legacy_reset_resolver.sql`
+- `supabase/migrations/20261249_real_account_deletion.sql`
+- `supabase/migrations/20261250_revoke_recovery_and_staff_rpcs.sql`
+- the `Strict-Transport-Security` header now carried by `vercel.json`
+
+They do **not** provision the missing baseline. If any dependency is absent, stop
+and fix the schema plan first; do not edit the migrations to make them limp
+through a half-recreated production.
+
+### Pre-flight
+
+1. Confirm the restore point before opening a SQL window: full logical backup,
+   plus a written restore target and the operator who can run it. A dump that has
+   not been restored somewhere is not a backup.
+2. Confirm the production ledger is at `20261246` or otherwise accounts for
+   every file before `20261247`. Production may contain objects that never
+   landed in the repo (see the audit above). If the ledger disagrees with the
+   catalog, stop and reconcile the ledger rather than assuming the object.
+3. Deploy the Edge Functions from this commit **before** applying the migrations,
+   at minimum `password-reset`. The function tolerates the new RPC being absent
+   (it logs and allows), so the safe order is function first, database second.
+   Applying `20261247` first would enable the sign-up-address fallback before
+   the deployed reset function calls `consume_reset_destination_limit`.
+4. Rehearse the chain on staging, not merely on PGlite: install a disposable
+   staging branch, apply `20261247` → `20261250` in order, deploy the same
+   functions, and exercise reset and deletion with disposable accounts only.
+   Keep `npm run test:views`, `npm run test:entry` and `npm run test:phase1`
+   green as local evidence; they do not prove production roles, extensions or
+   grants.
+5. Confirm SMTP/Brevo and Supabase Auth settings are configured as for the
+   current release. `APP_URL` must remain the exact production HTTPS origin.
+
+### Apply
+
+Apply the files in ascending order, one statement batch at a time, in a SQL
+console/migration runner with the database owner role. Do not paste them into
+PostgREST, the client, or an ad-hoc `psql` session without a backup identifier:
+
+1. `20261247_password_reset_unverified_fallback.sql`
+   - Adds the sign-up-address fallback to `resolve_password_reset_account()` and
+     the new `consume_reset_destination_limit()` service-role ceiling.
+   - Afterwards, the deployed reset function starts calling the new ceiling; if
+     its logs show `destination limit unavailable`, the migration did not land or
+     the function is still old — investigate before sending more mail.
+2. `20261248_revoke_legacy_reset_resolver.sql`
+   - Revokes `resolve_password_reset_recovery_email()` from anon and
+     authenticated; service role keeps EXECUTE for compatibility.
+3. `20261249_real_account_deletion.sql`
+   - Replaces the anonymising `phase1_private.delete_own_account()` with a real
+     deletion path and the shared inert sentinel for surviving shared-thread
+     messages.
+4. `20261250_revoke_recovery_and_staff_rpcs.sql`
+   - Narrows `request_recovery_email`, `confirm_recovery_email`,
+     `issue_staff_email`, `consume_staff_email`, `has_verified_recovery` and
+     `consume_password_reset_rate_limit` to service role, and adds the
+     in-function account check as a second line of defence.
+
+Do not reorder. `20261250` deliberately runs after the historical blanket-grant
+file and after `20261249`; earlier execution leaves the cross-account primitive
+open again.
+
+### Verify in production
+
+Run these as a database owner. They are read-only:
+
+```sql
+-- No API role holds EXECUTE on the recovery/staff/reset-rate-limit RPCs.
+select has_function_privilege('anon', p.oid, 'execute') as anon_exec,
+       has_function_privilege('authenticated', p.oid, 'execute') as authenticated_exec,
+       p.proname
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'request_recovery_email', 'confirm_recovery_email',
+    'issue_staff_email', 'consume_staff_email',
+    'has_verified_recovery', 'consume_password_reset_rate_limit',
+    'consume_reset_destination_limit', 'resolve_password_reset_account'
+  );
+-- every anon_exec / authenticated_exec must be false
+
+-- The fallback resolver names the fallback column but never the synthetic domain.
+select count(*) from public.account_recovery
+where lower(btrim(email)) like '%@gsuconnect.app'
+   or lower(btrim(email)) like '%@gsuconnect.invalid'; -- audit only; not an error by itself
+```
+
+Then verify behaviour on throwaway staging/production-approved test accounts:
+
+- Password reset for a pending account whose verified inbox is absent reaches
+  the sign-up address; the address is not logged anywhere.
+- The generic reset response is identical for unknown identifiers, missing
+  addresses, synthetic destinations and exhausted ceilings.
+- Account deletion erases the profile/auth/lookup/recovery rows and re-points
+  surviving messages to `Deleted account`; chat history in another account is
+  not deleted.
+- The owner cannot be deleted, and deleting the last approved founder/faculty
+  admin is refused.
+
+### HSTS
+
+`vercel.json` now sends `Strict-Transport-Security: max-age=63072000;
+includeSubDomains; preload` on every response. Before relying on it in the
+release:
+
+- confirm every production subdomain is permanently HTTPS, including preview and
+  asset hosts you control;
+- do not submit the domain to the preload list until the owner is certain about
+  `includeSubDomains` — removal from preload is not quick;
+- if a subdomain breaks, remove or reduce the header and redeploy immediately;
+  browsers will keep the previous max-age for its duration even after the deploy.
+
+### Rollback and incident response
+
+- If `20261247` misbehaves, re-run the function definitions from
+  `20261215_password_reset_account_return_types.sql` and drop
+  `public.consume_reset_destination_limit(text, integer, integer)` only after no
+  released password-reset function calls it.
+- If `20261248` is rolled back by restoring grants, you re-open the enumeration
+  oracle it closes; prefer forward-fixing the caller instead.
+- `20261249` is deliberately irreversible for deleted accounts: deleted rows are
+  not recoverable from the migration. Restore from the pre-change backup if a
+  deletion was executed against the wrong account, and leave the sentinel row in
+  place if any message references it.
+- `20261250` must not be "temporarily" reversed by re-granting EXECUTE to
+  `authenticated`. If an operator needs break-glass access, use the service
+  role and audit the statement.
+- Every failure inside a single file above is transactional; the file rolls back
+  as a unit. If verification fails afterwards, stop: do not apply the remaining
+  files on top of a partial verification.
