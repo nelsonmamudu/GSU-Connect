@@ -419,3 +419,46 @@ Deno.test('missing Brevo configuration still applies the rate limit and answers 
     Deno.env.get = originalEnvGet;
   }
 });
+
+// The residual of the reorder, stated as a test rather than a paragraph.
+//
+// Charging the shared bucket first means a refused request no longer spends the
+// caller's own five. It does not stop a third party from draining a mailbox's
+// shared 20/24h ceiling: once that ceiling is gone, the owner's own attempt is
+// refused too, and the mailbox receives no reset mail until the window rolls
+// over. Giving the owner a bypass would let one caller send unbounded mail to
+// one address, so the ceiling stays. What this test pins down is that the
+// failure is a refusal, not a spend of the owner's allowance.
+Deno.test('an exhausted shared ceiling refuses the mailbox owner too — the documented residual', async () => {
+  const spent = new Map<string, number>([ [sha256(RECOVERY_EMAIL), 20] ]);
+  const delivered: string[] = [];
+  const ledger = async (call: Request): Promise<Response> => {
+    if (call.url.includes('consume_password_reset_rate_limit')) return Response.json(true);
+    if (call.url.includes('resolve_password_reset_account')) return Response.json(resolvedRow());
+    if (call.url.includes('consume_reset_destination_limit')) {
+      const body = (await call.json()) as { p_destination_hash: string; p_max: number };
+      const used = (spent.get(body.p_destination_hash) ?? 0) + 1;
+      spent.set(body.p_destination_hash, used);
+      return Response.json(used <= body.p_max);
+    }
+    if (call.url.includes('api.brevo.com')) {
+      const body = (await call.json()) as { to: { email: string }[] };
+      delivered.push(body.to[0].email);
+      return new Response(null, { status: 201 });
+    }
+    return Response.json({ hashed_token: 'owner-token' });
+  };
+  const from = (ip: string) =>
+    new Request(FUNCTION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: APP_SHELL, 'x-forwarded-for': ip },
+      body: JSON.stringify({ identifier: 'CLI/2020/001', platform: 'native' }),
+    });
+
+  const { response } = await exercise(from('198.51.100.4'), ledger);
+  await assertGenericSuccess(response, APP_SHELL);
+  assert.equal(delivered.length, 0, 'the owner gets nothing while the shared ceiling is spent');
+  const ownerRow = sha256(`password-reset-dest-caller:${sha256('198.51.100.4')}:${RECOVERY_EMAIL}`);
+  assert.equal(spent.get(ownerRow), undefined, "and the refusal does not spend the owner's own five");
+  assert.equal(spent.get(sha256(RECOVERY_EMAIL)), 21, 'the refused attempt still costs one shared slot');
+});

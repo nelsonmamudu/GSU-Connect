@@ -24,9 +24,12 @@
 --      will undo the next one too. Any future blanket-grant migration has to
 --      exempt this list:
 --        request_recovery_email, confirm_recovery_email,
---        issue_staff_email, consume_staff_email, has_verified_recovery
+--        issue_staff_email, consume_staff_email, has_verified_recovery,
+--        consume_password_reset_rate_limit, claim_review_decision_emails,
+--        complete_review_decision_email, review_decision_email_stats,
+--        anonymize_expired_accounts
 --      (plus resolve_password_reset_recovery_email, already revoked by
---      20261248). These are called only by Edge Functions, which run as
+--      20261248). These are called only by Edge Functions and cron, which run as
 --      service_role.
 --
 --   2. Add the account-id check inside the functions themselves, so a stray
@@ -47,6 +50,22 @@
 --     identifier bucket to its limit from anywhere and keep it there. The
 --     password-reset Edge Function calls it as service_role.
 --
+-- Four more were open the same way, and are just as bad as the recovery RPCs:
+--   * claim_review_decision_emails(limit) returns up to 50 applicants' verified
+--     recovery email, full name, identifier and decision to whoever calls it. A
+--     signed-in student could read the review queue.
+--   * complete_review_decision_email(claim, status, error) lets the caller mark
+--     one claimed as done, which suppresses that applicant's decision email.
+--   * review_decision_email_stats() is the queue's counters.
+--   * anonymize_expired_accounts() is the expiry worker, invokable on demand.
+-- All four are called only by the review-decision-email Edge Function or by
+-- cron, both as service_role.
+--
+-- Two disclosure-only RPCs take an account id as well: effective_roles(p_user)
+-- and actor_scope(p_user) return another account's roles and reach when handed
+-- its id. They keep their client grant — RLS policies and the capability
+-- predicates call them — so they get the account check instead of a revoke.
+--
 -- ROLLBACK: restore the pre-guard bodies from 20261125_verified_recovery_email.sql
 -- and 20261125_security_hardening.sql, then
 --   grant execute on function public.request_recovery_email(uuid, text, text, text) to authenticated;
@@ -55,6 +74,11 @@
 --   grant execute on function public.consume_staff_email(uuid, text) to authenticated;
 --   grant execute on function public.has_verified_recovery(uuid) to authenticated;
 --   grant execute on function public.consume_password_reset_rate_limit(text, text, integer, integer, integer) to authenticated;
+--   grant execute on function public.claim_review_decision_emails(integer) to authenticated;
+--   grant execute on function public.complete_review_decision_email(bigint, text, text) to authenticated;
+--   grant execute on function public.review_decision_email_stats() to authenticated;
+--   grant execute on function public.anonymize_expired_accounts() to authenticated;
+-- and restore effective_roles/actor_scope from 20261220_capability_grants.sql.
 -- Do not roll back without also restoring the guards' absence deliberately: the
 -- grant alone re-creates the cross-account primitive.
 
@@ -265,6 +289,27 @@ grant execute on function public.has_verified_recovery(uuid)
 grant execute on function public.consume_password_reset_rate_limit(text, text, integer, integer, integer)
   to service_role;
 
+-- The review-decision-email queue and the expiry worker. Same stray grant,
+-- same fix: named revokes, service_role only. No body change — these were
+-- correct; only their reach was wrong.
+revoke all on function public.claim_review_decision_emails(integer)
+  from public, anon, authenticated;
+revoke all on function public.complete_review_decision_email(bigint, text, text)
+  from public, anon, authenticated;
+revoke all on function public.review_decision_email_stats()
+  from public, anon, authenticated;
+revoke all on function public.anonymize_expired_accounts()
+  from public, anon, authenticated;
+
+grant execute on function public.claim_review_decision_emails(integer)
+  to service_role;
+grant execute on function public.complete_review_decision_email(bigint, text, text)
+  to service_role;
+grant execute on function public.review_decision_email_stats()
+  to service_role;
+grant execute on function public.anonymize_expired_accounts()
+  to service_role;
+
 comment on function public.request_recovery_email(uuid, text, text, text) is
   'Service-role only: issues a recovery-inbox challenge. Refuses any account id other than the caller''s unless the caller is service_role.';
 comment on function public.confirm_recovery_email(uuid, text) is
@@ -275,6 +320,82 @@ comment on function public.consume_staff_email(uuid, text) is
   'Service-role only: confirms a staff email. Refuses any account id other than the caller''s unless the caller is service_role.';
 comment on function public.has_verified_recovery(uuid) is
   'Service-role only: whether an account has a verified recovery inbox. Refuses any account id other than the caller''s unless the caller is service_role.';
+
+-- ---------------------------------------------------------------------------
+-- 6. effective_roles / actor_scope — disclosure only, so guard rather than
+--    revoke. Both stay executable by `authenticated` because RLS policies and
+--    the capability predicates call them; both refuse an account id that is not
+--    the caller's unless the caller is service_role. Same shape as section 1,
+--    and the same reason: a future stray grant must not be enough.
+-- ---------------------------------------------------------------------------
+create or replace function public.effective_roles(p_user uuid default null)
+returns table (role text, scope_tier text, scope_value text, grant_id uuid, expires_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  target uuid := coalesce(p_user, (select auth.uid()));
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+     and target is distinct from (select auth.uid()) then
+    raise exception 'You can only read your own roles' using errcode = '42501';
+  end if;
+  return query
+  with me as (
+    select p.id, p.role, p.status
+      from public.profiles p
+     where p.id = target
+  )
+  select r.role, r.scope_tier, null::text, null::uuid, null::timestamptz
+    from me
+    join public.capability_roles r on r.role = me.role
+   where me.status = 'approved'
+  union all
+  select g.role, g.scope_tier,
+         nullif(lower(btrim(coalesce(g.scope_value, ''))), ''),
+         g.id, g.expires_at
+    from me
+    join public.role_grants g on g.user_id = me.id
+   where me.status = 'approved'
+     and g.revoked_at is null
+     and (g.expires_at is null or g.expires_at > now());
+end $fn$;
+
+create or replace function public.actor_scope(p_user uuid default null)
+returns table (tier text, value text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare
+  target uuid := coalesce(p_user, (select auth.uid()));
+begin
+  if coalesce(auth.jwt() ->> 'role', '') <> 'service_role'
+     and target is distinct from (select auth.uid()) then
+    raise exception 'You can only read your own scope' using errcode = '42501';
+  end if;
+  return query
+  select r.scope_tier,
+         case r.scope_tier
+           when 'faculty' then lower(btrim(coalesce(p.faculty, '')))
+           when 'department' then lower(btrim(coalesce(p.department, '')))
+           when 'level' then lower(btrim(coalesce(p.level, '')))
+           else null
+         end
+    from public.profiles p
+    join public.capability_roles r on r.role = p.role
+   where p.id = target
+     and p.status = 'approved'
+   limit 1;
+end $fn$;
+
+comment on function public.effective_roles(uuid) is
+  'Stored role plus live grants. Refuses any account id other than the caller''s unless the caller is service_role.';
+comment on function public.actor_scope(uuid) is
+  'The actor''s own reach. Refuses any account id other than the caller''s unless the caller is service_role.';
 
 notify pgrst, 'reload schema';
 
