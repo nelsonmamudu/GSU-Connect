@@ -92,7 +92,7 @@ function ToolkitTile({
     >
       <IconTile icon={icon} tone={tone} size="md" />
       <span className="block min-w-0 w-full">
-        <span className="block truncate text-[16px] font-semibold leading-tight text-ink">
+        <span className="line-clamp-2 block break-words text-[16px] font-semibold leading-tight text-ink">
           {title}
         </span>
         <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.3] text-ink-2">{sub}</span>

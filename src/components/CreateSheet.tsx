@@ -106,7 +106,7 @@ function TileGrid({
               ) : null}
             </span>
             <span className="w-full min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight text-ink">
+              <span className="line-clamp-2 block break-words text-[15px] font-bold leading-tight text-ink">
                 {item.label}
               </span>
               <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
