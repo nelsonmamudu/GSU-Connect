@@ -89,7 +89,7 @@ export function formatAuthError(err: unknown): string {
     return 'Please enter a valid email address or Matric Number / Staff ID.';
   }
   if (lower.includes('invalid login credentials')) {
-    return 'Incorrect Matric Number, Staff ID, or password.';
+    return 'That matric number, staff ID or password doesn’t match. Check both and try again.';
   }
   if (lower.includes('email not confirmed')) {
     return 'Please confirm your email address via the verification link in your inbox before signing in.';

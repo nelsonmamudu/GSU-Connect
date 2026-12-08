@@ -140,7 +140,10 @@ test('authentication entry copy and identifier paths exclude phone and include v
 
 test('unknown or unverified email uses the same wrong-password copy', () => {
   const wrongPassword = formatAuthError(new Error('Invalid login credentials'));
-  assert.equal(wrongPassword, 'Incorrect Matric Number, Staff ID, or password.');
+  assert.equal(
+    wrongPassword,
+    'That matric number, staff ID or password doesn’t match. Check both and try again.',
+  );
   assert.equal(formatAuthError(new Error('Invalid login credentials')), wrongPassword);
 });
 
