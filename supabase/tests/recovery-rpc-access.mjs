@@ -115,6 +115,15 @@ export async function testRecoveryRpcAccess() {
       p_ip_hash text, p_identifier_hash text, p_window_seconds integer default 900,
       p_ip_max integer default 10, p_identifier_max integer default 3)
       returns boolean language sql security definer set search_path = '' as $$ select true $$;
+    -- 20261250 also revokes these four; they only have to exist here.
+    create function public.claim_review_decision_emails(p_limit integer default 50)
+      returns table (id bigint) language sql security definer set search_path = '' as $$ select 1::bigint $$;
+    create function public.complete_review_decision_email(p_id bigint, p_status text, p_error text default null)
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.review_decision_email_stats()
+      returns jsonb language sql security definer set search_path = '' as $$ select '{}'::jsonb $$;
+    create function public.anonymize_expired_accounts()
+      returns integer language sql security definer set search_path = '' as $$ select 0 $$;
   `);
 
   for (const [sig] of ALL) {
@@ -236,4 +245,206 @@ export async function testRecoveryRpcAccess() {
 
   await db.close();
   console.log('Recovery/staff RPC access: composed chain keeps request_recovery_email, confirm_recovery_email, issue_staff_email, consume_staff_email and has_verified_recovery service_role-only after 20261225 blanket-granted them to authenticated; the in-function account check refuses a signed-in caller using another id even if a future grant re-opens EXECUTE; service_role and the owner pass.');
+}
+
+// ---------------------------------------------------------------------------
+// The review-decision-email queue, the expiry worker, and the two scope RPCs.
+//
+// Same composed-chain shape as above: the pre-fix functions, then the real
+// 20261250 file, then assertions. The four queue/worker functions are revoked
+// outright; effective_roles/actor_scope keep their grant and gain the account
+// check, because RLS policies and the capability predicates call them.
+// ---------------------------------------------------------------------------
+const REVIEW_QUEUE = [
+  ['public.claim_review_decision_emails(integer)', 'claim_review_decision_emails', 'claim'],
+  ['public.complete_review_decision_email(bigint, text, text)', 'complete_review_decision_email', 'complete'],
+  ['public.review_decision_email_stats()', 'review_decision_email_stats', 'stats'],
+  ['public.anonymize_expired_accounts()', 'anonymize_expired_accounts', 'anonymize'],
+];
+
+export async function testReviewQueueAndScopeRpcs() {
+  const db = new PGlite();
+  const superq = (s) => db.exec(`reset role;${s}`);
+  const val = async (q) => {
+    await db.exec('reset role');
+    const row = (await db.query(q)).rows[0];
+    return row ? Object.values(row)[0] : undefined;
+  };
+  const asUser = async (uid) => {
+    await db.exec(
+      `reset role;set request.jwt.claims='${JSON.stringify({ sub: uid, role: 'authenticated' })}';set role authenticated`
+    );
+  };
+  const asService = async () => {
+    await db.exec(`reset role;set request.jwt.claims='${JSON.stringify({ role: 'service_role' })}';set role service_role`);
+  };
+
+  await superq(`
+    create role authenticated;
+    create role anon;
+    create role service_role;
+    create schema auth;
+    create schema phase1_private;
+    create function auth.jwt() returns jsonb language sql stable
+      as $$select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)$$;
+    create function auth.uid() returns uuid language sql stable
+      as $$select nullif(auth.jwt()->>'sub', '')::uuid$$;
+
+    create table public.profiles (id uuid primary key, role text, status text,
+      faculty text, department text, level text);
+    create table public.capability_roles (role text primary key, label text,
+      scope_tier text not null, grant_only boolean default false, summary text);
+    create table public.role_grants (id uuid primary key default gen_random_uuid(),
+      user_id uuid, role text, scope_tier text, scope_value text,
+      granted_by uuid, granted_at timestamptz default now(), revoked_at timestamptz,
+      expires_at timestamptz);
+
+    insert into public.profiles values
+      ('${alice}', 'student', 'approved', 'Science', 'Physics', '200'),
+      ('${bob}', 'dept_admin', 'approved', 'Science', 'Physics', null);
+    insert into public.capability_roles values
+      ('dept_admin', 'Dept admin', 'department', false, null),
+      ('student', 'Student', 'self', false, null);
+
+    -- The four queue/worker functions as production had them, plus the two
+    -- scope RPCs before the guard. Nothing has revoked these, so EXECUTE comes
+    -- from PostgreSQL's default PUBLIC grant.
+    create function public.claim_review_decision_emails(p_limit integer default 50)
+      returns table (id bigint, recovery_email text, full_name text)
+      language sql security definer set search_path = '' as $$
+      select 1::bigint, 'r@example.com', 'Applicant' $$;
+    create function public.complete_review_decision_email(p_id bigint, p_status text, p_error text default null)
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.review_decision_email_stats()
+      returns jsonb language sql security definer set search_path = '' as $$
+      select '{}'::jsonb $$;
+    create function public.anonymize_expired_accounts()
+      returns integer language sql security definer set search_path = '' as $$ select 0 $$;
+
+    create function public.effective_roles(p_user uuid default null)
+      returns table (role text, scope_tier text, scope_value text, grant_id uuid, expires_at timestamptz)
+      language sql stable security definer set search_path = '' as $$
+      select p.role, c.scope_tier, null::text, null::uuid, null::timestamptz
+        from public.profiles p join public.capability_roles c on c.role = p.role
+       where p.id = coalesce(p_user, (select auth.uid())) and p.status = 'approved' $$;
+    create function public.actor_scope(p_user uuid default null)
+      returns table (tier text, value text)
+      language sql stable security definer set search_path = '' as $$
+      select c.scope_tier, coalesce(p.faculty, p.department, p.level)
+        from public.profiles p join public.capability_roles c on c.role = p.role
+       where p.id = coalesce(p_user, (select auth.uid())) and p.status = 'approved' $$;
+
+
+    -- The rest of 20261250's revoke list. Only the grants matter in this test.
+    create function public.request_recovery_email(u uuid, mail text, token_hash text, ip_hash text default '')
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.confirm_recovery_email(u uuid, token_hash text)
+      returns jsonb language plpgsql security definer set search_path = '' as $$ begin return '{}'::jsonb; end $$;
+    create function public.issue_staff_email(u uuid, mail text, token_hash text)
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.consume_staff_email(u uuid, token_hash text)
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.has_verified_recovery(u uuid)
+      returns boolean language sql stable security definer set search_path = '' as $$ select false $$;
+    create function public.consume_password_reset_rate_limit(
+      p_ip_hash text, p_identifier_hash text, p_window_seconds integer default 900,
+      p_ip_max integer default 10, p_identifier_max integer default 3)
+      returns boolean language sql security definer set search_path = '' as $$ select true $$;
+  `);
+
+  // --- the leak, before the fix -------------------------------------------
+  await asUser(bob);
+  const leaked = await db.query(`select * from public.effective_roles('${alice}')`);
+  assert.ok(
+    leaked.rows.length > 0,
+    'the pre-fix effective_roles should disclose another account’s roles — if this fails the fixture is wrong'
+  );
+  await superq('select 1');
+
+  for (const [sig, , ] of REVIEW_QUEUE) {
+    assert.equal(
+      await val(`select has_function_privilege('authenticated', '${sig}', 'execute')`),
+      true,
+      `${sig} starts out client-executable, as in production before the fix`
+    );
+  }
+
+  // --- the fix -------------------------------------------------------------
+  // The recovery bodies this file also re-asserts reference tables that belong
+  // to the other test's fixture; this one only needs the two scope functions
+  // and the four grants to be real.
+  await superq('set check_function_bodies = off');
+  await superq(readFileSync(new URL('../migrations/20261250_revoke_recovery_and_staff_rpcs.sql', import.meta.url), 'utf8'));
+
+  for (const [sig, name] of REVIEW_QUEUE) {
+    assert.equal(
+      await val(`select has_function_privilege('authenticated', '${sig}', 'execute')`),
+      false,
+      `authenticated must not execute ${name}`
+    );
+    assert.equal(await val(`select has_function_privilege('anon', '${sig}', 'execute')`), false, `anon must not execute ${name}`);
+    assert.equal(
+      await val(`select has_function_privilege('service_role', '${sig}', 'execute')`),
+      true,
+      `service_role keeps ${name} — the review-decision-email Edge Function and cron call it`
+    );
+  }
+
+  await asUser(bob);
+  for (const [, name, kind] of REVIEW_QUEUE) {
+    const call =
+      kind === 'claim'
+        ? 'select * from public.claim_review_decision_emails(50)'
+        : kind === 'complete'
+          ? `select public.complete_review_decision_email(1, 'sent', null)`
+          : kind === 'stats'
+            ? 'select public.review_decision_email_stats()'
+            : 'select public.anonymize_expired_accounts()';
+    await assert.rejects(db.query(call), /permission denied/i, `${name} must refuse a signed-in caller`);
+  }
+  await asService();
+  assert.equal((await db.query('select count(*)::int from public.claim_review_decision_emails(50)')).rows[0].count, 1);
+  await superq('select 1');
+
+  // --- effective_roles / actor_scope: guarded, not revoked -----------------
+  assert.equal(
+    await val(`select has_function_privilege('authenticated', 'public.effective_roles(uuid)', 'execute')`),
+    true,
+    'effective_roles stays callable by authenticated: RLS policies and has_capability call it'
+  );
+  assert.equal(
+    await val(`select has_function_privilege('authenticated', 'public.actor_scope(uuid)', 'execute')`),
+    true,
+    'actor_scope stays callable by authenticated'
+  );
+
+  await asUser(bob);
+  await assert.rejects(
+    db.query(`select * from public.effective_roles('${alice}')`),
+    /You can only read your own roles/,
+    'a signed-in caller must not read another account’s roles'
+  );
+  await assert.rejects(
+    db.query(`select * from public.actor_scope('${alice}')`),
+    /You can only read your own scope/,
+    'a signed-in caller must not read another account’s scope'
+  );
+  // Own id, and the default (no argument at all), still work.
+  assert.equal((await db.query(`select * from public.effective_roles('${bob}')`)).rows.length, 1);
+  assert.equal((await db.query('select * from public.effective_roles()')).rows.length, 1);
+  assert.equal((await db.query('select * from public.actor_scope()')).rows.length, 1);
+  await superq('select 1');
+
+  // service_role is how the server reads another account's capabilities.
+  await asService();
+  assert.equal((await db.query(`select * from public.effective_roles('${alice}')`)).rows.length, 1);
+  await superq('select 1');
+
+  await db.close();
+  console.log(
+    'Review queue and scope RPCs: claim_review_decision_emails, complete_review_decision_email, ' +
+      'review_decision_email_stats and anonymize_expired_accounts are service_role only after 20261250 ' +
+      '(they were client-callable and disclosed or suppressed review decisions); effective_roles and ' +
+      'actor_scope keep their client grant but refuse another account id with 42501 while service_role passes.'
+  );
 }
