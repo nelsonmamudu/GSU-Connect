@@ -477,6 +477,12 @@ const server = createServer(async (req, res) => {
 
   /* ---- Auth ---- */
   if (path === '/auth/v1/token') {
+    // Real Supabase rejects a wrong password; the double must too, or the
+    // wrong-credentials screen can never be exercised. Anything except the
+    // fixture password gets the GoTrue error shape the SDK maps to copy.
+    if (body && typeof body.password === 'string' && body.password !== 'Campus123') {
+      return json(res, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    }
     const email = body?.email || 'amina.musa@gsu.edu.ng';
     return json(res, 200, {
       access_token: 'local-access-token',

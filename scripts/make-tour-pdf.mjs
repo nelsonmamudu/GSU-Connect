@@ -2,14 +2,13 @@
  * Builds the full-interface tour PDF from qa-tour/.
  *
  * Chromium does the printing; ImageMagick's PDF coder is disabled in this
- * sandbox. The document is a designed HTML report — cover, interface findings,
- * contents, then every chapter with its screenshots and captions.
+ * sandbox. The document is a designed HTML report — cover, contents, then every
+ * chapter with its screenshots and captions.
  *
  *   node scripts/make-tour-pdf.mjs
  *   TOUR_PDF=out.pdf node scripts/make-tour-pdf.mjs
  */
-import chromium from '@sparticuz/chromium';
-import puppeteer from 'puppeteer-core';
+import { chromium } from 'playwright-core';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -45,59 +44,12 @@ const CHAPTERS = [
   ['1', 'Welcome, sign in and account creation', 'The signed-out entry screens: the welcome page, signing in, the error and validation states, password reset, and the three-step account creation flow.'],
   ['2', 'Verification gates', 'What a brand-new account sees before a reviewer approves it, and what a rejected or suspended account is told.'],
   ['3', 'Chats', 'The conversation list and its filters, a group conversation, a direct message, the sheets around them, and the notification centre.'],
-  ['4', 'Feed, Campus Gist and the create sheet', 'The chronological feed and its scopes, campus Gist, the composer, and the one Create door.'],
-  ['5', 'Campus, notices and academics', 'The Campus hub, the people directory, the official notice board, the timetable and the materials repository.'],
-  ['6', 'Me: profile and settings', 'Identity, achievements, and the settings sheets behind each row.'],
+  ['4', 'Pulse, Whispers and the create sheet', 'Moments, the For you / My dept / Whispers sections, the composer, the pushed post thread and the pinned official notice.'],
+  ['5', 'Campus, notices, academics and Explore', 'The Campus hub with its toolkit, the notice board, the Library, GPA calculator, timetable, study partners, and the Explore directory with search and filters.'],
+  ['6', 'Me: profile and settings', 'Identity, the achievement badges, Posts / Moments / Saved, and the settings screens behind the gear.'],
   ['7', 'Desktop layout', 'The same app at 1366×900, where the bottom bar becomes a left navigation rail.'],
-  ['8', 'Verification and admin panel', 'The moderation workspace a class rep or founder uses to review sign-ups and run the campus.'],
+  ['8', 'Founder workspace', 'The founder’s entry, the staff tools in Settings, and the admin workspace that replaces the profile stage.'],
   ['9', 'Loading and recovery states', 'Cold start and offline.'],
-];
-
-const FINDINGS = [
-  {
-    id: 'A',
-    severity: 'Bug',
-    title: 'The bottom tab bar also renders on desktop',
-    evidence: '07-01-desktop-chats.png, 08-03-admin-scroll.png',
-    body: `On a wide screen the left navigation rail appears correctly, but the floating phone tab bar (Feed · Chats · Create · Campus · Me) is still drawn along the bottom of the window, centred over the content.
-
-The markup asks for it to disappear at that width — <code>&lt;nav className="gx-tabbar md:hidden"&gt;</code> — but <code>md:hidden</code> never wins. <code>.gx-tabbar</code> is declared in <code>src/index.css</code> outside Tailwind's <code>@layer utilities</code>, and it sets <code>display: grid</code> on the element itself. In the built stylesheet the unprefixed class is emitted after the whole utilities layer, so it overrides the responsive hide at every width.
-
-It is cosmetic but it is the first thing a desktop user sees: two navigation controls, one of them sized for a phone. Moving the rule into <code>@layer components</code> (or dropping the base <code>display</code> in favour of the utility) fixes it.`,
-  },
-  {
-    id: 'B',
-    severity: 'Bug',
-    title: 'On desktop the content column is offset and squeezed, and the rail is not pinned',
-    evidence: '07-01-desktop-chats.png, 07-02-desktop-feed.png',
-    body: `At 1366px the left rail is 288px wide, but the content column starts at x=576 — the rail's width is applied twice, once as layout space and again as padding. The visible content is only 790px wide on a 1366px window, and the outer 288px of the content column sit underneath the rail.
-
-The rail is also not pinned: <code>&lt;aside className="… md:fixed …"&gt;</code> resolves to <code>position: relative</code> in the running app, so it scrolls away with the page and, at 820px, shrinks towards nothing.
-
-The cause of both is one thing. The rail is a flex child of a <code>md:flex-row</code> shell. A fixed-position child of a flex container with no <code>top/left</code> set is positioned where it would have been in the flow, and per spec any other <code>position</code> value on an absolutely-positioned box forces it back to <code>relative</code> — which is why the layout classes lose. The <code>md:pl-64</code> on the content column then adds the same width again.
-
-Giving the rail <code>md:top-0 md:left-0</code> (and dropping the base <code>position</code> class it carries) restores the intended fixed rail and removes the double offset.`,
-  },
-  {
-    id: 'C',
-    severity: 'Bug',
-    title: 'The admin panel is appended below the profile instead of opening on its own',
-    evidence: '08-03-admin-scroll.png',
-    body: `Pressing <b>Verification &amp; admin</b> on the Me screen does open the panel — but underneath the entire profile, not in place of it. The reviewer has to scroll past the avatar, the ID card, the stats row, the settings list and both sign-out buttons before the queue begins.
-
-The cause is a missing guard in <code>src/App.tsx</code>: the panel block is rendered whenever <code>adminPanelOpen &amp;&amp; hasAdminTab</code>, while the profile block's condition never checks <code>!adminPanelOpen</code>. The panel is clearly designed as a separate screen — it has its own “→ Back to Profile” button and its own page title (“Founder workspace”) — so the two should be mutually exclusive.
-
-Worth fixing before a review round: on a phone the queue effectively starts three screens down.`,
-  },
-  {
-    id: 'D',
-    severity: 'Data',
-    title: 'A reaction count pill shows a raw user id',
-    evidence: '03-06-chat-group.png',
-    body: `The reaction summary under a message reads <b>“u-me 1”</b> instead of a name or “You”.
-
-Every other place that turns a reaction into a name maps the current account to “You” (<code>ChatsView.tsx</code>, the <code>groupedReactions</code> block), but the count pill beside the message body builds its label from the stored <code>{uid, emoji}</code> map without that mapping. It is only visible when the viewer is one of the people who reacted, which is exactly the case in this capture.`,
-  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -185,20 +137,6 @@ const toc = CHAPTERS.map(([num, title, blurb]) => {
   return { num, title, blurb, items };
 }).filter((c) => c.items.length);
 
-const findingBlocks = FINDINGS.map(
-  (f) => `    <article class="finding">
-      <div class="finding-head">
-        <span class="sev sev-${f.severity.toLowerCase()}">${esc(f.severity)}</span>
-        <h3><span class="fid">${f.id}</span> ${esc(f.title)}</h3>
-      </div>
-      <p>${f.body}</p>
-      <p class="evidence">Seen in: ${f.evidence
-        .split(',')
-        .map((file) => `<span class="mono">${esc(file.trim())}</span>`)
-        .join(' · ')}</p>
-    </article>`
-).join('\n');
-
 const chapterBlocks = toc
   .map(
     ({ num, title, blurb, items }) => `  <section class="chapter">
@@ -285,20 +223,10 @@ const html = `<!doctype html>
   .swatch { display: flex; gap: 3mm; margin-top: 8mm; }
   .swatch i { width: 16mm; height: 9mm; border-radius: 2mm; display: block; }
 
-  /* ---- Findings ---- */
   .section-title { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 3mm; margin-bottom: 6mm; }
   .section-title h2 { font-size: 17pt; }
   .section-title span { font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   .lede { color: var(--ink-body); margin: 0 0 5mm; font-size: 10pt; max-width: 88ch; }
-  .finding { border: 1px solid var(--line); border-left: 3px solid #c2410c; border-radius: 2mm; padding: 4.5mm 5mm; margin-bottom: 4.5mm; break-inside: avoid; }
-  .finding-head { display: flex; align-items: center; gap: 3mm; margin-bottom: 2.5mm; }
-  .finding h3 { font-size: 11pt; }
-  .fid { display: inline-grid; place-items: center; width: 6mm; height: 6mm; border-radius: 50%; background: var(--ink); color: #fff; font-size: 8.5pt; margin-right: 1mm; }
-  .sev { font-size: 7pt; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; padding: 1mm 2mm; border-radius: 1mm; }
-  .sev-bug { background: #fdecec; color: #a12622; }
-  .sev-data { background: #fff4e5; color: #8a4b00; }
-  .finding p { margin: 0 0 2mm; color: var(--ink-body); }
-  .finding .evidence { margin: 3mm 0 0; font-size: 8pt; color: var(--muted); }
   code { font-family: ui-monospace, Menlo, monospace; font-size: 8.2pt; background: #f2f4f3; padding: 0.3mm 1mm; border-radius: 1mm; }
 
   /* ---- Contents ---- */
@@ -364,19 +292,9 @@ const html = `<!doctype html>
   </p>
 </div>
 
-<section>
-  <div class="section-title"><h2>What the tour found</h2><span>${FINDINGS.length} findings</span></div>
-  <p class="lede">Four things in the running interface do not match the intent stated in the code. None of them is a crash, but two of them reshape every desktop screen, and one puts the moderation queue three screens below where a reviewer looks for it.</p>
-${findingBlocks}
-  <div class="note">
-    <h3>How to read the captures</h3>
-    <p>Each page after this one is one chapter. Screens are phone-width unless the caption says otherwise; desktop and
-    admin frames are wider still. Dark-theme variants are included where the design changes with it.</p>
-  </div>
-</section>
-
 <section class="toc">
   <div class="section-title"><h2>Contents</h2><span>${toc.length} chapters</span></div>
+  <p class="lede">Screens are phone-width unless the caption says otherwise; desktop and admin frames are wider still. Dark-theme variants are included where the design changes with it. Every frame is the running application captured in a headless browser — the floating glass tab bar or left rail, the shared [context · bell] capsule, the Pulse, Campus and Me surfaces — shown as implemented, not as a comp.</p>
   <ol>
 ${toc
   .map(
@@ -423,16 +341,15 @@ ${chapterBlocks}
 await writeFile(HTML, html);
 await mkdir(TOUR, { recursive: true });
 
-const browser = await puppeteer.launch({
-  executablePath: await chromium.executablePath(),
-  headless: true,
-  args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-  defaultViewport: null,
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || '/tmp/chromium',
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
+  env: { ...process.env, LD_LIBRARY_PATH: [process.env.LD_LIBRARY_PATH, '/tmp/al2023/lib'].filter(Boolean).join(':') },
 });
-const page = await browser.newPage();
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 await page.goto(`file://${HTML}`, { waitUntil: 'load', timeout: 120_000 });
-await page.evaluateHandle('document.fonts.ready');
-await new Promise((r) => setTimeout(r, 1200));
+await page.evaluate(() => document.fonts.ready);
+await page.waitForTimeout(1200);
 await page.pdf({
   path: PDF,
   format: 'A4',
