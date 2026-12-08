@@ -22,6 +22,7 @@ import { ListGroup, ListRow } from './ui/ListGroup';
 import { GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
 import {
   classifyTodayEvents,
   formatTime12,
@@ -442,7 +443,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     const count = announcements.filter(
                       (n) => !n.status || n.status === 'approved',
                     ).length;
-                    return `${count} ${count === 1 ? 'notice' : 'notices'}`;
+                    return pluralise(count, 'notice', 'notices', 'No notices yet');
                   })()
             }
             badge={unreadNotices}
@@ -455,7 +456,9 @@ export const CampusView: React.FC<CampusViewProps> = ({
             sub={
               nextExamOrDue
                 ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-                : `${upcoming.length} upcoming`
+                : upcoming.length === 0
+                  ? 'Nothing upcoming'
+                  : `${upcoming.length} upcoming`
             }
           />
           <ToolkitTile
@@ -463,7 +466,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={BookOpen}
             tone="blue"
             title="Library"
-            sub={`${resourceCount} ${resourceCount === 1 ? 'material' : 'materials'} shared`}
+            sub={
+              resourceCount === 0
+                ? 'No materials shared yet'
+                : `${pluralise(resourceCount, 'material')} shared`
+            }
           />
           <ToolkitTile
             onClick={() => onOpenAcademics('gpa')}
@@ -484,7 +491,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={Clock}
             tone="teal"
             title="Timetable"
-            sub={`${weekCount} ${weekCount === 1 ? 'class' : 'classes'} this week`}
+            sub={
+              weekCount === 0
+                ? 'No classes this week'
+                : `${pluralise(weekCount, 'class', 'classes')} this week`
+            }
           />
         </div>
 

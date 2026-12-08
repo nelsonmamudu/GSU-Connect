@@ -158,6 +158,7 @@ import { localDateKey } from '../lib/campusSchedule';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { SwipeRow } from './ui/SwipeRow';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
+import { formatOnlineCount, pluralise } from '../utils/pluralise';
 import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
 import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
@@ -2870,7 +2871,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               )}
               {unread > 0 && (
                 <span
-                  aria-label={`${unread} unread messages${isMuted ? ' (muted)' : ''}`}
+                  aria-label={`${pluralise(unread, 'unread message')}${isMuted ? ' (muted)' : ''}`}
                   className={`grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full px-1.5 text-[12px] font-bold leading-none tabular-nums ${
                     isMuted ? 'bg-sunken text-ink-2' : 'bg-brand-fill text-on-brand'
                   }`}
@@ -3598,14 +3599,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         </>
                       ) : activeChat.accessKey === 'all' || activeChat.accessKey?.startsWith('dept') ? (
                         <>
-                          <span
-                            className={`shrink-0 ${
-                              activeGroupOnlineCount > 0 ? 'font-semibold text-brand' : ''
-                            }`}
-                          >
-                            {activeGroupOnlineCount} online
-                          </span>
-                          <span aria-hidden="true">·</span>
+                          {activeGroupOnlineCount > 0 && (
+                            <>
+                              <span className="shrink-0 font-semibold text-brand">
+                                {formatOnlineCount(activeGroupOnlineCount)}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                            </>
+                          )}
                           <span className="truncate">{getChatSubtitle(activeChat)}</span>
                         </>
                       ) : (
@@ -6872,7 +6873,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         key: 'starred',
                         icon: Star,
                         title: 'Starred messages',
-                        sub: `${starredMessages.filter((m) => m.chatId === activeChat.id).length} saved in this room`,
+                        sub: (() => {
+                          const roomStarred = starredMessages.filter((m) => m.chatId === activeChat.id).length;
+                          return roomStarred === 0
+                            ? 'None saved in this room'
+                            : `${roomStarred.toLocaleString('en-GB')} saved in this room`;
+                        })(),
                         onClick: () => {
                           setGroupInfoOpen(false);
                           setStarredModalOpen(true);

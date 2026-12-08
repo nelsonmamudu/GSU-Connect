@@ -63,20 +63,32 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           aria-label={
             replyCount === 0 && zeroReplyLabel
               ? zeroReplyLabel
-              : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
+              : replyCount === 0
+                ? 'Reply'
+                : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
           }
           className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${idle}`}
         >
           <MessageCircle className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          <span className={replyCount === 0 && zeroReplyLabel ? 'text-[14px] font-semibold' : undefined}>
-            {replyCount === 0 && zeroReplyLabel ? zeroReplyLabel : formatCompactCount(replyCount)}
-          </span>
+          {replyCount === 0 && zeroReplyLabel ? (
+            <span className="text-[14px] font-semibold">{zeroReplyLabel}</span>
+          ) : replyCount > 0 ? (
+            <span>{formatCompactCount(replyCount)}</span>
+          ) : null}
         </button>
       ) : null}
 
       <button
         type="button"
-        aria-label={reposted ? 'Undo repost' : 'Repost'}
+        aria-label={
+          reposted
+            ? repostCount > 0
+              ? `Undo repost (${repostCount})`
+              : 'Undo repost'
+            : repostCount > 0
+              ? `Repost (${repostCount})`
+              : 'Repost'
+        }
         aria-pressed={reposted}
         onClick={() => {
           haptic('light');
@@ -88,13 +100,22 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
         }`}
       >
         <Repeat2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        <span>{formatCompactCount(repostCount)}</span>
+        {repostCount > 0 ? <span>{formatCompactCount(repostCount)}</span> : null}
       </button>
 
       <button
         type="button"
         disabled={likeBusy}
-        aria-label={likeAriaLabel || (liked ? 'Unlike post' : 'Like post')}
+        aria-label={
+          likeAriaLabel ||
+          (liked
+            ? likeCount > 0
+              ? `Unlike post (${likeCount})`
+              : 'Unlike post'
+            : likeCount > 0
+              ? `Like post (${likeCount})`
+              : 'Like post')
+        }
         aria-pressed={liked}
         onClick={() => {
           haptic('light');
@@ -109,7 +130,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           strokeWidth={1.8}
           aria-hidden="true"
         />
-        <span>{formatCompactCount(likeCount)}</span>
+        {likeCount > 0 ? <span>{formatCompactCount(likeCount)}</span> : null}
       </button>
 
       <button

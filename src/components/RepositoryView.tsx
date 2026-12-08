@@ -687,7 +687,11 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                Showing {filteredResources.length} of {mergedResources.length} study materials
+                {mergedResources.length === 0
+                  ? 'No study materials shared yet'
+                  : `Showing ${filteredResources.length} of ${mergedResources.length} study ${
+                      mergedResources.length === 1 ? 'material' : 'materials'
+                    }`}
               </span>
             </span>
             <button

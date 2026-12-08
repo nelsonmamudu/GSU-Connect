@@ -93,7 +93,11 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
                 Starred Messages
               </h3>
               <p className="text-xs text-ink-muted tabular-nums">
-                {starredMessages.length} saved {starredMessages.length === 1 ? 'message' : 'messages'}
+                {starredMessages.length === 0
+                  ? 'No saved messages yet'
+                  : `${starredMessages.length.toLocaleString('en-GB')} saved ${
+                      starredMessages.length === 1 ? 'message' : 'messages'
+                    }`}
               </p>
             </div>
           </div>

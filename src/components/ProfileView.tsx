@@ -627,7 +627,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         open={profileSheet === 'highlights'}
         onClose={() => setProfileSheet(null)}
         title="Connections & highlights"
-        subtitle={`${connections} ${connections === 1 ? 'connection' : 'connections'} across your chats`}
+        subtitle={
+          connections === 0
+            ? 'No connections across your chats yet'
+            : `${connections.toLocaleString('en-GB')} ${connections === 1 ? 'connection' : 'connections'} across your chats`
+        }
       >
         <ListGroup>
           {highlights.map((item) => (

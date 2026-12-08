@@ -862,7 +862,13 @@ function PushedHeader({
             ? 'Verification queue'
             : SETTINGS_PAGE_TITLES[tab.slice('settings/'.length) as SettingsSubpage]
         }
-        subtitle={tab === 'review' ? `${pendingCount} waiting` : undefined}
+        subtitle={
+          tab === 'review'
+            ? pendingCount === 0
+              ? 'None waiting'
+              : `${pendingCount} waiting`
+            : undefined
+        }
         variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}

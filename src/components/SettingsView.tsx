@@ -76,6 +76,7 @@ import { useBodyScrollLock } from '../lib/scrollLock';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
+import { pluralise } from '../utils/pluralise';
 import {
   DEFAULT_GLASS_LEVEL,
   glassLevelValueText,
@@ -497,7 +498,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         blob,
         fileName: `gsu-connect-data-${safeId}-${new Date().toISOString().slice(0, 10)}.json`,
       });
-      const summary = `${data.counts.messages} messages, ${data.counts.notices} notices and ${data.counts.materials} materials`;
+      const summary = `${pluralise(data.counts.messages, 'message')}, ${pluralise(
+        data.counts.notices,
+        'notice',
+      )} and ${pluralise(data.counts.materials, 'material')}`;
       setExportNotice(
         outcome === 'shared'
           ? `Ready: ${summary}. Choose where to save the file.`

@@ -28,6 +28,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { StateBlock } from './ui/StateBlock';
+import { pluralise } from '../utils/pluralise';
 import { SkeletonRows } from './ui/DataState';
 import { haptic } from '../lib/haptics';
 
@@ -447,7 +448,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               })}
             </div>
             <p className="mt-2 text-[12px] text-ink-2">
-              {poll.totalVotes} votes
+              {pluralise(poll.totalVotes, 'vote', 'votes', 'No votes yet')}
               {poll.endsAt ? ` · ${formatPollTimeLeft(poll.endsAt)}` : ''}
             </p>
           </div>

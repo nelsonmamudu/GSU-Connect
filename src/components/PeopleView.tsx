@@ -28,6 +28,7 @@ import {
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount } from '../hooks/useFounder';
+import { formatOnlineCount } from '../utils/pluralise';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { SectionTitle } from './ui/SectionTitle';
@@ -747,13 +748,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           <div className="mb-1 flex items-center justify-end px-1">
             <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
               <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill' : 'bg-line-strong'}`} />
-              {onlineCount} online
+              {formatOnlineCount(onlineCount)}
             </span>
           </div>
         ) : (
           <SectionTitle
             className="!mb-1"
-            action={`${onlineCount} online`}
+            action={formatOnlineCount(onlineCount)}
             onAction={undefined}
           >
             {segment === 'study' ? 'Study partners' : 'Directory'}

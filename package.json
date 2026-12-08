@@ -45,6 +45,7 @@
     "test:reduced-motion": "node --test tests/reduced-motion.test.mjs",
     "test:display-prefs": "tsx --test tests/display-prefs.test.ts",
     "test:glass-level": "node --test tests/glass-level-browser.test.mjs",
+    "test:pluralise": "tsx --test tests/pluralise.test.ts",
     "test:capability-seed": "tsx --test tests/capability-seed.test.ts",
     "emit:capability-seed": "tsx scripts/emit-capability-seed.mjs --write",
     "test:cors": "tsx --test tests/cors.test.ts tests/api-cors.test.mjs",

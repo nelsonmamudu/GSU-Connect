@@ -128,7 +128,7 @@ export function AnonymousCommentReview() {
     {!loading&&!rows.length&&!error&&<p className="text-xs text-ink-muted">No pending or reported comments.</p>}
     <ul className="space-y-3">{rows.map(row=><li key={row.id} className="rounded-xl border border-line p-3">
       <p className="text-sm whitespace-pre-wrap break-words">{row.body}</p>
-      <p className="text-xs text-ink-muted">{row.status} · {row.openReports} open reports {row.reportReasons.length>0?`(${row.reportReasons.join(', ')})`:''}</p>
+      <p className="text-xs text-ink-muted">{row.status} · {row.openReports === 0 ? 'No open reports' : `${row.openReports} open ${row.openReports === 1 ? 'report' : 'reports'}`} {row.reportReasons.length>0?`(${row.reportReasons.join(', ')})`:''}</p>
       <p className="text-xs text-ink-muted">Post reference: {row.postId}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {row.status==='pending' && <><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'approve')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Approve</button><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'reject')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Reject</button></>}

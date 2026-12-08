@@ -84,7 +84,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {badge > 0 ? (
                 <span
-                  aria-label={`${badge} unread messages`}
+                  aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
                   className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[#ff3b30] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
                 >
                   {badge > 99 ? '99+' : badge}

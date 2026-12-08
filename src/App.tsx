@@ -2018,7 +2018,9 @@ function MainApp() {
       type="button"
       onClick={openFocusRoom}
       className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
-      aria-label={`Focus streak: ${engagement.streak.current} days. Open Focus room`}
+      aria-label={`Focus streak: ${engagement.streak.current} ${
+        engagement.streak.current === 1 ? 'day' : 'days'
+      }. Open Focus room`}
     >
       <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
