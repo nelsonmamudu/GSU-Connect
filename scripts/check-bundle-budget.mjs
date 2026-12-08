@@ -12,6 +12,25 @@
 // import. If either shows up in the entry, this fails.
 //
 // Run after a build: `npm run build && npm run check:budget`.
+//
+// MEASURE WITH THE CI ENV SET, or the number is not the one that ships.
+//
+// `android-apk-release.yml` builds with `VITE_SUPABASE_URL` and
+// `VITE_SUPABASE_ANON_KEY` set from repository variables. Those literals let
+// Rollup fold the Supabase client's config branches differently, and the built
+// entry is measurably larger than a build without them — a branch measured at
+// 197.9 KB locally was 200.2 KB in the release workflow, and failed there.
+// `ci.yml` does not set them, so typecheck-and-build passing proves nothing
+// about this budget.
+//
+// Reproduce it with same-shaped dummy values (never real secrets):
+//
+//   VITE_SUPABASE_URL="https://abcdefghijklmnopqrst.supabase.co" \
+//   VITE_SUPABASE_ANON_KEY="eyJhbGciOi...<a JWT of the usual length>" \
+//   npm run build && npm run check:budget
+//
+// A dummy key of the right shape is enough: what changes the bundle is the
+// literal being present at build time, not the value.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';

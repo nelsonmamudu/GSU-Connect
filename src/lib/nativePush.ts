@@ -12,12 +12,20 @@
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
 import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
-import {
-  reportGateFailure,
-  reportRpcFailure,
-  reportTokenFailure,
-  type TokenFailure,
-} from './pushDiagnostics';
+import type { TokenFailure } from './pushDiagnostics';
+
+/**
+ * The reporter is pulled in on the failure path only.
+ *
+ * `nativePush` is already a lazy chunk, but a *static* import here would drag
+ * pushDiagnostics into that chunk's parse cost on every cold start even when
+ * registration succeeds — which is the normal case. Loading it after a failure
+ * keeps the success path free of it and costs one dynamic import on a path
+ * that has already gone wrong.
+ */
+async function diagnostics() {
+  return import('./pushDiagnostics');
+}
 
 type NativePermission = 'default' | 'granted' | 'denied';
 
@@ -134,13 +142,13 @@ export async function enableNativePush(): Promise<{
 
     const { token, failure } = await registerAndWait(push);
     if (!token) {
-      if (failure) reportTokenFailure(failure, TOKEN_WAIT_MS);
+      if (failure) void diagnostics().then((d) => d.reportTokenFailure(failure, TOKEN_WAIT_MS));
       return { ok: false, reason: 'failed' };
     }
     try {
       await registerPushDevice(token, 'android');
     } catch (error) {
-      reportRpcFailure(error);
+      void diagnostics().then((d) => d.reportRpcFailure(error));
       return { ok: false, reason: 'failed' };
     }
     saveToken(token);
@@ -195,27 +203,27 @@ export async function syncNativePushToken(): Promise<void> {
   // report, where eight minutes of a granted phone produced no row and no error.
   const permission = await nativePermission();
   if (permission !== 'granted') {
-    void reportGateFailure(permission).catch(() => undefined);
+    void diagnostics().then((d) => d.reportGateFailure(permission)).catch(() => undefined);
     return;
   }
   try {
     const { push } = await plugin();
     const { token, failure } = await registerAndWait(push);
     if (!token) {
-      if (failure) reportTokenFailure(failure, TOKEN_WAIT_MS);
+      if (failure) void diagnostics().then((d) => d.reportTokenFailure(failure, TOKEN_WAIT_MS));
       return;
     }
     try {
       await registerPushDevice(token, 'android');
     } catch (error) {
-      reportRpcFailure(error);
+      void diagnostics().then((d) => d.reportRpcFailure(error));
       return;
     }
     saveToken(token);
   } catch {
     // The plugin itself is unreachable (absent AAR, no FCM). Report the shape
     // of the failure without the token: a missing plugin must be visible.
-    reportTokenFailure('register', TOKEN_WAIT_MS);
+    void diagnostics().then((d) => d.reportTokenFailure('register', TOKEN_WAIT_MS));
   }
 }
 

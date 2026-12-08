@@ -127,16 +127,31 @@ test('rpc: a PostgREST-shaped plain object is read, not ignored', () => {
 // --- the wiring itself ------------------------------------------------------
 
 test('syncNativePushToken reports the gate instead of returning silently', () => {
-  // The 1.0.8 bug in one line: this used to be `if (...) return;`.
+  // The 1.0.8 bug in one line: this used to be `if (...) return;`. The reporter
+  // is now fetched on the failure path only, so the call is behind
+  // `diagnostics()` — what matters is that it still happens.
   assert.match(
     nativeSource,
-    /if \(permission !== 'granted'\) \{\s*void reportGateFailure\(permission\)/
+    /if \(permission !== 'granted'\) \{\s*void diagnostics\(\)\.then\(\(d\) => d\.reportGateFailure\(permission\)\)/
   );
 });
 
 test('syncNativePushToken reports token failures and rpc failures separately', () => {
-  assert.match(nativeSource, /if \(failure\) reportTokenFailure\(failure, TOKEN_WAIT_MS\)/);
-  assert.match(nativeSource, /reportRpcFailure\(error\)/);
+  assert.match(
+    nativeSource,
+    /if \(failure\) void diagnostics\(\)\.then\(\(d\) => d\.reportTokenFailure\(failure, TOKEN_WAIT_MS\)\)/
+  );
+  assert.match(nativeSource, /d\.reportRpcFailure\(error\)/);
+});
+
+test('the reporter is imported dynamically, never statically, from nativePush', () => {
+  // A static import would drag pushDiagnostics into the chunk's parse cost on
+  // every cold start, including the normal, successful one.
+  assert.doesNotMatch(
+    nativeSource,
+    /^import \{[^}]*report[A-Za-z]*Failure/m
+  );
+  assert.match(nativeSource, /async function diagnostics\(\) \{\s*return import\('\.\/pushDiagnostics'\);\s*\}/);
 });
 
 test('the token waiter distinguishes timeout, registrationError and register', () => {

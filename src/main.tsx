@@ -1,11 +1,12 @@
 import { createRoot } from 'react-dom/client';
+import { lazy, Suspense } from 'react';
 import App from './App.tsx';
 // Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
 import { retryPendingPushTeardown } from './lib/pushState';
-import { NativeUpdateBanner } from './components/NativeUpdateBanner';
+
 import { syncSystemChrome } from './lib/systemChrome';
 import {
   BACK_PRIORITY,
@@ -182,10 +183,17 @@ installCrashReporting();
 // delete the old FCM token now. Needs no session; a no-op when nothing is owed.
 void retryPendingPushTeardown();
 
-// The banner renders nothing outside the installed Android app.
+// The banner renders nothing outside the installed Android app, so its whole
+// update engine (641 lines) is fetched only where it can matter.
+const LazyNativeUpdateBanner = lazy(() =>
+  import('./components/NativeUpdateBanner').then((m) => ({ default: m.NativeUpdateBanner }))
+);
+
 createRoot(document.getElementById('root')!).render(
   <>
-    <NativeUpdateBanner />
+    <Suspense fallback={null}>
+      <LazyNativeUpdateBanner />
+    </Suspense>
     <App />
   </>
 );
