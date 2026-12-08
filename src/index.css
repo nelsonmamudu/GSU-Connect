@@ -1909,6 +1909,19 @@ html.dark .policy-scrim {
   color: var(--color-ink-body);
 }
 
+/* Inline links keep a 44px vertical hit box like every other control
+   (Task 2k). The line box grows to fit the box: 44px cannot sit inside
+   15px/1.6 leading and overlap with the link on the next line is not an
+   acceptable trade. */
+.policy-body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.18em;
+  margin: 0 -0.18em;
+  vertical-align: middle;
+}
+
 .policy-body b {
   color: var(--color-ink);
 }

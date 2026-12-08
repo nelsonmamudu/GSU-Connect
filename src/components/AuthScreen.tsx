@@ -1357,12 +1357,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 return (
                   <label
                     key={value}
-                    className={`gx-press relative flex min-h-[48px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-center text-[14px] font-semibold transition-colors ${spansTwo ? 'col-span-2' : ''} ${focusRing} ${
-                      selected
-                        ? 'bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                        : 'bg-surface text-ink shadow-[0_0_0_0.5px_var(--gx-hairline)] hover:bg-sunken'
-                    }`}
+                    className={`gx-press relative flex min-h-[48px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-center text-[14px] font-semibold transition-colors ${spansTwo ? 'col-span-2' : ''}`}
                   >
+                    {/* The radio fills the whole pill: the hit box is the visible
+                        target (>= 48px) and the ring lands on the pill itself. */}
                     <input
                       type="radio"
                       name="student-level"
@@ -1373,17 +1371,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         setLevel(value);
                         touchField('level');
                       }}
-                      className="sr-only"
+                      className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 flex items-center justify-center rounded-full text-center transition-colors peer-checked:bg-brand-fill peer-checked:text-white peer-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-focus-visible:ring-focus ${
+                        selected
+                          ? 'bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          : 'bg-surface text-ink shadow-[0_0_0_0.5px_var(--gx-hairline)] hover:bg-sunken'
+                      }`}
                     />
                     {value === 'graduate' ? (
-                      <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
+                      <span className="relative flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
                         <span>Graduate</span>
                         <span className={`text-[12px] font-medium ${selected ? 'text-white/85' : 'text-ink-2'}`}>
                           · {graduationLevelLabel()}
                         </span>
                       </span>
                     ) : (
-                      <span className="tabular-nums">{value}L</span>
+                      <span className="relative tabular-nums">{value}L</span>
                     )}
                   </label>
                 );
