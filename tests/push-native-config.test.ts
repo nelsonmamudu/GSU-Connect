@@ -106,9 +106,11 @@ test('refreshPushState no longer short-circuits the shell on a web value', () =>
   assert.match(fn[0], /nativePermission\(\)/, 'the shell must ask the plugin, not the web config');
 });
 
-test('enablePush on the shell never answers not_configured', () => {
+test('the device-level enable on the shell never answers not_configured', () => {
   const code = stripComments(read('src/lib/push.ts'));
-  const fn = code.match(/export async function enablePush[\s\S]*?\n}/);
+  // Still the function that talks to the plugin; it is just no longer exported,
+  // because going through pushEnable is what keeps the preference in step.
+  const fn = code.match(/async function enablePushDevice[\s\S]*?\n}/);
   assert.ok(fn, 'enablePush is missing');
   const nativeBranch = fn[0].slice(0, fn[0].indexOf('const state = currentPushState()'));
   assert.doesNotMatch(

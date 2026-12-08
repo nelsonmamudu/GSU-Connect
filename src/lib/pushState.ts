@@ -98,6 +98,33 @@ export function markDeviceDisabled(): void {
 /** True when this install believes it has an enabled row right now. */
 export const hasEnabledDevice = (): boolean => readDeviceState().enabled;
 
+/**
+ * What this install last told the server the *preference* is.
+ *
+ * The authoritative copy is `notification_preferences.push_enabled`, but that
+ * needs a session and a round-trip, and the resume sync must decide quickly and
+ * offline. So the last user-initiated answer is cached here and treated as the
+ * student's standing intent: `false` means "do not re-register behind my back".
+ *
+ * `null` (never chosen on this install) is deliberately distinct from `false`:
+ * a fresh install has consented to nothing yet, and the pre-prompt is how it
+ * gets asked. Treating "unknown" as "off" would make the sheet decide the
+ * student had already opted out.
+ */
+export const PUSH_PREFERENCE_KEY = 'gsu:push-preference';
+
+export function readPushPreferenceCache(): boolean | null {
+  const raw = storageGet(PUSH_PREFERENCE_KEY);
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return null;
+}
+
+/** Caches a user-initiated answer. Only pushEnable / pushDisable call this. */
+export function markPushPreference(enabled: boolean): void {
+  storageSet(PUSH_PREFERENCE_KEY, enabled ? 'true' : 'false');
+}
+
 // Android has no synchronous permission call, so the plugin's last answer is
 // cached here and read by `currentPushState()`.
 let nativeState: PushState = 'default';
