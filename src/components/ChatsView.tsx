@@ -152,6 +152,7 @@ import { StarredMessagesModal } from './StarredMessagesModal';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
@@ -162,94 +163,21 @@ import { downloadDataUrl, getFilePreviewKind } from '../utils/fileHelpers';
 import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
-
-function isDirectImageSrc(src: string): boolean {
-  return (
-    src.startsWith('data:') ||
-    src.startsWith('blob:')
-  );
-}
-
-/**
- * The messages table stores reactions as one uid -> emoji map, the shape
- * `toggle_message_reaction` writes. Guard the render path anyway: a reaction
- * whose value is not a short string (a uid, an array, null) means the row is
- * malformed, and showing it would print a raw id inside the count pill.
- */
-function isReactionEmoji(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 16 && !value.includes(' ');
-}
-
-/**
- * Reactions may arrive either as the documented uid -> emoji map or as an
- * emoji -> [uid] grouping. Normalise to a single map keyed by user id so the
- * current user can always be labelled "You" instead of their raw id.
- */
-function normaliseReactions(
-  raw: Record<string, unknown> | null | undefined,
-  currentUserUid: string
-): Record<string, string> {
-  const out: Record<string, string> = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const [key, value] of Object.entries(raw)) {
-    if (isReactionEmoji(value)) {
-      out[key] = value;
-      continue;
-    }
-    // Inverted legacy shape: key is the emoji, value lists who reacted.
-    if (Array.isArray(value) && isReactionEmoji(key)) {
-      for (const uid of value) {
-        if (typeof uid === 'string' && uid) out[uid] = key;
-      }
-    }
-  }
-  // The signed-in user's own entry is authoritative for "You".
-  if (currentUserUid && out[currentUserUid] === undefined && isReactionEmoji(raw[currentUserUid])) {
-    out[currentUserUid] = raw[currentUserUid] as string;
-  }
-  return out;
-}
-
-const SignedChatImage: React.FC<
-  React.ImgHTMLAttributes<HTMLImageElement> & { src: string }
-> = ({ src, alt, ...rest }) => {
-  const [resolvedSrc, setResolvedSrc] = useState<string>(() =>
-    isDirectImageSrc(src) ? src : ''
-  );
-
-  useEffect(() => {
-    if (!src) {
-      setResolvedSrc('');
-      return;
-    }
-    if (isDirectImageSrc(src)) {
-      setResolvedSrc(src);
-      return;
-    }
-    let active = true;
-    getSignedChatFileUrl(src)
-      .then((signed) => {
-        if (active) setResolvedSrc(signed);
-      })
-      .catch(() => {
-        if (active) setResolvedSrc('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [src]);
-
-  if (!resolvedSrc) {
-    return (
-      <div
-        aria-label={alt || 'Loading image'}
-        className={`${rest.className || ''} bg-sunken/70 dark:bg-sunken/80 animate-pulse min-h-[120px] min-w-[160px]`}
-      />
-    );
-  }
-
-  return <img {...rest} src={resolvedSrc} alt={alt} />;
-};
+import { isReactionEmoji, normaliseReactions, SignedChatImage } from './chats/chatMedia';
+import { CallsSheet } from './chats/CallsSheet';
+import { GroupInfoDrawer } from './chats/GroupInfoDrawer';
+import { LiveRadarModal } from './chats/LiveRadarModal';
+import { ChatAttachmentModals } from './chats/ChatAttachmentModals';
+import {
+  ImageLightboxModal,
+  ReportMessageSheet,
+  ViewOnceMediaModal,
+} from './chats/ChatMediaOverlays';
+import {
+  DeleteMessageSheet,
+  MessageActionSheet,
+} from './chats/MessageActionSheets';
+import { NewChatSheet } from './chats/NewChatSheet';
 
 interface ChatsViewProps {
   currentUser: AppUser;
@@ -266,6 +194,8 @@ interface ChatsViewProps {
   jumpToMessage?: { chatId: string; messageId: string; nonce: number } | null;
   onClearJumpToMessage?: () => void;
   groupsReady?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   activeChatId: string | null;
   nowMs?: number;
   onSelectChat: (chatId: string | null) => void;
@@ -301,6 +231,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   jumpToMessage = null,
   onClearJumpToMessage,
   groupsReady = true,
+  error = null,
+  onRetry,
   activeChatId,
   nowMs = Date.now(),
   onSelectChat,
@@ -312,12 +244,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   hideListHeader = false,
   onOpenSearch: _onOpenSearch,
 }) => {
-  const groupPollTitleId = React.useId();
-  const photoDraftTitleId = React.useId();
-  const docDraftTitleId = React.useId();
-  const shareEventTitleId = React.useId();
-  const shareContactTitleId = React.useId();
-
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
@@ -2597,14 +2523,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          fallbackClassName="bg-sunken text-ink"
           className="!h-[52px] !w-[52px]"
         />
         {peer && isMemberOnline(peer) && (
           <span
             title="Online now"
             aria-label="Online now"
-            className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-brand ring-[2.5px] ring-surface"
+            className="absolute bottom-0 right-0 h-[13px] w-[13px] rounded-full bg-brand ring-[2.5px] ring-surface"
           />
         )}
       </span>
@@ -3028,13 +2953,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             avatarId={peer.avatarId}
             size="md"
             roundedClass="rounded-full"
-            fallbackClassName="bg-sunken text-ink"
           />
           {isMemberOnline(peer) && (
             <span
               title="Online"
               aria-label="Online"
-              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand ring-2 ring-surface"
+              className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-surface"
             />
           )}
         </span>
@@ -3299,6 +3223,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             ))}
           </div>
+        ) : error && chats.length === 0 ? (
+          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+            <StateBlock
+              kind="error"
+              title="Could not load your chats"
+              body={error}
+              actionLabel={onRetry ? 'Try again' : undefined}
+              onAction={onRetry}
+            />
+          </div>
         ) : !trimmedSearch &&
           chats.length === 0 ? (
           <div className="rounded-card border border-line bg-surface p-7 text-center">
@@ -3454,7 +3388,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               },
               {
                 key: 'hide',
-                label: 'Hide from this device',
+                label: 'Delete chat',
                 icon: <Trash2 className="h-4 w-4" />,
                 run: () => {
                   haptic('warning');
@@ -3484,8 +3418,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <GlassSheet
         open={Boolean(deleteChatTarget)}
         onClose={() => setDeleteChatTarget(null)}
-        title="Hide this conversation?"
-        subtitle="It moves to Archived on this device. Nobody else loses any messages."
+        title="Delete this chat?"
+        subtitle="The conversation will be removed from this device. Other members keep their copy."
         footer={
           <div className="flex gap-2">
             <button
@@ -3504,7 +3438,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               }}
               className="min-h-[44px] flex-1 rounded-full bg-danger text-sm font-semibold text-danger-on"
             >
-              Hide conversation
+              Delete chat
             </button>
           </div>
         }
@@ -5391,234 +5325,43 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Report Message Sheet */}
       {reportingMessage && (
-        <GlassSheet
-          open={Boolean(reportingMessage)}
+        <ReportMessageSheet
+          reportingMessage={reportingMessage}
+          messageSnippet={getMessageSnippet(reportingMessage)}
+          reportReason={reportReason}
+          onReasonChange={setReportReason}
+          reportDetails={reportDetails}
+          onDetailsChange={setReportDetails}
+          submittingReport={submittingReport}
+          onSubmit={handleSubmitReport}
           onClose={() => setReportingMessage(null)}
-          title="Report message"
-          subtitle="Sent privately to the campus moderation team"
-          footer={
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setReportingMessage(null)}
-                className="min-h-[48px] flex-1 rounded-full border border-line bg-surface text-[15px] font-semibold text-ink"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                form="report-message-form"
-                disabled={submittingReport}
-                className="min-h-[48px] flex-1 rounded-full bg-coral-fill text-[15px] font-bold text-white disabled:opacity-60"
-              >
-                {submittingReport ? 'Submitting…' : 'Submit report'}
-              </button>
-            </div>
-          }
-        >
-          <div className="space-y-4">
-            <div className="rounded-[20px] border border-line bg-sunken p-3.5">
-              <p className="text-[13px] font-bold text-ink">{reportingMessage.senderName}</p>
-              <p className="mt-1 line-clamp-3 break-words text-[14px] text-ink-2">
-                {getMessageSnippet(reportingMessage)}
-              </p>
-            </div>
-
-            <form id="report-message-form" onSubmit={handleSubmitReport} className="space-y-4">
-              <fieldset>
-                <legend className="mb-2 text-[14px] font-bold text-ink">Reason</legend>
-                <div className="flex flex-wrap gap-2">
-                  {REPORT_REASONS.map((reason) => {
-                    const selected = reportReason === reason;
-                    return (
-                      <button
-                        key={reason}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          haptic('selection');
-                          setReportReason(reason);
-                        }}
-                        className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-semibold ${
-                          selected
-                            ? 'chip-selected'
-                            : 'border border-line bg-surface text-ink-2'
-                        }`}
-                      >
-                        {reason}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div>
-                <label htmlFor="reportDetails" className="mb-1.5 block text-[14px] font-bold text-ink">
-                  Additional details <span className="font-normal text-ink-3">(optional)</span>
-                </label>
-                <textarea
-                  id="reportDetails"
-                  rows={3}
-                  maxLength={500}
-                  value={reportDetails}
-                  onChange={(e) => setReportDetails(e.target.value)}
-                  placeholder="Provide context for the moderation team…"
-                  className="w-full rounded-[20px] border border-line bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none"
-                />
-              </div>
-            </form>
-          </div>
-        </GlassSheet>
+        />
       )}
 
       {/* New chat sheet */}
       {newChatOpen && (
-        <GlassSheet
+        <NewChatSheet
           open={newChatOpen}
+          currentUser={currentUser}
+          newChatQuery={newChatQuery}
+          onQueryChange={setNewChatQuery}
+          newChatPeople={newChatPeople}
+          newChatBusyUid={newChatBusyUid}
+          onBusyUidChange={setNewChatBusyUid}
+          canPostNotice={canPostNotice}
+          onOpenCreateGroup={() => {
+            setNewChatOpen(false);
+            setCreateGroupOpen(true);
+          }}
+          onBrowsePeople={onBrowsePeople}
+          onOpenAnnouncements={onOpenAnnouncements}
+          onSelectChat={onSelectChat}
+          onError={setSendError}
           onClose={() => {
             setNewChatOpen(false);
             setNewChatQuery('');
           }}
-          title="New chat"
-          subtitle="Message a classmate, start a group or post a notice"
-        >
-          <label className="mb-3 flex min-h-[46px] items-center gap-2.5 rounded-full bg-fill px-4">
-            <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
-            <input
-              type="search"
-              value={newChatQuery}
-              onChange={(e) => setNewChatQuery(e.target.value)}
-              placeholder="Search name or department"
-              aria-label="Search people to message"
-              className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
-            />
-          </label>
-          <div className={`space-y-2 ${newChatQuery.trim() ? 'hidden' : ''}`}>
-            <button
-              type="button"
-              onClick={() => {
-                haptic('light');
-                setNewChatOpen(false);
-                setCreateGroupOpen(true);
-              }}
-              className="flex min-h-[68px] w-full items-center gap-3.5 rounded-[24px] border border-line bg-surface p-3.5 text-left transition-colors hover:bg-sunken/50"
-            >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand">
-                <Users className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-bold text-ink">New group</span>
-                <span className="block text-[13px] leading-snug text-ink-2">
-                  Create a community for a faculty, department or set
-                </span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                haptic('light');
-                setNewChatOpen(false);
-                onBrowsePeople();
-              }}
-              className="flex min-h-[68px] w-full items-center gap-3.5 rounded-[24px] border border-line bg-surface p-3.5 text-left transition-colors hover:bg-sunken/50"
-            >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-ink">
-                <Search className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-bold text-ink">Find people</span>
-                <span className="block text-[13px] leading-snug text-ink-2">
-                  Search classmates and staff, then message them
-                </span>
-              </span>
-              <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
-            </button>
-
-            {canPostNotice && onOpenAnnouncements && (
-              <button
-                type="button"
-                onClick={() => {
-                  haptic('light');
-                  setNewChatOpen(false);
-                  onOpenAnnouncements('all');
-                }}
-                className="flex min-h-[68px] w-full items-center gap-3.5 rounded-[24px] border border-line bg-surface p-3.5 text-left transition-colors hover:bg-sunken/50"
-              >
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold-soft text-gold-ink">
-                  <Megaphone className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-bold text-ink">Post a notice</span>
-                  <span className="block text-[13px] leading-snug text-ink-2">
-                    For class reps, helpers and staff
-                  </span>
-                </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
-            {newChatQuery.trim() ? 'People' : 'Suggested'}
-          </h3>
-          {newChatPeople.length === 0 ? (
-            <p className="px-1 py-6 text-center text-[14px] text-ink-2">
-              No one matches “{newChatQuery.trim()}”. Try Find people for the full directory.
-            </p>
-          ) : (
-            <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
-              {newChatPeople.map((person, idx) => (
-                <button
-                  key={person.uid}
-                  type="button"
-                  disabled={newChatBusyUid !== null}
-                  onClick={async () => {
-                    haptic('light');
-                    setNewChatBusyUid(person.uid);
-                    try {
-                      const dmChatId = await openOrCreateDmChat(currentUser, person);
-                      setNewChatOpen(false);
-                      setNewChatQuery('');
-                      onSelectChat(dmChatId);
-                    } catch (err) {
-                      setSendError(err instanceof Error ? err.message : 'Could not open direct chat.');
-                    } finally {
-                      setNewChatBusyUid(null);
-                    }
-                  }}
-                  className={`flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-fill/50 disabled:opacity-60 ${
-                    idx > 0 ? 'border-t border-line/60' : ''
-                  }`}
-                >
-                  <UserAvatar
-                    name={person.fullName}
-                    photoURL={person.photoURL}
-                    avatarId={person.avatarId}
-                    size="md"
-                    roundedClass="rounded-full"
-                    fallbackClassName="bg-brand-soft text-brand-ink"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-[16px] font-semibold text-ink">{person.fullName}</span>
-                      <RoleBadge role={person.role} showStudent={false} />
-                    </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-                      {person.department} · {formatCompactLevelLabel(person.level, person.is_alumni)}
-                    </span>
-                  </span>
-                  {newChatBusyUid === person.uid ? (
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand" aria-hidden="true" />
-                  ) : (
-                    <MessageSquare className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </GlassSheet>
+        />
       )}
 
       {LAUNCH_SCOPE.voiceCalls && (
@@ -5656,741 +5399,89 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         />
       )}
 
-      {/* Create Group Poll Modal */}
-      {pollModalOpen && activeChat && activeChat.type !== 'dm' && (
-        <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-6 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={groupPollTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-brand" />
-                <h3 id={groupPollTitleId} className="text-base font-bold text-ink">
-                  Create Group Poll
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPollModalOpen(false)}
-                aria-label="Close poll dialog"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {pollFormError && (
-              <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 p-3 text-xs text-danger">
-                {pollFormError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreatePollSubmit} className="space-y-3.5">
-              <div>
-                <label
-                  htmlFor="pollQuestionInput"
-                  className="block text-xs font-semibold text-ink-soft mb-1"
-                >
-                  Question
-                </label>
-                <input
-                  id="pollQuestionInput"
-                  type="text"
-                  required
-                  maxLength={200}
-                  value={pollQuestion}
-                  onChange={(e) => setPollQuestion(e.target.value)}
-                  placeholder="e.g., Preferred time for CHM 201 revision?"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-ink-soft">
-                    Options (2–6)
-                  </label>
-                  {pollOptions.length < 6 && (
-                    <button
-                      type="button"
-                      onClick={() => setPollOptions((prev) => [...prev, ''])}
-                      className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add option</span>
-                    </button>
-                  )}
-                </div>
-
-                {pollOptions.map((opt, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={100}
-                      required={idx < 2}
-                      value={opt}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setPollOptions((prev) =>
-                          prev.map((item, i) => (i === idx ? val : item))
-                        );
-                      }}
-                      placeholder={`Option ${idx + 1}`}
-                      className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                    />
-                    {pollOptions.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPollOptions((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        aria-label={`Remove option ${idx + 1}`}
-                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-coral-ink hover:bg-coral-soft"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setPollModalOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={sendingPoll}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-                >
-                  {sendingPoll ? 'Posting...' : 'Post Poll'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Gallery Image Preview & Caption Modal */}
-      {imageDraft && activeChat && (
-        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={photoDraftTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <ImageIcon className="w-5 h-5 text-info shrink-0" />
-                <h3 id={photoDraftTitleId} className="text-base font-bold text-ink truncate">
-                  Send Photo
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={clearImageDraft}
-                aria-label="Cancel photo"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="rounded-2xl overflow-hidden bg-black flex items-center justify-center max-h-72">
-              <img
-                src={imageDraft.previewUrl}
-                alt={imageDraft.fileName}
-                className="max-h-72 w-auto object-contain"
-              />
-            </div>
-
-            <p className="text-xs text-ink-muted truncate font-mono">
-              {imageDraft.fileName} · {formatFileSize(imageDraft.fileSizeBytes)}
-            </p>
-
-            <form onSubmit={handleSendImageDraft} className="space-y-3">
-              {viewOncePhoto ? (
-                <div className="px-3.5 py-2.5 rounded-xl bg-brand-subtle dark:bg-brand-subtle/50 border border-success-line dark:border-success-line/70 text-xs text-brand flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full border-2 border-dashed border-brand flex items-center justify-center text-[12px] font-bold shrink-0">
-                    1
-                  </span>
-                  <span>View Once enabled — photo deletes permanently after opening once.</span>
-                </div>
-              ) : (
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={mediaCaption}
-                  onChange={(e) => setMediaCaption(e.target.value)}
-                  placeholder="Add a caption (optional)..."
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                />
-              )}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={clearImageDraft}
-                  className="min-h-[44px] px-4 rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewOncePhoto((v) => !v)}
-                  aria-pressed={viewOncePhoto}
-                  aria-label="Toggle View Once photo"
-                  title={viewOncePhoto ? 'View Once enabled' : 'Send as View Once'}
-                  className={`min-h-[44px] px-3 rounded-xl border-2 border-dashed inline-flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                    viewOncePhoto
-                      ? 'bg-brand border-brand text-on-brand'
-                      : 'bg-sunken border-line text-ink-soft hover:border-brand'
-                  }`}
-                >
-                  <span>1</span>
-                  <span className="hidden sm:inline">Once</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={sendingMedia}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{sendingMedia ? 'Sending...' : viewOncePhoto ? 'Send Once' : 'Send Photo'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Document Preview & Caption Modal */}
-      {docDraft && activeChat && (
-        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-md bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={docDraftTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-5 h-5 text-info shrink-0" />
-                <h3 id={docDraftTitleId} className="text-base font-bold text-ink truncate">
-                  Send Document
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDocDraft(null)}
-                aria-label="Cancel document"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-sunken p-3.5 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-sky-soft text-sky-ink flex flex-col items-center justify-center font-mono text-[12px] font-bold shrink-0">
-                <FileText className="w-4 h-4 mb-0.5" />
-                <span>{getFileTypeBadge(docDraft.fileName, docDraft.mimeType)}</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-ink break-words">
-                  {docDraft.fileName}
-                </p>
-                <p className="text-xs font-mono text-ink-muted mt-0.5">
-                  {getFileTypeBadge(docDraft.fileName, docDraft.mimeType)} ·{' '}
-                  {formatFileSize(docDraft.fileSizeBytes)}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleSendDocDraft} className="space-y-3">
-              <input
-                type="text"
-                maxLength={500}
-                value={mediaCaption}
-                onChange={(e) => setMediaCaption(e.target.value)}
-                placeholder="Add a note about this file (optional)..."
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDocDraft(null)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={sendingMedia}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{sendingMedia ? 'Sending...' : 'Send File'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Share Event / Reminder Modal */}
-      {eventModalOpen && activeChat && (
-        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-4 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={shareEventTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="w-5 h-5 text-warn" />
-                <h3 id={shareEventTitleId} className="text-base font-bold text-ink">
-                  Share Campus Event
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEventModalOpen(false)}
-                aria-label="Close event dialog"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {upcomingCalendarEvents.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-ink-body dark:text-ink-soft">
-                  Quick-share upcoming campus timetable
-                </p>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                  {upcomingCalendarEvents.map((ev) => (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      disabled={sendingEvent}
-                      onClick={() => handleSendCalendarPresetEvent(ev)}
-                      className="w-full text-left rounded-xl border border-line bg-sunken hover:border-warn hover:border-warn px-3 py-2 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <p className="text-xs font-bold text-ink truncate">
-                        {ev.title}
-                      </p>
-                      <p className="text-[12px] text-ink-muted truncate mt-0.5">
-                        {ev.date} · {ev.startTime} · {ev.venue}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {eventFormError && (
-              <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 p-3 text-xs text-danger">
-                {eventFormError}
-              </div>
-            )}
-
-            <form onSubmit={handleSendCustomEvent} className="space-y-3">
-              <p className="text-xs font-semibold text-ink-body dark:text-ink-soft">
-                Or compose an event reminder
-              </p>
-              <input
-                type="text"
-                required
-                maxLength={140}
-                value={eventTitle}
-                onChange={(e) => setEventTitle(e.target.value)}
-                placeholder="Event title (e.g., CHM 201 Tutorial)"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="date"
-                  required
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                />
-                <input
-                  type="text"
-                  required
-                  maxLength={30}
-                  value={eventTime}
-                  onChange={(e) => setEventTime(e.target.value)}
-                  placeholder="Time (e.g., 10:00 AM)"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                />
-              </div>
-              <input
-                type="text"
-                required
-                maxLength={100}
-                value={eventVenue}
-                onChange={(e) => setEventVenue(e.target.value)}
-                placeholder="Venue (e.g., SLT Hall B, Tudun Wada)"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-              />
-              <textarea
-                rows={2}
-                maxLength={300}
-                value={eventNotes}
-                onChange={(e) => setEventNotes(e.target.value)}
-                placeholder="Optional reminder notes..."
-                className="w-full p-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEventModalOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={sendingEvent}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-                >
-                  {sendingEvent ? 'Sharing...' : 'Share Event'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Share Verified GSU Contact Modal */}
-      {contactModalOpen && activeChat && (
-        <div className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div
-            className="w-full sm:max-w-md max-h-[85dvh] flex flex-col bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 space-y-3 shadow-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={shareContactTitleId}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Contact className="w-5 h-5 text-info" />
-                <h3 id={shareContactTitleId} className="text-base font-bold text-ink">
-                  Share GSU Contact
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setContactModalOpen(false)}
-                aria-label="Close contact picker"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="relative">
-              <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={contactSearch}
-                onChange={(e) => setContactSearch(e.target.value)}
-                placeholder="Search verified student or staff..."
-                className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-line bg-sunken text-sm text-ink focus:outline-none focus:border-brand"
-              />
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
-              {filteredContactCandidates.length === 0 ? (
-                <p className="py-8 text-center text-xs text-ink-muted">
-                  No matching verified contacts found.
-                </p>
-              ) : (
-                filteredContactCandidates.map((person) => (
-                  <button
-                    key={person.uid}
-                    type="button"
-                    disabled={sendingContact}
-                    onClick={() => handleShareContact(person)}
-                    className="w-full text-left rounded-2xl border border-line/80 dark:border-line hover:border-info hover:border-info bg-sunken px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <UserAvatar
-                      name={person.fullName}
-                      photoURL={person.photoURL}
-                      avatarId={person.avatarId}
-                      size="md"
-                      roundedClass="rounded-full"
-                      fallbackClassName="bg-sky-soft text-sky-ink dark:text-info-line"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm font-semibold text-ink truncate">
-                          {person.fullName}
-                        </span>
-                        <RoleBadge role={person.role} />
-                      </div>
-                      <p className="text-xs text-ink-muted truncate">
-                        {person.department} ·{' '}
-                        {formatCompactLevelLabel(person.level, person.is_alumni)}
-                        {canViewMemberIdNumber(currentUser, person.uid) && person.idNumber && (
-                          <>
-                            {' · '}
-                            <span className="font-mono">{person.idNumber}</span>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <Send className="w-4 h-4 text-brand shrink-0" />
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <ChatAttachmentModals
+        activeChat={activeChat}
+        currentUser={currentUser}
+        pollModalOpen={pollModalOpen}
+        onClosePollModal={() => setPollModalOpen(false)}
+        pollQuestion={pollQuestion}
+        onPollQuestionChange={setPollQuestion}
+        pollOptions={pollOptions}
+        onPollOptionsChange={setPollOptions}
+        pollFormError={pollFormError}
+        sendingPoll={sendingPoll}
+        onCreatePollSubmit={handleCreatePollSubmit}
+        imageDraft={imageDraft}
+        onClearImageDraft={clearImageDraft}
+        viewOncePhoto={viewOncePhoto}
+        onToggleViewOncePhoto={() => setViewOncePhoto((v) => !v)}
+        mediaCaption={mediaCaption}
+        onMediaCaptionChange={setMediaCaption}
+        sendingMedia={sendingMedia}
+        onSendImageDraft={handleSendImageDraft}
+        docDraft={docDraft}
+        onClearDocDraft={() => setDocDraft(null)}
+        onSendDocDraft={handleSendDocDraft}
+        eventModalOpen={eventModalOpen}
+        onCloseEventModal={() => setEventModalOpen(false)}
+        upcomingCalendarEvents={upcomingCalendarEvents}
+        onSendCalendarPresetEvent={handleSendCalendarPresetEvent}
+        eventFormError={eventFormError}
+        eventTitle={eventTitle}
+        onEventTitleChange={setEventTitle}
+        eventDate={eventDate}
+        onEventDateChange={setEventDate}
+        eventTime={eventTime}
+        onEventTimeChange={setEventTime}
+        eventVenue={eventVenue}
+        onEventVenueChange={setEventVenue}
+        eventNotes={eventNotes}
+        onEventNotesChange={setEventNotes}
+        sendingEvent={sendingEvent}
+        onSendCustomEvent={handleSendCustomEvent}
+        contactModalOpen={contactModalOpen}
+        onCloseContactModal={() => setContactModalOpen(false)}
+        contactSearch={contactSearch}
+        onContactSearchChange={setContactSearch}
+        filteredContactCandidates={filteredContactCandidates}
+        sendingContact={sendingContact}
+        onShareContact={handleShareContact}
+      />
 
       {/* §08 Message action sheet: 44px reactions + full action rows */}
-      <GlassSheet
-        open={Boolean(actionSheetMsg && activeChat)}
+      <MessageActionSheet
+        actionSheetMsg={actionSheetMsg}
+        activeChat={activeChat}
+        currentUser={currentUser}
+        pendingMessageIds={pendingMessageIds}
+        isDmBlocked={isDmBlocked}
+        starredIdSet={starredIdSet}
+        copiedMsgId={copiedMsgId}
+        starringMsgId={starringMsgId}
+        pinningMsgBusy={pinningMsgBusy}
+        getMessageSnippet={getMessageSnippet}
         onClose={() => setActionSheetMsgId(null)}
-        title={actionSheetMsg?.senderId === currentUser.uid ? 'Your message' : actionSheetMsg?.senderName || 'Message'}
-        subtitle={actionSheetMsg ? getMessageSnippet(actionSheetMsg) : undefined}
-      >
-        {actionSheetMsg && activeChat && (() => {
-          const msg = actionSheetMsg;
-          const mine = msg.senderId === currentUser.uid;
-          const msgMs = msg.createdAt?.toMillis() ?? 0;
-          const canEdit =
-            !msg.deletedAt &&
-            !pendingMessageIds.has(msg.id) &&
-            mine &&
-            (!msg.messageType || msg.messageType === 'text') &&
-            msgMs > 0 &&
-            Date.now() - msgMs <= MESSAGE_EDIT_WINDOW_MS;
-          const canDelete =
-            !msg.deletedAt &&
-            !pendingMessageIds.has(msg.id) &&
-            !isDmBlocked &&
-            (mine || isAdminUser(currentUser));
-          const canPin =
-            !msg.deletedAt &&
-            !pendingMessageIds.has(msg.id) &&
-            activeChat.type !== 'dm' &&
-            (isAdminUser(currentUser) ||
-              currentUser.role === 'class_rep' ||
-              currentUser.role === 'lecturer');
-          const pinnedInGroup = activeChat.type !== 'dm' && activeChat.pinnedMessageId === msg.id;
-          const starred = starredIdSet.has(msg.id);
-          const myReaction = normaliseReactions(msg.reactions, currentUser.uid)[currentUser.uid] || null;
-          const rows: {
-            key: string;
-            label: string;
-            icon: React.ReactNode;
-            onClick: () => void;
-            destructive?: boolean;
-            disabled?: boolean;
-          }[] = [];
-
-          if (!isDmBlocked && !msg.deletedAt) {
-            rows.push({
-              key: 'reply',
-              label: 'Reply',
-              icon: <Reply className="h-[18px] w-[18px]" aria-hidden="true" />,
-              onClick: () => startReplyToMessage(msg),
-            });
-          }
-          if (msg.text && !msg.deletedAt) {
-            rows.push({
-              key: 'copy',
-              label: copiedMsgId === msg.id ? 'Copied!' : 'Copy text',
-              icon:
-                copiedMsgId === msg.id ? (
-                  <Check className="h-[18px] w-[18px]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-[18px] w-[18px]" aria-hidden="true" />
-                ),
-              onClick: () => {
-                void handleCopyMessageText(msg);
-                setActionSheetMsgId(null);
-              },
-            });
-          }
-          if (!msg.isViewOnce && !msg.deletedAt) {
-            rows.push({
-              key: 'star',
-              label: starred ? 'Remove from saved' : 'Save message',
-              disabled: starringMsgId === msg.id,
-              icon: (
-                <Star
-                  className={`h-[18px] w-[18px] ${starred ? 'fill-current' : ''}`}
-                  aria-hidden="true"
-                />
-              ),
-              onClick: () => void handleToggleStarMessage(msg),
-            });
-          }
-          if (canPin) {
-            rows.push({
-              key: 'pin',
-              label: pinnedInGroup ? 'Unpin from group' : 'Pin to group',
-              disabled: pinningMsgBusy,
-              icon: pinnedInGroup ? (
-                <PinOff className="h-[18px] w-[18px]" aria-hidden="true" />
-              ) : (
-                <Pin className="h-[18px] w-[18px]" aria-hidden="true" />
-              ),
-              onClick: () => void handleTogglePinMessageInGroup(msg),
-            });
-          }
-          if (canEdit) {
-            rows.push({
-              key: 'edit',
-              label: 'Edit message',
-              icon: <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />,
-              onClick: () => startEditMessage(msg),
-            });
-          }
-          if (!mine && !msg.deletedAt) {
-            rows.push({
-              key: 'report',
-              label: 'Report message',
-              icon: <Flag className="h-[18px] w-[18px]" aria-hidden="true" />,
-              onClick: () => {
-                setActionSheetMsgId(null);
-                setReportingMessage(msg);
-              },
-            });
-          }
-          if (canDelete) {
-            rows.push({
-              key: 'delete',
-              label: 'Delete for everyone',
-              destructive: true,
-              icon: <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />,
-              onClick: () => {
-                setActionSheetMsgId(null);
-                setConfirmDeleteMsg(msg);
-              },
-            });
-          }
-
-          return (
-            <div className="space-y-3">
-              {!isDmBlocked && !msg.deletedAt && (
-                <div
-                  role="toolbar"
-                  aria-label="React to message"
-                  className="flex items-center justify-between gap-1 rounded-[24px] border border-line bg-surface p-1.5"
-                >
-                  {MESSAGE_REACTIONS.map(({ emoji, label }) => {
-                    const selected = myReaction === emoji;
-                    return (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => {
-                          haptic('light');
-                          handleToggleReaction(msg.id, emoji);
-                        }}
-                        title={selected ? `Remove ${label}` : label}
-                        aria-label={selected ? `Remove ${label} reaction` : `React with ${label}`}
-                        aria-pressed={selected}
-                        className={`grid h-11 min-w-11 flex-1 place-items-center rounded-full text-[22px] transition-colors ${
-                          selected ? 'bg-brand-soft ring-1 ring-brand/40' : 'hover:bg-sunken'
-                        }`}
-                      >
-                        {emoji}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="space-y-1">
-                {rows.map((row) => (
-                  <button
-                    key={row.key}
-                    type="button"
-                    disabled={row.disabled}
-                    onClick={() => {
-                      haptic('light');
-                      row.onClick();
-                    }}
-                    className={`flex min-h-[52px] w-full items-center gap-3.5 rounded-[18px] px-3 text-left text-[15px] font-semibold disabled:opacity-50 ${
-                      row.destructive
-                        ? 'text-coral-ink hover:bg-coral-soft'
-                        : 'text-ink hover:bg-sunken'
-                    }`}
-                  >
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                        row.destructive
-                          ? 'bg-coral-soft text-coral-ink'
-                          : 'bg-sunken text-ink-2'
-                      }`}
-                    >
-                      {row.icon}
-                    </span>
-                    {row.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-      </GlassSheet>
+        onStartReply={startReplyToMessage}
+        onCopyText={(msg) => void handleCopyMessageText(msg)}
+        onToggleStar={(msg) => void handleToggleStarMessage(msg)}
+        onTogglePinInGroup={(msg) => void handleTogglePinMessageInGroup(msg)}
+        onStartEdit={startEditMessage}
+        onReport={setReportingMessage}
+        onRequestDelete={setConfirmDeleteMsg}
+        onToggleReaction={handleToggleReaction}
+      />
 
       {/* Delete Message for Everyone Confirmation */}
       {confirmDeleteMsg && activeChat && (
-        <GlassSheet
-          open={Boolean(confirmDeleteMsg)}
+        <DeleteMessageSheet
+          confirmDeleteMsg={confirmDeleteMsg}
+          chatDisplayTitle={getChatDisplayTitle(activeChat)}
+          currentUserUid={currentUser.uid}
+          messageSnippet={getMessageSnippet(confirmDeleteMsg)}
+          deletingMsgBusy={deletingMsgBusy}
+          onConfirm={handleConfirmDeleteMessage}
           onClose={() => setConfirmDeleteMsg(null)}
-          title="Delete for everyone?"
-          subtitle={`Removes this message for everyone in ${getChatDisplayTitle(activeChat)}`}
-          footer={
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteMsg(null)}
-                className="min-h-[48px] flex-1 rounded-full border border-line bg-surface text-[15px] font-semibold text-ink"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deletingMsgBusy}
-                onClick={handleConfirmDeleteMessage}
-                className="min-h-[48px] flex-1 rounded-full bg-coral-fill text-[15px] font-bold text-white disabled:opacity-60"
-              >
-                {deletingMsgBusy ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          }
-        >
-          <div className="space-y-3">
-            <p className="text-[14px] leading-relaxed text-ink-2">
-              The content is permanently replaced with &ldquo;{DELETED_MESSAGE_PLACEHOLDER}&rdquo;.
-            </p>
-            <div className="rounded-[20px] border border-line bg-sunken p-3.5">
-              <p className="text-[13px] font-bold text-ink">
-                {confirmDeleteMsg.senderId === currentUser.uid
-                  ? 'You'
-                  : confirmDeleteMsg.senderName}
-              </p>
-              <p className="mt-1 line-clamp-3 break-words text-[14px] text-ink-2">
-                {getMessageSnippet(confirmDeleteMsg)}
-              </p>
-            </div>
-          </div>
-        </GlassSheet>
+        />
       )}
 
       {/* Starred Messages Modal */}
@@ -6413,646 +5504,63 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Group info (WhatsApp-grade): hero, quick actions, Members / Media / Settings */}
       {groupInfoOpen && activeChat && activeChat.type !== 'dm' && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Group info and shared media hub"
-          onClick={() => setGroupInfoOpen(false)}
-          className="scrim flex justify-end"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-bg xl:border-l xl:border-line/60"
-          >
-            <div className="glass-bar sticky top-0 z-10 flex min-h-[56px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
-              <button
-                type="button"
-                onClick={() => setGroupInfoOpen(false)}
-                aria-label="Close group info"
-                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-              >
-                <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
-                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
-                </span>
-              </button>
-              <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink">Group info</span>
-            </div>
-
-            <section className="px-5 pb-5 pt-3 text-center">
-              <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
-                <Users className="h-10 w-10" aria-hidden="true" />
-              </span>
-              <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
-                {getChatDisplayTitle(activeChat)}
-              </h3>
-              <p className="mt-1 text-[14px] text-ink-2">
-                Group · {groupInfoMembers.length} {groupInfoMembers.length === 1 ? 'member' : 'members'}
-                {activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}
-              </p>
-              {getChatSubtitle(activeChat) !== 'Group' && (
-                <p className="mt-1 text-[14px] leading-snug text-ink-2">{getChatSubtitle(activeChat)}</p>
-              )}
-
-              <div className="mt-4 grid grid-cols-3 gap-2.5">
-                {[
-                  {
-                    key: 'search',
-                    label: 'Search',
-                    icon: <Search className="h-5 w-5" aria-hidden="true" />,
-                    onClick: () => {
-                      setGroupInfoOpen(false);
-                      setInChatSearchOpen(true);
-                      setInChatSearchQuery('');
-                    },
-                  },
-                  {
-                    key: 'mute',
-                    label: mutedChatIds.has(activeChat.id) ? 'Unmute' : 'Mute',
-                    icon: mutedChatIds.has(activeChat.id) ? (
-                      <Bell className="h-5 w-5" aria-hidden="true" />
-                    ) : (
-                      <BellOff className="h-5 w-5" aria-hidden="true" />
-                    ),
-                    onClick: () => void handleToggleMuteChat(activeChat.id),
-                  },
-                  {
-                    key: 'pin',
-                    label: pinnedChatSet.has(activeChat.id) ? 'Unpin' : 'Pin',
-                    icon: (
-                      <Pin
-                        className={`h-5 w-5 ${pinnedChatSet.has(activeChat.id) ? 'fill-current' : ''}`}
-                        aria-hidden="true"
-                      />
-                    ),
-                    onClick: () => void handleTogglePinChat(activeChat.id),
-                  },
-                ].map((action) => (
-                  <button
-                    key={action.key}
-                    type="button"
-                    onClick={() => {
-                      haptic('light');
-                      action.onClick();
-                    }}
-                    className="gx-press flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-surface text-[13px] font-semibold text-ink ring-[0.5px] ring-line"
-                  >
-                    <span className="text-brand">{action.icon}</span>
-                    {action.label}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Tabs with a sliding underline (WhatsApp Members / Media / Settings) */}
-            <div className="sticky top-[calc(56px+env(safe-area-inset-top,0px))] z-[5] grid grid-cols-3 border-b border-line bg-bg" role="tablist" aria-label="Group info sections">
-              {(
-                [
-                  { id: 'members', label: 'Members' },
-                  { id: 'media', label: 'Media' },
-                  { id: 'settings', label: 'Settings' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={groupInfoTab === tab.id}
-                  onClick={() => {
-                    haptic('selection');
-                    setGroupInfoTab(tab.id);
-                  }}
-                  className={`relative min-h-[48px] text-[15px] font-semibold transition-colors ${
-                    groupInfoTab === tab.id ? 'text-ink' : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  {tab.label}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand transition-opacity ${
-                      groupInfoTab === tab.id ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 space-y-3 px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-4">
-              {groupInfoTab === 'members' && (
-                <>
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <span className="text-[14px] font-medium text-ink-2">
-                      {groupInfoMembers.length} {groupInfoMembers.length === 1 ? 'member' : 'members'}
-                    </span>
-                  </div>
-                  {groupInfoMembers.length > 6 && (
-                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
-                      <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
-                      <input
-                        type="search"
-                        value={groupMemberQuery}
-                        onChange={(e) => setGroupMemberQuery(e.target.value)}
-                        placeholder="Search members"
-                        aria-label="Search group members"
-                        className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
-                      />
-                    </label>
-                  )}
-                  {groupInfoMembers.length === 0 ? (
-                    <p className="py-8 text-center text-[14px] text-ink-2">Loading members…</p>
-                  ) : (
-                    <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
-                      {[...groupInfoMembers]
-                        .sort((a, b) =>
-                          a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : Number(b.online) - Number(a.online) || a.fullName.localeCompare(b.fullName),
-                        )
-                        .filter((m) => {
-                          const q = groupMemberQuery.trim().toLowerCase();
-                          return !q || `${m.fullName} ${m.department}`.toLowerCase().includes(q);
-                        })
-                        .map((member, idx) => {
-                          const isMe = member.uid === currentUser.uid;
-                          const canInspect = !isMe && Boolean(member.userObj);
-                          return (
-                            <div
-                              key={member.uid}
-                              className={`flex min-h-[64px] items-center gap-3 px-3.5 py-2 ${idx > 0 ? 'border-t border-line/60' : ''}`}
-                            >
-                              <button
-                                type="button"
-                                disabled={!canInspect}
-                                onClick={() => canInspect && openUserProfile(member.uid)}
-                                className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
-                                aria-label={isMe ? 'You' : `View ${member.fullName}'s profile`}
-                              >
-                                <span className="relative shrink-0">
-                                  <UserAvatar
-                                    name={member.fullName}
-                                    photoURL={member.userObj?.photoURL}
-                                    avatarId={member.userObj?.avatarId}
-                                    size="md"
-                                    roundedClass="rounded-full"
-                                    fallbackClassName="bg-brand-soft text-brand-ink"
-                                  />
-                                  {member.online && (
-                                    <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand-fill ring-2 ring-surface" />
-                                  )}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="flex min-w-0 items-center gap-1.5">
-                                    <span className="truncate text-[16px] font-semibold text-ink">
-                                      {isMe ? 'You' : member.fullName}
-                                    </span>
-                                    <RoleBadge role={member.role} showStudent={false} />
-                                  </span>
-                                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-                                    {member.online ? (
-                                      <span className="font-medium text-brand">Online</span>
-                                    ) : (
-                                      `${member.department} · ${formatCompactLevelLabel(member.level, member.isAlumni || member.userObj?.is_alumni)}`
-                                    )}
-                                    {canViewMemberIdNumber(currentUser, member.uid) && member.idNumber && (
-                                      <span className="font-mono"> · {member.idNumber}</span>
-                                    )}
-                                  </span>
-                                </span>
-                              </button>
-                              {!isMe && (
-                                <button
-                                  type="button"
-                                  disabled={groupInfoDmBusyUid === member.uid}
-                                  onClick={() => handleMessageGroupMember(member.uid, member)}
-                                  aria-label={`Message ${member.fullName}`}
-                                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fill text-brand disabled:opacity-50"
-                                >
-                                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {groupInfoTab === 'media' && (
-                <div className="space-y-6">
-                  <section aria-label="Photos and voice notes" className="space-y-2.5">
-                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
-                      Photos &amp; voice notes ({groupHubData.mediaImages.length + groupHubData.voiceNotes.length})
-                    </h4>
-                    {groupHubData.mediaImages.length === 0 && groupHubData.voiceNotes.length === 0 ? (
-                  <div className="text-center py-10 space-y-2">
-                    <ImageIcon className="w-7 h-7 text-ink-3 mx-auto" />
-                    <p className="text-xs text-ink-muted">
-                      No shared photos or voice notes in this chat yet.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {groupHubData.mediaImages.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2">
-                        {groupHubData.mediaImages.map((imgMsg) => (
-                          <button
-                            key={imgMsg.id}
-                            type="button"
-                            onClick={() =>
-                              setLightboxImage({
-                                src: imgMsg.mediaData!,
-                                fileName: imgMsg.fileName || 'gsu-photo.jpg',
-                                caption:
-                                  imgMsg.text && imgMsg.text !== `Photo: ${imgMsg.fileName}`
-                                    ? imgMsg.text
-                                    : undefined,
-                              })
-                            }
-                            className="aspect-square rounded-xl overflow-hidden bg-sunken border border-line/80 dark:border-line cursor-pointer hover:opacity-90 transition-opacity"
-                          >
-                            <SignedChatImage
-                              src={imgMsg.mediaData!}
-                              alt={imgMsg.fileName || 'Shared photo'}
-                              className="w-full h-full object-cover"
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {groupHubData.voiceNotes.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-                          Voice Notes ({groupHubData.voiceNotes.length})
-                        </p>
-                        {groupHubData.voiceNotes.map((vMsg) => (
-                          <div
-                            key={vMsg.id}
-                            className="p-2.5 rounded-2xl bg-sunken border border-line/70 dark:border-line/80 space-y-1"
-                          >
-                            <div className="flex items-center justify-between text-[12px] text-ink-muted">
-                              <span className="font-semibold text-ink-soft">
-                                {vMsg.senderId === currentUser.uid ? 'You' : vMsg.senderName}
-                              </span>
-                              <span>{formatShortTime(vMsg.createdAt)}</span>
-                            </div>
-                            <VoiceNotePlayer
-                              src={vMsg.audioData!}
-                              durationSec={vMsg.audioDurationSec}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-                  </section>
-                  <section aria-label="Documents" className="space-y-2.5">
-                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
-                      Docs ({groupHubData.docs.length})
-                    </h4>
-                    {groupHubData.docs.length === 0 ? (
-                  <div className="text-center py-10 space-y-2">
-                    <FileText className="w-7 h-7 text-ink-3 mx-auto" />
-                    <p className="text-xs text-ink-muted">
-                      No PDFs, past questions, or handouts shared here yet.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {groupHubData.docs.map((docMsg) => {
-                      const badge = getFileTypeBadge(docMsg.fileName || 'FILE', docMsg.mimeType);
-                      const canPreviewDoc = Boolean(
-                        docMsg.mediaData &&
-                          getFilePreviewKind(docMsg.mimeType, docMsg.fileName, docMsg.mediaData)
-                      );
-                      return (
-                        <div
-                          key={docMsg.id}
-                          className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken flex items-center gap-2.5"
-                        >
-                          <div className="w-10 h-10 rounded-xl bg-sky-soft text-sky-ink flex flex-col items-center justify-center font-mono text-[12px] font-bold shrink-0">
-                            <FileText className="w-3.5 h-3.5 mb-0.5" />
-                            <span>{badge}</span>
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-ink truncate">
-                              {docMsg.fileName || 'Document'}
-                            </p>
-                            <p className="text-[12px] text-ink-muted truncate mt-0.5">
-                              {formatFileSize(docMsg.fileSizeBytes || 0)} ·{' '}
-                              {docMsg.senderId === currentUser.uid ? 'You' : docMsg.senderName} ·{' '}
-                              {formatShortTime(docMsg.createdAt)}
-                            </p>
-                          </div>
-                          {canPreviewDoc && docMsg.mediaData && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  const signedUrl = await getSignedChatFileUrl(docMsg.mediaData!);
-                                  setPreviewFile({
-                                    fileName: docMsg.fileName || 'Document',
-                                    mimeType: docMsg.mimeType,
-                                    dataUrl: signedUrl,
-                                    subtitle: `${badge} · ${formatFileSize(docMsg.fileSizeBytes || 0)}`,
-                                  });
-                                } catch (err) {
-                                  setSendError(
-                                    err instanceof Error
-                                      ? err.message
-                                      : 'Unable to preview document.'
-                                  );
-                                }
-                              }}
-                              aria-label={`Preview ${docMsg.fileName || 'document'}`}
-                              title="Preview file"
-                              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-2 hover:text-ink"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!docMsg.mediaData) return;
-                              downloadChatDocument(
-                                docMsg.mediaData,
-                                docMsg.fileName || 'document'
-                              ).catch((err) => {
-                                setSendError(
-                                  err instanceof Error
-                                    ? err.message
-                                    : 'Unable to download document.'
-                                );
-                              });
-                            }}
-                            aria-label={`Download ${docMsg.fileName || 'document'}`}
-                            title="Download file"
-                            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-2 hover:text-ink"
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                  </section>
-                  <section aria-label="Links" className="space-y-2.5">
-                    <h4 className="px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
-                      Links ({groupHubData.links.length})
-                    </h4>
-                    {groupHubData.links.length === 0 ? (
-                  <div className="text-center py-10 space-y-2">
-                    <Link2 className="w-7 h-7 text-ink-3 mx-auto" />
-                    <p className="text-xs text-ink-muted">
-                      No web links shared in this conversation yet.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {groupHubData.links.map((item, idx) => (
-                      <div
-                        key={`${item.msgId}-${idx}`}
-                        className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
-                          <span className="font-semibold text-ink-soft truncate">
-                            {item.senderName}
-                          </span>
-                          <span className="shrink-0">{formatShortTime(item.createdAt)}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs font-medium text-brand hover:underline truncate inline-flex items-center gap-1 min-w-0 flex-1"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{item.url}</span>
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setGroupInfoOpen(false);
-                              scrollToMessage(item.msgId);
-                            }}
-                            className="text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:text-brand shrink-0 cursor-pointer"
-                          >
-                            View msg
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                  </section>
-                </div>
-              )}
-
-              {groupInfoTab === 'settings' && (
-                <div className="space-y-4">
-                  <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
-                    {[
-                      {
-                        key: 'notify',
-                        icon: mutedChatIds.has(activeChat.id) ? BellOff : Bell,
-                        title: 'Notifications',
-                        sub: mutedChatIds.has(activeChat.id) ? 'Muted on this account' : 'All messages',
-                        onClick: () => void handleToggleMuteChat(activeChat.id),
-                      },
-                      {
-                        key: 'pin',
-                        icon: Pin,
-                        title: pinnedChatSet.has(activeChat.id) ? 'Unpin from top of Chats' : 'Pin to top of Chats',
-                        sub: 'Keep this room above your other chats',
-                        onClick: () => void handleTogglePinChat(activeChat.id),
-                      },
-                      {
-                        key: 'starred',
-                        icon: Star,
-                        title: 'Starred messages',
-                        sub: `${starredMessages.filter((m) => m.chatId === activeChat.id).length} saved in this room`,
-                        onClick: () => {
-                          setGroupInfoOpen(false);
-                          setStarredModalOpen(true);
-                        },
-                      },
-                      {
-                        key: 'archive',
-                        icon: Archive,
-                        title: 'Archive conversation',
-                        sub: 'Hide it from Chats until a new message arrives',
-                        onClick: () => {
-                          setGroupInfoOpen(false);
-                          handleArchiveChat(activeChat.id, true);
-                          onSelectChat(null);
-                        },
-                      },
-                    ].map((row, idx) => {
-                      const RowIcon = row.icon;
-                      return (
-                        <button
-                          key={row.key}
-                          type="button"
-                          onClick={() => {
-                            haptic('light');
-                            row.onClick();
-                          }}
-                          className={`flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-fill/50 ${idx > 0 ? 'border-t border-line/60' : ''}`}
-                        >
-                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-fill text-ink-2">
-                            <RowIcon className="h-[18px] w-[18px]" aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[16px] font-medium text-ink">{row.title}</span>
-                            <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">{row.sub}</span>
-                          </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex items-start gap-3 rounded-[22px] bg-surface px-4 py-3.5 ring-[0.5px] ring-line">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint-bg text-brand">
-                      <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[16px] font-medium text-ink">Privacy</span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
-                        Only members of this room can read its messages. Long-press a message to report it to campus moderators.
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <GroupInfoDrawer
+          activeChat={activeChat}
+          currentUser={currentUser}
+          displayTitle={getChatDisplayTitle(activeChat)}
+          subtitle={getChatSubtitle(activeChat)}
+          groupInfoTab={groupInfoTab}
+          onTabChange={setGroupInfoTab}
+          groupMemberQuery={groupMemberQuery}
+          onMemberQueryChange={setGroupMemberQuery}
+          groupInfoMembers={groupInfoMembers}
+          activeGroupOnlineCount={activeGroupOnlineCount}
+          groupInfoDmBusyUid={groupInfoDmBusyUid}
+          groupHubData={groupHubData}
+          isMuted={mutedChatIds.has(activeChat.id)}
+          isPinned={pinnedChatSet.has(activeChat.id)}
+          starredMessages={starredMessages}
+          onClose={() => setGroupInfoOpen(false)}
+          onStartSearch={() => {
+            setGroupInfoOpen(false);
+            setInChatSearchOpen(true);
+            setInChatSearchQuery('');
+          }}
+          onToggleMute={() => void handleToggleMuteChat(activeChat.id)}
+          onTogglePin={() => void handleTogglePinChat(activeChat.id)}
+          onOpenStarred={() => {
+            setGroupInfoOpen(false);
+            setStarredModalOpen(true);
+          }}
+          onArchiveChat={() => {
+            setGroupInfoOpen(false);
+            handleArchiveChat(activeChat.id, true);
+            onSelectChat(null);
+          }}
+          onOpenUserProfile={openUserProfile}
+          onMessageGroupMember={handleMessageGroupMember}
+          onOpenLightbox={setLightboxImage}
+          onPreviewFile={setPreviewFile}
+          onScrollToMessage={scrollToMessage}
+          onError={setSendError}
+        />
       )}
 
       {/* Secure View-Once Photo / Voice Note Modal */}
       {activeViewOnceModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="View-once media"
-          className="fixed inset-0 z-50 bg-black/95 text-white flex flex-col items-center justify-between p-4 sm:p-6"
-        >
-          <div className="w-full max-w-xl flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-full border-2 border-dashed border-brand text-success flex items-center justify-center text-xs font-bold shrink-0">
-                1
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold truncate">
-                  {activeViewOnceModal.senderName}
-                </p>
-                <p className="text-[12px] text-ink-muted truncate">
-                  {activeViewOnceModal.kind === 'voice'
-                    ? 'View-once voice message'
-                    : 'View-once photo'}{' '}
-                  · Hidden after opening. This is not a guarantee that the media is erased from the server, and it cannot prevent screenshots or recording.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveViewOnceModal(null)}
-              aria-label="Close view-once media"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 w-full max-w-xl flex items-center justify-center py-6">
-            {activeViewOnceModal.kind === 'image' && activeViewOnceModal.mediaData ? (
-              <SignedChatImage
-                src={activeViewOnceModal.mediaData}
-                alt="View-once photo"
-                className="max-h-[72dvh] w-auto rounded-2xl object-contain shadow-overlay select-none"
-              />
-            ) : activeViewOnceModal.kind === 'voice' && activeViewOnceModal.audioData ? (
-              <div className="w-full max-w-md rounded-[28px] bg-[#141a17] border border-white/10 p-6 space-y-4">
-                <div className="flex items-center gap-2 text-success text-xs font-semibold">
-                  <Volume2 className="w-4 h-4" />
-                  <span>Listen once before closing</span>
-                </div>
-                <VoiceNotePlayer
-                  src={activeViewOnceModal.audioData}
-                  durationSec={activeViewOnceModal.durationSec}
-                  inverted={true}
-                />
-              </div>
-            ) : null}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setActiveViewOnceModal(null)}
-            className="min-h-[44px] px-6 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm font-semibold cursor-pointer"
-          >
-            Done
-          </button>
-        </div>
+        <ViewOnceMediaModal
+          payload={activeViewOnceModal}
+          onClose={() => setActiveViewOnceModal(null)}
+        />
       )}
 
       {/* Fullscreen Image Lightbox */}
       {lightboxImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Image preview"
-          onClick={() => setLightboxImage(null)}
-          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl flex flex-col items-center gap-3"
-          >
-            <div className="w-full flex items-center justify-between text-white">
-              <span className="text-xs font-mono truncate">{lightboxImage.fileName}</span>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const url = await getSignedChatFileUrl(lightboxImage.src);
-                      await downloadDataUrl(url, lightboxImage.fileName);
-                    } catch (err) {
-                      setSendError(
-                        err instanceof Error ? err.message : 'Unable to download image.'
-                      );
-                    }
-                  }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/15 px-4 text-[13px] font-semibold text-white hover:bg-white/25"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLightboxImage(null)}
-                  aria-label="Close image preview"
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-            <SignedChatImage
-              src={lightboxImage.src}
-              alt={lightboxImage.fileName}
-              className="max-h-[78dvh] w-auto rounded-2xl object-contain shadow-overlay"
-            />
-            {lightboxImage.caption && (
-              <p className="text-[14px] text-white/80 text-center max-w-lg">
-                {lightboxImage.caption}
-              </p>
-            )}
-          </div>
-        </div>
+        <ImageLightboxModal
+          image={lightboxImage}
+          onClose={() => setLightboxImage(null)}
+          onDownloadError={setSendError}
+        />
       )}
 
       {/* Contact / User Profile Modal */}
@@ -7081,250 +5589,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       {/* Live Class Radar & Exam Countdown Broadcaster Modal */}
       {radarModalOpen && activeChat && activeChat.type !== 'dm' && canBroadcastRadar && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Broadcast live class radar and exam countdown"
-          onClick={() => !radarSaving && setRadarModalOpen(false)}
-          className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line p-5 sm:p-6 space-y-4 shadow-overlay"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-brand-subtle dark:bg-brand-subtle/70 text-brand flex items-center justify-center shrink-0">
-                  <Radio className="w-5 h-5" />
-                </span>
-                <div>
-                  <h3 className="text-base font-bold text-ink">
-                    Live Class Radar &amp; Exam Countdown
-                  </h3>
-                  <p className="text-xs text-ink-muted truncate">
-                    Broadcast instant status to {getChatDisplayTitle(activeChat)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                disabled={radarSaving}
-                onClick={() => setRadarModalOpen(false)}
-                aria-label="Close live radar modal"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {radarFormError && (
-              <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/60 border border-danger-line dark:border-danger/70 px-3 py-2 text-xs text-danger">
-                {radarFormError}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveRadar} className="space-y-3.5">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-ink-soft">
-                  Quick Status Preset
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {(Object.keys(RADAR_STATUS_LABELS) as RadarStatusType[]).map((key) => {
-                    const selected = radarStatusDraft === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setRadarStatusDraft(key)}
-                        className={`min-h-[48px] rounded-[18px] border px-3.5 text-left text-[14px] font-semibold transition-colors ${
-                          selected
-                            ? 'border-transparent chip-selected'
-                            : 'border-line bg-surface text-ink-2 hover:text-ink'
-                        }`}
-                      >
-                        {RADAR_STATUS_LABELS[key]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="radarCourseInput"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Course Code (optional)
-                  </label>
-                  <input
-                    id="radarCourseInput"
-                    type="text"
-                    maxLength={24}
-                    value={radarCourseDraft}
-                    onChange={(e) => setRadarCourseDraft(e.target.value)}
-                    placeholder="e.g., CSC 301"
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="radarVenueInput"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
-                    Venue / Hall
-                  </label>
-                  <input
-                    id="radarVenueInput"
-                    type="text"
-                    maxLength={100}
-                    value={radarVenueDraft}
-                    onChange={(e) => setRadarVenueDraft(e.target.value)}
-                    placeholder="e.g., Science Complex Twin Hall"
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  'Science Complex Twin Hall',
-                  'SLT Hall',
-                  'ETF Lecture Theatre',
-                  'New Lecture Theatre',
-                  'Main Library',
-                ].map((presetVenue) => (
-                  <button
-                    key={presetVenue}
-                    type="button"
-                    onClick={() => setRadarVenueDraft(presetVenue)}
-                    className={`min-h-[44px] rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${
-                      radarVenueDraft === presetVenue
-                        ? 'border-transparent chip-selected'
-                        : 'border-line bg-surface text-ink-2'
-                    }`}
-                  >
-                    {presetVenue}
-                  </button>
-                ))}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="radarNoteInput"
-                    className="text-xs font-semibold text-ink-soft"
-                  >
-                    Short Update Note (optional)
-                  </label>
-                  <span className="text-[12px] font-mono tabular-nums text-ink-muted">
-                    {radarNoteDraft.length} / 200
-                  </span>
-                </div>
-                <input
-                  id="radarNoteInput"
-                  type="text"
-                  maxLength={200}
-                  value={radarNoteDraft}
-                  onChange={(e) => setRadarNoteDraft(e.target.value)}
-                  placeholder="e.g., Dr. Bello just arrived — attendance sheet moving now"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-brand"
-                />
-              </div>
-
-              <div className="rounded-2xl bg-sunken border border-line/70 dark:border-line p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-ink dark:text-ink-soft">
-                    <Timer className="w-4 h-4 text-info" />
-                    <span>Exam / Test Countdown Timer (optional)</span>
-                  </div>
-                  <div className="flex items-center gap-1 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const d = new Date(Date.now() + 2 * 3_600_000);
-                        setRadarExamAtDraft(toLocalDateTimeInputValue(d));
-                      }}
-                      className="min-h-[44px] rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:border-focus"
-                    >
-                      +2 Hours
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const d = new Date();
-                        d.setDate(d.getDate() + 1);
-                        d.setHours(9, 0, 0, 0);
-                        setRadarExamAtDraft(toLocalDateTimeInputValue(d));
-                      }}
-                      className="min-h-[44px] rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:border-focus"
-                    >
-                      Tomorrow 9 AM
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const d = new Date();
-                        d.setDate(d.getDate() + 7);
-                        d.setHours(9, 0, 0, 0);
-                        setRadarExamAtDraft(toLocalDateTimeInputValue(d));
-                      }}
-                      className="min-h-[44px] rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink hover:border-focus"
-                    >
-                      +7 Days
-                    </button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    maxLength={120}
-                    value={radarExamTitleDraft}
-                    onChange={(e) => setRadarExamTitleDraft(e.target.value)}
-                    placeholder="e.g., CHM 201 Midterm Exam"
-                    aria-label="Exam or test title"
-                    className="min-h-[44px] w-full rounded-[16px] border border-line bg-surface px-3.5 text-[14px] text-ink focus:border-focus focus:outline-none"
-                  />
-                  <input
-                    type="datetime-local"
-                    value={radarExamAtDraft}
-                    onChange={(e) => setRadarExamAtDraft(e.target.value)}
-                    aria-label="Exam date and time"
-                    className="min-h-[44px] w-full rounded-[16px] border border-line bg-surface px-3.5 text-[14px] text-ink focus:border-focus focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                {activeChat.radarStatus && (
-                  <button
-                    type="button"
-                    disabled={radarSaving}
-                    onClick={handleClearRadar}
-                    className="min-h-[44px] rounded-full border border-coral/30 bg-coral-soft px-4 text-[14px] font-semibold text-coral-ink"
-                  >
-                    Clear Radar
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={radarSaving}
-                  onClick={() => setRadarModalOpen(false)}
-                  className="flex-1 min-h-[44px] rounded-xl border border-line text-sm font-semibold text-ink-soft hover:bg-sunken cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={radarSaving}
-                  className="flex-1 min-h-[44px] rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-sm font-semibold cursor-pointer"
-                >
-                  {radarSaving ? 'Broadcasting...' : 'Broadcast Radar'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <LiveRadarModal
+          activeChat={activeChat}
+          displayTitle={getChatDisplayTitle(activeChat)}
+          radarStatusDraft={radarStatusDraft}
+          onStatusChange={setRadarStatusDraft}
+          radarCourseDraft={radarCourseDraft}
+          onCourseChange={setRadarCourseDraft}
+          radarVenueDraft={radarVenueDraft}
+          onVenueChange={setRadarVenueDraft}
+          radarNoteDraft={radarNoteDraft}
+          onNoteChange={setRadarNoteDraft}
+          radarExamTitleDraft={radarExamTitleDraft}
+          onExamTitleChange={setRadarExamTitleDraft}
+          radarExamAtDraft={radarExamAtDraft}
+          onExamAtChange={setRadarExamAtDraft}
+          radarFormError={radarFormError}
+          radarSaving={radarSaving}
+          onSave={handleSaveRadar}
+          onClear={handleClearRadar}
+          onClose={() => setRadarModalOpen(false)}
+        />
       )}
 
       <FilePreviewModal
@@ -7332,196 +5617,5 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         onClose={() => setPreviewFile(null)}
       />
     </div>
-  );
-};
-
-interface CallsSheetProps {
-  open: boolean;
-  currentUser: AppUser;
-  onClose: () => void;
-  canCall: boolean;
-  onCall?: (target: AppUser) => Promise<void> | void;
-  onOpenDm: (target: AppUser) => Promise<void> | void;
-}
-
-const CallsSheet: React.FC<CallsSheetProps> = ({
-  open,
-  currentUser,
-  onClose,
-  canCall,
-  onCall,
-  onOpenDm,
-}) => {
-  const [filter, setFilter] = useState<'all' | 'missed'>('all');
-  const [entries, setEntries] = useState<CallHistoryEntry[]>([]);
-  const [peers, setPeers] = useState<Record<string, AppUser>>({});
-  const [loading, setLoading] = useState(false);
-  const [busyPeerId, setBusyPeerId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const rows = await fetchRecentCallHistory(currentUser.uid);
-        if (!active) return;
-        setEntries(rows);
-        const peerIds = Array.from(
-          new Set(
-            rows.map((r) => (r.callerId === currentUser.uid ? r.receiverId : r.callerId))
-          )
-        ).filter(Boolean);
-        if (peerIds.length > 0) {
-          const profiles = await resolveProfilesByIds(peerIds);
-          if (active) setPeers(profiles);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    void load();
-    const unsubscribe = onSyncSignal(['calls'], () => void load());
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [open, currentUser.uid]);
-
-  const isMissedEntry = (entry: CallHistoryEntry) =>
-    entry.status === 'missed' ||
-    (entry.callerId !== currentUser.uid && entry.durationSec === 0 && entry.status !== 'ringing');
-
-  const visible = entries.filter((entry) => (filter === 'all' ? true : isMissedEntry(entry)));
-
-  return (
-    <GlassSheet
-      open={open}
-      onClose={onClose}
-      title="Calls"
-      subtitle={canCall ? 'Tap a name to message, or the phone to call back' : 'Recent voice calls'}
-    >
-      <div className="space-y-3">
-        <GlassSegmented
-          value={filter}
-          onChange={(next) => {
-            haptic('selection');
-            setFilter(next);
-          }}
-          label="Filter call history"
-          items={[
-            { key: 'all', label: 'All', count: entries.length || undefined },
-            { key: 'missed', label: 'Missed', count: entries.filter(isMissedEntry).length || undefined },
-          ]}
-        />
-
-        {loading && entries.length === 0 ? (
-          <div className="space-y-1" aria-label="Loading calls">
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex items-center gap-3 p-3" aria-hidden="true">
-                <div className="h-12 w-12 animate-pulse rounded-full bg-sunken" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sunken" />
-                  <div className="h-3 w-1/3 animate-pulse rounded-full bg-sunken" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="rounded-card border border-line bg-surface px-5 py-8 text-center">
-            <p className="text-[20px] font-medium text-ink">
-              {filter === 'missed' ? 'No missed calls.' : 'No calls yet.'}
-            </p>
-            <p className="mt-1 text-[14px] text-ink-2">
-              {filter === 'missed'
-                ? 'You have answered every call.'
-                : 'Voice calls with classmates and staff will appear here.'}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-card border border-line bg-surface divide-y divide-line">
-            {visible.map((entry) => {
-              const outgoing = entry.callerId === currentUser.uid;
-              const peerId = outgoing ? entry.receiverId : entry.callerId;
-              const peer = peers[peerId];
-              const missed = isMissedEntry(entry);
-              const statusLabel =
-                entry.status === 'ringing'
-                  ? outgoing
-                    ? 'Ringing…'
-                    : 'Incoming call'
-                  : entry.durationSec > 0
-                    ? `${outgoing ? 'Outgoing' : 'Incoming'} · ${formatCallLogDuration(entry.durationSec)}`
-                    : outgoing
-                      ? entry.status === 'declined'
-                        ? 'Declined'
-                        : 'Cancelled'
-                      : 'Missed call';
-              return (
-                <div key={entry.id} className="flex min-h-[68px] items-center gap-3 px-3 py-2.5">
-                  <button
-                    type="button"
-                    disabled={!peer || busyPeerId === peerId}
-                    onClick={() => {
-                      if (peer) void onOpenDm(peer);
-                    }}
-                    className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-60"
-                  >
-                    <UserAvatar
-                      name={peer?.fullName || 'GSU Member'}
-                      photoURL={peer?.photoURL}
-                      avatarId={peer?.avatarId}
-                      size="lg"
-                      roundedClass="rounded-full"
-                      fallbackClassName="bg-sunken text-ink"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-bold text-ink">
-                        {peer?.fullName || 'Loading…'}
-                      </span>
-                      <span
-                        className={`mt-0.5 flex items-center gap-1 text-[13px] font-medium ${
-                          missed ? 'text-coral-ink' : 'text-ink-2'
-                        }`}
-                      >
-                        {outgoing ? (
-                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        <span className="truncate">{statusLabel}</span>
-                      </span>
-                    </span>
-                  </button>
-                  <span className="shrink-0 text-[12px] tabular-nums text-ink-3">
-                    {formatShortTime(entry.createdAt)}
-                  </span>
-                  {canCall && onCall && (
-                    <button
-                      type="button"
-                      disabled={!peer || busyPeerId === peerId}
-                      onClick={async () => {
-                        if (!peer) return;
-                        haptic('light');
-                        setBusyPeerId(peerId);
-                        try {
-                          await onCall(peer);
-                        } finally {
-                          setBusyPeerId(null);
-                        }
-                      }}
-                      aria-label={`Call ${peer?.fullName || 'back'}`}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft text-brand disabled:opacity-50"
-                    >
-                      <Phone className="h-[18px] w-[18px]" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </GlassSheet>
   );
 };
