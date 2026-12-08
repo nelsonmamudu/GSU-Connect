@@ -166,8 +166,10 @@ test('the download page points at the APK and keeps the install and non-affiliat
 
   // The Google Play Protect step: an outside-Google-Play scan prompt is expected.
   assert.match(page, /Google Play Protect/);
+  assert.match(page, /If Android shows/);
   assert.match(page, /App scan recommended/);
   assert.match(page, /Scan app/);
+  assert.match(page, /continue\s+with/);
 
   // The unknown-app warning, expected outside Google Play, on first install and updates.
   assert.match(page, /unknown-app warning/);
