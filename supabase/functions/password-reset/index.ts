@@ -35,6 +35,14 @@ const IP_MAX_REQUESTS = 10;
 const IDENTIFIER_MAX_REQUESTS = 3;
 const RESPONSE_FLOOR_MS = 350;
 
+// Destination ceilings, per 24 hours. Two budgets rather than one: a single
+// total-per-inbox cap is a silent lockout, because refusing answers exactly
+// like sending and anyone who knows an identifier for an account can spend the
+// whole day's allowance. See the charge site below.
+const DESTINATION_WINDOW_SECONDS = 86400;
+const DESTINATION_PER_CALLER_MAX = 5; // 5 sends to one inbox from one caller
+const DESTINATION_TOTAL_MAX = 20; // 20 sends to one inbox from everyone
+
 // In-memory fallback sliding-window limiter (used if DB rate-limit RPC is unavailable)
 const memoryBuckets = new Map<string, number[]>();
 
@@ -78,6 +86,43 @@ async function normHash(txt: string): Promise<string> {
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+/**
+ * The canonical identity of an inbox, mirroring
+ * phase1_private.recovery_email_key(text) — the database's single source of
+ * truth for "is this the same mailbox?" (20261125_verified_recovery_email.sql).
+ * It cannot be called from here: it lives in phase1_private, which PostgREST
+ * does not expose, and the destination ledger takes a caller-supplied hash
+ * precisely so this function can normalise before hashing. So the rules are
+ * restated here and must be kept in step:
+ *
+ *   trim + lowercase everywhere; for gmail.com and googlemail.com also drop
+ *   any +tag and every dot from the local part and map the domain to
+ *   gmail.com; every other domain keeps its local part verbatim. A local part
+ *   that collapses to nothing falls back to the trimmed address, so distinct
+ *   inputs never collide on one empty key.
+ *
+ * Without this, one mailbox gets a fresh 24-hour budget for every alias it can
+ * be spelled with (a.b+1@gmail.com, ab@gmail.com, googlemail.com...), which is
+ * exactly the budget the ceiling exists to bound.
+ */
+function recoveryEmailKey(email: string): string {
+  const canonical = email.trim().toLowerCase();
+  const at = canonical.indexOf('@');
+  if (at < 1) return canonical; // no local part to canonicalise
+  let local = canonical.slice(0, at);
+  const domain = canonical.slice(at + 1);
+
+  if (domain !== 'gmail.com' && domain !== 'googlemail.com') {
+    return `${local}@${domain}`;
+  }
+
+  const plus = local.indexOf('+');
+  if (plus > -1) local = local.slice(0, plus);
+  local = local.replace(/\./g, '');
+  if (local === '') return canonical;
+  return `${local}@gmail.com`;
 }
 
 /**
@@ -345,23 +390,57 @@ const handler = async (req: Request): Promise<Response> => {
         return genericSuccess();
       }
 
-      // 1b. Per-destination ceiling, counted on a hash of the normalised
-      // address. The resolver may now fall back to the address an account gave
-      // at sign-up — an address nobody has proved they own — so one inbox has
-      // to be bounded independently of the caller's IP and identifier.
-      // A missing RPC (this migration not applied yet) or a ledger failure
-      // leaves delivery allowed, exactly like the rate-limit fallback above:
-      // this is a spam guard, not an authentication check.
-      const destinationHash = await normHash(toEmail);
-      const { data: destinationAllowed, error: destinationError } = await admin.rpc(
-        'consume_reset_destination_limit',
-        { p_destination_hash: destinationHash, p_window_seconds: 86400, p_max: 5 }
-      );
-      if (destinationError) {
-        console.error('password-reset: destination limit unavailable', destinationError.code ?? 'unknown');
-      } else if (destinationAllowed === false) {
-        await waitResponseFloor(startedAt);
-        return genericSuccess();
+      // 1b. Destination ceilings, counted on a hash of the CANONICAL address.
+      // The resolver may now fall back to the address an account gave at
+      // sign-up — an address nobody has proved they own — so one inbox has to
+      // be bounded independently of the caller's IP and identifier.
+      //
+      // Two budgets, not one. A refusal answers exactly like a send, so a
+      // single total-per-inbox cap is a lockout: whoever knows one identifier
+      // for an account (a matric number is not a secret) can spend the whole
+      // day's allowance and the owner's request is silently dropped. Charging
+      // each caller separately gives the owner a budget no third party can
+      // spend, while the total still stops one inbox being used as a spam sink:
+      //
+      //   per caller: 5 / 24h        (one caller, one inbox)
+      //   per inbox:  20 / 24h       (every caller together)
+      //
+      // The caller bucket is charged FIRST, so a request it refuses never
+      // spends the shared allowance. An unknown caller IP falls back to the
+      // shared bucket alone — the tighter bound that can be proved for it.
+      //
+      // A missing RPC (migration not applied yet) or a ledger failure leaves
+      // delivery allowed, exactly like the rate-limit fallback above: this is a
+      // spam guard, not an authentication check. The hashes are domain
+      // separated so a caller bucket can never collide with an inbox bucket.
+      const destinationKey = recoveryEmailKey(toEmail);
+      const destinationBudgets: { hash: string; max: number }[] = [];
+      if (ipHash) {
+        destinationBudgets.push({
+          hash: await normHash(`password-reset-dest-caller:${ipHash}:${destinationKey}`),
+          max: DESTINATION_PER_CALLER_MAX,
+        });
+      }
+      destinationBudgets.push({
+        hash: await normHash(destinationKey),
+        max: DESTINATION_TOTAL_MAX,
+      });
+
+      for (const budget of destinationBudgets) {
+        const { data: destinationAllowed, error: destinationError } = await admin.rpc(
+          'consume_reset_destination_limit',
+          {
+            p_destination_hash: budget.hash,
+            p_window_seconds: DESTINATION_WINDOW_SECONDS,
+            p_max: budget.max,
+          }
+        );
+        if (destinationError) {
+          console.error('password-reset: destination limit unavailable', destinationError.code ?? 'unknown');
+        } else if (destinationAllowed === false) {
+          await waitResponseFloor(startedAt);
+          return genericSuccess();
+        }
       }
 
       // 2. Generate a Supabase password-recovery link for the auth account.

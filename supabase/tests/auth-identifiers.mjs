@@ -191,5 +191,61 @@ export async function testAuthIdentifiers(db) {
   assert.equal((await db.query(`select count(*)::int as n from public.resolve_password_reset_account('replacement@example.com')`)).rows[0].n, 1);
   await superq('select 1');
 
-  console.log('Auth identifiers: matric/staff/verified-email login and reset passed; sign-up-address fallback and destination ceiling passed; synthetic gsuconnect.app destinations and phone lookup denied; private keyed-HMAC and grants passed.');
+  // --- legacy resolver revoked (20261248) ------------------------------------
+  // The production baseline still carries the pre-resolver function, which
+  // hands any client a user's login address and recovery address. It is
+  // recreated here in its production shape and granted to the roles Supabase
+  // gives EXECUTE by default, so the migration's revoke is checked against a
+  // function that is actually reachable.
+  await superq(`
+    create or replace function public.resolve_password_reset_recovery_email(p_email text)
+    returns table (auth_email text, recovery_email text)
+    language sql stable security definer set search_path = '' as $$
+      with matches as (
+        select a.user_id, a.email
+          from public.account_recovery a
+         where lower(btrim(a.email)) = lower(btrim(p_email))
+           and char_length(btrim(p_email)) between 5 and 120
+         limit 2
+      )
+      select u.email::text, btrim(m.email)
+        from matches m
+        join auth.users u on u.id = m.user_id
+       where (select count(*) from matches) = 1
+         and nullif(btrim(u.email), '') is not null;
+    $$;
+    grant execute on function public.resolve_password_reset_recovery_email(text)
+      to anon, authenticated;
+  `);
+  assert.equal(
+    await val(`select count(*)::int from public.resolve_password_reset_recovery_email('signup-only@example.com')`),
+    1,
+    'the legacy resolver is reachable before the revoke'
+  );
+  const revoke = readFileSync(
+    new URL('../migrations/20261248_revoke_legacy_reset_resolver.sql', import.meta.url),
+    'utf8'
+  );
+  await superq(revoke);
+  for (const role of ['anon', 'authenticated']) {
+    assert.equal(
+      await val(`select has_function_privilege('${role}', 'public.resolve_password_reset_recovery_email(text)', 'execute')`),
+      false,
+      `${role} must not execute the legacy resolver`
+    );
+    await db.exec(`reset role;set role ${role}`);
+    await assert.rejects(
+      db.query(`select * from public.resolve_password_reset_recovery_email('signup-only@example.com')`),
+      /permission denied/i
+    );
+  }
+  // service_role keeps it, so an operator can still inspect it by hand.
+  await db.exec('reset role;set role service_role');
+  assert.equal(
+    (await db.query(`select count(*)::int as n from public.resolve_password_reset_recovery_email('signup-only@example.com')`)).rows[0].n,
+    1
+  );
+  await superq('select 1');
+
+  console.log('Auth identifiers: matric/staff/verified-email login and reset passed; sign-up-address fallback and destination ceiling passed; legacy resolve_password_reset_recovery_email revoked from anon/authenticated (service_role kept); synthetic gsuconnect.app destinations and phone lookup denied; private keyed-HMAC and grants passed.');
 }
