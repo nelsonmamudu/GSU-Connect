@@ -76,6 +76,9 @@ import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMo
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
 import {
+  DEFAULT_GLASS_LEVEL,
+  glassLevelValueText,
+  setGlassLevel,
   setReduceMotion,
   setReduceTransparency,
   setTextScale,
@@ -912,6 +915,76 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             }
           />
         </ListGroup>
+
+        <section>
+          <GroupLabel>Liquid Glass</GroupLabel>
+          <div className="gx-card space-y-3.5 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            <div
+              aria-hidden="true"
+              className="relative overflow-hidden rounded-[18px] border border-line bg-canvas px-3.5 py-3"
+              style={{ backgroundImage: 'var(--wash)' }}
+            >
+              <div className="pointer-events-none absolute -left-4 -top-4 h-20 w-24 rounded-full bg-brand-fill/35" />
+              <div className="pointer-events-none absolute -bottom-5 right-3 h-20 w-24 rounded-full bg-gold/45" />
+              <div className="relative flex flex-wrap items-center justify-between gap-2">
+                <span className="glass-pill inline-flex min-h-[34px] items-center gap-1.5 px-3 text-[12px] font-semibold text-ink">
+                  <span className="h-2 w-2 rounded-full bg-brand-fill" />
+                  Pulse · Live
+                </span>
+                <div className="glass gx-tabbar flex items-center gap-1 rounded-full p-1">
+                  <span className="rounded-full bg-tint-bg px-2.5 py-1 text-[12px] font-semibold text-brand">
+                    Pulse
+                  </span>
+                  <span className="px-2.5 py-1 text-[12px] font-medium text-ink-2">
+                    Chats
+                  </span>
+                  <span className="px-2.5 py-1 text-[12px] font-medium text-ink-2">
+                    Campus
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-ink-2">Clearer</span>
+                {display.glassLevel !== DEFAULT_GLASS_LEVEL &&
+                  !display.reduceTransparency &&
+                  !display.increaseContrast && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        haptic('light');
+                        setGlassLevel(DEFAULT_GLASS_LEVEL);
+                      }}
+                      className="gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 text-[13px] font-semibold text-brand"
+                    >
+                      Reset
+                    </button>
+                  )}
+                <span className="text-[13px] font-medium text-ink-2">Frosted</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={display.glassLevel}
+                disabled={display.reduceTransparency || display.increaseContrast}
+                aria-label="Glass level"
+                aria-valuetext={glassLevelValueText(display.glassLevel)}
+                onChange={(e) => setGlassLevel(Number(e.target.value))}
+                className="h-11 w-full cursor-pointer accent-[var(--brand-fill)] disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+
+            <p className="text-[13px] leading-snug text-ink-2">
+              {display.reduceTransparency || display.increaseContrast
+                ? 'Not used while Reduce transparency or Increase contrast is on.'
+                : 'Adjusts floating navigation bars, sheets and controls.'}
+            </p>
+          </div>
+        </section>
 
         <section>
           <GroupLabel>Text size</GroupLabel>

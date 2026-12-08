@@ -72,6 +72,8 @@
 :root {
   /* Dynamic Type multiplier (S .9 · M 1 · L 1.12 · XL 1.25 — Final §12). */
   --ts: 1;
+  /* Liquid Glass frosting level (0 Clearer · 0.6 Balanced default · 1 Frosted). */
+  --glass-level: 0.6;
 
   /* Surfaces & ink (Final --bg / --card / --card2 / --l1). */
   --bg: #f2f4f1;
@@ -126,10 +128,11 @@
   --night: #070a08;
   --night-2: #151917;
 
-  /* Liquid Glass fills (material rules live only in glass.css). */
-  --glass-fill: rgba(255, 255, 255, 0.56);
-  --glass-fill-strong: rgba(255, 255, 255, 0.84);
-  --glass-bar-fill: rgba(250, 251, 250, 0.94);
+  /* Liquid Glass fills (material rules live only in glass.css).
+     At --glass-level: 0.6 (default), alphas resolve identically to 0.56 / 0.84 / 0.94. */
+  --glass-fill: rgba(255, 255, 255, calc(0.38 + var(--glass-level, 0.6) * 0.30));
+  --glass-fill-strong: rgba(255, 255, 255, calc(0.75 + var(--glass-level, 0.6) * 0.15));
+  --glass-bar-fill: rgba(250, 251, 250, calc(0.88 + var(--glass-level, 0.6) * 0.10));
   --glass-dark-fill: rgba(11, 14, 13, 0.46);
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.95);
@@ -219,9 +222,10 @@ html.dark {
   --night: #040605;
   --night-2: #101412;
 
-  --glass-fill: rgba(38, 44, 41, 0.55);
-  --glass-fill-strong: rgba(38, 44, 41, 0.84);
-  --glass-bar-fill: rgba(18, 22, 20, 0.94);
+  /* At --glass-level: 0.6 (default), dark alphas resolve identically to 0.55 / 0.84 / 0.94. */
+  --glass-fill: rgba(38, 44, 41, calc(0.37 + var(--glass-level, 0.6) * 0.30));
+  --glass-fill-strong: rgba(38, 44, 41, calc(0.75 + var(--glass-level, 0.6) * 0.15));
+  --glass-bar-fill: rgba(18, 22, 20, calc(0.88 + var(--glass-level, 0.6) * 0.10));
   --glass-dark-fill: rgba(8, 10, 9, 0.56);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-top: rgba(255, 255, 255, 0.22);
@@ -326,9 +330,9 @@ html.dark[data-increase-contrast="true"] {
   --pink: #ff2d55;
   --pink-soft: #fdeaf0;
   --pink-ink: #b81d43;
-  --glass-fill: rgba(255, 255, 255, 0.56);
-  --glass-fill-strong: rgba(255, 255, 255, 0.84);
-  --glass-bar-fill: rgba(250, 251, 250, 0.94);
+  --glass-fill: rgba(255, 255, 255, calc(0.38 + var(--glass-level, 0.6) * 0.30));
+  --glass-fill-strong: rgba(255, 255, 255, calc(0.75 + var(--glass-level, 0.6) * 0.15));
+  --glass-bar-fill: rgba(250, 251, 250, calc(0.88 + var(--glass-level, 0.6) * 0.10));
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-top: rgba(255, 255, 255, 0.95);
   --glass-shadow:
