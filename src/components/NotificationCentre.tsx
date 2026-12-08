@@ -48,7 +48,7 @@ function timeLabel(iso: string): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days}d`;
-  return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**

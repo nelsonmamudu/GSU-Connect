@@ -1231,7 +1231,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <div className="space-y-3 p-4">
                     {!isLecturerReq && <><p className="text-[12px] font-semibold text-ink-soft">Student requested {formatLevelLabel(user.level, user.is_alumni)}</p>{cohortPicker(user)}</>}
                     {isAdmin && (
-                      <div className="flex items-center justify-between gap-3 bg-sunken dark:bg-sunken/70 rounded-2xl px-3.5 py-2 border border-line dark:border-line/80">
+                      <div className="flex items-center justify-between gap-3 bg-sunken rounded-2xl px-3.5 py-2 border border-line dark:border-line/80">
                         <label
                           htmlFor={`approve-role-${user.uid}`}
                           className="text-xs font-semibold text-ink-body dark:text-ink-soft whitespace-nowrap"
@@ -1258,7 +1258,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-sunken/70 px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-sunken px-3 py-2">
                       <span className="min-w-0">
                         <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-ink-muted">
                           Evidence
@@ -1457,7 +1457,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                       </span>
                     </div>
 
-                    <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line dark:border-line/80 p-3.5 text-sm text-ink dark:text-ink-soft whitespace-pre-wrap">
+                    <div className="rounded-2xl bg-sunken border border-line dark:border-line/80 p-3.5 text-sm text-ink dark:text-ink-soft whitespace-pre-wrap">
                       {report.messageText}
                     </div>
 
@@ -2134,7 +2134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 University Email Domain
               </h3>
               <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                Optional GSU email domain suggested during sign-up (e.g., for campus email login). Student submissions go to authorized reviewers. Only admins decide lecturer and staff applications. This suggestion does not change the verified staff email domain.
+                Optional GSU email domain suggested during sign-up (e.g., for campus email login). Student submissions go to authorised reviewers. Only admins decide lecturer and staff applications. This suggestion does not change the verified staff email domain.
               </p>
             </div>
           </div>
@@ -2403,7 +2403,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </button>
             </div>
 
-            <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line/80 dark:border-line p-3 flex items-center justify-center min-h-[240px]">
+            <div className="rounded-2xl bg-sunken border border-line/80 dark:border-line p-3 flex items-center justify-center min-h-[240px]">
               {idCardModal.loading ? (
                 <p className="text-xs text-ink-muted">
                   Loading private verification file...

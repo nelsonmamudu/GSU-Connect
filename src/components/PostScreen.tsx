@@ -68,7 +68,7 @@ function relativeStamp(value: Timestamp | string | undefined): string {
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d`;
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**
@@ -453,6 +453,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
           </div>
         ) : (
           <p
+            /* type-allow: whisper-quote */
             className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.38] ${
               isNamed ? 'text-[17px] text-ink' : 'font-serif text-[22px] text-ink'
             }`}

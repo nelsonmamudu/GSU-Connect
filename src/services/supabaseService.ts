@@ -3985,7 +3985,7 @@ export async function createCalendarEvent(
   input: SaveCalendarEventInput
 ): Promise<void> {
   if (!isContentModeratorRole(author.dbRole || author.role)) {
-    throw new Error('Only authorized staff and student representatives can post timetable entries.');
+    throw new Error('Only authorised staff and student representatives can post timetable entries.');
   }
   const title = clampStr(input.title, 140);
   const description = clampStr(input.description, 1000);
@@ -4046,7 +4046,7 @@ export async function updateCalendarEvent(
   input: SaveCalendarEventInput
 ): Promise<void> {
   if (!isContentModeratorRole(author.dbRole || author.role)) {
-    throw new Error('Only authorized staff and student representatives can update timetable entries.');
+    throw new Error('Only authorised staff and student representatives can update timetable entries.');
   }
   const title = clampStr(input.title, 140);
   const description = clampStr(input.description, 1000);
@@ -4523,7 +4523,7 @@ export async function updateChatLiveRadar(
 ): Promise<void> {
   if (!chatId || !actor.uid) return;
   if (!isContentModeratorRole(actor.dbRole || actor.role)) {
-    throw new Error('Only authorized staff and student representatives can broadcast live radar updates.');
+    throw new Error('Only authorised staff and student representatives can broadcast live radar updates.');
   }
 
   const courseCode = clampStr((input.radarCourseCode || '').toUpperCase(), 24);

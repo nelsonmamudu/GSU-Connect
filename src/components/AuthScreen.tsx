@@ -158,7 +158,7 @@ function WelcomeStack() {
 
       <div className="mt-4 flex w-full flex-col gap-2.5 lg:mt-6 lg:gap-3">
         {/* 1 · Official notice — lock-screen style notification */}
-        <div className="glass-strong gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start lg:max-w-[310px]">
+        <div className="gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[310px]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
             <Megaphone className="h-[18px] w-[18px]" />
           </span>
@@ -167,7 +167,7 @@ function WelcomeStack() {
               <span className="truncate text-[12px] font-semibold text-ink-2">Notice · Faculty</span>
               <span className="shrink-0 text-[11px] text-ink-3">now</span>
             </div>
-            <p className="mt-0.5 font-serif text-[14.5px] font-bold leading-[1.2] text-ink">
+            <p className="mt-0.5 text-[14.5px] font-bold leading-[1.2] text-ink">
               CSC 205 moves to Lecture Hall B
             </p>
             <p className="mt-0.5 text-[12px] leading-snug text-ink-2">Room change · Monday 8:00 AM</p>
@@ -179,7 +179,7 @@ function WelcomeStack() {
           className="gx-float-card w-[90%] max-w-[286px] rotate-1 self-end lg:max-w-[306px]"
           style={{ animationDelay: '-2s' }}
         >
-          <div className="glass-strong gx-chat-card">
+          <div className="gx-chat-card border border-line bg-surface shadow-raised">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f7c948] to-[#e5a00d] text-[12px] font-bold text-[#3a2a00]">
               IS
             </span>
@@ -192,7 +192,7 @@ function WelcomeStack() {
                 <span className="shrink-0 text-[11px] text-ink-3">2m ago</span>
               </div>
               <div className="gx-chat-bubble mt-1.5">
-                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6 📚</p>
+                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6.</p>
                 <span className="mt-0.5 flex items-center justify-end gap-0.5 text-[10.5px] text-ink-3">
                   12:24
                   <Check className="h-3 w-3 text-brand" strokeWidth={2.4} />
@@ -204,7 +204,7 @@ function WelcomeStack() {
 
         {/* 3 · Next class — timetable reminder notification */}
         <div
-          className="glass-strong gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start lg:max-w-[286px]"
+          className="gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[286px]"
           style={{ animationDelay: '-4s' }}
         >
           <IconTile icon={Clock} tone="green" size="sm" />

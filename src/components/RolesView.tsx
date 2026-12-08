@@ -66,7 +66,7 @@ function endOfTerm(days: string): string | null {
 
 function shortDate(value: string | null): string {
   if (!value) return 'no expiry';
-  return new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function scopeText(tier: string, value: string | null): string {

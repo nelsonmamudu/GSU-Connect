@@ -659,7 +659,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           {reviewQueue.slice(0, 3).map((item) => (
             <div
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sunken/50 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-sunken px-3 py-2"
             >
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-ink">{item.title}</p>
@@ -774,6 +774,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       )}
                   </div>
 
+                  {/* type-allow: official-notice-headline */}
                   <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</h2>
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-2">
                     {item.body}
@@ -811,7 +812,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 </div>
 
                 {canReviewNotice(item) && (
-                  <div className="space-y-2 border-t border-line bg-sunken/60 px-4 py-3">
+                  <div className="space-y-2 border-t border-line bg-sunken px-4 py-3">
                     <p className="text-[12px] font-semibold text-ink-soft">Waiting for your review</p>
                     <input
                       type="text"

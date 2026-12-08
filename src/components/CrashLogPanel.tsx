@@ -19,7 +19,7 @@ function timeLabel(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**
@@ -140,7 +140,7 @@ export const CrashLogPanel: React.FC = () => {
                   )}
                 </button>
                 {open && (
-                  <div className="space-y-2 border-t border-line bg-sunken/60 px-4 py-3">
+                  <div className="space-y-2 border-t border-line bg-sunken px-4 py-3">
                     <p className="gx-label">Stack</p>
                     <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2.5 text-[12px] leading-relaxed text-ink-soft">
                       {report.stack || 'No stack was recorded for this report.'}

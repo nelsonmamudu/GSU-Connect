@@ -130,7 +130,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-surface/50 dark:bg-canvas/40">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-sunken">
           {filtered.length === 0 ? (
             <div className="py-12 text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-sunken text-ink-muted flex items-center justify-center mx-auto">

@@ -334,6 +334,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       className="mt-2 block min-h-[44px] w-full text-left"
       aria-label={`Read notice: ${notice.title}`}
     >
+      {/* type-allow: official-notice-headline */}
       <h3 className="font-serif text-[22px] font-bold leading-[1.18] text-ink">{notice.title}</h3>
     </button>
     <p className="mt-1 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
