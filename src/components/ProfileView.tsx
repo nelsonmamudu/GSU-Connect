@@ -37,6 +37,7 @@ import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { UserAvatar } from './UserAvatar';
@@ -110,6 +111,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [activityNonce, setActivityNonce] = useState(0);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'saved'>('posts');
   const [savedVersion, setSavedVersion] = useState(0);
 
@@ -127,17 +131,27 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([fetchMyConfessions().catch(() => []), fetchMoments().catch(() => [])]).then(
-      ([posts, moments]) => {
+    setActivityLoading(true);
+    setActivityError(null);
+    void Promise.all([fetchMyConfessions(), fetchMoments()])
+      .then(([posts, moments]) => {
         if (!alive) return;
         setMyPosts(posts);
         setMyMoments(moments.filter((m) => m.authorId === currentUser.uid));
-      }
-    );
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setActivityError(
+          err instanceof Error ? err.message : 'Could not load your recent activity.',
+        );
+      })
+      .finally(() => {
+        if (alive) setActivityLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [currentUser.uid]);
+  }, [currentUser.uid, activityNonce]);
 
   const showSavedToast = (message = 'Profile updated.') => {
     setSavedBannerText(message);
@@ -414,7 +428,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         />
 
         {meTab === 'posts' &&
-          (namedPosts.length > 0 ? (
+          (activityLoading && namedPosts.length === 0 ? (
+            <SkeletonRows label="Loading your posts…" rows={3} className="-mx-4" />
+          ) : activityError && namedPosts.length === 0 ? (
+            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <StateBlock
+                kind="error"
+                title="Could not load posts"
+                body={activityError}
+                actionLabel="Try again"
+                onAction={() => setActivityNonce((n) => n + 1)}
+              />
+            </div>
+          ) : namedPosts.length > 0 ? (
             <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
               {namedPosts.map((post) => (
                 <button
@@ -455,7 +481,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ))}
 
         {meTab === 'moments' &&
-          (myMoments.length > 0 ? (
+          (activityLoading && myMoments.length === 0 ? (
+            <SkeletonRows label="Loading your moments…" rows={2} variant="cards" className="-mx-4" />
+          ) : activityError && myMoments.length === 0 ? (
+            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <StateBlock
+                kind="error"
+                title="Could not load moments"
+                body={activityError}
+                actionLabel="Try again"
+                onAction={() => setActivityNonce((n) => n + 1)}
+              />
+            </div>
+          ) : myMoments.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
               {myMoments.map((moment) => (
                 <div

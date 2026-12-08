@@ -33,6 +33,7 @@ import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile } from './ui/IconTile';
+import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
 import { SheetPicker } from './ui/SheetPicker';
@@ -41,6 +42,9 @@ import { haptic } from '../lib/haptics';
 interface PeopleViewProps {
   currentUser: AppUser;
   approvedUsers: AppUser[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   chats?: ChatThread[];
   nowMs?: number;
   onlineUserIds?: Set<string>;
@@ -77,6 +81,9 @@ function formatOfflineLastSeen(diffMs: number): string {
 export const PeopleView: React.FC<PeopleViewProps> = ({
   currentUser,
   approvedUsers,
+  loading = false,
+  error = null,
+  onRetry,
   chats = [],
   nowMs = Date.now(),
   onlineUserIds,
@@ -796,17 +803,31 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
       {!isPartners && segment === 'study' && studyPartnerTools}
 
-      {filteredUsers.length === 0 ? (
-        <StateBlock
-          kind="empty"
-          icon={Users}
-          title={searchingRemote ? 'Searching campus directory…' : 'No matching members'}
-          body={
-            isPartners || segment === 'study'
-              ? 'Add your courses above or clear the course and level filters to meet more study partners.'
-              : 'Try another name, or change the faculty or role filter.'
-          }
-        />
+      {loading && approvedUsers.length === 0 ? (
+        <SkeletonRows label="Loading campus directory…" rows={5} className="-mx-4" />
+      ) : error && approvedUsers.length === 0 ? (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load campus directory"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
+        </div>
+      ) : filteredUsers.length === 0 ? (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="empty"
+            icon={Users}
+            title={searchingRemote ? 'Searching campus directory…' : 'No matching members'}
+            body={
+              isPartners || segment === 'study'
+                ? 'Add your courses above or clear the course and level filters to meet more study partners.'
+                : 'Try another name, or change the faculty or role filter.'
+            }
+          />
+        </div>
       ) : (
         <>
         <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">

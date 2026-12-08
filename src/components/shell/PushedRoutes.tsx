@@ -98,6 +98,9 @@ export interface PushedRoutesProps {
   resources: AcademicResource[];
   starredMessages: StarredMessage[];
   pendingUsers: AppUser[];
+  approvedUsersLoading?: boolean;
+  pendingUsersLoading?: boolean;
+  workspaceError?: string | null;
   canPublishNotice: boolean;
   canReview: boolean;
   canAccessAdmin: boolean;
@@ -175,6 +178,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           mode={activeTab === 'calendar' ? 'calendar' : 'timetable'}
           currentUser={currentUser}
           events={p.calendarEvents}
+          error={p.workspaceError}
+          onRetry={p.onRefreshWorkspace}
           departments={p.departments}
           {...more('hasMoreCalendarEvents')}
           composeNonce={p.scheduleComposeNonce}
@@ -228,6 +233,9 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         <LazyPeopleView
           currentUser={currentUser}
           approvedUsers={approvedUsers}
+          loading={p.approvedUsersLoading}
+          error={p.workspaceError}
+          onRetry={p.onRefreshWorkspace}
           chats={chats}
           nowMs={p.presenceNowMs}
           onlineUserIds={p.onlineUserIds}
@@ -320,6 +328,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
       <ReviewView
         currentUser={currentUser}
         pendingUsers={pendingUsers}
+        loading={p.pendingUsersLoading}
+        error={p.workspaceError}
         onDecided={p.onReviewDecided}
         onRefresh={p.onRefreshWorkspace}
         {...more('hasMorePendingUsers')}
