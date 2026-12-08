@@ -24,6 +24,8 @@ import {
   type UnmaskLogRow,
 } from '../services/grants';
 import type { AppUser } from '../types';
+import { Chip, ChipRow } from './ui/Chip';
+import { SheetPicker } from './ui/SheetPicker';
 
 interface RolesViewProps {
   currentUser: AppUser;
@@ -342,52 +344,49 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
           )}
 
           <form onSubmit={submitGrant} className="mt-3 space-y-2.5 border-t border-line pt-3">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <label className="text-[12px] font-semibold text-ink-muted">
-                Person
-                <select
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <span className="mb-1 block text-[12px] font-semibold text-ink-muted">Person</span>
+                <SheetPicker
+                  label="Person"
+                  placeholder="Choose an approved account…"
                   value={personId}
-                  onChange={(event) => choosePerson(event.target.value)}
-                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
-                >
-                  <option value="">Choose an approved account…</option>
-                  {candidates.map((candidate) => (
-                    <option key={candidate.uid} value={candidate.uid}>
-                      {candidate.fullName} · {candidate.idNumber}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={candidates.map((candidate) => ({
+                    value: candidate.uid,
+                    label: candidate.fullName,
+                    hint: candidate.idNumber,
+                  }))}
+                  onChange={(next) => choosePerson(next)}
+                />
+              </div>
 
-              <label className="text-[12px] font-semibold text-ink-muted">
-                Role
-                <select
+              <div>
+                <span className="mb-1 block text-[12px] font-semibold text-ink-muted">Role</span>
+                <SheetPicker
+                  label="Role"
                   value={role}
-                  onChange={(event) => setRole(event.target.value as CapabilityRole)}
-                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
-                >
-                  {GRANTABLE_ROLES.map((entry) => (
-                    <option key={entry} value={entry}>
-                      {ROLES[entry].label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={GRANTABLE_ROLES.map((entry) => ({
+                    value: entry,
+                    label: ROLES[entry].label,
+                  }))}
+                  onChange={(next) => setRole(next as CapabilityRole)}
+                />
+              </div>
 
-              <label className="text-[12px] font-semibold text-ink-muted">
-                Scope
-                <select
-                  value={scopeTier}
-                  onChange={(event) => chooseScopeTier(event.target.value)}
-                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
-                >
+              <div className="sm:col-span-2">
+                <span className="mb-1 block text-[12px] font-semibold text-ink-muted">Scope</span>
+                <ChipRow label="Scope">
                   {SCOPE_CHOICES.map((choice) => (
-                    <option key={choice.tier} value={choice.tier}>
+                    <Chip
+                      key={choice.tier}
+                      active={scopeTier === choice.tier}
+                      onClick={() => chooseScopeTier(choice.tier)}
+                    >
                       {choice.label}
-                    </option>
+                    </Chip>
                   ))}
-                </select>
-              </label>
+                </ChipRow>
+              </div>
 
               <label className="text-[12px] font-semibold text-ink-muted">
                 {scopeTier === 'institution' ? 'Every department' : 'Cohort'}
@@ -401,21 +400,6 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               </label>
 
               <label className="text-[12px] font-semibold text-ink-muted">
-                For how long
-                <select
-                  value={term}
-                  onChange={(event) => setTerm(event.target.value)}
-                  className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
-                >
-                  {TERMS.map((option) => (
-                    <option key={option.days} value={option.days}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="text-[12px] font-semibold text-ink-muted">
                 Why (optional)
                 <input
                   value={reason}
@@ -424,6 +408,23 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
                   className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink"
                 />
               </label>
+
+              <div className="sm:col-span-2">
+                <span className="mb-1 block text-[12px] font-semibold text-ink-muted">
+                  For how long
+                </span>
+                <ChipRow label="For how long">
+                  {TERMS.map((option) => (
+                    <Chip
+                      key={option.days || 'none'}
+                      active={term === option.days}
+                      onClick={() => setTerm(option.days)}
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </ChipRow>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

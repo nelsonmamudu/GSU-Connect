@@ -123,6 +123,7 @@ test('Reduce Transparency & low-perf tiers make bars and sheet footers truly opa
   const glassCss = stripComments(read('src/styles/glass.css'));
   for (const tier of [
     'html[data-reduce-transparency="true"]',
+    'html[data-increase-contrast="true"]',
     'html[data-perf="low"]',
     '@media (prefers-reduced-transparency: reduce)',
   ]) {

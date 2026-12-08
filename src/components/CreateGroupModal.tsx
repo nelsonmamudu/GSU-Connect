@@ -258,13 +258,15 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-ink-soft">
-                  Select Members ({selectedUids.length} selected)
+                  {selectedUids.length === 0
+                    ? 'Select Members'
+                    : `Select Members (${selectedUids.length} selected)`}
                 </span>
                 {selectedUids.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setSelectedUids([])}
-                    className="text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
+                    className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2 text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
                   >
                     Clear
                   </button>

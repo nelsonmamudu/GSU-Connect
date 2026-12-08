@@ -117,7 +117,21 @@
           r.dataset.textScale = ts === 0.9 ? 's' : ts === 1.12 ? 'l' : 'xl';
         }
         if (r.style.fontSize) r.style.fontSize = '';
+        var glRaw = localStorage.getItem('gsu_glass_level_v1');
+        if (glRaw !== null && glRaw !== '') {
+          var glNum = Number(glRaw);
+          if (isFinite(glNum)) {
+            var gl = Math.min(100, Math.max(0, Math.round(glNum)));
+            r.style.setProperty('--glass-level', String(gl / 100));
+          }
+        }
         if (localStorage.getItem('gsu_reduce_transparency_v1') === '1') r.dataset.reduceTransparency = 'true';
+        var ic = localStorage.getItem('gsu_increase_contrast_v1');
+        if (ic === '1' || (ic !== '0' && window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches)) {
+          r.dataset.increaseContrast = 'true';
+        } else if (ic === '0') {
+          r.dataset.increaseContrast = 'false';
+        }
         if (localStorage.getItem('gsu_reduce_motion_v1') === '1') r.dataset.reduceMotion = 'true';
       } catch (e) {}
       (function () {

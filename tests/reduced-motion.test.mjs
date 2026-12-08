@@ -1,13 +1,10 @@
 // Reduced motion, measured.
 //
-// The spec is absolute: "the reduced-motion media query collapses all springs".
-// The stylesheet used to satisfy that by naming classes, so anything added later
-// escaped — gx-pill-in and the 440ms gx-glide-pop were both still animating under
-// reduce when this test was written. The rule is now global, and this keeps it
-// that way: no element in the running app may have a duration worth noticing.
-//
-// The threshold is deliberately generous (5ms). It exists to catch a real spring,
-// not to argue about whether 0.01ms is motion.
+// The spec is absolute: "the reduced-motion media query collapses all springs",
+// AND the explicit Settings → Appearance → Reduce motion toggle
+// (`html[data-reduce-motion="true"]`) must collapse CSS animations and
+// transitions even when the OS media query is `no-preference` or inside the
+// native Android shell (`data-native-shell="true"`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
@@ -21,7 +18,7 @@ if (!process.env.CHROMIUM_PATH) {
   throw new Error('CHROMIUM_PATH is not set: the reduced-motion check needs a Chromium binary.');
 }
 
-test('reduced motion leaves nothing animating', async (t) => {
+test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
   const server = await createServer({
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://fixture.invalid'),
@@ -99,4 +96,115 @@ test('reduced motion leaves nothing animating', async (t) => {
   });
   assert.notEqual(active.name, 'none', 'the glide must animate when motion is allowed');
   assert.ok(active.ms > LIMIT_MS, `expected a real duration, got ${active.ms}ms`);
+});
+
+test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHOUT OS media query (including native shell)', async (t) => {
+  const server = await createServer({
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify('https://fixture.invalid'),
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify('fixture-only'),
+    },
+    server: { host: '127.0.0.1', port: 0, hmr: false },
+    logLevel: 'error',
+  });
+  await server.listen();
+  t.after(() => server.close());
+
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const port = server.httpServer.address().port;
+
+  // Explicitly do NOT emulate OS prefers-reduced-motion.
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'no-preference',
+    serviceWorkers: 'block',
+  });
+  t.after(() => page.close());
+
+  await page.route('**/*', (route) =>
+    new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort(),
+  );
+
+  await page.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
+  await page.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
+
+  // Converse first: without data-reduce-motion="true", .gx-press has its normal duration (~180ms).
+  const normalPressMs = await page.evaluate(() => {
+    document.documentElement.removeAttribute('data-reduce-motion');
+    const el = document.querySelector('.gx-press');
+    if (!el) return -1;
+    const durations = getComputedStyle(el)
+      .transitionDuration.split(',')
+      .map((s) => parseFloat(s.trim()) * 1000);
+    return Math.max(...durations);
+  });
+  assert.ok(normalPressMs >= 100, `expected normal .gx-press transition duration >= 100ms without attribute, got ${normalPressMs}ms`);
+
+  // Set data-reduce-motion="true" on <html> WITHOUT emulating the OS media query
+  // (and verify both web and native-shell modes).
+  for (const nativeShell of [false, true]) {
+    const rmPage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'no-preference',
+      serviceWorkers: 'block',
+    });
+    t.after(() => rmPage.close());
+    await rmPage.route('**/*', (route) =>
+      new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort(),
+    );
+    await rmPage.addInitScript((native) => {
+      localStorage.setItem('gsu_reduce_motion_v1', '1');
+      document.documentElement.setAttribute('data-reduce-motion', 'true');
+      if (native) document.documentElement.setAttribute('data-native-shell', 'true');
+    }, nativeShell);
+    await rmPage.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
+    await rmPage.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
+    await rmPage.waitForTimeout(100);
+    // Also click a segment tab via DOM click and open+close GlassSheet under Reduce motion
+    // to verify transitionend/sheet exit handlers never hang.
+    await rmPage.evaluate(() => {
+      const tabs = document.querySelectorAll('[role="tablist"][aria-label="Pulse sections"] [role="tab"]');
+      if (tabs[1]) tabs[1].click();
+      document.querySelector('[data-testid="open-sheet"]')?.click();
+    });
+    await rmPage.getByRole('dialog', { name: 'Motion test sheet' }).waitFor();
+    await rmPage.evaluate(() => {
+      document.querySelector('[data-testid="close-sheet"]')?.click();
+    });
+    await rmPage.getByRole('dialog', { name: 'Motion test sheet' }).waitFor({ state: 'detached' });
+    await rmPage.waitForTimeout(100);
+
+    const check = await rmPage.evaluate(() => {
+      const running = document
+        .getAnimations()
+        .filter((a) => a.playState === 'running')
+        .map((a) => ({
+          id: a.animationName || a.id || 'transition',
+          target: (a.effect?.target?.className || a.effect?.target?.tagName || '').toString().slice(0, 40),
+        }));
+      const pressEl = document.querySelector('.gx-press');
+      const durations = pressEl
+        ? getComputedStyle(pressEl)
+            .transitionDuration.split(',')
+            .map((s) => parseFloat(s.trim()) * 1000)
+        : [-1];
+      return {
+        running,
+        maxPressMs: Math.max(...durations),
+        osMatches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      };
+    });
+
+    assert.equal(check.osMatches, false, 'OS prefers-reduced-motion must NOT be emulated');
+    assert.deepEqual(
+      check.running,
+      [],
+      `running animations after 100ms on Pulse (nativeShell=${nativeShell}): ${JSON.stringify(check.running)}`,
+    );
+    assert.ok(
+      check.maxPressMs >= 0 && check.maxPressMs <= 0.01 + 1e-6,
+      `expected .gx-press transition-duration <= 0.01ms (nativeShell=${nativeShell}), got ${check.maxPressMs}ms`,
+    );
+  }
 });

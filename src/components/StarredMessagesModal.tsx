@@ -93,7 +93,11 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
                 Starred Messages
               </h3>
               <p className="text-xs text-ink-muted tabular-nums">
-                {starredMessages.length} saved {starredMessages.length === 1 ? 'message' : 'messages'}
+                {starredMessages.length === 0
+                  ? 'No saved messages yet'
+                  : `${starredMessages.length.toLocaleString('en-GB')} saved ${
+                      starredMessages.length === 1 ? 'message' : 'messages'
+                    }`}
               </p>
             </div>
           </div>
@@ -115,14 +119,14 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search starred messages..."
-              className="min-h-[44px] w-full rounded-full border border-line bg-sunken pl-10 pr-4 text-[15px] text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none"
+              className="min-h-[44px] w-full rounded-full border border-line bg-sunken pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-3 focus:border-focus focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear starred search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

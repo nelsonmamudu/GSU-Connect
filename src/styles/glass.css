@@ -224,8 +224,9 @@ html[data-perf="low"] .glass-dark {
 }
 
 /* Native shell: Android Battery Saver flips OS reduced-transparency on WebView.
-   Keep the ambient wash & glass unless Settings → Reduce transparency is on. */
-html[data-native-shell="true"]:not([data-reduce-transparency="true"]) .app-shell::before {
+   Keep the ambient wash & glass unless Settings → Reduce transparency or
+   Increase contrast is on. */
+html[data-native-shell="true"]:not([data-reduce-transparency="true"]):not([data-increase-contrast="true"]) .app-shell::before {
   display: block;
 }
 
@@ -276,4 +277,60 @@ html[data-reduce-transparency="true"] .glass-dark {
 }
 html[data-reduce-transparency="true"] .app-shell::before {
   display: none;
+}
+
+/* Explicit user setting + OS preference: Increase contrast.
+   Flattens translucent glass to solid --surface with crisp line-strong edges. */
+html[data-increase-contrast="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar, .glass-dark) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+}
+html[data-increase-contrast="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar) {
+  background-color: var(--surface);
+}
+html[data-increase-contrast="true"] :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop) {
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
+}
+html[data-increase-contrast="true"] {
+  --gx-glass-strong: var(--surface);
+}
+html[data-increase-contrast="true"] .glass-bar {
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-increase-contrast="true"] .glass-dark {
+  background-color: #14181b;
+}
+html[data-increase-contrast="true"] .app-shell::before {
+  display: none;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-increase-contrast="false"]) {
+    --gx-glass-strong: var(--surface);
+  }
+  :root:not([data-increase-contrast="false"]) :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar, .glass-dark) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+  }
+  :root:not([data-increase-contrast="false"]) :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop, .glass-bar) {
+    background-color: var(--surface);
+  }
+  :root:not([data-increase-contrast="false"]) :is(.glass, .glass-chrome, .glass-rail, .glass-pill, .glass-strong, .glass-sheet, .gx-sheet, .glass-pop) {
+    box-shadow: inset 0 0 0 1px var(--line-strong), var(--sh-card);
+  }
+  :root:not([data-increase-contrast="false"]) .glass-bar {
+    box-shadow: inset 0 -1px 0 var(--line-strong);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  :root:not([data-increase-contrast="false"]) .glass-dark {
+    background-color: #14181b;
+  }
+  :root:not([data-increase-contrast="false"]) .app-shell::before {
+    display: none;
+  }
 }

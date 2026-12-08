@@ -53,6 +53,7 @@ import {
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
+import { shouldReduceMotion } from './lib/motionPref';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -277,6 +278,7 @@ function MainApp() {
   const activeChatIdRef = useRef<string | null>(null);
 
   const [chats, setChats] = useState<ChatThread[]>([]);
+  const [chatsHydrated, setChatsHydrated] = useState(false);
 
   const [chatReadsMap, setChatReadsMap] = useState<Record<string, number>>({});
   const [localReadFloorMap, setLocalReadFloorMap] = useState<Record<string, number>>({});
@@ -409,7 +411,9 @@ function MainApp() {
     [nextNonce]
   );
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
+  const [approvedUsersHydrated, setApprovedUsersHydrated] = useState(false);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
+  const [pendingUsersHydrated, setPendingUsersHydrated] = useState(false);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [departmentDirectory, setDepartmentDirectory] = useState<DepartmentItem[]>([]);
@@ -1038,6 +1042,7 @@ function MainApp() {
     if (!isApproved || !currentUser || !uid || !userDept || !userLevel || !userRole) {
       workspaceHandleRef.current = null;
       setChats([]);
+      setChatsHydrated(false);
       setChatReadsMap({});
       setLocalReadFloorMap({});
       setRawUnreadCounts({});
@@ -1053,7 +1058,9 @@ function MainApp() {
       setStarredMessages([]);
       setJumpToMessage(null);
       setApprovedUsers([]);
+      setApprovedUsersHydrated(false);
       setPendingUsers([]);
+      setPendingUsersHydrated(false);
       setAllUsers([]);
       setReports([]);
       setPaginationState(DEFAULT_PAGINATION_STATE);
@@ -1063,6 +1070,9 @@ function MainApp() {
     }
 
     sessionStartMsRef.current = Date.now();
+    setChatsHydrated(false);
+    setApprovedUsersHydrated(false);
+    setPendingUsersHydrated(false);
 
     // Hydrate local read receipt floor for instant 0ms badge clearing (works offline too)
     try {
@@ -1076,9 +1086,18 @@ function MainApp() {
       currentUser,
       () => activeChatIdRef.current,
       {
-        onChats: setChats,
-        onApprovedUsers: setApprovedUsers,
-        onPendingUsers: setPendingUsers,
+        onChats: (items) => {
+          setChats(items);
+          setChatsHydrated(true);
+        },
+        onApprovedUsers: (items) => {
+          setApprovedUsers(items);
+          setApprovedUsersHydrated(true);
+        },
+        onPendingUsers: (items) => {
+          setPendingUsers(items);
+          setPendingUsersHydrated(true);
+        },
         onAllUsers: setAllUsers,
         onAnnouncements: setAnnouncements,
         onResources: setResources,
@@ -1618,7 +1637,7 @@ function MainApp() {
             </p>
             <a
               href={SUPPORT_MAILTO}
-              className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
               <span>{SUPPORT_EMAIL}</span>
@@ -1873,8 +1892,7 @@ function MainApp() {
     setAdminPanelOpen(false);
     clearDeepLinkQuery();
     if (activeTab === tab) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     setActiveTab(tab);
@@ -2018,7 +2036,9 @@ function MainApp() {
       type="button"
       onClick={openFocusRoom}
       className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
-      aria-label={`Focus streak: ${engagement.streak.current} days. Open Focus room`}
+      aria-label={`Focus streak: ${engagement.streak.current} ${
+        engagement.streak.current === 1 ? 'day' : 'days'
+      }. Open Focus room`}
     >
       <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
@@ -2030,6 +2050,11 @@ function MainApp() {
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (owningPrimaryTab(activeTab) ?? profileReturnTab);
+
+  const retryWorkspace = () => {
+    setWorkspaceError(null);
+    workspaceHandleRef.current?.retryAll();
+  };
 
   const pushedRoutes: PushedRoutesProps = {
     activeTab: activeTab,
@@ -2068,6 +2093,9 @@ function MainApp() {
     resources: resources,
     starredMessages: starredMessages,
     pendingUsers: pendingUsers,
+    approvedUsersLoading: !approvedUsersHydrated && !workspaceError,
+    pendingUsersLoading: !pendingUsersHydrated && !workspaceError,
+    workspaceError: workspaceError,
     canPublishNotice: canPublishNotice,
     canReview: hasAdminTab,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
@@ -2103,7 +2131,7 @@ function MainApp() {
       setPendingUsers((prev) => prev.filter((u) => u.uid !== uid));
       workspaceHandleRef.current?.retryAll();
     },
-    onRefreshWorkspace: () => workspaceHandleRef.current?.retryAll(),
+    onRefreshWorkspace: retryWorkspace,
     onOpenLink: handleDeepLink,
     onOpenProfile: openProfile,
   };
@@ -2466,6 +2494,9 @@ function MainApp() {
                 <LazyChatsView
                   currentUser={currentUser}
                   chats={chatsForView}
+                  groupsReady={chatsHydrated || Boolean(workspaceError)}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   unreadCounts={unreadCounts}
                   approvedUsers={approvedUsers}
                   onlineUserIds={onlineUserIds}
@@ -2507,6 +2538,9 @@ function MainApp() {
                 <LazyCampusView
                   currentUser={currentUser}
                   calendarEvents={mergedCalendarEvents}
+                  loading={!approvedUsersHydrated && !workspaceError}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   announcements={myAnnouncements}
                   unreadNotices={
                     noticeCounts.global +
@@ -2544,6 +2578,9 @@ function MainApp() {
                 <LazyExploreView
                   currentUser={currentUser}
                   approvedUsers={approvedUsers}
+                  loading={!approvedUsersHydrated && !workspaceError}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   chats={chatsForView}
                   nowMs={presenceNowMs}
                   onlineUserIds={onlineUserIds}
@@ -2665,7 +2702,18 @@ function MainApp() {
       )}
 
       {focusRoomOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading Focus room…"
+              aria-busy="true"
+              className="fixed inset-0 z-50 grid place-items-center bg-[#061812] text-white"
+            >
+              <span className="text-[15px] font-semibold text-white/80">Opening Focus room…</span>
+            </div>
+          }
+        >
           <LazyFocusRoomScreen
             userId={currentUser.uid}
             calendarEvents={mergedCalendarEvents}

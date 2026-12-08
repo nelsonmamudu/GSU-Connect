@@ -72,6 +72,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
 import {
@@ -806,7 +807,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           })}
         </div>
         <p className="mt-2.5 text-[13px] text-ink-3 tabular-nums" aria-live="polite">
-          {`${total.toLocaleString()} ${total === 1 ? 'vote' : 'votes'} · ${
+          {`${pluralise(total, 'vote', 'votes', 'No votes yet')} · ${
             showResults ? (poll.myVote !== null ? 'You voted' : 'Final results') : 'Results show after you vote'
           }`}
           {timeLeft ? ` · ${timeLeft}` : ''}
