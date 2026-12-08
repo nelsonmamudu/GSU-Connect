@@ -89,40 +89,39 @@ async function normHash(txt: string): Promise<string> {
 }
 
 /**
- * The canonical identity of an inbox, mirroring
- * phase1_private.recovery_email_key(text) — the database's single source of
- * truth for "is this the same mailbox?" (20261125_verified_recovery_email.sql).
- * It cannot be called from here: it lives in phase1_private, which PostgREST
- * does not expose, and the destination ledger takes a caller-supplied hash
- * precisely so this function can normalise before hashing. So the rules are
- * restated here and must be kept in step:
+ * The key one inbox's reset budget is counted on.
  *
- *   trim + lowercase everywhere; for gmail.com and googlemail.com also drop
- *   any +tag and every dot from the local part and map the domain to
- *   gmail.com; every other domain keeps its local part verbatim. A local part
- *   that collapses to nothing falls back to the trimmed address, so distinct
- *   inputs never collide on one empty key.
+ * This is deliberately NOT phase1_private.recovery_email_key(text), which is
+ * the database's conservative *identity* key: it decides "is this the same
+ * mailbox?" for binding a recovery address, so it only folds what is provably
+ * the same inbox. An anti-flood key needs the opposite bias — every spelling of
+ * one inbox on one budget — so this folds +tag sub-addressing for EVERY domain,
+ * because Gmail, Google Workspace, Outlook, Yahoo, iCloud and Proton all deliver
+ * `box+anything@` to `box@`. Dots are folded only where the provider ignores
+ * them (gmail.com/googlemail.com). A local part that collapses to nothing falls
+ * back to the trimmed address, so distinct inputs never share an empty key.
  *
- * Without this, one mailbox gets a fresh 24-hour budget for every alias it can
- * be spelled with (a.b+1@gmail.com, ab@gmail.com, googlemail.com...), which is
- * exactly the budget the ceiling exists to bound.
+ * Keep the two roles separate: tightening identity would wrongly merge two
+ * people's addresses, and loosening this one would give one mailbox a fresh
+ * budget per alias.
  */
-function recoveryEmailKey(email: string): string {
+function resetDestinationKey(email: string): string {
   const canonical = email.trim().toLowerCase();
   const at = canonical.indexOf('@');
   if (at < 1) return canonical; // no local part to canonicalise
+
   let local = canonical.slice(0, at);
   const domain = canonical.slice(at + 1);
 
-  if (domain !== 'gmail.com' && domain !== 'googlemail.com') {
-    return `${local}@${domain}`;
-  }
-
   const plus = local.indexOf('+');
   if (plus > -1) local = local.slice(0, plus);
-  local = local.replace(/\./g, '');
-  if (local === '') return canonical;
-  return `${local}@gmail.com`;
+
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replace(/\./g, '');
+    return local === '' ? canonical : `${local}@gmail.com`;
+  }
+
+  return local === '' ? canonical : `${local}@${domain}`;
 }
 
 /**
@@ -402,29 +401,39 @@ const handler = async (req: Request): Promise<Response> => {
       // each caller separately gives the owner a budget no third party can
       // spend, while the total still stops one inbox being used as a spam sink:
       //
-      //   per caller: 5 / 24h        (one caller, one inbox)
       //   per inbox:  20 / 24h       (every caller together)
+      //   per caller: 5 / 24h        (one caller, one inbox)
       //
-      // The caller bucket is charged FIRST, so a request it refuses never
-      // spends the shared allowance. An unknown caller IP falls back to the
-      // shared bucket alone — the tighter bound that can be proved for it.
+      // The SHARED bucket is charged first. Both consumes are irreversible —
+      // consume_reset_destination_limit has no refund — so whichever is charged
+      // first pays for a request the second refuses. The shared ceiling is the
+      // one a third party can exhaust, so charging it first is what keeps a
+      // refused request from eating the owner's own five: a blocked mailbox
+      // costs the caller nothing, and the owner's allowance survives the
+      // 24 hours it takes the shared window to roll over. The reverse order
+      // (caller first) is what this fixes. A caller already over its own five
+      // does keep spending one shared slot per attempt, which is bounded by the
+      // identifier and IP limits and is the same bucket an attacker is already
+      // draining.
       //
-      // A missing RPC (migration not applied yet) or a ledger failure leaves
-      // delivery allowed, exactly like the rate-limit fallback above: this is a
-      // spam guard, not an authentication check. The hashes are domain
-      // separated so a caller bucket can never collide with an inbox bucket.
-      const destinationKey = recoveryEmailKey(toEmail);
+      // An unknown caller IP falls back to the shared bucket alone — the tighter
+      // bound that can be proved for it. A missing RPC (migration not applied
+      // yet) or a ledger failure leaves delivery allowed, exactly like the
+      // rate-limit fallback above: this is a spam guard, not an authentication
+      // check. The hashes are domain separated so a caller bucket can never
+      // collide with an inbox bucket.
+      const destinationKey = resetDestinationKey(toEmail);
       const destinationBudgets: { hash: string; max: number }[] = [];
+      destinationBudgets.push({
+        hash: await normHash(destinationKey),
+        max: DESTINATION_TOTAL_MAX,
+      });
       if (ipHash) {
         destinationBudgets.push({
           hash: await normHash(`password-reset-dest-caller:${ipHash}:${destinationKey}`),
           max: DESTINATION_PER_CALLER_MAX,
         });
       }
-      destinationBudgets.push({
-        hash: await normHash(destinationKey),
-        max: DESTINATION_TOTAL_MAX,
-      });
 
       for (const budget of destinationBudgets) {
         const { data: destinationAllowed, error: destinationError } = await admin.rpc(
