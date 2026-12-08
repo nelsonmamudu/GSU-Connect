@@ -152,6 +152,7 @@ import { StarredMessagesModal } from './StarredMessagesModal';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
+import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
@@ -266,6 +267,8 @@ interface ChatsViewProps {
   jumpToMessage?: { chatId: string; messageId: string; nonce: number } | null;
   onClearJumpToMessage?: () => void;
   groupsReady?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   activeChatId: string | null;
   nowMs?: number;
   onSelectChat: (chatId: string | null) => void;
@@ -301,6 +304,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   jumpToMessage = null,
   onClearJumpToMessage,
   groupsReady = true,
+  error = null,
+  onRetry,
   activeChatId,
   nowMs = Date.now(),
   onSelectChat,
@@ -3298,6 +3303,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </div>
               </div>
             ))}
+          </div>
+        ) : error && chats.length === 0 ? (
+          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+            <StateBlock
+              kind="error"
+              title="Could not load your chats"
+              body={error}
+              actionLabel={onRetry ? 'Try again' : undefined}
+              onAction={onRetry}
+            />
           </div>
         ) : !trimmedSearch &&
           chats.length === 0 ? (
