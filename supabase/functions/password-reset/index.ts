@@ -81,6 +81,18 @@ async function normHash(txt: string): Promise<string> {
 }
 
 /**
+ * Login addresses are synthetic: idToInternalEmail() builds `<matric>@
+ * gsuconnect.app` and nothing receives mail there. The resolver refuses them;
+ * this is the second check so a stale RPC cannot make the function mail one.
+ */
+function isInternalOnlyAddress(email: string): boolean {
+  const at = email.lastIndexOf('@');
+  if (at === -1) return false;
+  const domain = email.slice(at + 1).trim().toLowerCase();
+  return domain === 'gsuconnect.app' || domain === 'gsuconnect.invalid';
+}
+
+/**
  * Keyed digest for the IP rate-limit ledger. A bare SHA-256 of an IPv4 address
  * is trivially reversible (~32 bits of entropy) if the ledger ever leaks, so
  * the IP is HMAC'd with a server secret and domain-separated by a prefix — the
@@ -324,6 +336,30 @@ const handler = async (req: Request): Promise<Response> => {
       const toEmail = typeof account?.recovery_email === 'string' ? account.recovery_email : '';
 
       if (resolveError || !authEmail || !ownerId || !toEmail) {
+        await waitResponseFloor(startedAt);
+        return genericSuccess();
+      }
+
+      if (isInternalOnlyAddress(toEmail)) {
+        await waitResponseFloor(startedAt);
+        return genericSuccess();
+      }
+
+      // 1b. Per-destination ceiling, counted on a hash of the normalised
+      // address. The resolver may now fall back to the address an account gave
+      // at sign-up — an address nobody has proved they own — so one inbox has
+      // to be bounded independently of the caller's IP and identifier.
+      // A missing RPC (this migration not applied yet) or a ledger failure
+      // leaves delivery allowed, exactly like the rate-limit fallback above:
+      // this is a spam guard, not an authentication check.
+      const destinationHash = await normHash(toEmail);
+      const { data: destinationAllowed, error: destinationError } = await admin.rpc(
+        'consume_reset_destination_limit',
+        { p_destination_hash: destinationHash, p_window_seconds: 86400, p_max: 5 }
+      );
+      if (destinationError) {
+        console.error('password-reset: destination limit unavailable', destinationError.code ?? 'unknown');
+      } else if (destinationAllowed === false) {
         await waitResponseFloor(startedAt);
         return genericSuccess();
       }

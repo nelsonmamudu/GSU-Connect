@@ -1028,7 +1028,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             )}
           </div>
           <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
-            Password reset links are sent to your recovery email. You’ll be asked to verify this inbox after approval.
+            Password reset links go to the recovery email on file — the address above until you change it. You can verify a new inbox once your account is approved.
           </p>
         </section>
 

@@ -244,7 +244,7 @@ export function RecoveryEmailPrompt({
       <p>
         {shownMasked
           ? <>We sent a verification link to <span className="font-semibold text-ink">{shownMasked}</span>. Confirm it to make this your verified recovery inbox.</>
-          : 'Add a verified recovery inbox so password reset links can reach you when that is enabled.'}
+          : 'Add a verified recovery inbox so password reset links reach the inbox you choose, not just the address you signed up with.'}
       </p>
       <p className="text-[12px] text-ink-muted">Check your spam folder — the link expires in 60 minutes.</p>
       {resendCheck.widget}

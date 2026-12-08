@@ -157,14 +157,15 @@ Deno.test('rate-limits, resolves the account, and mails the generated link only 
   const { response, calls } = await exercise(post(identifier), [
     Response.json(true),
     Response.json(resolvedRow()),
+    Response.json(true),
     Response.json({ hashed_token: token }),
     new Response(null, { status: 201 }),
   ]);
 
   await assertGenericSuccess(response, APP_SHELL);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
 
-  const [rate, resolve, , mail] = calls;
+  const [rate, resolve, ceiling, , mail] = calls;
   assert.ok(rate.url.includes('/rest/v1/rpc/consume_password_reset_rate_limit'));
   const rateBody = await rate.json();
   // One canonical identifier key, lowercased and trimmed like public.norm_hash.
@@ -175,6 +176,15 @@ Deno.test('rate-limits, resolves the account, and mails the generated link only 
 
   assert.ok(resolve.url.includes('/rest/v1/rpc/resolve_password_reset_account'));
   assert.deepEqual(await resolve.json(), { identifier });
+
+  // The per-destination ceiling is charged on the normalised address, before a
+  // link is minted, so the cost of a throttled request is one hash and nothing else.
+  assert.ok(ceiling.url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
+  assert.deepEqual(await ceiling.json(), {
+    p_destination_hash: sha256(RECOVERY_EMAIL),
+    p_window_seconds: 86400,
+    p_max: 5,
+  });
 
   assert.equal(mail.url, 'https://api.brevo.com/v3/smtp/email');
   assert.equal(mail.headers.get('api-key'), 'test-brevo-key');
@@ -203,12 +213,16 @@ Deno.test('a rate-limit RPC error falls back to the in-memory window instead of 
   const { response, calls } = await exercise(post(identifier), [
     new Response('boom', { status: 500 }),
     Response.json(resolvedRow()),
+    new Response('boom', { status: 500 }),
     Response.json({ hashed_token: token }),
     new Response(null, { status: 201 }),
   ]);
   await assertGenericSuccess(response, APP_SHELL);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   assert.ok(calls[1].url.includes('/rest/v1/rpc/resolve_password_reset_account'));
+  // A ceiling that cannot be read must not become an outage: delivery proceeds,
+  // exactly like the rate-limit fallback above.
+  assert.ok(calls[2].url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
 });
 
 Deno.test('no match, a missing recovery address, and a generateLink failure all answer exactly the same', async () => {
@@ -216,8 +230,13 @@ Deno.test('no match, a missing recovery address, and a generateLink failure all 
     { replies: [Response.json(true), Response.json([])], calls: 2 },
     { replies: [Response.json(true), Response.json(resolvedRow(null))], calls: 2 },
     {
-      replies: [Response.json(true), Response.json(resolvedRow()), new Response(null, { status: 500 })],
-      calls: 3,
+      replies: [
+        Response.json(true),
+        Response.json(resolvedRow()),
+        Response.json(true),
+        new Response(null, { status: 500 }),
+      ],
+      calls: 4,
     },
   ];
   let index = 0;
@@ -229,6 +248,28 @@ Deno.test('no match, a missing recovery address, and a generateLink failure all 
     // No email is sent in any of these outcomes.
     assert.ok(calls.every((call) => !call.url.includes('api.brevo.com')));
   }
+});
+
+Deno.test('a synthetic login address is never mailed and never reaches the link step', async () => {
+  const { response, calls } = await exercise(post('18008888'), [
+    Response.json(true),
+    Response.json(resolvedRow('18008888@gsuconnect.app')),
+  ]);
+  await assertGenericSuccess(response, APP_SHELL);
+  assert.equal(calls.length, 2);
+  assert.ok(!calls.some((call) => call.url.includes('api.brevo.com')));
+});
+
+Deno.test('a destination over its ceiling answers like a send and mints no link', async () => {
+  const { response, calls } = await exercise(post('18006666'), [
+    Response.json(true),
+    Response.json(resolvedRow()),
+    Response.json(false),
+  ]);
+  await assertGenericSuccess(response, APP_SHELL);
+  assert.equal(calls.length, 3);
+  // No generateLink and no Brevo: a refused destination costs nothing.
+  assert.ok(!calls.some((call) => call.url.includes('api.brevo.com')));
 });
 
 Deno.test('missing Brevo configuration still applies the rate limit and answers generically', async () => {
