@@ -1912,7 +1912,30 @@ html.dark .policy-scrim {
  * a list in sync. Durations go to a hair above zero instead of `none` so a
  * transition that ends a state (a sheet closing) still resolves its events;
  * `none` can leave an exit handler waiting for transitionend that never fires.
+ *
+ * Explicit Settings → Appearance → Reduce motion (`html[data-reduce-motion="true"]`)
+ * applies everywhere — including inside the native Android shell, where OS
+ * `prefers-reduced-motion: reduce` is ignored because Battery Saver forces it on.
  */
+html[data-reduce-motion="true"],
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  animation-timing-function: linear !important;
+  transition-timing-function: linear !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
+html[data-reduce-motion="true"] .glass-lift:hover {
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-native-shell="true"]),
   :root:not([data-native-shell="true"]) *,
@@ -1932,7 +1955,7 @@ html.dark .policy-scrim {
   :root:not([data-native-shell="true"]) *::after {
     scroll-behavior: auto !important;
   }
-  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile):active,
+  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
   :root:not([data-native-shell="true"]) .glass-lift:hover {
     transform: none;
   }

@@ -53,6 +53,7 @@ import {
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
+import { shouldReduceMotion } from './lib/motionPref';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -1873,8 +1874,7 @@ function MainApp() {
     setAdminPanelOpen(false);
     clearDeepLinkQuery();
     if (activeTab === tab) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     setActiveTab(tab);

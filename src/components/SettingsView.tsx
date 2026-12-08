@@ -955,7 +955,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Vibrate}
               tone="orange"
               title="Reduce motion"
-              subtitle="Uses fades instead of slides"
+              subtitle="Stops slides, springs and zooms. Content simply appears."
               wrap
               trailing={
                 <Toggle
