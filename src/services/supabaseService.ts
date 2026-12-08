@@ -1924,8 +1924,11 @@ export async function changeOwnPassword(
 }
 
 /**
- * Permanently deletes (anonymizes) the caller's account via the
- * `delete_own_account()` RPC. The user's current password is verified
+ * Deletes the caller's account permanently via the `delete_own_account()`
+ * RPC: the profile, login, identifier mapping, recovery addresses and contact
+ * details go. Messages the student already sent stay in their chats,
+ * re-pointed at a deleted-account placeholder, because the other side of the
+ * conversation depends on them. The user's current password is verified
  * against Supabase Auth first so a stray click — or someone with
  * momentary access to an unlocked device — cannot wipe the account.
  */
