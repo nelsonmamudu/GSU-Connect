@@ -6,14 +6,21 @@ import {
 } from '../services/anonymousComments';
 import type {ConfessionSafetyReason} from '../services/supabaseService';
 import {formatShortTime} from '../types';
+import {Chip, ChipRow} from './ui/Chip';
 
-const safetyOptions = <>
-  <option value="">Select safety reason</option>
-  <option value="credible_threat">Credible threat</option>
-  <option value="harassment_or_doxxing">Harassment or doxxing</option>
-  <option value="minor_safety">Minor safety</option>
-  <option value="other_serious_safety">Other serious safety issue</option>
-</>;
+const REPORT_REASONS: ReadonlyArray<{value: AnonymousReportReason; label: string}> = [
+  {value: 'harassment', label: 'Harassment'},
+  {value: 'doxxing', label: 'Personal information'},
+  {value: 'threat', label: 'Threat'},
+  {value: 'other', label: 'Other'},
+];
+
+const SAFETY_REASONS: ReadonlyArray<{value: ConfessionSafetyReason; label: string}> = [
+  {value: 'credible_threat', label: 'Credible threat'},
+  {value: 'harassment_or_doxxing', label: 'Harassment or doxxing'},
+  {value: 'minor_safety', label: 'Minor safety'},
+  {value: 'other_serious_safety', label: 'Other serious safety issue'},
+];
 
 /** The parent feed stays hidden until the pilot and real backend are reviewed. */
 export function AnonymousComments({postId}:{postId:string}) {
@@ -72,12 +79,18 @@ export function AnonymousComments({postId}:{postId:string}) {
         {row.parentAlias && <p className="mt-0.5 text-[12px] text-ink-muted">Replying to {row.parentAlias}</p>}
         <p className="mt-1 whitespace-pre-wrap break-words">{row.body}</p>
         {row.status!=='approved' && <p className="mt-1 text-xs text-ink-muted">{row.status==='pending'?'Pending review — only you can see this.':'Not approved — only you can see this.'}</p>}
-        {row.status==='approved' && !row.mine && <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[44px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
-          <label className="text-xs text-ink-muted" htmlFor={`report-${row.id}`}>Report comment</label>
-          <select id={`report-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as AnonymousReportReason | ''}))} className="min-h-[44px] rounded-lg border border-line/80 glass-card px-2 text-xs">
-            <option value="">Select reason</option><option value="harassment">Harassment</option><option value="doxxing">Personal information</option><option value="threat">Threat</option><option value="other">Other</option>
-          </select>
+        {row.status==='approved' && !row.mine && <div className="mt-2 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={()=>setReplyTo({id:row.id,alias:row.alias || 'Anonymous'})} className="min-h-[44px] rounded-lg border border-line px-3 text-xs font-semibold">Reply</button>
+            <span className="text-xs text-ink-muted">Report comment</span>
+          </div>
+          <ChipRow label="Report comment">
+            {REPORT_REASONS.map(opt=><Chip
+              key={opt.value}
+              active={reasons[row.id]===opt.value}
+              onClick={()=>setReasons(previous=>({...previous,[row.id]:previous[row.id]===opt.value?'':opt.value}))}
+            >{opt.label}</Chip>)}
+          </ChipRow>
           <button type="button" disabled={!reasons[row.id]||Boolean(reporting)} onClick={()=>void report(row.id)} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{reporting===row.id?'Sending…':'Send report'}</button>
         </div>}
       </li>)}
@@ -134,9 +147,17 @@ export function AnonymousCommentReview() {
         {row.status==='pending' && <><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'approve')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Approve</button><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'reject')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Reject</button></>}
         {row.status==='approved' && row.openReports>0 && <><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'remove')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Remove comment</button><button disabled={Boolean(busy)} onClick={()=>void review(row.id,'dismiss_reports')} className="min-h-[44px] rounded-lg border border-line px-3 text-xs">Dismiss reports</button></>}
       </div>
-      <label htmlFor={`comment-safety-${row.id}`} className="mt-2 block text-xs text-ink-muted">Serious safety case (lookup is recorded)</label>
-      <div className="flex flex-wrap gap-2"><select id={`comment-safety-${row.id}`} value={reasons[row.id]||''} onChange={e=>setReasons(previous=>({...previous,[row.id]:e.target.value as ConfessionSafetyReason | ''}))} className="min-h-[44px] rounded-lg border border-line/80 glass-card px-2 text-xs">{safetyOptions}</select>
-        <button disabled={Boolean(busy)||!reasons[row.id]} onClick={()=>void reveal(row.id)} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">Look up commenter</button></div>
+      <p className="mt-2 text-xs text-ink-muted">Serious safety case (lookup is recorded)</p>
+      <div className="mt-1 space-y-2">
+        <ChipRow label="Serious safety case (lookup is recorded)">
+          {SAFETY_REASONS.map(opt=><Chip
+            key={opt.value}
+            active={reasons[row.id]===opt.value}
+            onClick={()=>setReasons(previous=>({...previous,[row.id]:previous[row.id]===opt.value?'':opt.value}))}
+          >{opt.label}</Chip>)}
+        </ChipRow>
+        <button disabled={Boolean(busy)||!reasons[row.id]} onClick={()=>void reveal(row.id)} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">Look up commenter</button>
+      </div>
       {Object.prototype.hasOwnProperty.call(authors,row.id) && <p className="mt-2 break-all text-xs">{authors[row.id] ? `Account reference: ${authors[row.id]}` : 'Author record is unavailable.'}</p>}
     </li>)}</ul>
   </section>;

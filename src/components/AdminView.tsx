@@ -75,6 +75,7 @@ import { EmptyState } from './ui/EmptyState';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
+import { SheetPicker } from './ui/SheetPicker';
 import { Tabs } from './ui/Tabs';
 import { CrashLogPanel } from './CrashLogPanel';
 import type { TabItem } from './ui/Tabs';
@@ -293,8 +294,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <span className="font-semibold text-ink-soft">Confirm level for approval</span>
       <Select
+        aria-label={`Confirm level for ${user.fullName}`}
         disabled={!!busyId || confirmId === user.uid}
         value={selectedLevel(user)}
+        className="w-auto"
         onChange={(e) => {
           const value = e.target.value;
           setDraftLevels({ ...draftLevels, [user.uid]: value });
@@ -1240,8 +1243,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </label>
                         <Select
                           id={`approve-role-${user.uid}`}
+                          aria-label={`Assign role for ${user.fullName}`}
                           value={selectedRole}
                           disabled={busyId === user.uid}
+                          className="w-auto"
                           onChange={(e) =>
                             setPendingRoleMap((prev) => ({
                               ...prev,
@@ -1725,39 +1730,38 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         </Button>
                       )}
                       {isAdmin && user.role==='class_rep' && cohortPicker(user, true)}
-                      <select
-                        aria-label={`Change department for ${user.fullName}`}
+                      <SheetPicker
+                        label={`Change department for ${user.fullName}`}
                         value={user.department}
                         disabled={busyId === user.uid}
-                        onChange={(e) => handleRequestDepartmentChange(user, e.target.value)}
-                        className="min-h-[44px] max-w-full px-2.5 rounded-full border border-line bg-sunken text-[13px] font-medium text-ink focus:outline-none focus:border-brand disabled:opacity-60"
-                      >
-                        {!departments.some((d) => d.name === user.department) && (
-                          <option value={user.department}>{user.department}</option>
-                        )}
-                        {departments.map((dept) => (
-                          <option key={dept.id} value={dept.name}>
-                            {dept.name}
-                          </option>
-                        ))}
-                      </select>
+                        className="w-auto max-w-full"
+                        buttonClassName="px-3 text-[13px] font-medium"
+                        options={[
+                          ...(!departments.some((d) => d.name === user.department)
+                            ? [{ value: user.department, label: user.department }]
+                            : []),
+                          ...departments.map((dept) => ({ value: dept.name, label: dept.name })),
+                        ]}
+                        onChange={(next) => handleRequestDepartmentChange(user, next)}
+                      />
 
-                      <select
-                        aria-label={`Assign role for ${user.fullName}`}
+                      <SheetPicker
+                        label={`Assign role for ${user.fullName}`}
                         value={user.role}
-                        disabled={busyId === user.uid || isSelf}
-                        onChange={(e) => handleRequestRoleChange(user, e.target.value as UserRole)}
-                        className="min-h-[44px] px-3 rounded-full border border-line bg-sunken text-[13px] font-semibold text-ink focus:outline-none focus:border-brand disabled:opacity-60"
-                      >
-                        {user.role === 'founder' && (
-                          <option value="founder" disabled>Founder</option>
-                        )}
-                        {ASSIGNABLE_USER_ROLES.map((roleKey) => (
-                          <option key={roleKey} value={roleKey}>
-                            {ROLE_LABELS[roleKey]}
-                          </option>
-                        ))}
-                      </select>
+                        disabled={busyId === user.uid || isSelf || user.role === 'founder'}
+                        className="w-auto"
+                        buttonClassName="px-3 text-[13px]"
+                        options={[
+                          ...(user.role === 'founder'
+                            ? [{ value: 'founder', label: 'Founder' }]
+                            : []),
+                          ...ASSIGNABLE_USER_ROLES.map((roleKey) => ({
+                            value: roleKey,
+                            label: ROLE_LABELS[roleKey],
+                          })),
+                        ]}
+                        onChange={(next) => handleRequestRoleChange(user, next as UserRole)}
+                      />
 
                       {!isSelf && (
                         <button
@@ -2224,22 +2228,19 @@ export const AdminView: React.FC<AdminViewProps> = ({
               </div>
 
               <div>
-                <label htmlFor="deptFaculty" className="block text-xs font-semibold text-ink-soft mb-1.5">
+                <span className="block text-xs font-semibold text-ink-soft mb-1.5">
                   Faculty
-                </label>
-                <select
+                </span>
+                <SheetPicker
                   id="deptFaculty"
+                  label="Faculty"
                   value={deptFacultyInput}
-                  onChange={(e) => setDeptFacultyInput(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-full border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
-                >
-                  {GSU_FACULTIES.map((fac) => (
-                    <option key={fac} value={fac}>
-                      {fac}
-                    </option>
-                  ))}
-                  <option value="__other__">Other Faculty...</option>
-                </select>
+                  options={[
+                    ...GSU_FACULTIES.map((fac) => ({ value: fac, label: fac })),
+                    { value: '__other__', label: 'Other Faculty…' },
+                  ]}
+                  onChange={(next) => setDeptFacultyInput(next)}
+                />
               </div>
 
               {deptFacultyInput === '__other__' && (
@@ -2334,7 +2335,26 @@ export const AdminView: React.FC<AdminViewProps> = ({
               ({rejectTarget.idNumber})? Give a reason they will see on their Awaiting Approval page:
             </p>
 
-            <label className="text-xs">Quick reason <select defaultValue="" onChange={e=>setRejectionReasonInput(e.target.value)}><option value="">Write a reason or choose one</option>{['Document unreadable',rejectTarget.accountType === 'staff' ? 'Name or staff ID does not match' : 'Name or matric number does not match','Wrong level selected'].map(v=><option key={v}>{v}</option>)}</select></label>
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-ink-soft">Quick reason</span>
+              <ChipRow label="Quick reason">
+                {[
+                  'Document unreadable',
+                  rejectTarget.accountType === 'staff'
+                    ? 'Name or staff ID does not match'
+                    : 'Name or matric number does not match',
+                  'Wrong level selected',
+                ].map((v) => (
+                  <Chip
+                    key={v}
+                    active={rejectionReasonInput === v}
+                    onClick={() => setRejectionReasonInput(v)}
+                  >
+                    {v}
+                  </Chip>
+                ))}
+              </ChipRow>
+            </div>
             <textarea
               rows={3}
               maxLength={300}

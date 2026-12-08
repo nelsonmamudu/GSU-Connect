@@ -77,7 +77,7 @@ export function isLaunchFeatureEnabled(feature){return Boolean(LAUNCH_SCOPE[feat
       assert.ok(requests.some(x=>x.rpc==='submit_anonymous_comment'&&x.body.p_post===post&&x.body.p_body==='My anonymous reply'));
 
       const peerComment=section.locator('li',{hasText:'Hello classmates'});
-      await peerComment.getByLabel('Report comment').selectOption('threat');
+      await peerComment.getByRole('group',{name:'Report comment'}).getByRole('button',{name:'Threat'}).click();
       await peerComment.getByRole('button',{name:'Send report'}).click();
       await section.getByText('Report sent for review.').waitFor();
       assert.equal(reportSent,true);
@@ -89,7 +89,7 @@ export function isLaunchFeatureEnabled(feature){return Boolean(LAUNCH_SCOPE[feat
       await review.getByText('Needs review').waitFor();
       const reveal=review.getByRole('button',{name:'Look up commenter'});
       assert.equal(await reveal.isDisabled(),true);
-      await review.getByLabel('Serious safety case (lookup is recorded)').selectOption('credible_threat');
+      await review.getByRole('group',{name:'Serious safety case (lookup is recorded)'}).getByRole('button',{name:'Credible threat'}).click();
       await reveal.click();
       await review.getByText(`Account reference: ${account}`).waitFor();
       assert.ok(requests.some(x=>x.rpc==='reveal_anonymous_comment_author'&&x.body.p_reason==='credible_threat'));
