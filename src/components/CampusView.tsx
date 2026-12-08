@@ -19,6 +19,7 @@ import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types'
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
 import { GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
@@ -38,6 +39,9 @@ interface CampusViewProps {
   currentUser: AppUser;
   /** Already-loaded calendar events (merged with personal schedule + RSVPs). */
   calendarEvents?: CalendarEvent[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   /** Approved notices scoped to the signed-in user. */
   announcements?: Announcement[];
   /** Unread notice total from the shell's read floor. */
@@ -145,6 +149,9 @@ function readCheckins(): Record<string, string> {
 export const CampusView: React.FC<CampusViewProps> = ({
   currentUser,
   calendarEvents = [],
+  loading = false,
+  error = null,
+  onRetry,
   announcements = [],
   unreadNotices = 0,
   chats = [],
@@ -250,6 +257,22 @@ export const CampusView: React.FC<CampusViewProps> = ({
             <Flame className="h-[18px] w-[18px] fill-gold text-gold-fill" aria-hidden="true" />
             {streakDays}
           </span>
+        </div>
+      )}
+
+      {loading && calendarEvents.length === 0 && !error && (
+        <SkeletonRows label="Loading campus schedule…" rows={2} variant="rows" />
+      )}
+
+      {error && calendarEvents.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load campus schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
         </div>
       )}
 
@@ -435,7 +458,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             onClick={onOpenNotices}
             icon={Megaphone}
             tone="orange"
-            title="Notice board"
+            title="Notices"
             sub={
               unreadNotices > 0
                 ? `${unreadNotices} new for your scope`

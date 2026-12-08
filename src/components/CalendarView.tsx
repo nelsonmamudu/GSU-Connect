@@ -45,6 +45,8 @@ export interface CalendarViewProps {
   mode?: 'timetable' | 'calendar';
   currentUser: AppUser;
   events: CalendarEvent[];
+  error?: string | null;
+  onRetry?: () => void;
   departments: DepartmentItem[];
   chats?: ChatThread[];
   hasMore?: boolean;
@@ -156,6 +158,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   mode = 'calendar',
   currentUser,
   events,
+  error = null,
+  onRetry,
   departments,
   chats = [],
   hasMore = false,
@@ -512,6 +516,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="space-y-4 pb-6">
+      {error && events.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
+        </div>
+      )}
+
       {(note || bannerError) && (
         <div
           role={bannerError ? 'alert' : 'status'}
