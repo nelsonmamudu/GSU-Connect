@@ -897,7 +897,7 @@ export const MomentsStrip: React.FC<{
                       type="submit"
                       disabled={!reply.trim() || replyState === 'sending'}
                       aria-label="Send reply"
-                      className="gx-press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity disabled:opacity-45"
+                      className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity disabled:opacity-45"
                     >
                       {replyState === 'sending' ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

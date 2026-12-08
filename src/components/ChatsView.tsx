@@ -5718,7 +5718,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPollOptions((prev) => [...prev, ''])}
-                      className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="-my-2 inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-xs font-semibold text-brand hover:underline cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add option</span>
@@ -6827,7 +6827,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs font-medium text-brand hover:underline truncate inline-flex items-center gap-1 min-w-0 flex-1"
+                            className="inline-flex min-h-[44px] min-w-0 flex-1 items-center gap-1 truncate text-xs font-medium text-brand hover:underline"
                           >
                             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">{item.url}</span>
@@ -6838,7 +6838,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               setGroupInfoOpen(false);
                               scrollToMessage(item.msgId);
                             }}
-                            className="text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:text-brand shrink-0 cursor-pointer"
+                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2 text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:text-brand cursor-pointer"
                           >
                             View msg
                           </button>

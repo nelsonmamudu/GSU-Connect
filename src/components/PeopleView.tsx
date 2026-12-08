@@ -517,7 +517,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             type="button"
             onClick={() => setActionError(null)}
             aria-label="Dismiss error"
-            className="text-danger hover:text-danger hover:text-danger-line cursor-pointer"
+            className="-my-1.5 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger hover:text-danger-line cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -574,13 +574,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
       {facultyFilter !== 'All' && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-tint-bg pl-3.5 pr-1 text-[13px] font-semibold text-brand">
+          <span className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-tint-bg pl-3.5 pr-0.5 text-[13px] font-semibold text-brand">
             {facultyFilter}
             <button
               type="button"
               onClick={() => setFacultyFilter('All')}
               aria-label={`Clear ${facultyFilter} faculty filter`}
-              className="grid h-9 w-9 place-items-center rounded-full hover:bg-brand/10"
+              className="grid h-11 w-11 place-items-center rounded-full hover:bg-brand/10"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -588,7 +588,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           <button
             type="button"
             onClick={toggleMoreFilters}
-            className="inline-flex min-h-[36px] items-center rounded-full px-3 text-[13px] font-semibold text-ink-2 hover:text-ink"
+            className="inline-flex min-h-[44px] items-center rounded-full px-3 text-[13px] font-semibold text-ink-2 hover:text-ink"
           >
             Edit filters
           </button>

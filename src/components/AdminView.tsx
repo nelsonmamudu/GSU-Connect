@@ -1012,7 +1012,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
             type="button"
             onClick={() => setAdminError(null)}
             aria-label="Dismiss admin error"
-            className="text-danger hover:text-danger-line cursor-pointer"
+            className="-my-1.5 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger-line cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -1542,7 +1542,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   type="button"
                   onClick={() => setUserSearch('')}
                   aria-label="Clear user search"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1566,7 +1566,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setUserError(null)}
                 aria-label="Dismiss user error"
-                className="text-danger hover:text-danger-line cursor-pointer shrink-0"
+                className="-my-1.5 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger-line cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1871,7 +1871,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   type="button"
                   onClick={() => setGroupSearch('')}
                   aria-label="Clear group search"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2011,7 +2011,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   type="button"
                   onClick={() => setDeptSearch('')}
                   aria-label="Clear department search"
-                  className="w-8 h-8 rounded-lg flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-ink-muted hover:text-ink-soft absolute right-0 top-1/2 -translate-y-1/2 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2046,7 +2046,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 type="button"
                 onClick={() => setDeptError(null)}
                 aria-label="Dismiss department error"
-                className="text-danger hover:text-danger-line cursor-pointer shrink-0"
+                className="-my-1.5 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger-line cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

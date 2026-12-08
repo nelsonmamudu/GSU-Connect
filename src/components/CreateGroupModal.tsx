@@ -266,7 +266,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedUids([])}
-                    className="text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
+                    className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2 text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
                   >
                     Clear
                   </button>

@@ -1619,7 +1619,7 @@ function MainApp() {
             </p>
             <a
               href={SUPPORT_MAILTO}
-              className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
               <span>{SUPPORT_EMAIL}</span>

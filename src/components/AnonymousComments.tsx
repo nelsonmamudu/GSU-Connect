@@ -84,7 +84,7 @@ export function AnonymousComments({postId}:{postId:string}) {
     </ul>
     {pilot==='allowed' && more && <button type="button" disabled={loading} onClick={()=>{const last=rows[rows.length-1];if(last) void load(true,{time:last.createdAt,id:last.id});}} className="min-h-[44px] rounded-lg border border-line px-3 text-xs disabled:opacity-50">{loading?'Loading…':'Load older comments'}</button>}
     {pilot==='allowed' && <form onSubmit={submit} className="space-y-2">
-      {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="underline underline-offset-2">Cancel</button></p>}
+      {replyTo && <p className="text-xs text-ink-muted">Replying to {replyTo.alias}. <button type="button" onClick={()=>setReplyTo(null)} className="hit-44 inline-flex items-center px-1 underline underline-offset-2">Cancel</button></p>}
       <label htmlFor={`comment-${postId}`} className="block text-xs font-semibold">Add a comment</label>
       <textarea id={`comment-${postId}`} value={text} onChange={e=>setText(e.target.value)} maxLength={500} required rows={2} aria-describedby={`comment-count-${postId}`} className="w-full rounded-xl border border-line/80 glass-card p-2 text-sm" />
       <p id={`comment-count-${postId}`} className="text-[12px] text-ink-muted">{text.length}/500 characters. Comments appear immediately — report anything that crosses a line.</p>

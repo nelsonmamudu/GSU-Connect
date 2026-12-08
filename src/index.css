@@ -1021,6 +1021,25 @@ html[data-rail] .app-rail,
   transform: scale(0.95);
 }
 
+/* Invisible 44×44 touch-target expander for compact inline actions where visual
+   box growth would disrupt row alignment. Never stack adjacent .hit-44 controls
+   closer than their expanded 44×44 bounds. */
+.hit-44 {
+  position: relative;
+}
+
+.hit-44::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
 /* ---- Floating tab bar --------------------------------------------------- */
 /* The mobile dock is rendered by shell/TabBar.tsx with `.glass` from
    styles/glass.css — never pin/flatten it into an opaque full-width bar here. */
