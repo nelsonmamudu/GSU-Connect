@@ -363,28 +363,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <SectionTitle action={`${unlockedBadges.length} of ${allBadges.length}`}>
             Badges
           </SectionTitle>
-          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
+          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
             {allBadges.map((badge) => {
               const meta = FAMILY_BADGE[badge.family];
               const isVerified = badge.id.includes('verif');
+              const pct = badge.unlocked ? 100 : badge.progress ?? 0;
               return (
                 <div
                   key={badge.id}
                   title={`${badge.name} — ${badge.evidence}`}
-                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${badge.evidence}`}`}
-                  className={`flex w-[76px] shrink-0 flex-col items-center gap-1.5 ${
-                    badge.unlocked ? '' : 'opacity-40'
+                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${pct}% · ${badge.evidence}`}`}
+                  className={`flex w-[104px] shrink-0 flex-col items-center rounded-[22px] bg-surface p-3 text-center ring-[0.5px] ring-line ${
+                    badge.unlocked ? '' : 'opacity-85'
                   }`}
                 >
                   <IconTile
                     icon={badge.unlocked ? (isVerified ? BadgeCheck : meta.icon) : Lock}
-                    tone={isVerified && badge.unlocked ? 'gold' : meta.tone}
+                    tone={badge.unlocked ? (isVerified ? 'gold' : meta.tone) : 'gray'}
                     size="lg"
-                    className="!h-14 !w-14 !rounded-[18px] [&_svg]:!h-[26px] [&_svg]:!w-[26px]"
+                    className="!h-12 !w-12 !rounded-full [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
                   />
-                  <span className="line-clamp-2 w-full text-center text-[12px] leading-tight text-ink">
+                  <span className="mt-2 line-clamp-2 w-full text-[12.5px] font-semibold leading-tight text-ink">
                     {badge.name}
                   </span>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    aria-label={`${badge.name} progress`}
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-fill"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 ${
+                        badge.unlocked ? 'bg-brand-fill' : 'bg-gold-fill'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
               );
             })}

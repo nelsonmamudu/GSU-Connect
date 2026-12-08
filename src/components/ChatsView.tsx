@@ -2597,14 +2597,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          fallbackClassName="bg-sunken text-ink"
           className="!h-[52px] !w-[52px]"
         />
         {peer && isMemberOnline(peer) && (
           <span
             title="Online now"
             aria-label="Online now"
-            className="absolute bottom-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-brand ring-[2.5px] ring-surface"
+            className="absolute bottom-0 right-0 h-[13px] w-[13px] rounded-full bg-brand ring-[2.5px] ring-surface"
           />
         )}
       </span>
@@ -3028,13 +3027,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             avatarId={peer.avatarId}
             size="md"
             roundedClass="rounded-full"
-            fallbackClassName="bg-sunken text-ink"
           />
           {isMemberOnline(peer) && (
             <span
               title="Online"
               aria-label="Online"
-              className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-brand ring-2 ring-surface"
+              className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-surface"
             />
           )}
         </span>
