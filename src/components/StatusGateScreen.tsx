@@ -42,6 +42,7 @@ import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
+import { SheetPicker } from './ui/SheetPicker';
 import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
 import { useDisplayPrefs } from '../lib/displayPrefs';
@@ -871,36 +872,24 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                       onChange={setEditDepartment}
                     />
                   </Field>
-                  <div className="gx-inset-row">
-                    <label
-                      htmlFor="edit-pending-level"
-                      className="gx-inset-label"
-                    >
-                      Level
-                    </label>
-                    <div className="relative min-w-0 flex-1">
-                      <select
-                        id="edit-pending-level"
-                        aria-label="Level"
-                        value={editLevel}
-                        onChange={(e) =>
-                          setEditLevel(e.target.value as AcademicLevel | '')
-                        }
-                        className={`min-h-[54px] w-full appearance-none bg-transparent pr-8 text-[16px] text-ink cursor-pointer ${focusRing}`}
-                      >
-                        <option value="">Choose…</option>
-                        {availableLevels.map((lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {isGraduateLevel(lvl) ? lvl : `${lvl} Level`}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
-                      />
-                    </div>
-                  </div>
+                  <Field
+                    label="Level"
+                    insetLabel="Level"
+                    htmlFor="edit-pending-level"
+                  >
+                    <SheetPicker
+                      id="edit-pending-level"
+                      tone="inset"
+                      label="Level"
+                      placeholder="Choose…"
+                      value={editLevel}
+                      options={availableLevels.map((lvl) => ({
+                        value: lvl,
+                        label: isGraduateLevel(lvl) ? lvl : `${lvl} Level`,
+                      }))}
+                      onChange={(next) => setEditLevel(next as AcademicLevel | '')}
+                    />
+                  </Field>
                 </div>
                 {detailsError && (
                   <div className="-mx-4 mt-2">

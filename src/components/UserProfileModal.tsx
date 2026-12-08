@@ -35,6 +35,7 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount, useIsCurrentUserFounder } from '../hooks/useFounder';
 import { UserAvatar } from './UserAvatar';
+import { Chip, ChipRow } from './ui/Chip';
 import { OverlayPortal } from './ui/OverlayPortal';
 
 interface UserProfileModalProps {
@@ -434,28 +435,27 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor={`profile-role-${targetUser.uid}`}
-                  className="block text-[12px] font-medium text-ink-muted"
-                >
+                <span className="block text-[12px] font-medium text-ink-muted">
                   Assigned Role
-                </label>
-                <select
-                  id={`profile-role-${targetUser.uid}`}
-                  value={roleValue}
-                  disabled={adminBusy || roleValue === 'founder'}
-                  onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus disabled:opacity-60"
-                >
-                  {roleValue === 'founder' && (
-                    <option value="founder" disabled>Founder</option>
-                  )}
-                  {ASSIGNABLE_USER_ROLES.map((roleKey) => (
-                    <option key={roleKey} value={roleKey}>
-                      {ROLE_LABELS[roleKey]}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                {roleValue === 'founder' ? (
+                  <p className="text-xs font-semibold text-ink">Founder</p>
+                ) : (
+                  <ChipRow label={`Assigned role for ${targetUser.fullName}`}>
+                    {ASSIGNABLE_USER_ROLES.map((roleKey) => (
+                      <Chip
+                        key={roleKey}
+                        active={roleValue === roleKey}
+                        disabled={adminBusy}
+                        onClick={() => {
+                          if (roleValue !== roleKey) handleRoleChange(roleKey);
+                        }}
+                      >
+                        {ROLE_LABELS[roleKey]}
+                      </Chip>
+                    ))}
+                  </ChipRow>
+                )}
               </div>
 
               <button
