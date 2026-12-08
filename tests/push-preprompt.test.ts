@@ -225,3 +225,41 @@ test('no microphone or camera permission is requested by this change', () => {
     .join('\n');
   assert.doesNotMatch(source, /getUserMedia|requestPermissions|RECORD_AUDIO|CAMERA/);
 });
+
+// The 1.0.9 build shipped with every VITE_FIREBASE_* value empty, because
+// android-apk-release.yml passes only VITE_SUPABASE_*. The gate derived
+// `pushConfigured` from those values even on the shell, so the policy hit
+// 'not-configured' before it ever looked at the permission — the sheet could
+// not appear on any phone, in any permission state. These pin the two sides of
+// that flag: the shell is configured regardless of build-time web env, a
+// browser still is not.
+test('the shell asks on a fresh install even with empty VITE_FIREBASE_* values', () => {
+  // push.ts now answers `true` for the shell; decidePrompt must ask.
+  const verdict = decidePrompt({
+    ...inputs({ deviceEnabled: false }),
+    pushConfigured: true,
+    permission: 'default',
+    denialKind: 'dismissible',
+  });
+  assert.deepEqual(verdict, { show: true, kind: 'ask' });
+});
+
+test('the same inputs on a browser with no Firebase env stay not-configured', () => {
+  const verdict = decidePrompt({ ...inputs({ deviceEnabled: false }), pushConfigured: false });
+  assert.deepEqual(verdict, { show: false, reason: 'not-configured' });
+});
+
+test('a shell must never reach not-configured, because the flag is now the shell itself', () => {
+  // Pins the wiring in PushPrepGate: the native branch calls nativePushConfigured(),
+  // which is `isNativeShell()`. If that ever reverts to reading the web env, this
+  // pair of assertions is what catches it.
+  const gate = readFileSync(new URL('../src/components/PushPrepGate.tsx', import.meta.url), 'utf8');
+  assert.match(
+    gate,
+    /isNativeShell\(\)\s*\?\s*nativePushConfigured\(\)\s*:\s*pushConfiguredForGate\(\)/,
+    'the gate must not derive shell configuration from the web Firebase env'
+  );
+
+  const push = readFileSync(new URL('../src/lib/push.ts', import.meta.url), 'utf8');
+  assert.match(push, /export const nativePushConfigured\s*=\s*\(\s*\)\s*:\s*boolean\s*=>\s*isNativeShell\(\)/);
+});

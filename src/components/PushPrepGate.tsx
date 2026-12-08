@@ -67,7 +67,10 @@ export const PushPrepGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) => {
     void (async () => {
       // Ask the plugin/browser where permission actually stands before deciding.
       const permission = toPermissionState(await refreshPushState());
-      const pushConfigured = isNativeShell() ? nativePushConfigured : pushConfiguredForGate();
+      // The shell does not consult the web Firebase env: native push is configured
+// by google-services.json, which the APK either has or does not. Requiring the
+// web vars here is what hid this sheet on the real 1.0.9 build.
+const pushConfigured = isNativeShell() ? nativePushConfigured() : pushConfiguredForGate();
 
       // On the web, 'denied' means the browser will not prompt again for this
       // origin — always permanent. Inside the app, `checkPermissions()` cannot

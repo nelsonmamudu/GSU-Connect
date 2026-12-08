@@ -133,7 +133,14 @@ async function registerAndWait(
   });
 }
 
-/** Permission first, then a token, then the same device row web push writes. */
+/**
+ * Permission first, then a token, then the same device row web push writes.
+ *
+ * The plugin itself being unreachable is *not* "not configured" any more: that
+ * word is for a browser bundle with no Firebase env, and on the shell it asked
+ * a student to fix a build fault. A missing plugin or a dead FCM path now
+ * reports its own row and answers `failed`.
+ */
 export async function enableNativePush(): Promise<{
   ok: boolean;
   reason?: NativePermission | 'failed';
@@ -152,7 +159,15 @@ export async function enableNativePush(): Promise<{
 
     const { token, failure } = await registerAndWait(push);
     if (!token) {
-      if (failure) void diagnostics().then((d) => d.reportTokenFailure(failure, TOKEN_WAIT_MS));
+      if (failure) {
+        void diagnostics().then((d) => {
+          d.reportTokenFailure(failure, TOKEN_WAIT_MS);
+          // A wait that ends without a token is FCM or the network, never the
+          // permission (that was checked above). Named separately so the two
+          // cannot be confused again in a report.
+          void d.reportFcmUnavailable(failure);
+        });
+      }
       return { ok: false, reason: 'failed' };
     }
     try {

@@ -12,6 +12,9 @@
  *   push:gate       permission was not granted (state + Android API level)
  *   push:token      the 15 s token wait failed (timeout / registrationError / register)
  *   push:rpc        register_push_device threw (message + SQLSTATE)
+ *   push:downgrade  this install had push, and the OS now reports it cannot
+ *   push:plugin     the APK has no native push plugin, or no Capacitor bridge
+ *   push:fcm        the plugin is present but FCM/registration is unavailable
  *
  * Rules this module keeps:
  *
@@ -30,8 +33,8 @@ import { reportDiagnostic } from './crash';
 /** `kind` written to `client_errors` for all three. */
 export const PUSH_DIAGNOSTIC_KIND = 'push';
 
-/** The three failure families, one row each per launch. */
-export type PushDiagnosticReason = 'gate' | 'token' | 'rpc' | 'downgrade';
+/** The failure families, one row each per launch. */
+export type PushDiagnosticReason = 'gate' | 'token' | 'rpc' | 'downgrade' | 'plugin' | 'fcm';
 
 /** Why the token wait ended without a token. */
 export type TokenFailure = 'timeout' | 'registrationError' | 'register';
@@ -117,6 +120,28 @@ export async function reportPermissionDowngrade(now: string): Promise<void> {
   if (reported.has('downgrade')) return;
   const api = await androidApiLevel();
   reportPushFailure('downgrade', `from=granted to=${now} api=${api === null ? '?' : api}`);
+}
+
+/**
+ * `push:plugin state=plugin_missing api=34` — native push cannot run here.
+ *
+ * Distinct from `not_configured` on purpose. The web config being absent is a
+ * build-time fact about a *browser* bundle; a shell with no push plugin is a
+ * broken APK. Reporting them as the same thing is what let the 1.0.9 release
+ * pass "not set up for this campus" to a student whose device row the server
+ * had already disabled.
+ */
+export async function reportPluginMissing(state: string): Promise<void> {
+  if (reported.has('plugin')) return;
+  const api = await androidApiLevel();
+  reportPushFailure('plugin', `state=${state} api=${api === null ? '?' : api}`);
+}
+
+/** `push:fcm reason=<why> api=?` — the plugin is there, FCM is not delivering. */
+export async function reportFcmUnavailable(detail: string): Promise<void> {
+  if (reported.has('fcm')) return;
+  const api = await androidApiLevel();
+  reportPushFailure('fcm', `reason=${detail} api=${api === null ? '?' : api}`);
 }
 
 /** `push:gate permission=default api=?` — the permission gate refused. */
