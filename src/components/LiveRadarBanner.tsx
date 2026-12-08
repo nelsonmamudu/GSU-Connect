@@ -87,7 +87,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                   <span>{RADAR_STATUS_LABELS[status]}</span>
                 </span>
                 {chat.radarCourseCode && (
-                  <span className="rounded-full border border-current/15 bg-surface/70 px-2 py-0.5 font-mono text-[12px] font-bold">
+                  <span className="rounded-full border border-current/15 bg-surface px-2 py-0.5 font-mono text-[12px] font-bold">
                     {chat.radarCourseCode}
                   </span>
                 )}

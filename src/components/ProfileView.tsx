@@ -249,14 +249,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {currentUser.studyBio ? (
-          <p className="mx-auto mt-3 max-w-[36ch] font-serif text-[17px] italic leading-snug text-ink-2">
+          <p className="mx-auto mt-3 max-w-[36ch] text-[17px] leading-snug text-ink-2">
             “{currentUser.studyBio}”
           </p>
         ) : (
           <button
             type="button"
             onClick={openEditProfile}
-            className="mx-auto mt-1 flex min-h-[44px] items-center rounded-full px-3 font-serif text-[16px] italic text-ink-3 hover:text-ink"
+            className="mx-auto mt-1 flex min-h-[44px] items-center rounded-full px-3 text-[16px] text-ink-3 hover:text-ink"
           >
             Add a short bio…
           </button>

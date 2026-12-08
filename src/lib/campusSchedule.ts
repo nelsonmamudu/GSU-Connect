@@ -156,7 +156,7 @@ export function summarizeUpNext(
             Number(event.date.slice(0, 4)),
             Number(event.date.slice(5, 7)) - 1,
             Number(event.date.slice(8, 10)),
-          ).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
+          ).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`;
 
   if (live) {
     const parsedEnd = toMinutes(event.endTime);

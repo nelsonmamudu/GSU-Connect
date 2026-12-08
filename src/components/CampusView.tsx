@@ -345,7 +345,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Nothing scheduled ahead
             </span>
-            <p className="mt-3 font-serif text-[28px] font-medium italic leading-[1.15]">
+            <p className="mt-3 text-[28px] font-medium leading-[1.15]">
               Your week is wide open.
             </p>
             <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85">
@@ -373,7 +373,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
         <SectionTitle>Today</SectionTitle>
         {todayRows.length === 0 ? (
           <div className="rounded-[22px] bg-surface px-5 py-6 text-center ring-[0.5px] ring-line">
-            <p className="font-serif text-[28px] font-medium italic leading-tight text-ink">
+            <p className="text-[28px] font-medium leading-tight text-ink">
               A free day.
             </p>
             <p className="mx-auto mt-2 max-w-[32ch] text-[15px] leading-snug text-ink-2">
@@ -454,7 +454,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             title="Calendar"
             sub={
               nextExamOrDue
-                ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
                 : `${upcoming.length} upcoming`
             }
           />

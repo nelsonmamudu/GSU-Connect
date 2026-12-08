@@ -951,11 +951,17 @@ export const REPORT_REASONS: ReportReason[] = [
 ];
 
 export const MESSAGE_REACTIONS = [
+  // emoji-allow: user-content
   { emoji: '❤️', label: 'Heart' },
+  // emoji-allow: user-content
   { emoji: '👍', label: 'Thumbs up' },
+  // emoji-allow: user-content
   { emoji: '😂', label: 'Laughter' },
+  // emoji-allow: user-content
   { emoji: '😮', label: 'Surprised' },
+  // emoji-allow: user-content
   { emoji: '😢', label: 'Sad' },
+  // emoji-allow: user-content
   { emoji: '🙏', label: 'Thanks' },
 ] as const;
 
@@ -1103,16 +1109,16 @@ export function formatShortTime(ts?: Timestamp | string | number | null): string
   if (sameDay) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 export function formatDateTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
   const date = parsed.toDate();
-  return date.toLocaleString([], {
-    month: 'short',
+  return date.toLocaleString('en-GB', {
     day: 'numeric',
+    month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   });

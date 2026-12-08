@@ -1209,7 +1209,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </p>
               <p>
                 <span className="font-semibold text-ink">Always private:</span> your phone number
-                and recovery email are never shown to other members. Only you and authorized
+                and recovery email are never shown to other members. Only you and authorised
                 reviewers can see your registration proof, and uploaded verification documents are
                 scheduled for deletion within 48 hours of a decision.
               </p>

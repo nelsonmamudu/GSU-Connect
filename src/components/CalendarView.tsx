@@ -571,10 +571,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         haptic('selection');
                         setSelectedDate(key);
                       }}
-                      aria-label={`${new Date(`${key}T00:00:00`).toLocaleDateString(undefined, {
+                      aria-label={`${new Date(`${key}T00:00:00`).toLocaleDateString('en-GB', {
                         weekday: 'long',
-                        month: 'long',
                         day: 'numeric',
+                        month: 'long',
                       })}${hasEv ? ', has entries' : ''}`}
                       aria-pressed={isSel}
                       aria-current={isToday ? 'date' : undefined}
@@ -604,9 +604,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <h2 className="text-[17px] font-semibold text-ink">
               {selectedDate === todayKey
                 ? 'Today'
-                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
-                    month: 'short',
+                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', {
                     day: 'numeric',
+                    month: 'short',
                   })}
             </h2>
             <span className="text-[15px] text-ink-2">
@@ -710,7 +710,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
           {dayClasses.length === 0 ? (
             <div className="rounded-[22px] bg-surface px-5 py-7 text-center ring-[0.5px] ring-line">
-              <p className="font-serif text-[28px] font-medium italic leading-tight text-ink">
+              <p className="text-[28px] font-medium leading-tight text-ink">
                 A free day.
               </p>
               <p className="mx-auto mt-2 max-w-[30ch] text-[15px] leading-snug text-ink-2">
@@ -816,10 +816,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       />
                     }
                     title={entryTitle(ev)}
-                    subtitle={`${new Date(`${ev.date}T00:00:00`).toLocaleDateString(undefined, {
+                    subtitle={`${new Date(`${ev.date}T00:00:00`).toLocaleDateString('en-GB', {
                       weekday: 'short',
-                      month: 'short',
                       day: 'numeric',
+                      month: 'short',
                     })} · ${formatTime12(ev.startTime)}`}
                     trailing={renderEntryActions(ev)}
                   />

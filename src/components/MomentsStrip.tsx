@@ -677,7 +677,7 @@ export const MomentsStrip: React.FC<{
           })}
 
           {moments.length === 0 && !hideHeader && (
-            <div className="flex w-[13.5rem] shrink-0 flex-col justify-center rounded-2xl border border-dashed border-line bg-sunken/50 px-3 py-2 md:w-[18rem]">
+            <div className="flex w-[13.5rem] shrink-0 flex-col justify-center rounded-2xl border border-dashed border-line bg-sunken px-3 py-2 md:w-[18rem]">
               <p className="text-[12px] font-semibold text-ink-soft">Nothing here yet</p>
               <p className="text-[12px] leading-snug text-ink-2">
                 Post a 24-hour moment and it shows up first.
