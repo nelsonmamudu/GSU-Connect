@@ -352,7 +352,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {/* Academic Details */}
-          <div className="rounded-2xl bg-sunken dark:bg-sunken/60 border border-line divide-y divide-line/70">
+          <div className="rounded-2xl bg-sunken border border-line divide-y divide-line/70">
             <div className="px-4 py-3 flex items-center gap-3">
               <Building2 className="w-4 h-4 text-brand shrink-0" />
               <div className="min-w-0">
@@ -427,7 +427,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           {/* Admin Quick Controls */}
           {isAdmin && !isSelf && (
-            <div className="rounded-2xl border border-line bg-sunken/60 dark:bg-sunken/40 p-4 space-y-3">
+            <div className="rounded-2xl border border-line bg-sunken p-4 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-ink">
                 <Shield className="w-4 h-4 text-brand" />
                 <span>Admin Moderation Controls</span>

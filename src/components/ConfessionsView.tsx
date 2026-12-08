@@ -2100,7 +2100,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               ))}
 
             {canUnmaskAuthor && menuPost.postAs !== 'named' && !myPostIds.has(menuPost.id) && (
-              <div className="space-y-2 rounded-[16px] border border-line bg-sunken/60 p-3">
+              <div className="space-y-2 rounded-[16px] border border-line bg-sunken p-3">
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
                   Serious safety lookup
                 </p>

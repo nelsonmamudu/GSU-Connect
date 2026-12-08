@@ -775,7 +775,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           {reviewQueue.slice(0, 3).map((item) => (
             <div
               key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken/50 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-sunken px-3 py-2"
             >
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-semibold text-ink">{item.title}</p>
@@ -927,7 +927,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
                 <div className="space-y-2.5 pt-1">
                   {/* File row: type badge, name, then the metadata as discrete chips. */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken/70 px-2.5 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken px-2.5 py-2">
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <span
                         className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}

@@ -4516,7 +4516,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     className={`rounded-xl p-2.5 flex items-center gap-2 border ${
                                       isMine
                                         ? 'bg-brand-strong/55 border-white/20'
-                                        : 'bg-sunken dark:bg-surface/70 border-line'
+                                        : 'bg-sunken border-line'
                                     }`}
                                   >
                                     <div
@@ -4679,7 +4679,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               className={`min-w-[225px] max-w-[300px] rounded-xl p-3 space-y-2.5 border ${
                                 isMine
                                   ? 'bg-brand-strong/50 border-white/20'
-                                  : 'bg-sunken dark:bg-surface/70 border-line'
+                                  : 'bg-sunken border-line'
                               }`}
                             >
                               <button
@@ -4982,7 +4982,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                   {msgReaders.map((reader) => (
                                     <span
                                       key={reader.uid}
-                                      className="inline-flex items-center gap-1 text-[12px] text-ink-soft bg-sunken dark:bg-sunken/80 rounded-md px-2 py-0.5"
+                                      className="inline-flex items-center gap-1 text-[12px] text-ink-soft bg-surface rounded-md px-2 py-0.5"
                                     >
                                       <CheckCheck className="w-3 h-3 text-brand shrink-0" />
                                       <span>{reader.fullName}</span>
@@ -5897,7 +5897,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </button>
             </div>
 
-            <div className="rounded-2xl border border-line bg-sunken dark:bg-sunken/80 p-3.5 flex items-center gap-3">
+            <div className="rounded-2xl border border-line bg-sunken p-3.5 flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-sky-soft text-sky-ink flex flex-col items-center justify-center font-mono text-[12px] font-bold shrink-0">
                 <FileText className="w-4 h-4 mb-0.5" />
                 <span>{getFileTypeBadge(docDraft.fileName, docDraft.mimeType)}</span>
@@ -5982,7 +5982,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       type="button"
                       disabled={sendingEvent}
                       onClick={() => handleSendCalendarPresetEvent(ev)}
-                      className="w-full text-left rounded-xl border border-line bg-sunken/70 hover:border-warn hover:border-warn px-3 py-2 transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full text-left rounded-xl border border-line bg-sunken hover:border-warn hover:border-warn px-3 py-2 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <p className="text-xs font-bold text-ink truncate">
                         {ev.title}
@@ -6120,7 +6120,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     type="button"
                     disabled={sendingContact}
                     onClick={() => handleShareContact(person)}
-                    className="w-full text-left rounded-2xl border border-line/80 dark:border-line hover:border-info hover:border-info bg-sunken/70 dark:bg-sunken/60 px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer disabled:opacity-50"
+                    className="w-full text-left rounded-2xl border border-line/80 dark:border-line hover:border-info hover:border-info bg-sunken px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <UserAvatar
                       name={person.fullName}
@@ -6686,7 +6686,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         {groupHubData.voiceNotes.map((vMsg) => (
                           <div
                             key={vMsg.id}
-                            className="p-2.5 rounded-2xl bg-sunken dark:bg-sunken/70 border border-line/70 dark:border-line/80 space-y-1"
+                            className="p-2.5 rounded-2xl bg-sunken border border-line/70 dark:border-line/80 space-y-1"
                           >
                             <div className="flex items-center justify-between text-[12px] text-ink-muted">
                               <span className="font-semibold text-ink-soft">
@@ -6727,7 +6727,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       return (
                         <div
                           key={docMsg.id}
-                          className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken/70 dark:bg-sunken/60 flex items-center gap-2.5"
+                          className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken flex items-center gap-2.5"
                         >
                           <div className="w-10 h-10 rounded-xl bg-sky-soft text-sky-ink flex flex-col items-center justify-center font-mono text-[12px] font-bold shrink-0">
                             <FileText className="w-3.5 h-3.5 mb-0.5" />
@@ -6813,7 +6813,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     {groupHubData.links.map((item, idx) => (
                       <div
                         key={`${item.msgId}-${idx}`}
-                        className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken/70 dark:bg-sunken/60 space-y-1.5"
+                        className="p-3 rounded-2xl border border-line/80 dark:border-line bg-sunken space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-[12px] text-ink-muted">
                           <span className="font-semibold text-ink-soft truncate">
@@ -7232,7 +7232,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 />
               </div>
 
-              <div className="rounded-2xl bg-sunken dark:bg-sunken/60 border border-line/70 dark:border-line p-3.5 space-y-2.5">
+              <div className="rounded-2xl bg-sunken border border-line/70 dark:border-line p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-ink dark:text-ink-soft">
                     <Timer className="w-4 h-4 text-info" />

@@ -1612,7 +1612,7 @@ function MainApp() {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-sunken dark:bg-sunken/70 border border-line/80 p-4 text-xs text-ink-body dark:text-ink-soft leading-relaxed space-y-2">
+            <div className="rounded-2xl bg-sunken border border-line/80 p-4 text-xs text-ink-body dark:text-ink-soft leading-relaxed space-y-2">
             <p>
               If you still need Alumni access or mentor exemption, please contact GSU Connect support:
             </p>
