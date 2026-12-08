@@ -19,7 +19,7 @@ function timeLabel(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(then).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**

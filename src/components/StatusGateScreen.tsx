@@ -645,7 +645,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                 hint={
                   isLecturerRequest
                     ? 'An admin will review your staff submission.'
-                    : 'An authorized reviewer will check your submission.'
+                    : 'An authorised reviewer will check your submission.'
                 }
               />
             </ol>

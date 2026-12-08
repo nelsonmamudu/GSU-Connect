@@ -894,7 +894,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                     (row) =>
                       `${row.reviewer_name} · ${SAFETY_REASON_LABELS[row.reason] || row.reason} · ${new Date(
                         row.accessed_at
-                      ).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+                      ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
                   )
                   .join(' — ')}
               </span>

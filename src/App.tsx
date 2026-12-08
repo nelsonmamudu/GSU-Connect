@@ -2001,7 +2001,7 @@ function MainApp() {
   };
 
   const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'there';
-  const todayLine = new Date().toLocaleDateString(undefined, {
+  const todayLine = new Date().toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

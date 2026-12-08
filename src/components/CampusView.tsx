@@ -454,7 +454,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             title="Calendar"
             sub={
               nextExamOrDue
-                ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+                ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
                 : `${upcoming.length} upcoming`
             }
           />

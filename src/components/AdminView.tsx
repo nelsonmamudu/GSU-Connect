@@ -2134,7 +2134,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 University Email Domain
               </h3>
               <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                Optional GSU email domain suggested during sign-up (e.g., for campus email login). Student submissions go to authorized reviewers. Only admins decide lecturer and staff applications. This suggestion does not change the verified staff email domain.
+                Optional GSU email domain suggested during sign-up (e.g., for campus email login). Student submissions go to authorised reviewers. Only admins decide lecturer and staff applications. This suggestion does not change the verified staff email domain.
               </p>
             </div>
           </div>

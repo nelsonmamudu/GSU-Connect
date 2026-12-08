@@ -2498,10 +2498,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const diffDays = Math.round((startOfToday - startOfDate) / 86_400_000);
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
-    return date.toLocaleDateString([], {
+    return date.toLocaleDateString('en-GB', {
       weekday: 'short',
-      month: 'short',
       day: 'numeric',
+      month: 'short',
       year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined,
     });
   };
