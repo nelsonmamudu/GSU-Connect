@@ -58,7 +58,11 @@ function resolvedRow(recovery: unknown = RECOVERY_EMAIL): unknown[] {
   return [{ auth_email: AUTH_EMAIL, owner_id: OWNER_ID, recovery_email: recovery }];
 }
 
-async function exercise(req: Request, replies: (Response | Error)[] = []) {
+type Replies =
+  | (Response | Error)[]
+  | ((call: Request, index: number) => Response | Error | Promise<Response | Error>);
+
+async function exercise(req: Request, replies: Replies = []) {
   const originalFetch = globalThis.fetch;
   const originalEnvGet = Deno.env.get;
   const env = new Map<string, string>([
@@ -73,7 +77,8 @@ async function exercise(req: Request, replies: (Response | Error)[] = []) {
   const calls: Request[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push(new Request(input as RequestInfo, init));
-    const reply = replies[calls.length - 1];
+    const index = calls.length - 1;
+    const reply = typeof replies === 'function' ? await replies(calls[index], index) : replies[index];
     if (reply instanceof Error) throw reply;
     if (!reply) throw new Error(`Unexpected fetch #${calls.length}`);
     return reply.clone();
@@ -158,14 +163,15 @@ Deno.test('rate-limits, resolves the account, and mails the generated link only 
     Response.json(true),
     Response.json(resolvedRow()),
     Response.json(true),
+    Response.json(true),
     Response.json({ hashed_token: token }),
     new Response(null, { status: 201 }),
   ]);
 
   await assertGenericSuccess(response, APP_SHELL);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
 
-  const [rate, resolve, ceiling, , mail] = calls;
+  const [rate, resolve, callerCeiling, inboxCeiling, , mail] = calls;
   assert.ok(rate.url.includes('/rest/v1/rpc/consume_password_reset_rate_limit'));
   const rateBody = await rate.json();
   // One canonical identifier key, lowercased and trimmed like public.norm_hash.
@@ -177,13 +183,22 @@ Deno.test('rate-limits, resolves the account, and mails the generated link only 
   assert.ok(resolve.url.includes('/rest/v1/rpc/resolve_password_reset_account'));
   assert.deepEqual(await resolve.json(), { identifier });
 
-  // The per-destination ceiling is charged on the normalised address, before a
-  // link is minted, so the cost of a throttled request is one hash and nothing else.
-  assert.ok(ceiling.url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
-  assert.deepEqual(await ceiling.json(), {
-    p_destination_hash: sha256(RECOVERY_EMAIL),
+  // Two destination ceilings are charged before a link is minted, so the cost
+  // of a throttled request is two hashes and nothing else: the caller's own
+  // allowance for this inbox first, then the inbox's shared allowance. The
+  // caller bucket is keyed on the IP hash so a third party cannot spend it.
+  const ipHash = sha256(CLIENT_IP);
+  assert.ok(callerCeiling.url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
+  assert.deepEqual(await callerCeiling.json(), {
+    p_destination_hash: sha256(`password-reset-dest-caller:${ipHash}:${RECOVERY_EMAIL}`),
     p_window_seconds: 86400,
     p_max: 5,
+  });
+  assert.ok(inboxCeiling.url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
+  assert.deepEqual(await inboxCeiling.json(), {
+    p_destination_hash: sha256(RECOVERY_EMAIL),
+    p_window_seconds: 86400,
+    p_max: 20,
   });
 
   assert.equal(mail.url, 'https://api.brevo.com/v3/smtp/email');
@@ -214,15 +229,17 @@ Deno.test('a rate-limit RPC error falls back to the in-memory window instead of 
     new Response('boom', { status: 500 }),
     Response.json(resolvedRow()),
     new Response('boom', { status: 500 }),
+    new Response('boom', { status: 500 }),
     Response.json({ hashed_token: token }),
     new Response(null, { status: 201 }),
   ]);
   await assertGenericSuccess(response, APP_SHELL);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
   assert.ok(calls[1].url.includes('/rest/v1/rpc/resolve_password_reset_account'));
   // A ceiling that cannot be read must not become an outage: delivery proceeds,
-  // exactly like the rate-limit fallback above.
+  // exactly like the rate-limit fallback above, for either budget.
   assert.ok(calls[2].url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
+  assert.ok(calls[3].url.includes('/rest/v1/rpc/consume_reset_destination_limit'));
 });
 
 Deno.test('no match, a missing recovery address, and a generateLink failure all answer exactly the same', async () => {
@@ -234,9 +251,10 @@ Deno.test('no match, a missing recovery address, and a generateLink failure all 
         Response.json(true),
         Response.json(resolvedRow()),
         Response.json(true),
+        Response.json(true),
         new Response(null, { status: 500 }),
       ],
-      calls: 4,
+      calls: 5,
     },
   ];
   let index = 0;
@@ -260,16 +278,121 @@ Deno.test('a synthetic login address is never mailed and never reaches the link 
   assert.ok(!calls.some((call) => call.url.includes('api.brevo.com')));
 });
 
-Deno.test('a destination over its ceiling answers like a send and mints no link', async () => {
-  const { response, calls } = await exercise(post('18006666'), [
+Deno.test('a destination over either ceiling answers like a send and mints no link', async () => {
+  const cases: Array<(Response | Error)[]> = [
+    // The caller's own allowance for this inbox is gone.
+    [Response.json(true), Response.json(resolvedRow()), Response.json(false)],
+    // Their allowance is intact, but the inbox as a whole is at its limit.
+    [
+      Response.json(true),
+      Response.json(resolvedRow()),
+      Response.json(true),
+      Response.json(false),
+    ],
+  ];
+  for (const replies of cases) {
+    const { response, calls } = await exercise(post('18006666'), replies);
+    await assertGenericSuccess(response, APP_SHELL);
+    assert.equal(calls.length, replies.length);
+    // No generateLink and no Brevo: a refused destination costs nothing.
+    assert.ok(!calls.some((call) => call.url.includes('api.brevo.com')));
+  }
+});
+
+/** The two destination hashes a request charges, in charge order. */
+async function ceilingHashes(calls: Request[]): Promise<string[]> {
+  const hashes: string[] = [];
+  for (const call of calls) {
+    if (!call.url.includes('consume_reset_destination_limit')) continue;
+    const body = (await call.json()) as { p_destination_hash: string };
+    hashes.push(body.p_destination_hash);
+  }
+  return hashes;
+}
+
+async function mailTo(recovery: unknown): Promise<string[]> {
+  const { response, calls } = await exercise(post('18004444'), [
     Response.json(true),
-    Response.json(resolvedRow()),
-    Response.json(false),
+    Response.json(resolvedRow(recovery)),
+    Response.json(true),
+    Response.json(true),
+    Response.json({ hashed_token: 'alias-token' }),
+    new Response(null, { status: 201 }),
   ]);
   await assertGenericSuccess(response, APP_SHELL);
-  assert.equal(calls.length, 3);
-  // No generateLink and no Brevo: a refused destination costs nothing.
-  assert.ok(!calls.some((call) => call.url.includes('api.brevo.com')));
+  return ceilingHashes(calls);
+}
+
+Deno.test('every spelling of one Gmail inbox shares one budget, and other domains keep theirs', async () => {
+  const ipHash = sha256(CLIENT_IP);
+  const canonical = 'ab@gmail.com';
+  const expected = [
+    sha256(`password-reset-dest-caller:${ipHash}:${canonical}`),
+    sha256(canonical),
+  ];
+
+  // Case, dots, a +tag and googlemail.com are one mailbox, exactly as
+  // phase1_private.recovery_email_key() decides.
+  for (const spelling of ['A.B+promo@GoogleMail.com', 'ab@gmail.com', 'a.b@GMAIL.COM']) {
+    assert.deepEqual(await mailTo(spelling), expected, spelling);
+  }
+
+  // Only gmail.com/googlemail.com collapse. A plus address elsewhere is a
+  // different inbox and keeps its own key, dots and all.
+  const other = 'AB+Trial@Example.invalid';
+  assert.deepEqual(await mailTo(other), [
+    sha256(`password-reset-dest-caller:${ipHash}:ab+trial@example.invalid`),
+    sha256('ab+trial@example.invalid'),
+  ]);
+});
+
+Deno.test('one caller spending its whole budget cannot stop the owner getting a link', async () => {
+  const spent = new Map<string, number>();
+  const delivered: string[] = [];
+  // A faithful stand-in for consume_reset_destination_limit: one row per hash,
+  // refused once the caller-supplied max is exceeded.
+  const ledger = async (call: Request): Promise<Response> => {
+    if (call.url.includes('consume_password_reset_rate_limit')) return Response.json(true);
+    if (call.url.includes('resolve_password_reset_account')) return Response.json(resolvedRow());
+    if (call.url.includes('consume_reset_destination_limit')) {
+      const body = (await call.json()) as { p_destination_hash: string; p_max: number };
+      const used = (spent.get(body.p_destination_hash) ?? 0) + 1;
+      spent.set(body.p_destination_hash, used);
+      return Response.json(used <= body.p_max);
+    }
+    if (call.url.includes('api.brevo.com')) {
+      const body = (await call.json()) as { to: { email: string }[] };
+      delivered.push(body.to[0].email);
+      return new Response(null, { status: 201 });
+    }
+    return Response.json({ hashed_token: 'owner-token' });
+  };
+  const from = (ip: string) =>
+    new Request(FUNCTION_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: APP_SHELL,
+        'x-forwarded-for': ip,
+      },
+      body: JSON.stringify({ identifier: 'CLI/2020/001', platform: 'native' }),
+    });
+
+  // A third party knows the identifier and holds one IP.
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const { response } = await exercise(from('203.0.113.7'), ledger);
+    await assertGenericSuccess(response, APP_SHELL);
+  }
+  // Five sends, then a refusal that answers exactly like a send.
+  assert.equal(delivered.length, 5);
+  assert.equal(spent.get(sha256(RECOVERY_EMAIL)), 5, 'the refused request never spends the shared allowance');
+
+  // The owner's own device still has its full allowance, so recovery works.
+  const { response } = await exercise(from('198.51.100.4'), ledger);
+  await assertGenericSuccess(response, APP_SHELL);
+  assert.equal(delivered.length, 6);
+  assert.equal(delivered.at(-1), RECOVERY_EMAIL);
+  assert.equal(spent.get(sha256(RECOVERY_EMAIL)), 6);
 });
 
 Deno.test('missing Brevo configuration still applies the rate limit and answers generically', async () => {
