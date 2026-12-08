@@ -2070,7 +2070,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <form onSubmit={handleDeleteAccount} className="space-y-3">
                 <p className="text-[14px] leading-relaxed text-ink-2">
                   Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
-                  this permanently deletes your profile, your login and your personal account data.
+                  this permanently deletes your profile, your sign-in credentials and your personal account data.
                   Messages you already sent stay in their chats, shown as a deleted account. This
                   cannot be undone.
                 </p>

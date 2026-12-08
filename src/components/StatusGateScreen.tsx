@@ -831,7 +831,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           <div className="gx-inset-group">
             {summaryRow('Full name', toTitleCase(user.fullName))}
             {summaryRow(
-              user.accountType === 'staff' ? 'Staff ID' : 'Matric No.',
+              user.accountType === 'staff' ? 'Staff ID' : 'Matric Number',
               <span className="font-mono text-[13px]">{user.idNumber}</span>,
             )}
             {summaryRow('Role', isLecturerRequest ? 'Lecturer / Staff' : 'Student')}
