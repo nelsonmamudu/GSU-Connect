@@ -69,6 +69,59 @@ public class AppUpdaterPlugin extends Plugin {
         }
     }
 
+    /**
+     * The real Android API level, for push diagnostics.
+     *
+     * POST_NOTIFICATIONS only exists from API 33. Without this number a
+     * "permission denied" report from a 32-or-lower phone cannot be told apart
+     * from the same report on a 33+ phone, which is exactly the distinction the
+     * 1.0.8 investigation needed. The WebView's user agent carries the release
+     * name ("Android 13"), not the SDK integer, so it cannot answer this.
+     */
+    @PluginMethod
+    public void apiLevel(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("sdkInt", Build.VERSION.SDK_INT);
+        call.resolve(result);
+    }
+
+    /**
+     * Opens this app's notification settings.
+     *
+     * Android 13+ reports POST_NOTIFICATIONS as "denied" once the student has
+     * switched notifications off, and no further dialog will appear. The only
+     * recovery is this screen, so the app links to it rather than asking again.
+     */
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        // ACTION_APP_NOTIFICATION_SETTINGS is API 26+ (this app ships minSdk 24),
+        // so the older app-details page is used below it. That page still has
+        // the Notifications row, one tap further in.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                Intent settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                settings.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+                call.resolve();
+                return;
+            } catch (Exception e) {
+                // Some OEM skins do not resolve the deep link; fall through to
+                // the app-details page rather than failing the student.
+            }
+        }
+        try {
+            Intent details = new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName()));
+            details.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(details);
+            call.resolve();
+        } catch (Exception fallback) {
+            call.reject("Android did not open the notification settings.", "NO_SETTINGS", fallback);
+        }
+    }
+
     @PluginMethod
     public void install(PluginCall call) {
         String raw = call.getString("uri", "");

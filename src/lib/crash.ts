@@ -21,7 +21,13 @@ export const RELEASE: string =
 
 let sent = 0;
 
-export type CrashKind = 'error' | 'rejection' | 'render';
+/**
+ * `push` is not a crash: it is a push-registration failure the app caught and
+ * swallowed. It rides this endpoint because `client_errors` is the one place
+ * field reports can be read, and a silent push failure was unreadable for a
+ * whole release (see pushDiagnostics.ts). The route accepts any kind string.
+ */
+export type CrashKind = 'error' | 'rejection' | 'render' | 'push';
 
 function route(): string {
   if (typeof location === 'undefined') return '';
@@ -40,12 +46,18 @@ function describe(error: unknown): { message: string; stack?: string } {
   }
 }
 
-export function reportCrash(kind: CrashKind, error: unknown): void {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
-  if (sent >= MAX_PER_SESSION) return;
-  sent += 1;
+function post(
+  kind: CrashKind,
+  message: string,
+  stack: string | undefined,
+  counted: boolean
+): boolean {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return false;
+  if (counted) {
+    if (sent >= MAX_PER_SESSION) return false;
+    sent += 1;
+  }
 
-  const { message, stack } = describe(error);
   // The native shell serves the bundle from https://localhost, where a relative
   // /api path would hit the WebView itself.
   const origin = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
@@ -71,6 +83,34 @@ export function reportCrash(kind: CrashKind, error: unknown): void {
   } catch {
     // Reporting must never throw.
   }
+  return true;
+}
+
+export function reportCrash(kind: CrashKind, error: unknown): void {
+  const { message, stack } = describe(error);
+  post(kind, message, stack, true);
+}
+
+/**
+ * A caught, swallowed failure that is not a crash — a push registration that
+ * declined to happen, for instance.
+ *
+ * It shares the endpoint, the payload shape and the privacy rules with
+ * `reportCrash`, but **not** the per-session crash budget: a session that
+ * already logged eight real crashes must not be the reason a push failure goes
+ * unreported. The caller owns the rate limiting (pushDiagnostics.ts reports
+ * each reason once per launch), so this cannot become a flood.
+ *
+ * Returns whether the report was handed to `fetch`, so a caller can tell
+ * "reported" from "there was nothing to report with".
+ */
+export function reportDiagnostic(kind: CrashKind, message: string): boolean {
+  return post(kind, message, undefined, false);
+}
+
+/** Test seam: the crash budget is module state. */
+export function resetCrashBudgetForTests(): void {
+  sent = 0;
 }
 
 let installed = false;

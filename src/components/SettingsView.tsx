@@ -46,7 +46,7 @@ import {
   saveNotificationPreferences,
   type NotificationPreferences,
 } from '../services/notifications';
-import { currentPushState, disablePush, enablePush, type PushState } from '../lib/push';
+import { currentPushState, disablePush, enablePush, refreshPushState, type PushState } from '../lib/push';
 import {
   formatCompactLevelLabel,
   formatFileSize,
@@ -195,6 +195,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return () => {
       alive = false;
     };
+  }, [page]);
+
+  // The student came back from the system notification screen. The page is
+  // already mounted, so the effect above will not re-run: re-read permission
+  // and the inbox-backed prefs here, or the toggle keeps showing the value it
+  // had before they left. `refreshPushState()` is the async read; the sync
+  // itself is handled once per foreground in main.tsx.
+  useEffect(() => {
+    if (page !== 'notifications') return;
+    const onResume = () => {
+      void refreshPushState()
+        .then((state) => setPushState(state))
+        .catch(() => undefined);
+    };
+    window.addEventListener('gsu:app-resumed', onResume);
+    return () => window.removeEventListener('gsu:app-resumed', onResume);
   }, [page]);
 
   const applyNotificationPrefs = async (
