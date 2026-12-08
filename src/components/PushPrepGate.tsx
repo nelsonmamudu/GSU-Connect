@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PushPrepSheet } from './PushPrepSheet';
 import {
   currentPushState,
-  enablePush,
   nativePushConfigured,
+  pushEnable,
   nativeSettingsOpener,
   pushConfigured,
   refreshPushState,
@@ -120,7 +120,10 @@ const pushConfigured = isNativeShell() ? nativePushConfigured() : pushConfigured
     // sheet forever; if they refuse, it is the browser/OS that owns the answer.
     writePromptState(store, recordTurnOn(readPromptState(store)));
     setOpen(false);
-    void enablePush().catch(() => undefined);
+    // `pushEnable`, not the device-level call: Turn on is the student saying
+    // yes, so the preference has to move with the row. 1.0.9 registered the
+    // device here and left `push_enabled = false` behind.
+    void pushEnable().catch(() => undefined);
   }, []);
 
   const openSettings = useCallback(() => {

@@ -7,7 +7,7 @@ import {
   markNotificationsRead,
   type AppNotification,
 } from '../services/notifications';
-import { currentPushState, enablePush, syncExistingPushToken } from '../lib/push';
+import { currentPushState, pushEnable, syncExistingPushToken } from '../lib/push';
 import { haptic } from '../lib/haptics';
 import type { AppUser } from '../types';
 import { SkeletonRows } from './ui/DataState';
@@ -154,7 +154,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, [refresh]);
 
   const askForPush = useCallback(async () => {
-    const result = await enablePush();
+    const result = await pushEnable();
     setPushPrompt(!result.ok && currentPushState() === 'default');
     if (result.ok) await refresh();
   }, [refresh]);

@@ -115,6 +115,35 @@ export async function saveNotificationPreferences(
   return toPreferences(row);
 }
 
+/**
+ * Whether this account wants push at all.
+ *
+ * `null` when the answer cannot be had: signed out, offline, or the RPC threw.
+ * Never throws — the callers are push paths, and a preferences read failing
+ * must not take down a registration or a resume sync. The missing-row default
+ * on the server is `true`, and this mirrors it: an unreadable preference is
+ * "unknown", which every caller treats as "do not treat the student as opted
+ * out".
+ */
+export async function fetchPushEnabled(): Promise<boolean | null> {
+  try {
+    const prefs = await fetchNotificationPreferences();
+    return prefs.pushEnabled;
+  } catch {
+    return null;
+  }
+}
+
+/** Sets push_enabled and returns the new value, or null if the write failed. */
+export async function setPushEnabled(enabled: boolean): Promise<boolean | null> {
+  try {
+    const prefs = await saveNotificationPreferences({ pushEnabled: enabled });
+    return prefs.pushEnabled;
+  } catch {
+    return null;
+  }
+}
+
 export async function registerPushDevice(
   token: string,
   platform: 'web' | 'android' | 'ios' = 'web',

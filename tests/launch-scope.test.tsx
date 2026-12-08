@@ -98,10 +98,17 @@ test('GPA calculator clearly labels estimates as unofficial', () => {
 test('notification settings are backend-backed and present no dead toggles', () => {
   const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
   // Every category switch persists via saveNotificationPreferences and push
-  // permission uses enablePush / disablePush — no localStorage-only fakes.
+  // permission uses pushEnable / pushDisable — no localStorage-only fakes.
+  //
+  // Those two replaced enablePush / disablePush, which wrote only the device row
+  // and left notification_preferences.push_enabled behind, so a sheet-initiated
+  // enable registered a device while the toggle still read OFF.
   assert.match(settings, /saveNotificationPreferences/);
-  assert.match(settings, /enablePush/);
-  assert.match(settings, /disablePush/);
+  assert.match(settings, /pushEnable/);
+  assert.match(settings, /pushDisable/);
+  // The old names must not creep back: they exist only as private helpers now.
+  assert.doesNotMatch(settings, /\benablePush\b/);
+  assert.doesNotMatch(settings, /\bdisablePush\b/);
   assert.doesNotMatch(settings, /gsu_notification_prefs_/);
   assert.doesNotMatch(settings, /soundAlerts|announcementsAndTimetable/);
 });

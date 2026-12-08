@@ -126,10 +126,10 @@ test('believing enabled is optimistic, never the other way round', async () => {
 // --- the toggle -------------------------------------------------------------
 
 test('the toggle takes the enable path when permission is default', () => {
-  // The `denied` branch returns early; everything else must reach enablePush().
+  // The `denied` branch returns early; everything else must reach pushEnable().
   const toggle = settingsSource.slice(
     settingsSource.indexOf('const togglePushNotifications'),
-    settingsSource.indexOf('const result = await enablePush()')
+    settingsSource.indexOf('const result = await pushEnable()')
   );
   assert.match(toggle, /if \(state === 'denied'\)/);
   assert.match(toggle, /if \(isNativeShell\(\)\)/);
@@ -141,7 +141,7 @@ test('the toggle takes the enable path when permission is default', () => {
 test('the toggle only opens system settings when permanently denied', () => {
   const deniedBlock = settingsSource.slice(
     settingsSource.indexOf("if (state === 'denied')"),
-    settingsSource.indexOf('const result = await enablePush()')
+    settingsSource.indexOf('const result = await pushEnable()')
   );
   assert.match(deniedBlock, /nativeSettingsOpener\(\)/);
   // And the browser case stays a notice, because there is no page to open.
