@@ -1961,17 +1961,62 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   }
 }
 
-@media (prefers-contrast: more) {
+html[data-increase-contrast="true"] :is(
   .glass-card,
   .glass-panel,
   .gx-card,
   .gx-group,
   .neo-tile,
+  .gx-id-card,
+  .glass-hero,
+  .glass-toggle,
+  .glass-chip,
+  .gx-chrome,
+  .gx-capsule,
+  .gx-chip,
+  .lg,
   .glass-sheet,
+  .gx-sheet,
   .glass-field,
   .gx-seg,
-  .gx-tabbar {
+  .gx-tabbar
+),
+html[data-increase-contrast="true"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-color: var(--color-line-strong);
+}
+
+html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
+  border-width: 1px;
+  border-style: solid;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-increase-contrast="false"]) :is(
+    .glass-card,
+    .glass-panel,
+    .gx-card,
+    .gx-group,
+    .neo-tile,
+    .gx-id-card,
+    .glass-hero,
+    .glass-toggle,
+    .glass-chip,
+    .gx-chrome,
+    .gx-capsule,
+    .gx-chip,
+    .lg,
+    .glass-sheet,
+    .gx-sheet,
+    .glass-field,
+    .gx-seg,
+    .gx-tabbar
+  ),
+  :root:not([data-increase-contrast="false"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
     border-color: var(--color-line-strong);
+  }
+  :root:not([data-increase-contrast="false"]) :is(.gx-seg, .gx-tabbar) {
+    border-width: 1px;
+    border-style: solid;
   }
 }
 

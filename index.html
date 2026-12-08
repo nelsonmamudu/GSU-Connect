@@ -118,6 +118,12 @@
         }
         if (r.style.fontSize) r.style.fontSize = '';
         if (localStorage.getItem('gsu_reduce_transparency_v1') === '1') r.dataset.reduceTransparency = 'true';
+        var ic = localStorage.getItem('gsu_increase_contrast_v1');
+        if (ic === '1' || (ic !== '0' && window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches)) {
+          r.dataset.increaseContrast = 'true';
+        } else if (ic === '0') {
+          r.dataset.increaseContrast = 'false';
+        }
         if (localStorage.getItem('gsu_reduce_motion_v1') === '1') r.dataset.reduceMotion = 'true';
       } catch (e) {}
       (function () {

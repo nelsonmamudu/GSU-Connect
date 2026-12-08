@@ -248,6 +248,50 @@ html.dark {
   --sh-pop: 0 18px 50px -12px rgba(0, 0, 0, 0.8);
 }
 
+/*
+ * Increase contrast (`html[data-increase-contrast="true"]` and OS
+ * `prefers-contrast: more` unless explicitly turned off with `'0'`).
+ * Secondary and muted text clear WCAG AAA (≥ 7:1) on both surface and canvas
+ * in light and dark themes; brand text clears ≥ 4.5:1 on tints and ≥ 7:1 on
+ * surface/canvas, with stronger structural hairlines.
+ */
+html[data-increase-contrast="true"] {
+  --ink-2: #1f2422;
+  --ink-3: #383d3b;
+  --brand: #065636;
+  --brand-ink: #065636;
+  --line: rgba(60, 60, 67, 0.28);
+  --line-strong: rgba(60, 60, 67, 0.46);
+}
+
+html.dark[data-increase-contrast="true"] {
+  --ink-2: #e2e8e4;
+  --ink-3: #bcc5c0;
+  --brand: #6cebb4;
+  --brand-ink: #6cebb4;
+  --line: rgba(255, 255, 255, 0.24);
+  --line-strong: rgba(255, 255, 255, 0.44);
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-increase-contrast="false"]) {
+    --ink-2: #1f2422;
+    --ink-3: #383d3b;
+    --brand: #065636;
+    --brand-ink: #065636;
+    --line: rgba(60, 60, 67, 0.28);
+    --line-strong: rgba(60, 60, 67, 0.46);
+  }
+  html.dark:not([data-increase-contrast="false"]) {
+    --ink-2: #e2e8e4;
+    --ink-3: #bcc5c0;
+    --brand: #6cebb4;
+    --brand-ink: #6cebb4;
+    --line: rgba(255, 255, 255, 0.24);
+    --line-strong: rgba(255, 255, 255, 0.44);
+  }
+}
+
 .force-light {
   --bg: #f2f4f1;
   --surface: #ffffff;

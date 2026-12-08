@@ -43,6 +43,8 @@ function declarations(body: string): Map<string, string> {
 
 const rootVars = declarations(blockAfter(tokensCss, ':root'));
 const darkVars = declarations(blockAfter(tokensCss, 'html.dark'));
+const lightContrastVars = declarations(blockAfter(tokensCss, 'html[data-increase-contrast="true"]'));
+const darkContrastVars = declarations(blockAfter(tokensCss, 'html.dark[data-increase-contrast="true"]'));
 const themeVars = declarations(blockAfter(tokensCss, '@theme inline'));
 
 function resolveVar(name: string, vars: Map<string, string>, seen = new Set<string>()): string {
@@ -56,12 +58,20 @@ function resolveVar(name: string, vars: Map<string, string>, seen = new Set<stri
   return value;
 }
 
-/** Read a resolved #rrggbb token for the requested theme. */
-function token(name: string, theme: 'light' | 'dark' = 'light'): string {
-  const vars = theme === 'dark' ? new Map([...rootVars, ...darkVars]) : rootVars;
+/** Read a resolved #rrggbb token for the requested theme and contrast mode. */
+function token(
+  name: string,
+  theme: 'light' | 'dark' = 'light',
+  contrastMode: 'normal' | 'increased' = 'normal',
+): string {
+  let vars = theme === 'dark' ? new Map([...rootVars, ...darkVars]) : new Map([...rootVars]);
+  if (contrastMode === 'increased') {
+    const extra = theme === 'dark' ? darkContrastVars : lightContrastVars;
+    vars = new Map([...vars, ...extra]);
+  }
   const raw = resolveVar(`--color-${name}`, vars);
   const match = raw.match(/^(#[0-9a-fA-F]{6})$/);
-  assert.ok(match, `--color-${name} did not resolve to a hex colour in ${theme} (got ${raw})`);
+  assert.ok(match, `--color-${name} did not resolve to a hex colour in ${theme}/${contrastMode} (got ${raw})`);
   return match[1].toLowerCase();
 }
 
@@ -281,4 +291,29 @@ test('retired v2 palette hexes never come back in src styles or components', () 
   };
   walk(join(root, 'src'));
   assert.deepEqual(offenders, [], `use Final tokens instead of retired v2 hexes in: ${offenders.join(', ')}`);
+});
+
+test('Increase contrast mode clears WCAG AAA (>= 7:1) for secondary/muted text and AA for brand across (light, dark) × (normal, increased)', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const mode of ['normal', 'increased'] as const) {
+      const minTextRatio = mode === 'increased' ? 7 : 4.5;
+      for (const bg of ['surface', 'canvas'] as const) {
+        const bgHex = token(bg, theme, mode);
+        for (const fg of ['ink', 'ink-2', 'ink-3', 'ink-soft', 'ink-body', 'ink-muted'] as const) {
+          const ratio = contrast(token(fg, theme, mode), bgHex);
+          assert.ok(
+            ratio >= minTextRatio,
+            `${theme}/${mode} ${fg} on ${bg} is ${ratio.toFixed(2)} (expected >= ${minTextRatio})`,
+          );
+        }
+      }
+      for (const bg of ['surface', 'canvas', 'brand-soft'] as const) {
+        const ratio = contrast(token('brand', theme, mode), token(bg, theme, mode));
+        assert.ok(
+          ratio >= 4.5,
+          `${theme}/${mode} brand on ${bg} is ${ratio.toFixed(2)} (expected >= 4.5)`,
+        );
+      }
+    }
+  }
 });
