@@ -9,6 +9,95 @@ export type PushState = 'unsupported' | 'not_configured' | 'default' | 'granted'
 /** One place for the stored token, whichever platform minted it. */
 export const PUSH_TOKEN_KEY = 'gsu:push-token';
 
+/**
+ * The token this install last registered *successfully*, and whether it is
+ * believed to still be enabled.
+ *
+ * `public.push_devices` is deliberately not readable by clients — no RLS
+ * policies, revoked from `anon` and `authenticated`, written only through
+ * register_push_device() (20261226_notifications.sql:109-117). So the app
+ * cannot ask the server "is my row still enabled?". What it can know is:
+ *
+ *   - a token was registered and saved here (PUSH_TOKEN_KEY), and
+ *   - nothing has since turned it off.
+ *
+ * That second part is the piece 1.0.9 was missing. `push-send` flips a row to
+ * `enabled = false` when FCM answers UNREGISTERED / INVALID_ARGUMENT
+ * (handler.ts:218-225), and the phone is never told. The client kept the token,
+ * so `hasRegisteredToken()` said "already registered" and the pre-prompt
+ * concluded there was nothing to do — while the row it was reasoning about had
+ * already been switched off server-side.
+ *
+ * `enabled` is therefore local belief, not fact. It is set when a registration
+ * succeeds and cleared when we have reason to think the row is dead (a
+ * permission downgrade, a failed re-registration, or sign-out teardown). The
+ * cost of believing a row is enabled when it is not is one missed prompt; the
+ * cost of the reverse is nagging a working phone, so the default is optimistic.
+ */
+export const PUSH_DEVICE_STATE_KEY = 'gsu:push-device';
+
+export interface LocalDeviceState {
+  /** Set when a registration last succeeded. */
+  registeredAt: number | null;
+  /** False once anything is known to have disabled the row. */
+  enabled: boolean;
+}
+
+export const EMPTY_DEVICE_STATE: LocalDeviceState = { registeredAt: null, enabled: false };
+
+function storageGet(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function storageSet(key: string, value: string | null): void {
+  try {
+    if (value === null) globalThis.localStorage?.removeItem(key);
+    else globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // Storage unavailable; nothing more can be done here.
+  }
+}
+
+/** The stored belief about this install's device row. */
+export function readDeviceState(): LocalDeviceState {
+  const raw = storageGet(PUSH_DEVICE_STATE_KEY);
+  if (!raw) return EMPTY_DEVICE_STATE;
+  try {
+    const parsed = JSON.parse(raw) as Partial<LocalDeviceState>;
+    return {
+      registeredAt:
+        typeof parsed.registeredAt === 'number' && Number.isFinite(parsed.registeredAt)
+          ? parsed.registeredAt
+          : null,
+      enabled: parsed.enabled === true,
+    };
+  } catch {
+    return EMPTY_DEVICE_STATE;
+  }
+}
+
+export function writeDeviceState(state: LocalDeviceState): void {
+  storageSet(PUSH_DEVICE_STATE_KEY, JSON.stringify(state));
+}
+
+/** A registration just succeeded: this install has a live, enabled row. */
+export function markDeviceEnabled(now: number = Date.now()): void {
+  writeDeviceState({ registeredAt: now, enabled: true });
+}
+
+/** The row is dead or this install no longer has one. */
+export function markDeviceDisabled(): void {
+  const current = readDeviceState();
+  writeDeviceState({ registeredAt: current.registeredAt, enabled: false });
+}
+
+/** True when this install believes it has an enabled row right now. */
+export const hasEnabledDevice = (): boolean => readDeviceState().enabled;
+
 // Android has no synchronous permission call, so the plugin's last answer is
 // cached here and read by `currentPushState()`.
 let nativeState: PushState = 'default';
@@ -38,23 +127,6 @@ export interface PushTeardownSteps {
   deleteFirebaseToken: () => Promise<void>;
   /** Android: remove the previous account's notifications from the tray. */
   clearDelivered?: () => Promise<void>;
-}
-
-function storageGet(key: string): string | null {
-  try {
-    return globalThis.localStorage?.getItem(key) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function storageSet(key: string, value: string | null): void {
-  try {
-    if (value === null) globalThis.localStorage?.removeItem(key);
-    else globalThis.localStorage?.setItem(key, value);
-  } catch {
-    // Storage unavailable; nothing more can be done here.
-  }
 }
 
 export const isPushTeardownPending = (): boolean => storageGet(PUSH_TEARDOWN_PENDING_KEY) !== null;

@@ -46,7 +46,15 @@ import {
   saveNotificationPreferences,
   type NotificationPreferences,
 } from '../services/notifications';
-import { currentPushState, disablePush, enablePush, refreshPushState, type PushState } from '../lib/push';
+import {
+  currentPushState,
+  disablePush,
+  enablePush,
+  nativeSettingsOpener,
+  refreshPushState,
+  type PushState,
+} from '../lib/push';
+import { isNativeShell } from '../lib/platform';
 import {
   formatCompactLevelLabel,
   formatFileSize,
@@ -251,9 +259,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return;
     }
     if (state === 'denied') {
+      // Permanently denied: no dialog can appear, so go to the only place that
+      // can change the answer. On the shell that is this app's notification
+      // screen; `enablePush()` would resolve `denied` again and say nothing.
+      if (isNativeShell()) {
+        setNotifBusy('push');
+        try {
+          await nativeSettingsOpener();
+          setNotifNotice('Turn notifications on in the screen that just opened, then come back.');
+        } catch {
+          setNotifNotice('Android did not open the notification settings.');
+        } finally {
+          setNotifBusy(null);
+        }
+        return;
+      }
+      // A browser has no per-origin settings page to link to.
       setNotifNotice('Notifications are blocked in your browser settings.');
       return;
     }
+    // 'default' (and anything unexpected) takes the normal enable path, which
+    // requests permission and only then registers. This is the case that
+    // matters after an update: permission reads `default`, not `denied`, and
+    // used to fall through to a notice instead of a dialog.
     const result = await enablePush();
     setPushState(currentPushState());
     if (!result.ok) {

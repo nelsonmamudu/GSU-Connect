@@ -31,7 +31,7 @@ import { reportDiagnostic } from './crash';
 export const PUSH_DIAGNOSTIC_KIND = 'push';
 
 /** The three failure families, one row each per launch. */
-export type PushDiagnosticReason = 'gate' | 'token' | 'rpc';
+export type PushDiagnosticReason = 'gate' | 'token' | 'rpc' | 'downgrade';
 
 /** Why the token wait ended without a token. */
 export type TokenFailure = 'timeout' | 'registrationError' | 'register';
@@ -98,6 +98,25 @@ export function reportPushFailure(reason: PushDiagnosticReason, detail: string):
   // unrelated crashes that happened earlier in the same session.
   reportDiagnostic(PUSH_DIAGNOSTIC_KIND, `push:${reason} ${detail}`);
   return true;
+}
+
+/**
+ * `push:downgrade from=granted to=default api=34` — this install had an enabled
+ * device and now cannot receive.
+ *
+ * Distinct from `push:gate`, which fires on every launch where permission is
+ * not granted, including a phone that never granted in the first place. This
+ * one only fires on the transition, which is the signal that an update changed
+ * what the OS reports. That is precisely what 1.0.9 did on Android: 1.0.8
+ * declared no POST_NOTIFICATIONS, so Capacitor reported GRANTED from the
+ * manifest alone; 1.0.9 declared it, the runtime permission was genuinely not
+ * granted, and every phone that updated fell to `default` — while still
+ * holding a token row from before.
+ */
+export async function reportPermissionDowngrade(now: string): Promise<void> {
+  if (reported.has('downgrade')) return;
+  const api = await androidApiLevel();
+  reportPushFailure('downgrade', `from=granted to=${now} api=${api === null ? '?' : api}`);
 }
 
 /** `push:gate permission=default api=?` — the permission gate refused. */

@@ -29,7 +29,7 @@ function inputs(overrides: Partial<PromptInputs> = {}): PromptInputs {
   return {
     permission: 'default',
     denialKind: 'dismissible',
-    deviceRegistered: false,
+    deviceEnabled: false,
     pushConfigured: true,
     signedIn: true,
     state: EMPTY_PROMPT_STATE,
@@ -126,10 +126,20 @@ test('the settings sheet does not spend one of the two dismissals', () => {
   assert.equal(decision.show, true);
 });
 
-test('a registered device is never asked', () => {
-  const decision = decidePrompt(inputs({ deviceRegistered: true }));
+test('an ENABLED device is never asked', () => {
+  const decision = decidePrompt(inputs({ deviceEnabled: true }));
   assert.equal(decision.show, false);
   assert.equal(decision.show === false && decision.reason, 'registered');
+});
+
+test('a DISABLED device does ask — the exact 1.0.8 -> 1.0.9 case', () => {
+  // The phone still holds a token in localStorage (so the old
+  // `deviceRegistered` check returned true and suppressed the sheet), but its
+  // server row was switched off by push-send when FCM rejected the token, and
+  // the update moved permission from an implied GRANTED to a real `default`.
+  const decision = decidePrompt(inputs({ permission: 'default', deviceEnabled: false }));
+  assert.equal(decision.show, true);
+  assert.equal(decision.show === true && decision.kind, 'ask');
 });
 
 test('signed out, unconfigured and already-shown-this-launch all stay quiet', () => {
@@ -138,10 +148,17 @@ test('signed out, unconfigured and already-shown-this-launch all stay quiet', ()
   assert.equal(decidePrompt(inputs({ shownThisLaunch: true })).show, false);
 });
 
-test('granted outranks a stale registered-token check', () => {
-  // Permission is the authority; a token row can lag behind a revoked grant.
-  const decision = decidePrompt(inputs({ permission: 'granted', deviceRegistered: true }));
+test('granted outranks a stale enabled-device belief', () => {
+  // Permission is the authority; the local belief can lag behind a revoked grant.
+  const decision = decidePrompt(inputs({ permission: 'granted', deviceEnabled: true }));
   assert.equal(decision.show, false);
+});
+
+test('a disabled device still obeys the twice / three-day rule', () => {
+  const twice: PromptState = { ...EMPTY_PROMPT_STATE, dismissals: 2, lastDismissedAt: T0 };
+  const decision = decidePrompt(inputs({ deviceEnabled: false, state: twice }));
+  assert.equal(decision.show, false);
+  assert.equal(decision.show === false && decision.reason, 'dismissed-twice');
 });
 
 test('storage round-trips and survives corruption', () => {

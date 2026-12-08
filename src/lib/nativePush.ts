@@ -11,7 +11,14 @@
  * a browser never downloads the plugin.
  */
 import { disablePushDevice, registerPushDevice } from '../services/notifications';
-import { PUSH_TEARDOWN_PENDING_KEY, PUSH_TOKEN_KEY, setNativePushState } from './pushState';
+import {
+  markDeviceDisabled,
+  markDeviceEnabled,
+  PUSH_TEARDOWN_PENDING_KEY,
+  PUSH_TOKEN_KEY,
+  readDeviceState,
+  setNativePushState,
+} from './pushState';
 import type { TokenFailure } from './pushDiagnostics';
 
 /**
@@ -52,6 +59,8 @@ function saveToken(token: string): void {
   } catch {
     // Registration still worked; only the local copy is missing.
   }
+  // The server accepted the row: this install has a live, enabled device.
+  markDeviceEnabled();
 }
 
 function clearToken(): void {
@@ -60,6 +69,7 @@ function clearToken(): void {
   } catch {
     // Nothing to clear.
   }
+  markDeviceDisabled();
 }
 
 function toPermission(receive: string): NativePermission {
@@ -203,7 +213,19 @@ export async function syncNativePushToken(): Promise<void> {
   // report, where eight minutes of a granted phone produced no row and no error.
   const permission = await nativePermission();
   if (permission !== 'granted') {
-    void diagnostics().then((d) => d.reportGateFailure(permission)).catch(() => undefined);
+    void diagnostics()
+      .then((d) => d.reportGateFailure(permission))
+      .catch(() => undefined);
+    // A *downgrade* is a different event from "never granted": this install had
+    // an enabled row, and now it cannot receive. Report it once per launch with
+    // the API level, and stop claiming the row is enabled — that stale belief is
+    // what hid the pre-prompt after the 1.0.8 -> 1.0.9 update.
+    if (readDeviceState().enabled) {
+      markDeviceDisabled();
+      void diagnostics()
+        .then((d) => d.reportPermissionDowngrade(permission))
+        .catch(() => undefined);
+    }
     return;
   }
   try {
