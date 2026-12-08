@@ -1239,6 +1239,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={100}
             value={fullName}
             autoComplete="name"
+            autoCapitalize="words"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setFullName(e.target.value)}
             onBlur={() => touchField('fullName')}
             placeholder="Amina Bello Musa"
@@ -1250,6 +1254,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           insetLabel={isStaff ? 'Staff ID' : 'Matric no.'}
           htmlFor="idNumber"
           error={fieldErrors.idNumber}
+          hint="Spaces and lowercase are fine — keep the slashes as printed."
         >
           <Input
             inset
@@ -1259,6 +1264,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={120}
             value={idNumber}
             autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             autoComplete="username"
             inputMode="text"
             enterKeyHint="next"
@@ -1377,6 +1384,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     </div>
   );
 
+  // The sign-up rules checklist: the meter says how strong, this names which
+  // rule is still unmet, so nobody is left guessing.
+  const signupRules = passwordRuleState(password);
+  const signupRuleItems = [
+    ['At least 8 characters', signupRules.longEnough],
+    ['A letter', signupRules.hasLetter],
+    ['A number', signupRules.hasNumber],
+    ['Not a common password', signupRules.notCommon],
+  ] as const;
+
   const renderAccountSection = () => (
     <div className="space-y-4">
       <div
@@ -1397,6 +1414,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             value={email}
             autoComplete="email"
             inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             enterKeyHint="next"
             onChange={(e) => setEmail(e.target.value)}
             onBlur={() => touchField('email')}
@@ -1417,6 +1437,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={20}
             value={phone}
             autoComplete="tel"
+            inputMode="tel"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setPhone(e.target.value)}
             onBlur={() => touchField('phone')}
             placeholder="0803 123 4567"
@@ -1428,7 +1452,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           insetLabel="Password"
           htmlFor="password"
           error={fieldErrors.password}
-          extraDescribedBy="password-strength"
+          extraDescribedBy="password-strength signup-password-rules"
         >
           <Input
             inset
@@ -1437,6 +1461,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             minLength={minPasswordLength}
             value={password}
             autoComplete="new-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => touchField('password')}
             placeholder="8+ chars"
@@ -1445,6 +1473,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
                 className={`grid h-11 w-11 place-items-center rounded-full text-ink-3 hover:text-ink cursor-pointer ${focusRing}`}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -1466,6 +1495,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             minLength={minPasswordLength}
             value={confirmPassword}
             autoComplete="new-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
             onChange={(e) => setConfirmPassword(e.target.value)}
             onBlur={() => touchField('confirmPassword')}
             placeholder="Repeat password"
@@ -1475,8 +1508,31 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       <div className="px-1">
         <PasswordStrengthMeter value={password} labelId="password-strength" showWhenEmpty />
+        <ul
+          id="signup-password-rules"
+          aria-label="Password requirements"
+          className="mt-3 grid grid-cols-1 gap-2 rounded-[16px] bg-surface p-3 shadow-[0_0_0_0.5px_var(--gx-hairline)] sm:grid-cols-2"
+        >
+          {signupRuleItems.map(([label, met]) => (
+            <li
+              key={label}
+              data-rule-met={met ? 'true' : 'false'}
+              className={`flex items-center gap-2 text-[0.8125rem] font-medium ${met ? 'text-brand' : 'text-ink-2'}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${
+                  met ? 'bg-brand-fill text-white' : 'bg-fill text-transparent shadow-[inset_0_0_0_1px_var(--gx-hairline)]'
+                }`}
+              >
+                <Check className="h-3 w-3" strokeWidth={3} />
+              </span>
+              {label}
+            </li>
+          ))}
+        </ul>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-          Use 8+ characters with a capital, a number and a symbol. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'staff ID' : 'matric number'}.
+          Use 8+ characters with at least one letter and one number. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'staff ID' : 'matric number'}.
         </p>
       </div>
     </div>
@@ -1654,7 +1710,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <BadgeCheck className="h-11 w-11" aria-hidden="true" />
               </span>
               <p className="mt-6 text-[12px] font-bold uppercase tracking-[0.08em] text-brand">
-                Signup complete
+                Sign-up complete
               </p>
               <h1 className="mt-2 font-display text-[2.125rem] font-bold leading-[1.08] tracking-[-0.03em] text-ink">
                 Account created
