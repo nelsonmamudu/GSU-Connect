@@ -11,6 +11,7 @@ import {
   Flag,
   Flame,
   Ghost,
+  GraduationCap,
   Heart,
   ImagePlus,
   Link2,
@@ -1683,18 +1684,20 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
       {viewMode === 'feed' && (
         <div className="pb-4 pt-3 text-center">
+          <IconTile icon={GraduationCap} tone="soft" size="md" className="mx-auto mb-2" />
+          <p className="px-6 pb-1 text-[13px] text-ink-2">
+            You’re all caught up. Go to class.
+          </p>
           {hideScopeSwitcher && (
-            <div className="mb-1 flex flex-wrap items-center justify-center gap-1">
-              {hideScopeSwitcher && (
-                <button
-                  type="button"
-                  onClick={() => setViewMode('mine')}
-                  className="gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
-                >
-                  See my posts
-                </button>
-              )}
-              {canModerateGist && hideScopeSwitcher && (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('mine')}
+                className="gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
+              >
+                See my posts
+              </button>
+              {canModerateGist && (
                 <button
                   type="button"
                   onClick={() => setViewMode('reported')}
@@ -1706,9 +1709,6 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               )}
             </div>
           )}
-          <p className="px-6 pb-1 text-[13px] text-ink-2">
-            You’re all caught up. Go to class. 🎓
-          </p>
         </div>
       )}
 

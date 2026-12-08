@@ -951,11 +951,17 @@ export const REPORT_REASONS: ReportReason[] = [
 ];
 
 export const MESSAGE_REACTIONS = [
+  // emoji-allow: user-content
   { emoji: '❤️', label: 'Heart' },
+  // emoji-allow: user-content
   { emoji: '👍', label: 'Thumbs up' },
+  // emoji-allow: user-content
   { emoji: '😂', label: 'Laughter' },
+  // emoji-allow: user-content
   { emoji: '😮', label: 'Surprised' },
+  // emoji-allow: user-content
   { emoji: '😢', label: 'Sad' },
+  // emoji-allow: user-content
   { emoji: '🙏', label: 'Thanks' },
 ] as const;
 

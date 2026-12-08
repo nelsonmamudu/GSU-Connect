@@ -192,7 +192,7 @@ function WelcomeStack() {
                 <span className="shrink-0 text-[11px] text-ink-3">2m ago</span>
               </div>
               <div className="gx-chat-bubble mt-1.5">
-                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6 📚</p>
+                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6.</p>
                 <span className="mt-0.5 flex items-center justify-end gap-0.5 text-[10.5px] text-ink-3">
                   12:24
                   <Check className="h-3 w-3 text-brand" strokeWidth={2.4} />
