@@ -135,13 +135,16 @@ test('reset resolves matric, staff ID or email, falls back to the sign-up addres
   // the IP rather than its bare digest.
   const ipHash = hmac('rate-pepper', 'password-reset-ip:192.0.2.9');
   const mailed = ['verified.student@example.com','verified.staff@example.com','verified.student@example.com','signup.only@example.com'];
+  // Shared inbox bucket first, then the caller's own: the shared one is the
+  // only one a third party can exhaust, so a refusal there must not cost the
+  // caller its private allowance.
   assert.deepEqual(
     rpcCalls.filter(([name])=>name==='consume_reset_destination_limit').map(([,args])=>args.p_destination_hash),
-    mailed.flatMap(address => [sha256(`password-reset-dest-caller:${ipHash}:${address}`), sha256(address)])
+    mailed.flatMap(address => [sha256(address), sha256(`password-reset-dest-caller:${ipHash}:${address}`)])
   );
   assert.deepEqual(
     rpcCalls.filter(([name])=>name==='consume_reset_destination_limit').map(([,args])=>args.p_max),
-    mailed.flatMap(()=>[5,20])
+    mailed.flatMap(()=>[20,5])
   );
   assert.equal(rpcCalls.filter(([name])=>name==='consume_password_reset_rate_limit').length,8);
 });
@@ -211,13 +214,16 @@ test('a destination over its ceiling answers exactly like a send, and mails noth
   );
 });
 
-test('one Gmail inbox is one budget however it is spelled, and other domains keep their plus address', async t => {
+test('one inbox is one budget however it is spelled, at any provider', async t => {
   let handler;
   const ceilingCalls = [], deliveries = [];
   const accounts = new Map([
     ['victim-1', {auth_email:'ug21cs2001@gsuconnect.app',owner_id:'owner-1',recovery_email:'A.B+promo@GoogleMail.com'}],
     ['victim-2', {auth_email:'ug21cs2002@gsuconnect.app',owner_id:'owner-2',recovery_email:'ab@gmail.com'}],
     ['victim-3', {auth_email:'ug21cs2003@gsuconnect.app',owner_id:'owner-3',recovery_email:'AB+Trial@Example.invalid'}],
+    // A +tag at a non-Google provider: same inbox, same budget.
+    ['victim-4', {auth_email:'ug21cs2004@gsuconnect.app',owner_id:'owner-4',recovery_email:'victim+y@Yahoo.com'}],
+    ['victim-5', {auth_email:'ug21cs2005@gsuconnect.app',owner_id:'owner-5',recovery_email:'victim@yahoo.com'}],
   ]);
   const api = {
     async rpc(name,args) {
@@ -271,20 +277,24 @@ test('one Gmail inbox is one budget however it is spelled, and other domains kee
     assert.equal(response.status,200,identifier);
     assert.deepEqual(await response.json(),{ok:true},identifier);
   };
-  for (const identifier of ['victim-1','victim-2','victim-3']) await send(identifier);
+  for (const identifier of ['victim-1','victim-2','victim-3','victim-4','victim-5']) await send(identifier);
 
   const ipHash = hmac('rate-pepper', 'password-reset-ip:192.0.2.9');
-  const budgetsFor = address => [
-    sha256(`password-reset-dest-caller:${ipHash}:${address}`),
-    sha256(address),
-  ];
-  // Every gmail.com/googlemail.com spelling of one inbox lands on the same two
-  // rows, exactly as phase1_private.recovery_email_key() folds them.
-  assert.deepEqual(ceilingCalls.slice(0,2).map(call=>call.p_destination_hash), budgetsFor('ab@gmail.com'));
-  assert.deepEqual(ceilingCalls.slice(2,4).map(call=>call.p_destination_hash), budgetsFor('ab@gmail.com'));
-  // A plus address at another domain stays a separate destination.
-  assert.deepEqual(ceilingCalls.slice(4,6).map(call=>call.p_destination_hash), budgetsFor('ab+trial@example.invalid'));
-  assert.deepEqual(deliveries, ['A.B+promo@GoogleMail.com','ab@gmail.com','AB+Trial@Example.invalid']);
+  const budgetsFor = address => [sha256(address), sha256(`password-reset-dest-caller:${ipHash}:${address}`)];
+  const hashesAt = (index) => ceilingCalls.slice(index, index + 2).map(call=>call.p_destination_hash);
+
+  // Every gmail.com/googlemail.com spelling of one inbox (case, dots, +tag,
+  // googlemail.com) lands on the same two rows.
+  assert.deepEqual(hashesAt(0), budgetsFor('ab@gmail.com'));
+  assert.deepEqual(hashesAt(2), budgetsFor('ab@gmail.com'));
+  // A +tag at another provider is the same inbox too: it is a flood key, not an
+  // identity, and Yahoo/Outlook/iCloud/Proton all deliver +tags to the box.
+  assert.deepEqual(hashesAt(4), budgetsFor('ab@example.invalid'));
+  assert.deepEqual(hashesAt(6), budgetsFor('victim@yahoo.com'));
+  assert.deepEqual(hashesAt(8), budgetsFor('victim@yahoo.com'));
+  assert.deepEqual(deliveries, [
+    'A.B+promo@GoogleMail.com','ab@gmail.com','AB+Trial@Example.invalid','victim+y@Yahoo.com','victim@yahoo.com'
+  ]);
 });
 
 test('a third party spending its whole per-caller budget cannot stop the owner getting a link', async t => {
@@ -352,11 +362,92 @@ test('a third party spending its whole per-caller budget cannot stop the owner g
   for (let attempt = 1; attempt <= 6; attempt += 1) await send('203.0.113.7');
   assert.equal(deliveries.length, 5);
   const total = sha256('victim@gmail.com');
-  assert.equal(spent.get(total), 5, 'the refused request never spends the shared allowance');
+  const attackerRow = sha256(`password-reset-dest-caller:${hmac('rate-pepper','password-reset-ip:203.0.113.7')}:victim@gmail.com`);
+  const ownerRow = sha256(`password-reset-dest-caller:${hmac('rate-pepper','password-reset-ip:198.51.100.4')}:victim@gmail.com`);
+  assert.equal(spent.get(attackerRow), 6, "the attacker's own row absorbed the refusal");
+  assert.equal(spent.get(ownerRow), undefined, 'the owner has spent nothing yet');
 
   // The owner's own connection has its own untouched allowance.
   await send('198.51.100.4');
   assert.equal(deliveries.length, 6);
   assert.equal(deliveries.at(-1), 'victim@gmail.com');
-  assert.equal(spent.get(total), 6);
+  assert.equal(spent.get(ownerRow), 1);
+  assert.equal(spent.get(total), 7);
+});
+
+test("a refused shared ceiling does not spend the caller's own allowance", async t => {
+  let handler;
+  const spent = new Map(), deliveries = [];
+  const api = {
+    async rpc(name,args) {
+      if (name === 'consume_password_reset_rate_limit') return {data:true,error:null};
+      if (name === 'resolve_password_reset_account') {
+        return {data:[{auth_email:'ug21cs2020@gsuconnect.app',owner_id:'owner-blocked',recovery_email:'blocked@outlook.com'}],error:null};
+      }
+      if (name === 'consume_reset_destination_limit') {
+        const used = (spent.get(args.p_destination_hash) ?? 0) + 1;
+        spent.set(args.p_destination_hash, used);
+        return {data: used <= args.p_max, error:null};
+      }
+      throw Error(`Unexpected RPC ${name}`);
+    },
+    auth:{admin:{async generateLink(){return {data:{properties:{hashed_token:'blocked-token'}},error:null};}}},
+    from(table){ throw Error(`Password reset must not query public table ${table}`); },
+  };
+  globalThis.resetTestClient = api;
+  globalThis.Deno = {
+    serve(fn){ handler = fn; },
+    env:{get(name){
+      return ({
+        ALLOWED_APP_ORIGINS:'https://app.example',
+        APP_URL:'https://app.example',
+        TURNSTILE_SECRET_KEY:'turnstile-secret',
+        RATE_LIMIT_PEPPER:'rate-pepper',
+        SUPABASE_URL:'https://project.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY:'service-role',
+        BREVO_API_KEY:'brevo-key',
+        BREVO_SENDER_EMAIL:'sender@example.com',
+      })[name];
+    }},
+  };
+  const hooks = registerHooks({resolve(specifier, context, next) {
+    if (specifier === 'jsr:@supabase/supabase-js@2') return {url:'data:text/javascript,export const createClient=()=>globalThis.resetTestClient;',shortCircuit:true};
+    return next(specifier,context);
+  }});
+  t.after(()=>{hooks.deregister();delete globalThis.Deno;delete globalThis.resetTestClient;});
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') return Response.json({success:true});
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      deliveries.push(JSON.parse(options.body).to[0].email);
+      return new Response('',{status:202});
+    }
+    throw Error(`Unexpected fetch ${url}`);
+  });
+  await import(`${new URL('../supabase/functions/password-reset/index.ts', import.meta.url).href}?shared-ceiling`);
+
+  const send = async () => {
+    const response = await handler(new Request('https://app.example/reset',{
+      method:'POST',headers:{origin:'https://app.example','x-forwarded-for':'198.51.100.9'},
+      body:JSON.stringify({identifier:'UG21/CS/2020',captchaToken:'valid-token'})
+    }));
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),{ok:true});
+  };
+
+  const total = sha256('blocked@outlook.com');
+  const ownerRow = sha256(`password-reset-dest-caller:${hmac('rate-pepper','password-reset-ip:198.51.100.9')}:blocked@outlook.com`);
+
+  // Somebody else has already spent this inbox's shared 20 for today.
+  spent.set(total, 20);
+  for (let attempt = 1; attempt <= 3; attempt += 1) await send();
+  assert.equal(deliveries.length, 0, 'nothing is sent while the shared ceiling refuses');
+  assert.equal(spent.get(ownerRow), undefined, "a refused request must not consume the owner's own five");
+
+  // The shared window rolls over: the owner's first attempt goes through and
+  // spends exactly one of their own five.
+  spent.set(total, 0);
+  await send();
+  assert.equal(deliveries.length, 1);
+  assert.equal(deliveries.at(-1), 'blocked@outlook.com');
+  assert.equal(spent.get(ownerRow), 1);
 });
