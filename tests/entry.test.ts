@@ -107,21 +107,32 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const reset = readFileSync(new URL('../supabase/functions/password-reset/index.ts', import.meta.url), 'utf8');
   const migration = readFileSync(new URL('../supabase/migrations/20261214_verified_email_auth_identifiers.sql', import.meta.url), 'utf8');
   const returnTypeFix = readFileSync(new URL('../supabase/migrations/20261215_password_reset_account_return_types.sql', import.meta.url), 'utf8');
+  const resetFallback = readFileSync(new URL('../supabase/migrations/20261247_password_reset_unverified_fallback.sql', import.meta.url), 'utf8');
 
   for (const copy of [
     'Sign in with your matric number, staff ID or email.',
     'Matric number, staff ID or email',
     'Matric no. or email',
     'Enter your Matric Number, Staff ID or email.',
-    'Enter your matric number, staff ID or email. We’ll send a link to your recovery email.',
-    'If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.',
+    'Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.',
+    'If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.',
   ]) assert.ok(screen.includes(copy), copy);
+  // The success screen must not promise an email unconditionally: the public
+  // endpoint is deliberately identical whether or not a destination exists.
+  assert.doesNotMatch(screen, /If an account exists for what you entered, a reset link is on its way\./);
 
   assert.doesNotMatch(screen, /registered phone|staff ID or phone number/i);
   assert.doesNotMatch(service, /return trimmed\.toLowerCase\(\)/);
   assert.match(service, /unresolved-login@gsuconnect\.invalid/);
   assert.doesNotMatch(reset, /normPhone|account_recovery|\.from\(['"]public_lookups/);
   assert.match(reset, /resolve_password_reset_account/);
+  // The destination ceiling is a new RPC so the deployed function keeps working,
+  // and a synthetic login address is refused even before the ceiling is charged.
+  assert.match(reset, /consume_reset_destination_limit/);
+  assert.match(reset, /isInternalOnlyAddress/);
+  assert.match(resetFallback, /coalesce\(v\.email, a\.email\)/);
+  assert.match(resetFallback, /'gsuconnect\.app', 'gsuconnect\.invalid'/);
+  assert.match(resetFallback, /create or replace function public\.consume_reset_destination_limit/);
   assert.match(migration, /extensions\.hmac\(/);
   assert.match(migration, /l\.lookup_type in \('matric', 'staff_id'\)/);
   assert.match(returnTypeFix, /u\.email::text/);

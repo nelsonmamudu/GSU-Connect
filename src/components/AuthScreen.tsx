@@ -1803,7 +1803,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       Check your inbox
                     </h1>
                     <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">
-                      If an account exists for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it.
+                      If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.
                     </p>
                     <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center mt-5 text-[0.8125rem] text-ink-2">
                       <span>Can’t reach that email?</span>
@@ -1824,7 +1824,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         Reset password
                       </h1>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-                        Enter your matric number, staff ID or email. We’ll send a link to your recovery email.
+                        Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.
                       </p>
                     </div>
 
