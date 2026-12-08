@@ -158,7 +158,7 @@ function WelcomeStack() {
 
       <div className="mt-4 flex w-full flex-col gap-2.5 lg:mt-6 lg:gap-3">
         {/* 1 · Official notice — lock-screen style notification */}
-        <div className="glass-strong gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start lg:max-w-[310px]">
+        <div className="gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[310px]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
             <Megaphone className="h-[18px] w-[18px]" />
           </span>
@@ -179,7 +179,7 @@ function WelcomeStack() {
           className="gx-float-card w-[90%] max-w-[286px] rotate-1 self-end lg:max-w-[306px]"
           style={{ animationDelay: '-2s' }}
         >
-          <div className="glass-strong gx-chat-card">
+          <div className="gx-chat-card border border-line bg-surface shadow-raised">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f7c948] to-[#e5a00d] text-[12px] font-bold text-[#3a2a00]">
               IS
             </span>
@@ -204,7 +204,7 @@ function WelcomeStack() {
 
         {/* 3 · Next class — timetable reminder notification */}
         <div
-          className="glass-strong gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start lg:max-w-[286px]"
+          className="gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[286px]"
           style={{ animationDelay: '-4s' }}
         >
           <IconTile icon={Clock} tone="green" size="sm" />
