@@ -435,8 +435,29 @@ async function chapterEntry(browser) {
   }
   await shoot(page, '01-16-signup-level', 'Create account · step 2, level chosen', 'The level radios drive which notices and materials the account will see.', ['signup', 'step 2']);
 
+  // ---- Steps 2 and 3 of the current three-step flow. Step 1 collects the
+  // identity (above); step 2 secures the account; step 3 adds the proof that a
+  // reviewer needs, and can be skipped.
+  await page.locator('#email').fill('amina.musa@gsu.edu.ng').catch(() => {});
+  await page.locator('#password').fill('Campus123').catch(() => {});
+  await page.locator('#confirmPassword').fill('Campus123').catch(() => {});
+  await page.waitForTimeout(500);
+  await shoot(page, '01-17-signup-secure', 'Create account · step 2, secure', 'Step 2 sets the recovery email and password; the matric number stays the sign-in name.', ['signup', 'step 2']);
+  await page.getByRole('button', { name: /^Continue$/ }).first().click().catch(() => {});
+  await page.waitForTimeout(1400);
+  await shoot(page, '01-18-signup-proof', 'Create account · step 3, proof', 'The last step: a registration form, acknowledgement slip or portal screenshot. It can be skipped and added later from the status screen.', ['signup', 'step 3']);
+  // The two declarations sit at the foot of step 3. They are native checkboxes
+  // inside labels, so clicking the label is the reliable route.
+  const declarations = page.locator('input[type=checkbox]');
+  const declarationCount = await declarations.count();
+  for (let i = 0; i < declarationCount; i += 1) {
+    await declarations.nth(i).check({ force: true }).catch(async () => {
+      await declarations.nth(i).click({ force: true }).catch(() => {});
+    });
+  }
+  await page.waitForTimeout(500);
+  await shoot(page, '01-19-signup-consent', 'Create account · consent', 'Both declarations are required before the account can be created: age, and agreement to the terms.', ['signup', 'step 3']);
   await page.close();
-  log('   (signup step 3 is covered by the verification chapter)');
 }
 
 /* ------------------------------------------------------------------ *
@@ -466,8 +487,22 @@ async function chapterStatus(browser) {
     }
     await page.close();
   }
-  // Suspended is not reachable through sign-in on the mock, so it is captured
-  // through the app's own harness mount.
+  // Suspended signs in like the other gates: the mock returns a suspended
+  // profile and the app routes to the status screen, so it is shot the same way
+  // rather than through a harness mount.
+  await setPersona('suspended');
+  {
+    const page = await newPage(browser);
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.locator('#idNumber').fill('UG25/QAT/9101');
+    await page.locator('#password').fill('Campus123');
+    await page.locator('form button[type=submit]').click();
+    await page.waitForTimeout(4000);
+    await shoot(page, '02-04-suspended', 'Account suspended', "A suspended account still sees the moderation reason, the support address and its own record — but not the workspace.", ['gate', 'suspended']);
+    await shootDark(page, '02-05-suspended-dark', 'Suspended · dark', 'The same gate in dark theme.', ['gate', 'suspended', 'dark']);
+    await page.close();
+  }
   await setPersona('student');
 }
 
@@ -481,6 +516,16 @@ async function chapterChats(browser) {
   const page = await newPage(browser);
   await signIn(page);
   await shoot(page, '03-01-chats-list', 'Chats', 'The landing screen: pinned groups, department and cohort spaces, clubs, and direct messages, with unread counts.', ['chats']);
+  // The navigation drawer. It is the only way to reach Gist or Me from a phone
+  // besides the dock, and it opens over any screen.
+  const menu = page.getByRole('button', { name: 'Open campus menu' }).first();
+  if (await menu.count()) {
+    await menu.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(900);
+    await shoot(page, '03-01a-nav-drawer', 'Navigation drawer', 'The drawer from the header: the signed-in card, then the four destinations. It opens over whatever the student was reading.', ['navigation']);
+    await page.getByRole('button', { name: 'Close navigation menu' }).first().click({ force: true }).catch(() => {});
+    await page.waitForTimeout(700);
+  }
   await page.getByRole('tab', { name: /^Unread/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
   await shoot(page, '03-02-chats-unread-filter', 'Chats · unread filter', 'The unread filter narrows the list to conversations with new messages.', ['chats', 'filter']);
