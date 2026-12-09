@@ -315,14 +315,25 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     [events, todayKey],
   );
 
-  const classChat = useMemo(
-    () =>
-      chats.find((c) => c.type === 'department' && c.department === currentUser.department) ??
-      chats.find((c) => c.type === 'department') ??
-      chats.find((c) => c.type !== 'dm') ??
-      null,
-    [chats, currentUser.department],
-  );
+  /**
+   * The room a given class belongs in. There is no per-course chat type, so a
+   * "class chat" is the department room for the class's own department — which
+   * matters for service courses: CSC 205 for an ENV student must not open the
+   * ENV room. Returns null when no such room exists, so the row shows no
+   * button rather than a button that lands somewhere unrelated.
+   */
+  const classChatFor = useMemo(() => {
+    const byDept = new Map(
+      chats
+        .filter((c) => c.type === 'department' && c.department)
+        .map((c) => [c.department, c] as const),
+    );
+    const fallback =
+      byDept.get(currentUser.department) ??
+      chats.find((c) => c.type === 'general') ??
+      null;
+    return (department?: string) => (department ? byDept.get(department) ?? fallback : fallback);
+  }, [chats, currentUser.department]);
 
   const shiftMonth = (delta: number) => {
     haptic('selection');
@@ -783,19 +794,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       </span>
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      {classChat && onOpenChat && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            haptic('light');
-                            onOpenChat(classChat.id);
-                          }}
-                          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-tint-bg px-3.5 text-[13px] font-bold text-brand"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          Class chat
-                        </button>
-                      )}
+                      {(() => {
+                        const room = classChatFor(ev.department);
+                        if (!room || !onOpenChat) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              haptic('light');
+                              onOpenChat(room.id);
+                            }}
+                            className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-tint-bg px-3.5 text-[13px] font-bold text-brand"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            Class chat
+                          </button>
+                        );
+                      })()}
                       <button
                         type="button"
                         aria-pressed={reminderOn}
