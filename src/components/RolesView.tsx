@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ShieldCheck, X } from 'lucide-react';
+import { Check, ShieldCheck, X } from 'lucide-react';
 import {
   CAPABILITIES,
   CAPABILITY_GROUPS,
@@ -26,6 +26,8 @@ import {
 import type { AppUser } from '../types';
 import { Chip, ChipRow } from './ui/Chip';
 import { SheetPicker } from './ui/SheetPicker';
+import { GlassSheet } from './ui/Glass';
+import { haptic } from '../lib/haptics';
 
 interface RolesViewProps {
   currentUser: AppUser;
@@ -41,6 +43,15 @@ const GROUP_LABEL = Object.fromEntries(CAPABILITY_GROUPS.map((g) => [g.id, g.lab
   string
 >;
 
+/** One plain sentence per group, so the legend explains itself without a tooltip. */
+const GROUP_HINT: Record<string, string> = {
+  access: 'Queues, roles and the settings behind the app.',
+  notice: 'Who can publish to the notice board, and where it reaches.',
+  academics: 'Timetables, materials, results and study partners.',
+  community: 'Gist, groups, events and the class page.',
+  account: 'Your own profile, photo and recovery details.',
+};
+
 const GRANTABLE_ROLES = CAPABILITY_ROLES.filter((role) => ROLES[role].grantOnly);
 
 const SCOPE_CHOICES = [
@@ -50,6 +61,14 @@ const SCOPE_CHOICES = [
   { tier: 'institution', label: 'Whole institution', valueOf: () => '' },
 ] as const;
 
+/** The free-text field changes with the scope, so "Faculty" never asks for a "Cohort". */
+const SCOPE_FIELD: Record<string, { label: string; placeholder: string }> = {
+  level: { label: 'Class', placeholder: 'e.g. 200 Level' },
+  department: { label: 'Department', placeholder: 'e.g. Environmental Management' },
+  faculty: { label: 'Faculty', placeholder: 'e.g. Science' },
+  institution: { label: 'Coverage', placeholder: '' },
+};
+
 const TERMS = [
   { days: '90', label: 'One term (90 days)' },
   { days: '180', label: 'Two terms (180 days)' },
@@ -57,8 +76,31 @@ const TERMS = [
   { days: '', label: 'No expiry' },
 ] as const;
 
+function ChevronRightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="mt-2 h-4 w-4 shrink-0 text-ink-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 18l6-6-6-6" />
+    </svg>
+  );
+}
+
 function groupOf(capability: Capability): string {
   return CAPABILITIES.find((entry) => entry.id === capability)?.group || 'community';
+}
+
+/** "Ends 3 Mar 2027" / "Never expires" — never "Ends no expiry." */
+function termEnd(days: string): string {
+  const end = endOfTerm(days);
+  return end ? `Ends ${shortDate(end)}` : 'Never expires';
 }
 
 function endOfTerm(days: string): string | null {
@@ -237,6 +279,17 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
     }
   }
 
+  const openRoleEntry = openRole ? ROLES[openRole] : null;
+
+  function groupedFor(entry: typeof ROLES[CapabilityRole]): Map<string, Capability[]> {
+    const grouped = new Map<string, Capability[]>();
+    for (const capability of entry.capabilities) {
+      const group = groupOf(capability);
+      grouped.set(group, [...(grouped.get(group) || []), capability]);
+    }
+    return grouped;
+  }
+
   const visible = Object.values(ROLES).filter((entry) => {
     if (filter === 'stored') return !entry.grantOnly;
     if (filter === 'granted') return entry.grantOnly;
@@ -389,12 +442,12 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               </div>
 
               <label className="text-[12px] font-semibold text-ink-muted">
-                {scopeTier === 'institution' ? 'Every department' : 'Cohort'}
+                {SCOPE_FIELD[scopeTier]?.label || 'Cohort'}
                 <input
                   value={scopeTier === 'institution' ? 'All departments' : scopeValue}
                   disabled={scopeTier === 'institution'}
                   onChange={(event) => setScopeValue(event.target.value)}
-                  placeholder="e.g. Computer Science"
+                  placeholder={SCOPE_FIELD[scopeTier]?.placeholder || 'e.g. Computer Science'}
                   className="mt-1 block min-h-[44px] w-full rounded-[14px] border border-line bg-surface px-3.5 py-2 text-[14px] font-medium text-ink disabled:opacity-60"
                 />
               </label>
@@ -435,9 +488,7 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
               >
                 {busy ? 'Working…' : 'Grant for the term'}
               </button>
-              <span className="text-[12px] text-ink-muted">
-                Ends {shortDate(endOfTerm(term))}.
-              </span>
+              <span className="text-[12px] text-ink-muted">{termEnd(term)}.</span>
             </div>
             {notice && (
               <p className="text-[12.5px] font-medium text-ink-muted" role="status">
@@ -467,8 +518,8 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
 
           {unmaskState === 'error' && (
             <p className="mt-3 text-[12.5px] font-medium text-ink-muted" role="status">
-              The unmask log could not be read. It needs migration
-              20261222_gist_unmask_log_read.sql, or your account is no longer trusted with it.
+              The unmask log could not be read just now. Try again in a moment; if it stays
+              blank, your account may no longer be trusted with it.
             </p>
           )}
 
@@ -529,76 +580,49 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
 
       <ul className="space-y-2.5">
         {visible.map((entry) => {
-          const open = openRole === entry.id;
-          const grouped = new Map<string, Capability[]>();
-          for (const capability of entry.capabilities) {
-            const group = groupOf(capability);
-            grouped.set(group, [...(grouped.get(group) || []), capability]);
-          }
+          const held = myRoles.includes(entry.id);
           return (
             <li key={entry.id} className="overflow-hidden rounded-[28px] border border-line bg-surface">
               <button
                 type="button"
-                onClick={() => setOpenRole(open ? null : entry.id)}
-                aria-expanded={open}
-                className="flex w-full items-start gap-3 p-3.5 text-left"
+                onClick={() => {
+                  haptic('light');
+                  setOpenRole(entry.id);
+                }}
+                aria-label={`${entry.label}. ${entry.capabilities.length} capabilities. ${
+                  held ? 'You hold this role' : 'Not held'
+                }. Open details`}
+                className="flex min-h-[44px] w-full items-start gap-3 p-4 text-left active:bg-fill"
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-bold text-ink">{entry.label}</span>
-                    <span className="rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink-muted">
-                      {SCOPE_LABELS[entry.scope]}
-                    </span>
-                    {entry.grantOnly && (
-                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand-ink">
-                        Grant
+                    {held && (
+                      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">
+                        Yours
                       </span>
                     )}
                   </span>
                   <span className="mt-1 block text-[12.5px] leading-snug text-ink-muted">
                     {entry.summary}
                   </span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold text-ink-muted">
+                    <span>{SCOPE_LABELS[entry.scope]}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {entry.capabilities.length}{' '}
+                      {entry.capabilities.length === 1 ? 'capability' : 'capabilities'}
+                    </span>
+                    {entry.grantOnly && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-brand-ink">Term grants only</span>
+                      </>
+                    )}
+                  </span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1 pt-1 text-[12px] font-semibold text-ink-muted">
-                  {entry.capabilities.length}
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
-                    aria-hidden="true"
-                  />
-                </span>
+                <ChevronRightIcon />
               </button>
-
-              {open && (
-                <div className="space-y-3 border-t border-line px-3.5 pb-4 pt-3">
-                  {entry.capabilities.length === 0 ? (
-                    <p className="text-[12.5px] text-ink-muted">
-                      Nothing. Unapproved accounts can read the public pages and nothing else.
-                    </p>
-                  ) : (
-                    [...grouped.entries()].map(([group, list]) => (
-                      <div key={group}>
-                        <p className="text-[12px] font-bold uppercase tracking-wide text-ink-muted">
-                          {GROUP_LABEL[group] || group}
-                        </p>
-                        <ul className="mt-1.5 space-y-1">
-                          {list.map((capability) => (
-                            <li
-                              key={capability}
-                              className="flex items-start gap-2 text-[13px] text-ink"
-                            >
-                              <Check
-                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-ink"
-                                aria-hidden="true"
-                              />
-                              <span className="min-w-0">{CAPABILITY_LABELS[capability]}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
             </li>
           );
         })}
@@ -608,6 +632,82 @@ export const RolesView: React.FC<RolesViewProps> = ({ currentUser, candidates = 
         This list and the server check the same permissions. Even an out-of-date app cannot give
         anyone more reach than their role allows.
       </p>
+
+      {/* Role detail. Inline expansion pushed the form far down the page and read
+          like a debug dump; the sheet keeps the list scannable. */}
+      <GlassSheet
+        open={Boolean(openRoleEntry)}
+        onClose={() => setOpenRole(null)}
+        title="Role"
+      >
+        {openRoleEntry && (
+          <div className="space-y-4 pb-2">
+            <div>
+              <p className="font-display text-[22px] font-extrabold leading-tight tracking-tight text-ink">
+                {openRoleEntry.label}
+              </p>
+              <p className="mt-1 text-[13.5px] leading-snug text-ink-muted">
+                {openRoleEntry.summary}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink">
+                  {SCOPE_LABELS[openRoleEntry.scope]}
+                </span>
+                <span aria-hidden="true" className="text-[12px] font-bold text-ink-muted">
+                  ·
+                </span>
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-semibold text-brand-ink">
+                  {openRoleEntry.capabilities.length}{' '}
+                  {openRoleEntry.capabilities.length === 1 ? 'capability' : 'capabilities'}
+                </span>
+                {myRoles.includes(openRoleEntry.id) && (
+                  <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-bold text-brand-ink">
+                    You hold this
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {openRoleEntry.capabilities.length === 0 ? (
+              <p className="rounded-[16px] border border-line bg-surface p-3.5 text-[13px] leading-snug text-ink-muted">
+                Nothing official. Unapproved accounts can read the public pages and nothing else.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {[...groupedFor(openRoleEntry).entries()].map(([group, list]) => (
+                  <section key={group} className="rounded-[16px] border border-line bg-surface p-3.5">
+                    <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+                      {GROUP_LABEL[group] || group}
+                    </p>
+                    {GROUP_HINT[group] && (
+                      <p className="mt-0.5 text-[12px] leading-snug text-ink-muted">
+                        {GROUP_HINT[group]}
+                      </p>
+                    )}
+                    <ul className="mt-2 space-y-1.5">
+                      {list.map((capability) => (
+                        <li key={capability} className="flex items-start gap-2 text-[13px] text-ink">
+                          <Check
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-ink"
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0">{CAPABILITY_LABELS[capability]}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+
+            {openRoleEntry.grantOnly && (
+              <p className="text-[12px] leading-snug text-ink-muted">
+                This role is only handed out for a fixed window. Assign it under Term grants above.
+              </p>
+            )}
+          </div>
+        )}
+      </GlassSheet>
     </div>
   );
 };
