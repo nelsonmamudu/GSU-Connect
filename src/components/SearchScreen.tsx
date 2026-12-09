@@ -382,7 +382,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                           fallbackClassName={avatarGradientClass(p.authorName || p.id)}
                         />
                       }
-                      title={<span className="line-clamp-1 font-normal">{p.text}</span>}
+                      /* A post's text is the result, so two lines of it beat a
+                         single line cut mid-word behind the chevron. */
+                      wrap
+                      title={<span className="line-clamp-2 font-normal">{p.text}</span>}
                       subtitle={`${p.authorName || 'GSU Student'} · ${formatShortTime(p.createdAt)}`}
                       chevron
                       onClick={() => commitAnd(() => onOpenPost(p.id))}
