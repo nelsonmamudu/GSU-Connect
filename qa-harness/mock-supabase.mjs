@@ -15,6 +15,16 @@ const PORT = Number(process.env.MOCK_PORT || 54321);
 /** Whose session the app should boot with. Set by the capture script. */
 let persona = process.env.MOCK_PERSONA || 'student';
 
+/**
+ * Fault-injection switches (QA only). All off by default:
+ *   MOCK_EMPTY=1          — a student with zero chats/messages (first-open states).
+ *   MOCK_SLOW_CHATS_MS=N  — delay GET /rest/v1/chats by N ms (loading skeleton).
+ *   MOCK_FAIL_CHATS=1     — GET /rest/v1/chats fails with 500 (error + retry).
+ */
+const EMPTY_ACCOUNT = process.env.MOCK_EMPTY === '1';
+const SLOW_CHATS_MS = Math.max(0, Number(process.env.MOCK_SLOW_CHATS_MS || 0));
+const FAIL_CHATS = process.env.MOCK_FAIL_CHATS === '1';
+
 const iso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 const day = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
 const dateOnly = (daysAhead) =>
@@ -219,9 +229,9 @@ const TABLE = {
     return list.map(({ email, phone, ...rest }) => rest);
   },
   entry_review_queue: () => people.filter((p) => p.status === 'pending'),
-  chats: () => chats,
-  chat_members: () => chatMembers,
-  messages: () => messages,
+  chats: () => (EMPTY_ACCOUNT ? [] : chats),
+  chat_members: () => (EMPTY_ACCOUNT ? [] : chatMembers),
+  messages: () => (EMPTY_ACCOUNT ? [] : messages),
   announcements: () => announcements,
   events: () => events,
   resources: () => resources,
@@ -371,15 +381,30 @@ const personalSchedule = [
 
 /** Mutations the UI performs during a tour: keep them in memory. */
 const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes, postReplies, postReplyLikes, eventRsvps, personalSchedule };
+// handleMutation is called with the snake_case REST table name; the in-memory
+// stores are camelCase variables, so bridge the two or writes to multiword
+// tables silently no-op (e.g. chat_members PATCH never landed).
+const SNAKE_CASE_TABLES = {
+  chat_members: chatMembers,
+  post_replies: postReplies,
+  poll_votes: pollVotes,
+  confession_upvotes: confessionUpvotes,
+  post_reply_likes: postReplyLikes,
+  event_rsvps: eventRsvps,
+  personal_schedule: personalSchedule,
+};
+const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
 
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
-  const store = ARRAY_TABLES[table];
+  const store = tableStore(table);
   if (method === 'PATCH' || method === 'PUT') {
-    if (!store) return rows[0] ?? {};
+    if (!store) return [];
+    const patch = rows[0] ?? {};
     const targets = new Set(applyQuery(store, url));
-    for (const row of store) if (targets.has(row)) Object.assign(row, rows[0] ?? {});
-    return rows[0] ?? {};
+    const patched = [];
+    for (const row of store) if (targets.has(row)) { Object.assign(row, patch); patched.push(row); }
+    return patched;
   }
   if (method === 'DELETE') {
     if (!store) return null;
@@ -405,6 +430,22 @@ function handleMutation(table, body, method, url) {
   if (table === 'chats') {
     const row = { id: `c-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
     chats.unshift(row);
+    return row;
+  }
+  // Generic insert/upsert for any mapped store: previously every table not
+  // named above returned its body without persisting it.
+  if (store) {
+    const row = { created_at: new Date().toISOString(), ...rows[0] };
+    if (table === 'chat_members') {
+      const key = `${row.user_id}::${row.chat_id}`;
+      const existing = store.find((r) => `${r.user_id}::${r.chat_id}` === key);
+      if (existing) { Object.assign(existing, row); return existing; }
+      delete row.id;
+      store.push(row);
+      return row;
+    }
+    if (!row.id) row.id = `${table}-${Date.now()}`;
+    store.unshift(row);
     return row;
   }
   return rows[0] ?? null;
@@ -750,6 +791,10 @@ const server = createServer(async (req, res) => {
     const source = TABLE[table];
     if (!source) return json(res, 200, []);
     if (req.method === 'GET' || req.method === 'HEAD') {
+      if (table === 'chats') {
+        if (FAIL_CHATS) return json(res, 500, { message: 'injected chat load failure (MOCK_FAIL_CHATS)' });
+        if (SLOW_CHATS_MS > 0) await new Promise((resolve) => setTimeout(resolve, SLOW_CHATS_MS));
+      }
       return json(res, 200, applyQuery(source(), url));
     }
     const single = (req.headers.accept || '').includes('vnd.pgrst.object');
@@ -764,5 +809,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona})`);
+  console.log(
+    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'})`
+  );
 });

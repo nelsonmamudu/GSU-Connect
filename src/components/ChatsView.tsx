@@ -69,6 +69,7 @@ import {
   markChatAsRead,
   openOrCreateDmChat,
   openViewOnceMessage,
+  refreshChatsNow,
   pinMessageInGroup,
   resolveProfilesByIds,
   searchPeople,
@@ -2038,6 +2039,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setOpeningContactDmUid(msg.id);
     try {
       const dmChatId = await openOrCreateDmChat(currentUser, targetUser);
+      refreshChatsNow();
       onSelectChat(dmChatId);
     } catch (err) {
       setSendError(err instanceof Error ? err.message : 'Could not open direct chat.');
@@ -2486,6 +2488,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     try {
       const dmId = await openOrCreateDmChat(currentUser, targetUser);
       setGroupInfoOpen(false);
+      refreshChatsNow();
       onSelectChat(dmId);
     } catch (err) {
       setSendError(err instanceof Error ? err.message : 'Could not open direct message.');
@@ -2733,13 +2736,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           },
         ]}
       >
+        <div className="flex items-stretch">
         <button
           type="button"
           onClick={() => {
             haptic('light');
             onSelectChat(chat.id);
           }}
-          className={`flex min-h-[76px] w-full min-w-0 items-center gap-3 px-4 py-3 text-left transition-colors ${
+          className={`flex min-h-[76px] min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors ${
             isSelected ? 'bg-brand-soft' : 'bg-surface hover:bg-sunken/50'
           } ${
             focusMode?.active && chat.type !== 'general' && chat.type !== 'department'
@@ -2807,6 +2811,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </span>
           </span>
         </button>
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setContextChatId(chat.id);
+            }}
+            aria-label={`Conversation options for ${title}`}
+            className="gx-press grid min-h-[76px] w-12 shrink-0 place-items-center text-ink-2 transition-colors hover:text-ink"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
       </SwipeRow>
     );
   };
@@ -2993,7 +3009,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <div
         ref={listColRef}
         className={`flex flex-col gap-3 min-w-0 ${
-          activeChat ? 'hidden xl:flex' : 'flex'
+          activeChatId ? 'hidden xl:flex' : 'flex'
         }`}
       >
         {/* Split view with an open thread on xl keeps a compact list title;
@@ -3453,12 +3469,33 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <div
         ref={threadColRef}
         className={`@container relative min-w-0 flex-col overflow-hidden bg-bg xl:border xl:border-line xl:bg-surface ${
-          activeChat
+          activeChatId
             ? 'flex h-[100dvh] xl:h-[calc(100dvh-2rem)] xl:rounded-card'
             : 'hidden xl:flex xl:h-[calc(100dvh-2rem)] xl:rounded-card'
         }`}
       >
         {!activeChat ? (
+          activeChatId ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+              <div
+                className="h-12 w-12 animate-spin rounded-full border-2 border-line border-t-brand"
+                aria-hidden="true"
+              />
+              <h3 className="text-[19px] font-medium text-ink">Opening conversation…</h3>
+              <p className="max-w-xs text-[14px] leading-relaxed text-ink-2">
+                Just a moment while we sync your new chat.
+              </p>
+              <button
+                type="button"
+                onClick={() => onSelectChat(null)}
+                aria-label="Back to chats"
+                className="gx-press mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Back to chats
+              </button>
+            </div>
+          ) : (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand-ink">
               <MessageSquare className="h-7 w-7" aria-hidden="true" />
@@ -3470,6 +3507,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               Choose your class room, a group, or a direct message to start chatting in real time.
             </p>
           </div>
+          )
         ) : (
           <>
             {/* §08 Conversation Header — floating glass bar, solid fallback */}
@@ -5382,6 +5420,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onOpenDm={async (target) => {
             const dmChatId = await openOrCreateDmChat(currentUser, target);
             setCallsSheetOpen(false);
+            refreshChatsNow();
             onSelectChat(dmChatId);
           }}
         />
@@ -5395,6 +5434,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onClose={() => setCreateGroupOpen(false)}
           onCreated={(chatId) => {
             setCreateGroupOpen(false);
+            refreshChatsNow();
             onSelectChat(chatId);
           }}
         />
@@ -5579,6 +5619,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onMessage={async (target) => {
             const dmChatId = await openOrCreateDmChat(currentUser, target);
             setGroupInfoOpen(false);
+            refreshChatsNow();
             onSelectChat(dmChatId);
           }}
           onVoiceCall={onStartVoiceCall ? async (target) => {
