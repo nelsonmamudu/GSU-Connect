@@ -2,6 +2,7 @@ import React from 'react';
 import { Crown, Sparkles, Users } from 'lucide-react';
 import { boardSubtitle, isBoardWorthShowing, rankLabel } from '../lib/leaderboard';
 import type { Leaderboard, LeaderboardEntry } from '../lib/leaderboard';
+import { REASON_LABELS } from '../lib/engagement';
 import type { BoardState } from '../lib/campusEngagement';
 import { DataSaverImg } from './DataSaverImg';
 
@@ -203,9 +204,9 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
             </p>
             <ul className="space-y-1">
               {[
-                ['Publish an approved notice', '+25'],
-                ['Post a Gist', '+25'],
-                ['Earn an upvote', '+25'],
+                ['Publish an approved notice', REASON_LABELS.notice.each],
+                ['Post a Gist', REASON_LABELS.gist.each],
+                ['Earn an upvote', REASON_LABELS.upvote.each],
               ].map(([label, pts]) => (
                 <li
                   key={label}
@@ -213,7 +214,7 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
                 >
                   <span className="text-[12.5px] font-medium text-ink-2">{label}</span>
                   <span className="font-mono text-[12px] font-bold tabular-nums text-brand">
-                    {pts}
+                    +{pts}
                   </span>
                 </li>
               ))}
