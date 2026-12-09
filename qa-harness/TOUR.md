@@ -30,6 +30,11 @@ npm run capture:tour:shrink    # print-scale JPEGs (keeps the PDF ~8 MB)
 npm run capture:tour:pdf       # writes GSU-Connect-interface-tour.pdf
 ```
 
+Keep the order: `capture:tour:states` appends the step-2/3 frames to the
+manifest, and a re-run of `TOUR_ONLY=entry` replaces all chapter-1 frames — so
+after any partial re-shoot of chapters 1 or 2, re-run `capture:tour:states`
+before `capture:tour:shrink` or the step-3 frames drop out of the report.
+
 The shrink step is not optional if the PDF is going to be shared: printing the
 full 2× captures produces an ~18 MB file, while the `qa-tour/web` copies bring it
 down to roughly 8 MB. `capture:tour:pdf` picks them up automatically when
@@ -54,9 +59,15 @@ export LD_LIBRARY_PATH=/tmp/al2023/lib
 
 - **`.env.local`** holds a fake anon key. The app needs *some* value for
   `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` to boot.
+- **The double checks the fixture password.** `Campus123` signs in; anything
+  else gets the GoTrue `invalid_credentials` error, so the wrong-credentials
+  frame is real. The busy frame is captured by holding the token request open
+  with `page.route` — if you re-shoot chapter 1, keep that route logic.
 - **Tall screens** are captured by growing the window to the height of the
   content, so the fixed header and tab bar stay at the top and bottom of the
-  frame. The PDF slices anything over 2400px into labelled parts.
+  frame. Auth screens pin an `h-[100dvh]` column with an inner `overflow-y-auto`,
+  so their scroll container is measured too (anything under `.auth-rise`).
+  The PDF slices anything over 2400px into labelled parts.
 - **Overlays** (sheets, dialogs) are captured at normal viewport height, because
   they are anchored to the window.
 - **Nothing is committed**: `qa-tour/` and the generated PDFs are ignored.
