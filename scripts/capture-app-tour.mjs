@@ -864,6 +864,67 @@ async function chapterMe(browser) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
 
+  /* ---- Badges and the department league ----
+     Both live below the fold and both were redesigned: a badge tile opens a
+     detail sheet, and the league explains how points are earned. */
+  /* The rail is below the member card, and the floating tab bar covers the
+     bottom of the viewport, so scroll the page first and re-read the box. */
+  await page.evaluate(() => {
+    const tile = [...document.querySelectorAll('button')].find((b) =>
+      /^(First Whisper|Gist Icon|Rep Default)/.test(b.getAttribute('aria-label') || ''),
+    );
+    const r = tile?.getBoundingClientRect();
+    if (r) window.scrollBy(0, r.top - 220);
+  });
+  await page.waitForTimeout(800);
+  const badgeTile = page
+    .getByRole('button', { name: /^First Whisper:|^Gist Icon:|^Rep Default:/ })
+    .first();
+  if (await badgeTile.count()) {
+    await badgeTile.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await badgeTile.click({ force: true });
+    await page.waitForTimeout(900);
+    await shoot(page, '06-02a-badge-detail', 'Badge detail', 'Any badge tile opens its own sheet: what unlocks it, how far along you are, and what the family means.', ['profile']);
+    /* Close the sheet from its own button: the sheet is a fixed overlay, so
+       the header gear underneath is not hittable until it is gone. */
+    const closeBadge = page.getByRole('button', { name: /^Close$/ }).first();
+    if (await closeBadge.count()) await closeBadge.click().catch(() => {});
+    await page.waitForTimeout(900);
+  }
+
+  const leagueRow = page.getByRole('button', { name: /Weekly cohort points/i }).first();
+  if (await leagueRow.count()) {
+    /* Closing the badge sheet restores the page to the top, so bring the row
+       back under the thumb before the second tap. */
+    await page.evaluate(() => {
+      const row = [...document.querySelectorAll('button')].find((b) =>
+        /Weekly cohort points/i.test(b.getAttribute('aria-label') || b.textContent || ''),
+      );
+      const r = row?.getBoundingClientRect();
+      if (r) window.scrollBy(0, r.top - window.innerHeight / 2);
+    });
+    await page.waitForTimeout(700);
+    /* Tap the topmost element at the row's centre, the way a thumb lands, so
+       the floating tab bar cannot swallow the click. */
+    await page.evaluate(() => {
+      const row = [...document.querySelectorAll('button')].find((b) =>
+        /Weekly cohort points/i.test(b.getAttribute('aria-label') || b.textContent || ''),
+      );
+      if (!row) return false;
+      const r = row.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const target = hit?.closest('button') ?? row;
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+      return true;
+    });
+    await page.waitForTimeout(900);
+    await shoot(page, '06-02b-league', 'Department league', 'Your cohort for the week, your own standing, and the real point values behind it.', ['profile']);
+    const closeLeague = page.getByRole('button', { name: /^Close$/ }).first();
+    if (await closeLeague.count()) await closeLeague.click().catch(() => {});
+    await page.waitForTimeout(900);
+  }
+
   for (const [tabName, file, title, desc] of [
     ['Moments', '06-03-me-moments', 'Me · moments', 'Moments you shared, while they last.'],
     ['Saved', '06-04-me-saved', 'Me · saved', 'Posts you bookmarked.'],
@@ -930,6 +991,54 @@ async function chapterDesktop(browser) {
 /* ------------------------------------------------------------------ *
  * Chapter 8 — Founder workspace
  * ------------------------------------------------------------------ */
+
+/**
+ * The class radar sheet, which only a moderator can broadcast.
+ *
+ * It belongs with Chats, but a student session has no entry point at all —
+ * that is the point of the permission — so this chapter switches the mock to
+ * the founder persona, captures the sheet, and puts the persona back.
+ */
+async function chapterRadar(browser) {
+  /* Filed under chapter 3: the table of contents is keyed by chapter number,
+     and a "3b" section would fall out of it. */
+  begin('3 · Chats');
+  await setPersona('founder');
+  const page = await newPage(browser);
+  await signIn(page);
+  await page.getByRole('button', { name: /^Chats/ }).first().click();
+  await page.waitForTimeout(1500);
+  const room = page.getByRole('button', { name: /Room: 200L/i }).first();
+  if (!(await room.count())) {
+    issues.push('radar: no 200L room for the founder');
+    await page.close();
+    await setPersona('student');
+    return;
+  }
+  await room.click();
+  await page.waitForTimeout(1500);
+  const menu = page.getByRole('button', { name: 'Conversation options', exact: true }).first();
+  if (!(await menu.count())) {
+    issues.push('radar: no conversation menu');
+    await page.close();
+    await setPersona('student');
+    return;
+  }
+  await menu.click();
+  await page.waitForTimeout(700);
+  const entry = page.getByRole('button', { name: /Broadcast live class radar$/ }).first();
+  if (!(await entry.count())) {
+    issues.push('radar: no radar entry for the founder');
+    await page.close();
+    await setPersona('student');
+    return;
+  }
+  await entry.click();
+  await page.waitForTimeout(1000);
+  await shoot(page, '03-18-class-radar', 'Class radar', 'A moderator broadcasts a live status to the group: lecturer in class, venue change, cancellation, attendance, or an exam countdown. Students never see this entry point.', ['chats', 'overlay']);
+  await page.close();
+  await setPersona('student');
+}
 
 async function chapterAdmin(browser) {
   begin('8 · Founder workspace');
@@ -1022,6 +1131,7 @@ const CHAPTERS = {
   entry: chapterEntry,
   status: chapterStatus,
   chats: chapterChats,
+  radar: chapterRadar,
   pulse: chapterPulse,
   campus: chapterCampus,
   me: chapterMe,
@@ -1048,6 +1158,7 @@ async function main() {
     } catch (err) {
       issues.push(`${key}: ${err?.message?.split('\n')[0]}`);
       console.error(`  !! ${key} stopped: ${err?.message?.split('\n')[0]}`);
+      if (process.env.TOUR_DEBUG) console.error(String(err?.stack || '').split('\n').slice(1,4).join('\n'));
     }
   }
   await browser.close();
@@ -1060,7 +1171,11 @@ async function main() {
       const capturedNumbers = new Set([...capturedChapters].map((chapter) => chapter.trim().split(' ')[0]));
       const chapterNames = { 1: 'entry', 2: 'status', 3: 'chats', 4: 'pulse', 5: 'campus', 6: 'me', 7: 'desktop', 8: 'admin', 9: 'states' };
       const capturedNames = new Set([...capturedNumbers].map((n) => chapterNames[Number(n)]).filter(Boolean));
-      existing.manifest = existing.manifest.filter((e) => !capturedChapters.has(e.chapter));
+      /* Replace per frame, not per chapter: re-shooting one frame (say the
+         moderator-only radar into chapter 3) must not delete the other
+         seventeen frames that chapter already had. */
+      const capturedFiles = new Set(manifest.map((m) => m.file));
+      existing.manifest = existing.manifest.filter((e) => !capturedFiles.has(e.file));
       existing.issues = (existing.issues || []).filter((issue) => ![...capturedNames].some((name) => issue.startsWith(`${name}:`)));
     } catch {}
   }
