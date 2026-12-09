@@ -1,7 +1,7 @@
 -- Rollback for 20261251_public_function_allow_list.sql.
 --
 -- Restores the grants as the chain left them before the allow-list: authenticated
--- on 161 functions, anon on 9, service_role untouched.
+-- on 162 functions, anon on 10, service_role untouched.
 -- Grants only — no data change — so it is safe at any time.
 --
 -- This is not a return to 20261225's blanket grant. It re-grants the explicit
@@ -13,6 +13,7 @@ do $rollback$
 declare
   anon_allowed text[] := array[
     'campus_week_start(date)',
+    'can_assign_role(uuid,uuid,text)',
     'entry_config()',
     'entry_invite_department(uuid)',
     'identifier_available(text,text)',
@@ -39,6 +40,7 @@ declare
     'campus_cohort_leaderboard(date)',
     'campus_week_start(date)',
     'can_access_chat(uuid)',
+    'can_assign_role(uuid,uuid,text)',
     'can_invite_to_chat(uuid,uuid)',
     'can_manage_user(uuid,uuid)',
     'can_moderate_user(uuid,uuid)',

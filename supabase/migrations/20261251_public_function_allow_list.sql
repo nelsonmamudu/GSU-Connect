@@ -4,7 +4,7 @@
 -- `authenticated` and revoked it from `anon`, with a six-name exception list.
 -- Written as a deny-list over whatever pg_proc happened to contain, it granted
 -- every function added afterwards by default and undid the explicit revokes from
--- 20261125_verified_recovery_email.sql. That is how 54 migrations
+-- 20261125_verified_recovery_email.sql. That is how 55 migrations
 -- could compose into a state where request_recovery_email(uuid,text,text,text)
 -- was callable by any signed-in account.
 --
@@ -29,7 +29,7 @@
 --
 -- Rollback: supabase/rollbacks/20261251_public_function_allow_list_down.sql,
 -- which restores the grants the chain produced before this file: authenticated
--- on 161 functions, anon on 9.
+-- on 162 functions, anon on 10.
 
 -- BEGIN GENERATED ALLOW-LIST (from supabase/access/function-grants.json)
 do $allowlist$
@@ -56,6 +56,7 @@ declare
     'answer_staff_vouch(uuid,boolean)',
     'campus_cohort_leaderboard(date)',
     'can_access_chat(uuid)',
+    'can_assign_role(uuid,uuid,text)',
     'can_invite_to_chat(uuid,uuid)',
     'can_manage_user(uuid,uuid)',
     'can_moderate_user(uuid,uuid)',
@@ -190,6 +191,7 @@ declare
     'answer_staff_vouch(uuid,boolean)',
     'campus_week_start(date)',
     'can_access_chat(uuid)',
+    'can_assign_role(uuid,uuid,text)',
     'can_invite_to_chat(uuid,uuid)',
     'can_post_chat(uuid)',
     'can_review_notice(text,text,text)',
