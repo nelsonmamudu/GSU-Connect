@@ -2527,7 +2527,9 @@ function MainApp() {
                content, so its last card ends flush under the bar with no way
                to scroll it clear. Reserve the bar's height on the column
                itself, not only as padding inside each tab. */
-            className="flex w-full flex-1 flex-col bg-transparent pb-[calc(9rem+env(safe-area-inset-bottom))] min-[1000px]:pb-0"
+            className={`flex w-full flex-1 flex-col bg-transparent min-[1000px]:pb-0 ${
+              hideMobileTabBar ? 'pb-0' : 'pb-[calc(9rem+env(safe-area-inset-bottom))]'
+            }`}
           >
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>

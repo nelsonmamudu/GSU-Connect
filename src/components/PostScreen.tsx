@@ -363,7 +363,9 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     : '';
 
   return (
-    <div className={isNamed ? 'pb-28' : 'pb-8'}>
+    /* Named posts pin a fixed reply bar; a whisper has no bar, so it only needs
+       breathing room. 72px clears the 48px bar plus its 12px inset. */
+    <div className={isNamed ? 'pb-14' : 'pb-8'}>
       {note && (
         <div
           role="status"
