@@ -270,6 +270,25 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [reporting, setReporting] = useState(false);
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
+  /** Post id showing the double-tap heart burst. */
+  const [burstPostId, setBurstPostId] = useState<string | null>(null);
+  /** Live long-press timer; cancelled on move, end or unmount. */
+  const longPressTimer = useRef<number | null>(null);
+  /** Timestamp of the last card tap, for the 320ms double-tap window. */
+  const lastTapRef = useRef(0);
+
+  useEffect(() => {
+    if (!burstPostId) return;
+    const t = window.setTimeout(() => setBurstPostId(null), 700);
+    return () => window.clearTimeout(t);
+  }, [burstPostId]);
+
+  useEffect(
+    () => () => {
+      if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    },
+    []
+  );
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
   const [legacyVotes, setLegacyVotes] = useState<Record<string, number>>(() => readLegacyVotes());
   const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
@@ -1015,8 +1034,58 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-post={post.id}
-          className="rounded-[22px] bg-surface px-4 pb-1.5 pt-3.5 ring-[0.5px] ring-line"
+          /* Prototype parity: a double tap anywhere on the card likes it, and a
+             long press opens the same menu as the ... button. Both are reach
+             gestures a thumb expects on a feed, and neither replaces the
+             visible controls — the like button and ... still work as before.
+             `onDoubleClick` never fires on a touch device, so the second tap is
+             measured by hand at the prototype's 320ms window. */
+          onPointerUp={() => {
+            const now = Date.now();
+            if (now - lastTapRef.current < 320) {
+              lastTapRef.current = 0;
+              if (post.status !== 'approved' || hasUpvoted || upvotingId === post.id) return;
+              haptic('medium');
+              setBurstPostId(post.id);
+              void handleUpvote(post);
+            } else {
+              lastTapRef.current = now;
+            }
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setMenuPost(post);
+          }}
+          onTouchStart={() => {
+            if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+            longPressTimer.current = window.setTimeout(() => {
+              longPressTimer.current = null;
+              haptic('medium');
+              setMenuPost(post);
+            }, 500);
+          }}
+          onTouchEnd={() => {
+            if (longPressTimer.current) {
+              window.clearTimeout(longPressTimer.current);
+              longPressTimer.current = null;
+            }
+          }}
+          onTouchMove={() => {
+            if (longPressTimer.current) {
+              window.clearTimeout(longPressTimer.current);
+              longPressTimer.current = null;
+            }
+          }}
+          className="relative rounded-[22px] bg-surface px-4 pb-1.5 pt-3.5 ring-[0.5px] ring-line"
         >
+          {burstPostId === post.id && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 grid place-items-center"
+            >
+              <Heart className="h-24 w-24 animate-ping fill-coral text-coral opacity-70 motion-reduce:hidden" />
+            </span>
+          )}
           <div className="flex items-start gap-2.5">
             <UserAvatar
               name={post.authorName || 'GSU Student'}
