@@ -755,6 +755,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <span className="font-mono tabular-nums text-ink-muted">
                       {formatDateTime(item.createdAt)}
                     </span>
+                    {/* Prototype parity: the acknowledgment reads on the card
+                        itself, where the student decides whether to open it. */}
+                    {ackState[item.id]?.mine && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-brand">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Acknowledged
+                      </span>
+                    )}
                     {isPendingNotice(item) && (
                       <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
                         Pending review
