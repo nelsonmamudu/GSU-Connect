@@ -1,5 +1,6 @@
 import {useTurnstile} from './Turnstile';
-import {ClientCooldownError, formatAuthError} from '../utils/entryErrors';
+import {ClientCooldownError} from '../utils/cooldownError';
+import {formatAuthError} from '../utils/entryErrors';
 import {minPasswordLength, passwordError, passwordRuleState} from '../utils/entryRules';
 import {StaffPathPicker,type StaffPath} from './StaffVerification';
 import {studentProof,staffProof,proofTypes} from '../utils/proof';

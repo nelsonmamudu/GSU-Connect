@@ -18,7 +18,7 @@ const LazyRecoveryEmailPrompt = lazyChunk(() =>
 const LazyPushPrepGate = lazyChunk(() =>
   import('./components/PushPrepGate').then((m) => ({ default: m.PushPrepGate }))
 );
-import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
+import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
 
@@ -69,25 +69,10 @@ import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
 import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
-import {
-  fetchMyMutedChatIds,
-  fetchProfileById,
-  getMyAccountStatus,
-  markChatAsRead,
-  onSyncSignal,
-  seedDefaultAuthConfigIfMissing,
-  seedDefaultDepartmentsIfEmpty,
-  signOutUser,
-  subscribeToAuthState,
-  subscribeToOnlinePresence,
-  subscribeToOwnProfile,
-  subscribeToPublicDirectory,
-  subscribeToWorkspaceData,
-  type SupabaseAuthUser,
-  updateUserLastSeen,
-  verifyAlumniAccount,
-  type WorkspaceDataHandle,
-  type WorkspacePaginationState,
+import type {
+  SupabaseAuthUser,
+  WorkspaceDataHandle,
+  WorkspacePaginationState,
 } from './services/supabaseService';
 import {
   AcademicResource,
@@ -120,7 +105,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { OfflinePill, SkeletonRows } from './components/ui/DataState';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
-import { fetchEntryConfig } from './services/supabaseService';
+import { fetchEntryConfig } from './services/entryConfig';
 import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 
@@ -669,7 +654,8 @@ function MainApp() {
     if (accountStatusCheckedUid === authUser.id) return;
 
     let active = true;
-    getMyAccountStatus()
+    void import('./services/supabaseService')
+      .then((m) => m.getMyAccountStatus())
       .then((res) => {
         if (!active) return;
         setAccountStatus(res);
@@ -707,6 +693,26 @@ function MainApp() {
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
+
+  // After first paint, warm the chunks for the screens a signed-in student is
+  // most likely to open next, so the tap never waits on the network. Idle
+  // callback where the browser has one, setTimeout fallback everywhere else.
+  useEffect(() => {
+    const prefetch = () => {
+      void import('./components/ChatsView');
+      void import('./components/shell/ExploreView');
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // Deep links. A push payload, a shared URL and the notification centre all speak
   // the same ?chat= / ?notice= shape, and the jump only happens once the session is
@@ -895,25 +901,37 @@ function MainApp() {
 
   // 1b. Live allowed email domain (always readable) & departments directory (approved users only)
   useEffect(() => {
-    const unsub = subscribeToPublicDirectory(Boolean(isApproved), {
-      onDepartments: (items) => {
-        setDepartmentDirectory(items);
-        setDepartmentsLoaded(Boolean(isApproved));
-      },
-      onAllowedDomain: (domain, exists) => {
-        setAllowedEmailDomain(domain);
-        setAuthConfigLoaded(true);
-        setAuthConfigExists(exists);
-      },
+    let active = true;
+    let unsub: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsub = m.subscribeToPublicDirectory(Boolean(isApproved), {
+        onDepartments: (items) => {
+          setDepartmentDirectory(items);
+          setDepartmentsLoaded(Boolean(isApproved));
+        },
+        onAllowedDomain: (domain, exists) => {
+          setAllowedEmailDomain(domain);
+          setAuthConfigLoaded(true);
+          setAuthConfigExists(exists);
+        },
+      });
     });
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub?.();
+    };
   }, [isApproved]);
 
   const authUid = authUser?.id;
   // 2. Real-time listener for current user's profile row
   useEffect(() => {
     if (!authReady || !authUid) return;
-    const unsub = subscribeToOwnProfile(
+    let active = true;
+    let unsub: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsub = m.subscribeToOwnProfile(
       authUid,
       (profile) => {
         setCurrentUser(profile);
@@ -926,8 +944,12 @@ function MainApp() {
         setUserLoading(false);
         setProfileLoadError(message);
       }
-    );
-    return () => unsub();
+      );
+    });
+    return () => {
+      active = false;
+      unsub?.();
+    };
   }, [authReady, authUid, profileReloadKey]);
 
   // 3. Live capability grants for this account. A failure just means no grants:
@@ -960,7 +982,8 @@ function MainApp() {
 
   const refreshOwnProfile = () => {
     if (!authUser?.id) return;
-    fetchProfileById(authUser.id)
+    void import('./services/supabaseService')
+      .then((m) => m.fetchProfileById(authUser.id))
       .then((profile) => {
         if (profile) {
           setCurrentUser(profile);
@@ -978,7 +1001,12 @@ function MainApp() {
       return;
     }
 
-    const unsubPresence = subscribeToOnlinePresence(uid, setOnlineUserIds);
+    let active = true;
+    let unsubPresence: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsubPresence = m.subscribeToOnlinePresence(uid, setOnlineUserIds);
+    });
 
     const tickInterval = window.setInterval(() => {
       setPresenceNowMs(Date.now());
@@ -988,7 +1016,7 @@ function MainApp() {
       const now = Date.now();
       if (now - lastSeenWriteRef.current < 10 * 60_000) return;
       lastSeenWriteRef.current = now;
-      updateUserLastSeen(uid).catch(() => undefined);
+      void import('./services/supabaseService').then((m) => m.updateUserLastSeen(uid)).catch(() => undefined);
     };
 
     const handleVisibility = () => {
@@ -1009,7 +1037,8 @@ function MainApp() {
     window.addEventListener('online', handleReconnect);
 
     return () => {
-      unsubPresence();
+      active = false;
+      unsubPresence?.();
       window.clearInterval(tickInterval);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('online', handleReconnect);
@@ -1024,17 +1053,21 @@ function MainApp() {
       departmentsLoaded &&
       departmentDirectory.length === 0
     ) {
-      seedDefaultDepartmentsIfEmpty().catch((err) => {
-        console.error('Failed auto-seeding departments:', err);
-      });
+      void import('./services/supabaseService')
+        .then((m) => m.seedDefaultDepartmentsIfEmpty())
+        .catch((err) => {
+          console.error('Failed auto-seeding departments:', err);
+        });
     }
   }, [isApproved, userRole, departmentsLoaded, departmentDirectory.length]);
 
   useEffect(() => {
     if (isApproved && isAdminRole(userRole) && authConfigLoaded && !authConfigExists) {
-      seedDefaultAuthConfigIfMissing().catch((err) => {
-        console.error('Failed auto-seeding auth config:', err);
-      });
+      void import('./services/supabaseService')
+        .then((m) => m.seedDefaultAuthConfigIfMissing())
+        .catch((err) => {
+          console.error('Failed auto-seeding auth config:', err);
+        });
     }
   }, [isApproved, userRole, authConfigLoaded, authConfigExists]);
 
@@ -1082,7 +1115,11 @@ function MainApp() {
       setLocalReadFloorMap({});
     }
 
-    const handle = subscribeToWorkspaceData(
+    let active = true;
+    let handle: WorkspaceDataHandle | null = null;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      handle = m.subscribeToWorkspaceData(
       currentUser,
       () => activeChatIdRef.current,
       {
@@ -1118,12 +1155,16 @@ function MainApp() {
         // Calls are not exposed in this build until the pilot is approved and secured.
         onIncomingCalls: () => {},
       }
-    );
-    workspaceHandleRef.current = handle;
+      );
+      workspaceHandleRef.current = handle;
+    });
 
     return () => {
-      workspaceHandleRef.current = null;
-      handle.unsubscribe();
+      active = false;
+      if (handle) {
+        workspaceHandleRef.current = null;
+        handle.unsubscribe();
+      }
     };
   }, [isApproved, uid, userDept, userLevel, userRole]);
 
@@ -1226,9 +1267,11 @@ function MainApp() {
       });
     }
 
-    markChatAsRead(uid, activeChatId, currentUser?.fullName).catch((err) => {
-      console.error('Failed marking chat as read:', err);
-    });
+    void import('./services/supabaseService')
+      .then((m) => m.markChatAsRead(uid, activeChatId, currentUser?.fullName))
+      .catch((err) => {
+        console.error('Failed marking chat as read:', err);
+      });
   }, [
     isApproved,
     uid,
@@ -1277,9 +1320,11 @@ function MainApp() {
       });
     }
 
-    markChatAsRead(uid, ANNOUNCEMENTS_READ_KEY).catch((err) => {
-      console.error('Failed marking announcements as read:', err);
-    });
+    void import('./services/supabaseService')
+      .then((m) => m.markChatAsRead(uid, ANNOUNCEMENTS_READ_KEY))
+      .catch((err) => {
+        console.error('Failed marking announcements as read:', err);
+      });
   }, [
     isApproved,
     uid,
@@ -1335,18 +1380,23 @@ function MainApp() {
       return;
     }
     let alive = true;
+    let unsubscribe: (() => void) | undefined;
     const load = () => {
-      fetchMyMutedChatIds(uid)
+      void import('./services/supabaseService')
+        .then((m) => m.fetchMyMutedChatIds(uid))
         .then((ids) => {
           if (alive) setMutedChatIds(new Set(ids));
         })
         .catch(() => undefined);
     };
     load();
-    const unsubscribe = onSyncSignal(['chat_members'], load);
+    void import('./services/supabaseService').then((m) => {
+      if (!alive) return;
+      unsubscribe = m.onSyncSignal(['chat_members'], load);
+    });
     return () => {
       alive = false;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, [isApproved, uid]);
 
@@ -1527,6 +1577,7 @@ function MainApp() {
     setVerifyingAlumni(true);
     setVerifyAlumniError(null);
     try {
+      const { verifyAlumniAccount } = await import('./services/supabaseService');
       await verifyAlumniAccount();
       setAccountStatus((prev) =>
         prev
@@ -2295,7 +2346,18 @@ function MainApp() {
 
 
         {focusMode.active ? (
-          <React.Suspense fallback={null}>
+          <React.Suspense
+            fallback={
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading focus mode…"
+                className="mx-auto flex h-11 w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6 lg:px-8"
+              >
+                <div className="h-4 w-28 animate-pulse rounded-full bg-fill" />
+              </div>
+            }
+          >
             <LazyFocusModeBar
               active
               sessionTitle={focusMode.session?.title ?? null}
@@ -2454,7 +2516,7 @@ function MainApp() {
           <main className="flex w-full flex-1 flex-col bg-transparent">
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
-              <React.Suspense fallback={null}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading verification requests…" rows={3} />}>
                 <LazyStaffVouchInbox key={currentUser.uid} />
               </React.Suspense>
             </div>
@@ -2619,7 +2681,7 @@ function MainApp() {
         </div>
       </div>
 
-      <React.Suspense fallback={null}>
+      <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
           adminOpen={adminOpen}
@@ -2704,7 +2766,24 @@ function MainApp() {
       />
 
       {createMounted && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Loading create options…"
+              aria-hidden="true"
+              className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-line bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-fill" />
+              <div className="grid grid-cols-2 gap-2.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-[22px] bg-fill" />
+                ))}
+              </div>
+            </div>
+          }
+        >
           <LazyCreateSheet
             open={createOpen}
             onClose={() => setCreateOpen(false)}
@@ -2748,7 +2827,18 @@ function MainApp() {
       {/* One-time push pre-prompt. Lazy so the sheet's copy and icons stay out
           of the first-load bundle; it renders nothing until it has a verdict. */}
       {currentUser && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Loading notification setup…"
+              className="fixed inset-0 z-50 grid place-items-center app-shell"
+            >
+              <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading…</p>
+            </div>
+          }
+        >
           <LazyPushPrepGate signedIn />
         </React.Suspense>
       )}

@@ -129,3 +129,4 @@ jobs:
           npm run test:reduced-motion
           npm run test:gates
           npm run test:chats-list
+          npm run test:chunk-failure

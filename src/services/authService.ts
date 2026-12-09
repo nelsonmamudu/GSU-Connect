@@ -1,4 +1,4 @@
-import {ClientCooldownError} from '../utils/entryErrors';
+import {ClientCooldownError} from '../utils/cooldownError';
 import {passwordError, validateGraduate} from '../utils/entryRules';
 import {proofTypes} from '../utils/proof';
 import {withTimeout} from '../utils/timeout';
