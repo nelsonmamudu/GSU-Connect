@@ -2498,7 +2498,12 @@ function MainApp() {
                 </div>
               </div>
 
-              {/* Secondary & Governance Section: Statuses, Announcements, Admin */}
+              {/* Secondary & Governance Section: Statuses, Announcements, Admin.
+                  The list is empty by design — Campus, notices and academics all
+                  open as sheets from the Home strip — so the section only exists
+                  when it has something in it. Rendering the heading over an empty
+                  list left "MORE CAMPUS TOOLS" stranded above "CAMPUS HUB". */}
+              {mobileDrawerSecondaryTabs.length > 0 && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between px-2">
                   <p className="text-[12px] font-bold uppercase tracking-wider text-ink-muted">
@@ -2557,6 +2562,7 @@ function MainApp() {
                   })}
                 </div>
               </div>
+              )}
 
               {/* Core Campus Sections Quick Jump */}
               <div className="space-y-1.5 pt-2 border-t border-line">
