@@ -61,6 +61,17 @@ import { TabBar } from './components/shell/TabBar';
 import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
 import { useFocusMode } from './hooks/useFocusMode';
 // Only mounted while a focus session runs; kept out of the first-load bundle.
+/**
+ * Service errors are written for developers and can quote a Postgres or mock
+ * message. The banner is read by a student on a bad connection, so it gets a
+ * sentence they can act on.
+ */
+function plainWorkspaceError(raw: string): string {
+  if (/load more/i.test(raw)) return 'Could not load more. Check your connection and try again.';
+  if (/chat/i.test(raw)) return 'Chats could not load. Check your connection and try again.';
+  return 'Some of your data could not load. Check your connection and try again.';
+}
+
 const LazyFocusModeBar = lazyChunk(() =>
   import('./components/FocusModeBar').then((m) => ({ default: m.FocusModeBar }))
 );
@@ -2276,9 +2287,13 @@ function MainApp() {
           <ScreenHeader
             title="Chats"
             subtitle={
-              totalUnreadCount > 0
-                ? `${totalUnreadCount} unread message${totalUnreadCount === 1 ? '' : 's'}`
-                : 'You’re all caught up'
+              /* "All caught up" is a claim about the data. If the fetch failed
+                 the list is showing cached rows, so say that instead. */
+              workspaceError
+                ? 'Showing saved chats'
+                : totalUnreadCount > 0
+                  ? `${totalUnreadCount} unread message${totalUnreadCount === 1 ? '' : 's'}`
+                  : 'You’re all caught up'
             }
             user={currentUser}
             onOpenProfile={openProfile}
@@ -2485,7 +2500,7 @@ function MainApp() {
             role="alert"
             className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] font-medium text-coral-ink"
           >
-            <span className="min-w-0 flex-1">{workspaceError}</span>
+            <span className="min-w-0 flex-1">{plainWorkspaceError(workspaceError)}</span>
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"

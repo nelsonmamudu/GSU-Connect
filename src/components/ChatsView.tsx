@@ -3022,9 +3022,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="min-w-0">
               <h2 className="font-display text-[28px] font-bold leading-[1.2] text-ink">Chats</h2>
               <p className="text-[13px] font-medium text-ink-2">
-                {totalUnread > 0
-                  ? `${totalUnread} unread message${totalUnread === 1 ? '' : 's'}`
-                  : 'You’re all caught up'}
+                {/* "All caught up" is a claim about the data. While the load is
+                    failing there is no data, so say that instead. */}
+                {error && chats.length === 0
+                  ? 'Chats could not be loaded'
+                  : error
+                    ? 'Showing saved chats'
+                    : totalUnread > 0
+                    ? `${totalUnread} unread message${totalUnread === 1 ? '' : 's'}`
+                    : 'You’re all caught up'}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -3248,7 +3254,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <StateBlock
               kind="error"
               title="Could not load your chats"
-              body={error}
+              body="Check your connection and try again. Nothing has been lost."
               actionLabel={onRetry ? 'Try again' : undefined}
               onAction={onRetry}
             />
