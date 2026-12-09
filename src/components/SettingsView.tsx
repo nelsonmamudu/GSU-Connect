@@ -1279,7 +1279,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{lang}</span>
               <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
-                {lang === 'Hausa' ? 'Coming soon' : 'Soon'}
+                Coming soon
               </span>
             </div>
           ))}
@@ -1660,12 +1660,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   } else if (page === 'blocked') {
     body =
       blockedIds.length === 0 ? (
-        <StateBlock
-          kind="empty"
-          icon={Shield}
-          title="No blocked people"
-          body="People you block can't message you or see your posts. They aren't told."
-        />
+        <div className="space-y-3">
+          <StateBlock
+            kind="empty"
+            icon={Shield}
+            title="No blocked people"
+            body="People you block can't message you or see your posts. They aren't told."
+          />
+          {/* The page's only job in this state is to explain how to get here. */}
+          <p className="px-1 text-center text-[13px] leading-relaxed text-ink-muted">
+            To block someone, open their profile and choose Block.
+          </p>
+        </div>
       ) : (
         <ListGroup plain>
           {blockedIds.map((id) => {
