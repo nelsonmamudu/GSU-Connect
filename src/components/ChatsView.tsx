@@ -155,6 +155,7 @@ import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
+import { shouldReduceMotion } from '../lib/motionPref';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -1120,7 +1121,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setSendError('That message is not in the currently loaded messages. Try loading older messages.');
       return;
     }
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'center' });
     setHighlightedMsgId(messageId);
     if (highlightTimerRef.current !== null) {
       window.clearTimeout(highlightTimerRef.current);
@@ -1160,7 +1161,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   };
 
   const jumpToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
     setUnseenBelowCount(0);
@@ -1174,12 +1175,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     prevMessageCountRef.current = nextCount;
     if (nextCount === 0) return;
 
-    const latestMsg = messages[nextCount - 1];
     const isInitialLoad = prevCount === 0;
-    const sentByMe = latestMsg?.senderId === currentUser.uid;
-    if (isInitialLoad || isNearBottomRef.current || sentByMe) {
+    if (isInitialLoad || isNearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({
-        behavior: isInitialLoad ? 'auto' : 'smooth',
+        behavior: isInitialLoad || shouldReduceMotion() ? 'auto' : 'smooth',
       });
       setUnseenBelowCount(0);
     } else if (nextCount > prevCount) {
@@ -1254,6 +1253,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setDraft('');
     setReplyingTo(null);
     setSendError(null);
+    composerInputRef.current?.focus();
     stopTypingForChat(activeChat.id);
     sendMessage(activeChat.id, currentUser, textToSend, replyTarget).catch((err) => {
       console.error('Failed to send message:', err);
@@ -3531,6 +3531,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 type="button"
                 onClick={openActiveThreadInfo}
                 aria-label={`Open info for ${getChatDisplayTitle(activeChat)}`}
+                title={getChatDisplayTitle(activeChat)}
                 className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 text-left transition-colors hover:bg-sunken/50"
               >
                 {renderThreadAvatar(
@@ -3550,6 +3551,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </span>
                   {!isDmBlocked && typingSummary ? (
                     <span
+                      role="status"
                       aria-live="polite"
                       className="gx-typing-pulse mt-0.5 block truncate text-[13px] font-semibold text-brand"
                     >
@@ -3813,7 +3815,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        stepInChatSearch(e.shiftKey ? 1 : -1);
+                        stepInChatSearch(e.shiftKey ? -1 : 1);
                       } else if (e.key === 'Escape') {
                         setInChatSearchOpen(false);
                         setInChatSearchQuery('');
@@ -3924,7 +3926,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-5"
               >
               {loadingMessages ? (
-                <div className="space-y-3 py-2" aria-label="Loading messages">
+                <div className="space-y-3 py-2" role="status" aria-label="Loading messages">
                   {[false, true, false, true, false].map((mine, i) => (
                     <div key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`} aria-hidden="true">
                       <div
@@ -3956,7 +3958,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </button>
                 </div>
               ) : messages.length === 0 ? (
-                <div className="m-auto max-w-[30ch] py-10 text-center">
+                <div className="m-auto max-w-[30ch] py-10 text-center" role="status">
                   <p className="text-[24px] font-medium leading-snug text-ink">
                     No messages yet.
                   </p>
@@ -4985,7 +4987,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 <button
                   type="button"
                   onClick={jumpToBottom}
-                  aria-label="Scroll to latest messages"
+                  aria-label={unseenBelowCount > 0
+                    ? `Scroll to latest messages, ${unseenBelowCount} new ${unseenBelowCount === 1 ? 'message' : 'messages'}`
+                    : 'Scroll to latest messages'}
                   className="absolute bottom-4 right-4 z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-bold text-ink shadow-overlay"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />
@@ -5301,7 +5305,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </button>
                   )}
 
-                  <div className="glass flex min-h-[48px] min-w-0 flex-1 items-center rounded-full px-4 focus-within:border-focus">
+                  <div className="flex min-h-[48px] min-w-0 flex-1 items-center rounded-full bg-surface px-4 focus-within:border-focus">
                     <input
                       ref={composerInputRef}
                       type="text"
