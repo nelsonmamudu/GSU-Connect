@@ -85,7 +85,7 @@
     "test:signin": "node --test tests/signin-browser.test.mjs",
     "test:browser": "node --test tests/signin-browser.test.mjs tests/proof-card-browser.test.mjs tests/turnstile-browser.test.mjs",
     "test:chats-list": "node --test tests/chats-list-browser.test.mjs",
-    "test:chats-thread": "node --test tests/chats-thread-browser.test.mjs",
+    "test:thread": "node --test tests/chats-thread-browser.test.mjs tests/chat-outbox-browser.test.mjs && tsx --test tests/chat-message-identity.test.ts tests/text-outbox.test.ts tests/text-outbox-privacy.test.ts",
     "test:chunk-failure": "node --test tests/chunk-failure-browser.test.mjs",
     "test:gates": "node --test tests/gates-browser.test.mjs tests/signup-submit-browser.test.mjs",
     "capture:auth": "node scripts/capture-auth-shots.mjs",
