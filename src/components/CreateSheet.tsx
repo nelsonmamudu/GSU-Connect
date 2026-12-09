@@ -77,12 +77,16 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Prototype parity: square tiles four across, label only, so the whole
+          sheet is scanned in one look instead of two long scrolls. The hint
+          stays as the accessible description rather than visible sub-copy. */}
+      <div className="grid grid-cols-4 gap-2.5">
         {items.map((item) => (
           <button
             key={item.key}
             type="button"
             aria-disabled={item.locked || undefined}
+            aria-label={`${item.label}. ${item.hint}${item.locked ? '. Staff and class reps only' : ''}`}
             onClick={() => {
               haptic('light');
               if (item.locked) {
@@ -91,28 +95,28 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press flex min-h-[96px] flex-col items-start gap-2 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] bg-surface p-2 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
-            <span className="flex w-full items-center justify-between">
+            <span className="relative">
               <IconTile icon={item.icon} tone={item.tone} size="md" />
               {item.locked ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
+                <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-surface text-ink-2 ring-1 ring-line">
+                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                </span>
               ) : item.soon ? (
-                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
+                <span className="absolute -right-3 -top-1 rounded-full bg-gold-soft px-1.5 text-[10px] font-semibold text-gold-ink">
                   Soon
                 </span>
               ) : null}
             </span>
-            <span className="w-full min-w-0">
-              <span className="line-clamp-2 block break-words text-[15px] font-bold leading-tight text-ink">
-                {item.label}
-              </span>
-              <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
-                {item.hint}
-              </span>
+            <span className="w-full text-[12.5px] font-semibold leading-tight text-ink">
+              {item.label}
             </span>
+            {item.locked ? (
+              <span className="text-[10.5px] leading-none text-ink-muted">Staff only</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -261,8 +265,15 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         <div className="space-y-5 px-1 pb-8 pt-1">
           <TileGrid title="Social" items={social} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
-          <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
-          <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          {/* Notice and Class radar belong in Campus life and lock in place, as
+              the prototype does — a separate "Staff" section reads as a
+              second-class area and hides the lock from the people it affects. */}
+          <TileGrid
+            title="Campus life"
+            items={[...life, ...staff]}
+            onPick={pick}
+            onLocked={() => setStaffAlertOpen(true)}
+          />
         </div>
       </GlassSheet>
 
