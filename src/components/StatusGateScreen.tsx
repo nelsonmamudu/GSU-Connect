@@ -1036,7 +1036,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           className={
             editingDetails || editingRecovery
               ? 'space-y-3 pt-1'
-              : 'sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-line bg-surface/90 px-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 backdrop-blur-md sm:-mx-5 sm:px-5'
+              : 'sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-line bg-surface px-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 sm:-mx-5 sm:px-5'
           }
         >
           {isSuspended ? (
