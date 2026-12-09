@@ -735,7 +735,10 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             value={selectedCategory}
             onChange={setSelectedCategory}
             options={[
-              { value: 'All', label: 'All material types' },
+              /* "All material types" truncated to "All material typ…" in the
+                 shared two-up filter grid, so the generic option reads "All
+                 types" — the picker's own label already says material. */
+              { value: 'All', label: 'All types' },
               ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
             ]}
           />
