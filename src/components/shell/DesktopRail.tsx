@@ -125,8 +125,11 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
               fallbackClassName="bg-brand-fill text-on-brand"
             />
             <span className="min-w-0 flex-1">
+              {/* Two lines beats "Amina Bello …" — the rail has the height,
+                  the name is the only way to confirm which account is signed
+                  in, and it was losing its last word to the theme toggle. */}
               <span
-                className={`block truncate text-[13px] font-semibold leading-tight ${
+                className={`line-clamp-2 block text-[13px] font-semibold leading-tight ${
                   profileActive ? 'text-brand' : 'text-ink'
                 }`}
               >
