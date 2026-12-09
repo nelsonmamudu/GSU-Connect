@@ -39,37 +39,47 @@ export const FocusModeBar: React.FC<FocusModeBarProps> = ({
     return (
       <div
         role="status"
-        className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-[20px] border border-brand/25 bg-brand-subtle/70 px-3.5 py-2 dark:bg-brand-subtle/30"
+        className="mx-3 mb-2 rounded-[20px] border border-brand/25 bg-brand-subtle/70 px-3.5 py-2.5 dark:bg-brand-subtle/30"
       >
-        <p className="flex min-w-0 items-center gap-2 text-[12px] font-semibold text-brand">
-          <BellOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            Focus mode
-            {sessionTitle ? ` · ${sessionTitle}` : ''}
-            {endsAtLabel ? ` until ${endsAtLabel}` : ''}
+        <span className="flex min-w-0 items-start gap-2">
+          <BellOff className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-[12px] font-semibold text-brand">
+              Focus mode
+              {' · '}
+              {sessionTitle || 'Class in session'}
+              {endsAtLabel ? ` until ${endsAtLabel}` : ''}
+            </span>
+            {/* The mode really does mute social chats, so say it once. */}
+            <span className="mt-0.5 block text-[11px] font-medium leading-snug text-brand-ink/80">
+              Replies pause in social chats. Notices and alerts still arrive.
+            </span>
           </span>
-        </p>
-        <div className="-my-1.5 flex shrink-0 items-center gap-1.5">
-          {onOpenFocusRoom && (
-            <button
-              type="button"
-              onClick={onOpenFocusRoom}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-3.5 text-[12px] font-bold text-on-brand transition-colors hover:bg-brand-strong cursor-pointer"
-            >
-              <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-              25:00
-            </button>
-          )}
-          {simulating && (
-            <button
-              type="button"
-              onClick={onToggleSimulation}
-              className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-brand/40 px-3.5 text-[12px] font-bold text-brand-ink hover:bg-brand hover:text-on-brand transition-colors cursor-pointer"
-            >
-              Stop simulating
-            </button>
-          )}
-        </div>
+        </span>
+        {(onOpenFocusRoom || simulating) && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {onOpenFocusRoom && (
+              <button
+                type="button"
+                onClick={onOpenFocusRoom}
+                aria-label="Open the focus room with a 25 minute timer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-4 text-[12px] font-bold text-on-brand transition-colors hover:bg-brand-strong cursor-pointer"
+              >
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                Start 25-minute focus
+              </button>
+            )}
+            {simulating && (
+              <button
+                type="button"
+                onClick={onToggleSimulation}
+                className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-brand/40 px-4 text-[12px] font-bold text-brand-ink transition-colors hover:bg-brand hover:text-on-brand cursor-pointer"
+              >
+                End preview
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
