@@ -1,3 +1,4 @@
+import { isDuplicateMessageId } from '../lib/chatMessageIdentity';
 import {proofFileName} from '../utils/proof';
 import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
 import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
@@ -2656,6 +2657,7 @@ async function insertMessageAndUpdateChat(params: {
   sender: AppUser;
   envelope: MessageMetaEnvelope;
   plainTextOnly?: boolean;
+  acknowledgeDuplicateId?: boolean;
   mediaUrl?: string | null;
   fileName?: string | null;
   isViewOnce?: boolean;
@@ -2694,7 +2696,7 @@ async function insertMessageAndUpdateChat(params: {
     starred_by: [],
     created_at: nowIso,
   });
-  if (error) {
+  if (error && !(params.id && params.acknowledgeDuplicateId && isDuplicateMessageId(error, params.id))) {
     if (error.message.toLowerCase().includes('content') || error.code === '23514') {
       throw new Error(
         `Message exceeds the ${MAX_MESSAGE_CONTENT_LENGTH}-character database limit. Please shorten your text.`
@@ -2711,7 +2713,8 @@ export async function sendMessage(
   chatId: string,
   sender: AppUser,
   rawText: string,
-  replyTo?: ReplyTarget | null
+  replyTo?: ReplyTarget | null,
+  messageId?: string
 ): Promise<void> {
   const trimmed = rawText.trim();
   if (!trimmed) return;
@@ -2722,6 +2725,8 @@ export async function sendMessage(
   }
 
   await insertMessageAndUpdateChat({
+    id: messageId,
+    acknowledgeDuplicateId: Boolean(messageId),
     chatId,
     sender,
     plainTextOnly: true,

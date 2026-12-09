@@ -1,3 +1,4 @@
+import { clearOtherTextOutboxes } from '../lib/textOutboxPrivacy';
 import {ClientCooldownError} from '../utils/cooldownError';
 import {passwordError, validateGraduate} from '../utils/entryRules';
 import {proofTypes} from '../utils/proof';
@@ -722,6 +723,8 @@ export async function completePasswordChange(): Promise<{ othersRevoked: boolean
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
+  // Clear queued private text immediately, before network-bound push teardown.
+  clearOtherTextOutboxes();
   // Push first, while the session can still turn this device's row off. Bounded
   // (about 3 s) and never throws; anything unfinished is retried at next launch.
   await teardownPushForSignOut();
@@ -772,16 +775,19 @@ export function subscribeToAuthState(
 ): () => void {
   let active = true;
   void readInitialSession().then((session) => {
+    if (active && session?.user.id) clearOtherTextOutboxes(session.user.id);
     if (active) callback('INITIAL', session);
   });
 
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
+      clearOtherTextOutboxes();
       clearCachedWorkspaceStorage();
       // The session may have ended elsewhere (revoked, expired, another tab):
       // delete the FCM token locally; no session is needed for that.
       startLocalPushTeardown();
     }
+    if (session?.user.id) clearOtherTextOutboxes(session.user.id);
     if (active) callback(event, session);
   });
 

@@ -21,6 +21,7 @@ const LazyPushPrepGate = lazyChunk(() =>
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
+import { OUTBOX_PREFIX } from './lib/textOutboxPrivacy';
 
 const DARK_MODE_QUERY = '(prefers-color-scheme: dark)';
 
@@ -235,6 +236,32 @@ function MainApp() {
   const [resetLinkExpired, setResetLinkExpired] = useState(false);
   const [offerForgot, setOfferForgot] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const outboxUserRef = useRef(currentUser);
+  outboxUserRef.current = currentUser;
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) return;
+    // Do not pull the workspace service into the first load unless there is
+    // an existing outbox to resume after an app restart.
+    try {
+      if (!localStorage.getItem(`${OUTBOX_PREFIX}${encodeURIComponent(uid)}`)) return;
+    } catch { return; }
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void Promise.all([import('./lib/textOutbox'), import('./services/supabaseService')]).then(([{TextOutbox}, {sendMessage}]) => {
+      if (cancelled) return;
+      const outbox = new TextOutbox({
+        ownerId: uid,
+        send: (message) => {
+          const user = outboxUserRef.current;
+          if (!user || user.uid !== uid) return Promise.reject(new Error('Account changed.'));
+          return sendMessage(message.chatId, user, message.text, message.replyTo, message.id);
+        },
+      });
+      stop = outbox.start();
+    }).catch(() => { /* Queued messages stay saved; opening Chats can retry. */ });
+    return () => { cancelled = true; stop?.(); };
+  }, [currentUser?.uid]);
   const [userLoading, setUserLoading] = useState(true);
   /** Set when the profile read failed on the server (not when the row is absent). */
   const [profileLoadError, setProfileLoadError] = useState<string | null>(null);

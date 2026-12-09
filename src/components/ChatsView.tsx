@@ -104,6 +104,7 @@ import {
 } from '../services/supabaseService';
 import {
   AcademicLevel,
+  AppTimestamp,
   Announcement,
   AppUser,
   CalendarEvent,
@@ -155,6 +156,8 @@ import { UserProfileModal } from './UserProfileModal';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
+import { shouldReduceMotion } from '../lib/motionPref';
+import { TextOutbox, type OutboxMessage } from '../lib/textOutbox';
 import { useMobileThreadMotion } from '../lib/useMobileThreadMotion';
 import { localDateKey } from '../lib/campusSchedule';
 import { LAUNCH_SCOPE } from '../config/launchScope';
@@ -265,7 +268,67 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     durationSec?: number;
   } | null>(null);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [serverMessages, setMessages] = useState<ChatMessage[]>([]);
+  const [outboxSnapshot, setOutboxSnapshot] = useState<{owner: string; items: OutboxMessage[]}>({owner: currentUser.uid, items: []});
+  const outboxMessages = outboxSnapshot.owner === currentUser.uid ? outboxSnapshot.items : [];
+  const [connectionOnline, setConnectionOnline] = useState(() => navigator.onLine);
+  const userForOutboxRef = useRef(currentUser);
+  userForOutboxRef.current = currentUser;
+  const activeChatIdRef = useRef(activeChatId);
+  activeChatIdRef.current = activeChatId;
+  const outbox = useMemo(() => {
+    try {
+      return new TextOutbox({
+        ownerId: currentUser.uid,
+        send: (message) => {
+          if (userForOutboxRef.current.uid !== currentUser.uid) return Promise.reject(new Error('Account changed.'));
+          return sendMessage(message.chatId, userForOutboxRef.current, message.text, message.replyTo, message.id);
+        },
+      });
+    } catch {
+      return null;
+    }
+  }, [currentUser.uid]);
+  const queuedForChat = useMemo(
+    () => outboxMessages.filter((message) => message.chatId === activeChatId),
+    [outboxMessages, activeChatId],
+  );
+  const pendingMessageIds = useMemo(() => new Set(queuedForChat.map((message) => message.id)), [queuedForChat]);
+  const messages = useMemo(() => {
+    const visibleServerMessages = serverMessages.filter((message) => message.chatId === activeChatId);
+    const serverIds = new Set(visibleServerMessages.map((message) => message.id));
+    const queued: ChatMessage[] = queuedForChat.filter((message) => !serverIds.has(message.id)).map((message) => ({
+      id: message.id, chatId: message.chatId, senderId: currentUser.uid,
+      senderName: currentUser.fullName, senderRole: currentUser.role, text: message.text,
+      messageType: 'text', createdAt: AppTimestamp.fromMillis(message.createdAt),
+      replyToMessageId: message.replyTo?.messageId,
+      replyToSenderName: message.replyTo?.senderName,
+      replyToSnippet: message.replyTo?.snippet,
+      replyToMessageType: message.replyTo?.messageType,
+    }));
+    return [...visibleServerMessages, ...queued];
+  }, [serverMessages, queuedForChat, activeChatId, currentUser.uid, currentUser.fullName, currentUser.role]);
+  useEffect(() => {
+    if (!outbox) return;
+    const refresh = () => {
+      try { setOutboxSnapshot({owner: currentUser.uid, items: outbox.snapshot()}); }
+      catch { setSendError('Saved messages could not be read on this device.'); }
+    };
+    const unsubscribe = outbox.subscribe(refresh);
+    refresh();
+    const stop = outbox.start();
+    return () => { unsubscribe(); stop(); };
+  }, [outbox, currentUser.uid]);
+  useEffect(() => {
+    if (activeChatId) void outbox?.flushChat(activeChatId);
+  }, [activeChatId, outbox]);
+  useEffect(() => {
+    const update = () => setConnectionOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+  }, []);
+  const enqueueInProgress = useRef(false);
   // Threads that loaded with zero messages. `chats.last_message` can outlive the
   // message it described (a removed message leaves the preview behind), so once
   // a thread is known to be empty the list stops advertising a phantom preview
@@ -275,7 +338,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [resolvedPeersMap, setResolvedPeersMap] = useState<Record<string, AppUser>>({});
   const [contactRemoteResults, setContactRemoteResults] = useState<AppUser[]>([]);
-  const [pendingMessageIds, setPendingMessageIds] = useState<Set<string>>(() => new Set());
   const [readReceipts, setReadReceipts] = useState<ChatReadReceipt[]>([]);
   const [readReceiptsLoaded, setReadReceiptsLoaded] = useState(false);
   const [typingStatuses, setTypingStatuses] = useState<ChatTypingStatus[]>([]);
@@ -999,7 +1061,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     cancelVoiceRecording();
     if (!activeChatId) {
       setMessages([]);
-      setPendingMessageIds(new Set());
       setReadReceipts([]);
       setReadReceiptsLoaded(false);
       setTypingStatuses([]);
@@ -1014,7 +1075,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const roomHandle = subscribeToChatRoom(activeChatId, currentUser, userMap, {
       onMessages: (list) => {
-        setPendingMessageIds(new Set());
         setMessages(list);
         setMessagesError(null);
         setEmptyThreadIds((prev) => {
@@ -1120,7 +1180,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setSendError('That message is not in the currently loaded messages. Try loading older messages.');
       return;
     }
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth', block: 'center' });
     setHighlightedMsgId(messageId);
     if (highlightTimerRef.current !== null) {
       window.clearTimeout(highlightTimerRef.current);
@@ -1160,7 +1220,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   };
 
   const jumpToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
     isNearBottomRef.current = true;
     setShowScrollToBottom(false);
     setUnseenBelowCount(0);
@@ -1174,12 +1234,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     prevMessageCountRef.current = nextCount;
     if (nextCount === 0) return;
 
-    const latestMsg = messages[nextCount - 1];
     const isInitialLoad = prevCount === 0;
-    const sentByMe = latestMsg?.senderId === currentUser.uid;
-    if (isInitialLoad || isNearBottomRef.current || sentByMe) {
+    if (isInitialLoad || isNearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({
-        behavior: isInitialLoad ? 'auto' : 'smooth',
+        behavior: isInitialLoad || shouldReduceMotion() ? 'auto' : 'smooth',
       });
       setUnseenBelowCount(0);
     } else if (nextCount > prevCount) {
@@ -1250,16 +1308,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
     const textToSend = draft;
     const replyTarget = activeReplyTarget;
-    haptic('medium');
-    setDraft('');
-    setReplyingTo(null);
+    if (enqueueInProgress.current) return;
+    if (!outbox) {
+      setSendError('Offline message storage is not available on this device. Your draft has been kept.');
+      return;
+    }
+    enqueueInProgress.current = true;
     setSendError(null);
-    stopTypingForChat(activeChat.id);
-    sendMessage(activeChat.id, currentUser, textToSend, replyTarget).catch((err) => {
-      console.error('Failed to send message:', err);
-      setDraft((prev) => (prev ? prev : textToSend));
-      setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
-    });
+    try {
+      await outbox.enqueue(activeChat.id, textToSend, replyTarget);
+      haptic('medium');
+      if (activeChatIdRef.current === activeChat.id) {
+        setDraft((previous) => previous === textToSend ? '' : previous);
+        setReplyingTo(null);
+        composerInputRef.current?.focus();
+      }
+      stopTypingForChat(activeChat.id);
+    } catch (err) {
+      setSendError(err instanceof DOMException ? 'Could not save this message on this device. Your draft has been kept.' : err instanceof Error ? err.message : 'Could not save this message. Your draft has been kept.');
+    } finally {
+      enqueueInProgress.current = false;
+    }
   };
 
 
@@ -1485,6 +1554,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   };
 
   const dispatchVoiceNote = async (targetChatId: string, audioBlob: Blob, durationSec: number) => {
+    if (!navigator.onLine) {
+      setSendError('Photos and voice notes need a connection. Your draft has been kept.');
+      return;
+    }
     setSendingVoice(true);
     setSendError(null);
     const replyTarget = activeReplyTarget;
@@ -1881,6 +1954,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const handleSendImageDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || !imageDraft || sendingMedia) return;
+    if (!navigator.onLine) {
+      setSendError('Photos and voice notes need a connection. Your draft has been kept.');
+      return;
+    }
     setSendingMedia(true);
     setSendError(null);
     try {
@@ -1908,6 +1985,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const handleSendDocDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || !docDraft || sendingMedia) return;
+    if (!navigator.onLine) {
+      setSendError('Documents need a connection. Your draft has been kept.');
+      return;
+    }
     setSendingMedia(true);
     setSendError(null);
     try {
@@ -3531,6 +3612,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 type="button"
                 onClick={openActiveThreadInfo}
                 aria-label={`Open info for ${getChatDisplayTitle(activeChat)}`}
+                title={getChatDisplayTitle(activeChat)}
                 className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 text-left transition-colors hover:bg-sunken/50"
               >
                 {renderThreadAvatar(
@@ -3550,6 +3632,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </span>
                   {!isDmBlocked && typingSummary ? (
                     <span
+                      role="status"
                       aria-live="polite"
                       className="gx-typing-pulse mt-0.5 block truncate text-[13px] font-semibold text-brand"
                     >
@@ -3813,7 +3896,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        stepInChatSearch(e.shiftKey ? 1 : -1);
+                        stepInChatSearch(e.shiftKey ? -1 : 1);
                       } else if (e.key === 'Escape') {
                         setInChatSearchOpen(false);
                         setInChatSearchQuery('');
@@ -3916,6 +3999,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             )}
 
+            {!connectionOnline && (
+              <div role="status" className="mx-3 mt-2 rounded-xl bg-surface px-3 py-2 text-sm text-ink-2">
+                You are offline. Text messages will wait to send when you reconnect.
+              </div>
+            )}
+
             {/* Messages Feed */}
             <div className="relative flex-1 min-h-0 flex flex-col">
               <div
@@ -3924,7 +4013,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-5"
               >
               {loadingMessages ? (
-                <div className="space-y-3 py-2" aria-label="Loading messages">
+                <div className="space-y-3 py-2" role="status" aria-label="Loading messages">
                   {[false, true, false, true, false].map((mine, i) => (
                     <div key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`} aria-hidden="true">
                       <div
@@ -3935,7 +4024,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                   ))}
                 </div>
-              ) : messagesError ? (
+              ) : messagesError && messages.length === 0 ? (
                 <div className="py-12 text-center space-y-3" role="alert">
                   <p className="text-sm font-medium text-ink-body dark:text-ink-soft">
                     We couldn&apos;t load this conversation.
@@ -3956,7 +4045,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   </button>
                 </div>
               ) : messages.length === 0 ? (
-                <div className="m-auto max-w-[30ch] py-10 text-center">
+                <div className="m-auto max-w-[30ch] py-10 text-center" role="status">
                   <p className="text-[24px] font-medium leading-snug text-ink">
                     No messages yet.
                   </p>
@@ -4016,6 +4105,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     );
                   const isFirstInRun = !sameRun(prevMsg, msg);
                   const showSenderName = isFirstInRun;
+                  const queuedMessage = queuedForChat.find((entry) => entry.id === msg.id);
                   const isMsgPending = pendingMessageIds.has(msg.id);
                   const msgMs = !isMsgPending ? msg.createdAt?.toMillis() ?? 0 : 0;
                   const msgDateMs = msg.createdAt?.toMillis() ?? 0;
@@ -4871,10 +4961,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               <span className="tabular-nums">{formatShortTime(msg.createdAt)}</span>
                               {msg.editedAt && <span>· Edited</span>}
                               {isMine && isMsgPending ? (
-                                <Clock
-                                  className="h-3.5 w-3.5"
-                                  aria-label="Queued offline"
-                                />
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{queuedMessage?.state === 'failed' ? 'Not sent' : 'Waiting to send'}</span>
+                                </span>
                               ) : isMine && !isMsgPending ? (
                                 msgReaders.length > 0 ? (
                                   <CheckCheck
@@ -4890,6 +4980,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         </div>
                       </div>
                       </div>
+
+                      {queuedMessage && queuedMessage.state !== 'sending' && (
+                        <div className="flex flex-wrap items-center justify-end gap-2 text-ink-2">
+                          {queuedMessage.state === 'failed' && (
+                            <>
+                              <span className="text-[13px]">Try again or delete this message.</span>
+                              <button type="button" className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-brand-ink"
+                                aria-label="Retry sending message" onClick={() => { void outbox?.retry(msg.id); }}>Retry</button>
+                            </>
+                          )}
+                          <button type="button" className="min-h-[44px] rounded-lg px-3 text-sm font-semibold text-coral-ink"
+                            aria-label="Delete unsent message" onClick={() => { void outbox?.remove(msg.id); }}>Delete</button>
+                        </div>
+                      )}
 
                       {!isDeleted && groupedReactions.length > 0 && (
                         <div
@@ -4985,7 +5089,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 <button
                   type="button"
                   onClick={jumpToBottom}
-                  aria-label="Scroll to latest messages"
+                  aria-label={unseenBelowCount > 0
+                    ? `Scroll to latest messages, ${unseenBelowCount} new ${unseenBelowCount === 1 ? 'message' : 'messages'}`
+                    : 'Scroll to latest messages'}
                   className="absolute bottom-4 right-4 z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-bold text-ink shadow-overlay"
                 >
                   <ChevronDown className="w-4 h-4 text-brand" />
@@ -5301,7 +5407,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </button>
                   )}
 
-                  <div className="glass flex min-h-[48px] min-w-0 flex-1 items-center rounded-full px-4 focus-within:border-focus">
+                  <div className="flex min-h-[48px] min-w-0 flex-1 items-center rounded-full bg-surface px-4 focus-within:border-focus">
                     <input
                       ref={composerInputRef}
                       type="text"
