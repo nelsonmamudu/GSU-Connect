@@ -2551,6 +2551,7 @@ function MainApp() {
                   onToggleRsvp={handleToggleEventRsvp}
                   onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
                   onOpenCalendar={() => openCampusPush('calendar')}
+                  onOpenTimetable={() => openCampusPush('timetable')}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                 />
               </React.Suspense>

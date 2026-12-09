@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   Megaphone,
+  Radar,
   Radio,
 } from 'lucide-react';
 import {
@@ -23,7 +24,12 @@ import { GlassSegmented } from '../ui/Glass';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
 import { haptic } from '../../lib/haptics';
-import { formatTime12, localDateKey, sortEventsChronologically } from '../../lib/campusSchedule';
+import {
+  formatTime12,
+  localDateKey,
+  sortEventsChronologically,
+  summarizeUpNext,
+} from '../../lib/campusSchedule';
 import { shouldReduceMotion } from '../../lib/motionPref';
 
 type PulseSegment = 'for-you' | 'my-dept' | 'whispers';
@@ -51,6 +57,8 @@ interface PulseViewProps {
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
   onExplore: () => void;
+  /** Prototype parity: the top-of-Pulse class card opens Timetable. */
+  onOpenTimetable?: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
   /** Final §7.1: RSVP on an inline campus event toggles Going in Calendar. */
@@ -80,6 +88,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenChat,
   onOpenNotice,
   onOpenCalendar,
+  onOpenTimetable,
   onExplore: _onExplore,
   onOpenPost,
   onToggleRsvp,
@@ -171,6 +180,13 @@ export const PulseView: React.FC<PulseViewProps> = ({
   const inlineNotice = visibleNotices[0] ?? null;
   const inlineEvent = upcomingEvents[0] ?? null;
 
+  // Same source Campus uses for its "Up next" hero, so Pulse never contradicts it.
+  const nextClassSummary = useMemo(
+    () => summarizeUpNext(calendarEvents),
+    [calendarEvents],
+  );
+  const nextClass = nextClassSummary?.event ?? null;
+
   const feedSlot = useCallback(
     (afterIndex: number) => {
       if (afterIndex === -1 && inlineNotice) {
@@ -202,6 +218,39 @@ export const PulseView: React.FC<PulseViewProps> = ({
 
   return (
     <div className="mx-auto w-full max-w-[720px]">
+      {/* Prototype parity: the next class is the first thing on Pulse, so the
+          feed answers "what's next?" before it shows anything else. Tap = Timetable. */}
+      {nextClass && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic('light');
+            onOpenTimetable?.();
+          }}
+          className="gx-press glass mb-3 flex w-full items-center gap-3 rounded-[22px] p-3 text-left"
+        >
+          <span
+            aria-hidden="true"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand"
+          >
+            <Radar className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold leading-snug text-ink">
+              {nextClass.courseCode
+                ? `${nextClass.courseCode} · ${nextClass.title}`
+                : nextClass.title}
+            </span>
+            <span className="mt-0.5 block truncate text-[13px] leading-snug text-ink-2">
+              {nextClassSummary
+                ? `${nextClassSummary.contextLine} · ${formatTime12(nextClass.startTime)}`
+                : nextClass.venue || 'Venue TBA'}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+        </button>
+      )}
+
       {liveRadarChat && liveRadarChat.radarStatus && (
         <button
           type="button"
