@@ -325,7 +325,10 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                                 </span>
                                 <RoleBadge role={member.role} showStudent={false} />
                               </span>
-                              <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                              {/* The matric number is the one identifier that
+                                  tells two same-named students apart, so it
+                                  wraps rather than clipping to "UG25/QAT/…". */}
+                              <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
                                 {member.online ? (
                                   <span className="font-medium text-brand">Online</span>
                                 ) : (
