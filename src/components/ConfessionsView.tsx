@@ -1792,7 +1792,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <button
             type="submit"
             form="campus-composer"
-            disabled={submitting}
+            /* An empty composer cannot post, so the action stays disabled until
+               there is something to send rather than failing after the tap. A
+               poll counts as content even with no text. */
+            disabled={submitting || (!text.trim() && !pollOpen)}
             className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
           >
             {submitting ? 'Posting…' : composerCopy.submit}
