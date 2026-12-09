@@ -29,15 +29,6 @@ const rollback = readFileSync(
 
 // regprocedure omits the schema when it is on the search_path, which is how
 // run-chain.mjs keys every snapshot.
-const RECOVERY_AND_STAFF = [
-  'request_recovery_email(uuid,text,text,text)',
-  'confirm_recovery_email(uuid,text)',
-  'issue_staff_email(uuid,text,text)',
-  'consume_staff_email(uuid,text)',
-  'has_verified_recovery(uuid)',
-  'consume_password_reset_rate_limit(text,text,integer,integer,integer)',
-];
-
 const isFunctionPermissionDenied = (message) => /permission denied for function/i.test(message);
 
 async function attempt(db, sql) {
@@ -125,13 +116,19 @@ export async function testFunctionGrants() {
     'a client grant survived the allow-list'
   );
 
-  // The functions that caused this work: no client grant, service_role only.
-  for (const signature of RECOVERY_AND_STAFF) {
-    const row = after.get(signature);
-    assert.ok(row, `${signature} must exist`);
-    assert.equal(row.anon, false, `${signature} must not be callable by a signed-out visitor`);
-    assert.equal(row.authenticated, false, `${signature} must not be callable by a signed-in account`);
-    assert.equal(row.service_role, true, `${signature} must stay available to the Edge Function`);
+  // Every function the manifest marks service-role-only must be exactly that in
+  // the chain: no anon grant, no authenticated grant, service_role yes. Derived
+  // from the manifest on purpose — a hand-kept list is how the review-queue four
+  // (claim/complete/stats/anonymize) stayed callable by every signed-in account
+  // through one review.
+  const serviceOnly = manifest.functions.filter((f) => f.serviceRole && !f.anon && !f.authenticated);
+  assert.ok(serviceOnly.length > 0, 'the manifest must mark at least one function service-role-only');
+  for (const f of serviceOnly) {
+    const row = after.get(f.signature);
+    assert.ok(row, `${f.signature} is service-role-only in the manifest but missing from the chain`);
+    assert.equal(row.anon, false, `${f.signature} is service-role-only in the manifest but anon can call it`);
+    assert.equal(row.authenticated, false, `${f.signature} is service-role-only in the manifest but authenticated can call it`);
+    assert.equal(row.service_role, true, `${f.signature} must stay available to service_role`);
   }
 
   // --- idempotency ---------------------------------------------------------

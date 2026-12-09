@@ -1,7 +1,7 @@
 -- Rollback for 20261251_public_function_allow_list.sql.
 --
 -- Restores the grants as the chain left them before the allow-list: authenticated
--- on 165 functions, anon on 9, service_role untouched.
+-- on 161 functions, anon on 9, service_role untouched.
 -- Grants only — no data change — so it is safe at any time.
 --
 -- This is not a return to 20261225's blanket grant. It re-grants the explicit
@@ -34,7 +34,6 @@ declare
     'admin_set_department(uuid,text)',
     'admin_set_session(integer)',
     'administrative_decision(uuid,text,text)',
-    'anonymize_expired_accounts()',
     'answer_staff_vouch(uuid,boolean)',
     'apply_scoped_approval()',
     'campus_cohort_leaderboard(date)',
@@ -50,10 +49,8 @@ declare
     'can_submit_notice()',
     'can_use_anonymous_pilot()',
     'check_own_entry()',
-    'claim_review_decision_emails(integer)',
     'clear_id_card_on_approval()',
     'client_errors_recent(integer)',
-    'complete_review_decision_email(bigint,text,text)',
     'confession_comment_counts(uuid[])',
     'confirm_review_level(uuid,text)',
     'decline_chat_invite(uuid)',
@@ -158,7 +155,6 @@ declare
     'review_announcement(uuid,text,text)',
     'review_anonymous_comment(uuid,text)',
     'review_confession(uuid,text)',
-    'review_decision_email_stats()',
     'review_proof_path(uuid)',
     'review_scoped_item(text,uuid,text,text)',
     'review_signup(uuid,text,text)',
