@@ -22,6 +22,8 @@ interface GroupDraft {
   scopeType: CustomGroupScope;
   department: string;
   level: AcademicLevel;
+  /** Selected member uids for an invited group. Local session-only. */
+  selectedUids: string[];
 }
 
 const draftKey = (uid: string) => `gsu_group_draft:${uid}`;
@@ -31,7 +33,12 @@ function readDraft(uid: string): GroupDraft | null {
     const raw = window.sessionStorage.getItem(draftKey(uid));
     if (!raw) return null;
     const d = JSON.parse(raw) as GroupDraft;
-    return d && typeof d.name === 'string' ? d : null;
+    return d &&
+      typeof d.name === 'string' &&
+      Array.isArray(d.selectedUids) &&
+      d.selectedUids.every((u) => typeof u === 'string')
+      ? d
+      : null;
   } catch {
     return null;
   }
@@ -82,13 +89,13 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   const [level, setLevel] = useState<AcademicLevel>(draft?.level || '100');
   const [memberSearch, setMemberSearch] = useState('');
   const [remoteMembers, setRemoteMembers] = useState<AppUser[] | null>(null);
-  const [selectedUids, setSelectedUids] = useState<string[]>([]);
+  const [selectedUids, setSelectedUids] = useState<string[]>(draft?.selectedUids || []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    writeDraft(currentUser.uid, { name, scopeType, department, level });
-  }, [name, scopeType, department, level, currentUser.uid]);
+    writeDraft(currentUser.uid, { name, scopeType, department, level, selectedUids });
+  }, [name, scopeType, department, level, selectedUids, currentUser.uid]);
 
   useEffect(() => {
     const trimmed = memberSearch.trim();
@@ -151,6 +158,12 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    // Fail fast when the browser already knows it is offline: waiting for the
+    // network stack to reject cost a 7-second spinner with no feedback.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('You appear to be offline. Check your connection and try again.');
+      return;
+    }
 
     if (name.trim().length < 2) {
       setError('Please enter a group name (at least 2 characters).');

@@ -138,10 +138,10 @@ const RIDES_PAGE_SIZE = 30;
 const CONFESSIONS_PAGE_SIZE = 40;
 const REPORTS_PAGE_SIZE = 30;
 const CHAT_MESSAGES_PAGE_SIZE = 50;
-// Chat/membership changes are structural (created, renamed, pinned, muted) and
-// rare, so a short trailing debounce is safe and keeps the list truthful. The
-// old 15s ceiling left brand-new groups invisible for up to half a minute.
-const CHAT_REFRESH_DEBOUNCE_MS = 2_500;
+// Ambient sync ceiling for `chats`/`chat_members` signals. Structural changes
+// are rare, and UI-initiated ones call `refreshChatsNow()` instead of waiting
+// this out — see the create-group / open-or-create-DM paths in ChatsView.
+const CHAT_REFRESH_DEBOUNCE_MS = 15_000;
 
 export interface WorkspacePaginationState {
   hasMoreApprovedUsers: boolean;
@@ -507,6 +507,17 @@ function notifyLocalSync(table: string, scopeId?: string) {
       // Ignore listener error
     }
   });
+}
+
+/**
+ * UI-initiated structural change (a chat was just created). Flushes the
+ * workspace chat list immediately instead of waiting out the ambient debounce,
+ * so the new conversation can open as soon as its row arrives. Registered by
+ * the active `subscribeToWorkspaceData` run; a no-op outside one.
+ */
+let forceChatsRefresh: (() => void) | null = null;
+export function refreshChatsNow(): void {
+  forceChatsRefresh?.();
 }
 
 function ensureSharedSyncChannel(): RealtimeChannel {
@@ -5650,6 +5661,16 @@ export function subscribeToWorkspaceData(
     }
   };
 
+  const forceRefreshChats = () => {
+    if (!active) return;
+    if (chatDebounceTimer !== null) {
+      window.clearTimeout(chatDebounceTimer);
+      chatDebounceTimer = null;
+    }
+    refreshChatsImmediate().catch(() => undefined);
+  };
+  forceChatsRefresh = forceRefreshChats;
+
   const refreshChatsDebounced = () => {
     if (!active) return;
     const elapsed = Date.now() - lastChatFetchAt;
@@ -6345,6 +6366,7 @@ export function subscribeToWorkspaceData(
         window.clearTimeout(chatDebounceTimer);
         chatDebounceTimer = null;
       }
+      if (forceChatsRefresh === forceRefreshChats) forceChatsRefresh = null;
       unsubSync();
       supabase.removeChannel(workspaceChannel);
       if (dmGroupMsgChannel) {

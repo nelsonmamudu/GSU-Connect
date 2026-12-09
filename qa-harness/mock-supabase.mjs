@@ -15,6 +15,16 @@ const PORT = Number(process.env.MOCK_PORT || 54321);
 /** Whose session the app should boot with. Set by the capture script. */
 let persona = process.env.MOCK_PERSONA || 'student';
 
+/**
+ * Fault-injection switches (QA only). All off by default:
+ *   MOCK_EMPTY=1          — a student with zero chats/messages (first-open states).
+ *   MOCK_SLOW_CHATS_MS=N  — delay GET /rest/v1/chats by N ms (loading skeleton).
+ *   MOCK_FAIL_CHATS=1     — GET /rest/v1/chats fails with 500 (error + retry).
+ */
+const EMPTY_ACCOUNT = process.env.MOCK_EMPTY === '1';
+const SLOW_CHATS_MS = Math.max(0, Number(process.env.MOCK_SLOW_CHATS_MS || 0));
+const FAIL_CHATS = process.env.MOCK_FAIL_CHATS === '1';
+
 const iso = (minutesAgo) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 const day = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString();
 const dateOnly = (daysAhead) =>
@@ -219,9 +229,9 @@ const TABLE = {
     return list.map(({ email, phone, ...rest }) => rest);
   },
   entry_review_queue: () => people.filter((p) => p.status === 'pending'),
-  chats: () => chats,
-  chat_members: () => chatMembers,
-  messages: () => messages,
+  chats: () => (EMPTY_ACCOUNT ? [] : chats),
+  chat_members: () => (EMPTY_ACCOUNT ? [] : chatMembers),
+  messages: () => (EMPTY_ACCOUNT ? [] : messages),
   announcements: () => announcements,
   events: () => events,
   resources: () => resources,
@@ -781,6 +791,10 @@ const server = createServer(async (req, res) => {
     const source = TABLE[table];
     if (!source) return json(res, 200, []);
     if (req.method === 'GET' || req.method === 'HEAD') {
+      if (table === 'chats') {
+        if (FAIL_CHATS) return json(res, 500, { message: 'injected chat load failure (MOCK_FAIL_CHATS)' });
+        if (SLOW_CHATS_MS > 0) await new Promise((resolve) => setTimeout(resolve, SLOW_CHATS_MS));
+      }
       return json(res, 200, applyQuery(source(), url));
     }
     const single = (req.headers.accept || '').includes('vnd.pgrst.object');
@@ -795,5 +809,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona})`);
+  console.log(
+    `[mock-supabase] listening on http://127.0.0.1:${PORT} (persona: ${persona}, empty: ${EMPTY_ACCOUNT ? 'on' : 'off'}, slowChats: ${SLOW_CHATS_MS}ms, failChats: ${FAIL_CHATS ? 'on' : 'off'})`
+  );
 });
