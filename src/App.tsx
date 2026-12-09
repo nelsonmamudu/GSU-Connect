@@ -1547,6 +1547,16 @@ function MainApp() {
     }
   };
 
+  /*
+   * Full-screen gates render their own h1 on their own schedule, so each of them
+   * owns focus on arrival the same way the auth screens do: a stable callback ref
+   * fires only when the node mounts, and the heading is announced instead of the
+   * user being dropped mid-document after a route swap.
+   */
+  const focusHeadingOnMount = useCallback((node: HTMLHeadingElement | null) => {
+    if (node) node.focus({ preventScroll: true });
+  }, []);
+
   if (resetLinkExpired) {
     return (
       <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
@@ -1555,7 +1565,7 @@ function MainApp() {
             <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-surface text-warn shadow-sm">
               <Hourglass className="h-7 w-7" aria-hidden="true" />
             </span>
-            <h1 className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink outline-none">
               This link has expired
             </h1>
             <p className="mt-3 max-w-[36ch] text-[14.5px] leading-relaxed text-ink-muted">
@@ -1623,7 +1633,7 @@ function MainApp() {
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               Account expired
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1659,7 +1669,7 @@ function MainApp() {
   if (
     !authReady ||
     (authUser && userLoading) ||
-    (authUser && currentUser && accountStatusCheckedUid !== authUser.id)
+    (authUser && currentUser && accountStatusCheckedUid !== authUser.id && !accountStatusError)
   ) {
     return (
       <div className="min-h-screen app-shell flex items-center justify-center p-6">
@@ -1681,7 +1691,7 @@ function MainApp() {
             <WifiOff className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               You&apos;re offline
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1735,7 +1745,7 @@ function MainApp() {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               {loadFailure.title}
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1826,7 +1836,7 @@ function MainApp() {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">Account not available</h1>
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">Account not available</h1>
             <p className="text-sm text-ink-body leading-relaxed">
               We&apos;re signed in, but this account is not in a state the app can open. Contact
               support and we will sort it out.
@@ -2327,9 +2337,11 @@ function MainApp() {
           const deadlineMs = accountStatus.verify_deadline
             ? Date.parse(accountStatus.verify_deadline)
             : NaN;
-          const daysRemaining = Number.isFinite(deadlineMs)
+          const hasDeadline = Number.isFinite(deadlineMs);
+          const pastDeadline = hasDeadline && deadlineMs <= Date.now();
+          const daysRemaining = hasDeadline
             ? Math.max(0, Math.ceil((deadlineMs - Date.now()) / 86_400_000))
-            : 0;
+            : null;
           return (
             <div
               role="status"
@@ -2339,8 +2351,11 @@ function MainApp() {
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
                 <div className="min-w-0 space-y-0.5">
                   <p className="font-semibold leading-snug">
-                    Your Alumni account needs verification. Verify within {daysRemaining}{' '}
-                    {daysRemaining === 1 ? 'day' : 'days'} to keep access.
+                    {pastDeadline || daysRemaining === null
+                      ? 'Your verification deadline has passed. Verify now to keep access.'
+                      : `Your Alumni account needs verification. Verify within ${daysRemaining} ${
+                          daysRemaining === 1 ? 'day' : 'days'
+                        } to keep access.`}
                   </p>
                   {verifyAlumniError && (
                     <p className="text-[12px] font-medium text-coral-ink">{verifyAlumniError}</p>
