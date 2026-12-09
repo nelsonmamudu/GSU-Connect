@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Users } from 'lucide-react';
+import { Crown, Sparkles, Users } from 'lucide-react';
 import { boardSubtitle, isBoardWorthShowing, rankLabel } from '../lib/leaderboard';
 import type { Leaderboard, LeaderboardEntry } from '../lib/leaderboard';
 import type { BoardState } from '../lib/campusEngagement';
@@ -79,6 +79,14 @@ const Row: React.FC<{ entry: LeaderboardEntry }> = ({ entry }) => (
  * cohort, or a cohort of one). That is the same rule as the rest of the card: no
  * trophy where no field was won.
  */
+function ordinal(value: number): string {
+  const rem10 = value % 10;
+  const rem100 = value % 100;
+  if (rem10 === 2 && rem100 !== 12) return `${value}nd`;
+  if (rem10 === 3 && rem100 !== 13) return `${value}rd`;
+  return `${value}th`;
+}
+
 export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
   if (state.status === 'loading') {
     return (
@@ -130,6 +138,23 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
       <p className="mb-2 text-[12px] font-medium leading-snug text-ink-muted">
         {boardSubtitle(board)}
       </p>
+
+      {/* On a live board the reader's own result should be in their face; the
+          weekly numbers reset, so a top-three finish is worth saying out loud. */}
+      {show && board.me && (
+        <div className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-[12px] bg-brand-subtle px-2.5 py-2 text-[12.5px] font-semibold text-brand-ink">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            {board.meInTopThree
+              ? board.me.rank === 1
+                ? 'You are first in your cohort this week.'
+                : `You are ${ordinal(board.me.rank ?? 0)} in your cohort this week.`
+              : `You have ${board.me.points} ${
+                  board.me.points === 1 ? 'point' : 'points'
+                } this week and sit outside the top three.`}
+          </span>
+        </div>
+      )}
 
       {show ? (
         <ul className="space-y-0.5">

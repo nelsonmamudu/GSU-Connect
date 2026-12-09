@@ -207,7 +207,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const deptPoints = engagementData?.points.total ?? 0;
   const allBadges = engagementData?.badges ?? [];
   const unlockedBadges = allBadges.filter((b) => b.unlocked);
-  const nextBadge = allBadges.find((b) => !b.unlocked);
+  // The badge closest to unlocking, not merely the first in definition order:
+  // telling someone with an 8-day streak to "post your first Gist" reads as a
+  // bug. Definition order is the stable tie-break.
+  const nextBadge = allBadges
+    .filter((b) => !b.unlocked)
+    .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0))[0];
   const openBadge = allBadges.find((b) => b.id === openBadgeId) ?? null;
   const compactPoints =
     deptPoints >= 1000 ? `${(deptPoints / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(deptPoints);
@@ -436,7 +441,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           {nextBadge && (
             <p className="mt-1 px-1 text-[12.5px] leading-snug text-ink-3">
-              <span className="font-semibold text-ink-2">Next:</span> {nextBadge.evidence}.
+              <span className="font-semibold text-ink-2">Closest:</span>{' '}
+              {nextBadge.name} — {nextBadge.evidence}.
+              {typeof nextBadge.progress === 'number' && nextBadge.progress > 0
+                ? ` ${nextBadge.progress}% there.`
+                : ''}
             </p>
           )}
         </section>
