@@ -43,7 +43,11 @@ import { useBodyScrollLock } from './lib/scrollLock';
 import { useFocusMode } from './hooks/useFocusMode';
 import { FocusModeBar } from './components/FocusModeBar';
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NotificationCentre } from './components/NotificationCentre';
+// The notification centre only opens from the bell, so its code is fetched on
+// first open instead of riding in the first download.
+const LazyNotificationCentre = React.lazy(() =>
+  import('./components/NotificationCentre').then((m) => ({ default: m.NotificationCentre }))
+);
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
 import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
@@ -1908,7 +1912,9 @@ function MainApp() {
                 {currentUser.fullName}
               </span>
             </button>
-            <NotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
+            <React.Suspense fallback={null}>
+              <LazyNotificationCentre uid={currentUser.uid} onOpenLink={handleDeepLink} />
+            </React.Suspense>
             <span className="hidden text-[11px] font-mono truncate text-ink-muted sm:inline md:hidden lg:inline">
               {currentUser.idNumber}
             </span>

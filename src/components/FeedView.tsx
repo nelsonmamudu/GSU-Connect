@@ -8,7 +8,11 @@ import {
   formatShortTime,
 } from '../types';
 import { GlassSegmented } from './ui/Glass';
-import { MomentsStrip } from './MomentsStrip';
+// The 24-hour moments rail is one section of the feed: fetched with the feed,
+// not with the first download.
+const LazyMomentsStrip = React.lazy(() =>
+  import('./MomentsStrip').then((m) => ({ default: m.MomentsStrip }))
+);
 import { TodayStrip } from './TodayStrip';
 
 type Segment = 'campus' | 'class' | 'official';
@@ -309,7 +313,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
 
       <TodayStrip events={calendarEvents} onOpenCampus={onOpenCampus} />
 
-      <MomentsStrip currentUserId={currentUser.uid} />
+      <React.Suspense fallback={null}>
+        <LazyMomentsStrip currentUserId={currentUser.uid} />
+      </React.Suspense>
 
       {mixed.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface p-6 text-center">
