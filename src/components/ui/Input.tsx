@@ -36,7 +36,10 @@ export function Input({
   const resolvedInvalid = invalid ?? ctx?.invalid;
   const resolvedDescribedBy = describedBy ?? ctx?.describedBy;
   const padding = Icon ? 'pl-10' : '';
-  const trailingPad = trailing ? 'pr-12' : '';
+  // The trailing control is a sibling, never an overlay: every interactive
+  // element keeps its own full hit box (Task 2k — no control ever overlaps
+  // another).
+  const trailingPad = '';
 
   if (inset) {
     return (
@@ -49,18 +52,16 @@ export function Input({
           aria-label={resolvedAriaLabel}
           aria-invalid={resolvedInvalid || undefined}
           aria-describedby={resolvedDescribedBy}
-          className={`gx-inset-input min-h-[48px] w-full min-w-0 flex-1 rounded-none bg-transparent px-1 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-0 ${trailing ? 'pr-11' : ''} ${className}`}
+          className={`gx-inset-input min-h-[48px] w-full min-w-0 flex-1 rounded-none bg-transparent px-1 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus-visible:ring-0 ${trailing ? 'pr-2' : ''} ${className}`}
           {...rest}
         />
-        {trailing && (
-          <div className="absolute right-0 top-1/2 -translate-y-1/2">{trailing}</div>
-        )}
+        {trailing && <div className="relative shrink-0 self-center">{trailing}</div>}
       </div>
     );
   }
 
   return (
-    <div className={`relative ${wrapperClassName}`}>
+    <div className={`relative flex items-center ${wrapperClassName}`}>
       {Icon && (
         <Icon className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
       )}
@@ -68,10 +69,10 @@ export function Input({
         id={resolvedId}
         aria-invalid={resolvedInvalid || undefined}
         aria-describedby={resolvedDescribedBy}
-        className={`${inputClass} ${padding} ${trailingPad} ${inputTone(resolvedInvalid)} ${className}`}
+        className={`${inputClass} ${padding} min-w-0 flex-1 ${inputTone(resolvedInvalid)} ${className}`}
         {...rest}
       />
-      {trailing && <div className="absolute right-1 top-1/2 -translate-y-1/2">{trailing}</div>}
+      {trailing && <div className="relative shrink-0 self-center">{trailing}</div>}
     </div>
   );
 }
