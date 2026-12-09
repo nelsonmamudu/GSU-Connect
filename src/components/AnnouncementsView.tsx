@@ -38,7 +38,9 @@ import {
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { Chip, ChipRow } from './ui/Chip';
 import { GlassSheet } from './ui/Glass';
+import { SheetPicker } from './ui/SheetPicker';
 import { hintClass, inputClass, inputTone, labelClass } from './ui/styles';
 import {
   canReviewScopedItem,
@@ -1044,34 +1046,30 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 </div>
                 {audienceKind === 'faculty' && (
                   canChooseFaculty ? (
-                    <select
-                      aria-label="Faculty audience"
-                      value={audienceValue}
-                      onChange={(e) => setAudienceValue(e.target.value)}
-                      className={`${inputClass} ${inputTone(false)} mt-2`}
-                    >
-                      <option value="">Choose faculty…</option>
-                      {audienceValueChoices.map((value) => (
-                        <option key={value} value={value}>{value}</option>
-                      ))}
-                    </select>
+                    <div className="mt-2">
+                      <SheetPicker
+                        label="Faculty audience"
+                        placeholder="Choose faculty…"
+                        value={audienceValue}
+                        options={audienceValueChoices.map((value) => ({ value, label: value }))}
+                        onChange={(next) => setAudienceValue(next)}
+                      />
+                    </div>
                   ) : (
                     <p className={`${hintClass} mt-2`}>Faculty: {ownFaculty || 'not assigned'}</p>
                   )
                 )}
                 {audienceKind === 'department' && (
                   canChooseDepartment ? (
-                    <select
-                      aria-label="Department audience"
-                      value={audienceValue}
-                      onChange={(e) => setAudienceValue(e.target.value)}
-                      className={`${inputClass} ${inputTone(false)} mt-2`}
-                    >
-                      <option value="">Choose department…</option>
-                      {audienceValueChoices.map((value) => (
-                        <option key={value} value={value}>{value}</option>
-                      ))}
-                    </select>
+                    <div className="mt-2">
+                      <SheetPicker
+                        label="Department audience"
+                        placeholder="Choose department…"
+                        value={audienceValue}
+                        options={audienceValueChoices.map((value) => ({ value, label: value }))}
+                        onChange={(next) => setAudienceValue(next)}
+                      />
+                    </div>
                   ) : (
                     <p className={`${hintClass} mt-2`}>Department: {currentUser.department}</p>
                   )
@@ -1079,34 +1077,31 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 {audienceKind === 'level' && (
                   <div className="mt-2 space-y-2">
                     {canChooseDepartment ? (
-                      <select
-                        aria-label="Level notice department"
+                      <SheetPicker
+                        label="Level notice department"
+                        placeholder="Choose department…"
                         value={levelDepartment}
-                        onChange={(e) => setLevelDepartment(e.target.value)}
-                        className={`${inputClass} ${inputTone(false)}`}
-                      >
-                        <option value="">Choose department…</option>
-                        {authorizedDepartments.map((department) => (
-                          <option key={department.id || department.name} value={department.name}>
-                            {department.name}
-                          </option>
-                        ))}
-                      </select>
+                        options={authorizedDepartments.map((department) => ({
+                          value: department.name,
+                          label: department.name,
+                        }))}
+                        onChange={(next) => setLevelDepartment(next)}
+                      />
                     ) : (
                       <p className={hintClass}>Department: {currentUser.department}</p>
                     )}
                     {canChooseLevel ? (
-                      <select
-                        aria-label="Level audience"
-                        value={audienceValue}
-                        onChange={(e) => setAudienceValue(e.target.value)}
-                        className={`${inputClass} ${inputTone(false)}`}
-                      >
-                        <option value="">Choose level…</option>
+                      <ChipRow label="Level audience">
                         {STUDENT_LEVELS.map((value) => (
-                          <option key={value} value={value}>{value}</option>
+                          <Chip
+                            key={value}
+                            active={audienceValue === value}
+                            onClick={() => setAudienceValue(value)}
+                          >
+                            {value} Level
+                          </Chip>
                         ))}
-                      </select>
+                      </ChipRow>
                     ) : (
                       <p className={hintClass}>Level: {currentUser.level}</p>
                     )}
@@ -1211,19 +1206,18 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               </div>
 
               <div>
-                <label htmlFor="annDuration" className={labelClass}>
-                  Stays on the board for
-                </label>
-                <select
-                  id="annDuration"
-                  value={durationDays}
-                  onChange={(e) => setDurationDays(Number(e.target.value) as 14 | 30 | 60)}
-                  className={`${inputClass} ${inputTone(false)}`}
-                >
-                  <option value={14}>14 days</option>
-                  <option value={30}>30 days</option>
-                  <option value={60}>60 days</option>
-                </select>
+                <span className={labelClass}>Stays on the board for</span>
+                <ChipRow label="Stays on the board for">
+                  {([14, 30, 60] as const).map((days) => (
+                    <Chip
+                      key={days}
+                      active={durationDays === days}
+                      onClick={() => setDurationDays(days)}
+                    >
+                      {days} days
+                    </Chip>
+                  ))}
+                </ChipRow>
                 <p className={hintClass}>It hides itself after this. Nothing is deleted.</p>
               </div>
 

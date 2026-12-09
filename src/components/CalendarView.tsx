@@ -35,6 +35,8 @@ import { usePermissions } from '../config/permissions';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { SectionTitle } from './ui/SectionTitle';
+import { SheetPicker } from './ui/SheetPicker';
+import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { haptic } from '../lib/haptics';
 import { formatTime12, localDateKey, sortEventsChronologically, toMinutes } from '../lib/campusSchedule';
@@ -43,6 +45,8 @@ export interface CalendarViewProps {
   mode?: 'timetable' | 'calendar';
   currentUser: AppUser;
   events: CalendarEvent[];
+  error?: string | null;
+  onRetry?: () => void;
   departments: DepartmentItem[];
   chats?: ChatThread[];
   hasMore?: boolean;
@@ -154,6 +158,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   mode = 'calendar',
   currentUser,
   events,
+  error = null,
+  onRetry,
   departments,
   chats = [],
   hasMore = false,
@@ -510,6 +516,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="space-y-4 pb-6">
+      {error && events.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
+        </div>
+      )}
+
       {(note || bannerError) && (
         <div
           role={bannerError ? 'alert' : 'status'}
@@ -979,40 +997,37 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {(scope === 'department' || editingEvent) && (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block">
+                <div>
                   <span className="mb-1 block text-[13px] font-semibold text-ink-2">Department</span>
-                  <select
+                  <SheetPicker
+                    label="Department"
                     value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className={fieldClass}
-                  >
-                    {(isAdmin || department === 'All GSU') && <option value="All GSU">All GSU</option>}
-                    {!isAdmin && !departments.some((d) => d.name === currentUser.department) && (
-                      <option value={currentUser.department}>{currentUser.department}</option>
-                    )}
-                    {departments
-                      .filter((d) => isAdmin || d.name === currentUser.department)
-                      .map((d) => (
-                        <option key={d.id} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label className="block">
+                    options={[
+                      ...(isAdmin || department === 'All GSU'
+                        ? [{ value: 'All GSU', label: 'All GSU' }]
+                        : []),
+                      ...(!isAdmin && !departments.some((d) => d.name === currentUser.department)
+                        ? [{ value: currentUser.department, label: currentUser.department }]
+                        : []),
+                      ...departments
+                        .filter((d) => isAdmin || d.name === currentUser.department)
+                        .map((d) => ({ value: d.name, label: d.name })),
+                    ]}
+                    onChange={(next) => setDepartment(next)}
+                  />
+                </div>
+                <div>
                   <span className="mb-1 block text-[13px] font-semibold text-ink-2">Level</span>
-                  <select
+                  <SheetPicker
+                    label="Level"
                     value={level}
-                    onChange={(e) => setLevel(e.target.value as CalendarLevel)}
-                    className={fieldClass}
-                  >
-                    {CALENDAR_LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl === 'All' ? 'All levels' : `${lvl} Level`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={CALENDAR_LEVELS.map((lvl) => ({
+                      value: lvl,
+                      label: lvl === 'All' ? 'All levels' : `${lvl} Level`,
+                    }))}
+                    onChange={(next) => setLevel(next as CalendarLevel)}
+                  />
+                </div>
               </div>
               <label className="block">
                 <span className="mb-1 block text-[13px] font-semibold text-ink-2">

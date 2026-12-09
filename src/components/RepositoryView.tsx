@@ -36,7 +36,7 @@ import {
   type OfflineResourceMeta,
 } from '../lib/offlineLibrary';
 import { FilePreviewModal } from './FilePreviewModal';
-import { SheetPicker } from './ui';
+import { Chip, ChipRow, SheetPicker } from './ui';
 
 import {
   AcademicResource,
@@ -687,7 +687,11 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
               <span className="tabular-nums">
-                Showing {filteredResources.length} of {mergedResources.length} study materials
+                {mergedResources.length === 0
+                  ? 'No study materials shared yet'
+                  : `Showing ${filteredResources.length} of ${mergedResources.length} study ${
+                      mergedResources.length === 1 ? 'material' : 'materials'
+                    }`}
               </span>
             </span>
             <button
@@ -725,7 +729,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="font-semibold text-brand hover:underline cursor-pointer"
+                className="inline-flex min-h-[44px] items-center rounded-full px-2 font-semibold text-brand hover:underline cursor-pointer"
               >
                 Reset filters
               </button>
@@ -740,7 +744,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
           <button
             type="button"
             onClick={() => setBannerError(null)}
-            className="text-danger hover:text-danger cursor-pointer"
+            aria-label="Dismiss error"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -757,7 +762,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             type="button"
             onClick={() => setUploadNotice(null)}
             aria-label="Dismiss upload message"
-            className="text-brand hover:text-brand cursor-pointer"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand hover:text-brand cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1162,24 +1167,16 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="resCategory"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
+                  <span className="block text-xs font-semibold text-ink-soft mb-1">
                     Material Type
-                  </label>
-                  <select
+                  </span>
+                  <SheetPicker
                     id="resCategory"
+                    label="Material Type"
                     value={category}
-                    onChange={(e) => setCategory(e.target.value as ResourceCategory)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                  >
-                    {RESOURCE_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                    options={RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+                    onChange={(next) => setCategory(next as ResourceCategory)}
+                  />
                 </div>
               </div>
 
@@ -1203,23 +1200,27 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               </div>
 
               <div>
-                <label
-                  htmlFor="resScopeTier"
-                  className="block text-xs font-semibold text-ink-soft mb-1"
-                >
+                <span className="block text-xs font-semibold text-ink-soft mb-1">
                   Scope tier
-                </label>
-                <select
-                  id="resScopeTier"
-                  value={uploadScopeTier}
-                  onChange={(e) => setUploadScopeTier(e.target.value as ScopeTier)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-sm text-ink focus:outline-none focus:border-focus"
-                >
-                  <option value="global">University-wide</option>
-                  <option value="faculty">Faculty</option>
-                  <option value="department">Department</option>
-                  <option value="level">Level</option>
-                </select>
+                </span>
+                <ChipRow label="Scope tier">
+                  {(
+                    [
+                      ['global', 'University-wide'],
+                      ['faculty', 'Faculty'],
+                      ['department', 'Department'],
+                      ['level', 'Level'],
+                    ] as const
+                  ).map(([tier, tierLabel]) => (
+                    <Chip
+                      key={tier}
+                      active={uploadScopeTier === tier}
+                      onClick={() => setUploadScopeTier(tier)}
+                    >
+                      {tierLabel}
+                    </Chip>
+                  ))}
+                </ChipRow>
                 <p
                   className={`mt-1.5 text-[12px] font-medium ${
                     publishMode === 'queue' ? 'text-warn' : 'text-brand'
@@ -1233,66 +1234,48 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label
-                    htmlFor="resFaculty"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
+                  <span className="block text-xs font-semibold text-ink-soft mb-1">
                     Faculty
-                  </label>
-                  <select
+                  </span>
+                  <SheetPicker
                     id="resFaculty"
+                    label="Faculty"
                     value={uploadFaculty}
-                    onChange={(e) => handleUploadFacultyChange(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
-                  >
-                    {facultyOptions.map((fac) => (
-                      <option key={fac} value={fac}>
-                        {fac}
-                      </option>
-                    ))}
-                  </select>
+                    options={facultyOptions.map((fac) => ({ value: fac, label: fac }))}
+                    onChange={(next) => handleUploadFacultyChange(next)}
+                  />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="resDepartment"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
+                  <span className="block text-xs font-semibold text-ink-soft mb-1">
                     Department
-                  </label>
-                  <select
+                  </span>
+                  <SheetPicker
                     id="resDepartment"
+                    label="Department"
                     value={uploadDepartment}
-                    onChange={(e) => setUploadDepartment(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
-                  >
-                    {uploadDepartments.map((dept) => (
-                      <option key={dept.id} value={dept.name}>
-                        {dept.name}
-                      </option>
-                    ))}
-                  </select>
+                    options={uploadDepartments.map((dept) => ({
+                      value: dept.name,
+                      label: dept.name,
+                    }))}
+                    onChange={(next) => setUploadDepartment(next)}
+                  />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="resLevel"
-                    className="block text-xs font-semibold text-ink-soft mb-1"
-                  >
+                  <span className="block text-xs font-semibold text-ink-soft mb-1">
                     Level
-                  </label>
-                  <select
+                  </span>
+                  <SheetPicker
                     id="resLevel"
+                    label="Level"
                     value={uploadLevel}
-                    onChange={(e) => setUploadLevel(e.target.value as ResourceLevel)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-line glass-field text-xs sm:text-sm text-ink focus:outline-none focus:border-focus"
-                  >
-                    {RESOURCE_LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl === 'General' ? 'General' : `${lvl} Level`}
-                      </option>
-                    ))}
-                  </select>
+                    options={RESOURCE_LEVELS.map((lvl) => ({
+                      value: lvl,
+                      label: lvl === 'General' ? 'General' : `${lvl} Level`,
+                    }))}
+                    onChange={(next) => setUploadLevel(next as ResourceLevel)}
+                  />
                 </div>
               </div>
 

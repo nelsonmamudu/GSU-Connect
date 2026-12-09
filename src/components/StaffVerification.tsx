@@ -7,6 +7,7 @@ import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { Input } from './ui/Input';
+import { SheetPicker } from './ui/SheetPicker';
 import { focusRing } from './ui/styles';
 
 export const staffPaths = {
@@ -199,20 +200,14 @@ export function StaffProofAction({
             Request status: <span className="font-semibold text-ink">{state || 'Not requested'}</span>
           </p>
           <Field label="Verified staff member" htmlFor="staff-vouch-person">
-            <select
+            <SheetPicker
               id="staff-vouch-person"
-              aria-label="Verified staff member"
+              label="Verified staff member"
+              placeholder="Choose verified staff"
               value={w}
-              onChange={(e) => setW(e.target.value)}
-              className={`min-h-[44px] w-full rounded-[14px] bg-fill px-3 text-[15px] text-ink cursor-pointer ${focusRing}`}
-            >
-              <option value="">Choose verified staff</option>
-              {choices.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.full_name}
-                </option>
-              ))}
-            </select>
+              options={choices.map((c) => ({ value: c.id, label: c.full_name }))}
+              onChange={(next) => setW(next)}
+            />
           </Field>
           {!choices.length && (
             <p className="text-[13px] text-ink-2">

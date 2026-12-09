@@ -77,6 +77,11 @@ export function Field({
             {error}
           </p>
         )}
+        {hint && !error && (
+          <p id={hintId} className={`${hintClass} px-1`}>
+            {hint}
+          </p>
+        )}
       </div>
     );
   }

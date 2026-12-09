@@ -176,6 +176,8 @@ export interface Badge {
   /** What the student did, in plain language. Never a marketing line. */
   evidence: string;
   unlocked: boolean;
+  /** Completion progress 0..100 for locked/unlocked badge progress bars. */
+  progress?: number;
 }
 
 /**
@@ -198,6 +200,17 @@ export function computeBadges(
   // rather than being credited to whoever happens to be signed in.
   const myGists = 0;
 
+  const pct = (value: number, goal: number) =>
+    Math.min(100, Math.max(0, Math.round((value / goal) * 100)));
+  const earlyUnlocked =
+    earliestHour(user, announcements, confessions) !== null
+      ? (earliestHour(user, announcements, confessions) as number) < 8
+      : false;
+  const nightUnlocked =
+    latestHour(user, announcements, confessions) !== null
+      ? (latestHour(user, announcements, confessions) as number) >= 22
+      : false;
+
   return [
     {
       id: 'first-gist',
@@ -205,6 +218,7 @@ export function computeBadges(
       family: 'social',
       evidence: 'Posted your first Gist',
       unlocked: myGists >= 1,
+      progress: pct(myGists, 1),
     },
     {
       id: 'gist-icon',
@@ -212,6 +226,7 @@ export function computeBadges(
       family: 'social',
       evidence: 'Posted 10 Gists',
       unlocked: myGists >= 10,
+      progress: pct(myGists, 10),
     },
     {
       id: 'rep-default',
@@ -219,6 +234,7 @@ export function computeBadges(
       family: 'service',
       evidence: 'Published a notice to your cohort',
       unlocked: myNotices >= 1,
+      progress: pct(myNotices, 1),
     },
     {
       id: 'notice-desk',
@@ -226,6 +242,7 @@ export function computeBadges(
       family: 'service',
       evidence: 'Published 5 notices',
       unlocked: myNotices >= 5,
+      progress: pct(myNotices, 5),
     },
     {
       id: 'flame-3',
@@ -233,6 +250,7 @@ export function computeBadges(
       family: 'consistency',
       evidence: 'Active 3 days in a row',
       unlocked: streak.longest >= 3,
+      progress: pct(streak.longest, 3),
     },
     {
       id: 'flame-7',
@@ -240,6 +258,7 @@ export function computeBadges(
       family: 'consistency',
       evidence: 'Active 7 days in a row',
       unlocked: streak.longest >= 7,
+      progress: pct(streak.longest, 7),
     },
     {
       id: 'flame-14',
@@ -247,24 +266,23 @@ export function computeBadges(
       family: 'consistency',
       evidence: 'Active 14 days in a row',
       unlocked: streak.longest >= 14,
+      progress: pct(streak.longest, 14),
     },
     {
       id: 'early-riser',
       name: 'Early Riser',
       family: 'academic',
       evidence: 'Opened the app before 8am',
-      unlocked: earliestHour(user, announcements, confessions) !== null
-        ? (earliestHour(user, announcements, confessions) as number) < 8
-        : false,
+      unlocked: earlyUnlocked,
+      progress: earlyUnlocked ? 100 : 0,
     },
     {
       id: 'night-owl',
       name: 'Night Owl',
       family: 'academic',
       evidence: 'Studying after 10pm',
-      unlocked: latestHour(user, announcements, confessions) !== null
-        ? (latestHour(user, announcements, confessions) as number) >= 22
-        : false,
+      unlocked: nightUnlocked,
+      progress: nightUnlocked ? 100 : 0,
     },
   ];
 }
@@ -370,9 +388,37 @@ export function mergeEngagement(
 
   const held = new Map(snapshot.badges.map((badge) => [badge.id, badge.family]));
 
-  const badges = derived.badges.map((badge) =>
-    held.has(badge.id) ? { ...badge, unlocked: true } : badge,
-  );
+  // The calendar and the run are separate facts: a student can have counted days
+  // recorded without a streak row (a project restored from a partial backup, or
+  // the gap between the two inserts in record_campus_activity). So the stored
+  // days are preferred on their own, not only when a streak row came with them.
+  const activeDays = snapshot.activeDays.length > 0 ? snapshot.activeDays : derived.streak.activeDays;
+
+  const streak = snapshot.streak
+    ? {
+        current: snapshot.streak.current,
+        longest: Math.max(snapshot.streak.longest, derived.streak.longest),
+        activeToday: snapshot.streak.activeToday,
+        activeDays,
+      }
+    : { ...derived.streak, activeDays };
+
+  const streakGoals: Record<string, number> = {
+    'flame-3': 3,
+    'flame-7': 7,
+    'flame-14': 14,
+  };
+
+  const badges = derived.badges.map((badge) => {
+    const unlocked = held.has(badge.id) || badge.unlocked;
+    if (unlocked) return { ...badge, unlocked: true, progress: 100 };
+    const goal = streakGoals[badge.id];
+    const progress =
+      goal !== undefined
+        ? Math.min(100, Math.max(0, Math.round((streak.longest / goal) * 100)))
+        : badge.progress ?? 0;
+    return { ...badge, progress };
+  });
 
   // A badge can be held that the catalogue does not describe yet (a future award
   // from the server). Show it rather than dropping it: the student earned it.
@@ -388,23 +434,9 @@ export function mergeEngagement(
       family,
       evidence: 'Awarded by GSU Connect',
       unlocked: true,
+      progress: 100,
     });
   }
-
-  // The calendar and the run are separate facts: a student can have counted days
-  // recorded without a streak row (a project restored from a partial backup, or
-  // the gap between the two inserts in record_campus_activity). So the stored
-  // days are preferred on their own, not only when a streak row came with them.
-  const activeDays = snapshot.activeDays.length > 0 ? snapshot.activeDays : derived.streak.activeDays;
-
-  const streak = snapshot.streak
-    ? {
-        current: snapshot.streak.current,
-        longest: Math.max(snapshot.streak.longest, derived.streak.longest),
-        activeToday: snapshot.streak.activeToday,
-        activeDays,
-      }
-    : { ...derived.streak, activeDays };
 
   const points =
     snapshot.points !== 0 || snapshot.awards.length > 0

@@ -1,4 +1,5 @@
 import {graduateError} from './entryRules';
+import { ClientCooldownError } from './cooldownError';
 
 // Only exact, application-owned copy may pass through; never append backend detail.
 const allowed = new Set(['The security check didn’t finish. Please try again.',
@@ -68,11 +69,7 @@ export function friendlyEntryError(err: unknown, fallback: string): string {
   return isAllowedEntryError(msg) ? msg : fallback;
 }
 
-export class ClientCooldownError extends Error {
-  constructor(readonly seconds: number) {
-    super('Client cooldown');
-  }
-}
+export { ClientCooldownError };
 
 export function formatAuthError(err: unknown): string {
   if (err instanceof ClientCooldownError) return `Please wait about ${err.seconds} second${err.seconds === 1 ? '' : 's'} before trying again.`;

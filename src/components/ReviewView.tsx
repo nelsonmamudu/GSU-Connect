@@ -16,6 +16,7 @@ import { haptic } from '../lib/haptics';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { Button } from './ui/Button';
+import { SkeletonRows } from './ui/DataState';
 import { Select } from './ui/Select';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
@@ -23,6 +24,8 @@ import { GlassSheet } from './ui/Glass';
 export interface ReviewViewProps {
   currentUser: AppUser;
   pendingUsers: AppUser[];
+  loading?: boolean;
+  error?: string | null;
   onDecided?: (uid: string, decision: 'approved' | 'rejected') => void;
   onRefresh?: () => void;
   hasMore?: boolean;
@@ -50,6 +53,8 @@ function reviewFailure(err: unknown): string {
 export const ReviewView: React.FC<ReviewViewProps> = ({
   currentUser,
   pendingUsers,
+  loading = false,
+  error = null,
   onDecided,
   onRefresh,
   hasMore = false,
@@ -200,7 +205,19 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         </p>
       )}
 
-      {queue.length === 0 ? (
+      {loading && queue.length === 0 ? (
+        <SkeletonRows label="Loading verification queue…" rows={4} className="-mx-4" />
+      ) : error && queue.length === 0 ? (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load verification queue"
+            body={error}
+            actionLabel={onRefresh ? 'Try again' : undefined}
+            onAction={onRefresh}
+          />
+        </div>
+      ) : queue.length === 0 ? (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
             kind="empty"
@@ -257,7 +274,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void openProof(user)}
-                    className="min-h-[36px] shrink-0 rounded-full px-2 text-[14px] font-semibold text-brand"
+                    className="-my-1.5 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2.5 text-[14px] font-semibold text-brand"
                   >
                     View
                   </button>

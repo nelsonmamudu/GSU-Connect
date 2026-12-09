@@ -12,6 +12,9 @@ export type ExploreSegment = 'people' | 'market' | 'rides';
 interface ExploreViewProps {
   currentUser: AppUser;
   approvedUsers: AppUser[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   chats: ChatThread[];
   nowMs: number;
   onlineUserIds: Set<string>;

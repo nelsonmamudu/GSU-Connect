@@ -1021,6 +1021,25 @@ html[data-rail] .app-rail,
   transform: scale(0.95);
 }
 
+/* Invisible 44×44 touch-target expander for compact inline actions where visual
+   box growth would disrupt row alignment. Never stack adjacent .hit-44 controls
+   closer than their expanded 44×44 bounds. */
+.hit-44 {
+  position: relative;
+}
+
+.hit-44::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
 /* ---- Floating tab bar --------------------------------------------------- */
 /* The mobile dock is rendered by shell/TabBar.tsx with `.glass` from
    styles/glass.css — never pin/flatten it into an opaque full-width bar here. */
@@ -1890,6 +1909,19 @@ html.dark .policy-scrim {
   color: var(--color-ink-body);
 }
 
+/* Inline links keep a 44px vertical hit box like every other control
+   (Task 2k). The line box grows to fit the box: 44px cannot sit inside
+   15px/1.6 leading and overlap with the link on the next line is not an
+   acceptable trade. */
+.policy-body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.18em;
+  margin: 0 -0.18em;
+  vertical-align: middle;
+}
+
 .policy-body b {
   color: var(--color-ink);
 }
@@ -1912,7 +1944,30 @@ html.dark .policy-scrim {
  * a list in sync. Durations go to a hair above zero instead of `none` so a
  * transition that ends a state (a sheet closing) still resolves its events;
  * `none` can leave an exit handler waiting for transitionend that never fires.
+ *
+ * Explicit Settings → Appearance → Reduce motion (`html[data-reduce-motion="true"]`)
+ * applies everywhere — including inside the native Android shell, where OS
+ * `prefers-reduced-motion: reduce` is ignored because Battery Saver forces it on.
  */
+html[data-reduce-motion="true"],
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  animation-timing-function: linear !important;
+  transition-timing-function: linear !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
+html[data-reduce-motion="true"] .glass-lift:hover {
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-native-shell="true"]),
   :root:not([data-native-shell="true"]) *,
@@ -1932,23 +1987,68 @@ html.dark .policy-scrim {
   :root:not([data-native-shell="true"]) *::after {
     scroll-behavior: auto !important;
   }
-  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile):active,
+  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
   :root:not([data-native-shell="true"]) .glass-lift:hover {
     transform: none;
   }
 }
 
-@media (prefers-contrast: more) {
+html[data-increase-contrast="true"] :is(
   .glass-card,
   .glass-panel,
   .gx-card,
   .gx-group,
   .neo-tile,
+  .gx-id-card,
+  .glass-hero,
+  .glass-toggle,
+  .glass-chip,
+  .gx-chrome,
+  .gx-capsule,
+  .gx-chip,
+  .lg,
   .glass-sheet,
+  .gx-sheet,
   .glass-field,
   .gx-seg,
-  .gx-tabbar {
+  .gx-tabbar
+),
+html[data-increase-contrast="true"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-color: var(--color-line-strong);
+}
+
+html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
+  border-width: 1px;
+  border-style: solid;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-increase-contrast="false"]) :is(
+    .glass-card,
+    .glass-panel,
+    .gx-card,
+    .gx-group,
+    .neo-tile,
+    .gx-id-card,
+    .glass-hero,
+    .glass-toggle,
+    .glass-chip,
+    .gx-chrome,
+    .gx-capsule,
+    .gx-chip,
+    .lg,
+    .glass-sheet,
+    .gx-sheet,
+    .glass-field,
+    .gx-seg,
+    .gx-tabbar
+  ),
+  :root:not([data-increase-contrast="false"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
     border-color: var(--color-line-strong);
+  }
+  :root:not([data-increase-contrast="false"]) :is(.gx-seg, .gx-tabbar) {
+    border-width: 1px;
+    border-style: solid;
   }
 }
 

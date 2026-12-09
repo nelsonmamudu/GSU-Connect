@@ -53,7 +53,7 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const canEditOwnName = isAdminUser(currentUser) || currentUser.status !== 'approved';
-  const idLabel = currentUser.level === 'Staff' ? 'Staff ID' : 'Matric no.';
+  const idLabel = currentUser.level === 'Staff' ? 'Staff ID' : 'Matric Number';
   const idValue = currentUser.idNumber || '—';
 
   useEffect(() => {

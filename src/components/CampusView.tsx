@@ -19,9 +19,11 @@ import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types'
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
 import { GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
 import {
   classifyTodayEvents,
   formatTime12,
@@ -37,6 +39,9 @@ interface CampusViewProps {
   currentUser: AppUser;
   /** Already-loaded calendar events (merged with personal schedule + RSVPs). */
   calendarEvents?: CalendarEvent[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   /** Approved notices scoped to the signed-in user. */
   announcements?: Announcement[];
   /** Unread notice total from the shell's read floor. */
@@ -91,7 +96,7 @@ function ToolkitTile({
     >
       <IconTile icon={icon} tone={tone} size="md" />
       <span className="block min-w-0 w-full">
-        <span className="block truncate text-[16px] font-semibold leading-tight text-ink">
+        <span className="line-clamp-2 block break-words text-[16px] font-semibold leading-tight text-ink">
           {title}
         </span>
         <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.3] text-ink-2">{sub}</span>
@@ -144,6 +149,9 @@ function readCheckins(): Record<string, string> {
 export const CampusView: React.FC<CampusViewProps> = ({
   currentUser,
   calendarEvents = [],
+  loading = false,
+  error = null,
+  onRetry,
   announcements = [],
   unreadNotices = 0,
   chats = [],
@@ -249,6 +257,22 @@ export const CampusView: React.FC<CampusViewProps> = ({
             <Flame className="h-[18px] w-[18px] fill-gold text-gold-fill" aria-hidden="true" />
             {streakDays}
           </span>
+        </div>
+      )}
+
+      {loading && calendarEvents.length === 0 && !error && (
+        <SkeletonRows label="Loading campus schedule…" rows={2} variant="rows" />
+      )}
+
+      {error && calendarEvents.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load campus schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
         </div>
       )}
 
@@ -434,7 +458,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             onClick={onOpenNotices}
             icon={Megaphone}
             tone="orange"
-            title="Notice board"
+            title="Notices"
             sub={
               unreadNotices > 0
                 ? `${unreadNotices} new for your scope`
@@ -442,7 +466,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     const count = announcements.filter(
                       (n) => !n.status || n.status === 'approved',
                     ).length;
-                    return `${count} ${count === 1 ? 'notice' : 'notices'}`;
+                    return pluralise(count, 'notice', 'notices', 'No notices yet');
                   })()
             }
             badge={unreadNotices}
@@ -455,7 +479,9 @@ export const CampusView: React.FC<CampusViewProps> = ({
             sub={
               nextExamOrDue
                 ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-                : `${upcoming.length} upcoming`
+                : upcoming.length === 0
+                  ? 'Nothing upcoming'
+                  : `${upcoming.length} upcoming`
             }
           />
           <ToolkitTile
@@ -463,7 +489,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={BookOpen}
             tone="blue"
             title="Library"
-            sub={`${resourceCount} ${resourceCount === 1 ? 'material' : 'materials'} shared`}
+            sub={
+              resourceCount === 0
+                ? 'No materials shared yet'
+                : `${pluralise(resourceCount, 'material')} shared`
+            }
           />
           <ToolkitTile
             onClick={() => onOpenAcademics('gpa')}
@@ -484,7 +514,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={Clock}
             tone="teal"
             title="Timetable"
-            sub={`${weekCount} ${weekCount === 1 ? 'class' : 'classes'} this week`}
+            sub={
+              weekCount === 0
+                ? 'No classes this week'
+                : `${pluralise(weekCount, 'class', 'classes')} this week`
+            }
           />
         </div>
 
