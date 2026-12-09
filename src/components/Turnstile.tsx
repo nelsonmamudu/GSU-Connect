@@ -83,7 +83,7 @@ function Challenge({
     <div ref={host} className="w-full" />
     {status==='error' && <p role="status" className="text-[12px] leading-snug text-ink-muted">
       Couldn’t finish the quick security check. Check your connection, then{' '}
-      <button type="button" className="font-semibold text-brand underline cursor-pointer" onClick={()=>retry(n=>n+1)}>try again</button>.
+      <button type="button" className="hit-44 inline-flex items-center px-1 font-semibold text-brand underline cursor-pointer" onClick={()=>retry(n=>n+1)}>try again</button>.
     </p>}
   </div>;
 }

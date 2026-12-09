@@ -11,6 +11,7 @@ export interface SheetPickerOption<T extends string = string> {
 }
 
 interface SheetPickerProps<T extends string = string> {
+  id?: string;
   value: T;
   options: ReadonlyArray<SheetPickerOption<T>>;
   onChange: (value: T) => void;
@@ -18,27 +19,32 @@ interface SheetPickerProps<T extends string = string> {
   label: string;
   placeholder?: string;
   disabled?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
-  /** Dark pill for immersive screens such as Focus room. */
-  tone?: 'default' | 'dark';
+  /** Dark pill for immersive screens such as Focus room; inset for grouped rows. */
+  tone?: 'default' | 'dark' | 'inset';
   className?: string;
   buttonClassName?: string;
   searchable?: boolean;
 }
 
 /**
- * Replaces native `<select>` on touch screens: Android WebView paints native
- * selects as square grey boxes that ignore border-radius and centre text oddly.
+ * Replaces native select menus on touch screens: Android WebView paints native
+ * dropdowns as square grey boxes that ignore border-radius and centre text oddly.
  * This renders a true pill trigger and opens a Liquid Glass bottom sheet with
  * ≥48px rows (and search once the option list grows past 8 items).
  */
 export function SheetPicker<T extends string = string>({
+  id,
   value,
   options,
   onChange,
   label,
   placeholder = 'Choose…',
   disabled = false,
+  invalid,
+  describedBy,
   icon: Icon,
   tone = 'default',
   className = '',
@@ -50,6 +56,7 @@ export function SheetPicker<T extends string = string>({
   const selected = options.find((opt) => opt.value === value);
   const canSearch = searchable ?? options.length > 8;
   const dark = tone === 'dark';
+  const inset = tone === 'inset';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,9 +67,12 @@ export function SheetPicker<T extends string = string>({
   return (
     <>
       <button
+        id={id}
         type="button"
         disabled={disabled}
         aria-label={label}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
@@ -70,14 +80,16 @@ export function SheetPicker<T extends string = string>({
           setQuery('');
           setOpen(true);
         }}
-        className={`gx-press inline-flex min-h-[44px] w-full items-center gap-2 rounded-full px-4 text-left text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} ${
-          dark
-            ? 'border border-white/15 bg-white/10 text-white'
-            : 'bg-fill text-ink'
+        className={`gx-press inline-flex w-full items-center gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} ${
+          inset
+            ? 'min-h-[48px] min-w-0 justify-between rounded-lg px-1 text-[16px] font-normal text-ink'
+            : dark
+              ? 'min-h-[44px] rounded-full border border-white/15 bg-white/10 px-4 text-[15px] font-semibold text-white'
+              : `min-h-[44px] rounded-full bg-fill px-4 text-[15px] font-semibold text-ink ${invalid ? 'ring-1 ring-danger' : ''}`
         } ${className} ${buttonClassName}`}
       >
         {Icon && <Icon className={`h-4 w-4 shrink-0 ${dark ? 'text-white/70' : 'text-ink-2'}`} aria-hidden="true" />}
-        <span className={`min-w-0 flex-1 truncate ${!selected && !value ? (dark ? 'text-white/60' : 'text-ink-2') : ''}`}>
+        <span className={`min-w-0 flex-1 truncate ${!selected && !value ? (dark ? 'text-white/60' : inset ? 'text-ink-3' : 'text-ink-2') : ''}`}>
           {selected?.label || value || placeholder}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 ${dark ? 'text-white/60' : 'text-ink-3'}`} aria-hidden="true" />

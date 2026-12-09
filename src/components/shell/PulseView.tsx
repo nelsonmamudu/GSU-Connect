@@ -409,13 +409,15 @@ const EventSlot: React.FC<{
           <button
             type="button"
             onClick={onOpenCalendar}
-            className="block min-h-[24px] w-full truncate text-left text-[16px] font-semibold text-ink"
+            className="flex min-h-[44px] w-full flex-col justify-center text-left"
           >
-            {event.courseCode ? `${event.courseCode} · ${event.title}` : event.title}
+            <span className="w-full truncate text-[16px] font-semibold text-ink">
+              {event.courseCode ? `${event.courseCode} · ${event.title}` : event.title}
+            </span>
+            <span className="w-full truncate text-[12px] text-ink-2">
+              {[formatTime12(event.startTime), event.venue].filter(Boolean).join(' · ')}
+            </span>
           </button>
-          <p className="truncate text-[12px] text-ink-2">
-            {[formatTime12(event.startTime), event.venue].filter(Boolean).join(' · ')}
-          </p>
         </div>
         <button
           type="button"

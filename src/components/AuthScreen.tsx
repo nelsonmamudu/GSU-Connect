@@ -1,5 +1,6 @@
 import {useTurnstile} from './Turnstile';
-import {ClientCooldownError, formatAuthError} from '../utils/entryErrors';
+import {ClientCooldownError} from '../utils/cooldownError';
+import {formatAuthError} from '../utils/entryErrors';
 import {minPasswordLength, passwordError, passwordRuleState} from '../utils/entryRules';
 import {StaffPathPicker,type StaffPath} from './StaffVerification';
 import {studentProof,staffProof,proofTypes} from '../utils/proof';
@@ -102,9 +103,15 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
 };
 
 // Mixed login/reset fields also accept email. Keep ambiguous text verbatim until blur.
+/**
+ * Forgiving ID/email entry: pasted or typed whitespace (including the trailing
+ * space from a copy) is dropped, and ID-like input is capitalised. Validation
+ * rules are unchanged — this only tidies what is displayed.
+ */
 function entryIdentifier(value: string, idOnly = false, finished = false) {
-  return idOnly || (!value.includes('@') && (value.includes('/') || finished))
-    ? value.toUpperCase() : value;
+  const tidy = value.replace(/\s+/g, '');
+  return idOnly || (!tidy.includes('@') && (tidy.includes('/') || finished))
+    ? tidy.toUpperCase() : tidy;
 }
 
 interface AuthScreenProps {
@@ -285,6 +292,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setIdCardFile(null);
     return () => scan.current?.abort();
   }, [accountType, mode]);
+
+  // The keyboard squeezing the visible area must never strand the caret below
+  // the fold: whenever the visual viewport changes shape, re-scroll the focused
+  // field just enough to keep it in view. `nearest` keeps the adjustment small
+  // so an opening keyboard never causes a layout jump.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const reveal = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.matches('input, textarea, select, [contenteditable="true"]')) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    viewport.addEventListener('resize', reveal);
+    return () => viewport.removeEventListener('resize', reveal);
+  }, []);
 
   // A quiet status line, not a blocking dialog: it appears when the device is
   // offline and dismisses itself the moment connectivity returns.
@@ -588,11 +612,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     idNumber: () => {
       if (duplicateIdError && mode === 'signup') return duplicateIdError;
       if (idNumber.trim().length >= 3) return undefined;
-      if (mode === 'login') return 'Enter your Matric Number, Staff ID or email.';
+      if (mode === 'login') return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
       if (mode === 'forgot') {
-        return 'Enter your Matric Number, Staff ID or email.';
+        return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
       }
-      return accountType === 'staff' ? 'Enter your Staff ID.' : 'Enter your Matric Number.';
+      return accountType === 'staff'
+        ? 'Enter your Staff ID (e.g. GSU/STF/1042).'
+        : 'Enter your Matric Number (e.g. UG21/CS/1001).';
     },
     department: () =>
       department.trim().length < 2
@@ -622,7 +648,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
-        ? 'Enter your Matric Number, Staff ID or email.'
+        ? 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.'
         : undefined,
   };
 
@@ -1233,6 +1259,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={100}
             value={fullName}
             autoComplete="name"
+            autoCapitalize="words"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setFullName(e.target.value)}
             onBlur={() => touchField('fullName')}
             placeholder="Amina Bello Musa"
@@ -1241,9 +1271,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
         <Field
           label={isStaff ? 'Staff ID' : 'Matric Number'}
-          insetLabel={isStaff ? 'Staff ID' : 'Matric no.'}
+          insetLabel={isStaff ? 'Staff ID' : 'Matric Number'}
           htmlFor="idNumber"
           error={fieldErrors.idNumber}
+          hint="Spaces and lowercase are fine — keep the slashes as printed."
         >
           <Input
             inset
@@ -1253,6 +1284,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={120}
             value={idNumber}
             autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             autoComplete="username"
             inputMode="text"
             enterKeyHint="next"
@@ -1325,12 +1358,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 return (
                   <label
                     key={value}
-                    className={`gx-press relative flex min-h-[48px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-center text-[14px] font-semibold transition-colors ${spansTwo ? 'col-span-2' : ''} ${focusRing} ${
-                      selected
-                        ? 'bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
-                        : 'bg-surface text-ink shadow-[0_0_0_0.5px_var(--gx-hairline)] hover:bg-sunken'
-                    }`}
+                    className={`gx-press relative flex min-h-[48px] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-center text-[14px] font-semibold transition-colors ${spansTwo ? 'col-span-2' : ''}`}
                   >
+                    {/* The radio fills the whole pill: the hit box is the visible
+                        target (>= 48px) and the ring lands on the pill itself. */}
                     <input
                       type="radio"
                       name="student-level"
@@ -1341,17 +1372,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         setLevel(value);
                         touchField('level');
                       }}
-                      className="sr-only"
+                      className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 flex items-center justify-center rounded-full text-center transition-colors peer-checked:bg-brand-fill peer-checked:text-white peer-checked:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface peer-focus-visible:ring-focus ${
+                        selected
+                          ? 'bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]'
+                          : 'bg-surface text-ink shadow-[0_0_0_0.5px_var(--gx-hairline)] hover:bg-sunken'
+                      }`}
                     />
                     {value === 'graduate' ? (
-                      <span className="flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
+                      <span className="relative flex flex-wrap items-baseline justify-center gap-x-1.5 leading-tight">
                         <span>Graduate</span>
                         <span className={`text-[12px] font-medium ${selected ? 'text-white/85' : 'text-ink-2'}`}>
                           · {graduationLevelLabel()}
                         </span>
                       </span>
                     ) : (
-                      <span className="tabular-nums">{value}L</span>
+                      <span className="relative tabular-nums">{value}L</span>
                     )}
                   </label>
                 );
@@ -1370,6 +1409,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       )}
     </div>
   );
+
+  // The sign-up rules checklist: the meter says how strong, this names which
+  // rule is still unmet, so nobody is left guessing.
+  const signupRules = passwordRuleState(password);
+  const signupRuleItems = [
+    ['At least 8 characters', signupRules.longEnough],
+    ['A letter', signupRules.hasLetter],
+    ['A number', signupRules.hasNumber],
+    ['Not a common password', signupRules.notCommon],
+  ] as const;
 
   const renderAccountSection = () => (
     <div className="space-y-4">
@@ -1391,6 +1440,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             value={email}
             autoComplete="email"
             inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             enterKeyHint="next"
             onChange={(e) => setEmail(e.target.value)}
             onBlur={() => touchField('email')}
@@ -1411,6 +1463,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             maxLength={20}
             value={phone}
             autoComplete="tel"
+            inputMode="tel"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setPhone(e.target.value)}
             onBlur={() => touchField('phone')}
             placeholder="0803 123 4567"
@@ -1422,7 +1478,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           insetLabel="Password"
           htmlFor="password"
           error={fieldErrors.password}
-          extraDescribedBy="password-strength"
+          extraDescribedBy="password-strength signup-password-rules"
         >
           <Input
             inset
@@ -1431,6 +1487,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             minLength={minPasswordLength}
             value={password}
             autoComplete="new-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => touchField('password')}
             placeholder="8+ chars"
@@ -1439,6 +1499,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
                 className={`grid h-11 w-11 place-items-center rounded-full text-ink-3 hover:text-ink cursor-pointer ${focusRing}`}
               >
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -1460,6 +1521,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             minLength={minPasswordLength}
             value={confirmPassword}
             autoComplete="new-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
             onChange={(e) => setConfirmPassword(e.target.value)}
             onBlur={() => touchField('confirmPassword')}
             placeholder="Repeat password"
@@ -1469,8 +1534,31 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       <div className="px-1">
         <PasswordStrengthMeter value={password} labelId="password-strength" showWhenEmpty />
+        <ul
+          id="signup-password-rules"
+          aria-label="Password requirements"
+          className="mt-3 grid grid-cols-1 gap-2 rounded-[16px] bg-surface p-3 shadow-[0_0_0_0.5px_var(--gx-hairline)] sm:grid-cols-2"
+        >
+          {signupRuleItems.map(([label, met]) => (
+            <li
+              key={label}
+              data-rule-met={met ? 'true' : 'false'}
+              className={`flex items-center gap-2 text-[0.8125rem] font-medium ${met ? 'text-brand' : 'text-ink-2'}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${
+                  met ? 'bg-brand-fill text-white' : 'bg-fill text-transparent shadow-[inset_0_0_0_1px_var(--gx-hairline)]'
+                }`}
+              >
+                <Check className="h-3 w-3" strokeWidth={3} />
+              </span>
+              {label}
+            </li>
+          ))}
+        </ul>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-          Use 8+ characters with a capital, a number and a symbol. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'staff ID' : 'matric number'}.
+          Use 8+ characters with at least one letter and one number. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'Staff ID' : 'Matric Number'}.
         </p>
       </div>
     </div>
@@ -1648,7 +1736,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <BadgeCheck className="h-11 w-11" aria-hidden="true" />
               </span>
               <p className="mt-6 text-[12px] font-bold uppercase tracking-[0.08em] text-brand">
-                Signup complete
+                Sign-up complete
               </p>
               <h1 className="mt-2 font-display text-[2.125rem] font-bold leading-[1.08] tracking-[-0.03em] text-ink">
                 Account created
@@ -1702,7 +1790,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       Sign in
                     </h1>
                     <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
-                      Sign in with your matric number, staff ID or email.
+                      Sign in with your Matric Number, Staff ID or email.
                     </p>
                   </div>
 
@@ -1718,7 +1806,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onAnimationEnd={() => setShake(false)}
                     >
                       <Field
-                        label="Matric number, staff ID or email"
+                        label="Matric Number, Staff ID or email"
                         insetLabel="ID"
                         htmlFor="idNumber"
                         error={fieldErrors.idNumber}
@@ -1731,6 +1819,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           maxLength={120}
                           value={idNumber}
                           autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           autoComplete="username"
                           inputMode="text"
                           enterKeyHint="next"
@@ -1740,7 +1830,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             setIdNumber(entryIdentifier(e.target.value, false, true));
                             touchField('idNumber');
                           }}
-                          placeholder="Matric no. or email"
+                          placeholder="UG25/QAT/9101 or email"
                         />
                       </Field>
 
@@ -1757,6 +1847,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           required
                           value={password}
                           autoComplete="current-password"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          enterKeyHint="go"
                           onChange={(e) => setPassword(e.target.value)}
                           onBlur={() => touchField('password')}
                           placeholder="Required"
@@ -1765,6 +1859,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                               type="button"
                               onClick={() => setShowPassword((prev) => !prev)}
                               aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              aria-pressed={showPassword}
                               className={`grid h-11 w-11 place-items-center rounded-full text-ink-3 hover:text-ink cursor-pointer ${focusRing}`}
                             >
                               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -1824,7 +1919,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         Reset password
                       </h1>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-                        Enter your matric number, staff ID or email. We’ll send a link to the recovery email on your account.
+                        Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email. We’ll send a link to the recovery email on your account.
                       </p>
                     </div>
 
@@ -1833,7 +1928,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onAnimationEnd={() => setShake(false)}
                     >
                       <Field
-                        label="Matric number, staff ID or email"
+                        label="Matric Number, Staff ID or email"
                         insetLabel="ID"
                         htmlFor="forgotIdentifier"
                         error={fieldErrors.forgotIdentifier}
@@ -1846,16 +1941,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           maxLength={120}
                           value={forgotIdentifier}
                           autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
                           autoComplete="username"
                           inputMode="text"
-                          enterKeyHint="next"
+                          enterKeyHint="go"
                           
                           onChange={(e) => setForgotIdentifier(entryIdentifier(e.target.value))}
                           onBlur={(e) => {
                             setForgotIdentifier(entryIdentifier(e.target.value, false, true));
                             touchField('forgotIdentifier');
                           }}
-                          placeholder="Matric no. or email"
+                          placeholder="UG25/QAT/9101 or email"
                         />
                       </Field>
                     </div>

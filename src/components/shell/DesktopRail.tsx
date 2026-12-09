@@ -68,7 +68,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
                 if (!active) haptic('light');
                 onSelect(item.id);
               }}
-              className={`group relative flex h-[44px] w-full items-center gap-3 rounded-[12px] px-3.5 text-left text-[15px] transition-colors ${focusRing} ${
+              className={`group relative flex min-h-[44px] w-full items-center gap-3 rounded-[12px] px-3.5 py-2 text-left text-[15px] leading-tight transition-colors ${focusRing} ${
                 active
                   ? 'bg-tint-bg font-semibold text-brand shadow-[inset_0_0_0_0.5px_var(--glass-edge)]'
                   : 'font-medium text-ink-2 hover:bg-fill hover:text-ink'
@@ -81,10 +81,10 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
                 strokeWidth={active ? 2.1 : 1.8}
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <span className="line-clamp-2 min-w-0 flex-1 break-words">{item.label}</span>
               {badge > 0 ? (
                 <span
-                  aria-label={`${badge} unread messages`}
+                  aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
                   className="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-[#ff3b30] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
                 >
                   {badge > 99 ? '99+' : badge}

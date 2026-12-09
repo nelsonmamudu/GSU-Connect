@@ -138,6 +138,9 @@ const RIDES_PAGE_SIZE = 30;
 const CONFESSIONS_PAGE_SIZE = 40;
 const REPORTS_PAGE_SIZE = 30;
 const CHAT_MESSAGES_PAGE_SIZE = 50;
+// Ambient sync ceiling for `chats`/`chat_members` signals. Structural changes
+// are rare, and UI-initiated ones call `refreshChatsNow()` instead of waiting
+// this out — see the create-group / open-or-create-DM paths in ChatsView.
 const CHAT_REFRESH_DEBOUNCE_MS = 15_000;
 
 export interface WorkspacePaginationState {
@@ -504,6 +507,17 @@ function notifyLocalSync(table: string, scopeId?: string) {
       // Ignore listener error
     }
   });
+}
+
+/**
+ * UI-initiated structural change (a chat was just created). Flushes the
+ * workspace chat list immediately instead of waiting out the ambient debounce,
+ * so the new conversation can open as soon as its row arrives. Registered by
+ * the active `subscribeToWorkspaceData` run; a no-op outside one.
+ */
+let forceChatsRefresh: (() => void) | null = null;
+export function refreshChatsNow(): void {
+  forceChatsRefresh?.();
 }
 
 function ensureSharedSyncChannel(): RealtimeChannel {
@@ -5647,6 +5661,16 @@ export function subscribeToWorkspaceData(
     }
   };
 
+  const forceRefreshChats = () => {
+    if (!active) return;
+    if (chatDebounceTimer !== null) {
+      window.clearTimeout(chatDebounceTimer);
+      chatDebounceTimer = null;
+    }
+    refreshChatsImmediate().catch(() => undefined);
+  };
+  forceChatsRefresh = forceRefreshChats;
+
   const refreshChatsDebounced = () => {
     if (!active) return;
     const elapsed = Date.now() - lastChatFetchAt;
@@ -6342,6 +6366,7 @@ export function subscribeToWorkspaceData(
         window.clearTimeout(chatDebounceTimer);
         chatDebounceTimer = null;
       }
+      if (forceChatsRefresh === forceRefreshChats) forceChatsRefresh = null;
       unsubSync();
       supabase.removeChannel(workspaceChannel);
       if (dmGroupMsgChannel) {
@@ -6755,44 +6780,6 @@ export function subscribeToVoiceCall(
   };
 }
 
-export interface EntryConfig {
-  graduationClassYear: number;
-  sessionLabel?: string;
-}
-
-/**
- * Graduate cohort and session hint for the auth screens. Both come from the
- * server so the class year is configuration rather than a bundled constant.
- * Returns null when the RPC is unavailable — callers keep their shipped default.
- */
-export async function fetchEntryConfig(): Promise<EntryConfig | null> {
-  try {
-    const { data, error } = await supabase.rpc('entry_config');
-    if (error || !data || typeof data !== 'object') return null;
-    const record = data as { graduationClassYear?: unknown; sessionLabel?: unknown };
-    const year = Number(record.graduationClassYear);
-    if (!Number.isFinite(year) || year <= 2000) return null;
-    const label = record.sessionLabel;
-    return {
-      graduationClassYear: Math.trunc(year),
-      sessionLabel: typeof label === 'string' && label ? label : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Older deployments only expose `session_end_year`. Used as a label-only
- * fallback so the class year is never guessed from the session.
- */
-export async function fetchSessionEndYear(): Promise<number | null> {
-  try {
-    const { data, error } = await supabase.rpc('session_end_year');
-    if (error) return null;
-    const year = Number(data);
-    return Number.isFinite(year) && year > 2000 ? Math.trunc(year) : null;
-  } catch {
-    return null;
-  }
-}
+// Kept as a re-export so existing imports keep working; the implementation
+// lives in entryConfig.ts so the entry chunk does not drag the workspace in.
+export { fetchEntryConfig, fetchSessionEndYear, type EntryConfig } from './entryConfig';
