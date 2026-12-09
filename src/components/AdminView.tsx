@@ -119,6 +119,17 @@ type AdminSubTab =
   | 'settings'
   | 'crashes';
 
+/** "960h" means nothing to a person. Say "5 weeks", and keep the exact count
+ *  only while it is still small enough to act on. */
+function ageLabel(hours: number): string {
+  if (hours < 1) return 'under an hour';
+  if (hours < 24) return `${Math.round(hours)}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 14) return `${days} ${days === 1 ? 'day' : 'days'}`;
+  const weeks = Math.floor(days / 7);
+  return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+}
+
 function reviewFailure(err: unknown): string {
   const message = err && typeof err === 'object' && 'message' in err ? String(err.message) : '';
   if (/not authorized|review not permitted|permission denied/i.test(message)) return 'You cannot review this request. Check your review scope and whether the request is still pending.';
@@ -1024,11 +1035,14 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
       {/* Sub-navigation */}
       <div className="space-y-2">
+        {/* Eight sections in a two-column grid read as a table with missing
+            cells. One scrolling row of pills keeps the order obvious. */}
         <Tabs<AdminSubTab>
           label="Admin sections"
           value={subTab}
           onChange={setSubTab}
           tabs={adminTabs}
+          scroll
         />
         {currentUser.role==='class_rep' && (
           <div className="space-y-2">
@@ -1119,7 +1133,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
               <p className="text-xs text-ink-muted tabular-nums">
                 Showing {visiblePending.length} of {pendingSummary.total}
                 {pendingSummary.oldestWaitingHours !== null &&
-                  ` · oldest waiting ${pendingSummary.oldestWaitingHours}h`}
+                  ` · oldest waiting ${ageLabel(pendingSummary.oldestWaitingHours)}`}
               </p>
             </div>
           )}
