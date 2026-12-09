@@ -371,15 +371,30 @@ const personalSchedule = [
 
 /** Mutations the UI performs during a tour: keep them in memory. */
 const ARRAY_TABLES = { messages, chats, chatMembers, announcements, events, resources, confessions, reports, notifications, people, profiles: people, public_profiles: people, confessionUpvotes, pollVotes, postReplies, postReplyLikes, eventRsvps, personalSchedule };
+// handleMutation is called with the snake_case REST table name; the in-memory
+// stores are camelCase variables, so bridge the two or writes to multiword
+// tables silently no-op (e.g. chat_members PATCH never landed).
+const SNAKE_CASE_TABLES = {
+  chat_members: chatMembers,
+  post_replies: postReplies,
+  poll_votes: pollVotes,
+  confession_upvotes: confessionUpvotes,
+  post_reply_likes: postReplyLikes,
+  event_rsvps: eventRsvps,
+  personal_schedule: personalSchedule,
+};
+const tableStore = (table) => ARRAY_TABLES[table] ?? SNAKE_CASE_TABLES[table];
 
 function handleMutation(table, body, method, url) {
   const rows = body ? (Array.isArray(body) ? body : [body]) : [];
-  const store = ARRAY_TABLES[table];
+  const store = tableStore(table);
   if (method === 'PATCH' || method === 'PUT') {
-    if (!store) return rows[0] ?? {};
+    if (!store) return [];
+    const patch = rows[0] ?? {};
     const targets = new Set(applyQuery(store, url));
-    for (const row of store) if (targets.has(row)) Object.assign(row, rows[0] ?? {});
-    return rows[0] ?? {};
+    const patched = [];
+    for (const row of store) if (targets.has(row)) { Object.assign(row, patch); patched.push(row); }
+    return patched;
   }
   if (method === 'DELETE') {
     if (!store) return null;
@@ -405,6 +420,22 @@ function handleMutation(table, body, method, url) {
   if (table === 'chats') {
     const row = { id: `c-${Date.now()}`, created_at: new Date().toISOString(), ...rows[0] };
     chats.unshift(row);
+    return row;
+  }
+  // Generic insert/upsert for any mapped store: previously every table not
+  // named above returned its body without persisting it.
+  if (store) {
+    const row = { created_at: new Date().toISOString(), ...rows[0] };
+    if (table === 'chat_members') {
+      const key = `${row.user_id}::${row.chat_id}`;
+      const existing = store.find((r) => `${r.user_id}::${r.chat_id}` === key);
+      if (existing) { Object.assign(existing, row); return existing; }
+      delete row.id;
+      store.push(row);
+      return row;
+    }
+    if (!row.id) row.id = `${table}-${Date.now()}`;
+    store.unshift(row);
     return row;
   }
   return rows[0] ?? null;

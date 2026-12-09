@@ -17,6 +17,35 @@ import { UserAvatar } from './UserAvatar';
 import { GlassSheet } from './ui/Glass';
 import { SheetPicker } from './ui/SheetPicker';
 
+interface GroupDraft {
+  name: string;
+  scopeType: CustomGroupScope;
+  department: string;
+  level: AcademicLevel;
+}
+
+const draftKey = (uid: string) => `gsu_group_draft:${uid}`;
+
+function readDraft(uid: string): GroupDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(uid));
+    if (!raw) return null;
+    const d = JSON.parse(raw) as GroupDraft;
+    return d && typeof d.name === 'string' ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(uid: string, draft: GroupDraft | null): void {
+  try {
+    if (draft) window.sessionStorage.setItem(draftKey(uid), JSON.stringify(draft));
+    else window.sessionStorage.removeItem(draftKey(uid));
+  } catch {
+    // Private mode or quota exceeded — the draft is a nicety, not critical.
+  }
+}
+
 interface CreateGroupModalProps {
   currentUser: AppUser;
   departments: DepartmentItem[];
@@ -42,17 +71,24 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
   const isAdmin = isAdminUser(currentUser);
   const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
-  const [name, setName] = useState('');
-  const [scopeType, setScopeType] = useState<CustomGroupScope>(isAdmin ? 'all' : 'invited');
-  const [department, setDepartment] = useState(
-    currentUser.department || departments[0]?.name || 'Computer Science'
+  const [draft] = useState<GroupDraft | null>(() => readDraft(currentUser.uid));
+  const [name, setName] = useState(draft?.name || '');
+  const [scopeType, setScopeType] = useState<CustomGroupScope>(
+    draft?.scopeType || (isAdmin ? 'all' : 'invited')
   );
-  const [level, setLevel] = useState<AcademicLevel>('100');
+  const [department, setDepartment] = useState(
+    draft?.department || currentUser.department || departments[0]?.name || 'Computer Science'
+  );
+  const [level, setLevel] = useState<AcademicLevel>(draft?.level || '100');
   const [memberSearch, setMemberSearch] = useState('');
   const [remoteMembers, setRemoteMembers] = useState<AppUser[] | null>(null);
   const [selectedUids, setSelectedUids] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    writeDraft(currentUser.uid, { name, scopeType, department, level });
+  }, [name, scopeType, department, level, currentUser.uid]);
 
   useEffect(() => {
     const trimmed = memberSearch.trim();
@@ -141,9 +177,17 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         invitedUsers,
         allApprovedUsers: approvedUsers,
       });
+      writeDraft(currentUser.uid, null);
       onCreated(chatId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create group.');
+      const raw = err instanceof Error ? err.message : '';
+      const offline =
+        !navigator.onLine || /failed to fetch|networkerror|load failed|typeerror/i.test(raw);
+      setError(
+        offline
+          ? 'You appear to be offline. Check your connection and try again.'
+          : raw || 'Unable to create group.'
+      );
     } finally {
       setBusy(false);
     }

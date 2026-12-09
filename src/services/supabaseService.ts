@@ -138,7 +138,10 @@ const RIDES_PAGE_SIZE = 30;
 const CONFESSIONS_PAGE_SIZE = 40;
 const REPORTS_PAGE_SIZE = 30;
 const CHAT_MESSAGES_PAGE_SIZE = 50;
-const CHAT_REFRESH_DEBOUNCE_MS = 15_000;
+// Chat/membership changes are structural (created, renamed, pinned, muted) and
+// rare, so a short trailing debounce is safe and keeps the list truthful. The
+// old 15s ceiling left brand-new groups invisible for up to half a minute.
+const CHAT_REFRESH_DEBOUNCE_MS = 2_500;
 
 export interface WorkspacePaginationState {
   hasMoreApprovedUsers: boolean;

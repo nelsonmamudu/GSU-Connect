@@ -2993,7 +2993,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <div
         ref={listColRef}
         className={`flex flex-col gap-3 min-w-0 ${
-          activeChat ? 'hidden xl:flex' : 'flex'
+          activeChatId ? 'hidden xl:flex' : 'flex'
         }`}
       >
         {/* Split view with an open thread on xl keeps a compact list title;
@@ -3453,12 +3453,33 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <div
         ref={threadColRef}
         className={`@container relative min-w-0 flex-col overflow-hidden bg-bg xl:border xl:border-line xl:bg-surface ${
-          activeChat
+          activeChatId
             ? 'flex h-[100dvh] xl:h-[calc(100dvh-2rem)] xl:rounded-card'
             : 'hidden xl:flex xl:h-[calc(100dvh-2rem)] xl:rounded-card'
         }`}
       >
         {!activeChat ? (
+          activeChatId ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+              <div
+                className="h-12 w-12 animate-spin rounded-full border-2 border-line border-t-brand"
+                aria-hidden="true"
+              />
+              <h3 className="text-[19px] font-medium text-ink">Opening conversation…</h3>
+              <p className="max-w-xs text-[14px] leading-relaxed text-ink-2">
+                Just a moment while we sync your new chat.
+              </p>
+              <button
+                type="button"
+                onClick={() => onSelectChat(null)}
+                aria-label="Back to chats"
+                className="gx-press mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Back to chats
+              </button>
+            </div>
+          ) : (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-brand-soft text-brand-ink">
               <MessageSquare className="h-7 w-7" aria-hidden="true" />
@@ -3470,6 +3491,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               Choose your class room, a group, or a direct message to start chatting in real time.
             </p>
           </div>
+          )
         ) : (
           <>
             {/* §08 Conversation Header — floating glass bar, solid fallback */}
