@@ -43,13 +43,11 @@
 -- ROLLBACK: restore can_manage_user, can_moderate_user and can_assign_role from
 -- 20261125_clean_role_scope_hierarchy_v3.sql (can_moderate_user from
 -- 20261220_capability_grants.sql), and effective_roles/actor_scope from
--- 20261220_capability_grants.sql. Then, only deliberately:
---   grant execute on function public.claim_review_decision_emails(integer) to authenticated;
---   grant execute on function public.complete_review_decision_email(bigint, text, text) to authenticated;
---   grant execute on function public.review_decision_email_stats() to authenticated;
---   grant execute on function public.anonymize_expired_accounts() to authenticated;
--- The grant alone re-creates the disclosure, so do not roll back the guards
--- without the grant on purpose.
+-- 20261220_capability_grants.sql.
+--
+-- Re-granting EXECUTE on the four review-queue functions to `authenticated` is
+-- a separate, deliberate step. The grant alone re-creates the disclosure, so do
+-- not do it without meaning to.
 
 begin;
 
