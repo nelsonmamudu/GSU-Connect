@@ -216,7 +216,10 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         <button
           type="submit"
           form="create-group-form"
-          disabled={busy}
+          /* Prototype parity: a group cannot be created unnamed, so the action
+             stays visibly disabled until there is a name to create it with
+             instead of failing after the tap. */
+          disabled={busy || !name.trim()}
           className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
         >
           {busy ? 'Creating…' : 'Create'}
@@ -242,16 +245,21 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
           </div>
 
           <div>
-            <span className="block text-xs font-semibold text-ink-soft mb-1.5">
-              Who should be in this group?
-            </span>
-            {!isAdmin && (
+            {/* A student only ever has one scope — private, invite-only — so a
+                "choice" of one rendered as a lone green card that asks a
+                question the reader cannot answer. Show the explanation only,
+                and keep the picker for admins, who really do choose. */}
+            {isAdmin ? (
+              <span className="block text-xs font-semibold text-ink-soft mb-1.5">
+                Who should be in this group?
+              </span>
+            ) : (
               <p className="mb-2 text-[12px] leading-snug text-ink-muted">
                 Groups you create are private. Invite the people you want, and share the
                 invite link with anyone else.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-2">
+            <div className={isAdmin ? 'grid grid-cols-2 gap-2' : 'hidden'}>
               {scopeOptions.map((opt) => {
                 const active = scopeType === opt.id;
                 return (
