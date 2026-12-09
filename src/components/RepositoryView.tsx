@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { friendlyEntryError } from '../utils/entryErrors';
 import {
   BookOpen,
   CheckCircle2,
@@ -443,7 +444,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       );
       setUploadOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to upload resource.');
+      setFormError(friendlyEntryError(err, 'The upload did not finish. Check your connection and try again.'));
     } finally {
       setUploading(false);
     }

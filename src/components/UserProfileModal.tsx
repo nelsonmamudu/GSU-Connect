@@ -32,6 +32,7 @@ import {
   UserRole,
   UserStatus,
 } from '../types';
+import { friendlyEntryError } from '../utils/entryErrors';
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount, useIsCurrentUserFounder } from '../hooks/useFounder';
 import { UserAvatar } from './UserAvatar';
@@ -166,7 +167,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         nextShouldBlock ? `${targetUser.fullName} blocked.` : `${targetUser.fullName} unblocked.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update block status.');
+      setErrorMsg(friendlyEntryError(err, 'Could not update the block. Check your connection and try again.'));
     } finally {
       setBlockingBusy(false);
     }

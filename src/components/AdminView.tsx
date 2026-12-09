@@ -65,6 +65,7 @@ import {
 import { CreateGroupModal } from './CreateGroupModal';
 import { RoleBadge } from './RoleBadge';
 import { RolesView } from './RolesView';
+import { friendlyEntryError } from '../utils/entryErrors';
 import { UserAvatar } from './UserAvatar';
 import { Alert } from './ui/Alert';
 import { Badge } from './ui/Badge';
@@ -365,7 +366,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   async function issueInvite() {
     const { data, error } = await supabase.rpc('issue_entry_invite');
     if (error) {
-      setAdminError(error.message);
+      setAdminError(friendlyEntryError(error, 'That action did not go through. Try again, or sign in again if it keeps failing.'));
       return;
     }
     const link = new URL('/', location.origin);
@@ -1732,7 +1733,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                             const { data, error } = await supabase.rpc('manage_rep_invite', {
                               rep_id: user.uid,
                             });
-                            if (error) setAdminError(error.message);
+                            if (error) setAdminError(friendlyEntryError(error, 'That action did not go through. Try again, or sign in again if it keeps failing.'));
                             else {
                               const link = new URL('/', location.origin);
                               link.searchParams.set('invite', data);
