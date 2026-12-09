@@ -2520,7 +2520,15 @@ function MainApp() {
           </div>
         )}
 
-          <main className="flex w-full flex-1 flex-col bg-transparent">
+          <main
+            /* The floating tab bar overlays the tail of the page. A tall tab
+               (Pulse, People) scrolls past it, but a short one — Market and
+               Rides are a single "coming soon" panel — collapses to its
+               content, so its last card ends flush under the bar with no way
+               to scroll it clear. Reserve the bar's height on the column
+               itself, not only as padding inside each tab. */
+            className="flex w-full flex-1 flex-col bg-transparent pb-[calc(9rem+env(safe-area-inset-bottom))] min-[1000px]:pb-0"
+          >
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
               <React.Suspense fallback={<ShellSkeleton label="Loading verification requests…" rows={3} />}>
