@@ -679,7 +679,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Post"
-        variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar
