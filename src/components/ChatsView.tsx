@@ -2811,6 +2811,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </span>
           </span>
         </button>
+          {/* Keyboard/switch users have no swipe or long-press, so the sheet
+              needs a real tab stop. Touch phones stay prototype-faithful
+              (swipe + long-press only); pointer devices keep the affordance. */}
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setContextChatId(chat.id);
+            }}
+            aria-label={`Conversation options for ${title}`}
+            className="gx-press hidden min-h-[76px] w-12 shrink-0 place-items-center text-ink-2 transition-colors hover:text-ink [@media(hover:hover)]:grid"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
       </SwipeRow>
     );
