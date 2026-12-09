@@ -1,4 +1,5 @@
 import type { ReplyTarget } from '../types';
+import { OUTBOX_PREFIX } from './textOutboxPrivacy';
 
 /** Pending text is stored locally until it is accepted or the user deletes it. */
 export interface OutboxMessage {
@@ -12,7 +13,6 @@ export interface OutboxMessage {
   state: 'waiting' | 'sending' | 'failed';
 }
 
-export const OUTBOX_PREFIX = 'gsu_text_outbox_';
 export const OUTBOX_MAX_MESSAGES = 50;
 export const OUTBOX_MAX_TEXT_LENGTH = 2000; // The existing database limit.
 const MAX_ATTEMPTS = 3;
