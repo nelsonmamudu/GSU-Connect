@@ -552,6 +552,7 @@ export function PushedShellLayer({
             pendingCount={pendingCount}
             postReturnTab={postReturnTab}
             pushReturnTab={pushReturnTab}
+            noticeOpen={Boolean(displayed.routes.focusedNoticeId)}
           />
           <PushedRoutes {...displayed.routes} activeTab={displayed.tab} />
         </div>
@@ -643,6 +644,8 @@ interface PushedHeaderProps {
   pendingCount: number;
   postReturnTab: 'pulse' | 'search';
   pushReturnTab: 'campus' | 'explore';
+  /** Which notice is open, so the header can title the reading page. */
+  noticeOpen?: boolean;
 }
 
 function PushedHeader({
@@ -659,13 +662,14 @@ function PushedHeader({
   pendingCount,
   postReturnTab,
   pushReturnTab,
+  noticeOpen = false,
 }: PushedHeaderProps) {
   if (tab === 'announcements') {
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Notice board"
-        subtitle="For your faculty, department and level"
+        title={noticeOpen ? 'Notice' : 'Notice board'}
+        subtitle={noticeOpen ? undefined : 'For your faculty, department and level'}
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}

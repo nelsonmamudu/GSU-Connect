@@ -78,6 +78,8 @@ export interface PushedRoutesProps {
     nonce: number;
   } | null;
   focusedNoticeId: string | null;
+  /** Opens or closes the notice reading page (null returns to the board). */
+  onOpenNoticeDetail: (noticeId: string | null) => void;
   noticeComposeNonce: number;
   calendarEvents: CalendarEvent[];
   scheduleComposeNonce: number;
@@ -174,6 +176,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           {...more('hasMoreAnnouncements')}
           isFounder={p.isFounder}
           focusNoticeId={p.focusedNoticeId}
+          onOpenNotice={p.onOpenNoticeDetail}
           composeNonce={p.noticeComposeNonce}
         />
       </React.Suspense>

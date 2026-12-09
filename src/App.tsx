@@ -2135,6 +2135,11 @@ function MainApp() {
     myAnnouncements: myAnnouncements,
     announcementFilterPreset: announcementFilterPreset,
     focusedNoticeId: focusedNoticeId,
+    onOpenNoticeDetail: (noticeId: string | null) => {
+      haptic('light');
+      setFocusedNoticeId(noticeId);
+      if (noticeId) window.scrollTo({ top: 0 });
+    },
     noticeComposeNonce: noticeComposeNonce,
     calendarEvents: mergedCalendarEvents,
     scheduleComposeNonce: scheduleComposeNonce,

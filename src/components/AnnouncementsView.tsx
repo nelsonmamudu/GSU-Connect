@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronLeft,
   Copy,
   FileText,
   Megaphone,
@@ -60,8 +61,13 @@ interface AnnouncementsViewProps {
   loadingMore?: boolean;
   onLoadMore?: () => void;
   isFounder?: boolean;
-  /** A notice a notification pointed at: scroll it into view and ring it once. */
+  /**
+   * Which notice is open. Also the route for "Notice detail" — set it to an id
+   * to open the reading page, null to return to the board.
+   */
   focusNoticeId?: string | null;
+  /** Set the open notice; null returns to the board. */
+  onOpenNotice?: (noticeId: string | null) => void;
   /** Incremented by Create → Notice to open the composer when permitted. */
   composeNonce?: number;
 }
@@ -97,6 +103,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onLoadMore,
   isFounder = false,
   focusNoticeId = null,
+  onOpenNotice,
   composeNonce = 0,
 }) => {
   const [filter, setFilter] = useState<
@@ -547,6 +554,110 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       : []),
   ];
 
+  /**
+   * Prototype parity: a notice opens as its own reading page — scope, a large
+   * serif headline, the author, the full body and one primary Acknowledge —
+   * instead of being truncated to three lines forever. `focusNoticeId` doubles
+   * as the route here, so notification deep links land on the page too.
+   */
+  const detailNotice = focusNoticeId
+    ? announcements.find((a) => a.id === focusNoticeId) ?? null
+    : null;
+
+  if (detailNotice) {
+    const d = detailNotice;
+    const mine = Boolean(ackState[d.id]?.mine);
+    const busy = ackBusy === d.id;
+    return (
+      <div className="mx-auto w-full max-w-[720px] space-y-4 bg-transparent">
+        <button
+          type="button"
+          onClick={() => onOpenNotice?.(null)}
+          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-brand"
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          All notices
+        </button>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <span
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
+              d.audienceKind === 'faculty'
+                ? 'bg-sky-soft text-sky-ink'
+                : d.audienceKind === 'department'
+                  ? 'bg-brand-soft text-brand-ink'
+                  : d.audienceKind === 'level'
+                    ? 'bg-gold-soft text-gold-ink'
+                    : 'bg-ink text-bg'
+            }`}
+          >
+            {d.audienceKind ? ANNOUNCEMENT_AUDIENCE_LABELS[d.audienceKind] : d.scope}
+          </span>
+          <span className="text-ink-muted">{formatDateTime(d.createdAt)}</span>
+        </div>
+
+        {/* type-allow: official-notice-headline */}
+        <h1 className="font-serif text-[30px] font-semibold leading-[1.15] tracking-[-0.01em] text-ink">
+          {d.title}
+        </h1>
+
+        <div className="flex items-center gap-2.5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-bold text-brand-ink">
+            {(d.authorName || 'GSU').slice(0, 2).toUpperCase()}
+          </span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+              <span className="truncate">{d.authorName}</span>
+              {d.authorRole ? <RoleBadge role={d.authorRole} /> : null}
+            </span>
+            <span className="block text-[13px] text-ink-muted">Official notice</span>
+          </span>
+        </div>
+
+        <p className="whitespace-pre-wrap text-[16px] leading-relaxed text-ink-body">{d.body}</p>
+
+        {d.mediaUrl && d.mediaType === 'image' && (
+          <MediaImage
+            src={attachmentUrls[d.id] || ''}
+            alt={`Attachment on ${d.title}`}
+            displayWidth={720}
+            className="max-h-96 w-full rounded-2xl border border-line object-cover"
+          />
+        )}
+        {d.mediaUrl && d.mediaType === 'pdf' && (
+          <a
+            href={attachmentUrls[d.id]}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-[44px] items-center gap-2 rounded-xl border border-line bg-sunken px-3 text-[14px] font-semibold text-ink-soft"
+          >
+            <FileText className="h-4 w-4 shrink-0 text-brand" />
+            <span className="truncate">Open attached PDF</span>
+          </a>
+        )}
+
+        {d.authorId !== currentUser.uid && (
+          <button
+            type="button"
+            disabled={busy || mine}
+            aria-pressed={mine}
+            onClick={() => void handleAcknowledge(d)}
+            className={`mt-1 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-bold transition-colors ${
+              mine ? 'chip-selected cursor-default' : 'bg-brand text-on-brand hover:bg-brand-strong'
+            }`}
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            {mine ? 'Acknowledged' : busy ? 'Saving…' : 'Acknowledge'}
+          </button>
+        )}
+
+        {d.expiresAt && (
+          <p className="text-[13px] text-ink-muted">Until {formatDateTime(d.expiresAt)}</p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 bg-transparent">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -785,7 +896,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   </div>
 
                   {/* type-allow: official-notice-headline */}
-                  <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</h2>
+                  <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">
+                    {onOpenNotice ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenNotice(item.id)}
+                        className="gx-post-body block w-full min-h-[44px] text-left"
+                      >
+                        {item.title}
+                      </button>
+                    ) : (
+                      item.title
+                    )}
+                  </h2>
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-2">
                     {item.body}
                   </p>
