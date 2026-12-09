@@ -52,6 +52,14 @@ import type { BoardState } from '../lib/campusEngagement';
 
 export type { AppTheme };
 
+/** What each badge family means, shown under the badge detail. */
+const BADGE_FAMILY_COPY: Record<BadgeFamily, string> = {
+  academic: 'Academic badges follow study contributions — the materials and answers that help your cohort pass.',
+  social: 'Social badges follow activity on Pulse, where the campus talks to itself.',
+  consistency: 'Consistency badges follow streaks: showing up on consecutive days, early or late.',
+  service: 'Service badges are for the people who keep the campus informed — notices and class reps.',
+};
+
 const FAMILY_BADGE: Record<BadgeFamily, { icon: typeof BookOpen; tone: IconTileTone }> = {
   academic: { icon: BookOpen, tone: 'blue' },
   social: { icon: Users, tone: 'green' },
@@ -102,6 +110,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'league' | 'highlights' | null>(null);
+  /** Badge open in the detail sheet; its evidence lives only here, never in a tooltip. */
+  const [openBadgeId, setOpenBadgeId] = useState<string | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -198,6 +208,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const allBadges = engagementData?.badges ?? [];
   const unlockedBadges = allBadges.filter((b) => b.unlocked);
   const nextBadge = allBadges.find((b) => !b.unlocked);
+  const openBadge = allBadges.find((b) => b.id === openBadgeId) ?? null;
   const compactPoints =
     deptPoints >= 1000 ? `${(deptPoints / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(deptPoints);
   const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
@@ -383,11 +394,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               const isVerified = badge.id.includes('verif');
               const pct = badge.unlocked ? 100 : badge.progress ?? 0;
               return (
-                <div
+                <button
                   key={badge.id}
-                  title={`${badge.name} — ${badge.evidence}`}
-                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${pct}% · ${badge.evidence}`}`}
-                  className={`flex w-[104px] shrink-0 flex-col items-center rounded-[22px] bg-surface p-3 text-center ring-[0.5px] ring-line ${
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setOpenBadgeId(badge.id);
+                  }}
+                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${pct}% · ${badge.evidence}`}. Open details`}
+                  className={`gx-press flex min-h-[44px] w-[104px] shrink-0 flex-col items-center rounded-[22px] bg-surface p-3 text-center ring-[0.5px] ring-line ${
                     badge.unlocked ? '' : 'opacity-85'
                   }`}
                 >
@@ -415,7 +430,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -693,6 +708,81 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <ListRow key={item.label} icon={item.icon} tone="gold" title={item.label} />
           ))}
         </ListGroup>
+      </GlassSheet>
+
+      {/* Badge detail. The evidence line used to exist only inside a `title`
+          tooltip, which a thumb can never read; a locked badge now explains
+          exactly what unlocks it and how far along the reader is. */}
+      <GlassSheet
+        open={Boolean(openBadge)}
+        onClose={() => setOpenBadgeId(null)}
+        title="Badge"
+      >
+        {openBadge && (
+          <div className="space-y-4 pb-2">
+            <div className="flex flex-col items-center text-center">
+              <IconTile
+                icon={
+                  openBadge.unlocked
+                    ? openBadge.id.includes('verif')
+                      ? BadgeCheck
+                      : FAMILY_BADGE[openBadge.family].icon
+                    : Lock
+                }
+                tone={openBadge.unlocked ? FAMILY_BADGE[openBadge.family].tone : 'gray'}
+                size="xl"
+                className={openBadge.unlocked ? '' : 'opacity-80'}
+              />
+              <p className="mt-3 text-[19px] font-bold leading-tight text-ink">{openBadge.name}</p>
+              <span
+                className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.06em] ${
+                  openBadge.unlocked
+                    ? 'bg-brand-subtle text-brand-strong'
+                    : 'bg-fill text-ink-2'
+                }`}
+              >
+                {openBadge.unlocked ? 'Unlocked' : 'Locked'}
+              </span>
+            </div>
+
+            <div className="rounded-[16px] border border-line bg-surface p-3.5">
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+                {openBadge.unlocked ? 'How you earned it' : 'How to unlock it'}
+              </p>
+              <p className="mt-1 text-[14px] font-medium leading-snug text-ink">
+                {openBadge.evidence}
+              </p>
+
+              <div className="mt-3">
+                <div className="mb-1 flex items-center justify-between text-[12px] font-semibold text-ink-muted">
+                  <span>Progress</span>
+                  <span className="tabular-nums">
+                    {openBadge.unlocked ? '100' : openBadge.progress ?? 0}%
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={openBadge.unlocked ? 100 : openBadge.progress ?? 0}
+                  aria-label={`${openBadge.name} progress`}
+                  className="h-2 w-full overflow-hidden rounded-full bg-fill"
+                >
+                  <div
+                    className={`h-full rounded-full ${
+                      openBadge.unlocked ? 'bg-brand-fill' : 'bg-gold-fill'
+                    }`}
+                    style={{ width: `${openBadge.unlocked ? 100 : openBadge.progress ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[12px] leading-snug text-ink-muted">
+              {BADGE_FAMILY_COPY[openBadge.family]}
+            </p>
+          </div>
+        )}
       </GlassSheet>
 
       <EditProfileSheet
