@@ -448,3 +448,140 @@ export async function testReviewQueueAndScopeRpcs() {
       'actor_scope keep their client grant but refuse another account id with 42501 while service_role passes.'
   );
 }
+
+// ---------------------------------------------------------------------------
+// can_manage_user / can_moderate_user / can_assign_role.
+//
+// 20261252 carries the guards that 20261250 could not deliver to the live
+// project (the 20261250 filename was already recorded there). The three
+// helpers take an actor id and answer about it, so a signed-in caller could
+// probe another account's role tier. Own id or service_role passes, anything
+// else raises 42501. can_review, can_submit_notice and the two review
+// predicates take no actor id and are covered by the comment in the migration,
+// not by a guard.
+// ---------------------------------------------------------------------------
+export async function testScopeHelperGuards() {
+  const db = new PGlite();
+  const superq = (s) => db.exec(`reset role;${s}`);
+  const val = async (q) => {
+    await db.exec('reset role');
+    const row = (await db.query(q)).rows[0];
+    return row ? Object.values(row)[0] : undefined;
+  };
+  const asUser = async (uid) => {
+    await db.exec(
+      `reset role;set request.jwt.claims='${JSON.stringify({ sub: uid, role: 'authenticated' })}';set role authenticated`
+    );
+  };
+  const asService = async () => {
+    await db.exec(`reset role;set request.jwt.claims='${JSON.stringify({ role: 'service_role' })}';set role service_role`);
+  };
+
+  await superq(`
+    create role authenticated;
+    create role anon;
+    create role service_role;
+    create schema auth;
+    create function auth.jwt() returns jsonb language sql stable
+      as $$select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)$$;
+    create function auth.uid() returns uuid language sql stable
+      as $$select nullif(auth.jwt()->>'sub', '')::uuid$$;
+
+    create table public.profiles (id uuid primary key, role text, status text,
+      faculty text, department text, level text);
+    insert into public.profiles values
+      ('${alice}', 'student', 'approved', 'Science', 'Physics', '200'),
+      ('${bob}', 'dept_admin', 'approved', 'Science', 'Physics', null);
+
+    create function public.has_capability(c text, tier text, v text, actor uuid default null)
+      returns boolean language sql stable as $$ select false $$;
+
+    -- 20261252 also re-asserts the four review-queue revokes; they only have to
+    -- exist here.
+    create function public.claim_review_decision_emails(p_limit integer default 50)
+      returns table (id bigint) language sql security definer set search_path = '' as $$ select 1::bigint $$;
+    create function public.complete_review_decision_email(p_id bigint, p_status text, p_error text default null)
+      returns void language plpgsql security definer set search_path = '' as $$ begin return; end $$;
+    create function public.review_decision_email_stats()
+      returns jsonb language sql security definer set search_path = '' as $$ select '{}'::jsonb $$;
+    create function public.anonymize_expired_accounts()
+      returns integer language sql security definer set search_path = '' as $$ select 0 $$;
+
+    -- The pre-fix helpers, as production has them: the actor comes from the
+    -- argument with no caller check.
+    create function public.can_manage_user(actor_id uuid, target_id uuid)
+      returns boolean language sql stable security definer set search_path = '' as $$
+      select actor_id is not null and target_id is not null and actor_id <> target_id
+         and exists (select 1 from public.profiles actor join public.profiles target
+                       on target.id = target_id
+                      where actor.id = actor_id and actor.status = 'approved'
+                        and (actor.role = 'founder'
+                             or (actor.role = 'dept_admin'
+                                 and target.role in ('class_rep','student','alumni')
+                                 and lower(btrim(actor.department)) = lower(btrim(coalesce(target.department, '')))))) $$;
+    create function public.can_moderate_user(actor_id uuid, target_id uuid)
+      returns boolean language sql stable security definer set search_path = '' as $$
+      select public.can_manage_user(actor_id, target_id) $$;
+    create function public.can_assign_role(actor_id uuid, target_id uuid, new_role text)
+      returns boolean language sql stable security definer set search_path = '' as $$
+      select public.can_manage_user(actor_id, target_id)
+         and exists (select 1 from public.profiles target where target.id = target_id) $$;
+  `);
+
+  // --- the leak, before 20261252 ------------------------------------------
+  await asUser(bob);
+  assert.equal(
+    await val(`select public.can_manage_user('${alice}', '${bob}')`),
+    false,
+    'the pre-fix can_manage_user answers for a foreign actor — if this fails the fixture is wrong'
+  );
+  await superq('select 1');
+
+  // --- the fix ------------------------------------------------------------
+  await superq('set check_function_bodies = off');
+  const guard = readFileSync(new URL('../migrations/20261252_guard_scope_helpers.sql', import.meta.url), 'utf8');
+  await superq(guard);
+
+  await asUser(bob);
+  for (const [call, label] of [
+    [`select public.can_manage_user('${alice}', '${bob}')`, 'can_manage_user'],
+    [`select public.can_moderate_user('${alice}', '${bob}')`, 'can_moderate_user'],
+    [`select public.can_assign_role('${alice}', '${bob}', 'student')`, 'can_assign_role'],
+  ]) {
+    await assert.rejects(
+      db.query(call),
+      /You can only check your own access/,
+      `${label} must refuse a foreign actor id`
+    );
+  }
+
+  // Own actor id still answers, so the RLS policy and client paths keep working.
+  assert.equal(await val(`select public.can_manage_user('${bob}', '${alice}')`), true);
+  assert.equal(
+    await val(`select public.can_assign_role('${bob}', '${alice}', 'student')`),
+    true,
+    'a dept admin may still assign a scoped role to a student in their department'
+  );
+  await superq('select 1');
+
+  // service_role keeps the server-side path (cron, Edge Functions).
+  await asService();
+  assert.equal(await db.query(`select public.can_manage_user('${alice}', '${bob}')`).then(() => true), true);
+  await superq('select 1');
+
+  // Idempotent: a second apply changes nothing and the refusal still holds.
+  await superq(guard);
+  await asUser(bob);
+  await assert.rejects(
+    db.query(`select public.can_manage_user('${alice}', '${bob}')`),
+    /You can only check your own access/,
+    '20261252 must be safe to apply twice'
+  );
+  await superq('select 1');
+
+  await db.close();
+  console.log(
+    'Scope helper guards: can_manage_user, can_moderate_user and can_assign_role refuse a foreign actor id ' +
+      'with 42501 after 20261252, while the caller’s own id and service_role still pass; applying the file twice is safe.'
+  );
+}
