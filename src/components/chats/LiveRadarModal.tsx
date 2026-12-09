@@ -64,19 +64,20 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="sheet-rise max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] border border-line bg-surface p-5 shadow-overlay sm:max-w-lg sm:rounded-[32px] sm:p-6"
+        className="sheet-rise max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] border border-line bg-surface p-5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-overlay sm:max-w-lg sm:rounded-[32px] sm:p-6"
       >
+        <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-ink-3/40" />
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand dark:bg-brand-subtle/70">
-              <Radio className="h-5 w-5" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-brand-subtle text-brand dark:bg-brand-subtle/70">
+              <Radio className="h-[18px] w-[18px]" />
             </span>
-            <div>
-              <h3 className="text-base font-bold text-ink">
-                Live Class Radar &amp; Exam Countdown
+            <div className="min-w-0">
+              <h3 className="font-display text-[19px] font-extrabold leading-tight tracking-tight text-ink">
+                Class radar
               </h3>
-              <p className="truncate text-xs text-ink-muted">
-                Broadcast instant status to {displayTitle}
+              <p className="truncate text-[12px] text-ink-muted">
+                Broadcast to {displayTitle}
               </p>
             </div>
           </div>
@@ -99,10 +100,10 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
 
         <form onSubmit={onSave} className="space-y-3.5">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-ink-soft">
-              Quick Status Preset
+            <label className="block text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+              What's happening
             </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2">
               {(Object.keys(RADAR_STATUS_LABELS) as RadarStatusType[]).map((key) => {
                 const selected = radarStatusDraft === key;
                 return (
@@ -110,7 +111,8 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
                     key={key}
                     type="button"
                     onClick={() => onStatusChange(key)}
-                    className={`min-h-[48px] rounded-[18px] border px-3.5 text-left text-[14px] font-semibold transition-colors ${
+                    aria-pressed={selected}
+                    className={`min-h-[52px] rounded-[16px] border px-3 text-left text-[13.5px] font-semibold leading-snug transition-colors ${
                       selected
                         ? 'chip-selected border-transparent'
                         : 'border-line bg-surface text-ink-2 hover:text-ink'
@@ -127,9 +129,9 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
             <div>
               <label
                 htmlFor="radarCourseInput"
-                className="mb-1 block text-xs font-semibold text-ink-soft"
+                className="mb-1 block text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted"
               >
-                Course Code (optional)
+                Course code
               </label>
               <input
                 id="radarCourseInput"
@@ -144,9 +146,9 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
             <div>
               <label
                 htmlFor="radarVenueInput"
-                className="mb-1 block text-xs font-semibold text-ink-soft"
+                className="mb-1 block text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted"
               >
-                Venue / Hall
+                Venue
               </label>
               <input
                 id="radarVenueInput"
@@ -185,8 +187,11 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="radarNoteInput" className="text-xs font-semibold text-ink-soft">
-                Short Update Note (optional)
+              <label
+                htmlFor="radarNoteInput"
+                className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted"
+              >
+                Note for the class
               </label>
               <span className="font-mono text-[12px] tabular-nums text-ink-muted">
                 {radarNoteDraft.length} / 200
@@ -205,9 +210,9 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
 
           <div className="space-y-2.5 rounded-2xl border border-line/70 bg-sunken p-3.5 dark:border-line">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-ink dark:text-ink-soft">
-                <Timer className="h-4 w-4 text-info" />
-                <span>Exam / Test Countdown Timer (optional)</span>
+              <div className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+                <Timer className="h-4 w-4 text-info" aria-hidden="true" />
+                <span>Countdown</span>
               </div>
               <div className="flex flex-wrap items-center gap-1">
                 <button
@@ -246,6 +251,9 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
                 </button>
               </div>
             </div>
+            <p className="-mt-1 text-[12px] leading-snug text-ink-muted">
+              Optional. The group sees a live timer counting down to the exam or test.
+            </p>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <input
                 type="text"
