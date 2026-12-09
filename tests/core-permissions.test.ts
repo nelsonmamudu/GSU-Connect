@@ -84,7 +84,14 @@ test('profile and notice uploads use native-safe Supabase buckets', () => {
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
   assert.match(service, /uploadToStorageBucket\('avatars'/);
   assert.match(service, /uploadToStorageBucket\('notice-attachments'/);
-  assert.match(service, /getPublicStorageUrl\('notice-attachments'/);
+  // The notice bucket is private: the row keeps the object path and every
+  // reader is handed a signed link, so there is no public URL to build.
+  assert.doesNotMatch(
+    service,
+    /getPublicStorageUrl\('notice-attachments'/,
+    'notice attachments must not be served from a public bucket URL'
+  );
+  assert.match(service, /signPrivateObject\('notice-attachments'/);
 });
 
 test('campus named-post label does not append L to a graduation cohort', () => {
