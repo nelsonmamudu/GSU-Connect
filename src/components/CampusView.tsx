@@ -302,15 +302,25 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 </span>
               )}
             </div>
-            <p className="mt-2.5 text-[46px] font-bold leading-none tracking-[-0.03em] tabular-nums">
-              {upNext.headline}
-              <span className="ml-1.5 text-[20px] font-semibold tracking-normal text-white/90">
-                {upNext.unit}
-              </span>
+            {/* Prototype parity: the hero leads with what the class IS, not a
+                countdown. A 46px "1 day" for a lecture that is merely tomorrow
+                was the loudest thing on the screen and said less than the
+                eyebrow above it; the timing now reads as supporting copy. */}
+            <p className="mt-2.5 text-[30px] font-bold leading-tight tracking-[-0.02em]">
+              {upNext.event.courseCode || upNext.event.title}
             </p>
-            <p className="mt-2 text-[20px] font-bold leading-snug">
-              {courseTitle(upNext.event)}
-            </p>
+            {upNext.event.courseCode &&
+              upNext.event.title &&
+              upNext.event.title !== upNext.event.courseCode && (
+                <p className="mt-1 text-[16px] font-semibold leading-snug text-white/85">
+                  {upNext.event.title}
+                </p>
+              )}
+            {!upNext.isLive && upNext.headline !== 'Now' && (
+              <p className="mt-1 text-[14px] font-medium tabular-nums text-white/75">
+                Starts in {upNext.headline} {upNext.unit}
+              </p>
+            )}
             <p className="mt-1 truncate text-[15px] leading-snug text-white/80">
               {[
                 upNext.event.venue || 'Venue TBA',
