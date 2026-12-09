@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download, FileText, WifiOff, X } from 'lucide-react';
+import { formatFileSize } from '../types';
 import { OverlayPortal } from './ui/OverlayPortal';
 import {
   dataUrlToBlob,
@@ -35,6 +36,24 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const kind = file ? getFilePreviewKind(file.mimeType, file.fileName, file.dataUrl) : null;
+
+  // Data URLs carry their byte length in base64: 4 chars ≈ 3 bytes minus padding.
+  const sizeLabel = (() => {
+    if (!file) return null;
+    const comma = file.dataUrl.indexOf(',');
+    if (!file.dataUrl.startsWith('data:') || comma < 0) return null;
+    const body = file.dataUrl.slice(comma + 1);
+    if (!/;base64/i.test(file.dataUrl.slice(0, comma))) return formatFileSize(body.length);
+    const padding = body.endsWith('==') ? 2 : body.endsWith('=') ? 1 : 0;
+    return formatFileSize(Math.max(0, Math.floor((body.length * 3) / 4) - padding));
+  })();
+
+  const typeLabel = (() => {
+    if (!file) return null;
+    const fromName = file.fileName.includes('.') ? file.fileName.split('.').pop() : '';
+    if (fromName) return fromName.toUpperCase();
+    return file.mimeType?.split('/').pop()?.toUpperCase() || null;
+  })();
 
   useEffect(() => {
     if (!file) return;
@@ -133,12 +152,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       aria-modal="true"
       aria-label={`Preview ${file.fileName}`}
       onClick={onClose}
-      className="fixed inset-0 z-[80] bg-black/75 flex flex-col items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[80] flex flex-col items-center justify-end bg-black/75 sm:justify-center sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[90dvh] rounded-[28px] border border-line bg-surface shadow-overlay flex flex-col overflow-hidden"
+        className="flex w-full max-w-4xl flex-col overflow-hidden rounded-t-[28px] border border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-overlay max-h-[92dvh] sm:max-h-[90dvh] sm:rounded-[28px] sm:pb-0"
       >
+        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-ink-3/40 sm:hidden" />
         <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-[14px] bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
@@ -149,11 +169,14 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
                 {file.fileName}
               </h3>
               <div className="flex flex-wrap items-center gap-1.5">
-                {file.subtitle && (
-                  <p className="text-[12px] text-ink-muted truncate">
-                    {file.subtitle}
-                  </p>
-                )}
+                <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-ink-muted">
+                  {[typeLabel, sizeLabel, file.subtitle].filter(Boolean).map((part, index) => (
+                    <span key={`${part}-${index}`} className="inline-flex items-center gap-1.5">
+                      {index > 0 && <span aria-hidden="true">·</span>}
+                      <span className="truncate">{part}</span>
+                    </span>
+                  ))}
+                </p>
                 {file.offline && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">
                     <WifiOff className="h-3 w-3" aria-hidden="true" />
@@ -193,8 +216,21 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
 
         <div className="flex-1 min-h-[280px] overflow-auto bg-sunken dark:bg-canvas p-3 sm:p-5 flex items-center justify-center">
           {previewError ? (
-            <div className="text-center space-y-2 max-w-sm">
-              <p className="text-[12px] text-ink-body dark:text-ink-soft">{previewError}</p>
+            <div className="max-w-sm space-y-3 text-center">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-[18px] bg-surface text-ink-muted ring-[0.5px] ring-line">
+                <FileText className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <p className="text-[14px] font-bold text-ink">No inline preview</p>
+              <p className="text-[13px] leading-snug text-ink-muted">{previewError}</p>
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={handleDownloadClick}
+                className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-5 text-[13px] font-bold text-on-brand disabled:opacity-60"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {downloading ? 'Saving…' : 'Download to view'}
+              </button>
             </div>
           ) : kind === 'image' ? (
             <img
@@ -217,14 +253,25 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
               {textContent ?? 'Loading text preview...'}
             </pre>
           ) : (
-            <div className="text-center space-y-2 max-w-sm">
-              <FileText className="w-10 h-10 text-ink-muted mx-auto" />
-              <p className="text-sm font-semibold text-ink">
-                Inline preview unavailable for this file type
+            <div className="max-w-sm space-y-3 text-center">
+              <div className="mx-auto grid h-14 w-14 place-items-center rounded-[18px] bg-surface text-ink-muted ring-[0.5px] ring-line">
+                <FileText className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <p className="text-[14px] font-bold text-ink">
+                {typeLabel ? `${typeLabel} files open on your device` : 'This file opens on your device'}
               </p>
-              <p className="text-[12px] text-ink-muted">
-                Tap Download above to open it on your device.
+              <p className="text-[13px] leading-snug text-ink-muted">
+                This type has no inline preview. Save it and open it in an app that reads it.
               </p>
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={handleDownloadClick}
+                className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-5 text-[13px] font-bold text-on-brand disabled:opacity-60"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {downloading ? 'Saving…' : 'Download'}
+              </button>
             </div>
           )}
         </div>
