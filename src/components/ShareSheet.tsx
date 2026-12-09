@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Bookmark, Link2, MessageCircle, MoreHorizontal, Repeat2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Bookmark, Link2, MessageCircle, MoreHorizontal, Repeat2, Users } from 'lucide-react';
 import type { AppUser, ChatThread } from '../types';
-import { sendMessage } from '../services/supabaseService';
+import { resolveProfilesByIds, sendMessage } from '../services/supabaseService';
 import { GlassSheet } from './ui/Glass';
-import { IconTile } from './ui/IconTile';
+import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { haptic } from '../lib/haptics';
 
@@ -41,9 +41,68 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
   onToast,
 }) => {
   const [busyChatId, setBusyChatId] = useState<string | null>(null);
-  const recentChats = chats
-    .filter((c) => c.isMember !== false)
-    .slice(0, 5);
+  const recentChats = useMemo(
+    () => (chats || []).filter((c) => c.isMember !== false).slice(0, 5),
+    [chats],
+  );
+
+  /**
+   * DM rows store no name — `chat.name` is null and used to render the literal
+   * placeholder "GSU Chat", so two different people showed up under the same
+   * label. Resolve the other participant and title the tile with their name.
+   */
+  const [peerNames, setPeerNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!open) return;
+    const ids = recentChats
+      .filter((c) => c.type === 'dm')
+      .map((c) => c.participantIds.find((id) => id !== currentUser.uid))
+      .filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+    let alive = true;
+    resolveProfilesByIds(ids)
+      .then((resolved) => {
+        if (!alive) return;
+        const next: Record<string, string> = {};
+        Object.values(resolved).forEach((u) => {
+          if (u?.uid && u.fullName) next[u.uid] = u.fullName;
+        });
+        if (Object.keys(next).length) setPeerNames((prev) => ({ ...prev, ...next }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, recentChats, currentUser.uid]);
+
+  const titleFor = (chat: ChatThread) => {
+    if (chat.type === 'dm') {
+      const peerId = chat.participantIds.find((id) => id !== currentUser.uid);
+      const peer = peerId ? peerNames[peerId] : undefined;
+      if (peer) return peer;
+      return 'Direct message';
+    }
+    return chat.name || chat.department || 'Group chat';
+  };
+
+  /**
+   * Every chat used to draw the same speech bubble, so a rail of five rooms —
+   * three of them called "GSU Chat …" — was impossible to tell apart and easy
+   * to send to the wrong one. Derive a stable tone per chat instead.
+   */
+  const railTones: IconTileTone[] = ['green', 'blue', 'purple', 'teal', 'orange'];
+  const toneFor = (chat: ChatThread) => {
+    let hash = 0;
+    for (let i = 0; i < chat.id.length; i += 1) hash = (hash * 31 + chat.id.charCodeAt(i)) % 997;
+    return railTones[hash % railTones.length];
+  };
+  const labelFor = (chat: ChatThread) => {
+    const name = titleFor(chat);
+    // Two-word clip keeps the rail tidy, but only when the first words already
+    // identify the room — "200L Environmental" reads, "GSU Chat" does not.
+    const short = name.split(' ').slice(0, 2).join(' ');
+    return short.length <= 16 ? short : short.slice(0, 16).trim();
+  };
 
   const payload = shareUrl ? `${shareText} — ${shareUrl}` : shareText;
 
@@ -80,7 +139,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
     try {
       await sendMessage(chat.id, currentUser, `${shareText}\n${shareUrl}`.trim());
       onClose();
-      onToast?.(`Sent to ${chat.name}`);
+      onToast?.(`Sent to ${titleFor(chat)}`);
     } catch {
       onToast?.('Could not send to that chat. Try again.');
     } finally {
@@ -104,16 +163,16 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
                 disabled={busyChatId !== null}
                 onClick={() => void sendToChat(chat)}
                 className="gx-press flex min-h-[44px] w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-[14px] py-0.5 disabled:opacity-50"
-                aria-label={`Send to ${chat.name}`}
+                aria-label={`Send to ${titleFor(chat)}`}
               >
                 <IconTile
-                  icon={MessageCircle}
-                  tone={chat.type === 'dm' ? 'blue' : 'green'}
+                  icon={chat.type === 'dm' ? MessageCircle : Users}
+                  tone={toneFor(chat)}
                   size="lg"
                   className="!h-14 !w-14 !rounded-[18px]"
                 />
                 <span className="w-full truncate text-center text-[12px] font-medium text-ink">
-                  {chat.name.split(' ').slice(0, 2).join(' ')}
+                  {labelFor(chat)}
                 </span>
               </button>
             ))}
