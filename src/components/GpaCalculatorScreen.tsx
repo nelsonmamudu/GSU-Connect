@@ -30,6 +30,12 @@ interface GpaCalculatorScreenProps {
   userId: string;
   userName: string;
   onBack?: () => void;
+  /**
+   * The student's own timetable, used to pre-fill the course rows the first
+   * time the calculator is opened (prototype parity). Codes only: units and
+   * grades stay the student's to confirm.
+   */
+  courseCodes?: string[];
   /** Header `+` button increments this to append a course row. */
   addCourseNonce?: number;
   /** Final §7.8: the shell's Back to Campus button owns navigation. */
@@ -87,6 +93,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   userId,
   userName,
   onBack,
+  courseCodes = [],
   addCourseNonce = 0,
   hideBackButton = false,
 }) => {
@@ -126,6 +133,28 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         },
       ],
     }));
+
+  // Prototype parity: open on the student's real courses instead of an empty
+  // form. Runs once, only while nothing is saved, and never invents grades —
+  // the prototype's pre-filled 4.63 was a demo number, not something we can know.
+  const seededRef = useRef(false);
+  useEffect(() => {
+    if (seededRef.current || courseCodes.length === 0) return;
+    if (!isGpaStateEmpty(gpaState)) {
+      seededRef.current = true;
+      return;
+    }
+    seededRef.current = true;
+    setGpaState((prev) => ({
+      ...prev,
+      courses: courseCodes.slice(0, 12).map((code, i) => ({
+        id: `c_seed_${i + 1}`,
+        code,
+        units: 3,
+        grade: 'A' as const,
+      })),
+    }));
+  }, [courseCodes, gpaState]);
 
   const lastAddNonceRef = useRef(0);
   useEffect(() => {

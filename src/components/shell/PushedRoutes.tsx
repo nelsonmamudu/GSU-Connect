@@ -152,6 +152,16 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     onLoadMore: () => pagination.onLoadMore(key),
   });
 
+  // Codes only — the GPA calculator pre-fills rows from what the student is
+  // actually registered for, in timetable order, without duplicates.
+  const courseCodes = Array.from(
+    new Set(
+      p.calendarEvents
+        .map((event) => (event.courseCode || '').trim())
+        .filter(Boolean),
+    ),
+  );
+
   if (activeTab === 'announcements') {
     return (
       <React.Suspense fallback={<Fallback label="Loading notices…" />}>
@@ -220,6 +230,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           userId={currentUser.uid}
           userName={currentUser.fullName}
           onBack={() => p.onNavigate('campus')}
+          courseCodes={courseCodes}
           addCourseNonce={p.gpaAddNonce}
           hideBackButton
         />
