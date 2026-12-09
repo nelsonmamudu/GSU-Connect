@@ -21,31 +21,39 @@ const W = Number(process.env.SHOT_W || 430);
 const H = Number(process.env.SHOT_H || 900);
 
 const manifestPath = path.join(OUT, 'manifest.json');
-const { manifest, issues: priorIssues = [] } = JSON.parse(await readFile(manifestPath, 'utf8'));
+const { manifest = [], issues: priorIssues = [], ...envelope } = JSON.parse(await readFile(manifestPath, 'utf8'));
 const issues = [...priorIssues];
 
 async function shoot(page, file, chapter, title, description, tags = []) {
   await page.waitForTimeout(400);
   const height = await page.evaluate(() => {
     const root = document.querySelector('.app-shell') || document.body;
-    return Math.min(Math.ceil(Math.max(root.scrollHeight, document.body.scrollHeight)), 4000);
+    // Auth screens pin an h-[100dvh] column with an inner overflow-y-auto; the
+    // shell never grows, so measure the scroll container as well.
+    let inner = 0;
+    for (const el of document.querySelectorAll('.overflow-y-auto')) {
+      inner = Math.max(inner, el.scrollHeight);
+    }
+    return Math.min(Math.ceil(Math.max(root.scrollHeight, document.body.scrollHeight, inner)), 4000);
   });
-  if (height > H + 40) {
+  if (height > H + 10) {
     await page.setViewportSize({ width: W, height });
     await page.waitForTimeout(400);
   }
   await page.screenshot({ path: path.join(OUT, `${file}.png`), fullPage: false });
-  if (height > H + 40) {
+  if (height > H + 10) {
     await page.setViewportSize({ width: W, height: H });
     await page.waitForTimeout(300);
   }
+  const existing = manifest.findIndex((entry) => entry.file === file);
+  if (existing !== -1) manifest.splice(existing, 1);
   manifest.push({ chapter, file, title, description, tags });
   console.log(`   ✓ ${file} — ${title}`);
 }
 
 const persona = (p) => fetch(`${MOCK}/__persona`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ persona: p }) });
 
-const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'], env: { ...process.env, LD_LIBRARY_PATH: [process.env.LD_LIBRARY_PATH, '/tmp/al2023/lib'].filter(Boolean).join(':') } });
 
 /* ---- Suspended gate ---- */
 await persona('suspended');
@@ -100,16 +108,22 @@ await persona('student');
   await page.locator('#password').fill('Campus123').catch(() => {});
   await page.locator('#confirmPassword').fill('Campus123').catch(() => {});
   await page.waitForTimeout(500);
-  await shoot(page, '01-09b-signup-account', '1 · Welcome, sign in and account creation', 'Create account · step 3, the account', 'The last step: an outside email for recovery, a phone number, and the password with its strength meter.', ['signup', 'step 3']);
+  await shoot(page, '01-17-signup-secure', '1 · Welcome, sign in and account creation', 'Create account · step 2, recovery email and password', 'Step 2 of 3: an outside email for recovery links, a phone number, and the password with its strength meter.', ['signup', 'step 2']);
 
   // Step 2 continues to the proof and consent step.
   await page.getByRole('button', { name: 'Continue' }).first().click().catch(() => {});
   await page.waitForTimeout(1200);
-  // The consent step links out to the Terms sheet.
-  if (await page.getByText('GSU Connect Terms of Use', { exact: false }).count()) {
-    await shoot(page, '01-09d-terms', '1 · Welcome, sign in and account creation', 'Terms of Use', 'The terms are readable in-app before consent, including the statement that this is an independent, student-built service.', ['legal']);
-    await page.getByRole('button', { name: 'Close', exact: true }).first().click().catch(() => {});
+  // The consent step links out to the Terms sheet: a plain-HTML overlay in
+  // index.html that works before React mounts. Open it for real.
+  const termsLink = page.locator('a[data-sheet="terms"]').first();
+  if (await termsLink.count()) {
+    await termsLink.click({ force: true }).catch(() => {});
     await page.waitForTimeout(600);
+    await shoot(page, '01-19-terms', '1 · Welcome, sign in and account creation', 'Terms of Use', 'The Terms of Use are readable in-app before consent, including the statement that this is an independent, student-built service.', ['legal']);
+    await page.locator('#sheet-terms button[data-close]').first().click().catch(() => {});
+    await page.waitForTimeout(500);
+  } else {
+    issues.push('signup: Terms of Use link not found on the consent step');
   }
   // Both consent boxes are required; no date of birth is asked.
   await page.getByText('I am 18 or older', { exact: true }).click().catch(() => {});
@@ -133,7 +147,7 @@ await persona('student');
     await page.getByRole('button', { name: 'Close', exact: true }).first().click().catch(() => {});
     await page.waitForTimeout(500);
   }
-  await shoot(page, '01-09e-signup-proof-final', '1 · Welcome, sign in and account creation', 'Create account · step 3, proof and consent', 'The last step can be skipped: proof can be added later from the status screen. Both consent boxes must be ticked, and the page explains why.', ['signup', 'step 3']);
+  await shoot(page, '01-18-signup-proof-consent', '1 · Welcome, sign in and account creation', 'Create account · step 3, proof and consent', 'The last step can be skipped: proof can be added later from the status screen. Both consent boxes must be ticked, and the page explains why.', ['signup', 'step 3']);
   const create = page.getByRole('button', { name: /Create account and add proof later|Create account|Create my account/i }).first();
   await create.click().catch(() => {});
   await page.waitForTimeout(3000);
@@ -141,7 +155,7 @@ await persona('student');
   const created = await page.evaluate(() => document.body.innerText.includes('Sign in to continue'));
   if (created) {
     await page.evaluate(() => window.scrollTo(0, 0));
-    await shoot(page, '01-09c-signup-created', '1 · Welcome, sign in and account creation', 'Account created', 'The completion card: proof attached (or not), what happens next, and one way forward — sign in to track the review.', ['signup', 'state']);
+    await shoot(page, '01-20-signup-created', '1 · Welcome, sign in and account creation', 'Account created', 'The completion card: proof attached (or not), what happens next, and one way forward — sign in to track the review.', ['signup', 'state']);
   } else {
     issues.push('signup: completion card did not appear');
     await page.screenshot({ path: path.join(OUT, '_debug-signup.png'), fullPage: false });
@@ -149,6 +163,6 @@ await persona('student');
   await ctx.close();
 }
 
-await writeFile(manifestPath, JSON.stringify({ manifest, issues }, null, 2));
+await writeFile(manifestPath, JSON.stringify({ ...envelope, manifest, issues }, null, 2));
 await browser.close();
 console.log(`\nmanifest now holds ${manifest.length} screenshots`);
