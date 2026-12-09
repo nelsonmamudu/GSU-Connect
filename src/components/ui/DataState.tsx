@@ -77,7 +77,10 @@ export function OfflinePill({ className = '' }: { className?: string }) {
       <div className="glass pointer-events-auto inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-ink">
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">You&apos;re offline · showing saved content</span>
-        <span className="sr-only">. Messages will send when you reconnect.</span>
+        {/* The two spans sit on one line, so the visible full stop belongs to
+            this sentence rather than a leading ". " in the hidden one. */}
+        <span aria-hidden="true">.</span>
+        <span className="sr-only">Messages will send when you reconnect.</span>
       </div>
     </div>
   );
