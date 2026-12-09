@@ -139,11 +139,62 @@ export const LeaderboardCard: React.FC<LeaderboardCardProps> = ({ state }) => {
           {unrankedMe && <Row key={unrankedMe.userId} entry={unrankedMe} />}
         </ul>
       ) : (
-        <p className="text-[12px] font-medium leading-snug text-ink-muted">
-          {board.empty
-            ? 'When someone in your department and level earns points, they will show up here. Points reset every Monday.'
-            : 'You are the only person in your cohort so far. Once others join, the standings appear here.'}
-        </p>
+        /* An empty board used to be one grey sentence. It now shows the reader
+           their own standing and the three ways to climb, so the sheet reads as
+           a live scoreboard that has not started rather than a dead end. */
+        <div className="space-y-3">
+          {board.me && (
+            <div className="flex items-center gap-2.5 rounded-[14px] bg-brand-subtle px-2.5 py-2">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-fill text-[12px] font-extrabold text-on-brand">
+                {initial(board.me.name)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-ink">
+                  {board.me.name}
+                  <span className="ml-1 text-[12px] font-bold text-brand">You</span>
+                </span>
+                <span className="block text-[12px] font-medium text-ink-muted">
+                  Not ranked yet
+                </span>
+              </span>
+              <span className="shrink-0 font-mono text-[13px] font-bold tabular-nums text-ink">
+                {board.me.points}
+                <span className="ml-0.5 text-[11px] font-semibold text-ink-muted">pts</span>
+              </span>
+            </div>
+          )}
+
+          <p className="text-[12px] font-medium leading-snug text-ink-muted">
+            {board.empty
+              ? /* boardSubtitle already says the cohort has no points; this line
+                   carries the part that matters — the field is still open. */
+                'First place is still open. Every point you earn this week puts you on the board.'
+              : 'You are the only person in your cohort so far. Once others join, the standings appear here.'}
+          </p>
+
+          <div>
+            <p className="mb-1.5 text-[12px] font-extrabold uppercase tracking-[0.08em] text-ink-muted">
+              How points are earned
+            </p>
+            <ul className="space-y-1">
+              {[
+                ['Publish an approved notice', '+25'],
+                ['Post a Gist', '+25'],
+                ['Earn an upvote', '+25'],
+              ].map(([label, pts]) => (
+                <li
+                  key={label}
+                  className="flex items-center justify-between gap-2 rounded-[10px] bg-sunken px-2.5 py-1.5"
+                >
+                  <span className="text-[12.5px] font-medium text-ink-2">{label}</span>
+                  <span className="font-mono text-[12px] font-bold tabular-nums text-brand">
+                    {pts}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
 
       {/* The rule is only worth restating when there is a board to read it against;

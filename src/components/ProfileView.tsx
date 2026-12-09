@@ -672,8 +672,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         onClose={() => setProfileSheet(null)}
         title="Department league"
         subtitle="Points come from posting, earning upvotes and publishing notices. Resets every Monday."
-        size="tall"
       >
+        {/* The board is one card. Asking for a 90dvh sheet put a short card at
+            the top of a near-empty screen, so this sheet hugs its content. */}
         {leaderboard && <LeaderboardCard state={leaderboard} />}
       </GlassSheet>
 
