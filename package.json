@@ -85,6 +85,7 @@
     "test:signin": "node --test tests/signin-browser.test.mjs",
     "test:browser": "node --test tests/signin-browser.test.mjs tests/proof-card-browser.test.mjs tests/turnstile-browser.test.mjs",
     "test:chats-list": "node --test tests/chats-list-browser.test.mjs",
+    "test:chunk-failure": "node --test tests/chunk-failure-browser.test.mjs",
     "test:gates": "node --test tests/gates-browser.test.mjs tests/signup-submit-browser.test.mjs",
     "capture:auth": "node scripts/capture-auth-shots.mjs",
     "capture:tour": "node scripts/capture-app-tour.mjs",

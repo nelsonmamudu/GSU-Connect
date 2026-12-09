@@ -13,15 +13,28 @@
 //
 // Run after a build: `npm run build && npm run check:budget`.
 //
-// MEASURE WITH THE CI ENV SET, or the number is not the one that ships.
+// TWO THRESHOLDS, on purpose.
 //
-// `android-apk-release.yml` builds with `VITE_SUPABASE_URL` and
-// `VITE_SUPABASE_ANON_KEY` set from repository variables. Those literals let
-// Rollup fold the Supabase client's config branches differently, and the built
-// entry is measurably larger than a build without them — a branch measured at
-// 197.9 KB locally was 200.2 KB in the release workflow, and failed there.
-// `ci.yml` does not set them, so typecheck-and-build passing proves nothing
-// about this budget.
+//   * 200 KiB is the hard ceiling for any build. Over it, this fails.
+//   * 192 KiB is the lower internal alarm for the SHIPPING (env-literal)
+//     build — the one `android-apk-release.yml` and CI produce with
+//     `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` present at build time. The
+//     env build is measurably larger than a plain build (a branch measured at
+//     197.9 KB locally was 200.2 KB in the release workflow and failed there;
+//     issue on #193). The alarm keeps ~8 KiB of headroom so a PR cannot eat
+//     the ceiling in one go. Plain local builds are held to the 200 KiB
+//     ceiling only.
+//
+//     The env build is detected by the inlined Supabase URL literal in the
+//     first-load assets (only a build with VITE_SUPABASE_URL set inlines it);
+//     override with BUNDLE_BUDGET_MODE=env|plain if that ever mis-detects.
+//
+// On failure this prints the top 10 modules in the entry chunk (by minified
+// bytes, attributed through the chunk's sourcemap when one exists) so the
+// regression can be named in the same CI log. Build with `--sourcemap` for the
+// module breakdown; without one the per-asset table above is what you get.
+//
+// MEASURE WITH THE CI ENV SET, or the number is not the one that ships.
 //
 // Reproduce it with same-shaped dummy values (never real secrets):
 //
@@ -41,6 +54,8 @@ const HTML = path.join(DIST, 'index.html');
 
 /** 200 KiB of gzipped JavaScript: the batch's stated ceiling. */
 const JS_BUDGET = 200 * 1024;
+/** 192 KiB of gzipped JavaScript: the internal alarm for the shipping build. */
+const JS_ALARM = 192 * 1024;
 /** The whole stylesheet budget, kept separate so a JS win cannot hide a CSS loss. */
 const CSS_BUDGET = 40 * 1024;
 const FORBIDDEN = [
@@ -88,16 +103,112 @@ for (const asset of assets) {
 const css = readdirSync(path.join(DIST, 'assets')).filter((name) => name.endsWith('.css'));
 const cssTotal = css.reduce((sum, name) => sum + gzipSize(path.join(DIST, 'assets', name)), 0);
 
+const MODE = process.env.BUNDLE_BUDGET_MODE || 'auto';
+const ENV_LITERAL = /https:\/\/[a-z0-9-]+\.supabase\.co/;
+const looksEnvBuild = (() => {
+  if (MODE !== 'auto') return MODE === 'env';
+  for (const asset of assets) {
+    try {
+      if (ENV_LITERAL.test(readFileSync(path.join(DIST, asset), 'utf8'))) return true;
+    } catch {
+      // unreadable asset: treat as unknown, not as env evidence
+    }
+  }
+  return false;
+})();
+
 rows.sort((a, b) => b[1] - a[1]);
 for (const [asset, size] of rows) console.log(`  ${kb(size).padStart(8)}  ${asset}`);
 
-console.log(`\n  ${kb(total).padStart(8)}  first-load JavaScript (budget ${kb(JS_BUDGET)})`);
+console.log(`\n  ${kb(total).padStart(8)}  first-load JavaScript (budget ${kb(JS_BUDGET)}${looksEnvBuild ? `, alarm ${kb(JS_ALARM)}` : ''})`);
 console.log(`  ${kb(cssTotal).padStart(8)}  stylesheet (budget ${kb(CSS_BUDGET)})`);
 
+// ---- Top modules in the entry chunk (sourcemap attribution, no dependencies) ----
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64V = new Map([...B64].map((c, i) => [c, i]));
+function vqlDecode(str) {
+  const out = [];
+  let shift = 0;
+  let value = 0;
+  for (const c of str) {
+    const digit = B64V.get(c);
+    const cont = digit & 32;
+    value += (digit & 31) << shift;
+    if (cont) {
+      shift += 5;
+    } else {
+      out.push((value & 1) ? -(value >> 1) : (value >> 1));
+      value = 0;
+      shift = 0;
+    }
+  }
+  return out;
+}
+
+function attributeEntryModules(entryAsset) {
+  const entryFile = path.join(DIST, entryAsset);
+  const mapFile = `${entryFile}.map`;
+  if (!existsSync(mapFile)) {
+    console.log('\n  (no sourcemap for the entry chunk — rebuild with `npx vite build --sourcemap` for the module breakdown)');
+    return;
+  }
+  const js = readFileSync(entryFile);
+  const map = JSON.parse(readFileSync(mapFile, 'utf8'));
+  const lineStarts = [0];
+  for (let i = 0; i < js.length; i++) if (js[i] === 10) lineStarts.push(i + 1);
+  const lines = String(map.mappings).split(';');
+  const perSource = new Map();
+  let srcIdx = 0;
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
+    if (!line) continue;
+    const absStart = lineStarts[li];
+    const absEnd = li + 1 < lineStarts.length ? lineStarts[li + 1] - 1 : js.length;
+    let genCol = 0;
+    let curSrc = null;
+    let prevPos = absStart;
+    for (const segStr of line.split(',')) {
+      if (!segStr) continue;
+      const seg = vqlDecode(segStr);
+      genCol += seg[0];
+      const segAbs = absStart + genCol;
+      if (prevPos < segAbs && curSrc !== null) {
+        perSource.set(curSrc, (perSource.get(curSrc) ?? 0) + (segAbs - prevPos));
+      }
+      if (seg.length >= 4) {
+        srcIdx += seg[1];
+        curSrc = srcIdx;
+      }
+      prevPos = segAbs;
+    }
+    if (prevPos < absEnd && curSrc !== null) {
+      perSource.set(curSrc, (perSource.get(curSrc) ?? 0) + (absEnd - prevPos));
+    }
+  }
+  const top = [...perSource.entries()]
+    .map(([i, bytes]) => ({source: (map.sources[i] ?? '?').replace(/^\.\.\/\.\.\//, ''), bytes}))
+    .sort((a, b) => b.bytes - a.bytes)
+    .slice(0, 10);
+  if (top.length === 0) return;
+  console.log(`\n  Top 10 modules in ${path.basename(entryAsset)} (minified bytes):`);
+  for (const {source, bytes} of top) console.log(`  ${String(bytes).padStart(8)} B  ${source}`);
+}
+
+function printTopModules() {
+  const entry =
+    assets.find((asset) => /\/assets\/index-[^/]+\.js$/.test(asset)) ??
+    rows[0]?.[0];
+  if (entry) attributeEntryModules(entry);
+}
+
 if (total > JS_BUDGET) {
-  fail(`first-load JavaScript is ${kb(total)}, ${kb(total - JS_BUDGET)} over budget.`);
+  fail(`first-load JavaScript is ${kb(total)}, ${kb(total - JS_BUDGET)} over the 200 KB ceiling.`);
+} else if (looksEnvBuild && total > JS_ALARM) {
+  fail(`first-load JavaScript is ${kb(total)}, over the 192 KB internal alarm for the shipping build (hard ceiling ${kb(JS_BUDGET)}).`);
+} else if (looksEnvBuild) {
+  console.log(`✓ first-load JavaScript is ${kb(JS_ALARM - total)} under the 192 KB internal alarm.`);
 } else {
-  console.log(`✓ first-load JavaScript is ${kb(JS_BUDGET - total)} under budget.`);
+  console.log(`✓ first-load JavaScript is ${kb(JS_BUDGET - total)} under budget (plain build: the 192 KB alarm applies to env builds only).`);
 }
 
 if (cssTotal > CSS_BUDGET) {
@@ -108,5 +219,7 @@ for (const asset of assets) {
   const hit = FORBIDDEN.find((rule) => rule.pattern.test(asset));
   if (hit) fail(`${asset} is loaded on first paint — ${hit.why}.`);
 }
+
+if (process.exitCode) printTopModules();
 
 if (process.exitCode) process.exit(process.exitCode);
