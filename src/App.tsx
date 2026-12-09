@@ -2504,9 +2504,11 @@ function MainApp() {
           </div>
         )}
 
-        {/* Recovery nudge: an in-flow banner above the workspace, never an overlay. */}
+        {/* Recovery nudge: an in-flow banner above the workspace, never an overlay.
+            Matches the tab column width (720pt) so its edges never hang outside
+            the feed on desktop. */}
         {recoveryPromptAllowed && (
-          <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[720px] px-4 pt-3">
             <React.Suspense fallback={null}>
               <LazyRecoveryEmailPrompt />
             </React.Suspense>
