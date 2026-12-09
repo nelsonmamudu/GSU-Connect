@@ -255,6 +255,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               />
             </div>
 
+            {/* Prototype parity: the bio is what you actually read before
+                deciding to message someone, and it was only ever shown on your
+                own profile. */}
+            {targetUser.studyBio && (
+              <p className="text-[14px] leading-snug text-ink-2 max-w-full px-2">
+                “{targetUser.studyBio}”
+              </p>
+            )}
+
             <div className="space-y-1.5 max-w-full">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 <h3 className="text-lg font-bold text-ink break-words">
