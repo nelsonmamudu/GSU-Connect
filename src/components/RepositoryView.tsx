@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   Filter,
+  FolderOpen,
   GraduationCap,
   HardDriveDownload,
   Plus,
@@ -275,6 +276,31 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     selectedDepartment === currentUser.department &&
     selectedLevel === myTargetLevel &&
     selectedFaculty === myDeptFaculty;
+
+  /**
+   * Prototype parity: a shelf of course folders, built from the courses that
+   * actually have materials (not a hard-coded demo list) and ordered by how
+   * much is in each. Tapping one is the same as typing that code in search.
+   */
+  const courseFolders = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of resources) {
+      const code = (item.courseCode || '').trim().toUpperCase();
+      if (!code) continue;
+      counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8)
+      .map(([code, count]) => ({ code, count }));
+  }, [resources]);
+
+  const FOLDER_TONES = [
+    'linear-gradient(150deg,#12a56c,#0b3d2e)',
+    'linear-gradient(150deg,#0a84ff,#0b3d8c)',
+    'linear-gradient(150deg,#af52de,#4b1d7a)',
+    'linear-gradient(150deg,#ff9500,#b34700)',
+  ];
 
   const hasActiveFilters =
     searchQuery.trim().length > 0 ||
@@ -633,6 +659,39 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             </button>
           )}
         </div>
+
+        {courseFolders.length > 0 && (
+          <div className="noscroll -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+            {courseFolders.map((folder, i) => {
+              const active = searchQuery.trim().toUpperCase() === folder.code;
+              return (
+                <button
+                  key={folder.code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    haptic('light');
+                    setSearchQuery(active ? '' : folder.code);
+                  }}
+                  className={`gx-press flex h-[92px] w-[116px] flex-none flex-col justify-between rounded-[20px] p-3 text-left text-white ${
+                    active ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''
+                  }`}
+                  style={{ background: FOLDER_TONES[i % FOLDER_TONES.length] }}
+                >
+                  <FolderOpen className="h-[22px] w-[22px]" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-bold leading-tight">
+                      {folder.code}
+                    </span>
+                    <span className="block text-[11px] leading-tight text-white/80">
+                      {folder.count} {folder.count === 1 ? 'file' : 'files'}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           <SheetPicker
