@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TextOutbox, OUTBOX_MAX_MESSAGES} from '../src/lib/textOutbox';
+import {clearOtherTextOutboxes} from '../src/lib/textOutboxPrivacy';
 
 class MemoryStorage implements Storage {
   private data = new Map<string, string>();
@@ -47,4 +48,15 @@ test('queue is capped, scoped to the user and unsent messages can be removed', a
   assert.equal(bob.snapshot().length, 0);
   assert.equal(await alice.remove(first.id), true);
   assert.equal(alice.snapshot().length, OUTBOX_MAX_MESSAGES - 1);
+});
+
+ test('an old manager cannot recreate a queue after sign-out or account switch', async () => {
+  const storage = new MemoryStorage();
+  const box = new TextOutbox({ownerId: 'alice', storage, locks: locks(), online: () => false, send: async () => {}});
+  await box.enqueue('room', 'draft');
+  clearOtherTextOutboxes(undefined, storage);
+  await assert.rejects(box.enqueue('room', 'another'), /account has changed/i);
+  assert.equal(box.snapshot().length, 0);
+  clearOtherTextOutboxes('bob', storage);
+  await assert.rejects(box.enqueue('room', 'another'), /account has changed/i);
 });

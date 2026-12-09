@@ -1,5 +1,5 @@
 import type { ReplyTarget } from '../types';
-import { OUTBOX_PREFIX } from './textOutboxPrivacy';
+import { OUTBOX_OWNER_KEY, OUTBOX_PREFIX } from './textOutboxPrivacy';
 
 /** Pending text is stored locally until it is accepted or the user deletes it. */
 export interface OutboxMessage {
@@ -67,6 +67,10 @@ export class TextOutbox {
   }
 
   private write(items: OutboxMessage[]): void {
+    const activeOwner = this.storage.getItem(OUTBOX_OWNER_KEY);
+    if (activeOwner !== null && activeOwner !== this.ownerId) {
+      throw new Error('Your account has changed. This message was not saved.');
+    }
     if (items.length) this.storage.setItem(this.key, JSON.stringify(items));
     else this.storage.removeItem(this.key);
     this.notify();
@@ -159,6 +163,10 @@ export class TextOutbox {
           if (!item || item.state === 'failed') break;
           const sending: OutboxMessage = item;
           try {
+            // Check the account again after taking the chat lock. A sign-out or
+            // account change removes the entry and invalidates this manager.
+            const activeOwner = this.storage.getItem(OUTBOX_OWNER_KEY);
+            if (activeOwner !== null && activeOwner !== this.ownerId) break;
             await this.send(sending);
             await this.lock('store', () => {
               const items = this.read();
