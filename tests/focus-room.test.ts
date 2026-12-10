@@ -6,6 +6,8 @@ import {
   FOCUS_RING_RADIUS,
   FOCUS_TOTAL_SECONDS,
   focusCourseOptions,
+  focusSessionMinutes,
+  focusSessionsTotalMinutes,
   focusDayKey,
   focusRingOffset,
   formatFocusClock,
@@ -102,6 +104,27 @@ test('completion copy only claims an extension when the streak actually grew', (
   );
 });
 
+test('completion copy reports the length of the block that just finished', () => {
+  const same = { before: streak(6, true), after: streak(6, true), synced: true };
+  assert.equal(
+    describeFocusCompletion({ ...same, minutes: 50 }),
+    "Session done — 50 minutes logged. Today's streak day is counted.",
+  );
+  assert.equal(
+    describeFocusCompletion({ ...same, minutes: 45 }),
+    "Session done — 45 minutes logged. Today's streak day is counted.",
+  );
+  // Omitting the length keeps the old Pomodoro default rather than saying "undefined".
+  assert.equal(
+    describeFocusCompletion(same),
+    "Session done — 25 minutes logged. Today's streak day is counted.",
+  );
+  assert.match(
+    describeFocusCompletion({ before: streak(3, false), after: streak(3, false), synced: false, minutes: 50 }),
+    /^Session done — 50 minutes saved on this device\./,
+  );
+});
+
 test('device session log is per user, per local day, and pruned after 14 days', () => {
   withLocalStorage(() => {
     const today = new Date(2026, 11, 5, 14, 0, 0).getTime();
@@ -122,4 +145,35 @@ test('device session log is per user, per local day, and pruned after 14 days', 
     assert.equal(readFocusSessionsToday('user-b', new Date(today)).length, 1);
     assert.equal(readFocusSessionsToday(null, new Date(today)).length, 0);
   });
+});
+
+test('a finished session records its own length, not a hardcoded 25 minutes', () => {
+  withLocalStorage(() => {
+    const today = new Date(2026, 11, 5, 14, 0, 0).getTime();
+    appendFocusSession('user-a', 'CSC 301', today, 25);
+    appendFocusSession('user-a', 'CSC 301', today + 1_000, 50);
+    appendFocusSession('user-a', 'CSC 301', today + 2_000, 45);
+
+    const mine = readFocusSessionsToday('user-a', new Date(today + 5_000));
+    assert.deepEqual(
+      mine.map((entry) => entry.minutes),
+      [25, 50, 45],
+    );
+    // 25 + 50 + 45, not 3 x 25.
+    assert.equal(focusSessionsTotalMinutes(mine), 120);
+  });
+});
+
+test('sessions logged before focus modes existed count as 25 minutes', () => {
+  // No `minutes` field: these rows were always Pomodoro-length.
+  assert.equal(focusSessionMinutes({}), 25);
+  assert.equal(focusSessionMinutes({ minutes: undefined }), 25);
+  assert.equal(focusSessionMinutes({ minutes: null }), 25);
+  assert.equal(focusSessionMinutes(null), 25);
+  // Rubbish values fall back rather than poisoning the total with NaN.
+  assert.equal(focusSessionMinutes({ minutes: 0 }), 25);
+  assert.equal(focusSessionMinutes({ minutes: Number.NaN }), 25);
+  assert.equal(focusSessionMinutes({ minutes: 50 }), 50);
+  assert.equal(focusSessionsTotalMinutes([]), 0);
+  assert.equal(focusSessionsTotalMinutes([{}, { minutes: 50 }]), 75);
 });
