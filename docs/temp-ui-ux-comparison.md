@@ -1,7 +1,7 @@
 # GSU Connect — reference versus current app
 
-**UI/UX comparison · 10 December 2026**  
-Current app: `48376143fd76d0effc574f8a1ddc4fd5b0d5cc6e` plus documentation/capture tooling only.  
+**UI/UX comparison · 10 December 2026**
+Current app: `48376143fd76d0effc574f8a1ddc4fd5b0d5cc6e` plus documentation/capture tooling only.
 Reference: [nelsonmamudu/Temp](https://github.com/nelsonmamudu/Temp), `main` at `fd195482` when retrieved.
 
 ## Verdict
@@ -103,16 +103,16 @@ Both running apps used local fixture/demo data. No production records or deploym
 
 ### P1 — consistency gaps supported by current evidence
 
-**A. Flatten ordinary Pulse posts.**  
+**A. Flatten ordinary Pulse posts.**
 `src/components/ConfessionsView.tsx:1086–1227`: the signed-feed branch describes itself as full-bleed, but the post wrapper still has `rounded-[22px]` and ring styling. Make the feed group continuous; use hairline row separators and preserve the distinct pinned official and Whisper treatments. Verify polls, attachments, long text and reply actions at small/XL type in both themes. Avoid changing shared cards elsewhere.
 
-**B. Make New group a real push.**  
+**B. Make New group a real push.**
 `src/components/CreateGroupModal.tsx` currently uses `GlassSheet`; the locked map says New group is a push. Preserve selected members/name while navigating, prevent accidental duplicate submits, and test edge-back cancellation, hardware/browser Back and focus return to New chat.
 
-**C. Normalize profile/chat-info navigation.**  
+**C. Normalize profile/chat-info navigation.**
 Inspect and integrate `UserProfileModal.tsx` and `chats/GroupInfoDrawer.tsx` with the pushed stack, rather than merely changing `role="dialog"`. Test nested profile → message → info journeys and return to the original scroll position. This is source-confirmed architectural divergence; its precise end-user gesture failure was not proven in this run.
 
-**D. Keep Chats filters in one row.**  
+**D. Keep Chats filters in one row.**
 At 393px, Direct wraps below All / Unread / Classes / Groups. Use `flex-nowrap`, horizontal overflow and nonshrinking chips, with clear selected state and keyboard focus scrolling. Keep ≥44px hitboxes; test 320px and XL text.
 
 ### P2 — reduce visual friction, with product judgment
