@@ -235,6 +235,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       .filter((u) => {
         if (facultyFilter !== 'All' && (u.faculty || '') !== facultyFilter) return false;
         if (roleFilter !== 'All' && u.role !== roleFilter) return false;
+        // Level applies to the whole directory, not only the study-partners
+        // list. It used to be checked inside that one branch, so the Filters
+        // sheet could offer a Level row that changed nothing here.
+        if (studyLevelFilter !== 'All' && (u.level || '') !== studyLevelFilter) return false;
         if (!q) return true;
         return (
           u.fullName.toLowerCase().includes(q) ||
@@ -623,6 +627,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 haptic('light');
                 setFacultyFilter('All');
                 setRoleFilter('All');
+                setStudyLevelFilter('All');
               }}
               className="gx-press min-h-[48px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
             >
@@ -643,33 +648,92 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         }
       >
         <div className="space-y-4">
+          {/* Chip rows, as the prototype draws them. Two dropdowns made the
+              reader open a sheet inside a sheet to see five faculties, and the
+              level choice was missing altogether even though the empty state
+              already told people to clear it. */}
           <div className="space-y-1.5">
             <span className="block px-1 text-[13px] font-semibold text-ink-2">Faculty</span>
-            <SheetPicker
-              label="Filter directory by faculty"
-              value={facultyFilter}
-              onChange={setFacultyFilter}
-              options={[
-                { value: 'All', label: 'All faculties' },
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
+              {[
+                { value: 'All', label: 'All' },
                 ...Array.from(
                   new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
                 )
                   .sort()
                   .map((faculty) => ({ value: faculty, label: faculty })),
-              ]}
-            />
+              ].map((option) => {
+                const on = facultyFilter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setFacultyFilter(option.value);
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                      on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
           <div className="space-y-1.5">
             <span className="block px-1 text-[13px] font-semibold text-ink-2">Role</span>
-            <SheetPicker
-              label="Filter directory by role"
-              value={roleFilter}
-              onChange={setRoleFilter}
-              options={[
-                { value: 'All', label: 'All roles' },
-                ...USER_ROLES.map((role) => ({ value: role as string, label: ROLE_LABELS[role] })),
-              ]}
-            />
+            <div className="flex flex-wrap gap-2">
+              {[{ value: 'All', label: 'Anyone' }, ...USER_ROLES.map((role) => ({ value: role as string, label: ROLE_LABELS[role] }))].map(
+                (option) => {
+                  const on = roleFilter === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        haptic('selection');
+                        setRoleFilter(option.value);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                        on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block px-1 text-[13px] font-semibold text-ink-2">Level</span>
+            <div className="flex flex-wrap gap-2">
+              {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => {
+                const on = studyLevelFilter === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setStudyLevelFilter(lvl);
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                      on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                    }`}
+                  >
+                    {lvl === 'All' ? 'All' : `${lvl}L`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </GlassSheet>
