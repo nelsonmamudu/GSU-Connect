@@ -5265,7 +5265,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         },
                         {
                           key: 'document',
-                          label: 'Document',
+                          // Prototype labels this 'File' — it takes any upload,
+                          // not only documents, so the wider word is the honest one.
+                          label: 'File',
                           icon: <FileText className="h-5 w-5" aria-hidden="true" />,
                           tone: 'bg-sky-soft text-sky-ink',
                           onPick: () => documentInputRef.current?.click(),
@@ -5353,10 +5355,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         if (attachmentMenuOpen) setAttachmentMenuOpen(false);
                       }}
                       maxLength={2000}
+                      // Prototype wording: the composer names who you are
+                      // answering, so 'Message' becomes 'Reply to Ibrahim…' in a
+                      // direct chat and names the room in a class room.
                       placeholder={
                         editingMessage
                           ? 'Edit your message…'
-                          : 'Message'
+                          : (() => {
+                              if (!activeChat) return 'Message';
+                              const peer = activeChat.type === 'dm' ? getDmPeer(activeChat) : null;
+                              const first = (peer?.fullName || getChatDisplayTitle(activeChat))
+                                .trim()
+                                .split(/\s+/)[0];
+                              if (!first) return 'Message';
+                              // Only a person is named; a room keeps the plain
+                              // prompt, because 'Reply in 200L…' says less than
+                              // the room header above it already does.
+                              return activeChat.type === 'dm' ? `Reply to ${first}…` : 'Message';
+                            })()
                       }
                       aria-label="Message"
                       className="h-[46px] w-full min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
