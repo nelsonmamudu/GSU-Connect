@@ -426,6 +426,10 @@ export interface ChatMessage {
   replyToSenderName?: string;
   replyToSnippet?: string;
   replyToMessageType?: MessageType;
+  /** Set when this bubble carries someone else's message (WhatsApp/Telegram). */
+  isForwarded?: boolean;
+  /** Who wrote it originally, so the credit survives the hop. */
+  forwardedFromName?: string;
   editedAt?: Timestamp | null;
   deletedAt?: Timestamp | null;
   deletedBy?: string;

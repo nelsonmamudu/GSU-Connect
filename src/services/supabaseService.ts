@@ -1017,6 +1017,8 @@ interface MessageMetaEnvelope {
   replyToSenderName?: string;
   replyToSnippet?: string;
   replyToMessageType?: MessageType;
+  isForwarded?: boolean;
+  forwardedFromName?: string;
   editedAt?: string;
   deletedAt?: string;
   deletedBy?: string;
@@ -1079,6 +1081,8 @@ function mapMessageRowToChatMessage(
     replyToSenderName: meta?.replyToSenderName,
     replyToSnippet: meta?.replyToSnippet,
     replyToMessageType: meta?.replyToMessageType,
+    isForwarded: meta?.isForwarded || undefined,
+    forwardedFromName: meta?.forwardedFromName,
     editedAt: toAppTimestamp(meta?.editedAt || (row.is_edited ? row.created_at : null)),
     deletedAt: toAppTimestamp(meta?.deletedAt || (row.is_deleted ? row.created_at : null)),
     deletedBy: meta?.deletedBy,
@@ -2667,9 +2671,14 @@ async function insertMessageAndUpdateChat(params: {
 }): Promise<void> {
   const msgId = params.id || crypto.randomUUID();
   const nowIso = new Date().toISOString();
+  // A plain-text row cannot carry metadata, so anything that needs to survive
+  // the round trip — a forward credit, a reply — must take the envelope form.
+  const needsEnvelope =
+    Boolean(params.envelope.isForwarded) || Boolean(params.envelope.forwardedFromName);
   const usePlain =
     params.plainTextOnly &&
     !params.replyToId &&
+    !needsEnvelope &&
     (!params.envelope.messageType || params.envelope.messageType === 'text');
 
   const content = usePlain
@@ -2709,6 +2718,41 @@ async function insertMessageAndUpdateChat(params: {
 
   emitTableSync('messages', params.chatId);
   emitTableSync('chats', params.chatId);
+}
+
+/**
+ * Forward a message into another chat.
+ *
+ * WhatsApp and Telegram both keep the original author's credit on the bubble
+ * rather than pretending it is yours, and neither lets a forward be edited.
+ * The forwarding user is still the sender of record — only the credit travels.
+ */
+export async function forwardMessage(
+  chatId: string,
+  sender: AppUser,
+  original: ChatMessage
+): Promise<void> {
+  const text = original.text.trim();
+  if (!text) return;
+  if (text.length > MAX_MESSAGE_CONTENT_LENGTH) {
+    throw new Error(
+      `Message is too long (${text.length}/${MAX_MESSAGE_CONTENT_LENGTH} characters).`
+    );
+  }
+
+  await insertMessageAndUpdateChat({
+    chatId,
+    sender,
+    plainTextOnly: true,
+    envelope: {
+      text,
+      senderName: clampStr(sender.fullName, 50),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
+      messageType: 'text',
+      isForwarded: true,
+      forwardedFromName: clampStr(original.senderName, 40) || 'GSU Member',
+    },
+  });
 }
 
 export async function sendMessage(

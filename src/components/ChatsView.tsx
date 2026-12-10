@@ -17,6 +17,7 @@ import {
   Clock,
   Contact,
   Copy,
+  Forward,
   Download,
   ExternalLink,
   Eye,
@@ -77,6 +78,7 @@ import {
   sendContactMessage,
   sendDocumentMessage,
   sendEventMessage,
+  forwardMessage,
   sendImageMessage,
   sendMessage,
   sendPollMessage,
@@ -182,6 +184,7 @@ import {
   MessageActionSheet,
 } from './chats/MessageActionSheets';
 import { NewChatSheet } from './chats/NewChatSheet';
+import { ForwardMessageSheet } from './chats/ForwardMessageSheet';
 
 interface ChatsViewProps {
   currentUser: AppUser;
@@ -317,6 +320,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteMsg, setConfirmDeleteMsg] = useState<ChatMessage | null>(null);
+  const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
+  const [forwardingChatId, setForwardingChatId] = useState<string | null>(null);
   const [deletingMsgBusy, setDeletingMsgBusy] = useState(false);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const [swipeOffset, setSwipeOffset] = useState<{ msgId: string; x: number } | null>(null);
@@ -1367,6 +1372,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       haptic('selection');
       setActionSheetMsgId(msgId);
     }, 420);
+  };
+
+  const handleForwardMessage = async (targetChatId: string) => {
+    const msg = forwardingMsg;
+    if (!msg) return;
+    setForwardingChatId(targetChatId);
+    try {
+      await forwardMessage(targetChatId, currentUser, msg);
+      haptic('success');
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Could not forward that message.');
+    } finally {
+      setForwardingChatId(null);
+    }
   };
 
   const startReplyToMessage = (msg: ChatMessage) => {
@@ -4345,6 +4364,21 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             );
                           })()}
 
+                          {/* Forwarded credit, the WhatsApp/Telegram label: an
+                              italic line above the text that names the original
+                              author, so a forward is never mistaken for yours. */}
+                          {!isDeleted && msg.isForwarded && (
+                            <span
+                              data-forwarded-label="true"
+                              className={`mb-0.5 flex items-center gap-1 text-[12px] font-semibold leading-snug ${
+                                isMine ? 'text-white/85' : 'text-ink-2'
+                              }`}
+                            >
+                              <Forward className="h-3 w-3 flex-none" aria-hidden="true" />
+                              Forwarded{msg.forwardedFromName ? ` · ${msg.forwardedFromName}` : ''}
+                            </span>
+                          )}
+
                           {!isDeleted && msg.replyToMessageId && (
                             <button
                               type="button"
@@ -5474,6 +5508,37 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         />
       )}
 
+      <ForwardMessageSheet
+          message={forwardingMsg}
+          currentUserUid={currentUser.uid}
+          forwardingChatId={forwardingChatId}
+          targets={[...sortedChats.pinned, ...sortedChats.groups, ...sortedChats.dms]
+            .filter(
+              (chat, index, list) =>
+                chat.id !== forwardingMsg?.chatId &&
+                list.findIndex((c) => c.id === chat.id) === index,
+            )
+            .map((chat) => {
+              const peer = getDmPeer(chat);
+              return {
+                id: chat.id,
+                title: getChatDisplayTitle(chat),
+                subtitle:
+                  chat.type === 'dm'
+                    ? peer?.department || 'Direct message'
+                    : (chatRowRoomTag(chat) ?? 'Group'),
+                isGroup: chat.type !== 'dm',
+                photoURL: peer?.photoURL,
+                avatarId: peer?.avatarId,
+              };
+            })}
+          onForward={handleForwardMessage}
+          onClose={() => {
+            setForwardingMsg(null);
+            setForwardingChatId(null);
+          }}
+        />
+
       {LAUNCH_SCOPE.voiceCalls && (
         <CallsSheet
           open={callsSheetOpen}
@@ -5574,6 +5639,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         getMessageSnippet={getMessageSnippet}
         onClose={() => setActionSheetMsgId(null)}
         onStartReply={startReplyToMessage}
+        onStartForward={setForwardingMsg}
         onCopyText={(msg) => void handleCopyMessageText(msg)}
         onToggleStar={(msg) => void handleToggleStarMessage(msg)}
         onTogglePinInGroup={(msg) => void handleTogglePinMessageInGroup(msg)}

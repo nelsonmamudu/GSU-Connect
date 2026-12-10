@@ -171,6 +171,16 @@ export function GlassSheet({
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [settlingBack, setSettlingBack] = useState(false);
+  /**
+   * When the sheet was mounted, so a press already in progress can be ignored.
+   *
+   * A sheet that opens *from a long press* mounts while the finger is still
+   * down; the release then arrives as a click on the backdrop that just
+   * appeared under it, and dismissing on it shuts the sheet the moment it
+   * opens. Every chat app keeps the menu open on release, so a backdrop click
+   * inside the opening grace window is not a dismissal.
+   */
+  const mountedAtRef = useRef(Date.now());
 
   useEffect(() => {
     if (open) {
@@ -267,7 +277,10 @@ export function GlassSheet({
         type="button"
         aria-label="Close"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={() => {
+          if (Date.now() - mountedAtRef.current < 400) return;
+          onClose();
+        }}
         className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-200 dark:bg-[rgba(0,0,0,0.68)]"
         style={{
           opacity: shown ? Math.max(0.12, 1 - Math.max(0, dragY) / 320) : 0,
