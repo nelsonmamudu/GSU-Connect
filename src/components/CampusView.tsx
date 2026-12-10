@@ -302,14 +302,20 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 </span>
               )}
             </div>
-            <p className="mt-2.5 text-[46px] font-bold leading-none tracking-[-0.03em] tabular-nums">
-              {upNext.headline}
-              <span className="ml-1.5 text-[20px] font-semibold tracking-normal text-white/90">
+            {/* Prototype §7.4: the class is the headline and the clock is the
+                supporting detail. Reversing them put "3 hr 7m" — already in the
+                pill above — where the room name should be, so a student had to
+                read three lines to find out which class this was. */}
+            <p className="mt-2.5 text-[30px] font-bold leading-tight tracking-[-0.02em]">
+              {courseTitle(upNext.event)}
+            </p>
+            <p className="mt-1 flex items-baseline gap-1.5 text-[15px] leading-snug text-white/85">
+              <span className="tabular-nums">
+                {upNext.headline}
                 {upNext.unit}
               </span>
-            </p>
-            <p className="mt-2 text-[20px] font-bold leading-snug">
-              {courseTitle(upNext.event)}
+              <span aria-hidden="true">·</span>
+              <span>{upNext.event.startTime ? formatTime12(upNext.event.startTime) : 'Time TBA'}</span>
             </p>
             <p className="mt-1 truncate text-[15px] leading-snug text-white/80">
               {[
