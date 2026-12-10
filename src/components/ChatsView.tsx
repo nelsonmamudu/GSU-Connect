@@ -2419,6 +2419,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     });
   };
 
+  /** A class room is a department or cohort space, as opposed to a club or DM. */
+  const isClassRoom = activeChat?.type === 'department';
+
   const formatDateDividerLabel = (ms: number): string => {
     const date = new Date(ms);
     const today = new Date();
@@ -2497,10 +2500,32 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+/**
+ * Two-letter initials for a room or group, for the tile and the thread header.
+ *
+ * Numbers are dropped first: "200L Environmental Management" must read "EM" —
+ * the leading level token is a label, not a name — while "Study Night Crew"
+ * reads "SN". Words are reduced to letters so a stray punctuation mark cannot
+ * become an initial.
+ */
+function roomInitials(name: string): string {
+  return name
+    .replace(/\b\d+[A-Z]?\b/g, ' ')
+    .split(/[\s,·—-]+/)
+    .map((word) => word.replace(/[^A-Za-z]/g, ''))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
+
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    const px = 52;
+    // The rail tile is the prototype's larger squircle carrying the room's
+    // initials; list rows keep the smaller round avatar.
+    const px = size === 'tile' ? 68 : 52;
     if (chat.type !== 'dm') {
       const spec =
         chat.type === 'department'
@@ -2509,25 +2534,38 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ? { bg: 'linear-gradient(135deg,#e89b00,#ffc94d)', Icon: Globe }
             : { bg: 'linear-gradient(135deg,#e0457b,#ff9ec0)', Icon: Users };
       const { Icon } = spec;
+      // Prototype §7.2: a classroom tile reads as its own label ("EM" for
+      // Environmental Management, "IS" for a person), not as a generic icon.
+      // Initials come from the name's *words*, never its numbers: "200L
+      // Environmental Management" must read "EM", not "2E", because the leading
+      // level token is noise rather than a name. Two letters where the
+      // prototype shows two, three where it shows "SUB".
+      const initials = chat.type === 'department' ? roomInitials(chat.radarCourseCode || title) : '';
       return (
         <span
           aria-hidden="true"
-          className="grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          className={`grid shrink-0 place-items-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${
+            size === 'tile' ? 'rounded-[22px]' : 'rounded-full'
+          }`}
           style={{ width: px, height: px, background: spec.bg }}
         >
-          <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
+          {initials ? (
+            <span className="text-[22px] font-bold leading-none tracking-tight">{initials}</span>
+          ) : (
+            <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
+          )}
         </span>
       );
     }
     return (
-      <span className="relative block h-[52px] w-[52px] shrink-0">
+      <span className="relative block shrink-0" style={{ width: px, height: px }}>
         <UserAvatar
           name={title}
           photoURL={peer?.photoURL}
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          className="!h-[52px] !w-[52px]"
+          className={size === 'tile' ? '!h-[68px] !w-[68px]' : '!h-[52px] !w-[52px]'}
         />
         {peer && isMemberOnline(peer) && (
           <span
@@ -2992,13 +3030,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               : 'bg-gold-soft text-gold-ink'
         } ${className}`}
       >
-        {getChatDisplayTitle(activeChat)
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((w) => w.charAt(0))
-          .join('')
-          .toUpperCase()}
+        {roomInitials(getChatDisplayTitle(activeChat))}
       </span>
     );
   };
@@ -3057,7 +3089,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search chats and people"
+            placeholder="Search chats, people, notices"
             aria-label="Search chats by name, department, or matric number"
             className="h-[44px] min-w-0 flex-1 bg-transparent px-2.5 text-[16px] text-ink placeholder:text-ink-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
@@ -4025,11 +4057,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     (idx === 0 ||
                       prevMsgDateMs === 0 ||
                       new Date(msgDateMs).toDateString() !== new Date(prevMsgDateMs).toDateString());
+                  // Prototype §7.2: a class room states its audience once, under
+                  // the first date divider, so a student can see who can read
+                  // before they type rather than hunting for chat info.
+                  const showRoomPrivacyNote = showDateDivider && idx === 0 && isClassRoom;
                   const dateDividerNode = showDateDivider ? (
-                    <div className="my-3 flex justify-center">
+                    <div className="my-3 flex flex-col items-center gap-1.5">
                       <span className="rounded-full bg-surface/95 px-3.5 py-1 text-[12px] font-semibold text-ink-2 shadow-[0_1px_1.5px_rgba(11,20,26,0.13)]">
                         {formatDateDividerLabel(msgDateMs)}
                       </span>
+                      {showRoomPrivacyNote && (
+                        <span className="max-w-[32ch] text-center text-[12px] leading-snug text-ink-3">
+                          Messages in class rooms are visible to verified members of this class only.
+                        </span>
+                      )}
                     </div>
                   ) : null;
 
