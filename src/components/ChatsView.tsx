@@ -218,6 +218,26 @@ interface ChatsViewProps {
   onOpenSearch?: () => void;
 }
 
+/**
+ * Two-letter initials for a room or group, for the tile and the thread header.
+ *
+ * Numbers are dropped first: "200L Environmental Management" must read "EM" —
+ * the leading level token is a label, not a name — while "Study Night Crew"
+ * reads "SN". Words are reduced to letters so a stray punctuation mark cannot
+ * become an initial.
+ */
+export function roomInitials(name: string): string {
+  return name
+    .replace(/\b\d+[A-Z]?\b/g, ' ')
+    .split(/[\s,·—-]+/)
+    .map((word) => word.replace(/[^A-Za-z]/g, ''))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
+
 export const ChatsView: React.FC<ChatsViewProps> = ({
   currentUser,
   chats,
@@ -2500,25 +2520,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
-/**
- * Two-letter initials for a room or group, for the tile and the thread header.
- *
- * Numbers are dropped first: "200L Environmental Management" must read "EM" —
- * the leading level token is a label, not a name — while "Study Night Crew"
- * reads "SN". Words are reduced to letters so a stray punctuation mark cannot
- * become an initial.
- */
-function roomInitials(name: string): string {
-  return name
-    .replace(/\b\d+[A-Z]?\b/g, ' ')
-    .split(/[\s,·—-]+/)
-    .map((word) => word.replace(/[^A-Za-z]/g, ''))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join('')
-    .toUpperCase();
-}
 
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
