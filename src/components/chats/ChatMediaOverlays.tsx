@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, Volume2, X } from 'lucide-react';
-import { type ChatMessage, REPORT_REASONS, type ReportReason } from '../../types';
+import { type ChatMessage, REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '../../types';
 import { getSignedChatFileUrl } from '../../services/supabaseService';
 import { downloadDataUrl } from '../../utils/fileHelpers';
 import { haptic } from '../../lib/haptics';
@@ -94,13 +94,14 @@ export const ReportMessageSheet: React.FC<ReportMessageSheetProps> = ({
                       haptic('selection');
                       onReasonChange(reason);
                     }}
+                    aria-label={REPORT_REASON_LABELS[reason]}
                     className={`inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-semibold ${
                       selected
                         ? 'chip-selected'
                         : 'border border-line bg-surface text-ink-2'
                     }`}
                   >
-                    {reason}
+                    {REPORT_REASON_LABELS[reason]}
                   </button>
                 );
               })}

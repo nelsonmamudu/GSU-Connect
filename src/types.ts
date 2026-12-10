@@ -426,6 +426,10 @@ export interface ChatMessage {
   replyToSenderName?: string;
   replyToSnippet?: string;
   replyToMessageType?: MessageType;
+  /** Set when this bubble carries someone else's message (WhatsApp/Telegram). */
+  isForwarded?: boolean;
+  /** Who wrote it originally, so the credit survives the hop. */
+  forwardedFromName?: string;
   editedAt?: Timestamp | null;
   deletedAt?: Timestamp | null;
   deletedBy?: string;
@@ -699,10 +703,19 @@ export type ConfessionCategory =
 
 export type ConfessionStatus = 'pending' | 'approved' | 'rejected' | 'hidden' | 'removed';
 
+/**
+ * Who a Pulse post is addressed to. The prototype's composer offers
+ * Everyone · My dept · My class; the choice is stamped on the post and the
+ * feed honours it, so 'My class' really is narrower than 'Everyone'.
+ */
+export type PostAudience = 'everyone' | 'dept' | 'class';
+
 export interface CampusConfession {
   id: string;
   category: ConfessionCategory;
   text: string;
+  /** Defaults to 'everyone' for posts written before audiences existed. */
+  audience?: PostAudience;
   status: ConfessionStatus;
   upvoteCount: number;
   upvotedByMe: boolean;
@@ -950,6 +963,20 @@ export const REPORT_REASONS: ReportReason[] = [
   'Other',
 ];
 
+/**
+ * Report reasons are stored as fixed enum values, but those tokens read like
+ * code when shown to a person — 'Inappropriate Content' even carries a stray
+ * capital. These are the same five choices phrased the way the prototype
+ * words them; the stored value never changes.
+ */
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  Harassment: 'Harassment or bullying',
+  Spam: 'Spam or scam',
+  Misinformation: 'Misinformation',
+  'Inappropriate Content': 'Inappropriate content',
+  Other: 'Something else',
+};
+
 export const MESSAGE_REACTIONS = [
   // emoji-allow: user-content
   { emoji: '❤️', label: 'Heart' },
@@ -1112,6 +1139,20 @@ export function formatShortTime(ts?: Timestamp | string | number | null): string
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+/**
+ * Clock time for a message bubble, always a time.
+ *
+ * formatShortTime doubles as a list timestamp and rightly shows a date for an
+ * old chat row. Inside a thread the messages are already grouped under a date
+ * divider, so every bubble showing '9 Dec' made the column read as repetition
+ * — the prototype prints the clock time on each bubble instead.
+ */
+export function formatBubbleTime(ts?: Timestamp | string | number | null): string {
+  const parsed = toAppTimestamp(ts);
+  if (!parsed) return 'Just now';
+  return parsed.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatDateTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
@@ -1122,6 +1163,27 @@ export function formatDateTime(ts?: Timestamp | string | number | null): string 
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+/**
+ * Day label for an item in a list you read at a glance — 'Today · 9:15 am',
+ * 'Yesterday', 'Mon', or a date once it is a week old.
+ *
+ * A bare '9 Dec, 18:46' makes the reader do the arithmetic to answer the one
+ * question that matters: is this new? The prototype answers it for them.
+ */
+export function formatRelativeDay(ts?: Timestamp | string | number | null): string {
+  const parsed = toAppTimestamp(ts);
+  if (!parsed) return 'Just now';
+  const date = parsed.toDate();
+  const now = new Date();
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((startOf(now) - startOf(date)) / 86_400_000);
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (dayDiff === 0) return `Today · ${time}`;
+  if (dayDiff === 1) return 'Yesterday';
+  if (dayDiff > 1 && dayDiff < 7) return date.toLocaleDateString('en-GB', { weekday: 'short' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 export const ONLINE_WINDOW_MS = 5 * 60 * 1000;

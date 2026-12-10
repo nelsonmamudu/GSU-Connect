@@ -8,12 +8,16 @@ import {
   describeFocusCompletion,
   FOCUS_RING_RADIUS,
   FOCUS_TOTAL_SECONDS,
+  FOCUS_MODES,
+  SELF_STUDY_LABEL,
+  focusModeById,
+  focusSessionsTotalMinutes,
+  type FocusModeId,
   focusCourseOptions,
   focusRingOffset,
   formatFocusClock,
   readFocusSessionsToday,
   remainingFocusSeconds,
-  SELF_STUDY_LABEL,
 } from '../lib/focusRoom';
 import { BACK_PRIORITY, useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
@@ -54,10 +58,13 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
     [calendarEvents, activeCourseCode],
   );
   const [course, setCourse] = useState<string>(() => courseOptions[0] ?? SELF_STUDY_LABEL);
+  const [modeId, setModeId] = useState<FocusModeId>('self');
+  // Duration follows the chosen mode: Deep work really is 50 minutes.
+  const totalSeconds = focusModeById(modeId).minutes * 60;
   const [running, setRunning] = useState(false);
   const [endsAtMs, setEndsAtMs] = useState<number | null>(null);
   const [left, setLeft] = useState(FOCUS_TOTAL_SECONDS);
-  const [sessionsToday, setSessionsToday] = useState(() => readFocusSessionsToday(userId).length);
+  const [sessionsToday, setSessionsToday] = useState(() => readFocusSessionsToday(userId));
   const [notice, setNotice] = useState<string | null>(null);
   const completingRef = useRef(false);
   const streakRef = useRef(streak);
@@ -89,11 +96,13 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
     completingRef.current = true;
     setRunning(false);
     setEndsAtMs(null);
-    setLeft(FOCUS_TOTAL_SECONDS);
+    setLeft(totalSeconds);
     haptic('success');
     const before = streakRef.current;
-    const logged = appendFocusSession(userId, course);
-    setSessionsToday(logged.length);
+    // Store how long this block really was, so a 50-minute session is not
+    // later reported as 25 minutes of focused time.
+    const logged = appendFocusSession(userId, course, Date.now(), totalSeconds / 60);
+    setSessionsToday(logged);
     const { synced, snapshot } = await recordFocusSessionComplete(userId);
     const after: StreakState =
       synced && snapshot?.streak
@@ -104,16 +113,16 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
             activeDays: snapshot.activeDays,
           }
         : streakRef.current;
-    setNotice(describeFocusCompletion({ before, after, synced }));
+    setNotice(describeFocusCompletion({ before, after, synced, minutes: totalSeconds / 60 }));
     completingRef.current = false;
-  }, [course, userId]);
+  }, [course, userId, totalSeconds]);
 
   // Wall-clock tick: checks Date.now() against endsAtMs so a locked screen or
   // backgrounded tab still finishes on time when the student returns.
   useEffect(() => {
     if (!running || endsAtMs === null) return;
     const tick = () => {
-      const remaining = remainingFocusSeconds(endsAtMs, Date.now());
+      const remaining = remainingFocusSeconds(endsAtMs, Date.now(), totalSeconds);
       setLeft(remaining);
       if (remaining <= 0) void finishSession();
     };
@@ -175,17 +184,18 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
     haptic('light');
     setRunning(false);
     setEndsAtMs(null);
-    setLeft(FOCUS_TOTAL_SECONDS);
+    setLeft(totalSeconds);
     setNotice(null);
   };
 
   const circumference = 2 * Math.PI * FOCUS_RING_RADIUS;
   const statusLabel = running
     ? 'Stay with it'
-    : left < FOCUS_TOTAL_SECONDS
+    : left < totalSeconds
       ? 'Paused'
       : 'Ready when you are';
-  const focusedMinutes = sessionsToday * 25;
+  const finishedSessions = sessionsToday.length;
+  const focusedMinutes = focusSessionsTotalMinutes(sessionsToday);
 
   return (
     <OverlayPortal>
@@ -222,13 +232,45 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
           </button>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-semibold text-white/80">
             <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-            25 min Pomodoro
+            {focusModeById(modeId).minutes} min · {focusModeById(modeId).label}
           </span>
         </div>
 
         <div className="mt-8 w-full text-center sm:mt-12">
           <p className="text-[15px] font-semibold text-white/70">Focus room</p>
-          <div className="mx-auto mt-3 flex max-w-[280px] justify-center">
+          {/* Mode chips, as the prototype has them. The duration changes with
+              the mode, so this is a real choice rather than a label. */}
+          <div
+            role="group"
+            aria-label="Focus mode"
+            className="mx-auto mt-3 flex max-w-[320px] justify-center gap-1.5 rounded-full bg-white/10 p-1"
+          >
+            {FOCUS_MODES.map((mode) => {
+              const on = modeId === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={running}
+                  onClick={() => {
+                    if (running) return;
+                    haptic('selection');
+                    setModeId(mode.id);
+                    setLeft(mode.minutes * 60);
+                  }}
+                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
+                    on ? 'bg-white text-[#0b0f0d]' : 'text-white/70'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+          {/* With no timetable courses there is nothing to choose between, and an
+              empty "Choose…" control is worse than no control at all. */}
+          <div className={`mx-auto mt-3 max-w-[280px] justify-center ${courseOptions.length === 0 ? 'hidden' : 'flex'}`}>
             <SheetPicker
               label="Course for this focus session"
               value={course}
@@ -237,7 +279,9 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
               icon={Timer}
               options={[
                 ...courseOptions.map((code) => ({ value: code, label: code })),
-                { value: SELF_STUDY_LABEL, label: SELF_STUDY_LABEL },
+                // Distinct wording from the Self study *mode* chip above, so the
+                // two rows no longer read as one duplicated control.
+                { value: SELF_STUDY_LABEL, label: 'No course' },
               ]}
               onChange={setCourse}
               className="w-auto min-w-[180px] max-w-full justify-center px-5 text-[16px] font-bold"
@@ -328,11 +372,11 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
                 Today on this device
               </p>
               <p className="mt-1 text-[16px] font-bold text-white tabular-nums">
-                {sessionsToday === 0 ? (
+                {finishedSessions === 0 ? (
                   'No sessions yet'
                 ) : (
                   <>
-                    {sessionsToday} {sessionsToday === 1 ? 'session' : 'sessions'}
+                    {finishedSessions} {finishedSessions === 1 ? 'session' : 'sessions'}
                     <span className="font-medium text-white/65"> · {focusedMinutes} min focused</span>
                   </>
                 )}
@@ -353,8 +397,8 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
             {streak.current > 0
               ? streak.activeToday
                 ? `Your ${streak.current}-day streak is already counted for today. Every finished block still adds to your focused time.`
-                : `Finish all 25 minutes to count today toward your ${streak.current}-day streak.`
-              : 'Finish all 25 minutes to count today toward your campus streak.'}
+                : `Finish all ${focusModeById(modeId).minutes} minutes to count today toward your ${streak.current}-day streak.`
+              : `Finish all ${focusModeById(modeId).minutes} minutes to count today toward your campus streak.`}
           </p>
         </div>
       </div>

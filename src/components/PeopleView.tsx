@@ -235,6 +235,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       .filter((u) => {
         if (facultyFilter !== 'All' && (u.faculty || '') !== facultyFilter) return false;
         if (roleFilter !== 'All' && u.role !== roleFilter) return false;
+        // Level applies to the whole directory, not only the study-partners
+        // list. It used to be checked inside that one branch, so the Filters
+        // sheet could offer a Level row that changed nothing here.
+        if (studyLevelFilter !== 'All' && (u.level || '') !== studyLevelFilter) return false;
         if (!q) return true;
         return (
           u.fullName.toLowerCase().includes(q) ||
@@ -470,8 +474,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             </div>
           </form>
 
-          {/* Study Match Filters */}
-          <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center">
+          {/* Study Match Filters — kept on the Study-buddies segment of the
+              directory, where a student is browsing campus. The prototype's
+              Study partners screen goes straight from courses to Matches, so
+              it is hidden here rather than pushing Matches below the fold. */}
+          <div
+            className={`flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center ${isPartners ? 'hidden' : ''}`}
+          >
             <div className="flex-1 relative">
               <input
                 type="text"
@@ -618,6 +627,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 haptic('light');
                 setFacultyFilter('All');
                 setRoleFilter('All');
+                setStudyLevelFilter('All');
               }}
               className="gx-press min-h-[48px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
             >
@@ -638,33 +648,92 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         }
       >
         <div className="space-y-4">
+          {/* Chip rows, as the prototype draws them. Two dropdowns made the
+              reader open a sheet inside a sheet to see five faculties, and the
+              level choice was missing altogether even though the empty state
+              already told people to clear it. */}
           <div className="space-y-1.5">
             <span className="block px-1 text-[13px] font-semibold text-ink-2">Faculty</span>
-            <SheetPicker
-              label="Filter directory by faculty"
-              value={facultyFilter}
-              onChange={setFacultyFilter}
-              options={[
-                { value: 'All', label: 'All faculties' },
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5">
+              {[
+                { value: 'All', label: 'All' },
                 ...Array.from(
                   new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
                 )
                   .sort()
                   .map((faculty) => ({ value: faculty, label: faculty })),
-              ]}
-            />
+              ].map((option) => {
+                const on = facultyFilter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setFacultyFilter(option.value);
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                      on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
           <div className="space-y-1.5">
             <span className="block px-1 text-[13px] font-semibold text-ink-2">Role</span>
-            <SheetPicker
-              label="Filter directory by role"
-              value={roleFilter}
-              onChange={setRoleFilter}
-              options={[
-                { value: 'All', label: 'All roles' },
-                ...USER_ROLES.map((role) => ({ value: role as string, label: ROLE_LABELS[role] })),
-              ]}
-            />
+            <div className="flex flex-wrap gap-2">
+              {[{ value: 'All', label: 'Anyone' }, ...USER_ROLES.map((role) => ({ value: role as string, label: ROLE_LABELS[role] }))].map(
+                (option) => {
+                  const on = roleFilter === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        haptic('selection');
+                        setRoleFilter(option.value);
+                      }}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                        on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                }
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block px-1 text-[13px] font-semibold text-ink-2">Level</span>
+            <div className="flex flex-wrap gap-2">
+              {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => {
+                const on = studyLevelFilter === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setStudyLevelFilter(lvl);
+                    }}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                      on ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                    }`}
+                  >
+                    {lvl === 'All' ? 'All' : `${lvl}L`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </GlassSheet>
@@ -737,7 +806,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                     onClick={() => void handleMessage(person)}
                     disabled={openingUid === person.uid}
                     aria-label={`Message ${person.fullName}`}
-                    className="gx-press mt-1 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-brand-fill text-[14px] font-bold text-on-brand disabled:opacity-60"
+                    // The prototype's buddy card ends in a *secondary* button —
+                    // a soft tinted pill that sits inside the card. A filled
+                    // brand bar made every card read as one large call to
+                    // action and competed with the avatar it belongs to.
+                    className="gx-press mt-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-brand-soft px-5 text-[14px] font-semibold text-brand-ink disabled:opacity-60"
                   >
                     <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {openingUid === person.uid ? 'Opening…' : 'Message'}
@@ -751,7 +824,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
       <div>
         {isPartners ? (
-          <div className="mb-1 flex items-center justify-end px-1">
+          <div className="mb-1 flex items-center justify-between gap-2 px-1">
+            <span className="text-[17px] font-semibold text-ink">Matches</span>
             <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
               <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill' : 'bg-line-strong'}`} />
               {formatOnlineCount(onlineCount)}
@@ -866,13 +940,17 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       roundedClass="rounded-full"
                       className="!h-[48px] !w-[48px]"
                     />
-                    <span
-                      title={statusTooltip}
-                      aria-label={recentlyActive ? 'Online now' : 'Offline'}
-                      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-surface ${
-                        recentlyActive ? 'bg-brand-fill' : 'bg-ink-3/35'
-                      }`}
-                    />
+                    {/* Only presence is drawn, never absence. A grey dot on
+                        every offline avatar read as a smudge on the photo
+                        edge — the prototype shows a dot when someone is
+                        online and nothing when they are not. */}
+                    {recentlyActive && (
+                      <span
+                        title={statusTooltip}
+                        aria-label="Online now"
+                        className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-brand-fill ring-2 ring-surface"
+                      />
+                    )}
                   </span>
                 </button>
 
@@ -912,10 +990,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   disabled={openingUid === person.uid}
                   aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
                   title={`Message ${person.fullName}`}
-                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold disabled:opacity-60 ${
-                    isPartners
-                      ? 'bg-brand-fill text-on-brand'
-                      : 'bg-fill text-brand'
+                  // The prototype's Matches rows carry a secondary Message pill,
+                  // not a filled bar: the row's job is to name the classmate,
+                  // and a solid green block on every row outshouted the names.
+                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 ${
+                    isPartners ? 'bg-brand-soft text-brand-ink' : 'bg-fill text-brand'
                   }`}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />

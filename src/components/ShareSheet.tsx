@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Bookmark, Link2, MessageCircle, MoreHorizontal, Repeat2 } from 'lucide-react';
+import { Bookmark, Link2, MessageCircle, MoreHorizontal, Repeat2, Users } from 'lucide-react';
 import type { AppUser, ChatThread } from '../types';
 import { sendMessage } from '../services/supabaseService';
 import { GlassSheet } from './ui/Glass';
@@ -107,7 +107,7 @@ export const ShareSheet: React.FC<ShareSheetProps> = ({
                 aria-label={`Send to ${chat.name}`}
               >
                 <IconTile
-                  icon={MessageCircle}
+                  icon={chat.type === 'dm' ? MessageCircle : Users}
                   tone={chat.type === 'dm' ? 'blue' : 'green'}
                   size="lg"
                   className="!h-14 !w-14 !rounded-[18px]"

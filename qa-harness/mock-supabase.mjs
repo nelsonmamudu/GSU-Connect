@@ -172,7 +172,9 @@ const envelope = (category, text) =>
 // Matches migration 20261244: named Pulse posts keep expires_at NULL and carry
 // author_department; whispers are anonymous and expire after 7 days.
 const confessions = [
-  { id: 'p1', content: envelope('Lecture Hall', 'CSC 205 past questions (2019–2024) are compiled in one PDF in the repository under Past Questions.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(35), expires_at: null, media_url: null, media_type: null },
+  // p1 carries a photo on purpose: it is the fixture for the double-tap-to-like
+  // gesture, which only exists on posts that have media to tap.
+  { id: 'p1', content: envelope('Lecture Hall', 'CSC 205 past questions (2019–2024) are compiled in one PDF in the repository under Past Questions.'), status: 'approved', post_as: 'named', author_id: 'u-ibrahim', author_name: 'Ibrahim Sani', author_department: 'Computer Science', created_at: iso(35), expires_at: null, media_url: '/post-photo-campus.jpg', media_type: 'image' },
   { id: 'p2', content: envelope('Campus Gist', 'Where should we hold Friday revision for ENV 201?'), status: 'approved', post_as: 'named', author_id: 'u-yusuf', author_name: 'Yusuf Adamu', author_department: 'Environmental Management', created_at: iso(70), expires_at: null, media_url: null, media_type: null,
     poll_question: 'Friday revision venue for ENV 201?', poll_options: ['Main Library, 2nd floor', 'LT2 reading room', 'Online voice call'], poll_ends_at: day(2) },
   { id: 'p3', content: envelope('Shoutout', 'Big thank you to Dr. Mshelia for staying back after practicals to walk us through soil sampling!'), status: 'approved', post_as: 'named', author_id: 'u-me', author_name: 'Amina Bello Musa', author_department: 'Environmental Management', created_at: iso(140), expires_at: null, media_url: null, media_type: null },

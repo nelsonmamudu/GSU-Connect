@@ -247,10 +247,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 roundedClass="rounded-2xl"
                 fallbackClassName="bg-brand text-on-brand"
               />
+              {/* Offline used the sunken token, which is all but white in the light
+                  theme: the "offline" dot rendered as a blank blob with no meaning.
+                  A bordered hollow dot reads as offline in both themes. */}
               <span
                 title={online ? 'Online' : 'Offline'}
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ring-3 ring-surface ${
-                  online ? 'bg-brand' : 'bg-sunken'
+                aria-label={online ? 'Online' : 'Offline'}
+                className={`absolute -bottom-1 -right-1 box-border h-4 w-4 rounded-full ring-3 ring-surface ${
+                  online ? 'bg-brand' : 'border-2 border-ink-3 bg-surface'
                 }`}
               />
             </div>

@@ -1,6 +1,8 @@
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
+import { pullToRefreshEnabled, usePullToRefresh } from './lib/usePullToRefresh';
+import { PullToRefreshIndicator } from './components/ui/PullToRefreshIndicator';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
@@ -396,6 +398,10 @@ function MainApp() {
     [nextNonce]
   );
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
+  // DM partners outside the approved-user page (muted, older, or simply not
+  // hydrated yet) still need a name in the share rail, so they are fetched
+  // once and merged the same way the chat list already does it.
+  const [resolvedDmPeers, setResolvedDmPeers] = useState<Record<string, AppUser>>({});
   const [approvedUsersHydrated, setApprovedUsersHydrated] = useState(false);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
   const [pendingUsersHydrated, setPendingUsersHydrated] = useState(false);
@@ -436,6 +442,7 @@ function MainApp() {
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
+
   const sessionStartMsRef = useRef<number>(Date.now());
   const seenRadarMapRef = useRef<Map<string, string>>(new Map());
 
@@ -1370,8 +1377,55 @@ function MainApp() {
     const extras = chats.filter(
       (chat) => externalChatIds.includes(chat.id) && !chatsForList.some((c) => c.id === chat.id)
     );
-    return extras.length ? [...extras, ...chatsForList] : chatsForList;
-  }, [chats, chatsForList, externalChatIds]);
+    const merged = extras.length ? [...extras, ...chatsForList] : chatsForList;
+    // A direct chat row is stored without a name, so it falls back to the
+    // literal 'GSU Chat'. Anything that renders chats outside the chat list —
+    // the share sheet's 'send to' rail, for one — has no user map to resolve
+    // the other person, so two different DMs both read 'GSU Chat'. Name them
+    // here, once, where the roster is already loaded.
+    const byUid = new Map(approvedUsers.map((u) => [u.uid, u]));
+    Object.values(resolvedDmPeers).forEach((u) => byUid.set(u.uid, u));
+    const myUid = currentUser?.uid;
+    return merged.map((chat) => {
+      // A direct chat has no meaningful stored name — the chat list resolves
+      // the other person from the user map, but anything outside that list
+      // (the share sheet's 'send to' rail) only sees `chat.name`. Name the
+      // thread after the peer here, the same way the list titles it.
+      if (!myUid || chat.type !== 'dm') return chat;
+      const peerId = (chat.participantIds || []).find((id) => id !== myUid);
+      const peer = peerId ? byUid.get(peerId) : undefined;
+      return peer?.fullName ? { ...chat, name: peer.fullName } : chat;
+    });
+  }, [chats, chatsForList, externalChatIds, approvedUsers, resolvedDmPeers, currentUser?.uid]);
+
+  // Resolve any DM partner the approved-user roster does not cover, so the
+  // share rail can name a direct chat instead of showing 'GSU Chat' twice.
+  useEffect(() => {
+    const myUid = currentUser?.uid;
+    if (!myUid) return;
+    const known = new Set(approvedUsers.map((u) => u.uid));
+    Object.keys(resolvedDmPeers).forEach((id) => known.add(id));
+    const missing = new Set<string>();
+    chats.forEach((chat) => {
+      if (chat.type !== 'dm') return;
+      (chat.participantIds || []).forEach((id) => {
+        if (id && id !== myUid && !known.has(id)) missing.add(id);
+      });
+    });
+    if (missing.size === 0) return;
+    let active = true;
+    void import('./services/supabaseService')
+      .then((m) => m.resolveProfilesByIds(Array.from(missing)))
+      .then((resolved) => {
+        if (active && Object.keys(resolved).length > 0) {
+          setResolvedDmPeers((prev) => ({ ...prev, ...resolved }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [chats, approvedUsers, resolvedDmPeers, currentUser?.uid]);
 
   // Muted rooms keep their grey row badge but never inflate the tab badge.
   useEffect(() => {
@@ -1607,6 +1661,30 @@ function MainApp() {
   const focusHeadingOnMount = useCallback((node: HTMLHeadingElement | null) => {
     if (node) node.focus({ preventScroll: true });
   }, []);
+
+  /**
+   * Pull to refresh, owned by the whole primary stage rather than one screen:
+   * the gap has to open above the header so the title travels down with the
+   * feed, which is what the native gesture looks like. Only the root tabs get
+   * it; pushed screens keep their own scroll position where it was.
+   */
+  const stageScrollRef = useRef<HTMLDivElement | null>(null);
+  const pullToRefresh = usePullToRefresh({
+    // Root tabs only: a pushed screen keeps its own scroll state, and the chat
+    // thread has its own bottom-anchored scroller.
+    enabled: pullToRefreshEnabled({
+      adminOpen: adminPanelOpen,
+      inChatThread: activeTab === 'chats' && activeChatId !== null,
+      postOpen: Boolean(activePostId),
+    }),
+    scrollTargetRef: stageScrollRef,
+    onRefresh: async () => {
+      retryWorkspace();
+      // Retry kicks a re-fetch that resolves later; give it a beat so the
+      // spinner covers real work instead of blinking on and off.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    },
+  });
 
   if (resetLinkExpired) {
     return (
@@ -1919,6 +1997,7 @@ function MainApp() {
   const activePrimaryTab = owningPrimaryTab(activeTab);
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
+
   const hideMobileTabBar =
     inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search';
 
@@ -2117,6 +2196,7 @@ function MainApp() {
     workspaceHandleRef.current?.retryAll();
   };
 
+
   const pushedRoutes: PushedRoutesProps = {
     activeTab: activeTab,
     currentUser: currentUser,
@@ -2244,7 +2324,16 @@ function MainApp() {
         data-resting="false"
         style={adminOpen ? { display: 'none' } : undefined}
       >
-        <div className="gx-stage-scroll flex w-full flex-1 flex-col">
+        <div
+          ref={stageScrollRef}
+          className="gx-stage-scroll flex w-full flex-1 flex-col"
+          {...pullToRefresh.bind}
+        >
+          <PullToRefreshIndicator
+            distance={pullToRefresh.distance}
+            armed={pullToRefresh.armed}
+            refreshing={pullToRefresh.refreshing}
+          />
           {stageTab ? (
             <>
               {stageTab === 'pulse' ? (
@@ -2313,7 +2402,7 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="Find a coursemate, study buddy or lecturer"
+            subtitle="People, things and rides on campus"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2533,10 +2622,20 @@ function MainApp() {
               <React.Suspense fallback={<ShellSkeleton label="Loading Pulse…" />}>
                 <LazyPulseView
                   currentUser={currentUser}
-                  chats={chatsForList}
+                  // The resolved list, so a direct chat reaches the share
+                  // sheet's 'send to' rail with the peer's name rather than
+                  // the stored 'GSU Chat' placeholder.
+                  chats={chatsForView}
                   announcements={myAnnouncements}
                   calendarEvents={mergedCalendarEvents}
                   confessions={confessions}
+                  onPostUpvoteChange={(postId, upvoted, upvoteCount) =>
+                    setConfessions((prev) =>
+                      prev.map((post) =>
+                        post.id === postId ? { ...post, upvotedByMe: upvoted, upvoteCount } : post
+                      )
+                    )
+                  }
                   approvedUsers={approvedUsers}
                   isFounder={isFounder}
                   hasMoreConfessions={paginationState.hasMoreConfessions}

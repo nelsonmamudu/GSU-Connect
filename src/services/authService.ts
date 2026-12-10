@@ -673,6 +673,11 @@ export function clearAuthLocalState(): void {
         authKey.test(k) ||
         k.startsWith('gsu_cached_profile_') ||
         k.startsWith('gsu_cached_chats_') ||
+        // Search history is account data. It used to live in one device-wide
+        // key that survived sign-out, so the next student on a shared phone
+        // inherited the previous one's searches.
+        k.startsWith('gsu_search_recent_') ||
+        k === 'gsu_search_recent_v1' ||
         k === SIGNUP_DRAFT_KEY ||
         k === 'gsu_throttle_login' ||
         k === 'gsu_throttle_signup_check' ||

@@ -92,6 +92,7 @@ import {
   ResourceCategory,
   ResourceLevel,
   ScopeTier,
+  PostAudience,
   RideErrandPost,
   RideErrandStatus,
   RideErrandType,
@@ -1016,6 +1017,8 @@ interface MessageMetaEnvelope {
   replyToSenderName?: string;
   replyToSnippet?: string;
   replyToMessageType?: MessageType;
+  isForwarded?: boolean;
+  forwardedFromName?: string;
   editedAt?: string;
   deletedAt?: string;
   deletedBy?: string;
@@ -1078,6 +1081,8 @@ function mapMessageRowToChatMessage(
     replyToSenderName: meta?.replyToSenderName,
     replyToSnippet: meta?.replyToSnippet,
     replyToMessageType: meta?.replyToMessageType,
+    isForwarded: meta?.isForwarded || undefined,
+    forwardedFromName: meta?.forwardedFromName,
     editedAt: toAppTimestamp(meta?.editedAt || (row.is_edited ? row.created_at : null)),
     deletedAt: toAppTimestamp(meta?.deletedAt || (row.is_deleted ? row.created_at : null)),
     deletedBy: meta?.deletedBy,
@@ -1373,6 +1378,8 @@ interface ConfessionMetaEnvelope {
   text: string;
   moderatedBy?: string;
   updatedAt?: string;
+  /** Absent on posts written before audiences existed; treat as 'everyone'. */
+  audience?: PostAudience;
 }
 
 function mapConfessionRow(
@@ -1400,6 +1407,7 @@ function mapConfessionRow(
     text: meta?.text ?? plainText ?? '',
     status: ((row.status as ConfessionStatus) || 'pending'),
     postAs: row.post_as === 'named' ? 'named' : 'anonymous',
+    audience: meta?.audience === 'dept' || meta?.audience === 'class' ? meta.audience : 'everyone',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
     poll,
@@ -2663,9 +2671,14 @@ async function insertMessageAndUpdateChat(params: {
 }): Promise<void> {
   const msgId = params.id || crypto.randomUUID();
   const nowIso = new Date().toISOString();
+  // A plain-text row cannot carry metadata, so anything that needs to survive
+  // the round trip — a forward credit, a reply — must take the envelope form.
+  const needsEnvelope =
+    Boolean(params.envelope.isForwarded) || Boolean(params.envelope.forwardedFromName);
   const usePlain =
     params.plainTextOnly &&
     !params.replyToId &&
+    !needsEnvelope &&
     (!params.envelope.messageType || params.envelope.messageType === 'text');
 
   const content = usePlain
@@ -2705,6 +2718,41 @@ async function insertMessageAndUpdateChat(params: {
 
   emitTableSync('messages', params.chatId);
   emitTableSync('chats', params.chatId);
+}
+
+/**
+ * Forward a message into another chat.
+ *
+ * WhatsApp and Telegram both keep the original author's credit on the bubble
+ * rather than pretending it is yours, and neither lets a forward be edited.
+ * The forwarding user is still the sender of record — only the credit travels.
+ */
+export async function forwardMessage(
+  chatId: string,
+  sender: AppUser,
+  original: ChatMessage
+): Promise<void> {
+  const text = original.text.trim();
+  if (!text) return;
+  if (text.length > MAX_MESSAGE_CONTENT_LENGTH) {
+    throw new Error(
+      `Message is too long (${text.length}/${MAX_MESSAGE_CONTENT_LENGTH} characters).`
+    );
+  }
+
+  await insertMessageAndUpdateChat({
+    chatId,
+    sender,
+    plainTextOnly: true,
+    envelope: {
+      text,
+      senderName: clampStr(sender.fullName, 50),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
+      messageType: 'text',
+      isForwarded: true,
+      forwardedFromName: clampStr(original.senderName, 40) || 'GSU Member',
+    },
+  });
 }
 
 export async function sendMessage(
@@ -4744,7 +4792,8 @@ export async function createConfession(
   rawText: string,
   postAs: 'anonymous' | 'named' = 'anonymous',
   mediaUrl?: string | null,
-  poll?: PollDraft | null
+  poll?: PollDraft | null,
+  audience: PostAudience = 'everyone'
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
   // A poll carries its question in poll_question, so its caption may be empty.
@@ -4768,6 +4817,9 @@ export async function createConfession(
     category,
     text,
     updatedAt: nowIso,
+    // 'everyone' is the default and stays out of the envelope so existing rows
+    // decode identically; only a narrowed audience costs bytes.
+    ...(audience !== 'everyone' ? { audience } : {}),
   });
 
   const { error } = await supabase.from('confessions').insert({
@@ -4788,6 +4840,10 @@ export async function createConfession(
     poll_question: validatedPoll?.question ?? null,
     poll_options: validatedPoll ? validatedPoll.options : null,
     poll_ends_at: validatedPoll ? new Date(Date.now() + POLL_DURATION_MS).toISOString() : null,
+    // The audience lives in its own column so a row-level policy can enforce it
+    // (migration 20261253). The envelope copy is kept for older clients, but it
+    // is no longer what decides who may read the post.
+    audience,
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');

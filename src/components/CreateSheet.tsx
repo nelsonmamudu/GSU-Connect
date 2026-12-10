@@ -3,6 +3,7 @@ import {
   BarChart3,
   BookOpen,
   Car,
+  CalendarDays,
   Camera,
   EyeOff,
   FileText,
@@ -77,7 +78,11 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Prototype §7.16: a compact four-up tile — icon over label — so all ten
+          actions fit one sheet without scrolling. Two-up cards with hints read
+          better but pushed the staff tiles off screen, which is where a rep
+          actually goes. */}
+      <div className="grid grid-cols-4 gap-2.5">
         {items.map((item) => (
           <button
             key={item.key}
@@ -91,28 +96,23 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press flex min-h-[96px] flex-col items-start gap-2 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press relative flex min-h-[86px] flex-col items-center gap-1.5 rounded-[20px] bg-surface px-1.5 pb-2 pt-3 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
-            <span className="flex w-full items-center justify-between">
-              <IconTile icon={item.icon} tone={item.tone} size="md" />
-              {item.locked ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
-              ) : item.soon ? (
-                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
-                  Soon
-                </span>
-              ) : null}
+            {item.locked ? (
+              <Lock
+                className="absolute right-1.5 top-1.5 h-3 w-3 text-ink-2"
+                aria-hidden="true"
+              />
+            ) : null}
+            <IconTile icon={item.icon} tone={item.tone} size="md" />
+            <span className="line-clamp-2 w-full break-words text-[12px] font-semibold leading-tight text-ink">
+              {item.label}
             </span>
-            <span className="w-full min-w-0">
-              <span className="line-clamp-2 block break-words text-[15px] font-bold leading-tight text-ink">
-                {item.label}
-              </span>
-              <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
-                {item.hint}
-              </span>
-            </span>
+            {item.locked ? (
+              <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -213,6 +213,13 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       hint: 'Upload past questions',
       icon: FileText,
       tone: 'blue',
+    },
+    {
+      key: 'event',
+      label: 'Event',
+      hint: 'Add to the timetable',
+      icon: CalendarDays,
+      tone: 'red',
     },
     {
       key: 'sell',

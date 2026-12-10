@@ -6,6 +6,7 @@ import {
   formatPollTimeLeft,
   isPollClosed,
   parseLegacyPoll,
+  samePollWording,
   shouldShowPollResults,
   validatePollDraft,
 } from '../src/lib/postPolls';
@@ -76,4 +77,28 @@ test('legacy [[poll]] bodies still parse for pre-migration rows', () => {
     caption: 'Vote below',
   });
   assert.equal(parseLegacyPoll('Just a normal post'), null);
+});
+
+test('a poll title that repeats the caption is not printed twice', () => {
+  // The real post that showed the defect: caption and question say the same thing.
+  assert.equal(
+    samePollWording(
+      'Where should we hold Friday revision for ENV 201?',
+      'Friday revision venue for ENV 201?',
+    ),
+    true,
+  );
+  // Same wording modulo punctuation and case.
+  assert.equal(samePollWording('Where should the study night be?', 'Where should the study night be'), true);
+  // The question carries real new information, so it must still render.
+  assert.equal(
+    samePollWording('Registration closes soon — pick a time.', 'Which slot works for you?'),
+    false,
+  );
+  // Nothing to compare against: keep the title.
+  assert.equal(samePollWording('', 'Which venue?'), false);
+  assert.equal(samePollWording(null, 'Which venue?'), false);
+  // A poll with no question of its own never adds an empty line.
+  assert.equal(samePollWording('Anything at all', ''), true);
+  assert.equal(samePollWording('Anything at all', null), true);
 });

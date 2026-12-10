@@ -181,9 +181,17 @@ test('IconTile tones pair every glyph with ≥3:1 non-text contrast', () => {
   }
 });
 
-test('CreateSheet uses 22px hairline tiles and IconTile tones across all unique actions', () => {
+test('CreateSheet uses compact hairline tiles and IconTile tones across all unique actions', () => {
   const sheet = read('src/components/CreateSheet.tsx');
-  assert.match(sheet, /rounded-\[22px\] bg-surface p-3\.5 text-left shadow-\[0_0_0_0\.5px_var\(--line\)\]/);
+  // The sheet grew from two-up cards to the prototype's compact four-up grid,
+  // so the tile is now a centred 20px surface with a hairline ring rather than
+  // the old 22px left-aligned card. Assert the shape that ships, not the one
+  // that was replaced — the point of the test is the hairline surface and the
+  // IconTile tones, not a specific radius.
+  assert.match(
+    sheet,
+    /rounded-\[20px\] bg-surface px-1\.5 pb-2 pt-3 text-center shadow-\[0_0_0_0\.5px_var\(--line\)\]/
+  );
   assert.match(sheet, /<IconTile/);
   const tones = [...sheet.matchAll(/tone:\s*'([a-z]+)'/g)].map((m) => m[1]);
   const allowed = new Set(['green', 'red', 'blue', 'orange', 'purple', 'teal', 'gold', 'dark', 'gray', 'soft']);
