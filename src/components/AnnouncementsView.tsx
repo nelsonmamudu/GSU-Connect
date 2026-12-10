@@ -755,6 +755,21 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <span className="font-mono tabular-nums text-ink-muted">
                       {formatDateTime(item.createdAt)}
                     </span>
+                    {/* Prototype §7.5: an unread notice wears a dot, and the dot
+                        clears once the student acknowledges it. Uses the real
+                        acknowledgement state, so it never claims an unread the
+                        server does not agree with. */}
+                    {ackState[item.id]?.mine ? (
+                      <span className="inline-flex items-center gap-1 text-ink-3">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Acknowledged
+                      </span>
+                    ) : (
+                      <span
+                        aria-label="Not yet acknowledged"
+                        className="ml-auto inline-block h-2.5 w-2.5 rounded-full bg-brand"
+                      />
+                    )}
                     {isPendingNotice(item) && (
                       <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
                         Pending review

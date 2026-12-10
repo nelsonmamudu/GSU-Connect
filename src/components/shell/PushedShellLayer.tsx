@@ -665,6 +665,7 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Notice board"
+        subtitle="For your faculty, department and level"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
