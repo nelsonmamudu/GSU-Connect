@@ -15,6 +15,8 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
+import { LAUNCH_SCOPE } from '../config/launchScope';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
 import { IconTile, type IconTileTone } from './ui/IconTile';
@@ -78,15 +80,16 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
-      {/* Prototype §7.16: a compact four-up tile — icon over label — so all ten
-          actions fit one sheet without scrolling. Two-up cards with hints read
-          better but pushed the staff tiles off screen, which is where a rep
-          actually goes. */}
-      <div className="grid grid-cols-4 gap-2.5">
+      {/* Compact icon-over-label grid; use three columns on narrow screens so
+          large-text labels remain readable. Staff actions stay in the same
+          scrollable sheet rather than being hidden behind another menu. */}
+      <div className="grid grid-cols-3 min-[380px]:grid-cols-4 gap-2.5">
         {items.map((item) => (
           <button
             key={item.key}
             type="button"
+            aria-label={item.label}
+            aria-describedby={`create-hint-${item.key}`}
             aria-disabled={item.locked || undefined}
             onClick={() => {
               haptic('light');
@@ -107,9 +110,11 @@ function TileGrid({
               />
             ) : null}
             <IconTile icon={item.icon} tone={item.tone} size="md" />
-            <span className="line-clamp-2 w-full break-words text-[12px] font-semibold leading-tight text-ink">
+            <span className="w-full break-words text-[12px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
+            <span id={`create-hint-${item.key}`} className="sr-only">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
+            {item.soon && <span className="text-[10px] font-medium text-ink-2">Coming soon</span>}
             {item.locked ? (
               <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
             ) : null}
@@ -134,6 +139,19 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
 }) => {
   const [staffAlertOpen, setStaffAlertOpen] = useState(false);
   const okRef = useRef<HTMLButtonElement | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const pickedRef = useRef(false);
+  useDialogFocus(staffAlertOpen, alertRef);
+  useEffect(() => { if (open) pickedRef.current = false; }, [open]);
+  useEffect(() => {
+    if (!staffAlertOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || topModal() !== alertRef.current) return;
+      event.preventDefault(); event.stopImmediatePropagation(); setStaffAlertOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [staffAlertOpen]);
 
   useEffect(() => {
     if (!open) setStaffAlertOpen(false);
@@ -147,6 +165,8 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   useBodyScrollLock(staffAlertOpen);
 
   const pick = (action: CreateAction) => {
+    if (pickedRef.current || !open) return;
+    pickedRef.current = true;
     onClose();
     onPick(action);
   };
@@ -223,6 +243,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'sell',
+      soon: !LAUNCH_SCOPE.marketplace,
       label: 'Sell an item',
       hint: 'List in Market',
       icon: ShoppingBag,
@@ -230,6 +251,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
+      soon: !LAUNCH_SCOPE.ridesErrands,
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,
@@ -284,6 +306,8 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
               className="absolute inset-0 cursor-default bg-black/35"
             />
             <div
+              ref={alertRef}
+              tabIndex={-1}
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="create-staff-lock-title"

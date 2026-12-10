@@ -1,3 +1,4 @@
+import { NoticeDetailScreen } from './NoticeDetailScreen';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -39,6 +40,7 @@ import {
   STUDENT_LEVELS,
 } from '../types';
 import { RoleBadge } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 import { Chip, ChipRow } from './ui/Chip';
 import { GlassSheet } from './ui/Glass';
 import { SheetPicker } from './ui/SheetPicker';
@@ -84,10 +86,10 @@ function tierOfAudience(
 }
 
 /**
- * The notice board. One column of hairline cards per notice, addressed by tier
- * (school, faculty, department, level) and carrying at most one photo or PDF.
+ * Summary-first notice board with a full-height reading destination. Notices
+ * retain their scoped review/receipt actions and at most one photo or PDF.
  */
-export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
+const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
   currentUser,
   announcements,
   departments,
@@ -100,11 +102,20 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   focusNoticeId = null,
   composeNonce = 0,
 }) => {
+  const live = useRef(true);
+  const publishLock = useRef(false);
+  const attachmentLock = useRef(false);
+  const deleteLock = useRef(false);
+  const reviewLock = useRef(false);
+  const copyLock = useRef(false);
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const [filter, setFilter] = useState<
     'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review'
   >(initialScopeFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
 
   // A notification can point at one notice. Land on "All" so the card is actually
   // in the list, then bring it into view instead of leaving the person to hunt.
@@ -130,10 +141,21 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   // "I have read this" receipts: who has acknowledged each notice, and whether I have.
   const [ackState, setAckState] = useState<Record<string, NoticeAckState>>({});
   const [ackBusy, setAckBusy] = useState<string | null>(null);
+  const [ackLoadError, setAckLoadError] = useState(false);
+  const [ackRetry, setAckRetry] = useState(0);
   // Reviewers can open the receipt list to see names, not just a number.
   const [ackWho, setAckWho] = useState<
     Record<string, NoticeAcknowledger[] | 'loading' | 'error'>
   >({});
+
+  const accountRef = useRef(currentUser.uid);
+  accountRef.current = currentUser.uid;
+  useEffect(() => {
+    setAckState({});
+    setAckWho({});
+    setAckBusy(null);
+    setSelectedNoticeId(null);
+  }, [currentUser.uid]);
 
   const toggleAckWho = async (notice: Announcement) => {
     setAckWho((prev) => {
@@ -141,13 +163,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       delete next[notice.id];
       return next;
     });
-    if (ackWho[notice.id]) return;
+    if (ackWho[notice.id] && ackWho[notice.id] !== 'error') return;
     setAckWho((prev) => ({ ...prev, [notice.id]: 'loading' }));
+    const account = currentUser.uid;
     try {
       const people = await fetchNoticeAcknowledgers(notice.id);
-      setAckWho((prev) => ({ ...prev, [notice.id]: people }));
+      if (accountRef.current === account) setAckWho((prev) => ({ ...prev, [notice.id]: people }));
     } catch {
-      setAckWho((prev) => ({ ...prev, [notice.id]: 'error' }));
+      if (accountRef.current === account) setAckWho((prev) => ({ ...prev, [notice.id]: 'error' }));
     }
   };
 
@@ -163,28 +186,36 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       .map((a) => a.id);
     if (ids.length === 0) return;
     let cancelled = false;
+    setAckLoadError(false);
     fetchNoticeAckState(ids)
       .then((state) => {
-        if (!cancelled) setAckState(state);
+        if (!cancelled) setAckState(previous => {
+          const next = { ...state };
+          for (const id of ids) if (previous[id]?.mine && next[id]) next[id] = { mine: true, count: Math.max(previous[id].count, next[id].count) };
+          return next;
+        });
       })
-      .catch(() => undefined);
+      .catch(() => { if (!cancelled) setAckLoadError(true); });
     return () => {
       cancelled = true;
     };
-  }, [announcements, currentUser.uid]);
+  }, [announcements, currentUser.uid, ackRetry]);
 
   const handleAcknowledge = async (notice: Announcement) => {
     if (ackBusy) return;
+    const account = currentUser.uid;
     setAckBusy(notice.id);
+    setActionError(null);
     try {
       const count = await acknowledgeNotice(notice.id);
+      if (accountRef.current !== account) return;
       setAckState((prev) => ({ ...prev, [notice.id]: { count, mine: true } }));
     } catch (err) {
-      setActionError(
+      if (accountRef.current === account) setActionError(
         err instanceof Error ? err.message : 'Could not acknowledge that notice.'
       );
     } finally {
-      setAckBusy(null);
+      if (accountRef.current === account) setAckBusy(null);
     }
   };
   // Notice attachments live in a private bucket once storage hardening is on,
@@ -243,11 +274,13 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   // Android back closes the composer or the delete confirmation first.
   const closeTopLayer = (): boolean => {
+    if (deleteLock.current || reviewLock.current) return true;
     if (confirmDeleteId) {
       setConfirmDeleteId(null);
       return true;
     }
     if (composerOpen) {
+      if (publishLock.current || attachmentLock.current) return true;
       setComposerOpen(false);
       return true;
     }
@@ -368,16 +401,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     a.approvalStatus === 'rejected' || a.status === 'declined';
 
   const reviewQueue = useMemo(
-    () => announcements.filter((a) => isPendingNotice(a) && canReviewNotice(a)),
+    () => announcements.filter((a) => !removedIds.has(a.id) && isPendingNotice(a) && canReviewNotice(a)),
     // canReviewNotice depends on the same profile fields listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [announcements, currentUser.role, currentUser.dbRole, currentUser.level, currentUser.department, currentUser.faculty]
+    [announcements, removedIds, currentUser.role, currentUser.dbRole, currentUser.level, currentUser.department, currentUser.faculty]
   );
 
   const filteredAnnouncements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     // Pending/rejected notices are visible only to their author or a reviewer.
     const visible = announcements.filter((a) => {
+      if (removedIds.has(a.id)) return false;
       if (isPendingNotice(a) || isRejectedNotice(a)) {
         return a.authorId === currentUser.uid || canReviewNotice(a);
       }
@@ -400,7 +434,20 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         a.scope.toLowerCase().includes(q)
       );
     });
-  }, [announcements, filter, searchQuery, currentUser.uid]);
+  }, [announcements, removedIds, filter, searchQuery, currentUser.uid, currentUser.role, currentUser.dbRole, currentUser.department, currentUser.faculty, currentUser.level, isFounder]);
+
+  // Consume a notice intent once its permitted data arrives; a refresh must not
+  // reopen a detail the reader deliberately closed.
+  const focusedIntent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusNoticeId) { focusedIntent.current = null; return; }
+    if (focusedIntent.current === focusNoticeId) return;
+    const permitted = filteredAnnouncements.find(item => item.id === focusNoticeId);
+    if (!permitted) return;
+    focusedIntent.current = focusNoticeId;
+    setActionError(null);
+    setSelectedNoticeId(focusNoticeId);
+  }, [focusNoticeId, filteredAnnouncements]);
 
   const resetComposer = () => {
     setTitle('');
@@ -416,6 +463,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (publishLock.current) return;
     setError(null);
     if (!canPost || !allowedTiers.includes(composerTier)) {
       setError('Your role cannot post to this notice scope.');
@@ -441,6 +489,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       setError('Wait for the attachment to finish uploading.');
       return;
     }
+    publishLock.current = true;
     setSubmitting(true);
     try {
       const outcome = await createAnnouncement(
@@ -458,6 +507,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           level: composerTier === 'level' ? resolvedAudienceValue : null,
         }
       );
+      if (!live.current) return;
       setBoardNote(
         outcome === 'pending'
           ? 'Sent for review. It appears on the board once a reviewer approves it.'
@@ -466,9 +516,10 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       resetComposer();
       setComposerOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to post notice.');
+      if (live.current) setError(err instanceof Error ? err.message : 'Unable to post notice.');
     } finally {
-      setSubmitting(false);
+      publishLock.current = false;
+      if (live.current) setSubmitting(false);
     }
   };
 
@@ -476,15 +527,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
   const handleReview = async (item: Announcement, decision: 'approve' | 'decline') => {
-    if (reviewingId) return;
+    if (reviewLock.current || deleteLock.current || !canReviewNotice(item)) return;
+    reviewLock.current = true;
     setActionError(null);
     setReviewingId(item.id);
     try {
       await reviewAnnouncement(item.id, decision, reviewNotes[item.id] || null);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to review this notice.');
+      if (live.current) setActionError(err instanceof Error ? err.message : 'Unable to review this notice.');
     } finally {
-      setReviewingId(null);
+      reviewLock.current = false;
+      if (live.current) setReviewingId(null);
     }
   };
 
@@ -492,45 +545,58 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (attachmentLock.current || publishLock.current) return;
+    attachmentLock.current = true;
     setAttachmentError(null);
     setAttachmentBusy(true);
     try {
       const uploaded = await uploadNoticeAttachment(file, currentUser.uid);
+      if (!live.current) return;
       setAttachment(uploaded);
       setAttachmentPreview(await noticeAttachmentUrlForDisplay(uploaded.url));
       setAttachmentName(file.name);
     } catch (err) {
-      setAttachmentError(err instanceof Error ? err.message : 'Could not upload that file.');
+      if (live.current) setAttachmentError(err instanceof Error ? err.message : 'Could not upload that file.');
     } finally {
-      setAttachmentBusy(false);
+      attachmentLock.current = false;
+      if (live.current) setAttachmentBusy(false);
     }
   };
 
   const handleDeleteAnnouncement = async (announcementId: string) => {
-    if (deletingId) return;
+    const item = announcements.find(notice => notice.id === announcementId);
+    if (deleteLock.current || reviewLock.current || !item || !(isAdminUser(currentUser) || item.authorId === currentUser.uid)) return;
+    deleteLock.current = true;
     setActionError(null);
     setDeletingId(announcementId);
     try {
       await deleteAnnouncement(announcementId);
+      if (!live.current) return;
+      setRemovedIds(prev => new Set(prev).add(announcementId));
       setConfirmDeleteId(null);
+      setSelectedNoticeId(current => current === announcementId ? null : current);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to delete notice.');
+      if (live.current) setActionError(err instanceof Error ? err.message : 'Unable to delete notice.');
     } finally {
-      setDeletingId(null);
+      deleteLock.current = false;
+      if (live.current) setDeletingId(null);
     }
   };
 
   const handleCopyAnnouncement = async (item: Announcement) => {
+    if (copyLock.current) return;
+    copyLock.current = true;
     try {
       await navigator.clipboard.writeText(
         `${item.title}\n\n${item.body}\n— ${item.authorName} (${item.scope})`
       );
+      if (!live.current) return;
       setCopiedId(item.id);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      setActionError('Clipboard copy is not available in this browser.');
-    }
+      if (live.current) setActionError('Clipboard copy is not available in this browser.');
+    } finally { copyLock.current = false; }
   };
 
   const filterOptions: {
@@ -548,6 +614,320 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       : []),
   ];
 
+  const selectedNotice = announcements.find(item => item.id === selectedNoticeId &&
+    ((!isPendingNotice(item) && !isRejectedNotice(item)) || item.authorId === currentUser.uid || canReviewNotice(item)));
+  const backFromNotice = () => {
+    if (deleteLock.current || reviewLock.current) return;
+    if (confirmDeleteId) setConfirmDeleteId(null);
+    else setSelectedNoticeId(null);
+  };
+  const renderDetail = (item: Announcement) => {
+            const canDelete = isAdminUser(currentUser) || item.authorId === currentUser.uid;
+            const whoAcked = ackWho[item.id];
+            const isConfirming = confirmDeleteId === item.id;
+            const isDeleting = deletingId === item.id;
+            const isCopied = copiedId === item.id;
+            const isMyLevel = item.audienceKind === 'level' && item.audienceValue === currentUser.level;
+            const audienceLabel = item.audienceKind
+              ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind]
+              : item.scope;
+
+            const highlighted = focusNoticeId === item.id;
+
+            return (
+              <article
+                key={item.id}
+                id={`notice-detail-${item.id}`}
+                className={`flex flex-col border-0 bg-transparent ${
+                  highlighted
+                    ? 'border-brand ring-2 ring-brand/45 shadow-resting'
+                    : 'border-line/80'
+                }`}
+              >
+                <div className="space-y-2.5 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
+                        item.audienceKind === 'level' || isMyLevel
+                          ? 'bg-gold-soft text-gold-ink'
+                          : item.audienceKind === 'faculty'
+                            ? 'bg-sky-soft text-sky-ink'
+                            : item.audienceKind === 'department'
+                              ? 'bg-brand-soft text-brand-ink'
+                              : 'bg-ink text-bg'
+                      }`}
+                    >
+                      {audienceLabel}
+                      {item.audienceKind && item.audienceKind !== 'school' && item.audienceValue
+                        ? ` · ${item.audienceValue}`
+                        : ''}
+                    </span>
+                    <span className="tabular-nums text-ink-muted">
+                      {formatRelativeDay(item.createdAt)}
+                    </span>
+                    {/* Prototype §7.5: an unread notice wears a dot, and the dot
+                        clears once the student acknowledges it. Uses the real
+                        acknowledgement state, so it never claims an unread the
+                        server does not agree with. */}
+                    {ackState[item.id]?.mine ? (
+                      <span className="inline-flex items-center gap-1 text-ink-3">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Acknowledged
+                      </span>
+                    ) : ackState[item.id] && !isPendingNotice(item) && !isRejectedNotice(item) ? (
+                      <span
+                        aria-label="Not yet acknowledged"
+                        className="ml-auto inline-block h-2.5 w-2.5 rounded-full bg-brand"
+                      />
+                    ) : null}
+                    {isPendingNotice(item) && (
+                      <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
+                        Pending review
+                      </span>
+                    )}
+                    {isRejectedNotice(item) && (
+                      <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
+                        Rejected
+                      </span>
+                    )}
+                    {(item.approvalStatus === 'approved' || item.status === 'approved') &&
+                      (item.reviewedByName || item.decidedByName) && (
+                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
+                          Approved by {item.reviewedByName || item.decidedByName} ·{' '}
+                          {item.reviewedByRole || item.decidedByRole
+                            ? roleLabel(item.reviewedByRole || item.decidedByRole)
+                            : 'Reviewer'}
+                        </span>
+                      )}
+                  </div>
+
+                  {/* type-allow: official-notice-headline */}
+                  <h1 className="font-serif break-words text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] text-ink">{item.title}</h1>
+                  <div className="flex items-center gap-3 pb-3 text-[14px] text-ink-2"><UserAvatar name={item.authorName} size="sm" roundedClass="rounded-full" /><div className="min-w-0"><p className="break-words text-[16px] font-semibold text-ink">{item.authorName}</p><RoleBadge role={item.authorRole} /></div></div>
+                  <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink-2">
+                    {item.body}
+                  </p>
+
+                  {isRejectedNotice(item) && (item.rejectionReason || item.declineReason) && (
+                    <p className="rounded-lg border border-danger-line bg-danger-bg px-2.5 py-2 text-[13px] text-danger">
+                      Rejected: {item.rejectionReason || item.declineReason}
+                    </p>
+                  )}
+
+                  {isPendingNotice(item) && !canReviewNotice(item) && (
+                    <p className={hintClass}>Waiting for a reviewer in your department or level.</p>
+                  )}
+
+                  {item.mediaUrl && item.mediaType === 'image' && (
+                    <MediaImage
+                      src={attachmentUrls[item.id] || ''}
+                      alt={`Attachment on ${item.title}`}
+                      displayWidth={560}
+                      className="max-h-64 w-full rounded-lg border border-line object-cover"
+                    />
+                  )}
+                  {item.mediaUrl && item.mediaType === 'pdf' && (
+                    <a
+                      href={attachmentUrls[item.id]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex min-h-[44px] items-center gap-2 rounded-lg border border-line bg-sunken px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:border-line-strong"
+                    >
+                      <FileText className="h-4 w-4 shrink-0 text-brand" />
+                      <span className="truncate">Open attached PDF</span>
+                    </a>
+                  )}
+                </div>
+
+                {canReviewNotice(item) && (
+                  <div className="space-y-2 border-t border-line bg-sunken px-4 py-3">
+                    <p className="text-[12px] font-semibold text-ink-soft">Waiting for your review</p>
+                    <input
+                      type="text"
+                      value={reviewNotes[item.id] || ''}
+                      onChange={(e) =>
+                        setReviewNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      }
+                      placeholder="Reason if you decline (optional)"
+                      aria-label={`Decline reason for ${item.title}`}
+                      className={`${inputClass} ${inputTone(false)}`}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(reviewingId)}
+                        onClick={() => handleReview(item, 'approve')}
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60 cursor-pointer"
+                      >
+                        <Check className="h-4 w-4" />
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(reviewingId)}
+                        onClick={() => handleReview(item, 'decline')}
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-danger-line px-3 text-sm font-semibold text-danger hover:bg-danger-bg disabled:opacity-60 cursor-pointer"
+                      >
+                        <X className="h-4 w-4" />
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isPendingNotice(item) && !isRejectedNotice(item) && (
+                    <div className="border-t border-line px-4 py-4">
+                      <p className="mb-3 text-center text-[13px] text-ink-2">Acknowledging lets the notice’s reviewers know you have read it.</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {item.authorId !== currentUser.uid && (
+                          <button
+                            type="button"
+                            disabled={Boolean(ackBusy) || !ackState[item.id] || Boolean(ackState[item.id]?.mine)}
+                            aria-pressed={Boolean(ackState[item.id]?.mine)}
+                            onClick={() => void handleAcknowledge(item)}
+                            className={`inline-flex min-h-[50px] w-full justify-center items-center gap-1.5 rounded-full px-4 text-[16px] font-semibold transition-colors disabled:cursor-default ${
+                              ackState[item.id]?.mine
+                                ? 'chip-selected'
+                                : 'bg-brand-fill text-on-brand disabled:opacity-50'
+                            }`}
+                          >
+                            <Check className="h-4 w-4" />
+                            {ackState[item.id]?.mine
+                              ? 'Acknowledged'
+                              : ackBusy === item.id
+                                ? 'Saving…'
+                                : !ackState[item.id] ? 'Loading acknowledgement…' : 'Acknowledge'}
+                          </button>
+                        )}
+                        {ackState[item.id] !== undefined &&
+                          (canSeeAcknowledgements(item) ? (
+                            <button
+                              type="button"
+                              disabled={whoAcked === 'loading'}
+                              aria-expanded={Array.isArray(whoAcked)}
+                              onClick={() => void toggleAckWho(item)}
+                              className="inline-flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-semibold text-brand hover:underline cursor-pointer"
+                            >
+                              {ackState[item.id].count}{' '}
+                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this ·{' '}
+                              {Array.isArray(whoAcked) ? 'Hide who' : 'Show who'}
+                            </button>
+                          ) : (
+                            <span className="text-[12px] text-ink-muted">
+                              {ackState[item.id].count}{' '}
+                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this
+                            </span>
+                          ))}
+                      </div>
+
+                      {whoAcked === 'loading' && (
+                        <p className="mt-2 text-[12px] text-ink-muted">Loading names…</p>
+                      )}
+                      {whoAcked === 'error' && (
+                        <p className="mt-2 text-[12px] text-ink-muted">
+                          Could not load reader names. Try again; only this notice’s reviewers can view them.
+                        </p>
+                      )}
+                      {Array.isArray(whoAcked) &&
+                        (whoAcked.length === 0 ? (
+                          <p className="mt-2 text-[12px] text-ink-muted">Nobody yet.</p>
+                        ) : (
+                          <ul className="mt-2 space-y-1">
+                            {whoAcked.map((person) => (
+                              <li
+                                key={`${item.id}-${person.userId}`}
+                                className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-ink-body"
+                              >
+                                <span className="font-semibold text-ink">{person.fullName}</span>
+                                <span className="text-ink-muted">
+                                  {person.department || 'No department'} ·{' '}
+                                  {formatDateTime(person.acknowledgedAt)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ))}
+                    </div>
+                  )}
+
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">
+
+                    {item.expiresAt && (
+                      <span className="truncate">
+                        · Until {formatDateTime(item.expiresAt)}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyAnnouncement(item)}
+                      aria-label={isCopied ? 'Notice copied' : 'Copy notice text'}
+                      title="Copy notice"
+                      className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-sunken cursor-pointer ${
+                        isCopied ? 'text-brand' : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {isCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    </button>
+
+                    {canDelete && !isConfirming && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(item.id)}
+                        aria-label="Delete notice"
+                        title="Delete notice"
+                        className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+
+                    {canDelete && isConfirming && (
+                      <div className="flex items-center gap-1 rounded-lg border border-danger-line bg-danger-bg p-1">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDeleteAnnouncement(item.id)}
+                          className="min-h-[44px] rounded-md bg-danger px-2.5 text-[12px] font-semibold text-danger-on disabled:opacity-60 cursor-pointer"
+                        >
+                          {isDeleting ? 'Deleting…' : 'Delete'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-[44px] rounded-md px-2 text-[12px] font-semibold text-ink-soft hover:bg-surface cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+  };
+  const renderSummary = (item: Announcement) => {
+    const audience = item.audienceKind ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind] : item.scope;
+    return <button key={item.id} id={`notice-${item.id}`} type="button" data-notice-summary={item.id}
+      aria-label={`Open notice: ${item.title}`}
+      onClick={() => { setActionError(null); setSelectedNoticeId(item.id); }}
+      className={`gx-press min-h-[44px] w-full min-w-0 rounded-[22px] border bg-surface p-4 text-left ${focusNoticeId === item.id ? 'border-brand ring-2 ring-brand/45' : 'border-line'}`}>
+      <span className="flex flex-wrap items-center gap-2 text-[12px] text-ink-2">
+        <span className="rounded-full bg-tint-bg px-2 py-0.5 font-semibold text-brand">{audience}</span>
+        <span>{formatRelativeDay(item.createdAt)}</span>
+        {isPendingNotice(item) ? <span>Pending review</span> : isRejectedNotice(item) ? <span>Rejected</span> : ackState[item.id]?.mine ? <span className="ml-auto inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" aria-hidden="true" />Acknowledged</span> : ackState[item.id] ? <span aria-label="Not yet acknowledged" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-brand-fill" /> : null}
+      </span>
+      {/* type-allow: official-notice-headline */}
+      <span className="mt-2 block break-words font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</span>
+      <span className="mt-1 line-clamp-2 break-words text-[15px] leading-snug text-ink-2">{item.body}</span>
+      {item.mediaUrl && <span className="mt-2 flex items-center gap-1 text-[12px] text-ink-2"><Paperclip className="h-3.5 w-3.5" aria-hidden="true" />{item.mediaType === 'pdf' ? 'PDF attached' : 'Photo attached'}</span>}
+    </button>;
+  };
+
   return (
     <div className="space-y-4 bg-transparent">
       {/* Search first, then filters — the prototype's order. `order` keeps the
@@ -557,17 +937,27 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         <div
           role="tablist"
           aria-label="Notice filters"
-          className="order-2 flex max-w-full self-start overflow-x-auto no-scrollbar glass-pill gap-1 rounded-full p-1 lg:order-1"
+          className="order-2 flex min-w-0 max-w-full self-start overflow-x-auto no-scrollbar gap-2 py-1 lg:order-1"
         >
           {filterOptions.map((option) => (
             <button
               key={option.id}
               role="tab"
               aria-selected={filter === option.id}
+              tabIndex={filter === option.id ? 0 : -1}
+              onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+              onKeyDown={event => {
+                const index = filterOptions.findIndex(item => item.id === filter);
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? filterOptions.length - 1 : event.key === 'ArrowRight' ? (index + 1) % filterOptions.length : event.key === 'ArrowLeft' ? (index + filterOptions.length - 1) % filterOptions.length : -1;
+                if (next < 0) return;
+                event.preventDefault();
+                setFilter(filterOptions[next].id);
+                (event.currentTarget.parentElement?.children[next] as HTMLElement)?.focus();
+              }}
               type="button"
               onClick={() => setFilter(option.id)}
-              className={`gx-press relative min-h-[44px] shrink-0 truncate rounded-full px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
-                filter === option.id ? 'chip-selected' : 'text-ink-2 hover:text-ink'
+              className={`gx-press relative min-h-[44px] min-w-[44px] shrink-0 truncate rounded-full border px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
+                filter === option.id ? 'border-brand-fill bg-brand-fill text-on-brand' : 'border-line bg-surface text-ink-2 hover:text-ink'
               }`}
             >
               {option.label}
@@ -584,7 +974,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notices"
               aria-label="Search notices"
-              className={`${inputClass} ${inputTone(false)} pl-9 pr-9 sm:w-64`}
+              className="min-h-[44px] w-full rounded-full border border-line bg-fill pl-9 pr-11 text-[16px] text-ink outline-none focus:border-focus sm:w-64"
             />
             {searchQuery && (
               <button
@@ -714,296 +1104,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
-          {filteredAnnouncements.map((item) => {
-            const canDelete = isAdminUser(currentUser) || item.authorId === currentUser.uid;
-            const whoAcked = ackWho[item.id];
-            const isConfirming = confirmDeleteId === item.id;
-            const isDeleting = deletingId === item.id;
-            const isCopied = copiedId === item.id;
-            const isMyLevel = item.audienceKind === 'level' && item.audienceValue === currentUser.level;
-            const audienceLabel = item.audienceKind
-              ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind]
-              : item.scope;
-
-            const highlighted = focusNoticeId === item.id;
-
-            return (
-              <article
-                key={item.id}
-                id={`notice-${item.id}`}
-                className={`flex flex-col rounded-[28px] border bg-surface shadow-card transition-shadow ${
-                  highlighted
-                    ? 'border-brand ring-2 ring-brand/45 shadow-resting'
-                    : 'border-line/80'
-                }`}
-              >
-                <div className="space-y-2.5 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
-                        item.audienceKind === 'level' || isMyLevel
-                          ? 'bg-gold-soft text-gold-ink'
-                          : item.audienceKind === 'faculty'
-                            ? 'bg-sky-soft text-sky-ink'
-                            : item.audienceKind === 'department'
-                              ? 'bg-brand-soft text-brand-ink'
-                              : 'bg-ink text-bg'
-                      }`}
-                    >
-                      {audienceLabel}
-                      {item.audienceKind && item.audienceKind !== 'school' && item.audienceValue
-                        ? ` · ${item.audienceValue}`
-                        : ''}
-                    </span>
-                    <span className="tabular-nums text-ink-muted">
-                      {formatRelativeDay(item.createdAt)}
-                    </span>
-                    {/* Prototype §7.5: an unread notice wears a dot, and the dot
-                        clears once the student acknowledges it. Uses the real
-                        acknowledgement state, so it never claims an unread the
-                        server does not agree with. */}
-                    {ackState[item.id]?.mine ? (
-                      <span className="inline-flex items-center gap-1 text-ink-3">
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        Acknowledged
-                      </span>
-                    ) : (
-                      <span
-                        aria-label="Not yet acknowledged"
-                        className="ml-auto inline-block h-2.5 w-2.5 rounded-full bg-brand"
-                      />
-                    )}
-                    {isPendingNotice(item) && (
-                      <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
-                        Pending review
-                      </span>
-                    )}
-                    {isRejectedNotice(item) && (
-                      <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
-                        Rejected
-                      </span>
-                    )}
-                    {(item.approvalStatus === 'approved' || item.status === 'approved') &&
-                      (item.reviewedByName || item.decidedByName) && (
-                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
-                          Approved by {item.reviewedByName || item.decidedByName} ·{' '}
-                          {item.reviewedByRole || item.decidedByRole
-                            ? roleLabel(item.reviewedByRole || item.decidedByRole)
-                            : 'Reviewer'}
-                        </span>
-                      )}
-                  </div>
-
-                  {/* type-allow: official-notice-headline */}
-                  <h2 className="font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</h2>
-                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-2">
-                    {item.body}
-                  </p>
-
-                  {isRejectedNotice(item) && (item.rejectionReason || item.declineReason) && (
-                    <p className="rounded-lg border border-danger-line bg-danger-bg px-2.5 py-2 text-[13px] text-danger">
-                      Rejected: {item.rejectionReason || item.declineReason}
-                    </p>
-                  )}
-
-                  {isPendingNotice(item) && !canReviewNotice(item) && (
-                    <p className={hintClass}>Waiting for a reviewer in your department or level.</p>
-                  )}
-
-                  {item.mediaUrl && item.mediaType === 'image' && (
-                    <MediaImage
-                      src={attachmentUrls[item.id] || ''}
-                      alt={`Attachment on ${item.title}`}
-                      displayWidth={560}
-                      className="max-h-64 w-full rounded-lg border border-line object-cover"
-                    />
-                  )}
-                  {item.mediaUrl && item.mediaType === 'pdf' && (
-                    <a
-                      href={attachmentUrls[item.id]}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex min-h-[44px] items-center gap-2 rounded-lg border border-line bg-sunken px-3 text-[13px] font-semibold text-ink-soft transition-colors hover:border-line-strong"
-                    >
-                      <FileText className="h-4 w-4 shrink-0 text-brand" />
-                      <span className="truncate">Open attached PDF</span>
-                    </a>
-                  )}
-                </div>
-
-                {canReviewNotice(item) && (
-                  <div className="space-y-2 border-t border-line bg-sunken px-4 py-3">
-                    <p className="text-[12px] font-semibold text-ink-soft">Waiting for your review</p>
-                    <input
-                      type="text"
-                      value={reviewNotes[item.id] || ''}
-                      onChange={(e) =>
-                        setReviewNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
-                      }
-                      placeholder="Reason if you decline (optional)"
-                      aria-label={`Decline reason for ${item.title}`}
-                      className={`${inputClass} ${inputTone(false)}`}
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={Boolean(reviewingId)}
-                        onClick={() => handleReview(item, 'approve')}
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:opacity-60 cursor-pointer"
-                      >
-                        <Check className="h-4 w-4" />
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(reviewingId)}
-                        onClick={() => handleReview(item, 'decline')}
-                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-danger-line px-3 text-sm font-semibold text-danger hover:bg-danger-bg disabled:opacity-60 cursor-pointer"
-                      >
-                        <X className="h-4 w-4" />
-                        Decline
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {!isPendingNotice(item) && !isRejectedNotice(item) && (
-                    <div className="border-t border-line px-3 py-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {item.authorId !== currentUser.uid && (
-                          <button
-                            type="button"
-                            disabled={ackBusy === item.id || Boolean(ackState[item.id]?.mine)}
-                            aria-pressed={Boolean(ackState[item.id]?.mine)}
-                            onClick={() => void handleAcknowledge(item)}
-                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors disabled:cursor-default ${
-                              ackState[item.id]?.mine
-                                ? 'chip-selected'
-                                : 'border border-line text-ink-2 hover:bg-sunken'
-                            }`}
-                          >
-                            <Check className="h-4 w-4" />
-                            {ackState[item.id]?.mine
-                              ? 'Acknowledged'
-                              : ackBusy === item.id
-                                ? 'Saving…'
-                                : 'Acknowledge'}
-                          </button>
-                        )}
-                        {ackState[item.id] !== undefined &&
-                          (canSeeAcknowledgements(item) ? (
-                            <button
-                              type="button"
-                              aria-expanded={Array.isArray(whoAcked)}
-                              onClick={() => void toggleAckWho(item)}
-                              className="inline-flex min-h-[44px] items-center rounded-full px-2 text-[12px] font-semibold text-brand hover:underline cursor-pointer"
-                            >
-                              {ackState[item.id].count}{' '}
-                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this ·{' '}
-                              {Array.isArray(whoAcked) ? 'Hide who' : 'Show who'}
-                            </button>
-                          ) : (
-                            <span className="text-[12px] text-ink-muted">
-                              {ackState[item.id].count}{' '}
-                              {ackState[item.id].count === 1 ? 'person has' : 'people have'} read this
-                            </span>
-                          ))}
-                      </div>
-
-                      {whoAcked === 'loading' && (
-                        <p className="mt-2 text-[12px] text-ink-muted">Loading names…</p>
-                      )}
-                      {whoAcked === 'error' && (
-                        <p className="mt-2 text-[12px] text-ink-muted">
-                          Names are only visible to whoever reviews this notice.
-                        </p>
-                      )}
-                      {Array.isArray(whoAcked) &&
-                        (whoAcked.length === 0 ? (
-                          <p className="mt-2 text-[12px] text-ink-muted">Nobody yet.</p>
-                        ) : (
-                          <ul className="mt-2 space-y-1">
-                            {whoAcked.map((person) => (
-                              <li
-                                key={`${item.id}-${person.userId}`}
-                                className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] text-ink-body"
-                              >
-                                <span className="font-semibold text-ink">{person.fullName}</span>
-                                <span className="text-ink-muted">
-                                  {person.department || 'No department'} ·{' '}
-                                  {formatDateTime(person.acknowledgedAt)}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ))}
-                    </div>
-                  )}
-
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-line px-3 py-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">
-                    <span className="truncate font-semibold text-ink-soft">{item.authorName}</span>
-                    <RoleBadge role={item.authorRole} />
-                    {item.expiresAt && (
-                      <span className="truncate">
-                        · Until {formatDateTime(item.expiresAt)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyAnnouncement(item)}
-                      aria-label={isCopied ? 'Notice copied' : 'Copy notice text'}
-                      title="Copy notice"
-                      className={`flex h-11 w-11 items-center justify-center rounded-md transition-colors hover:bg-sunken cursor-pointer ${
-                        isCopied ? 'text-brand' : 'text-ink-muted hover:text-ink'
-                      }`}
-                    >
-                      {isCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    </button>
-
-                    {canDelete && !isConfirming && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(item.id)}
-                        aria-label="Delete notice"
-                        title="Delete notice"
-                        className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-
-                    {canDelete && isConfirming && (
-                      <div className="flex items-center gap-1 rounded-lg border border-danger-line bg-danger-bg p-1">
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => handleDeleteAnnouncement(item.id)}
-                          className="min-h-[44px] rounded-md bg-danger px-2.5 text-[12px] font-semibold text-danger-on disabled:opacity-60 cursor-pointer"
-                        >
-                          {isDeleting ? 'Deleting…' : 'Delete'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isDeleting}
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[44px] rounded-md px-2 text-[12px] font-semibold text-ink-soft hover:bg-surface cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <div className="mx-auto grid max-w-[760px] gap-3">
+          {filteredAnnouncements.map(renderSummary)}
         </div>
       )}
+
+      {selectedNotice && <NoticeDetailScreen onBack={backFromNotice}>
+        {actionError && <p role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{actionError}</p>}
+        {ackLoadError && !isPendingNotice(selectedNotice) && !isRejectedNotice(selectedNotice) && <div role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>Could not load acknowledgement status.</p><button type="button" onClick={() => setAckRetry(value => value + 1)} className="min-h-[44px] w-full font-semibold">Retry acknowledgement status</button></div>}
+        {renderDetail(selectedNotice)}
+      </NoticeDetailScreen>}
 
       {hasMore && onLoadMore && (
         <div className="flex justify-center pt-1">
@@ -1021,7 +1131,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       <GlassSheet
         open={composerOpen}
         onClose={() => {
-          if (submitting) return;
+          if (submitting || attachmentBusy) return;
           setComposerOpen(false);
           resetComposer();
         }}
@@ -1040,6 +1150,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         }
       >
         <form id="notice-composer-form" onSubmit={handlePublish} className="space-y-4">
+          <fieldset disabled={submitting || attachmentBusy} className="min-w-0 space-y-4 border-0 p-0"><legend className="sr-only">Notice content</legend>
               <div>
                 <p className={labelClass}>Who is this for?</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1245,8 +1356,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   {error}
                 </div>
               )}
+
+          </fieldset>
         </form>
       </GlassSheet>
     </div>
   );
 };
+
+export const AnnouncementsView: React.FC<AnnouncementsViewProps> = props => <AnnouncementsViewBody key={props.currentUser.uid} {...props} />;

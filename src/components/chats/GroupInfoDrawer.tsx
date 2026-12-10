@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { topModal, useDialogFocus } from '../../lib/dialogFocus';
+import { ListGroup, ListRow } from '../ui/ListGroup';
 import { roomInitials } from '../ChatsView';
 import {
   Archive,
@@ -17,6 +20,8 @@ import {
   Search,
   ShieldCheck,
   Star,
+  Settings,
+  GraduationCap,
   Users,
 } from 'lucide-react';
 import {
@@ -80,6 +85,12 @@ export interface GroupInfoDrawerProps {
   groupInfoDmBusyUid: string | null;
   groupHubData: GroupHubData;
   isMuted: boolean;
+  muting?: boolean;
+  pinning?: boolean;
+  error?: string | null;
+  membersLoading?: boolean;
+  membersError?: string | null;
+  onRetryMembers: () => void;
   isPinned: boolean;
   starredMessages: StarredMessage[];
   onClose: () => void;
@@ -110,6 +121,12 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   groupInfoDmBusyUid,
   groupHubData,
   isMuted,
+  muting,
+  pinning,
+  error,
+  membersLoading,
+  membersError,
+  onRetryMembers,
   isPinned,
   starredMessages,
   onClose,
@@ -126,40 +143,79 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   onError,
 }) => {
   const initials = roomInitials(displayTitle);
-  return (
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousTab = useRef(groupInfoTab);
+  const overviewScroll = useRef(0);
+  const goBack = () => groupInfoTab === 'members' ? onClose() : onTabChange('members');
+  const closeRef = useRef(goBack);
+  closeRef.current = goBack;
+  useDialogFocus(true, dialogRef);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && topModal() === dialogRef.current) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeRef.current();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    const previous = previousTab.current;
+    previousTab.current = groupInfoTab;
+    if (previous === groupInfoTab) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = groupInfoTab === 'members' ? overviewScroll.current : 0;
+    if (groupInfoTab === 'members') {
+      dialogRef.current?.querySelector<HTMLElement>(previous === 'media' ? '[data-info-section="media"]' : '[aria-label="Conversation settings"]')?.focus({ preventScroll: true });
+    } else headingRef.current?.focus({ preventScroll: true });
+  }, [groupInfoTab]);
+  const openSection = (tab: 'media' | 'settings') => {
+    overviewScroll.current = scrollRef.current?.scrollTop || 0;
+    onTabChange(tab);
+  };
+  const mediaCount = groupHubData.mediaImages.length + groupHubData.voiceNotes.length + groupHubData.docs.length + groupHubData.links.length;
+  const roomStarred = starredMessages.filter(m => m.chatId === activeChat.id).length;
+  const filteredMembers = [...groupInfoMembers].sort((a, b) =>
+    a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : Number(b.online) - Number(a.online) || a.fullName.localeCompare(b.fullName),
+  ).filter(member => !groupMemberQuery.trim() || `${member.fullName} ${member.department}`.toLowerCase().includes(groupMemberQuery.trim().toLowerCase()));
+  return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Group info and shared media hub"
       onClick={onClose}
-      className="scrim flex justify-end"
+      className="scrim flex justify-end outline-none"
     >
       <div
+        ref={scrollRef}
         onClick={(e) => e.stopPropagation()}
         className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-bg xl:border-l xl:border-line/60"
       >
         <div className="glass-bar sticky top-0 z-10 flex min-h-[56px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close group info"
+            onClick={goBack}
+            aria-label={groupInfoTab === 'members' ? 'Close group info' : 'Back to group info'}
             className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
           >
             <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
               <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
             </span>
           </button>
-          <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink">
-            Group info
-          </span>
+          <h2 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-center pr-11 text-[17px] font-semibold text-ink outline-none">
+            {groupInfoTab === 'members' ? 'Info' : groupInfoTab === 'media' ? 'Media, links and files' : 'Conversation settings'}
+          </h2>
         </div>
 
-        <section className="px-5 pb-5 pt-3 text-center">
-          {/* Prototype chat info: the hero wears the room's initials, the same
-              mark the rail and the thread header carry, so the screen still
-              names the room with the icon out of view. */}
+        {groupInfoTab === 'members' && <section className="px-5 pb-5 pt-3 text-center">
+          {/* Match the thread identity: a class glyph or the custom group's initials. */}
           <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
-            {initials || <Users className="h-10 w-10" aria-hidden="true" />}
+            {activeChat.type === 'department' ? <GraduationCap className="h-11 w-11" aria-hidden="true" /> : initials || <Users className="h-10 w-10" aria-hidden="true" />}
           </span>
           <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
             {displayTitle}
@@ -173,7 +229,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
             <p className="mt-1 text-[14px] leading-snug text-ink-2">{subtitle}</p>
           )}
 
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
             {[
               {
                 key: 'search',
@@ -191,78 +247,50 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                 ),
                 onClick: onToggleMute,
               },
-              {
-                key: 'pin',
-                label: isPinned ? 'Unpin' : 'Pin',
-                icon: (
-                  <Pin
-                    className={`h-5 w-5 ${isPinned ? 'fill-current' : ''}`}
-                    aria-hidden="true"
-                  />
-                ),
-                onClick: onTogglePin,
-              },
             ].map((action) => (
               <button
                 key={action.key}
                 type="button"
+                disabled={action.key === 'mute' && muting}
                 onClick={() => {
                   haptic('light');
                   action.onClick();
                 }}
-                className="gx-press flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-[20px] bg-surface text-[13px] font-semibold text-ink ring-[0.5px] ring-line"
+                className="gx-press inline-flex min-h-[44px] min-w-[104px] items-center justify-center gap-2 rounded-full bg-tint-bg px-5 py-2 text-[16px] font-semibold text-brand disabled:opacity-50"
               >
                 <span className="text-brand">{action.icon}</span>
                 {action.label}
               </button>
             ))}
           </div>
-        </section>
-
-        <div
-          className="sticky top-[calc(56px+env(safe-area-inset-top,0px))] z-[5] grid grid-cols-3 border-b border-line bg-bg"
-          role="tablist"
-          aria-label="Group info sections"
-        >
-          {(
-            [
-              { id: 'members', label: 'Members' },
-              { id: 'media', label: 'Media' },
-              { id: 'settings', label: 'Settings' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={groupInfoTab === tab.id}
-              onClick={() => {
-                haptic('selection');
-                onTabChange(tab.id);
-              }}
-              className={`relative min-h-[48px] text-[15px] font-semibold transition-colors ${
-                groupInfoTab === tab.id ? 'text-ink' : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              {tab.label}
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-6 bottom-0 h-[3px] rounded-full bg-brand transition-opacity ${
-                  groupInfoTab === tab.id ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            </button>
-          ))}
-        </div>
+        </section>}
 
         <div className="flex-1 space-y-3 px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-4">
+          {error && <p role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{error}</p>}
           {groupInfoTab === 'members' && (
             <>
+              <section aria-label="Shared media overview" className="mb-4 space-y-2">
+                <button type="button" data-info-section="media" onClick={() => openSection('media')} className="gx-press flex min-h-[44px] w-full items-center justify-between gap-3 px-1 text-left text-[12px] font-medium uppercase tracking-[0.05em] text-ink-2">
+                  <span>Media, links and files</span><span className="flex items-center gap-1">{mediaCount}<ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
+                </button>
+                {groupHubData.mediaImages.length > 0 ? <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                  {groupHubData.mediaImages.slice(0, 8).map(image => <button key={image.id} type="button" aria-label={`Open ${image.fileName || 'shared photo'}`} onClick={() => onOpenLightbox({src: image.mediaData!, fileName: image.fileName || 'Shared photo', caption: image.text})} className="gx-press h-[84px] w-[84px] shrink-0 overflow-hidden rounded-2xl bg-sunken">
+                    <SignedChatImage src={image.mediaData!} alt="" className="h-full w-full object-cover" />
+                  </button>)}
+                </div> : <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] text-ink-2">{mediaCount ? 'Open to browse shared documents, links and voice notes.' : 'Photos, files and links shared here will appear here.'}</p>}
+              </section>
+              <ListGroup label="Conversation overview">
+                <ListRow chevron title="Starred messages" icon={Star} tone="orange" value={String(roomStarred)} onClick={onOpenStarred} />
+                <ListRow chevron title="Notifications" icon={Bell} tone="orange" value={isMuted ? 'Muted' : 'On'} disabled={muting} onClick={onToggleMute} />
+                <ListRow chevron title="Privacy" icon={ShieldCheck} subtitle="Only room members can read its messages" wrap onClick={() => openSection('settings')} />
+                <ListRow chevron title="Conversation settings" label="Conversation settings" icon={Settings} tone="teal" onClick={() => openSection('settings')} />
+              </ListGroup>
+
               <div className="flex items-center justify-between gap-2 px-1">
-                <span className="text-[14px] font-medium text-ink-2">
+                <h3 className="mt-3 text-[12px] font-medium uppercase tracking-[0.05em] text-ink-2">
                   {groupInfoMembers.length}{' '}
                   {groupInfoMembers.length === 1 ? 'member' : 'members'}
-                </span>
+                </h3>
               </div>
               {groupInfoMembers.length > 6 && (
                 <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
@@ -277,24 +305,13 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   />
                 </label>
               )}
-              {groupInfoMembers.length === 0 ? (
-                <p className="py-8 text-center text-[14px] text-ink-2">Loading members…</p>
+              {membersError && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>{membersError}</p><button type="button" onClick={onRetryMembers} className="min-h-[44px] w-full font-semibold">Retry members</button></div>}
+              {membersLoading && <p role="status" className="py-3 text-sm text-ink-2">Refreshing members…</p>}
+              {filteredMembers.length === 0 ? (
+                <p className="py-8 text-center text-[14px] text-ink-2">{groupMemberQuery.trim() ? 'No members match your search.' : membersLoading ? 'Loading members…' : 'No members available.'}</p>
               ) : (
                 <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
-                  {[...groupInfoMembers]
-                    .sort((a, b) =>
-                      a.uid === currentUser.uid
-                        ? -1
-                        : b.uid === currentUser.uid
-                          ? 1
-                          : Number(b.online) - Number(a.online) ||
-                            a.fullName.localeCompare(b.fullName),
-                    )
-                    .filter((m) => {
-                      const q = groupMemberQuery.trim().toLowerCase();
-                      return !q || `${m.fullName} ${m.department}`.toLowerCase().includes(q);
-                    })
-                    .map((member, idx) => {
+                  {filteredMembers                    .map((member, idx) => {
                       const isMe = member.uid === currentUser.uid;
                       const canInspect = !isMe && Boolean(member.userObj);
                       return (
@@ -349,7 +366,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                           {!isMe && (
                             <button
                               type="button"
-                              disabled={groupInfoDmBusyUid === member.uid}
+                              disabled={Boolean(groupInfoDmBusyUid)}
                               onClick={() => onMessageGroupMember(member.uid, member)}
                               aria-label={`Message ${member.fullName}`}
                               className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fill text-brand disabled:opacity-50"
@@ -652,6 +669,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                     <button
                       key={row.key}
                       type="button"
+                      disabled={(row.key === 'pin' && pinning) || ((row.key === 'notify' || row.key === 'leave-locked') && muting)}
                       onClick={() => {
                         haptic('light');
                         row.onClick();
@@ -692,6 +710,6 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </div>, document.body
   );
 };

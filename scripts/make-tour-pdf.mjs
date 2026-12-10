@@ -45,11 +45,11 @@ const CHAPTERS = [
   ['2', 'Verification gates', 'What a brand-new account sees before a reviewer approves it, and what a rejected or suspended account is told.'],
   ['3', 'Chats', 'The conversation list and its filters, a group conversation, a direct message, the sheets around them, and the notification centre.'],
   ['4', 'Pulse, Whispers and the create sheet', 'Moments, the For you / My dept / Whispers sections, the composer, the pushed post thread and the pinned official notice.'],
-  ['5', 'Campus, notices, academics and Explore', 'The Campus hub with its toolkit, the notice board, the Library, GPA calculator, timetable, study partners, and the Explore directory with search and filters.'],
-  ['6', 'Me: profile and settings', 'Identity, the achievement badges, Posts / Moments / Saved, and the settings screens behind the gear.'],
+  ['5', 'Campus, notices, academics and Explore', 'The Campus toolkit, Calendar, Focus Room timer states, notices, Library, GPA calculator, timetable, study partners, Explore search, filters and coming-soon previews.'],
+  ['6', 'Me: profile and settings', 'Identity, connect-card front and reverse, league and highlights, profile editing, activity tabs, settings subpages, and password, deletion and sign-out dialogs.'],
   ['7', 'Desktop layout', 'The same app at 1366×900, where the bottom bar becomes a left navigation rail.'],
   ['8', 'Founder workspace', 'The founder’s entry, the staff tools in Settings, and the admin workspace that replaces the profile stage.'],
-  ['9', 'Loading and recovery states', 'Cold start and offline.'],
+  ['9', 'Loading and recovery states', 'Cold start, the offline shell, and an offline group-creation attempt with the draft retained.'],
 ];
 
 /* ------------------------------------------------------------------ */
@@ -110,16 +110,18 @@ for (const entry of manifest) {
  * Long screens (a directory, a timetable, an admin list) are cut into readable
  * segments rather than squeezed onto one page. Each slice is labelled.
  */
-const SEGMENT_MAX_PX = 2400;
+// Leave enough A4 height for the caption and chapter heading. At the 2×
+// phone capture width, 2400px made figures taller than a page and orphaned captions.
+const SEGMENT_MAX_PX = 1800;
 const SEGMENT_OVERLAP_PX = 120;
 
 function slicesFor(file, height) {
   if (height <= SEGMENT_MAX_PX) return [{ file, part: null }];
-  const count = Math.ceil(height / SEGMENT_MAX_PX);
-  const step = Math.floor(height / count) + SEGMENT_OVERLAP_PX;
+  const count = Math.ceil((height - SEGMENT_OVERLAP_PX) / (SEGMENT_MAX_PX - SEGMENT_OVERLAP_PX));
+  const step = Math.ceil((height - SEGMENT_OVERLAP_PX) / count);
   const parts = [];
   for (let i = 0, top = 0; i < count; i++, top += step) {
-    const slice = Math.min(step, height - top);
+    const slice = Math.min(step + SEGMENT_OVERLAP_PX, height - top);
     if (slice <= 0) break;
     parts.push({ file, part: { index: i + 1, count, top, height: slice, total: height } });
   }
@@ -273,7 +275,7 @@ const html = `<!doctype html>
     <div class="brandline"><span class="dot"></span> GSU Connect · design review</div>
     <div style="height: 30mm"></div>
     <h1>Interface tour</h1>
-    <p class="sub">Every screen, state and interaction of the GSU Connect app, captured from the running application in a headless browser.</p>
+    <p class="sub">An annotated click-through record of the updated GSU Connect interface: pages, dialogs, validation, role gates and selected recovery states, captured from the running app.</p>
     <div class="swatch">
       <i style="background:#0b6b4f"></i><i style="background:#8fbfa9"></i><i style="background:#eaf3ee"></i><i style="background:#fbfaf7;border:1px solid #e2e6e3"></i><i style="background:#14211c"></i>
     </div>
@@ -284,8 +286,8 @@ const html = `<!doctype html>
     <div><span class="k">Captured</span><span class="v">${esc(capturedLabel)}</span></div>
   </div>
   <p class="foot">
-    Captured from ${release ? `build <span class="mono">${esc(release)}</span>` : 'a local build'} at phone width (430 × 900) and desktop width (1366 × 900).
-    The sandbox could not reach the real Supabase project, so the app ran against a local double that answers the same
+    Captured from ${release ? `source release <span class="mono">${esc(release)}</span>` : 'the local source checkout'} at phone width (430 × 900) and desktop width (1366 × 900).
+    For isolated, repeatable captures without changing live accounts, the app ran against a local test double that answers the same
     REST, Auth and Storage routes. Every screen, component and interaction is the real one; the people, messages and
     notices are sample data. Tall screens were captured by growing the capture window to the height of the content, which
     keeps the fixed header and tab bar where they belong.
@@ -312,12 +314,12 @@ ${chapterBlocks}
     <h2>How this document was produced</h2>
   </div>
   <p class="lede">
-    <b>Running the app.</b> The production dev server (<span class="mono">npm run dev</span>) served the real React app.
+    <b>Running the app.</b> The local Vite development server (<span class="mono">npm run dev</span>) served the current checkout’s real React app.
     A local Supabase double answered the REST, Auth, Storage and Edge Function calls the browser SDK makes, with the same
     response shapes the real server returns.
   </p>
   <p class="lede">
-    <b>Driving it.</b> Headless Chromium signed in as a real session, then walked each flow the way a person would:
+    <b>Driving it.</b> Headless Chromium signed in using fixture-backed test sessions, then walked the recorded flows through the interface:
     tapping tabs, opening sheets, typing into the composer, switching filters, changing theme, opening the admin tabs.
     Nothing was re-created as a mock layout; each frame is the actual component rendering actual state.
   </p>
@@ -327,9 +329,17 @@ ${chapterBlocks}
     elements at the top and bottom of the frame, which is where a person sees them.
   </p>
   <p class="lede">
-    <b>Not covered.</b> Anything that needs a second real device or the network: a live voice or video call in progress,
-    real push delivery, realtime updates arriving mid-conversation, uploads to Backblaze B2, and the native Android shell.
-    Writing a message updates the composer but no message is sent, because the tour never mutates real data.
+    <b>Scope and limits.</b> This is a visual record, not a claim of exhaustive testing of every possible click sequence,
+    input combination or permission state. Live voice/video calls, real push delivery, incoming realtime updates,
+    production uploads, real email delivery, device camera/microphone permission flows and the native Android shell
+    are not verified. Destructive actions and publication to real accounts were not performed. Forms and dialogs may
+    show fixture responses; this does not prove production backend correctness. Capture notes below identify observed gaps.
+  </p>
+  <p class="lede">
+    <b>Reading the captures.</b> Supplemental frames include explicit click paths and use the normal 430 × 900 viewport.
+    The original tall captures resize the viewport to fit content; they are not literal scrolling recordings. In those
+    original captures the floating Create button is temporarily hidden for readability; the normal-viewport supplemental
+    captures show the actual control. Dark variants are representative, not every theme × screen combination.
   </p>
   ${issues.length ? `<div class="note"><h3>Capture notes</h3><p>${esc(issues.join(' · '))}</p></div>` : ''}
 </section>
@@ -355,6 +365,11 @@ await page.pdf({
   format: 'A4',
   printBackground: true,
   preferCSSPageSize: true,
+  tagged: true,
+  outline: true,
+  displayHeaderFooter: true,
+  headerTemplate: '<span></span>',
+  footerTemplate: '<div style="width:100%;padding:0 13mm;font:8px sans-serif;color:#6d7b74;text-align:right">GSU Connect · Interface tour &nbsp; <span class="pageNumber"></span> / <span class="totalPages"></span></div>',
 });
 await browser.close();
 console.log(`wrote ${PDF} (${manifest.length} screenshots, ${toc.length} chapters)`);

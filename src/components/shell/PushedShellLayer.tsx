@@ -47,7 +47,8 @@ function isBackStep(
   to: AppTab,
   returns: {
     profileReturnTab: PrimaryTab;
-    postReturnTab?: 'pulse' | 'search';
+    noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
+    postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
     pushReturnTab?: 'campus' | 'explore';
   }
 ): boolean {
@@ -97,7 +98,8 @@ export interface PushedShellLayerProps {
   onShareMaterials: () => void;
   onAddCourse: () => void;
   pendingCount: number;
-  postReturnTab: 'pulse' | 'search';
+  noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
   pushReturnTab: 'campus' | 'explore';
   profileReturnTab: PrimaryTab;
   stageRef: React.RefObject<HTMLDivElement | null>;
@@ -134,6 +136,7 @@ export function PushedShellLayer({
   onAddCourse,
   pendingCount,
   postReturnTab,
+  noticeReturnTab,
   pushReturnTab,
   profileReturnTab,
   stageRef,
@@ -165,8 +168,8 @@ export function PushedShellLayer({
   const displayedRef = useRef<Frame | null>(displayed);
   displayedRef.current = displayed;
 
-  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab });
-  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab };
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab };
   const routesRef = useRef(routes);
   routesRef.current = routes;
 
@@ -268,6 +271,7 @@ export function PushedShellLayer({
       const popping = isBackStep(prev.tab, activeTab, {
         profileReturnTab,
         postReturnTab,
+        noticeReturnTab,
         pushReturnTab,
       });
       setOutgoing(prevFrame);
@@ -550,6 +554,7 @@ export function PushedShellLayer({
             onShareMaterials={onShareMaterials}
             onAddCourse={onAddCourse}
             pendingCount={pendingCount}
+            noticeReturnTab={noticeReturnTab}
             postReturnTab={postReturnTab}
             pushReturnTab={pushReturnTab}
           />
@@ -578,6 +583,7 @@ export function PushedShellLayer({
               onShareMaterials={() => undefined}
               onAddCourse={() => undefined}
               pendingCount={pendingCount}
+              noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
@@ -609,6 +615,7 @@ export function PushedShellLayer({
               onShareMaterials={() => undefined}
               onAddCourse={() => undefined}
               pendingCount={pendingCount}
+              noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
@@ -641,7 +648,8 @@ interface PushedHeaderProps {
   onShareMaterials: () => void;
   onAddCourse: () => void;
   pendingCount: number;
-  postReturnTab: 'pulse' | 'search';
+  noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
   pushReturnTab: 'campus' | 'explore';
 }
 
@@ -658,6 +666,7 @@ function PushedHeader({
   onAddCourse,
   pendingCount,
   postReturnTab,
+  noticeReturnTab,
   pushReturnTab,
 }: PushedHeaderProps) {
   if (tab === 'announcements') {
@@ -670,7 +679,7 @@ function PushedHeader({
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
-        backLabel="Back to Campus"
+        backLabel={`Back to ${noticeReturnTab === 'notifications' ? 'Notifications' : noticeReturnTab === 'search' ? 'Search' : noticeReturnTab === 'pulse' ? 'Pulse' : noticeReturnTab === 'settings' ? 'Settings' : 'Campus'}`}
       />
     );
   }
@@ -685,7 +694,7 @@ function PushedHeader({
         hideAvatar
         onOpenLink={onOpenLink}
         onBack={onShellBack}
-        backLabel={postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+        backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
       />
     );
   }

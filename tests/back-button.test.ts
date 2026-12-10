@@ -373,3 +373,19 @@ test('Help policy sheets open without pushing #hash entries that pop the shell s
   assert.doesNotMatch(settings, /location\.hash\s*=\s*['"`]sheet-/);
   assert.match(app, /window\.location\.hash === '#sheet-terms' \|\| window\.location\.hash === '#sheet-privacy'/);
 });
+
+test('a post opened from notifications returns to the inbox, preserving its owning-tab return', () => {
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'post',postReturnTab:'notifications'})), {activeTab:'notifications'});
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'notifications',profileReturnTab:'campus'})), {activeTab:'campus'});
+});
+
+test('posts opened from Profile and Saved retain their pushed origin', () => {
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'post',postReturnTab:'profile'})), {activeTab:'profile'});
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'post',postReturnTab:'settings/saved'})), {activeTab:'settings/saved'});
+});
+
+test('notice board preserves its real outgoing origin', () => {
+  for (const origin of ['pulse','campus','search','notifications','settings'] as const) {
+    assert.deepEqual(stepShellBack(baseShell({activeTab:'announcements',noticeReturnTab:origin})), {activeTab:origin});
+  }
+});

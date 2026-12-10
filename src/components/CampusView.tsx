@@ -219,15 +219,14 @@ export const CampusView: React.FC<CampusViewProps> = ({
         (c) =>
           c.type === 'department' &&
           c.department === currentUser.department &&
+          (!c.level || c.level === currentUser.level) &&
           (!upNext?.event.courseCode ||
             !c.radarCourseCode ||
             c.radarCourseCode === upNext.event.courseCode),
       ) ??
-      chats.find((c) => c.type === 'department' && c.department === currentUser.department) ??
-      chats.find((c) => c.type === 'department') ??
-      chats.find((c) => c.type !== 'dm') ??
+      chats.find((c) => c.type === 'department' && c.department === currentUser.department && (!c.level || c.level === currentUser.level)) ??
       null,
-    [chats, currentUser.department, upNext],
+    [chats, currentUser.department, currentUser.level, upNext],
   );
 
   const checkinKey = upNext ? `${upNext.event.id}:${todayKey}` : '';
@@ -317,7 +316,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
               <span aria-hidden="true">·</span>
               <span>{upNext.event.startTime ? formatTime12(upNext.event.startTime) : 'Time TBA'}</span>
             </p>
-            <p className="mt-1 truncate text-[15px] leading-snug text-white/80">
+            <p className="mt-1 break-words text-[15px] leading-snug text-white/80">
               {[
                 upNext.event.venue || 'Venue TBA',
                 !upNext.event.personal ? upNext.event.authorName : '',
@@ -325,7 +324,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -421,10 +420,10 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     status === 'done' ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-[16px] font-semibold leading-snug text-ink">
+                        <p className="break-words text-[16px] font-semibold leading-snug text-ink">
                           {courseTitle(event)}
                         </p>
                         {status === 'live' && (
@@ -433,7 +432,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-[13px] leading-snug text-ink-2">
+                      <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
                         {[event.venue || 'Venue TBA', !event.personal ? event.authorName : '']
                           .filter(Boolean)
                           .join(' · ')}
@@ -464,7 +463,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             onClick={onOpenNotices}
             icon={Megaphone}
             tone="orange"
-            title="Notices"
+            title="Notice board"
             sub={
               unreadNotices > 0
                 ? `${unreadNotices} new for your scope`

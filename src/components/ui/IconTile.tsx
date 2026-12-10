@@ -17,7 +17,7 @@ export type IconTileTone =
   | 'gray'
   | 'soft';
 
-export type IconTileSize = 'sm' | 'md' | 'lg' | 'xl';
+export type IconTileSize = 'sm' | 'md' | 'lg' | 'attach' | 'xl';
 
 const tones: Record<IconTileTone, string> = {
   green: 'bg-brand-fill text-white',
@@ -36,6 +36,7 @@ const sizes: Record<IconTileSize, { box: string; icon: string }> = {
   sm: { box: 'h-[30px] w-[30px] rounded-[8px]', icon: 'h-4 w-4' },
   md: { box: 'h-[38px] w-[38px] rounded-[11px]', icon: 'h-5 w-5' },
   lg: { box: 'h-11 w-11 rounded-[12px]', icon: 'h-[22px] w-[22px]' },
+  attach: { box: 'h-[58px] w-[58px] rounded-[18px]', icon: 'h-[26px] w-[26px]' },
   xl: { box: 'h-[76px] w-[76px] rounded-[26px]', icon: 'h-8 w-8' },
 };
 

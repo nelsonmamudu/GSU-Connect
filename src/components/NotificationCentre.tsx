@@ -15,6 +15,7 @@ import { StateBlock } from './ui/StateBlock';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { Button } from './ui/Button';
 import { focusRing } from './ui/styles';
+import { topModal } from '../lib/dialogFocus';
 import { ScreenHeader } from './shell/ScreenHeader';
 
 const KIND_META: Record<
@@ -65,6 +66,11 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   const [error, setError] = useState<string | null>(null);
   const [pushPrompt, setPushPrompt] = useState(currentPushState() === 'default');
   const mounted = useRef(true);
+  const generation = useRef(0);
+  const requestVersion = useRef(0);
+  const readLock = useRef(new Set<string>());
+  const [readBusy, setReadBusy] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const openLinkRef = useRef(onOpenLink);
   openLinkRef.current = onOpenLink;
 
@@ -75,25 +81,29 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, []);
 
   const refresh = useCallback(async (showSkeleton = false) => {
+    const version = ++requestVersion.current;
+    const actor = generation.current;
     if (showSkeleton && mounted.current) setLoading(true);
     try {
       const [page, count] = await Promise.all([fetchNotifications(30), fetchUnreadNotificationCount()]);
-      if (!mounted.current) return;
+      if (!mounted.current || actor !== generation.current || version !== requestVersion.current) return;
       setItems(page);
       setUnread(count);
       setError(null);
     } catch {
-      if (mounted.current) setError('Notifications could not be loaded.');
+      if (mounted.current && actor === generation.current && version === requestVersion.current) setError('Notifications could not be loaded.');
     } finally {
-      if (mounted.current) setLoading(false);
+      if (mounted.current && actor === generation.current && version === requestVersion.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     mounted.current = true;
+    generation.current += 1;
+    setItems([]); setUnread(0); setError(null); setLoading(true); setActionNotice(null);
     void refresh();
     return () => {
-      mounted.current = false;
+      mounted.current = false; generation.current += 1;
     };
   }, [uid, refresh]);
 
@@ -125,17 +135,23 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, [refresh]);
 
   const openItem = useCallback(async (item: AppNotification) => {
+    if (readLock.current.has(item.id) || readLock.current.has('all')) return;
+    readLock.current.add(item.id);
+    const actor = generation.current;
     if (!item.readAt) {
-      const now = new Date().toISOString();
-      setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, readAt: now } : n)));
-      setUnread((n) => Math.max(0, n - 1));
       try {
         await markNotificationsRead([item.id]);
+        if (!mounted.current || actor !== generation.current) return;
+        requestVersion.current += 1; setLoading(false);
+        const now = new Date().toISOString();
+        setItems(prev => prev.map(n => n.id === item.id ? { ...n, readAt: now } : n));
+        setUnread(n => Math.max(0, n - 1));
       } catch {
-        // Optimistic read state stands; the next refresh corrects any drift.
+        if (mounted.current && actor === generation.current) setActionNotice('Could not mark this notification read. You can still open it.');
       }
     }
-    openLinkRef.current?.(item.link);
+    readLock.current.delete(item.id);
+    if (mounted.current && actor === generation.current) openLinkRef.current?.(item.link);
   }, []);
 
   const retry = useCallback(() => {
@@ -143,23 +159,32 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, [refresh]);
 
   const markAll = useCallback(async () => {
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? now })));
-    setUnread(0);
+    if (readLock.current.size) return;
+    readLock.current.add('all'); setReadBusy(true); setActionNotice(null);
+    const actor = generation.current;
     try {
       await markNotificationsRead();
+      if (!mounted.current || actor !== generation.current) return;
+      requestVersion.current += 1; setLoading(false);
+      const now = new Date().toISOString();
+      setItems(prev => prev.map(n => ({ ...n, readAt: n.readAt ?? now })));
+      setUnread(0);
     } catch {
-      void refresh();
+      if (mounted.current && actor === generation.current) setActionNotice('Could not mark all read. Please try again.');
+    } finally {
+      readLock.current.delete('all');
+      if (mounted.current && actor === generation.current) setReadBusy(false);
     }
-  }, [refresh]);
+  }, []);
 
   const askForPush = useCallback(async () => {
     const result = await pushEnable();
+    if (!mounted.current) return;
     setPushPrompt(!result.ok && currentPushState() === 'default');
     if (result.ok) await refresh();
   }, [refresh]);
 
-  return { items, unread, loading, error, pushPrompt, refresh, retry, openItem, markAll, askForPush };
+  return { items, unread, loading, error, readBusy, actionNotice, pushPrompt, refresh, retry, openItem, markAll, askForPush };
 }
 
 /**
@@ -167,7 +192,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
  * No glass of its own — the capsule owns the single material. Rule 11: the
  * unread count on the bell is a RED system badge.
  */
-export const NotificationBell: React.FC<{ uid: string; onOpen: () => void }> = ({ uid, onOpen }) => {
+const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ uid, onOpen }) => {
   const { unread } = useNotifications(uid);
   return (
     <button
@@ -204,13 +229,13 @@ interface NotificationsScreenProps {
 }
 
 /** Final §7.14 Notifications (push): Large Title + `Mark all read` trailing action. */
-export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
+const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
   user,
   onOpenLink,
   onBack,
   onOpenProfile,
 }) => {
-  const { items, unread, loading, error, pushPrompt, retry, openItem, markAll, askForPush } =
+  const { items, unread, loading, error, readBusy, actionNotice, pushPrompt, retry, openItem, markAll, askForPush } =
     useNotifications(user.uid, onOpenLink);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const filtered = items.filter((item) => FILTERS.find((f) => f.id === filter)!.match(item));
@@ -220,7 +245,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented && !topModal()) {
         event.preventDefault();
         onBack();
       }
@@ -244,6 +269,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
             <Button
               size="sm"
               variant="secondary"
+              disabled={readBusy}
               onClick={() => void markAll()}
               className="gap-1.5 px-3.5 text-[13px]"
             >
@@ -254,6 +280,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
         }
       />
       <div className="mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12">
+        {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
         {pushPrompt && (
           <button
             type="button"
@@ -288,6 +315,13 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  tabIndex={active ? 0 : -1}
+                  onKeyDown={event => {
+                    const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') || []);
+                    const i = tabs.indexOf(event.currentTarget);
+                    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : event.key === 'ArrowRight' ? (i + 1) % tabs.length : event.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : -1;
+                    if (next >= 0) { event.preventDefault(); tabs[next].click(); tabs[next].focus(); tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+                  }}
                   onClick={() => {
                     haptic('selection');
                     setFilter(f.id);
@@ -410,4 +444,6 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = ({
   );
 };
 
+export const NotificationBell: React.FC<{ uid: string; onOpen: () => void }> = props => <NotificationBellBody key={props.uid} {...props} />;
+export const NotificationsScreen: React.FC<NotificationsScreenProps> = props => <NotificationsScreenBody key={props.user.uid} {...props} />;
 export default NotificationsScreen;

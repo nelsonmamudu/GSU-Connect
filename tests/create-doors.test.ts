@@ -30,7 +30,8 @@ test('Bug B: composer copy branches on postAs and Pulse rooms lock identity', ()
   assert.match(campus, /title:\s*'New whisper'/);
   assert.match(campus, /title:\s*'New poll'/);
   assert.match(campus, /title:\s*'New post'/);
-  assert.match(campus, /Moderators can only see who wrote a post if it is reported\. Posts vanish from the feed after 7 days\./);
+  assert.match(campus, /Authorized moderators can identify authors through a recorded serious-safety lookup\. Posts vanish from the feed after 7 days\./);
+  assert.doesNotMatch(campus, /Moderators can only see who wrote a post if it is reported/);
   assert.match(campus, /composerCopy\.title/);
   assert.match(campus, /composerCopy\.subtitle/);
   assert.doesNotMatch(campus, /\[\[poll\]\]\$\{JSON\.stringify/, 'new polls never encode into [[poll]] text');

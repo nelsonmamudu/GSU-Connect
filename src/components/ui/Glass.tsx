@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { BACK_PRIORITY, pushBackHandler } from '../../lib/backButton';
 import { lockBodyScroll } from '../../lib/scrollLock';
+import { topModal, useDialogFocus } from '../../lib/dialogFocus';
 import { haptic } from '../../lib/haptics';
 import { focusRing } from './styles';
 import { OverlayPortal } from './OverlayPortal';
@@ -96,7 +97,11 @@ export function TabGlide({
   );
 }
 
-export function useSheetOpen(open: boolean, onClose: () => void) {
+export function useSheetOpen(
+  open: boolean,
+  onClose: () => void,
+  dialogRef?: React.RefObject<HTMLElement | null>,
+) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -104,10 +109,14 @@ export function useSheetOpen(open: boolean, onClose: () => void) {
     if (!open) return;
     const close = () => onCloseRef.current();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        close();
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const modal = topModal();
+      // The picker above a composer dismisses first. An unscoped legacy host
+      // hook must not also close the composer behind its GlassSheet child.
+      if (dialogRef ? modal !== dialogRef.current : modal?.classList.contains('gx-sheet')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
     };
     document.addEventListener('keydown', onKey);
     // Android hardware back closes the top sheet before any tab/chat navigation.
@@ -124,7 +133,7 @@ export function useSheetOpen(open: boolean, onClose: () => void) {
       unregisterBack();
       unlockScroll();
     };
-  }, [open]);
+  }, [open, dialogRef]);
 }
 
 interface GlassSheetProps {
@@ -162,10 +171,12 @@ export function GlassSheet({
 }: GlassSheetProps) {
   const reduce = usePrefersReducedMotion();
   const titleId = useId();
-  useSheetOpen(open, onClose);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useSheetOpen(open, onClose, dialogRef);
 
   // Stay mounted for the exit transition, so closing is not a hard cut.
   const [mounted, setMounted] = useState(open);
+  useDialogFocus(open && mounted, dialogRef);
   const [shown, setShown] = useState(false);
   const drag = useRef<DragState | null>(null);
   const [dragY, setDragY] = useState(0);
@@ -288,6 +299,9 @@ export function GlassSheet({
         }}
       />
       <section
+        ref={dialogRef}
+        tabIndex={-1}
+        data-sheet-open={open ? 'true' : 'false'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -303,7 +317,7 @@ export function GlassSheet({
         }}
         className="gx-sheet gx-rim relative flex w-full max-w-xl flex-col overflow-hidden outline-none"
         style={{
-            height: size === 'tall' ? '90dvh' : 'auto',
+          height: size === 'tall' ? '90dvh' : 'auto',
           maxHeight: 'calc(100dvh - 24px)',
           transform:
             reduce || shown ? `translate3d(0, ${dragY}px, 0)` : 'translate3d(0, 100%, 0)',
@@ -335,13 +349,10 @@ export function GlassSheet({
             <div className="min-w-0 pt-1.5">
               <h2
                 id={titleId}
-                className="truncate font-display text-[20px] font-bold leading-[1.2] text-ink"
+                className="break-words font-display text-[20px] font-bold leading-[1.2] text-ink"
               >
                 {title}
               </h2>
-              {subtitle && (
-                <p className="mt-1 text-[15px] leading-snug text-ink-2">{subtitle}</p>
-              )}
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               {action}
@@ -357,6 +368,7 @@ export function GlassSheet({
               </button>
             </div>
           </div>
+          {subtitle && <p className="-mt-1 break-words px-5 pb-3 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
         </div>
 
         <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
@@ -454,6 +466,18 @@ export function GlassSegmented<T extends string>({
             role="tab"
             data-seg={item.key}
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+            onKeyDown={(event) => {
+              const current = items.findIndex(candidate => candidate.key === value);
+              const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowRight' ? (current + 1) % items.length : event.key === 'ArrowLeft' ? (current + items.length - 1) % items.length : -1;
+              if (next < 0) return;
+              event.preventDefault();
+              haptic('selection');
+              onChange(items[next].key);
+              const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[data-seg]');
+              buttons?.[next]?.focus();
+            }}
             onClick={() => {
               haptic('selection');
               onChange(item.key);

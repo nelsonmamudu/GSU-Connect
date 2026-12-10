@@ -1,0 +1,167 @@
+TAP version 13
+# Subtest: Final sweep: remaining schedule, notice, card and shell routes
+    # Subtest: campus-notices short/landscape/desktop {"width":320,"height":480,"dark":true,"xl":true}
+    ok 1 - campus-notices short/landscape/desktop {"width":320,"height":480,"dark":true,"xl":true}
+      ---
+      duration_ms: 2651.184818
+      type: 'test'
+      ...
+    # Subtest: timetable short/landscape/desktop {"width":320,"height":480,"dark":true,"xl":true}
+    ok 2 - timetable short/landscape/desktop {"width":320,"height":480,"dark":true,"xl":true}
+      ---
+      duration_ms: 828.639967
+      type: 'test'
+      ...
+    # Subtest: campus-notices short/landscape/desktop {"width":852,"height":393}
+    ok 3 - campus-notices short/landscape/desktop {"width":852,"height":393}
+      ---
+      duration_ms: 752.111667
+      type: 'test'
+      ...
+    # Subtest: timetable short/landscape/desktop {"width":852,"height":393}
+    ok 4 - timetable short/landscape/desktop {"width":852,"height":393}
+      ---
+      duration_ms: 798.84193
+      type: 'test'
+      ...
+    # Subtest: campus-notices short/landscape/desktop {"width":1280,"height":852}
+    ok 5 - campus-notices short/landscape/desktop {"width":1280,"height":852}
+      ---
+      duration_ms: 850.143149
+      type: 'test'
+      ...
+    # Subtest: timetable short/landscape/desktop {"width":1280,"height":852}
+    ok 6 - timetable short/landscape/desktop {"width":1280,"height":852}
+      ---
+      duration_ms: 1029.350173
+      type: 'test'
+      ...
+    # Subtest: notice deletion refuses a zero-row response, retries once and cannot be dismissed while pending
+    ok 7 - notice deletion refuses a zero-row response, retries once and cannot be dismissed while pending
+      ---
+      duration_ms: 1731.229656
+      type: 'test'
+      ...
+    # Subtest: notice account/role changes cannot keep a stale privileged delete action
+    ok 8 - notice account/role changes cannot keep a stale privileged delete action
+      ---
+      duration_ms: 810.405682
+      type: 'test'
+      ...
+    # Subtest: notice link consumes focus once: opens full detail, then stays closed on board search
+    ok 9 - notice link consumes focus once: opens full detail, then stays closed on board search
+      ---
+      duration_ms: 683.71994
+      type: 'test'
+      ...
+    # Subtest: calendar storage refusal does not claim a class mark was saved
+    ok 10 - calendar storage refusal does not claim a class mark was saved
+      ---
+      duration_ms: 600.651532
+      type: 'test'
+      ...
+    # Subtest: schedule save serializes immediate submits and holds the sheet until confirmation
+    ok 11 - schedule save serializes immediate submits and holds the sheet until confirmation
+      ---
+      duration_ms: 1516.624905
+      type: 'test'
+      ...
+    # Subtest: changing account during a schedule save drops the old draft and late confirmation
+    ok 12 - changing account during a schedule save drops the old draft and late confirmation
+      ---
+      duration_ms: 1998.601266
+      type: 'test'
+      ...
+    # Subtest: department schedule delete refuses zero rows and tombstones a confirmed stale parent row
+    ok 13 - department schedule delete refuses zero rows and tombstones a confirmed stale parent row
+      ---
+      duration_ms: 2132.396879
+      type: 'test'
+      ...
+    # Subtest: native card share serializes and an account change discards its late error
+    ok 14 - native card share serializes and an account change discards its late error
+      ---
+      duration_ms: 1116.983937
+      type: 'test'
+      ...
+    # Subtest: notification notice returns through board and inbox to its owning tab
+    ok 15 - notification notice returns through board and inbox to its owning tab
+      ---
+      duration_ms: 3956.658842
+      type: 'test'
+      ...
+    # Subtest: Settings destination rows retain their shell stack; motion=false
+    ok 16 - Settings destination rows retain their shell stack; motion=false
+      ---
+      duration_ms: 4905.783297
+      type: 'test'
+      ...
+    # Subtest: Settings destination rows retain their shell stack; motion=true
+    ok 17 - Settings destination rows retain their shell stack; motion=true
+      ---
+      duration_ms: 11235.428526
+      type: 'test'
+      ...
+    # Subtest: Search → notice → Search preserves the query and its owning-tab return
+    ok 18 - Search → notice → Search preserves the query and its owning-tab return
+      ---
+      duration_ms: 2661.070648
+      type: 'test'
+      ...
+    # Subtest: real Create → Post opens its production destination and cancels
+    ok 19 - real Create → Post opens its production destination and cancels
+      ---
+      duration_ms: 2184.182392
+      type: 'test'
+      ...
+    # Subtest: real Create → Whisper opens its production destination and cancels
+    ok 20 - real Create → Whisper opens its production destination and cancels
+      ---
+      duration_ms: 2151.783137
+      type: 'test'
+      ...
+    # Subtest: real Create → Poll opens its production destination and cancels
+    ok 21 - real Create → Poll opens its production destination and cancels
+      ---
+      duration_ms: 2353.710811
+      type: 'test'
+      ...
+    # Subtest: real Create → New chat opens its production destination and cancels
+    ok 22 - real Create → New chat opens its production destination and cancels
+      ---
+      duration_ms: 2497.366598
+      type: 'test'
+      ...
+    # Subtest: real Create → New group opens its production destination and cancels
+    ok 23 - real Create → New group opens its production destination and cancels
+      ---
+      duration_ms: 2194.228665
+      type: 'test'
+      ...
+    # Subtest: real Create → Event opens its production destination and cancels
+    ok 24 - real Create → Event opens its production destination and cancels
+      ---
+      duration_ms: 2277.805984
+      type: 'test'
+      ...
+    # Subtest: real Create → Share a file opens its production destination and cancels
+    ok 25 - real Create → Share a file opens its production destination and cancels
+      ---
+      duration_ms: 2162.771245
+      type: 'test'
+      ...
+    1..25
+ok 1 - Final sweep: remaining schedule, notice, card and shell routes
+  ---
+  duration_ms: 56569.249787
+  type: 'test'
+  ...
+1..1
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57902.059912

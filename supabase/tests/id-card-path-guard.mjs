@@ -105,6 +105,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     .rows[0].id_card_path;
   assert.equal(stored, victimUpload, 'baseline: foreign path is accepted');
   console.log('ok 1 - baseline: a foreign proof path is currently accepted');
+  await db.close();
 }
 
 // 2. The legitimate flow still works: attach the file you just uploaded, then
@@ -132,6 +133,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     'clearing your own proof must stay allowed'
   );
   console.log('ok 2 - own upload attaches, and clearing stays allowed');
+  await db.close();
 }
 
 // 3. Another student's path is rejected.
@@ -142,6 +144,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
   await asUser(sql, student);
   await assert.rejects(setPath(db, student, victimUpload), /own folder/);
   console.log('ok 3 - foreign folder rejected');
+  await db.close();
 }
 
 // 4. Traversal and absolute paths are rejected.
@@ -158,6 +161,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     await assert.rejects(setPath(db, student, bad), /Invalid proof path|own folder/, bad);
   }
   console.log('ok 4 - traversal, absolute and doubled separators rejected');
+  await db.close();
 }
 
 // 5. A path with no stored object is rejected: you must upload first.
@@ -171,6 +175,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     /Upload the proof file before attaching it/
   );
   console.log('ok 5 - unuploaded path rejected');
+  await db.close();
 }
 
 // 6. An approved account cannot attach proof; a pending one still can.
@@ -188,6 +193,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     /under review/
   );
   console.log('ok 6 - approved accounts cannot attach proof');
+  await db.close();
 }
 
 // 7. The admin/service path is unaffected: current_user outside
@@ -206,6 +212,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     'owner/service writes must not be blocked'
   );
   console.log('ok 7 - owner and service-role writes unaffected');
+  await db.close();
 }
 
 // 8. Rollback removes both triggers and restores the previous behaviour.
@@ -224,6 +231,7 @@ const victimUpload = `${victim}/22222222-2222-4222-8222-222222222222_id.jpg`;
     'rollback restores the unguarded behaviour'
   );
   console.log('ok 8 - rollback removes the guard');
+  await db.close();
 }
 
 console.log('\nall id_card_path guard checks passed');

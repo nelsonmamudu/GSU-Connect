@@ -1,3 +1,4 @@
+import {mkdir} from 'node:fs/promises';
 // Account gates in the browser: the fail-closed retry path and the five
 // signed-in gate states, driven through the real sign-in flow with a local
 // double for Supabase. Chromium required (CHROMIUM_PATH); the double never
@@ -164,6 +165,7 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
   await signIn(page, base);
 
   await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
+  await batch4Shot(page,'gate-pending');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1', 'the gate heading takes focus on arrival');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Finish Verification');
 
@@ -186,6 +188,7 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   await signIn(page, base);
 
   await page.getByRole('heading', {name: 'Registration Not Approved'}).waitFor({state: 'visible', timeout: 10000});
+  await batch4Shot(page,'gate-rejected');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByText(reason).waitFor({state: 'visible'});
 
@@ -205,6 +208,7 @@ test('Suspended gate shows the reason, never exposes a moderator, and sign out l
   await signIn(page, base);
 
   await page.getByRole('heading', {name: 'Account Suspended'}).waitFor({state: 'visible', timeout: 10000});
+  await batch4Shot(page,'gate-suspended');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByText(reason).waitFor({state: 'visible'});
   assert.equal(await page.getByRole('link', {name: /appeal/i}).count(), 0, 'the appeal is a button, not an identified moderator link');
@@ -285,3 +289,5 @@ test('Status changes while open: pending flips to active and Check status enters
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'detached', timeout: 5000});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace is gone once the gate takes over');
 });
+
+async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}

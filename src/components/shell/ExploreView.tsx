@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Bike, Clock3, Search, ShieldCheck, ShoppingBag } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bike, Clock3, Search, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { LAUNCH_SCOPE } from '../../config/launchScope';
 import type { AppUser, ChatThread } from '../../types';
 import { GlassSegmented } from '../ui/Glass';
@@ -63,6 +63,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     setLocalSegment(next);
     onSegmentChange?.(next);
   };
+  useEffect(() => {
+    if (segment !== 'people') {
+      if (filtersOpen) onFiltersOpenChange?.(false);
+      onActiveFiltersChange?.(false);
+    }
+  }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
   const isMarket = segment === 'market';
   const comingSoon =
     (isMarket && !LAUNCH_SCOPE.marketplace) ||
@@ -80,7 +86,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           className="gx-press flex min-h-[44px] w-full items-center gap-2.5 rounded-[20px] bg-fill px-3.5 text-left text-[16px] text-ink-2"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span>Search people, items, rides</span>
+          <span>Search people, notices and files</span>
         </button>
       ) : null}
 
@@ -126,15 +132,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           ) : null}
 
           <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-2.5 py-1 text-[12px] font-bold text-gold-ink">
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
                 Coming soon
               </span>
-              <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2">
-                Verified students only
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
+              <span className="text-[13px] font-semibold text-ink-2">Not available in this release</span>
             </div>
             <h2 className="mt-3 font-display text-[20px] font-bold tracking-[-0.02em] text-ink">
               {isMarket ? 'Meet on campus. Pay after you inspect.' : 'Agree the fare before you leave.'}
@@ -145,6 +148,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 ? 'No in-app listings or sellers are live in this release. Never send upfront payment to an unverified account.'
                 : 'No ride posts or errands are live in this release yet. Share live location with a friend when Rides opens.'}
             </p>
+            <button type="button" onClick={() => setSegment('people')} className="gx-press mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-tint-bg px-5 text-[14px] font-semibold text-brand">Browse people instead</button>
           </div>
         </div>
       )}

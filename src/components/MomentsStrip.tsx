@@ -9,6 +9,9 @@ import {
   sendMessage,
   uploadCampusMedia,
 } from '../services/supabaseService';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { useLiteMode } from '../lib/liteMode';
 import { haptic } from '../lib/haptics';
 import { AppUser, formatShortTime, MOMENT_MAX_SECONDS, Moment } from '../types';
@@ -34,7 +37,10 @@ function useMomentSources(moments: Moment[]): Record<string, string> {
     const missing = moments.filter((m) => !(m.id in sources));
     if (missing.length === 0) return;
     void Promise.all(
-      missing.map(async (m) => [m.id, await campusMediaUrlForDisplay(m.mediaUrl)] as const)
+      missing.map(async (m) => {
+        try { return [m.id, await campusMediaUrlForDisplay(m.mediaUrl)] as const; }
+        catch { return [m.id, ''] as const; }
+      })
     ).then((entries) => {
       if (cancelled) return;
       setSources((prev) => {
@@ -42,7 +48,7 @@ function useMomentSources(moments: Moment[]): Record<string, string> {
         for (const [id, url] of entries) next[id] = url;
         return next;
       });
-    });
+    }).catch(() => { /* The viewer exposes an unavailable-media state. */ });
     return () => {
       cancelled = true;
     };
@@ -74,8 +80,10 @@ function readVideoDuration(file: File): Promise<number> {
     const video = document.createElement('video');
     video.preload = 'metadata';
     video.muted = true;
+    const timer = window.setTimeout(() => { cleanup(); reject(new Error('That video took too long to open. Try another clip.')); }, 15000);
     video.src = url;
     const cleanup = () => {
+      window.clearTimeout(timer);
       URL.revokeObjectURL(url);
       video.removeAttribute('src');
     };
@@ -222,14 +230,23 @@ async function compressVideo(file: File, durationSeconds: number): Promise<File>
   }
 }
 
-export const MomentsStrip: React.FC<{
+interface MomentsStripProps {
   currentUserId: string;
   addNonce?: number;
   /** Optional signed-in user so the create ring shows their real avatar (§07). */
   currentUser?: AppUser;
   /** Pulse already introduces Moments visually; hides the redundant caption. */
   hideHeader?: boolean;
-}> = ({ currentUserId, addNonce = 0, currentUser, hideHeader = false }) => {
+}
+const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce = 0, currentUser, hideHeader = false }) => {
+  const live = useRef(true);
+  const uploadLock = useRef(false);
+  const replyLock = useRef(false);
+  const cameraVersion = useRef(0);
+  const activeIdRef = useRef<string | null>(null);
+  const viewerRef = useRef<HTMLDivElement>(null);
+  const cameraRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { live.current = true; return () => { live.current = false; cameraVersion.current += 1; }; }, []);
   const { lite } = useLiteMode();
   const [moments, setMoments] = useState<Moment[]>([]);
   const sources = useMomentSources(moments);
@@ -259,8 +276,8 @@ export const MomentsStrip: React.FC<{
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
-  const [seen, setSeen] = useState<Set<string>>(() => readIdSet(SEEN_KEY));
-  const [liked, setLiked] = useState<Set<string>>(() => readIdSet(LIKED_KEY));
+  const [seen, setSeen] = useState<Set<string>>(() => readIdSet(`${SEEN_KEY}_${currentUserId}`));
+  const [liked, setLiked] = useState<Set<string>>(() => readIdSet(`${LIKED_KEY}_${currentUserId}`));
   const reduceMotion = usePrefersReducedMotion();
   const [authorProfiles, setAuthorProfiles] = useState<Record<string, AppUser | null>>({});
   const [reply, setReply] = useState('');
@@ -289,11 +306,13 @@ export const MomentsStrip: React.FC<{
   const load = useCallback(async () => {
     try {
       const rows = await fetchMoments();
+      if (!live.current) return;
+      setError(null);
       setMoments(rows);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load moments.');
+      if (live.current) setError(err instanceof Error ? err.message : 'Could not load moments.');
     } finally {
-      setLoading(false);
+      if (live.current) setLoading(false);
     }
   }, []);
 
@@ -306,6 +325,10 @@ export const MomentsStrip: React.FC<{
   }, [load]);
 
   const active = activeIndex === null ? null : moments[activeIndex] || null;
+  activeIdRef.current = active?.id ?? null;
+  useDialogFocus(Boolean(active), viewerRef);
+  useDialogFocus(cameraOpen, cameraRef);
+  useBodyScrollLock(Boolean(active) || cameraOpen);
 
   // Mark seen and drive the progress bars from the element's own clock, so a
   // paused or buffering clip never races ahead of its bar.
@@ -314,7 +337,7 @@ export const MomentsStrip: React.FC<{
     setSeen((previous) => {
       if (previous.has(active.id)) return previous;
       const next = new Set(previous).add(active.id);
-      writeIdSet(SEEN_KEY, next);
+      writeIdSet(`${SEEN_KEY}_${currentUserId}`, next);
       return next;
     });
     setProgress(0);
@@ -339,7 +362,7 @@ export const MomentsStrip: React.FC<{
         cancelled = true;
       };
     }
-  }, [active, authorProfiles, currentUserId]);
+  }, [active?.id, currentUserId]);
 
   useEffect(() => {
     if (!active) return;
@@ -378,9 +401,11 @@ export const MomentsStrip: React.FC<{
   useEffect(() => {
     if (activeIndex === null) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeViewer();
-      if (event.key === 'ArrowRight') advance(1);
-      if (event.key === 'ArrowLeft') advance(-1);
+      if (event.defaultPrevented || topModal() !== viewerRef.current) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeViewer(); }
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); advance(1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); advance(-1); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -431,7 +456,7 @@ export const MomentsStrip: React.FC<{
         setLiked((previous) => {
           const next = new Set(previous);
           next.add(active.id);
-          writeIdSet(LIKED_KEY, next);
+          writeIdSet(`${LIKED_KEY}_${currentUserId}`, next);
           return next;
         });
       }
@@ -450,24 +475,30 @@ export const MomentsStrip: React.FC<{
   const handleSendReply = async () => {
     if (!active || !currentUser || !canReply) return;
     const trimmed = reply.trim();
-    if (!trimmed || replyState === 'sending') return;
+    if (!trimmed || replyLock.current) return;
+    const activeId = active.id;
+    replyLock.current = true;
     setReplyState('sending');
     try {
       const target =
         authorProfiles[active.authorId] ?? (await fetchProfileById(active.authorId));
+      if (!live.current || activeIdRef.current !== activeId) return;
       if (!target) throw new Error('Could not find that student right now.');
       const chatId = await openOrCreateDmChat(currentUser, target);
+      if (!live.current || activeIdRef.current !== activeId) return;
       await sendMessage(chatId, currentUser, trimmed);
+      if (!live.current || activeIdRef.current !== activeId) return;
       haptic('success');
       setReply('');
       setReplyState('sent');
       showViewerNotice(`Sent to ${active.authorName.split(' ')[0]}`);
       window.setTimeout(() => setReplyState('idle'), 1600);
     } catch (err) {
+      if (!live.current || activeIdRef.current !== activeId) return;
       haptic('warning');
       setReplyState('idle');
       showViewerNotice(err instanceof Error ? err.message : 'Reply could not be sent.');
-    }
+    } finally { replyLock.current = false; }
   };
 
   const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -527,18 +558,20 @@ export const MomentsStrip: React.FC<{
       const next = new Set(previous);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      writeIdSet(LIKED_KEY, next);
+      writeIdSet(`${LIKED_KEY}_${currentUserId}`, next);
       return next;
     });
   };
 
   const closeCamera = useCallback(() => {
+    cameraVersion.current += 1;
     if (cameraTimerRef.current) {
       window.clearInterval(cameraTimerRef.current);
       cameraTimerRef.current = null;
     }
     cameraStopRef.current = null;
     const recorder = cameraRecorderRef.current;
+    if (recorder) { recorder.onstop = null; recorder.ondataavailable = null; }
     if (recorder && recorder.state !== 'inactive') {
       try {
         recorder.stop();
@@ -556,6 +589,16 @@ export const MomentsStrip: React.FC<{
     setCameraOpen(false);
   }, []);
 
+  useAndroidBack(Boolean(active) || cameraOpen, () => { if (cameraOpen) closeCamera(); else closeViewer(); });
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && topModal() === cameraRef.current) { event.preventDefault(); event.stopImmediatePropagation(); closeCamera(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [cameraOpen, closeCamera]);
+
   const openCamera = useCallback(async () => {
     // No capture support (or the student declined the camera): fall back to the
     // gallery picker instead of showing a viewfinder that cannot record.
@@ -563,6 +606,7 @@ export const MomentsStrip: React.FC<{
       inputRef.current?.click();
       return;
     }
+    const version = ++cameraVersion.current;
     setCameraError(null);
     setCameraOpen(true);
     try {
@@ -570,21 +614,22 @@ export const MomentsStrip: React.FC<{
         video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
         audio: true,
       });
+      if (!live.current || version !== cameraVersion.current) { stream.getTracks().forEach(track => track.stop()); return; }
       cameraStreamRef.current = stream;
       if (cameraVideoRef.current) {
         cameraVideoRef.current.srcObject = stream;
         await cameraVideoRef.current.play().catch(() => undefined);
       }
-      setCameraReady(true);
+      if (live.current && version === cameraVersion.current) setCameraReady(true);
     } catch {
-      setCameraError('Camera unavailable. You can still choose a clip from your phone.');
+      if (live.current && version === cameraVersion.current) setCameraError('Camera unavailable. You can still choose a clip from your phone.');
       setCameraReady(false);
     }
   }, []);
 
   const startRecording = useCallback(() => {
     const stream = cameraStreamRef.current;
-    if (!stream) return;
+    if (!stream || cameraRecorderRef.current?.state === 'recording') return;
     const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(
       (type) => MediaRecorder.isTypeSupported?.(type)
     );
@@ -597,7 +642,9 @@ export const MomentsStrip: React.FC<{
     recorder.ondataavailable = (event) => {
       if (event.data.size) cameraChunksRef.current.push(event.data);
     };
+    const version = cameraVersion.current;
     const finish = () => {
+      if (!live.current || version !== cameraVersion.current) return;
       if (cameraTimerRef.current) {
         window.clearInterval(cameraTimerRef.current);
         cameraTimerRef.current = null;
@@ -646,6 +693,12 @@ export const MomentsStrip: React.FC<{
 
   // Release the camera if the strip unmounts mid-recording.
   useEffect(() => () => {
+    if (cameraTimerRef.current) window.clearInterval(cameraTimerRef.current);
+    const recorder = cameraRecorderRef.current;
+    if (recorder) {
+      recorder.onstop = null; recorder.ondataavailable = null;
+      if (recorder.state !== 'inactive') { try { recorder.stop(); } catch { /* Already stopped. */ } }
+    }
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
@@ -653,7 +706,7 @@ export const MomentsStrip: React.FC<{
   const recordedSecondsRef = useRef<number | null>(null);
 
   const handlePick = async (file: File | null) => {
-    if (!file) return;
+    if (!file || uploadLock.current) return;
     if (!file.type.startsWith('video/')) {
       setError('Moments are videos only.');
       return;
@@ -662,6 +715,7 @@ export const MomentsStrip: React.FC<{
       setError('That video is too large. Keep it under 60 MB.');
       return;
     }
+    uploadLock.current = true;
     setError(null);
     setUploading('Checking your video...');
     try {
@@ -679,8 +733,10 @@ export const MomentsStrip: React.FC<{
       }
       setUploading('Compressing...');
       const compressed = await compressVideo(file, duration);
+      if (!live.current) return;
       setUploading('Uploading...');
       const mediaUrl = await uploadCampusMedia(compressed, 'video', currentUserId);
+      if (!live.current) return;
       await createMoment({
         mediaUrl,
         durationSeconds: Math.min(Math.round(duration), MOMENT_MAX_SECONDS),
@@ -688,9 +744,10 @@ export const MomentsStrip: React.FC<{
       await load();
       haptic('medium');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add your moment.');
+      if (live.current) setError(err instanceof Error ? err.message : 'Could not add your moment.');
     } finally {
-      setUploading(null);
+      uploadLock.current = false;
+      if (live.current) setUploading(null);
       if (inputRef.current) inputRef.current.value = '';
     }
   };
@@ -852,6 +909,8 @@ export const MomentsStrip: React.FC<{
           role="dialog"
           aria-modal="true"
           aria-label={`Moment from ${active.authorName}`}
+          ref={viewerRef}
+          tabIndex={-1}
           className="fixed inset-0 z-[75] flex items-center justify-center bg-black md:bg-black/80 md:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) closeViewer();
@@ -958,11 +1017,15 @@ export const MomentsStrip: React.FC<{
                 autoPlay={!lite}
                 playsInline
                 muted={muted}
+                onError={() => showViewerNotice('This clip could not be played. Try the next moment or reopen it.')}
                 onEnded={() => advance(1)}
                 className="pointer-events-none h-full w-full bg-black object-contain"
               />
             </div>
 
+            {sources[active.id] === '' && (
+              <p role="alert" className="absolute inset-x-6 top-1/2 text-center text-white">This clip is unavailable. Try the next moment or reopen it.</p>
+            )}
             {waitingForLitePlay && (
               <div className="absolute inset-0 z-10 grid place-items-center bg-black/40 px-6">
                 <button
@@ -1049,6 +1112,7 @@ export const MomentsStrip: React.FC<{
                       onBlur={() => setReplyFocused(false)}
                       placeholder={`Reply to ${active.authorName.split(' ')[0]}…`}
                       aria-label={`Reply to ${active.authorName}`}
+                      disabled={replyState === 'sending'}
                       maxLength={500}
                       className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/60"
                     />
@@ -1108,6 +1172,8 @@ export const MomentsStrip: React.FC<{
             role="dialog"
             aria-modal="true"
             aria-label="Camera to Moment"
+            ref={cameraRef}
+            tabIndex={-1}
             className="fixed inset-0 z-[80] flex flex-col bg-black text-white"
           >
             <div className="flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top,0px)+12px)]">
@@ -1120,7 +1186,7 @@ export const MomentsStrip: React.FC<{
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
               <span className="glass-dark rounded-full px-3.5 py-2 text-[13px] font-semibold text-white">
-                {recording ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s` : 'Photo'}
+                {recording ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s` : 'Video · max 60s'}
               </span>
               <span className="h-11 w-11" aria-hidden="true" />
             </div>
@@ -1168,8 +1234,8 @@ export const MomentsStrip: React.FC<{
                 style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.9)' }}
               >
                 <span
-                  className={`block rounded-full bg-white transition-all ${
-                    recording ? 'h-8 w-8 rounded-[10px]' : 'h-[68px] w-[68px]'
+                  className={`block bg-white transition-all ${
+                    recording ? 'h-8 w-8 rounded-[10px]' : 'h-[68px] w-[68px] rounded-full'
                   }`}
                 />
               </button>
@@ -1183,3 +1249,5 @@ export const MomentsStrip: React.FC<{
     </section>
   );
 };
+
+export const MomentsStrip: React.FC<MomentsStripProps> = props => <MomentsStripBody key={props.currentUserId} {...props} />;

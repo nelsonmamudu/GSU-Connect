@@ -85,7 +85,7 @@ interface ProfileViewProps {
  * card hero (tap → locked 3D-flip `My connect card` sheet), Badges rail, and an
  * inline Posts / Moments / Saved segmented feed. Settings lives on its own push.
  */
-export const ProfileView: React.FC<ProfileViewProps> = ({
+const ProfileViewBody: React.FC<ProfileViewProps> = ({
   currentUser,
   engagement,
   engagementData,
@@ -107,12 +107,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [shareOpen, setShareOpen] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
   const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
+  const live = useRef(true);
+  const shareLock = useRef(false);
+  const [sharingCard, setSharingCard] = useState(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const savedTimerRef = useRef<number | null>(null);
 
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
   const [activityLoading, setActivityLoading] = useState(true);
   const [activityError, setActivityError] = useState<string | null>(null);
+  const [momentsError, setMomentsError] = useState<string | null>(null);
   const [activityNonce, setActivityNonce] = useState(0);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'saved'>('posts');
   const [savedVersion, setSavedVersion] = useState(0);
@@ -132,12 +137,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   useEffect(() => {
     let alive = true;
     setActivityLoading(true);
-    setActivityError(null);
-    void Promise.all([fetchMyConfessions(), fetchMoments()])
+    setActivityError(null); setMomentsError(null);
+    setMyPosts([]);
+    setMyMoments([]);
+    void Promise.allSettled([fetchMyConfessions(), fetchMoments()])
       .then(([posts, moments]) => {
         if (!alive) return;
-        setMyPosts(posts);
-        setMyMoments(moments.filter((m) => m.authorId === currentUser.uid));
+        if (posts.status === 'fulfilled') setMyPosts(posts.value);
+        if (moments.status === 'fulfilled') setMyMoments(moments.value.filter((m) => m.authorId === currentUser.uid));
+        if (posts.status === 'rejected') setActivityError('Your posts could not be loaded. Try again.');
+        if (moments.status === 'rejected') setMomentsError('Your moments could not be loaded. Try again.');
       })
       .catch((err) => {
         if (!alive) return;
@@ -154,6 +163,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   }, [currentUser.uid, activityNonce]);
 
   const showSavedToast = (message = 'Profile updated.') => {
+    if (!live.current) return;
     setSavedBannerText(message);
     if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedBannerText(null), 4000);
@@ -171,6 +181,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleShareCard = async () => {
+    if (shareLock.current) return;
+    shareLock.current = true;
+    setSharingCard(true);
     haptic('light');
     const url = `${WEB_APP_ORIGIN}/`;
     const memberLine = [
@@ -187,8 +200,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         await navigator.clipboard.writeText(`${text} — ${url}`);
         showSavedToast('Connect card copied to share.');
       }
-    } catch {
-      // Dismissed share sheet — nothing to report.
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) showSavedToast('Could not share your card. Please try again.');
+    } finally {
+      shareLock.current = false;
+      if (live.current) setSharingCard(false);
     }
   };
 
@@ -314,7 +330,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <p className="font-display text-[22px] font-bold leading-none text-ink tabular-nums">
               {value}
             </p>
-            <p className="mt-1.5 truncate text-[12px] text-ink-2">{label}</p>
+            <p className="mt-1.5 break-words text-[12px] text-ink-2">{label}</p>
           </div>
         ))}
       </div>
@@ -501,12 +517,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {meTab === 'moments' &&
           (activityLoading && myMoments.length === 0 ? (
             <SkeletonRows label="Loading your moments…" rows={2} variant="cards" className="-mx-4" />
-          ) : activityError && myMoments.length === 0 ? (
+          ) : momentsError && myMoments.length === 0 ? (
             <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
               <StateBlock
                 kind="error"
                 title="Could not load moments"
-                body={activityError}
+                body={momentsError}
                 actionLabel="Try again"
                 onAction={() => setActivityNonce((n) => n + 1)}
               />
@@ -634,11 +650,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           card in a sheet (docs/product-invariants.md). Never remove the 3D flip. */}
       <GlassSheet
         open={profileSheet === 'card'}
-        onClose={() => setProfileSheet(null)}
+        onClose={() => { if (!shareLock.current) setProfileSheet(null); }}
         title="My connect card"
         subtitle="Tap to flip · share to connect."
         footer={
-          <Button className="w-full" onClick={() => void handleShareCard()}>
+          <Button className="w-full" loading={sharingCard} onClick={() => void handleShareCard()}>
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share card
           </Button>
@@ -725,3 +741,5 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     </div>
   );
 };
+
+export const ProfileView: React.FC<ProfileViewProps> = props => <ProfileViewBody key={props.currentUser.uid} {...props} />;

@@ -3484,8 +3484,12 @@ export async function acknowledgeNotice(noticeId: string): Promise<number> {
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {
-  const { error } = await supabase.from('announcements').delete().eq('id', announcementId);
+  if (!announcementId) throw new Error('Entry not found.');
+  const { data, error } = await supabase.from('announcements').delete().eq('id', announcementId).select('id');
   if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Nothing was deleted. This entry may be gone or you may not have permission.');
+  }
   emitTableSync('announcements');
 }
 
@@ -4167,9 +4171,12 @@ export async function updateCalendarEvent(
 }
 
 export async function deleteCalendarEvent(eventId: string): Promise<void> {
-  if (!eventId) return;
-  const { error } = await supabase.from('events').delete().eq('id', eventId);
+  if (!eventId) throw new Error('Entry not found.');
+  const { data, error } = await supabase.from('events').delete().eq('id', eventId).select('id');
   if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Nothing was deleted. This entry may be gone or you may not have permission.');
+  }
   emitTableSync('events');
 }
 
@@ -6663,7 +6670,8 @@ export function subscribeToChatRoom(
 export function subscribeToGroupMembers(
   chatId: string,
   userMap: Map<string, AppUser>,
-  onMembers: (members: ChatMember[]) => void
+  onMembers: (members: ChatMember[]) => void,
+  onError?: (message: string) => void
 ): () => void {
   let active = true;
 
@@ -6682,27 +6690,33 @@ export function subscribeToGroupMembers(
     });
 
   const load = async () => {
-    const { data } = await supabase
-      .from('chat_members')
-      .select('*')
-      .eq('chat_id', chatId)
-      .limit(MAX_GROUP_MEMBERS);
-    if (!active || !Array.isArray(data)) return;
+    try {
+      const { data, error } = await supabase
+        .from('chat_members')
+        .select('*')
+        .eq('chat_id', chatId)
+        .limit(MAX_GROUP_MEMBERS);
+      if (!active) return;
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error('Could not load room members.');
 
-    const rows = data as ChatMemberRow[];
-    onMembers(mapRows(rows));
+      const rows = data as ChatMemberRow[];
+      onMembers(mapRows(rows));
 
-    const unknownIds = rows
-      .map((r) => r.user_id)
-      .filter((id) => id && !userMap.has(id) && !profileCache.has(id));
-    if (unknownIds.length > 0) {
-      resolveProfilesByIds(unknownIds)
-        .then((resolved) => {
-          if (active && Object.keys(resolved).length > 0) {
-            onMembers(mapRows(rows));
-          }
-        })
-        .catch(() => undefined);
+      const unknownIds = rows
+        .map((r) => r.user_id)
+        .filter((id) => id && !userMap.has(id) && !profileCache.has(id));
+      if (unknownIds.length > 0) {
+        resolveProfilesByIds(unknownIds)
+          .then((resolved) => {
+            if (active && Object.keys(resolved).length > 0) {
+              onMembers(mapRows(rows));
+            }
+          })
+          .catch(() => undefined);
+      }
+    } catch (err) {
+      if (active) onError?.(err instanceof Error ? err.message : 'Could not load room members. Try again.');
     }
   };
 

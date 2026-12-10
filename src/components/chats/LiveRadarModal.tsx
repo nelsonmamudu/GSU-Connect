@@ -1,4 +1,7 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
+import {topModal, useDialogFocus} from '../../lib/dialogFocus';
+import {useAndroidBack} from '../../lib/backButton';
+import {useBodyScrollLock} from '../../lib/scrollLock';
 import { Radio, Timer, X } from 'lucide-react';
 import {
   type ChatThread,
@@ -54,8 +57,23 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
   onClear,
   onClose,
 }) => {
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, dialog);
+  useBodyScrollLock(true);
+  useAndroidBack(true, () => { if (!radarSaving) onClose(); });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && topModal() === dialog.current) {
+        event.preventDefault(); event.stopImmediatePropagation(); if (!radarSaving) onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [radarSaving, onClose]);
   return (
     <div
+      ref={dialog}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Broadcast live class radar and exam countdown"
@@ -67,11 +85,11 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
         className="sheet-rise max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] border border-line bg-surface p-5 shadow-overlay sm:max-w-lg sm:rounded-[32px] sm:p-6"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-brand dark:bg-brand-subtle/70">
               <Radio className="h-5 w-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-ink">
                 Live Class Radar &amp; Exam Countdown
               </h3>
@@ -92,12 +110,13 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
         </div>
 
         {radarFormError && (
-          <div className="rounded-xl border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger dark:border-danger/70 dark:bg-danger-bg/60">
+          <div role="alert" className="rounded-xl border border-danger-line bg-danger-bg px-3 py-2 text-xs text-danger dark:border-danger/70 dark:bg-danger-bg/60">
             {radarFormError}
           </div>
         )}
 
         <form onSubmit={onSave} className="space-y-3.5">
+          <fieldset disabled={radarSaving} className="min-w-0 space-y-4 border-0 p-0"><legend className="sr-only">Live radar details</legend>
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-ink-soft">
               Quick Status Preset
@@ -293,6 +312,8 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
               {radarSaving ? 'Broadcasting...' : 'Broadcast Radar'}
             </button>
           </div>
+
+          </fieldset>
         </form>
       </div>
     </div>

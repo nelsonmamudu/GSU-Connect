@@ -24,6 +24,8 @@ import { useBodyScrollLock } from '../lib/scrollLock';
 import { haptic } from '../lib/haptics';
 import { OverlayPortal } from './ui/OverlayPortal';
 import { SheetPicker } from './ui/SheetPicker';
+import { GlassSheet } from './ui/Glass';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
@@ -67,6 +69,15 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
   const [sessionsToday, setSessionsToday] = useState(() => readFocusSessionsToday(userId));
   const [notice, setNotice] = useState<string | null>(null);
   const completingRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  useDialogFocus(true, dialogRef);
+  const requestClose = useCallback(() => {
+    if (running || left < totalSeconds) setConfirmLeave(true);
+    else onClose();
+  }, [running, left, totalSeconds, onClose]);
+  const activeRef = useRef(true);
+  useEffect(() => { activeRef.current = true; return () => { activeRef.current = false; }; }, []);
   const streakRef = useRef(streak);
   streakRef.current = streak;
 
@@ -74,22 +85,23 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
   useAndroidBack(
     true,
     useCallback(() => {
-      onClose();
+      requestClose();
       return true;
-    }, [onClose]),
+    }, [requestClose]),
     BACK_PRIORITY.overlay,
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented && topModal() === dialogRef.current) {
         event.stopPropagation();
-        onClose();
+        event.preventDefault();
+        requestClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   const finishSession = useCallback(async () => {
     if (completingRef.current) return;
@@ -97,6 +109,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
     setRunning(false);
     setEndsAtMs(null);
     setLeft(totalSeconds);
+    setConfirmLeave(false);
     haptic('success');
     const before = streakRef.current;
     // Store how long this block really was, so a 50-minute session is not
@@ -113,7 +126,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
             activeDays: snapshot.activeDays,
           }
         : streakRef.current;
-    setNotice(describeFocusCompletion({ before, after, synced, minutes: totalSeconds / 60 }));
+    if (activeRef.current) setNotice(describeFocusCompletion({ before, after, synced, minutes: totalSeconds / 60 }));
     completingRef.current = false;
   }, [course, userId, totalSeconds]);
 
@@ -152,7 +165,10 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
         ?.request('screen')
         .then((lock) => {
           if (cancelled) void lock.release().catch(() => undefined);
-          else sentinel = lock;
+          else {
+            sentinel = lock;
+            lock.addEventListener?.('release', () => { if (sentinel === lock) sentinel = null; });
+          }
         })
         .catch(() => undefined);
     };
@@ -203,7 +219,9 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Focus room"
-      className="fixed inset-0 z-[80] overflow-y-auto bg-[#0e1513] text-white"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] overflow-y-auto bg-[#0e1513] text-white"
     >
       <div
         className="pointer-events-none fixed inset-0"
@@ -223,7 +241,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
             type="button"
             onClick={() => {
               haptic('light');
-              onClose();
+              requestClose();
             }}
             aria-label="Back from focus room"
             className="gx-press glass-dark grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
@@ -243,7 +261,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
           <div
             role="group"
             aria-label="Focus mode"
-            className="mx-auto mt-3 flex max-w-[320px] justify-center gap-1.5 rounded-full bg-white/10 p-1"
+            className="mx-auto mt-3 flex max-w-[320px] flex-wrap justify-center gap-1.5 rounded-[24px] bg-white/10 p-1"
           >
             {FOCUS_MODES.map((mode) => {
               const on = modeId === mode.id;
@@ -315,7 +333,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
               strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={circumference}
-              strokeDashoffset={focusRingOffset(left)}
+              strokeDashoffset={focusRingOffset(left, totalSeconds)}
               className={running ? 'transition-[stroke-dashoffset] duration-1000 ease-linear' : ''}
             />
           </svg>
@@ -366,7 +384,7 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
         )}
 
         <div className="glass-dark mt-8 w-full rounded-[28px] p-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[12px] font-semibold uppercase tracking-[0.07em] text-white/55">
                 Today on this device
@@ -403,6 +421,13 @@ export const FocusRoomScreen: React.FC<FocusRoomScreenProps> = ({
         </div>
       </div>
     </div>
+    <GlassSheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title="Leave focus room?">
+      <p className="text-[15px] leading-relaxed text-ink-2">This unfinished session won’t count. Stay to keep your timer running, or leave to discard it.</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <button type="button" onClick={() => setConfirmLeave(false)} className="min-h-[44px] flex-1 rounded-full bg-tint-bg px-4 font-semibold text-brand">Stay</button>
+        <button type="button" onClick={onClose} className="min-h-[44px] flex-1 rounded-full bg-fill px-4 font-semibold text-ink">Leave session</button>
+      </div>
+    </GlassSheet>
     </OverlayPortal>
   );
 };

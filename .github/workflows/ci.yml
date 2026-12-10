@@ -95,7 +95,7 @@ jobs:
           npm run test:crash
           npm run test:api-crash
           npm run test:upload-errors
-          npx tsx --test tests/deep-link.test.ts
+          npx tsx --test tests/deep-link.test.ts tests/back-button.test.ts tests/pluralise.test.ts
           node --test tests/push-send.test.mjs
 
   # Synthetic Vite + Playwright fixtures need a real Chromium binary, so they run
@@ -128,5 +128,17 @@ jobs:
           npm run test:touch-targets
           npm run test:reduced-motion
           npm run test:gates
+          npm run test:people-accounts
+          npm run test:remaining-interactions
+          npm run test:integration
+          npm run test:final-sweep
+          npm run test:explore-discovery
+          npm run test:campus-tools
+          npm run test:timetable
+          npm run test:campus-notices
+          npm run test:chat-info
+          npm run test:chat-thread
+          npm run test:chat-composition
+          npm run test:prototype-alignment
           npm run test:chats-list
           npm run test:chunk-failure

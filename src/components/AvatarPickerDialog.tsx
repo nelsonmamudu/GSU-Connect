@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Check, RotateCcw, Upload } from 'lucide-react';
 import { MAX_AVATAR_BYTES, PRESET_AVATARS, type AppUser } from '../types';
 import { updateOwnAvatar } from '../services/supabaseService';
@@ -7,16 +7,19 @@ import { GlassSheet } from './ui/Glass';
 import { UserAvatar, renderPresetAvatarIcon } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 
+class AvatarInputError extends Error {}
+
 async function compressProfilePhoto(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new AvatarInputError('Please choose a valid image file (JPEG, PNG, or WebP).');
   }
+  if (file.size > 20 * 1024 * 1024) throw new AvatarInputError('Choose an image smaller than 20 MB.');
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('Selected file could not be decoded as an image.'));
+      image.onerror = () => reject(new AvatarInputError('Selected file could not be decoded as an image.'));
       image.src = objectUrl;
     });
 
@@ -25,7 +28,7 @@ async function compressProfilePhoto(file: File): Promise<Blob> {
     canvas.width = targetSize;
     canvas.height = targetSize;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Image processing is unavailable in this browser.');
+    if (!ctx) throw new AvatarInputError('Image processing is unavailable in this browser.');
 
     const minSide = Math.min(img.width, img.height);
     const sx = Math.max(0, Math.floor((img.width - minSide) / 2));
@@ -40,7 +43,7 @@ async function compressProfilePhoto(file: File): Promise<Blob> {
       );
       if (blob && blob.size <= MAX_AVATAR_BYTES) return blob;
     }
-    throw new Error('Compressed image still exceeded the 2 MB avatar limit. Please choose another photo.');
+    throw new AvatarInputError('Compressed image still exceeded the 2 MB avatar limit. Please choose another photo.');
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -56,7 +59,7 @@ export interface AvatarPickerDialogProps {
 }
 
 /** Shared photo / preset-avatar picker used by Profile camera and Edit profile. */
-export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = ({
+const AvatarPickerDialogBody: React.FC<AvatarPickerDialogProps> = ({
   open,
   onClose,
   currentUser,
@@ -64,6 +67,10 @@ export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = ({
   onProfileUpdated,
   onSaved,
 }) => {
+  const live = useRef(true);
+  const busy = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  useEffect(() => { if (open) setAvatarError(null); }, [open]);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -71,39 +78,34 @@ export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = ({
   const availablePresetAvatars = PRESET_AVATARS.filter((preset) => !preset.adminOnly || isAdmin);
 
   const runUpdate = async (
-    payload: { file?: Blob; photoURL?: null; avatarId: string | null },
+    payload: { file?: Blob | File; photoURL?: null; avatarId: string | null },
     message: string
   ) => {
-    if (avatarSaving) return;
+    if (busy.current) return;
+    busy.current = true;
     setAvatarSaving(true);
     setAvatarError(null);
     try {
-      await updateOwnAvatar(currentUser.uid, payload, { isAdmin });
+      const ready = payload.file instanceof File ? { ...payload, file: await compressProfilePhoto(payload.file) } : payload;
+      if (!live.current) return;
+      await updateOwnAvatar(currentUser.uid, ready, { isAdmin });
+      if (!live.current) return;
       onProfileUpdated?.();
       onClose();
       onSaved?.(message);
     } catch (err) {
-      setAvatarError(friendlyEntryError(err, 'Failed to update profile picture.'));
+      if (live.current) setAvatarError(err instanceof AvatarInputError ? err.message : friendlyEntryError(err, 'Failed to update profile picture.'));
     } finally {
-      setAvatarSaving(false);
+      busy.current = false;
+      if (live.current) setAvatarSaving(false);
     }
   };
 
   const handleUploadPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || avatarSaving) return;
-    setAvatarSaving(true);
-    setAvatarError(null);
-    void compressProfilePhoto(file)
-      .then((blob) => updateOwnAvatar(currentUser.uid, { file: blob, avatarId: null }, { isAdmin }))
-      .then(() => {
-        onProfileUpdated?.();
-        onClose();
-        onSaved?.('Profile photo updated.');
-      })
-      .catch((err) => setAvatarError(friendlyEntryError(err, 'Failed to upload profile picture.')))
-      .finally(() => setAvatarSaving(false));
+    if (!file) return;
+    void runUpdate({ file, avatarId: null }, 'Profile photo updated.');
   };
 
   return (
@@ -119,6 +121,7 @@ export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = ({
       subtitle="Upload a photo or pick a campus avatar badge"
     >
       <div className="space-y-5 pt-1">
+        <p className="text-[13px] leading-snug text-ink-2">JPEG, PNG or WebP up to 20 MB. Photos are centre-cropped to a 512px square before upload.</p>
         <div className="flex flex-col items-center gap-3">
           <UserAvatar
             name={currentUser.fullName}
@@ -224,3 +227,5 @@ export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = ({
     </GlassSheet>
   );
 };
+
+export const AvatarPickerDialog: React.FC<AvatarPickerDialogProps> = props => <AvatarPickerDialogBody key={props.currentUser.uid} {...props} />;

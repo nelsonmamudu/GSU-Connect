@@ -97,7 +97,7 @@ function TimelineRow({
   );
 }
 
-export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
+const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   user,
   authUser,
   departments, onChecked,
@@ -130,6 +130,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
   const checkSeq = useRef(0);
+  useEffect(() => () => { checkSeq.current += 1; }, []);
   const lastStatus = useRef(user.status);
   useEffect(() => {
     trackFunnel('status_gate_view', { status: user.status, hasIdCard });
@@ -1140,8 +1141,14 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             full
             onClick={async () => {
               haptic('light');
-              await updateUserLastSeen(user.uid).catch(() => undefined);
-              await signOutUser();
+              if (backSignOutInFlight.current) return;
+              backSignOutInFlight.current = true;
+              try {
+                await updateUserLastSeen(user.uid).catch(() => undefined);
+                await signOutUser();
+              } catch {
+                setFeedback({type:'error',text:'Could not sign out. Please try again.'});
+              } finally { backSignOutInFlight.current = false; }
             }}
             className="min-h-[54px]"
           >
@@ -1183,3 +1190,5 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     </div>
   );
 };
+
+export const StatusGateScreen: React.FC<StatusGateScreenProps> = props => <StatusGateScreenBody key={props.user.uid} {...props} />;
