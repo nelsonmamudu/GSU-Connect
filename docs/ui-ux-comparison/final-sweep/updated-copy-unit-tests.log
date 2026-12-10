@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: Bug A: GlassSheet portals to body and the shell main column has no z-index trap
+ok 1 - Bug A: GlassSheet portals to body and the shell main column has no z-index trap
+  ---
+  duration_ms: 2.518881
+  type: 'test'
+  ...
+# Subtest: Bug B: composer copy branches on postAs and Pulse rooms lock identity
+ok 2 - Bug B: composer copy branches on postAs and Pulse rooms lock identity
+  ---
+  duration_ms: 0.938795
+  type: 'test'
+  ...
+# Subtest: Bug C: every Create-door compose nonce starts at 0 so first mount opens the form
+ok 3 - Bug C: every Create-door compose nonce starts at 0 so first mount opens the form
+  ---
+  duration_ms: 2.630179
+  type: 'test'
+  ...
+# Subtest: Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes honestly
+ok 4 - Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes honestly
+  ---
+  duration_ms: 2.340781
+  type: 'test'
+  ...
+# Subtest: Final RULE 4: one ambient wash on every screen, never per-tab colours
+ok 5 - Final RULE 4: one ambient wash on every screen, never per-tab colours
+  ---
+  duration_ms: 0.766399
+  type: 'test'
+  ...
+# Subtest: Prototype composer audience is stored on the post and honoured by the feed
+ok 6 - Prototype composer audience is stored on the post and honoured by the feed
+  ---
+  duration_ms: 2.065829
+  type: 'test'
+  ...
+# Subtest: Camera → Moment records in the app and hands the clip to the upload path
+ok 7 - Camera → Moment records in the app and hands the clip to the upload path
+  ---
+  duration_ms: 3.341823
+  type: 'test'
+  ...
+# Subtest: app shell has no marketplace or rides tabs or screen entry points
+ok 8 - app shell has no marketplace or rides tabs or screen entry points
+  ---
+  duration_ms: 1.905288
+  type: 'test'
+  ...
+# Subtest: unready anonymous feed and voice calls are not exposed through the current app shell
+ok 9 - unready anonymous feed and voice calls are not exposed through the current app shell
+  ---
+  duration_ms: 1.040041
+  type: 'test'
+  ...
+# Subtest: entry copy reflects the approved product promise
+ok 10 - entry copy reflects the approved product promise
+  ---
+  duration_ms: 0.776687
+  type: 'test'
+  ...
+# Subtest: repository metadata and entry copy do not claim an official GSU relationship
+ok 11 - repository metadata and entry copy do not claim an official GSU relationship
+  ---
+  duration_ms: 0.938481
+  type: 'test'
+  ...
+# Subtest: launch scope flags keep deferred tables out of normal loading
+ok 12 - launch scope flags keep deferred tables out of normal loading
+  ---
+  duration_ms: 1.506154
+  type: 'test'
+  ...
+# Subtest: terms, privacy and support are reachable before signup
+ok 13 - terms, privacy and support are reachable before signup
+  ---
+  duration_ms: 3.129686
+  type: 'test'
+  ...
+# Subtest: pre-signup privacy copy explains independent operation and data handling
+ok 14 - pre-signup privacy copy explains independent operation and data handling
+  ---
+  duration_ms: 0.333849
+  type: 'test'
+  ...
+# Subtest: GPA calculator clearly labels estimates as unofficial
+ok 15 - GPA calculator clearly labels estimates as unofficial
+  ---
+  duration_ms: 0.357264
+  type: 'test'
+  ...
+# Subtest: notification settings are backend-backed and present no dead toggles
+ok 16 - notification settings are backend-backed and present no dead toggles
+  ---
+  duration_ms: 0.981907
+  type: 'test'
+  ...
+# Subtest: Explore keeps Market and Rides visible as Coming soon without mounting deferred views
+ok 17 - Explore keeps Market and Rides visible as Coming soon without mounting deferred views
+  ---
+  duration_ms: 0.549699
+  type: 'test'
+  ...
+# Subtest: Settings exposes a Language push with Hausa marked Coming soon and not selectable yet
+ok 18 - Settings exposes a Language push with Hausa marked Coming soon and not selectable yet
+  ---
+  duration_ms: 0.754919
+  type: 'test'
+  ...
+# Subtest: Focus Room records real streak activity, handles Android back, and ships no prototype people
+ok 19 - Focus Room records real streak activity, handles Android back, and ships no prototype people
+  ---
+  duration_ms: 0.914268
+  type: 'test'
+  ...
+# Subtest: Library saves files to IndexedDB for offline preview and data saver caps images at 480px
+ok 20 - Library saves files to IndexedDB for offline preview and data saver caps images at 480px
+  ---
+  duration_ms: 0.786468
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 513.188536

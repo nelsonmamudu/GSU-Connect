@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from '../src/lib/deepLink';
+import { withoutConsumedDeepLink, deepLinkToQuery, parseDeepLink, parseNotificationLink } from '../src/lib/deepLink';
 
 const CHAT = '4e0a1a4c-6a0b-4d5e-9f52-3f0d1b2c3a4d';
 const NOTICE = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
@@ -55,4 +55,11 @@ test('a stored notification link round-trips', () => {
 test('empty and null links are safe', () => {
   assert.equal(parseNotificationLink(null), null);
   assert.equal(parseNotificationLink(''), null);
+});
+
+test('consumed shell routes are removed from both query and hash without losing other state', () => {
+  assert.equal(withoutConsumedDeepLink('/app', `?post=${CHAT}&keep=1`, `#chat=${CHAT}&other=2`), '/app?keep=1#other=2');
+  assert.equal(withoutConsumedDeepLink('/', '', `#chat=${CHAT}`), '/');
+  assert.equal(withoutConsumedDeepLink('/', `?chat=${CHAT}`, '#sheet-privacy'), '/#sheet-privacy');
+  assert.equal(withoutConsumedDeepLink('/', '?keep=1', '#access_token=fixture&type=recovery'), '/?keep=1#access_token=fixture&type=recovery');
 });

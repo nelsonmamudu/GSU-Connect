@@ -103,7 +103,7 @@ test('Unsaved Create-group draft (name + selected member) restores on reopen and
 
   await page.getByRole('button', {name: 'New group'}).first().click();
   await page.locator('#groupNameInput').fill('Half Conceived Squad');
-  await page.getByRole('dialog').getByRole('button', {name: /Ibrahim Sani/}).first().click();
+  await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({state: 'detached', timeout: 3000}).catch(() => undefined);
   await page.waitForTimeout(300);
@@ -111,9 +111,9 @@ test('Unsaved Create-group draft (name + selected member) restores on reopen and
   await page.getByRole('button', {name: 'New group'}).first().click({timeout: 8000});
   await page.waitForTimeout(300);
   assert.equal(await page.locator('#groupNameInput').inputValue(), 'Half Conceived Squad');
-  assert.match(
-    await page.getByRole('dialog').getByRole('button', {name: /Ibrahim Sani/}).first().getAttribute('class'),
-    /brand-subtle/,
+  assert.equal(
+    await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).getAttribute('aria-pressed'),
+    'true',
     'the selected member is restored too',
   );
 
@@ -124,9 +124,9 @@ test('Unsaved Create-group draft (name + selected member) restores on reopen and
   await page.getByRole('button', {name: 'New group'}).first().click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator('#groupNameInput').inputValue(), '', 'the draft clears once the group exists');
-  assert.doesNotMatch(
-    await page.getByRole('dialog').getByRole('button', {name: /Ibrahim Sani/}).first().getAttribute('class'),
-    /brand-subtle/,
+  assert.equal(
+    await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).getAttribute('aria-pressed'),
+    'false',
     'the selection clears once the group exists',
   );
 });
@@ -310,7 +310,7 @@ test('Android back closes the New chat, Create group and row-options sheets', as
   await sheet(/New chat/i).waitFor({state: 'detached', timeout: 3000});
 
   await page.getByRole('button', {name: 'New group'}).first().click();
-  await page.getByRole('dialog').getByRole('button', {name: /Ibrahim Sani/}).first().click(); // member-invite path
+  await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click(); // member-invite path
   await openSheet('New group');
   assert.equal(await pressBack(), true);
   await sheet(/New group/i).waitFor({state: 'detached', timeout: 3000});

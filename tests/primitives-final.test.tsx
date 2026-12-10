@@ -157,7 +157,8 @@ test('Data states: layout-matched shimmer skeletons, 76px empty tile, floating o
   assert.match(offline, /\bglass\b/);
   assert.match(offline, /rounded-full/);
   assert.match(offline, /You&#x27;re offline · showing saved content/);
-  assert.match(offline, /Messages will send when you reconnect\./);
+  assert.match(offline, /Some actions need a connection\. Check unsent messages after reconnecting\./);
+  assert.doesNotMatch(offline, /Messages will send when you reconnect/);
 
   const app = read('src/App.tsx');
   assert.match(app, /<OfflinePill \/>/);

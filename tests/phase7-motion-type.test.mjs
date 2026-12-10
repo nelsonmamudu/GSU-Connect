@@ -112,7 +112,7 @@ test('Final §3.6 haptics: light on tab/chip, medium on send/check-in, warning o
   const send = read('src/components/ChatsView.tsx').match(/const textToSend = draft;[\s\S]{0,140}/)?.[0] ?? '';
   assert.match(send, /haptic\('medium'\)/);
   const settings = read('src/components/SettingsView.tsx');
-  assert.match(settings, /haptic\('warning'\);\s*setSignOutConfirmOpen\(true\)/);
+  assert.match(settings, /haptic\('warning'\);\s*setSignOutScope\('local'\);\s*setLogoutError\(''\);\s*setSignOutConfirmOpen\(true\)/);
   assert.match(settings, /haptic\('warning'\);\s*setDeleteModalOpen\(true\)/);
   const haptics = read('src/lib/haptics.ts');
   assert.match(haptics, /if \(!isHapticsEnabled\(\)\) return;/);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Ban,
   BadgeCheck,
@@ -73,6 +73,7 @@ import { friendlyEntryError } from '../utils/entryErrors';
 import { maskEmail } from '../utils/maskEmail';
 import { haptic, isHapticsEnabled, setHapticsEnabled } from '../lib/haptics';
 import { useAndroidBack } from '../lib/backButton';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { liteModeReason, useLiteMode, type LiteModeSetting } from '../lib/liteMode';
 import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
@@ -140,7 +141,7 @@ function GroupLabel({ children }: { children: React.ReactNode }) {
  * Only quick pickers (Edit profile, Change photo, Change password, Delete
  * account, Sign-out confirmation) use dialogs above the page.
  */
-export const SettingsView: React.FC<SettingsViewProps> = ({
+const SettingsViewBody: React.FC<SettingsViewProps> = ({
   page,
   currentUser,
   theme,
@@ -164,6 +165,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onProfileUpdated,
   onOpenStudyPartners,
 }) => {
+  const live = useRef(true);
+  const toastTimer = useRef<number | null>(null);
+  const notifLock = useRef(false);
+  const mutationLocks = useRef(new Set<string>());
+  const unblockLock = useRef(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [removedStars, setRemovedStars] = useState<Set<string>>(() => new Set());
+  const [blockedOverride, setBlockedOverride] = useState<string[] | null>(null);
+  useEffect(() => { setBlockedOverride(null); }, [currentUser.blockedUsers]);
+  const [unstarBusy, setUnstarBusy] = useState<string | null>(null);
+  const [notifRetry, setNotifRetry] = useState(0);
+  const [notifLoadError, setNotifLoadError] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutScope, setSignOutScope] = useState<'local' | 'global'>('local');
+  const signOutRef = useRef<HTMLDivElement>(null);
+  const passwordRef = useRef<HTMLDivElement>(null);
+  const deleteRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { live.current = true; return () => { live.current = false; if (toastTimer.current) clearTimeout(toastTimer.current); }; }, []);
   const passwordModalTitleId = React.useId();
   const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
@@ -174,7 +193,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const showSavedToast = (message: string) => {
     setSavedBannerText(message);
-    window.setTimeout(() => setSavedBannerText(null), 3800);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setSavedBannerText(null), 3800);
   };
 
   // Edit profile / photo pickers (opened from the Settings account row)
@@ -197,6 +217,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     let alive = true;
     setPushState(currentPushState());
     setNotifNotice(null);
+    setNotifLoadError(false);
+    setNotifPrefs(null);
     fetchNotificationPreferences()
       .then((prefs) => {
         if (!alive) return;
@@ -205,12 +227,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         setQuietEnd(prefs.quietHoursEnd ?? '07:00');
       })
       .catch(() => {
-        if (alive) setNotifNotice('Notification settings could not be loaded.');
+        if (alive) { setNotifLoadError(true); setNotifNotice('Notification settings could not be loaded.'); }
       });
     return () => {
       alive = false;
     };
-  }, [page]);
+  }, [page, notifRetry]);
 
   // The student came back from the system notification screen. The page is
   // already mounted, so the effect above will not re-run: re-read permission
@@ -232,6 +254,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean },
     label: string
   ) => {
+    if (notifLock.current) return;
+    notifLock.current = true;
     setNotifBusy(label);
     setNotifNotice(null);
     try {
@@ -242,12 +266,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } catch {
       setNotifNotice('That change did not save. Try again.');
     } finally {
-      setNotifBusy(null);
+      notifLock.current = false;
+      if (live.current) setNotifBusy(null);
     }
   };
 
   const togglePushNotifications = async () => {
-    if (!notifPrefs) return;
+    if (!notifPrefs || notifLock.current) return;
+    notifLock.current = true;
+    try {
     if (notifPrefs.pushEnabled) {
       setNotifBusy('push');
       // `pushDisable` clears the row *and* writes pushEnabled = false in one
@@ -316,6 +343,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } catch {
       setNotifPrefs((prev) => (prev ? { ...prev, pushEnabled: true } : prev));
     }
+    } catch {
+      if (live.current) setNotifNotice('Push settings could not be updated. Please try again.');
+    } finally {
+      notifLock.current = false;
+      if (live.current) setNotifBusy(null);
+    }
   };
 
   // Recovery email
@@ -325,6 +358,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     maskedEmail: string | null;
   } | null>(null);
   const [loadingRecovery, setLoadingRecovery] = useState(true);
+  const [recoveryLoadError, setRecoveryLoadError] = useState(false);
+  const [recoveryRetry, setRecoveryRetry] = useState(0);
   const [editingRecovery, setEditingRecovery] = useState(false);
   const [recoveryInput, setRecoveryInput] = useState('');
   const recoveryCheck = useTurnstile('recovery');
@@ -338,16 +373,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (page !== 'security') return;
     let active = true;
     const load = () => {
-      setLoadingRecovery(true);
+      setLoadingRecovery(true); setRecoveryLoadError(false);
       Promise.all([
-        fetchMyRecoveryStatus().catch(() => null),
-        fetchOwnRecoveryEmail().catch(() => ''),
+        fetchMyRecoveryStatus(),
+        fetchOwnRecoveryEmail(),
       ]).then(([status, legacy]) => {
         if (!active) return;
         setRecoveryStatus(status);
         setRecoveryEmail(legacy);
         setLoadingRecovery(false);
-      });
+      }).catch(() => { if (active) { setLoadingRecovery(false); setRecoveryLoadError(true); } });
     };
     load();
     window.addEventListener('gsu-recovery-verified', load);
@@ -355,11 +390,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       active = false;
       window.removeEventListener('gsu-recovery-verified', load);
     };
-  }, [page, currentUser.uid]);
+  }, [page, currentUser.uid, recoveryRetry]);
 
   const handleSaveRecoveryEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (savingRecovery) return;
+    if (mutationLocks.current.has('recovery')) return;
     const cleaned = recoveryInput.trim().toLowerCase();
     if (cleaned.length < 5 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
       setRecoveryError('Please enter a valid email address.');
@@ -370,6 +405,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return;
     }
     setRecoveryError(null);
+    mutationLocks.current.add('recovery');
     setSavingRecovery(true);
     try {
       await requestRecoveryEmailVerification(cleaned, recoveryPassword, await recoveryCheck.consume());
@@ -387,9 +423,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         setRecoveryError(friendlyEntryError(err, 'Could not update recovery email.'));
       }
     } finally {
-      setSavingRecovery(false);
+      mutationLocks.current.delete('recovery');
+      if (live.current) setSavingRecovery(false);
     }
   };
+
+  useEffect(() => {
+    if (page !== 'security') { setRecoveryPassword(''); setEditingRecovery(false); setRecoveryError(null); }
+  }, [page]);
 
   // Change password
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -403,7 +444,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (savingPassword) return;
+    if (mutationLocks.current.has('password')) return;
     setPasswordError(null);
     if (!currentPasswordInput) {
       setPasswordError('Please enter your current password.');
@@ -417,6 +458,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setPasswordError('New passwords do not match.');
       return;
     }
+    mutationLocks.current.add('password');
     setSavingPassword(true);
     try {
       await changeOwnPassword(currentPasswordInput, newPasswordInput, await passwordCheck.consume());
@@ -428,7 +470,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } catch (err) {
       setPasswordError(friendlyEntryError(err, 'Could not change password.'));
     } finally {
-      setSavingPassword(false);
+      mutationLocks.current.delete('password');
+      if (live.current) setSavingPassword(false);
     }
   };
 
@@ -446,7 +489,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [unblockBusyId, setUnblockBusyId] = useState<string | null>(null);
 
   const closeDeleteModal = () => {
-    if (deletingAccount) return;
+    if (mutationLocks.current.has('delete')) return;
     setDeleteModalOpen(false);
     setDeleteConfirmText('');
     setDeletePasswordInput('');
@@ -460,12 +503,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       closeDeleteModal();
       return true;
     }
-    if (passwordModalOpen && !savingPassword) {
+    if (passwordModalOpen) {
+      if (savingPassword) return true;
       setPasswordModalOpen(false);
       setPasswordError(null);
+      setCurrentPasswordInput(''); setNewPasswordInput(''); setConfirmPasswordInput('');
       return true;
     }
     if (signOutConfirmOpen) {
+      if (signingOut) return true;
       setSignOutConfirmOpen(false);
       return true;
     }
@@ -476,6 +522,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     closeTopDialog
   );
   useBodyScrollLock(deleteModalOpen || passwordModalOpen || signOutConfirmOpen);
+
+  useDialogFocus(signOutConfirmOpen, signOutRef);
+  useDialogFocus(passwordModalOpen, passwordRef);
+  useDialogFocus(deleteModalOpen, deleteRef);
+  useEffect(() => {
+    if (!anyDialogOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const modal = topModal();
+      if (e.key !== 'Escape' || e.defaultPrevented || !modal || ![signOutRef.current, passwordRef.current, deleteRef.current].includes(modal as HTMLDivElement)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); closeTopDialog();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
+  useEffect(() => {
+    if (!passwordModalOpen) { setCurrentPasswordInput(''); setNewPasswordInput(''); setConfirmPasswordInput(''); setPasswordError(null); }
+    if (!deleteModalOpen) { setDeletePasswordInput(''); setDeleteConfirmText(''); }
+  }, [passwordModalOpen, deleteModalOpen]);
 
   const clearUserDeviceData = () => {
     try {
@@ -488,11 +552,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleDownloadMyData = async () => {
-    if (exportingData) return;
+    if (mutationLocks.current.has('export')) return;
+    mutationLocks.current.add('export');
     setExportingData(true);
     setExportNotice(null);
     try {
       const data = await fetchMyDataExport(currentUser);
+      if (!live.current) return;
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const safeId = (currentUser.idNumber || 'account').replace(/[^A-Za-z0-9]+/g, '-');
       const outcome = await saveFileToDevice({
@@ -513,7 +579,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         err instanceof Error ? `Could not prepare your data: ${err.message}` : 'Could not prepare your data.'
       );
     } finally {
-      setExportingData(false);
+      mutationLocks.current.delete('export');
+      if (live.current) setExportingData(false);
     }
   };
 
@@ -553,6 +620,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return;
     }
     setDeleteError(null);
+    mutationLocks.current.add('delete');
     setDeletingAccount(true);
     try {
       const outcome = await requestOwnAccountDeletion(deletePasswordInput, await deleteCheck.consume());
@@ -568,7 +636,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } catch (err) {
       setDeleteError(friendlyEntryError(err, 'Could not process account deletion.'));
     } finally {
-      setDeletingAccount(false);
+      mutationLocks.current.delete('delete');
+      if (live.current) setDeletingAccount(false);
     }
   };
 
@@ -628,7 +697,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   })();
 
-  const blockedIds = currentUser.blockedUsers ?? [];
+  const blockedIds = blockedOverride ?? currentUser.blockedUsers ?? [];
   const savedIds = readSavedPostIds(currentUser.uid);
   const savedCount = savedIds.size;
   const bookmarkedPosts = confessions.filter((p) => savedIds.has(p.id) && p.status === 'approved');
@@ -667,10 +736,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[17px] font-semibold text-ink">
+              <span className="block break-words text-[17px] font-semibold text-ink">
                 {currentUser.fullName}
               </span>
-              <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+              <span className="mt-0.5 block break-all text-[13px] text-ink-2">
                 {roleLabel} · {currentUser.idNumber}
               </span>
             </span>
@@ -684,6 +753,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={theme === 'dark' ? Moon : Sun}
               tone="dark"
+              wrap
               title="Appearance"
               subtitle="Theme, text size, Liquid Glass"
               value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
@@ -693,6 +763,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={Bell}
               tone="red"
+              wrap
               title="Notifications"
               subtitle="Push, sound and quiet hours"
               chevron
@@ -701,6 +772,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={Globe}
               tone="blue"
+              wrap
               title="Language"
               subtitle="App language"
               value="English"
@@ -710,6 +782,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={Download}
               tone="teal"
+              wrap
               title="Data saver & storage"
               value={liteSummary}
               chevron
@@ -724,6 +797,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={Shield}
               tone="green"
+              wrap
               title="Privacy & access"
               subtitle="Who can see and message you"
               chevron
@@ -732,6 +806,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={KeyRound}
               tone="teal"
+              wrap
               title="Account security"
               chevron
               onClick={() => onNavigate('settings/security')}
@@ -828,6 +903,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={LifeBuoy}
               tone="blue"
+              wrap
               title="Help & who runs this"
               chevron
               onClick={() => onNavigate('settings/help')}
@@ -838,19 +914,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="pt-2">
           <Button variant="danger" className="w-full" onClick={() => {
               haptic('warning');
-              setSignOutConfirmOpen(true);
+              setSignOutScope('local'); setLogoutError(''); setSignOutConfirmOpen(true);
             }}>
             <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
             Sign out
           </Button>
           <button
             type="button"
-            onClick={() =>
-              void updateUserLastSeen(currentUser.uid)
-                .catch(() => undefined)
-                .then(() => signOutUser('global'))
-                .catch(() => setLogoutError('Could not sign out of all devices. Please try again.'))
-            }
+            onClick={() => { setSignOutScope('global'); setLogoutError(''); setSignOutConfirmOpen(true); }}
             className="mt-1 flex min-h-[44px] w-full items-center justify-center text-[13px] font-medium text-ink-3 hover:text-ink"
           >
             Sign out of all devices
@@ -1082,7 +1153,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </p>
         )}
         {!notifPrefs ? (
-          <p className="py-8 text-center text-[15px] text-ink-2">Loading…</p>
+          notifLoadError ? <Button variant="gray" onClick={() => setNotifRetry(n => n + 1)}>Retry notification settings</Button> : <p role="status" className="py-8 text-center text-[15px] text-ink-2">Loading notification settings…</p>
         ) : (
           <>
             <section>
@@ -1107,7 +1178,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   trailing={
                     <Toggle
                       checked={notifPrefs.pushEnabled}
-                      disabled={notifBusy === 'push'}
+                      disabled={notifBusy !== null}
                       onChange={() => void togglePushNotifications()}
                       label="Push notifications"
                     />
@@ -1122,7 +1193,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   trailing={
                     <Toggle
                       checked={notifPrefs.chats}
-                      disabled={notifBusy === 'chats'}
+                      disabled={notifBusy !== null}
                       onChange={() => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats')}
                       label="Chat messages"
                     />
@@ -1137,7 +1208,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   trailing={
                     <Toggle
                       checked={notifPrefs.notices}
-                      disabled={notifBusy === 'notices'}
+                      disabled={notifBusy !== null}
                       onChange={() => void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices')}
                       label="Notices"
                     />
@@ -1152,7 +1223,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   trailing={
                     <Toggle
                       checked={notifPrefs.moderation}
-                      disabled={notifBusy === 'moderation'}
+                      disabled={notifBusy !== null}
                       onChange={() =>
                         void applyNotificationPrefs({ moderation: !notifPrefs.moderation }, 'moderation')
                       }
@@ -1179,7 +1250,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   trailing={
                     <Toggle
                       checked={quietActive}
-                      disabled={notifBusy === 'quiet'}
+                      disabled={notifBusy !== null}
                       onChange={(on) =>
                         void applyNotificationPrefs(
                           on
@@ -1213,7 +1284,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="mt-2.5">
                     <Button
                       size="sm"
-                      disabled={!quietStart || !quietEnd || notifBusy === 'quiet'}
+                      disabled={!quietStart || !quietEnd || notifBusy !== null}
                       onClick={() =>
                         void applyNotificationPrefs(
                           { quietHoursStart: quietStart, quietHoursEnd: quietEnd },
@@ -1308,7 +1379,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <p>
                 <span className="font-semibold text-ink">Visible to approved GSU members:</span>{' '}
                 your full name, department, level, profile photo/avatar, role badge, and study
-                partner courses in campus directories and chats.
+                partner courses, bio and study spot in campus directories and chats.
               </p>
               <p>
                 <span className="font-semibold text-ink">Always private:</span> your phone number
@@ -1350,6 +1421,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {!editingRecovery && (
                     <button
                       type="button"
+                      disabled={loadingRecovery || recoveryLoadError}
                       onClick={() => {
                         setRecoveryInput(recoveryEmail);
                         setRecoveryPassword('');
@@ -1358,7 +1430,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       }}
                       className="inline-flex min-h-[44px] items-center px-2 text-[14px] font-semibold text-brand"
                     >
-                      {recoveryEmail ? 'Edit' : 'Add'}
+                      {recoveryEmail || recoveryStatus?.verified ? 'Edit' : 'Add'}
                     </button>
                   )}
                 </div>
@@ -1366,6 +1438,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="mt-0.5 space-y-1.5 text-[13px] leading-snug text-ink-2">
                     {loadingRecovery ? (
                       <p>Loading…</p>
+                    ) : recoveryLoadError ? (
+                      <div role="alert">Recovery status is unavailable. <Button variant="gray" size="sm" onClick={() => setRecoveryRetry(n => n + 1)}>Retry recovery status</Button></div>
                     ) : recoveryStatus?.verified ? (
                       <p className="flex flex-wrap items-center gap-2">
                         <span className="break-all text-ink">{recoveryStatus.maskedEmail}</span>
@@ -1396,6 +1470,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleSaveRecoveryEmail} className="mt-2 space-y-2.5">
+              <fieldset disabled={savingRecovery} className="min-w-0 space-y-3 border-0 p-0">
+              <legend className="sr-only">Account verification</legend>
                     <input
                       type="email"
                       required
@@ -1451,8 +1527,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         </Button>
                       </div>
                     )}
-                    {recoveryError && <p className="text-[13px] text-danger">{recoveryError}</p>}
-                  </form>
+                    {recoveryError && <p role="alert" className="text-[13px] text-danger">{recoveryError}</p>}
+
+              </fieldset>
+</form>
                 )}
               </div>
             </div>
@@ -1499,12 +1577,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <Button
               variant="gray"
               size="sm"
-              onClick={() =>
-                void updateUserLastSeen(currentUser.uid)
-                  .catch(() => undefined)
-                  .then(() => signOutUser('global'))
-                  .catch(() => setLogoutError('Could not sign out of all devices.'))
-              }
+              onClick={() => { setSignOutScope('global'); setLogoutError(''); setSignOutConfirmOpen(true); }}
             >
               Sign out of all devices
             </Button>
@@ -1562,7 +1635,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       setConfirmClearOffline(false);
                       void offlineLibrary.clear().then(() =>
                         setOfflineClearNotice('Offline files removed from this phone.')
-                      );
+                      ).catch(() => setOfflineClearNotice('Could not remove offline files. Please try again.'));
                     }}
                   >
                     Remove all {offlineLibrary.count}
@@ -1593,8 +1666,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <GroupLabel>Storage</GroupLabel>
           <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
             <div className="flex items-baseline gap-1.5 text-[15px]">
-              <b className="text-ink tabular-nums">{formatFileSize(offlineLibrary.totalBytes)}</b>
-              <span className="text-ink-2">offline library on this device</span>
+              <b data-storage-size className="shrink-0 whitespace-nowrap text-ink tabular-nums">{formatFileSize(offlineLibrary.totalBytes)}</b>
+              <span className="min-w-0 text-ink-2">offline library on this device</span>
             </div>
             <div className="my-3 flex h-2.5 overflow-hidden rounded-full bg-fill">
               {offlineLibrary.totalBytes > 0 && (
@@ -1696,12 +1769,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <Button
                     variant="gray"
                     size="sm"
-                    disabled={unblockBusyId === id}
+                    disabled={unblockBusyId !== null}
                     onClick={() => {
+                      if (unblockLock.current) return;
+                      unblockLock.current = true;
+                      setActionError(null);
                       setUnblockBusyId(id);
                       void toggleBlockUser(currentUser.uid, blockedIds, id, false)
-                        .then(() => onProfileUpdated?.())
-                        .finally(() => setUnblockBusyId(null));
+                        .then((next) => { if (live.current) { setBlockedOverride(next); onProfileUpdated?.(); showSavedToast('Person unblocked.'); } })
+                        .catch(() => { if (live.current) setActionError('Could not unblock this person. Please try again.'); })
+                        .finally(() => { unblockLock.current = false; if (live.current) setUnblockBusyId(null); });
                     }}
                   >
                     Unblock
@@ -1717,7 +1794,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="space-y-6">
         <section>
           <GroupLabel>Starred messages</GroupLabel>
-          {starredMessages.length === 0 ? (
+          {starredMessages.filter(item => !removedStars.has(item.messageId)).length === 0 ? (
             <StateBlock
               kind="empty"
               icon={Star}
@@ -1726,7 +1803,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
           ) : (
             <ListGroup plain>
-              {starredMessages.map((item) => (
+              {starredMessages.filter(item => !removedStars.has(item.messageId)).map((item) => (
                 <ListRow
                   key={item.messageId}
                   icon={Star}
@@ -1734,20 +1811,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   title={item.text || item.fileName || item.eventTitle || item.pollQuestion || 'Attachment'}
                   subtitle={`${item.senderName} · ${item.chatName}`}
                   wrap
-                  chevron
-                  onClick={() => onJumpToMessage?.(item.chatId, item.messageId)}
                   trailing={
+                    <span className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                    <Button variant="gray" size="sm" onClick={() => onJumpToMessage?.(item.chatId, item.messageId)}>Open</Button>
                     <button
                       type="button"
-                      aria-label="Unstar message"
+                      aria-label={`Unstar message from ${item.senderName}`}
+                      disabled={unstarBusy !== null}
                       onClick={(e) => {
                         e.stopPropagation();
-                        void unstarMessageForUser(currentUser.uid, item.messageId);
+                        if (unstarBusy) return;
+                        setUnstarBusy(item.messageId); setActionError(null);
+                        void unstarMessageForUser(currentUser.uid, item.messageId)
+                          .then(() => { if (live.current) setRemovedStars(prev => new Set([...prev, item.messageId])); })
+                          .catch(() => setActionError('Could not unstar this message. Please try again.'))
+                          .finally(() => setUnstarBusy(null));
                       }}
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-fill"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
+                    </span>
                   }
                 />
               ))}
@@ -1756,13 +1840,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </section>
 
         <section>
-          <GroupLabel>Bookmarked posts</GroupLabel>
+          <GroupLabel>Bookmarked posts on this device</GroupLabel>
           {bookmarkedPosts.length === 0 ? (
             <StateBlock
               kind="empty"
               icon={Bookmark}
               title="No bookmarks"
-              body="Tap the bookmark on a post to save it."
+              body="Tap the bookmark on a post to save it on this device."
             />
           ) : (
             <ListGroup plain>
@@ -1860,6 +1944,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </p>
       )}
 
+      {actionError && <p role="alert" className="mb-3 rounded-[16px] bg-danger-bg p-3 text-[14px] text-danger">{actionError}</p>}
       {body}
 
       <EditProfileSheet
@@ -1885,32 +1970,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Sign out of GSU Connect?"
-          onClick={() => setSignOutConfirmOpen(false)}
+          aria-label={signOutScope === 'global' ? 'Sign out of all devices?' : 'Sign out of GSU Connect?'}
+          ref={signOutRef}
+          tabIndex={-1}
+          onClick={() => !signingOut && setSignOutConfirmOpen(false)}
           className="scrim flex items-center justify-center p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="glass-sheet w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float"
           >
-            <h3 className="text-[17px] font-bold text-ink">Sign out of GSU Connect?</h3>
+            <h3 className="text-[17px] font-bold text-ink">{signOutScope === 'global' ? 'Sign out of all devices?' : 'Sign out of GSU Connect?'}</h3>
             <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
-              Your saved library files stay on this device. You can sign back in with your matric
+              {signOutScope === 'global' ? 'This signs you out here and ends your other sign-in sessions. ' : ''}Your saved library files stay on this device. You can sign back in with your matric
               number, staff ID or verified email.
             </p>
+            {logoutError && <p role="alert" className="mt-2 text-[14px] text-danger">{logoutError}</p>}
             <div className="mt-4 space-y-2">
               <Button
                 variant="dangerSolid"
                 className="w-full"
-                onClick={() =>
-                  void signOutUser('local').catch(() =>
-                    setLogoutError('Could not sign out. Please try again.')
-                  )
-                }
+                disabled={signingOut}
+                onClick={() => {
+                  if (mutationLocks.current.has('signout')) return;
+                  mutationLocks.current.add('signout');
+                  setSigningOut(true); setLogoutError('');
+                  void (async () => {
+                    if (signOutScope === 'global') await updateUserLastSeen(currentUser.uid).catch(() => undefined);
+                    await signOutUser(signOutScope);
+                  })().catch(() => setLogoutError('Could not sign out. Please try again.')).finally(() => { mutationLocks.current.delete('signout'); if (live.current) setSigningOut(false); });
+                }}
               >
                 Sign out
               </Button>
-              <Button variant="gray" className="w-full" onClick={() => setSignOutConfirmOpen(false)}>
+              <Button variant="gray" className="w-full" onClick={() => !signingOut && setSignOutConfirmOpen(false)}>
                 Cancel
               </Button>
             </div>
@@ -1924,12 +2017,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Change Password"
+          ref={passwordRef}
+          tabIndex={-1}
           onClick={() => !savingPassword && setPasswordModalOpen(false)}
           className="scrim flex items-end justify-center p-0 sm:items-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-sheet w-full space-y-4 rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
+            className="glass-sheet max-h-[92dvh] overflow-y-auto w-full space-y-4 rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
             aria-labelledby={passwordModalTitleId}
           >
             <div className="flex items-center justify-between">
@@ -1947,9 +2042,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
             <form onSubmit={handleChangePassword} className="space-y-3">
+              <fieldset disabled={savingPassword} className="min-w-0 space-y-3 border-0 p-0">
+              <legend className="sr-only">Account verification</legend>
               <div>
-                <label className="mb-1 block text-[13px] font-semibold text-ink-2">Current password</label>
-                <input
+                <label htmlFor="settings-current-password" className="mb-1 block text-[13px] font-semibold text-ink-2">Current password</label>
+                <input id="settings-current-password"
                   type="password"
                   required
                   autoComplete="current-password"
@@ -1962,10 +2059,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[13px] font-semibold text-ink-2">
-                  New password (minimum 8 characters)
-                </label>
-                <input
+                <label htmlFor="settings-new-password" className="mb-1 block text-[13px] font-semibold text-ink-2">New password (minimum 8 characters)</label>
+                <input id="settings-new-password"
                   type="password"
                   required
                   minLength={8}
@@ -1979,8 +2074,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[13px] font-semibold text-ink-2">Confirm new password</label>
-                <input
+                <label htmlFor="settings-confirm-password" className="mb-1 block text-[13px] font-semibold text-ink-2">Confirm new password</label>
+                <input id="settings-confirm-password"
                   type="password"
                   required
                   minLength={8}
@@ -2013,7 +2108,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   {savingPassword ? 'Updating…' : 'Update Password'}
                 </Button>
               </div>
-            </form>
+
+              </fieldset>
+</form>
           </div>
         </div>
       )}
@@ -2024,6 +2121,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Delete Account and Data"
+          ref={deleteRef}
+          tabIndex={-1}
           onClick={closeDeleteModal}
           className="scrim flex items-end justify-center p-0 sm:items-center sm:p-4"
         >
@@ -2076,6 +2175,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             ) : (
               <form onSubmit={handleDeleteAccount} className="space-y-3">
+              <fieldset disabled={deletingAccount} className="min-w-0 space-y-3 border-0 p-0">
+              <legend className="sr-only">Account verification</legend>
                 <p className="text-[14px] leading-relaxed text-ink-2">
                   Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
                   this permanently deletes your profile, your sign-in credentials and your personal account data.
@@ -2094,15 +2195,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       setDeleteConfirmText(e.target.value);
                       setDeleteError(null);
                     }}
+                    aria-label="Type DELETE to confirm"
                     placeholder="DELETE"
                     className={`${inputCls} font-mono`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-ink-2">
-                    Enter your password to confirm
-                  </label>
-                  <input
+                  <label htmlFor="settings-delete-password" className="mb-1 block text-[13px] font-semibold text-ink-2">Enter your password to confirm</label>
+                  <input id="settings-delete-password"
                     type="password"
                     required
                     autoComplete="current-password"
@@ -2138,7 +2238,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {deletingAccount ? 'Processing…' : 'Confirm Deletion'}
                   </Button>
                 </div>
-              </form>
+
+              </fieldset>
+</form>
             )}
           </div>
         </div>
@@ -2146,3 +2248,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     </div>
   );
 };
+
+// Isolate account-local dialogs, secrets and asynchronous preference state.
+export const SettingsView: React.FC<SettingsViewProps> = props => <SettingsViewBody key={props.currentUser.uid} {...props} />;

@@ -87,7 +87,23 @@ const seedMessages = () => ([
  */
 function chatsDouble() {
   const state = {
+    noticeAckError: null,
+    noticeStateError: false,
+    noticeAckDelayMs: 0,
+    noticeAcks: new Set(),
+    noticeAckRequests: 0,
     failChats: false,
+    failMembers: false,
+    membersDelayMs: 0,
+    preferencesError: null,
+    preferencesDelayMs: 0,
+    messageError: null,
+    messageDelayMs: 0,
+    editDelayMs: 0,
+    dmError: null,
+    dmDelayMs: 0,
+    groupCreateDelayMs: 0,
+    chatInvites: [],
     chatDelayMs: 0,
     empty: false,
     chats: seedChats(),
@@ -105,6 +121,9 @@ function chatsDouble() {
       else if (raw.startsWith('in.')) {
         const list = raw.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, ''));
         out = out.filter((r) => list.includes(String(r[key] ?? '')));
+      } else if (raw.startsWith('cs.')) {
+        const wanted = raw.slice(4, -1).split(',').map(v => v.replace(/^"|"$/g, ''));
+        out = out.filter(r => Array.isArray(r[key]) && wanted.every(v => r[key].includes(v)));
       } else if (raw.startsWith('ilike.')) {
         const needle = raw.slice(6).replace(/^\*|\*$/g, '').toLowerCase();
         out = out.filter((r) => String(r[key] ?? '').toLowerCase().includes(needle));
@@ -178,9 +197,42 @@ function chatsDouble() {
           ).slice(0, 12);
           return send(200, rows);
         }
+        case 'notice_ack_state':
+          if (state.noticeStateError) return send(400, {message:'Status unavailable'});
+          return send(200, (body.p_notices || []).map(id=>({notice_id:id,acknowledged_count:state.noticeAcks.has(id)?1:0,acknowledged_by_me:state.noticeAcks.has(id)})));
+        case 'acknowledge_notice':
+          state.noticeAckRequests += 1;
+          if (state.noticeAckDelayMs) await new Promise(resolve=>setTimeout(resolve,state.noticeAckDelayMs));
+          if (state.noticeAckError) return send(400,{message:state.noticeAckError});
+          state.noticeAcks.add(body.p_notice);
+          return send(200,1);
+        case 'notice_acknowledgers':
+          return send(200, [{user_id:'u-reader',full_name:'Synthetic Reader',role:'student',department:'Environmental Management',acknowledged_at:iso()}]);
         case 'elevated_workspace_access': return send(200, false);
         case 'founder_account': return send(200, null);
-        case 'start_dm': return send(200, C3);
+        case 'toggle_message_reaction': {
+          const row = state.messages.find(m => m.id === body?.p_message_id);
+          if (row) {
+            row.reactions = {...(row.reactions || {})};
+            if (row.reactions['u-me'] === body.p_emoji) delete row.reactions['u-me'];
+            else row.reactions['u-me'] = body.p_emoji;
+          }
+          return send(200, null);
+        }
+        case 'toggle_message_star': {
+          const row = state.messages.find(m => m.id === body?.p_message_id);
+          if (row) row.starred_by = (row.starred_by || []).includes('u-me')
+            ? row.starred_by.filter(id => id !== 'u-me') : [...(row.starred_by || []), 'u-me'];
+          return send(200, null);
+        }
+        case 'delete_message_for_everyone': {
+          const row = state.messages.find(m => m.id === body?.p_message_id);
+          if (row) { row.is_deleted = true; row.content = ''; }
+          return send(200, null);
+        }
+        case 'start_dm':
+          if (state.dmDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, state.dmDelayMs));
+          return state.dmError ? send(400, {message: state.dmError}) : send(200, C3);
         default: return send(200, null);
       }
     }
@@ -200,13 +252,17 @@ function chatsDouble() {
         chats: state.empty ? [] : state.chats,
         chat_members: state.empty ? [] : state.chatMembers,
         messages: state.empty ? [] : state.messages,
-        chat_invites: [],
+        chat_invites: state.chatInvites,
       };
       if (['announcements', 'events', 'resources', 'marketplace_listings', 'rides_errands', 'confessions', 'message_reports', 'notifications', 'statuses', 'moments', 'role_grants', 'account_recovery', 'gpa_states', 'poll_votes', 'confession_upvotes', 'departments'].includes(table)) {
         return send(200, table === 'departments' ? DEPTS : []);
       }
 
       if (req.method === 'GET' || req.method === 'HEAD') {
+        if (table === 'chat_members' && url.searchParams.has('chat_id') && !url.searchParams.has('user_id')) {
+          if (state.membersDelayMs) await new Promise(resolve => setTimeout(resolve, state.membersDelayMs));
+          if (state.failMembers) return send(400, {message: 'Could not load room members. Try again.'});
+        }
         if (table === 'chats') {
           if (state.failChats) return send(500, {message: 'injected chat load failure'});
           if (state.chatDelayMs > 0) await new Promise((r) => setTimeout(r, state.chatDelayMs));
@@ -220,6 +276,7 @@ function chatsDouble() {
 
       if (req.method === 'POST') {
         if (table === 'chats') {
+          if (state.groupCreateDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, state.groupCreateDelayMs));
           const row = {created_at: iso(), ...(body || {})};
           state.chats.push(row);
           return send(201, [row]);
@@ -233,8 +290,14 @@ function chatsDouble() {
           }
           return send(201, rows);
         }
-        if (table === 'chat_invites') return send(201, []);
+        if (table === 'chat_invites') {
+          const rows = Array.isArray(body) ? body : [body || {}];
+          state.chatInvites.push(...rows);
+          return send(201, rows);
+        }
         if (table === 'messages') {
+          if (state.messageDelayMs > 0) await new Promise(resolve => setTimeout(resolve, state.messageDelayMs));
+          if (state.messageError) return send(400, {message: state.messageError});
           const row = {id: `m-${Date.now()}`, created_at: iso(), ...(body || {})};
           state.messages.push(row);
           return send(201, [row]);
@@ -243,7 +306,15 @@ function chatsDouble() {
       }
 
       if (req.method === 'PATCH') {
+        if (table === 'messages') {
+          if (state.editDelayMs > 0) await new Promise(resolve => setTimeout(resolve, state.editDelayMs));
+          const rows = match(state.messages, url);
+          for (const row of rows) Object.assign(row, body || {});
+          return send(200, rows);
+        }
         if (table === 'chat_members') {
+          if (state.preferencesDelayMs) await new Promise(resolve => setTimeout(resolve, state.preferencesDelayMs));
+          if (state.preferencesError) return send(400, {message: state.preferencesError});
           const rows = match(state.chatMembers, url);
           for (const row of rows) Object.assign(row, body || {});
           return send(200, rows);

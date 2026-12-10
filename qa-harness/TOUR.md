@@ -11,6 +11,7 @@ actual component rendering actual state — not a rebuilt mock.
 | Supabase double | `qa-harness/mock-supabase.mjs` | Answers the REST, Auth, Storage and Edge Function routes the browser SDK calls, with realistic fixture data. Persona is switched at runtime. |
 | Tour | `scripts/capture-app-tour.mjs` | Walks the nine chapters and writes `qa-tour/*.png` plus `manifest.json`. |
 | Edge states | `qa-harness/capture-signup-final.mjs` | The one state a signed-in persona cannot reach: the post-sign-up completion card. The pending/rejected/suspended gates are captured in chapter 2 by switching the mock persona. |
+| Extended states | `qa-harness/capture-tour-extras.mjs` | Captures normal-viewport click paths for Calendar, Focus Room, Search, settings, profile sheets, attachment drafts, Create and staff tools. Re-runs replace its own manifest entries. |
 | PDF | `scripts/make-tour-pdf.mjs` | Renders the manifest into the captioned, paginated report. |
 | PDF check | `qa-harness/pdf-preview.mjs` | Renders given pages of the PDF back to PNG, for reviewing pagination. |
 
@@ -26,6 +27,7 @@ npm run dev                                   # 0.0.0.0:3000
 # 3. Capture, then build the report (terminal 3)
 npm run capture:tour           # chapters 1–9
 npm run capture:tour:states    # sign-up completion, suspended gate
+node qa-harness/capture-tour-extras.mjs # current search, focus, calendar, settings and draft dialogs
 npm run capture:tour:shrink    # print-scale JPEGs (keeps the PDF ~8 MB)
 npm run capture:tour:pdf       # writes GSU-Connect-interface-tour.pdf
 ```

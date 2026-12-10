@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bell,
+  Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -156,10 +156,10 @@ function readReminders(uid: string): Set<string> {
  * Add-to-schedule sheet: personal blocks go to `personal_schedule_entries`
  * (20261245); timetable editors can also publish scoped department events.
  */
-export const CalendarView: React.FC<CalendarViewProps> = ({
+const CalendarViewBody: React.FC<CalendarViewProps> = ({
   mode = 'calendar',
   currentUser,
-  events,
+  events: incomingEvents,
   error = null,
   onRetry,
   departments,
@@ -171,6 +171,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onOpenChat,
   onToggleRsvp,
 }) => {
+  const live = useRef(true);
+  const saveLock = useRef(false);
+  const deleteLock = useRef(false);
+  const rsvpLock = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
+  const events = useMemo(() => incomingEvents.filter(event => !removedIds.has(event.id)), [incomingEvents, removedIds]);
   const canManage = usePermissions(currentUser).canEditTimetable;
   const isAdmin = isAdminUser(currentUser);
   const todayKey = localDateKey();
@@ -215,6 +222,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   }, [note]);
 
   const openCreateModal = (presetDate = selectedDate, defaultScope?: 'personal' | 'department') => {
+    if (saveLock.current) return;
     setEditingEvent(null);
     setScope(defaultScope ?? 'personal');
     setKind(mode === 'timetable' ? 'class' : 'event');
@@ -243,7 +251,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   }, [composeNonce]);
 
   const openEditModal = (ev: CalendarEvent) => {
-    if (ev.personal || ev.id.startsWith('personal:')) return;
+    if (saving || !canManage || (!isAdmin && ev.authorId !== currentUser.uid) || ev.personal || ev.id.startsWith('personal:')) return;
     setEditingEvent(ev);
     setScope('department');
     setKind(
@@ -319,11 +327,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   const classChat = useMemo(
     () =>
-      chats.find((c) => c.type === 'department' && c.department === currentUser.department) ??
-      chats.find((c) => c.type === 'department') ??
-      chats.find((c) => c.type !== 'dm') ??
+      chats.find((c) => c.type === 'department' && c.department === currentUser.department && (!c.level || c.level === currentUser.level)) ??
       null,
-    [chats, currentUser.department],
+    [chats, currentUser.department, currentUser.level],
   );
 
   const shiftMonth = (delta: number) => {
@@ -334,41 +340,50 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const handleRsvp = async (ev: CalendarEvent) => {
-    if (!onToggleRsvp || rsvpBusyId || ev.personal) return;
+    if (!onToggleRsvp || rsvpLock.current || ev.personal) return;
+    rsvpLock.current = true;
     haptic('light');
+    setBannerError(null);
     setRsvpBusyId(ev.id);
     try {
       const going = await onToggleRsvp(ev.id);
+      if (!live.current) return;
       setNote(going ? 'RSVP confirmed · added to Calendar' : 'RSVP cancelled');
     } catch {
-      setNote('Could not update RSVP. Try again.');
+      if (live.current) setBannerError('Could not update RSVP. Try again.');
     } finally {
-      setRsvpBusyId(null);
+      rsvpLock.current = false;
+      if (live.current) setRsvpBusyId(null);
     }
   };
 
   const toggleReminder = (ev: CalendarEvent) => {
     haptic('light');
     const key = `${ev.courseCode || ev.title}|${ev.startTime}`;
-    setReminders((prev) => {
-      const next = new Set(prev);
-      const on = !next.has(key);
-      if (on) next.add(key);
-      else next.delete(key);
-      try {
-        window.localStorage.setItem(`gsu_class_reminders:${currentUser.uid}`, JSON.stringify([...next]));
-      } catch {
-        // Ignore storage errors.
-      }
-      setNote(on ? 'Reminder set · 15 min before class' : 'Reminder removed');
-      return next;
-    });
+    const next = new Set(reminders);
+    const on = !next.has(key);
+    if (on) next.add(key); else next.delete(key);
+    try {
+      window.localStorage.setItem(`gsu_class_reminders:${currentUser.uid}`, JSON.stringify([...next]));
+      setReminders(next);
+      setNote(on ? 'Marked on this device. No notification is scheduled; export to your device calendar to add a reminder.' : 'Class mark removed');
+    } catch {
+      setBannerError('Could not save this class mark on this device. Check browser storage and try again.');
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saveLock.current) return;
     setFormError(null);
+    if (scope === 'department' && !canManage) {
+      setFormError('Your role cannot publish department entries. Choose a personal entry or reopen the form.');
+      return;
+    }
+    if (editingEvent && !isAdmin && editingEvent.authorId !== currentUser.uid) {
+      setFormError('You can only edit department entries you published.');
+      return;
+    }
     if (title.trim().length < 2) {
       setFormError('Give this entry a title (at least 2 characters).');
       return;
@@ -381,6 +396,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       setFormError('Please provide a venue or hall for department posts.');
       return;
     }
+    saveLock.current = true;
     setSaving(true);
     try {
       if (scope === 'personal' && !editingEvent) {
@@ -393,7 +409,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           endTime,
           venue: venue.trim(),
         });
-        setNote('Added to your personal schedule');
+        if (live.current) setNote('Added to your personal schedule');
       } else if (editingEvent) {
         await updateCalendarEvent(currentUser, editingEvent.id, {
           title: title.trim(),
@@ -421,21 +437,27 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           level,
         });
       }
+      if (!live.current) return;
       if (scope === 'department') {
         window.dispatchEvent(new CustomEvent('gsu:calendar-events-changed'));
         setNote(editingEvent ? 'Department entry updated' : 'Published to department');
       }
       setSelectedDate(date);
+      const savedWeekday = weekdayOf(date);
+      if (mode === 'timetable' && savedWeekday <= 5) setDay(savedWeekday);
       setModalOpen(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not save this entry.');
+      if (live.current) setFormError(err instanceof Error ? err.message : 'Could not save this entry.');
     } finally {
-      setSaving(false);
+      saveLock.current = false;
+      if (live.current) setSaving(false);
     }
   };
 
   const handleDelete = async (ev: CalendarEvent) => {
-    if (busyId) return;
+    const personal = ev.personal || ev.id.startsWith('personal:');
+    if (deleteLock.current || (!personal && !isAdmin && !(canManage && ev.authorId === currentUser.uid))) return;
+    deleteLock.current = true;
     setBannerError(null);
     setBusyId(ev.id);
     try {
@@ -445,11 +467,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         await deleteCalendarEvent(ev.id);
         window.dispatchEvent(new CustomEvent('gsu:calendar-events-changed'));
       }
+      if (!live.current) return;
+      setRemovedIds(prev => new Set(prev).add(ev.id));
       if (confirmDeleteId === ev.id) setConfirmDeleteId(null);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not remove that entry.');
+      if (live.current) setBannerError(err instanceof Error ? err.message : 'Could not remove that entry.');
     } finally {
-      setBusyId(null);
+      deleteLock.current = false;
+      if (live.current) setBusyId(null);
     }
   };
 
@@ -457,11 +482,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     const personal = Boolean(ev.personal || ev.id.startsWith('personal:'));
     const canModify = personal || isAdmin || (canManage && ev.authorId === currentUser.uid);
     return (
-      <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+      <div className="-mr-2 inline-flex shrink-0 items-center justify-end gap-0.5">
         <button
           type="button"
           onClick={() => {
-            void downloadCalendarEventIcs(ev).catch(() => undefined);
+            void downloadCalendarEventIcs(ev).catch(() => setBannerError('Could not export this entry. Please try again.'));
           }}
           aria-label={`Add ${ev.title} to device calendar (.ics)`}
           title="Save to device calendar (.ics)"
@@ -492,7 +517,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmDeleteId(null)}
+                disabled={Boolean(busyId)}
+                onClick={() => { if (!deleteLock.current) setConfirmDeleteId(null); }}
                 aria-label="Cancel delete"
                 className="grid h-11 w-11 place-items-center rounded-full text-ink-2"
               >
@@ -548,7 +574,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {/* Final §7.7 month grid inside a 22px hairline card */}
           <section
             aria-label="Month calendar"
-            className="rounded-[22px] bg-surface px-2 pb-2.5 pt-1.5 ring-[0.5px] ring-line"
+            className="rounded-[22px] bg-surface px-2 pb-2.5 pt-1.5 ring-[0.5px] ring-line max-[359px]:-mx-4 max-[359px]:px-0"
           >
             <div className="mb-1 flex items-center justify-between px-1">
               <button
@@ -650,7 +676,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             ))}
           </div>
 
-          {selectedEvents.length === 0 ? (
+          {error && events.length === 0 ? null : selectedEvents.length === 0 ? (
             <div className="rounded-[22px] bg-surface px-5 py-8 text-center ring-[0.5px] ring-line">
               <p className="text-[15px] text-ink-2">Nothing on this day.</p>
               <button
@@ -672,18 +698,18 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 return (
                   <div
                     key={ev.id}
-                    className="flex items-center gap-3 rounded-[22px] bg-surface px-3.5 py-3 ring-[0.5px] ring-line"
+                    className="grid grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[22px] bg-surface px-3.5 py-3 ring-[0.5px] ring-line sm:flex sm:gap-3"
                   >
                     <span
                       aria-hidden="true"
-                      className="w-1.5 shrink-0 self-stretch rounded-full"
+                      className="col-start-1 row-span-2 row-start-1 w-1.5 shrink-0 self-stretch rounded-full"
                       style={{ background: KIND_BAR[ev.eventType] || 'var(--tint-2)' }}
                     />
-                    <div className="min-w-0 flex-1">
+                    <div className="col-span-2 col-start-2 min-w-0 flex-1">
                       <p className="break-words text-[16px] font-semibold leading-snug text-ink">
                         {entryTitle(ev)}
                       </p>
-                      <p className="truncate text-[13px] text-ink-2">
+                      <p className="break-words text-[13px] text-ink-2">
                         {[
                           `${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}`,
                           ev.venue || 'Venue TBA',
@@ -696,10 +722,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     {canRsvp && (
                       <button
                         type="button"
-                        disabled={rsvpBusyId === ev.id}
+                        disabled={rsvpBusyId !== null}
                         aria-pressed={Boolean(ev.rsvpGoing)}
                         onClick={() => void handleRsvp(ev)}
-                        className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-bold ${
+                        className={`gx-press col-start-2 row-start-2 inline-flex min-h-[44px] shrink-0 items-center justify-self-start gap-1 rounded-full px-3.5 text-[13px] font-bold ${
                           ev.rsvpGoing ? 'bg-fill text-ink' : 'bg-brand-fill text-on-brand'
                         }`}
                       >
@@ -732,7 +758,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             }}
           />
 
-          {dayClasses.length === 0 ? (
+          {error && events.length === 0 ? null : dayClasses.length === 0 ? (
             <div className="rounded-[22px] bg-surface px-5 py-7 text-center ring-[0.5px] ring-line">
               <p className="text-[28px] font-medium leading-tight text-ink">
                 A free day.
@@ -742,7 +768,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               </p>
               <button
                 type="button"
-                onClick={() => openCreateModal(selectedDate, 'personal')}
+                onClick={() => openCreateModal(dateForWeekday(day), 'personal')}
                 className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -752,7 +778,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           ) : (
             <div className="gx-tl">
               {dayClasses.map((ev) => {
-                const isToday = day === todayWeekday;
+                const isToday = ev.date === todayKey;
                 const now = new Date();
                 const nowMin = now.getHours() * 60 + now.getMinutes();
                 const start = toMinutes(ev.startTime) ?? 0;
@@ -764,16 +790,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 return (
                   <div
                     key={ev.id}
+                    data-schedule-entry={ev.id}
                     className={`gx-tl-item ${
                       isDone ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="break-words text-[16px] font-semibold leading-snug text-ink">
                           {entryTitle(ev)}
                         </p>
-                        <p className="mt-0.5 truncate text-[13px] text-ink-2">
+                        <p className="mt-0.5 break-words text-[13px] text-ink-2">
                           {[ev.venue || 'Venue TBA', !ev.personal ? ev.authorName : 'Personal']
                             .filter(Boolean)
                             .join(' · ')}
@@ -818,10 +845,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           reminderOn ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
                         }`}
                       >
-                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                        {reminderOn ? 'Reminder on' : 'Remind'}
+                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                        {reminderOn ? 'Marked' : 'Mark class'}
                       </button>
-                      <span className="ml-auto">{renderEntryActions(ev)}</span>
+                      <div className="ml-auto shrink-0">{renderEntryActions(ev)}</div>
                     </div>
                   </div>
                 );
@@ -878,202 +905,206 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       {/* Add to schedule / Edit entry sheet */}
       <GlassSheet
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => { if (!saveLock.current) setModalOpen(false); }}
+        size="tall"
+        action={<Button type="submit" form="schedule-entry-form" size="sm" loading={saving}>Save</Button>}
+        footer={<Button variant="secondary" size="md" disabled={saving} className="w-full" onClick={() => setModalOpen(false)}>Cancel</Button>}
         title={editingEvent ? 'Edit entry' : 'Add to schedule'}
-        subtitle={
-          scope === 'personal' && !editingEvent
-            ? 'Only you can see personal classes and study blocks.'
-            : 'Published to everyone in the selected department and level.'
-        }
       >
-        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-          {canManage && !editingEvent && (
-            <GlassSegmented
-              label="Schedule scope"
-              items={[
-                { key: 'personal', label: 'Personal' },
-                { key: 'department', label: 'Department' },
-              ]}
-              value={scope}
-              onChange={(next) => {
-                haptic('selection');
-                setScope(next);
-              }}
-            />
-          )}
-
-          {formError && (
-            <div role="alert" className="rounded-[14px] bg-coral-soft px-3.5 py-2.5 text-[13px] font-medium text-coral-ink">
-              {formError}
-            </div>
-          )}
-
-          <div>
-            <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Type</span>
-            <div className="grid grid-cols-4 gap-2" role="group" aria-label="Entry type">
-              {LEGEND.map((l) => {
-                const active = kind === l.key;
-                return (
-                  <button
-                    key={l.key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      haptic('light');
-                      setKind(l.key);
-                    }}
-                    className={`gx-press inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold capitalize ${
-                      active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ background: active ? '#fff' : l.color }}
-                      aria-hidden="true"
-                    />
-                    {l.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="sm:col-span-2 block">
-              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Title</span>
-              <input
-                type="text"
-                required
-                maxLength={140}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. ENV 203 Practical"
-                className={fieldClass}
+        <form id="schedule-entry-form" aria-busy={saving} onSubmit={(e) => void handleSave(e)}>
+          <fieldset disabled={saving} className="min-w-0 space-y-4 border-0 p-0">
+            <legend className="sr-only">Schedule entry details</legend>
+            <p className="text-[15px] leading-snug text-ink-2">
+              {scope === 'personal' && !editingEvent
+                ? 'Only you can see personal classes and study blocks.'
+                : 'Published to everyone in the selected department and level.'}
+            </p>
+            {saving && <p role="status" className="text-sm text-ink-2">Saving your entry… Keep this sheet open until it finishes.</p>}
+            {canManage && !editingEvent && (
+              <GlassSegmented
+                label="Schedule scope"
+                items={[
+                  { key: 'personal', label: 'Personal' },
+                  { key: 'department', label: 'Department' },
+                ]}
+                value={scope}
+                onChange={(next) => {
+                  haptic('selection');
+                  setScope(next);
+                }}
               />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Course code</span>
-              <input
-                type="text"
-                maxLength={20}
-                value={courseCode}
-                onChange={(e) => setCourseCode(e.target.value)}
-                placeholder="ENV 203"
-                className={`${fieldClass} uppercase`}
-              />
-            </label>
-          </div>
+            )}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Date</span>
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className={fieldClass}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Starts</span>
-              <input
-                type="time"
-                required
-                value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
-                className={fieldClass}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Ends</span>
-              <input
-                type="time"
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
-                className={fieldClass}
-              />
-            </label>
-          </div>
-
-          <label className="block">
-            <span className="mb-1 block text-[13px] font-semibold text-ink-2">Venue</span>
-            <input
-              type="text"
-              maxLength={100}
-              value={venue}
-              onChange={(e) => setVenue(e.target.value)}
-              placeholder="e.g. Block C Lab"
-              className={fieldClass}
-            />
-          </label>
-
-          {(scope === 'department' || editingEvent) && (
-            <>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Department</span>
-                  <SheetPicker
-                    label="Department"
-                    value={department}
-                    options={[
-                      ...(isAdmin || department === 'All GSU'
-                        ? [{ value: 'All GSU', label: 'All GSU' }]
-                        : []),
-                      ...(!isAdmin && !departments.some((d) => d.name === currentUser.department)
-                        ? [{ value: currentUser.department, label: currentUser.department }]
-                        : []),
-                      ...departments
-                        .filter((d) => isAdmin || d.name === currentUser.department)
-                        .map((d) => ({ value: d.name, label: d.name })),
-                    ]}
-                    onChange={(next) => setDepartment(next)}
-                  />
-                </div>
-                <div>
-                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">Level</span>
-                  <SheetPicker
-                    label="Level"
-                    value={level}
-                    options={CALENDAR_LEVELS.map((lvl) => ({
-                      value: lvl,
-                      label: lvl === 'All' ? 'All levels' : `${lvl} Level`,
-                    }))}
-                    onChange={(next) => setLevel(next as CalendarLevel)}
-                  />
-                </div>
+            {formError && (
+              <div role="alert" className="rounded-[14px] bg-coral-soft px-3.5 py-2.5 text-[13px] font-medium text-coral-ink">
+                {formError}
               </div>
-              <label className="block">
-                <span className="mb-1 block text-[13px] font-semibold text-ink-2">
-                  Notes (optional)
-                </span>
-                <textarea
-                  rows={2}
-                  maxLength={1000}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Bring lab coat, calculator or clearance slip…"
-                  className={`${fieldClass} py-2.5`}
+            )}
+
+            <div>
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Type</span>
+              <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-2" role="group" aria-label="Entry type">
+                {LEGEND.map((l) => {
+                  const active = kind === l.key;
+                  return (
+                    <button
+                      key={l.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        haptic('light');
+                        setKind(l.key);
+                      }}
+                      className={`gx-press inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold capitalize ${
+                        active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
+                      }`}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: active ? '#fff' : l.color }}
+                        aria-hidden="true"
+                      />
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 rounded-[22px] border border-line bg-surface p-3 sm:grid-cols-3">
+              <label className="sm:col-span-2 block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Title</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={140}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. ENV 203 Practical"
+                  className={fieldClass}
                 />
               </label>
-            </>
-          )}
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Course code</span>
+                <input
+                  type="text"
+                  maxLength={20}
+                  value={courseCode}
+                  onChange={(e) => setCourseCode(e.target.value)}
+                  placeholder="ENV 203"
+                  className={`${fieldClass} uppercase`}
+                />
+              </label>
+            </div>
 
-          <div className="flex gap-2.5 pt-1">
-            <Button
-              variant="secondary"
-              size="lg"
-              className="flex-1"
-              onClick={() => setModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" size="lg" loading={saving} className="flex-1">
-              {editingEvent ? 'Save changes' : scope === 'personal' ? 'Add to my schedule' : 'Publish entry'}
-            </Button>
-          </div>
+            <div className="grid grid-cols-1 gap-3 rounded-[22px] border border-line bg-surface p-3 sm:grid-cols-3">
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Date</span>
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className={fieldClass}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Starts</span>
+                <input
+                  type="time"
+                  required
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className={fieldClass}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[13px] font-semibold text-ink-2">Ends</span>
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className={fieldClass}
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-semibold text-ink-2">Venue</span>
+              <input
+                type="text"
+                maxLength={100}
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                placeholder="e.g. Block C Lab"
+                className={fieldClass}
+              />
+            </label>
+
+            {(scope === 'department' || editingEvent) && (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <span className="mb-1 block text-[13px] font-semibold text-ink-2">Department</span>
+                    <SheetPicker
+                      label="Department"
+                      value={department}
+                      options={[
+                        ...(isAdmin || department === 'All GSU'
+                          ? [{ value: 'All GSU', label: 'All GSU' }]
+                          : []),
+                        ...(!isAdmin && !departments.some((d) => d.name === currentUser.department)
+                          ? [{ value: currentUser.department, label: currentUser.department }]
+                          : []),
+                        ...departments
+                          .filter((d) => isAdmin || d.name === currentUser.department)
+                          .map((d) => ({ value: d.name, label: d.name })),
+                      ]}
+                      onChange={(next) => setDepartment(next)}
+                    />
+                  </div>
+                  <div>
+                    <span className="mb-1 block text-[13px] font-semibold text-ink-2">Level</span>
+                    <SheetPicker
+                      label="Level"
+                      value={level}
+                      options={CALENDAR_LEVELS.map((lvl) => ({
+                        value: lvl,
+                        label: lvl === 'All' ? 'All levels' : `${lvl} Level`,
+                      }))}
+                      onChange={(next) => setLevel(next as CalendarLevel)}
+                    />
+                  </div>
+                </div>
+                <label className="block">
+                  <span className="mb-1 block text-[13px] font-semibold text-ink-2">
+                    Notes (optional)
+                  </span>
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Bring lab coat, calculator or clearance slip…"
+                    className={`${fieldClass} py-2.5`}
+                  />
+                </label>
+              </>
+            )}
+
+          </fieldset>
         </form>
       </GlassSheet>
     </div>
   );
+};
+
+/** An account change drops drafts and all local/pending presentation immediately. */
+export const CalendarView: React.FC<CalendarViewProps> = props => {
+  const intent = useRef<{uid:string; suppressedNonce:number | undefined}>({uid:props.currentUser.uid, suppressedNonce:undefined});
+  if (intent.current.uid !== props.currentUser.uid) {
+    intent.current = {uid:props.currentUser.uid, suppressedNonce:props.composeNonce};
+  }
+  const composeNonce = props.composeNonce === intent.current.suppressedNonce ? 0 : props.composeNonce;
+  return <CalendarViewBody key={props.currentUser.uid} {...props} composeNonce={composeNonce} />;
 };

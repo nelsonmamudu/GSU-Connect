@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { topModal, useDialogFocus } from '../../lib/dialogFocus';
 import { Download, Volume2, X } from 'lucide-react';
 import { type ChatMessage, REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '../../types';
 import { getSignedChatFileUrl } from '../../services/supabaseService';
 import { downloadDataUrl } from '../../utils/fileHelpers';
 import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
+import { OverlayPortal } from '../ui/OverlayPortal';
 import { VoiceNotePlayer } from '../VoiceNotePlayer';
 import { SignedChatImage } from './chatMedia';
 
@@ -217,8 +219,24 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
   onClose,
   onDownloadError,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, dialogRef);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && topModal() === dialogRef.current) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
+    <OverlayPortal>
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Image preview"
@@ -271,5 +289,6 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
         )}
       </div>
     </div>
+    </OverlayPortal>
   );
 };

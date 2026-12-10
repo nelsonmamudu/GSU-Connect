@@ -1,3 +1,6 @@
+import { ListGroup } from './ui/ListGroup';
+import { useChatDraft } from '../lib/chatDraft';
+import { ChatAttachSheet } from './chats/ChatAttachSheet';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
@@ -278,7 +281,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [groupInfoTab, setGroupInfoTab] = useState<'members' | 'media' | 'settings'>('members');
   const [groupMemberQuery, setGroupMemberQuery] = useState('');
   const [groupMemberDocs, setGroupMemberDocs] = useState<ChatMember[]>([]);
+  const [groupMembersLoading, setGroupMembersLoading] = useState(false);
+  const [groupMembersError, setGroupMembersError] = useState<string | null>(null);
+  const [groupMembersRetry, setGroupMembersRetry] = useState(0);
   const [groupInfoDmBusyUid, setGroupInfoDmBusyUid] = useState<string | null>(null);
+  const groupInfoDmRequestRef = useRef(0);
+  useEffect(() => {
+    if (!groupInfoOpen) {
+      setGroupInfoTab('members');
+      setGroupMemberQuery('');
+      groupInfoDmRequestRef.current += 1;
+      setGroupInfoDmBusyUid(null);
+    }
+    return () => { groupInfoDmRequestRef.current += 1; };
+  }, [groupInfoOpen, activeChatId]);
   const [viewOncePhoto, setViewOncePhoto] = useState(false);
   const [viewOnceVoice, setViewOnceVoice] = useState(false);
   const [openingViewOnceMsgId, setOpeningViewOnceMsgId] = useState<string | null>(null);
@@ -310,7 +326,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [roomReloadKey, setRoomReloadKey] = useState(0);
-  const [draft, setDraft] = useState('');
+  const [messageDraft, setMessageDraft] = useChatDraft(currentUser.uid, activeChatId);
+  const [editDraft, setEditDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [chatPinNotice, setChatPinNotice] = useState<string | null>(null);
   const [pinningChatId, setPinningChatId] = useState<string | null>(null);
@@ -318,7 +335,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [starringMsgId, setStarringMsgId] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  const draft = editingMessage ? editDraft : messageDraft;
+  const setDraft = editingMessage ? setEditDraft : setMessageDraft;
+  const currentChatIdRef = useRef(activeChatId);
+  currentChatIdRef.current = activeChatId;
+  const currentEditIdRef = useRef<string | null>(null);
+  currentEditIdRef.current = editingMessage?.id || null;
   const [savingEdit, setSavingEdit] = useState(false);
+  const editSaveTokenRef = useRef(0);
   const [confirmDeleteMsg, setConfirmDeleteMsg] = useState<ChatMessage | null>(null);
   const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
   const [forwardingChatId, setForwardingChatId] = useState<string | null>(null);
@@ -425,6 +449,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [radarExamTitleDraft, setRadarExamTitleDraft] = useState('');
   const [radarExamAtDraft, setRadarExamAtDraft] = useState('');
   const [radarSaving, setRadarSaving] = useState(false);
+  const radarLock = useRef(false);
   const [radarFormError, setRadarFormError] = useState<string | null>(null);
   const [previewFile, setPreviewFile] = useState<PreviewFileTarget | null>(null);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
@@ -435,7 +460,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const isNearBottomRef = useRef(true);
   const prevMessageCountRef = useRef(0);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const composerInputRef = useRef<HTMLInputElement | null>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const msgRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const highlightTimerRef = useRef<number | null>(null);
   const reportTimerRef = useRef<number | null>(null);
@@ -568,7 +593,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const handleSaveRadar = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeChat || activeChat.type === 'dm' || radarSaving) return;
+    if (!activeChat || activeChat.type === 'dm' || !canBroadcastRadar || radarLock.current) return;
+    radarLock.current = true;
     setRadarFormError(null);
     setRadarSaving(true);
     try {
@@ -584,12 +610,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     } catch (err) {
       setRadarFormError(err instanceof Error ? err.message : 'Could not broadcast live radar update.');
     } finally {
+      radarLock.current = false;
       setRadarSaving(false);
     }
   };
 
   const handleClearRadar = async () => {
-    if (!activeChat || activeChat.type === 'dm' || radarSaving) return;
+    if (!activeChat || activeChat.type === 'dm' || !canBroadcastRadar || radarLock.current) return;
+    radarLock.current = true;
     setRadarFormError(null);
     setRadarSaving(true);
     try {
@@ -598,6 +626,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     } catch (err) {
       setRadarFormError(err instanceof Error ? err.message : 'Could not clear radar status.');
     } finally {
+      radarLock.current = false;
       setRadarSaving(false);
     }
   };
@@ -908,7 +937,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return true;
     }
     if (groupInfoOpen) {
-      setGroupInfoOpen(false);
+      if (groupInfoTab !== 'members') setGroupInfoTab('members');
+      else setGroupInfoOpen(false);
       return true;
     }
     if (eventModalOpen) {
@@ -920,7 +950,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return true;
     }
     if (radarModalOpen) {
-      setRadarModalOpen(false);
+      if (!radarLock.current) setRadarModalOpen(false);
       return true;
     }
     if (starredModalOpen) {
@@ -989,14 +1019,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   useEffect(() => {
     setSendError(null);
-    // A draft belongs to the conversation it was typed in; never carry it across.
-    setDraft('');
+    // Text drafts are independently restored per conversation by useChatDraft.
+    setEditDraft('');
     setMessagesError(null);
     setExpandedReceiptMsgId(null);
     setActionSheetMsgId(null);
-    setActionSheetMsgId(null);
     setReplyingTo(null);
     setEditingMessage(null);
+    editSaveTokenRef.current += 1;
+    setSavingEdit(false);
     setConfirmDeleteMsg(null);
     setSwipeOffset(null);
     setHighlightedMsgId(null);
@@ -1013,6 +1044,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setInChatSearchActiveIdx(0);
     setGroupInfoOpen(false);
     setGroupInfoTab('members');
+    setGroupMemberQuery('');
     setGroupMemberDocs([]);
     setEventModalOpen(false);
     setContactModalOpen(false);
@@ -1214,6 +1246,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   }, [messages.length, activeChatId, jumpToMessage, internalJumpTarget, currentUser.uid, messages]);
 
+  useEffect(() => {
+    const input = composerInputRef.current;
+    if (!input) return;
+    const resize = () => {
+      input.style.height = '0px';
+      const cap = Math.max(44, Math.min(144, window.innerHeight * 0.25));
+      input.style.height = `${Math.min(cap, Math.max(44, input.scrollHeight))}px`;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [draft, activeChatId]);
+
   const handleDraftChange = (nextValue: string) => {
     setDraft(nextValue);
     if (!activeChat || isDmBlocked) return;
@@ -1256,36 +1301,46 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         setDraft('');
         return;
       }
+      const editChatId = activeChat.id;
+      const editMessageId = editingMessage.id;
+      const saveToken = ++editSaveTokenRef.current;
       setSavingEdit(true);
       setSendError(null);
       try {
-        await editTextMessage(activeChat.id, editingMessage.id, trimmed);
+        await editTextMessage(editChatId, editMessageId, trimmed);
+        if (saveToken !== editSaveTokenRef.current || currentChatIdRef.current !== editChatId || currentEditIdRef.current !== editMessageId) return;
         setEditingMessage(null);
         setDraft('');
         stopTypingForChat(activeChat.id);
       } catch (err) {
+        if (saveToken !== editSaveTokenRef.current || currentChatIdRef.current !== editChatId || currentEditIdRef.current !== editMessageId) return;
         setSendError(
           err instanceof Error
             ? err.message
             : 'Message could not be edited (15-minute window may have expired).'
         );
       } finally {
-        setSavingEdit(false);
+        if (saveToken === editSaveTokenRef.current) setSavingEdit(false);
       }
       return;
     }
 
     const textToSend = draft;
-    const replyTarget = activeReplyTarget;
     haptic('medium');
+    const targetChatId = activeChat.id;
+    const replyMessage = replyingTo;
+    const replyTarget = activeReplyTarget;
     setDraft('');
     setReplyingTo(null);
     setSendError(null);
     stopTypingForChat(activeChat.id);
     sendMessage(activeChat.id, currentUser, textToSend, replyTarget).catch((err) => {
       console.error('Failed to send message:', err);
-      setDraft((prev) => (prev ? prev : textToSend));
-      setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
+      setMessageDraft((prev) => (prev ? prev : textToSend));
+      if (currentChatIdRef.current === targetChatId) {
+        setReplyingTo((previous) => previous || replyMessage);
+        setSendError(err instanceof Error ? err.message : 'Message could not be sent.');
+      }
     });
   };
 
@@ -1381,8 +1436,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     try {
       await forwardMessage(targetChatId, currentUser, msg);
       haptic('success');
-    } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not forward that message.');
     } finally {
       setForwardingChatId(null);
     }
@@ -1392,20 +1445,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     if (msg.deletedAt || pendingMessageIds.has(msg.id)) return;
     setEditingMessage(null);
     setActionSheetMsgId(null);
-    setActionSheetMsgId(null);
     setReplyingTo(msg);
-    window.setTimeout(() => composerInputRef.current?.focus(), 40);
+    const chatId = activeChatId;
+    window.setTimeout(() => {
+      if (currentChatIdRef.current === chatId) composerInputRef.current?.focus();
+    }, 40);
   };
 
   const startEditMessage = (msg: ChatMessage) => {
     if (msg.deletedAt || pendingMessageIds.has(msg.id)) return;
     setReplyingTo(null);
     setActionSheetMsgId(null);
-    setActionSheetMsgId(null);
     setAttachmentMenuOpen(false);
     setEditingMessage(msg);
-    setDraft(msg.text);
-    window.setTimeout(() => composerInputRef.current?.focus(), 40);
+    setEditDraft(msg.text);
+    const chatId = activeChatId;
+    window.setTimeout(() => {
+      if (currentChatIdRef.current === chatId) composerInputRef.current?.focus();
+    }, 40);
   };
 
   const handleToggleStarMessage = async (msg: ChatMessage) => {
@@ -1460,6 +1517,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     if (pinningChatId === chatId) return;
     setPinningChatId(chatId);
     setChatPinNotice(null);
+    setSendError(null);
     try {
       await togglePinChatForUser(currentUser.uid, chatId, pinnedChatIds);
     } catch (err) {
@@ -2172,23 +2230,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   }, [isDmBlocked, activeChatId]);
 
-  useEffect(() => {
-    if (!attachmentMenuOpen) return;
-    const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-attachment-area="true"]')) return;
-      setAttachmentMenuOpen(false);
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAttachmentMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [attachmentMenuOpen]);
 
   const activeTypers = useMemo(() => {
     return typingStatuses
@@ -2244,11 +2285,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setGroupMemberDocs([]);
       return;
     }
+    setGroupMembersLoading(true);
+    setGroupMembersError(null);
     const unsub = subscribeToGroupMembers(activeChat.id, userMap, (members) => {
       setGroupMemberDocs(members);
+      setGroupMembersLoading(false);
+      setGroupMembersError(null);
+    }, (error) => {
+      setGroupMembersLoading(false);
+      setGroupMembersError(error);
     });
     return () => unsub();
-  }, [groupInfoOpen, activeChat, userMap]);
+  }, [groupInfoOpen, activeChat?.id, userMap, groupMembersRetry]);
 
   const groupInfoMembers = useMemo(() => {
     if (!activeChat || activeChat.type === 'dm') return [];
@@ -2529,15 +2577,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       createdAt: null,
     };
     setGroupInfoDmBusyUid(memberUid);
+    const sourceChatId = activeChatId;
+    const request = ++groupInfoDmRequestRef.current;
     try {
       const dmId = await openOrCreateDmChat(currentUser, targetUser);
+      if (request !== groupInfoDmRequestRef.current || currentChatIdRef.current !== sourceChatId) return;
       setGroupInfoOpen(false);
       refreshChatsNow();
       onSelectChat(dmId);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Could not open direct message.');
+      if (request === groupInfoDmRequestRef.current && currentChatIdRef.current === sourceChatId) setSendError(err instanceof Error ? err.message : 'Could not open direct message.');
     } finally {
-      setGroupInfoDmBusyUid(null);
+      if (request === groupInfoDmRequestRef.current) setGroupInfoDmBusyUid(null);
     }
   };
 
@@ -2924,6 +2975,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const handleToggleMuteChat = async (chatId: string) => {
     if (mutingChatId) return;
     const nextMuted = !mutedChatIds.has(chatId);
+    setSendError(null);
     setMutingChatId(chatId);
     setMutedChatIds((prev) => {
       const next = new Set(prev);
@@ -3148,12 +3200,28 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         )}
 
-        {/* Filter chips: selected is ink, Radar uses Alert Coral. They wrap so
-            the last chip is never clipped on a narrow phone. */}
+        {/* Final: one horizontally scrollable filter strip, including at XL
+            text. Keyboard navigation reveals off-screen chips without shrinking
+            their touch targets or overflowing the page. Radar stays distinct. */}
         <div
           role="tablist"
           aria-label="Filter conversations"
-          className="flex flex-wrap items-center gap-2 py-0.5"
+          className="no-scrollbar -mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-1"
+          onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+            const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+            if (index < 0) return;
+            event.preventDefault();
+            const next = event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? tabs.length - 1
+                : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+            tabs[next].focus({ preventScroll: true });
+            tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            tabs[next].click();
+          }}
         >
           {filterChips.map((chip) => {
             const active = listFilter === chip.id;
@@ -3163,12 +3231,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 key={chip.id}
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 type="button"
                 onClick={() => {
                   haptic('light');
                   setListFilter(chip.id);
                 }}
-                className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+                className={`gx-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${
                   active
                     ? isRadar
                       ? 'bg-coral-fill text-white'
@@ -3728,7 +3797,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               title={getChatDisplayTitle(activeChat)}
               subtitle="Conversation settings"
             >
-              <div className="space-y-1">
+              <ListGroup label="Conversation actions">
                 <button
                   type="button"
                   onClick={() => {
@@ -3736,7 +3805,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     setInChatSearchOpen(true);
                     setInChatSearchQuery('');
                   }}
-                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken sm:hidden"
+                  className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken sm:hidden"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                     <Search className="h-4 w-4" aria-hidden="true" />
@@ -3750,7 +3819,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       setThreadMenuOpen(false);
                       openRadarModal();
                     }}
-                    className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken xl:hidden"
+                    className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken xl:hidden"
                   >
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                       <Radio className="h-4 w-4" aria-hidden="true" />
@@ -3765,7 +3834,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       setThreadMenuOpen(false);
                       setGroupInfoOpen(true);
                     }}
-                    className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken"
+                    className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken"
                   >
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                       <Info className="h-4 w-4" aria-hidden="true" />
@@ -3780,7 +3849,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     void handleTogglePinChat(activeChat.id);
                   }}
                   disabled={pinningChatId === activeChat.id}
-                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken disabled:opacity-50"
+                  className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken disabled:opacity-50"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                     <Pin
@@ -3797,7 +3866,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     void handleToggleMuteChat(activeChat.id);
                   }}
                   disabled={mutingChatId === activeChat.id}
-                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken disabled:opacity-50"
+                  className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken disabled:opacity-50"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                     {mutedChatIds.has(activeChat.id) ? (
@@ -3815,7 +3884,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     handleArchiveChat(activeChat.id, true);
                     onSelectChat(null);
                   }}
-                  className="flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold text-ink hover:bg-sunken"
+                  className="gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium text-ink hover:bg-sunken"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
                     <Archive className="h-4 w-4" aria-hidden="true" />
@@ -3830,7 +3899,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       setThreadMenuOpen(false);
                       void handleToggleBlock();
                     }}
-                    className={`flex min-h-[52px] w-full items-center gap-3 rounded-[18px] px-3 text-left text-[15px] font-semibold disabled:opacity-50 ${
+                    className={`gx-list-row min-h-[52px] w-full text-left text-[16px] font-medium disabled:opacity-50 ${
                       iBlockedDm ? 'text-ink hover:bg-sunken' : 'text-coral-ink hover:bg-coral-soft'
                     }`}
                   >
@@ -3848,7 +3917,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     {iBlockedDm ? 'Unblock this member' : 'Block this member'}
                   </button>
                 )}
-              </div>
+              </ListGroup>
             </GlassSheet>
 
             {/* In-Chat Keyword Search Bar — all controls ≥44px */}
@@ -4240,13 +4309,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }}
                       className={`flex flex-col transition-colors duration-500 ${
                         isMine ? 'items-end' : 'items-start'
-                      } ${isFirstInRun ? 'mt-3' : 'mt-1'} ${
+                      } ${isFirstInRun ? 'mt-2' : 'mt-[3px]'} ${
                         isHighlighted ? 'rounded-[20px] bg-brand-soft p-1.5 -mx-1.5' : ''
                       }`}
                     >
                       <div
-                        className={`flex max-w-[82%] items-start gap-1.5 ${
-                          !isMine && activeChat.type !== 'dm' ? '' : 'max-w-[78%]'
+                        className={`flex min-w-0 items-start gap-1.5 ${
+                          !isMine && activeChat.type !== 'dm' ? 'max-w-[88%]' : 'max-w-[78%]'
                         }`}
                       >
                         {!isMine && activeChat.type !== 'dm' && (() => {
@@ -4287,6 +4356,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         )}
 
                         <div
+                          data-chat-bubble={msg.id}
+                          role="group"
+                          tabIndex={isMsgPending || isDeleted ? -1 : 0}
+                          aria-label={`Message from ${isMine ? 'you' : msg.senderName}: ${getMessageSnippet(msg).slice(0, 160)}`}
+                          aria-haspopup="dialog"
+                          aria-keyshortcuts="Enter Shift+F10"
+                          onKeyDown={(event) => {
+                            if (event.target !== event.currentTarget || isMsgPending || isDeleted) return;
+                            if (event.key === 'Enter' || event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                              event.preventDefault();
+                              setActionSheetMsgId(msg.id);
+                            }
+                          }}
                           style={
                             dragOffset > 0
                               ? { transform: `translateX(${dragOffset}px)`, transition: 'none' }
@@ -4346,10 +4428,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji);
                             }
                           }}
-                          className={`relative max-w-full select-text rounded-[18px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.32] ${
+                          className={`relative max-w-full select-text rounded-[20px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
                             isMine
-                              ? `gx-bubble-me ${isFirstInRun ? 'gx-tail-me rounded-tr-[4px]' : ''}`
-                              : `gx-bubble-them text-ink ${isFirstInRun ? 'gx-tail-them rounded-tl-[4px]' : ''}`
+                              ? 'gx-bubble-me'
+                              : 'gx-bubble-them text-ink'
                           } ${actionSheetMsgId === msg.id ? 'ring-2 ring-focus' : ''}`}
                         >
                           {!isMine && activeChat.type !== 'dm' && showSenderName && (() => {
@@ -4562,7 +4644,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 getFilePreviewKind(msg.mimeType, msg.fileName, msg.mediaData)
                               );
                               return (
-                                <div className="space-y-2 pt-0.5 min-w-[220px] max-w-[300px]">
+                                <div className="space-y-2 pt-0.5 min-w-0 max-w-[300px]">
                                   <div
                                     className={`rounded-xl p-2.5 flex items-center gap-2 border ${
                                       isMine
@@ -4662,7 +4744,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             })()
                           ) : msg.messageType === 'event' && msg.eventTitle ? (
                             <div
-                              className={`min-w-[225px] max-w-[300px] rounded-xl p-3 space-y-2 border ${
+                              className={`min-w-0 max-w-[300px] rounded-xl p-3 space-y-2 border ${
                                 isMine
                                   ? 'bg-brand-strong/50 border-white/20'
                                   : 'border-gold/30 bg-gold-soft'
@@ -4727,7 +4809,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             </div>
                           ) : msg.messageType === 'contact' && msg.contactName ? (
                             <div
-                              className={`min-w-[225px] max-w-[300px] rounded-xl p-3 space-y-2.5 border ${
+                              className={`min-w-0 max-w-[300px] rounded-xl p-3 space-y-2.5 border ${
                                 isMine
                                   ? 'bg-brand-strong/50 border-white/20'
                                   : 'bg-sunken border-line'
@@ -4834,7 +4916,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               }
 
                               return (
-                                <div className="min-w-[230px] sm:min-w-[270px] space-y-2.5 pt-0.5">
+                                <div className="min-w-0 sm:min-w-[270px] space-y-2.5 pt-0.5">
                                   <div className="flex items-start gap-2">
                                     <BarChart3
                                       className={`w-4 h-4 mt-0.5 shrink-0 ${
@@ -4919,7 +5001,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               );
                             })()
                           ) : (
-                            <p className="whitespace-pre-wrap break-words text-[16px] leading-[1.32]">
+                            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[16px] leading-[1.3]">
                               {renderHighlightedText(msg.text)}
                             </p>
                           )}
@@ -5149,7 +5231,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             )}
 
-            {/* §08 Composer — floats 30px above bottom on phones; mic morphs to send */}
+            {/* Final: floating 44px composer; grows for multiline drafts. */}
             {focusQuiet ? (
               <div className="mx-3 mb-4 space-y-1 rounded-[24px] border border-line bg-surface p-4 text-center sm:mx-4">
                 <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-brand-ink">
@@ -5179,7 +5261,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 )}
               </div>
             ) : recordingPhase === 'recording' ? (
-              <div className="relative flex w-full min-w-0 items-center gap-2 px-3 pb-[max(1.875rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
+              <div className="relative flex w-full min-w-0 items-center gap-2 px-3 pb-[max(14px,env(safe-area-inset-bottom,0px))] pt-1.5 sm:px-4 sm:pb-4">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -5286,87 +5368,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             ) : (
               <div className="relative shrink-0 px-3 pb-[max(1.875rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
-                {/* `+` popover above the composer: Photo / Camera / Document / Poll / Event / Contact */}
-                {attachmentMenuOpen && !editingMessage && (
-                  <div
-                    data-attachment-area="true"
-                    role="menu"
-                    aria-label="Attach to message"
-                    className="glass-pop sheet-rise absolute bottom-[calc(100%-0.25rem)] left-3 z-30 w-[232px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[26px] p-1.5 sm:left-4"
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      {[
-                        {
-                          key: 'photo',
-                          label: 'Photo',
-                          icon: <ImageIcon className="h-5 w-5" aria-hidden="true" />,
-                          tone: 'bg-pink-soft text-[#9c1c50] dark:text-pink',
-                          onPick: () => galleryInputRef.current?.click(),
-                        },
-                        {
-                          key: 'camera',
-                          label: 'Camera',
-                          icon: <Camera className="h-5 w-5" aria-hidden="true" />,
-                          tone: 'bg-brand-soft text-brand-ink',
-                          onPick: () => cameraInputRef.current?.click(),
-                        },
-                        {
-                          key: 'document',
-                          // Prototype labels this 'File' — it takes any upload,
-                          // not only documents, so the wider word is the honest one.
-                          label: 'File',
-                          icon: <FileText className="h-5 w-5" aria-hidden="true" />,
-                          tone: 'bg-sky-soft text-sky-ink',
-                          onPick: () => documentInputRef.current?.click(),
-                        },
-                        ...(activeChat.type !== 'dm'
-                          ? [
-                              {
-                                key: 'poll',
-                                label: 'Poll',
-                                icon: <BarChart3 className="h-5 w-5" aria-hidden="true" />,
-                                tone: 'bg-gold-soft text-gold-ink',
-                                onPick: () => openPollCreator(),
-                              },
-                            ]
-                          : []),
-                        {
-                          key: 'event',
-                          label: 'Event',
-                          icon: <CalendarDays className="h-5 w-5" aria-hidden="true" />,
-                          tone: 'bg-coral-soft text-coral-ink',
-                          onPick: () => openEventCreator(),
-                        },
-                        {
-                          key: 'contact',
-                          label: 'Contact',
-                          icon: <Contact className="h-5 w-5" aria-hidden="true" />,
-                          tone: 'bg-sunken text-ink',
-                          onPick: () => openContactPicker(),
-                        },
-                      ].map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            haptic('light');
-                            setAttachmentMenuOpen(false);
-                            item.onPick();
-                          }}
-                          className="gx-press flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-2.5 py-1.5 text-left hover:bg-sunken/70"
-                        >
-                          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${item.tone}`}>
-                            {item.icon}
-                          </span>
-                          <span className="text-[15px] font-semibold text-ink">{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <form onSubmit={handleSend} className="flex w-full min-w-0 items-center gap-2">
+                <form onSubmit={handleSend} aria-label="Message composer" className="flex w-full min-w-0 items-end gap-2">
                   {!editingMessage && (
                     <button
                       type="button"
@@ -5377,10 +5379,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }}
                       aria-label={attachmentMenuOpen ? 'Close attachment menu' : 'Attach photo, document, poll, event or contact'}
                       aria-expanded={attachmentMenuOpen}
-                      className={`gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line transition-colors ${
+                      aria-haspopup="dialog"
+                      className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors ${
                         attachmentMenuOpen
-                          ? 'bg-ink text-bg'
-                          : 'bg-surface text-ink'
+                          ? 'bg-tint-bg text-brand'
+                          : 'glass text-ink'
                       }`}
                     >
                       <Plus
@@ -5392,16 +5395,25 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </button>
                   )}
 
-                  <div className="glass flex min-h-[48px] min-w-0 flex-1 items-center rounded-full px-4 focus-within:border-focus">
-                    <input
+                  <div className="glass flex min-h-[44px] min-w-0 flex-1 items-end rounded-[22px] pl-4 pr-1 focus-within:border-focus">
+                    <textarea
                       ref={composerInputRef}
-                      type="text"
+                      rows={1}
+                      disabled={Boolean(editingMessage && savingEdit)}
                       value={draft}
                       onChange={(e) => {
                         handleDraftChange(e.target.value);
                         if (attachmentMenuOpen) setAttachmentMenuOpen(false);
                       }}
                       maxLength={2000}
+                      onKeyDown={(event) => {
+                        // Enter sends; Shift+Enter adds a line. Never submit an
+                        // unfinished IME composition (keyCode 229 on older WebViews).
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
+                          event.preventDefault();
+                          event.currentTarget.form?.requestSubmit();
+                        }
+                      }}
                       // Prototype wording: the composer names who you are
                       // answering, so 'Message' becomes 'Reply to Ibrahim…' in a
                       // direct chat and names the room in a class room.
@@ -5422,8 +5434,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             })()
                       }
                       aria-label="Message"
-                      className="h-[46px] w-full min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
+                      className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[16px] leading-[1.4] text-ink placeholder:text-ink-3 focus:outline-none"
                     />
+                    {!editingMessage && (
+                      <button type="button" onClick={() => cameraInputRef.current?.click()} aria-label="Take a photo" className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
+                        <Camera className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
 
                   {editingMessage ? (
@@ -5432,7 +5449,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       disabled={savingEdit || !draft.trim()}
                       onClick={() => haptic('light')}
                       aria-label="Save edited message"
-                      className="gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-on-brand disabled:opacity-50"
+                      className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-50"
                     >
                       <Check className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -5441,7 +5458,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       type="submit"
                       onClick={() => haptic('light')}
                       aria-label="Send message"
-                      className="gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-on-brand"
+                      className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand"
                     >
                       <Send className="h-5 w-5 -translate-x-[1px]" aria-hidden="true" />
                     </button>
@@ -5455,7 +5472,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }}
                       disabled={sendingVoice}
                       aria-label="Record voice note"
-                      className="gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand text-on-brand disabled:opacity-40"
+                      className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-40"
                     >
                       <Mic className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -5466,6 +5483,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </>
         )}
       </div>
+
+      <ChatAttachSheet
+        open={Boolean(attachmentMenuOpen && activeChat && !editingMessage && !isDmBlocked)}
+        group={activeChat?.type !== 'dm'}
+        onClose={() => setAttachmentMenuOpen(false)}
+        onPhoto={() => galleryInputRef.current?.click()}
+        onCamera={() => cameraInputRef.current?.click()}
+        onFile={() => documentInputRef.current?.click()}
+        onPoll={openPollCreator}
+        onEvent={openEventCreator}
+        onContact={openContactPicker}
+      />
 
       {/* Report Message Sheet */}
       {reportingMessage && (
@@ -5500,7 +5529,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onBrowsePeople={onBrowsePeople}
           onOpenAnnouncements={onOpenAnnouncements}
           onSelectChat={onSelectChat}
-          onError={setSendError}
           onClose={() => {
             setNewChatOpen(false);
             setNewChatQuery('');
@@ -5694,6 +5722,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           groupInfoMembers={groupInfoMembers}
           activeGroupOnlineCount={activeGroupOnlineCount}
           groupInfoDmBusyUid={groupInfoDmBusyUid}
+          membersLoading={groupMembersLoading}
+          membersError={groupMembersError}
+          onRetryMembers={() => setGroupMembersRetry(value => value + 1)}
+          muting={mutingChatId === activeChat.id}
+          pinning={pinningChatId === activeChat.id}
+          error={sendError || chatPinNotice}
           groupHubData={groupHubData}
           isMuted={mutedChatIds.has(activeChat.id)}
           isPinned={pinnedChatSet.has(activeChat.id)}

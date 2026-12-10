@@ -22,6 +22,7 @@ import {
 } from '../../types';
 import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
+import { ListGroup } from '../ui/ListGroup';
 import { normaliseReactions } from './chatMedia';
 
 type MessageReactionEmoji = (typeof MESSAGE_REACTIONS)[number]['emoji'];
@@ -80,7 +81,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
           ? 'Your message'
           : actionSheetMsg?.senderName || 'Message'
       }
-      subtitle={actionSheetMsg ? getMessageSnippet(actionSheetMsg) : undefined}
+      subtitle={actionSheetMsg ? getMessageSnippet(actionSheetMsg).slice(0, 140) : undefined}
     >
       {actionSheetMsg &&
         activeChat &&
@@ -90,6 +91,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
           const msgMs = msg.createdAt?.toMillis() ?? 0;
           const canEdit =
             !msg.deletedAt &&
+            !isDmBlocked &&
             !pendingMessageIds.has(msg.id) &&
             mine &&
             (!msg.messageType || msg.messageType === 'text') &&
@@ -223,9 +225,9 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
             <div className="space-y-3">
               {!isDmBlocked && !msg.deletedAt && (
                 <div
-                  role="toolbar"
+                  role="group"
                   aria-label="React to message"
-                  className="flex items-center justify-between gap-1 rounded-[24px] border border-line bg-surface p-1.5"
+                  className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1.5"
                 >
                   {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                     const selected = myReaction === emoji;
@@ -237,6 +239,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                           haptic('light');
                           onToggleReaction(msg.id, emoji);
                         }}
+                        onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })}
                         title={selected ? `Remove ${label}` : label}
                         aria-label={
                           selected
@@ -244,7 +247,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                             : `React with ${label}`
                         }
                         aria-pressed={selected}
-                        className={`grid h-11 min-w-11 flex-1 place-items-center rounded-full text-[22px] transition-colors ${
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[22px] transition-colors ${
                           selected
                             ? 'bg-brand-soft ring-1 ring-brand/40'
                             : 'hover:bg-sunken'
@@ -257,7 +260,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                 </div>
               )}
 
-              <div className="space-y-1">
+              <ListGroup plain label="Message actions">
                 {rows.map((row) => (
                   <button
                     key={row.key}
@@ -267,25 +270,17 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                       haptic('light');
                       row.onClick();
                     }}
-                    className={`flex min-h-[52px] w-full items-center gap-3.5 rounded-[18px] px-3 text-left text-[15px] font-semibold disabled:opacity-50 ${
+                    className={`gx-list-row min-h-[52px] text-[16px] disabled:opacity-50 ${
                       row.destructive
                         ? 'text-coral-ink hover:bg-coral-soft'
                         : 'text-ink hover:bg-sunken'
                     }`}
                   >
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-                        row.destructive
-                          ? 'bg-coral-soft text-coral-ink'
-                          : 'bg-sunken text-ink-2'
-                      }`}
-                    >
-                      {row.icon}
-                    </span>
-                    {row.label}
+                    <span className="min-w-0 flex-1 break-words">{row.label}</span>
+                    <span aria-hidden="true" className="shrink-0">{row.icon}</span>
                   </button>
                 ))}
-              </div>
+              </ListGroup>
             </div>
           );
         })()}

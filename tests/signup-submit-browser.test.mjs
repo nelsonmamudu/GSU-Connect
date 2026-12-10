@@ -1,3 +1,4 @@
+import {mkdir} from 'node:fs/promises';
 // Sign-up step 3 (proof + consent) → submit → pending gate, in Chromium.
 // Covers the happy path and the three failure paths for the submit button the
 // wizard ends on. The only auth server is a local http double; Chromium is
@@ -146,6 +147,7 @@ async function fillStep1(page) {
   await page.getByRole('combobox', {name: 'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name: /Computer Science/}).click();
   await page.locator('#student-level-group label', {hasText: '200L'}).first().click();
+  await batch4Shot(page,'signup-details');
   await page.getByRole('button', {name: 'Continue'}).click();
   await page.getByRole('heading', {name: 'Secure it'}).waitFor();
 }
@@ -154,8 +156,10 @@ async function fillStep2(page) {
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
   await page.locator('#confirmPassword').fill('CedarRiver2048');
+  await batch4Shot(page,'signup-secure');
   await page.getByRole('button', {name: 'Continue'}).click();
   await page.getByRole('heading', {name: 'Verify you'}).waitFor();
+  await batch4Shot(page,'signup-proof');
 }
 
 async function reachStep3(page, base) {
@@ -218,6 +222,7 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   // proof that was attached.
   await page.getByRole('button', {name: 'Sign in to continue'}).click();
   await page.getByRole('heading', {name: 'Waiting for Approval'}).waitFor({state: 'visible', timeout: 10000});
+  await batch4Shot(page,'gate-proof-received');
 });
 
 test('Step 3 submit with the proof upload failing still creates the account and offers retry with data kept', async t => {
@@ -285,3 +290,5 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
   assert.equal(await page.locator('#fullName').inputValue(), 'Amina Bello Musa');
   assert.equal(await page.locator('#idNumber').inputValue(), 'UG25/QAT/9101');
 });
+
+async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}

@@ -112,6 +112,8 @@ export interface PushedRoutesProps {
   onNavigate: (tab: AppTab) => void;
   onShellBack: () => void;
   onOpenPost: (postId: string) => void;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
   onOpenSearchPost: (postId: string) => void;
   onReplyCountChange: (postId: string, count: number) => void;
   onComposePost: () => void;
@@ -269,6 +271,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     return (
       <React.Suspense fallback={<Fallback label="Loading search…" />}>
         <LazySearchScreen
+          initialQuery={p.searchQuery}
+          onQueryChange={p.onSearchQueryChange}
           currentUser={currentUser}
           approvedUsers={approvedUsers}
           announcements={p.myAnnouncements}

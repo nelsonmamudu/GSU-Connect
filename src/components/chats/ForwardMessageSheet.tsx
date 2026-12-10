@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check, Forward, Search, Users } from 'lucide-react';
 import { GlassSheet } from '../ui/Glass';
 import type { ChatMessage } from '../../types';
@@ -47,6 +47,10 @@ export const ForwardMessageSheet: React.FC<ForwardMessageSheetProps> = ({
   onClose,
 }) => {
   const [query, setQuery] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const generation = useRef(0);
+  const messageId = useRef(message?.id);
+  if (messageId.current !== message?.id) { messageId.current = message?.id; generation.current += 1; }
   const [sentTo, setSentTo] = useState<{ id: string; title: string } | null>(null);
 
   const rows = useMemo(() => {
@@ -61,15 +65,23 @@ export const ForwardMessageSheet: React.FC<ForwardMessageSheetProps> = ({
   }, [targets, message, query]);
 
   const handlePick = async (chatId: string, title: string) => {
-    await onForward(chatId);
-    setSentTo({ id: chatId, title });
+    const token = generation.current;
+    setError(null);
+    try {
+      await onForward(chatId);
+      if (token === generation.current) setSentTo({ id: chatId, title });
+    } catch (err) {
+      if (token === generation.current) setError(err instanceof Error ? err.message : 'Could not forward that message. Try again.');
+    }
   };
 
   return (
     <GlassSheet
       open={Boolean(message)}
       onClose={() => {
+        generation.current += 1;
         setSentTo(null);
+        setError(null);
         setQuery('');
         onClose();
       }}
@@ -122,6 +134,7 @@ export const ForwardMessageSheet: React.FC<ForwardMessageSheetProps> = ({
             />
           </label>
 
+          {error && <p role="alert" className="mb-3 rounded-xl bg-coral-soft px-3 py-2 text-sm text-coral-ink">{error}</p>}
           {rows.length === 0 ? (
             <p className="px-1 py-6 text-center text-[15px] text-ink-2">
               {query ? 'No chats match that.' : 'No other chats yet.'}

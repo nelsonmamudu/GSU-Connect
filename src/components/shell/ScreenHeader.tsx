@@ -189,6 +189,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
               } ${barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'}`}
             >
               <span
+                role={isCompact ? 'heading' : undefined}
+                aria-level={isCompact ? 1 : undefined}
                 title={title}
                 aria-label={barSolid ? title : undefined}
                 className="pointer-events-auto max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink"

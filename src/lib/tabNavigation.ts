@@ -113,8 +113,9 @@ export interface ShellNavSnapshot {
   activeTab: AppTab;
   /** Tab to return to when Profile was opened from the avatar. */
   profileReturnTab: PrimaryTab;
-  /** Screen a pushed Post was opened from (Pulse feed or global Search). */
-  postReturnTab?: 'pulse' | 'search';
+  /** Screen a pushed Post was opened from; preserve the pushed stack as well as primary tabs. */
+  noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
+  postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
   /** Tab a Campus push was opened from (Campus toolkit, or Explore → Edit courses). */
   pushReturnTab?: 'campus' | 'explore';
 }
@@ -144,6 +145,7 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     case 'partners':
       return { activeTab: state.pushReturnTab === 'explore' ? 'explore' : 'campus' };
     case 'announcements':
+      return { activeTab: state.noticeReturnTab ?? 'campus' };
     case 'academics':
     case 'timetable':
     case 'calendar':
@@ -153,7 +155,7 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     case 'whispers':
       return { activeTab: 'pulse' };
     case 'post':
-      return { activeTab: state.postReturnTab === 'search' ? 'search' : 'pulse' };
+      return { activeTab: state.postReturnTab ?? 'pulse' };
     case 'profile':
     case 'notifications':
     case 'search':

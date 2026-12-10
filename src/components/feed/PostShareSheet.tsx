@@ -28,7 +28,6 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
   const { saved, reposted, toggleSave, toggleRepost } = usePostEngagement(
     currentUser.uid,
     post?.id ?? '',
-    post?.upvoteCount ?? 0,
   );
   if (!post) return null;
   const isNamed = post.postAs === 'named';
@@ -37,6 +36,7 @@ export const PostShareSheet: React.FC<PostShareSheetProps> = ({
 
   return (
     <ShareSheet
+      key={`${currentUser.uid}:${post.id}`}
       open
       onClose={onClose}
       currentUser={currentUser}

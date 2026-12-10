@@ -487,8 +487,8 @@ async function chapterChats(browser) {
   await shoot(page, '03-04-chats-classes-filter', 'Chats · classes filter', 'Only the class rooms for your cohort.', ['chats', 'filter']);
   await page.getByRole('tab', { name: /^All/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
-  const search = page.getByPlaceholder('Search chats and people');
-  await search.fill('Ibrahim').catch(() => {});
+  const search = page.getByRole('searchbox', { name: 'Search chats by name, department, or matric number', exact: true });
+  await search.fill('Ibrahim');
   await page.waitForTimeout(800);
   await shoot(page, '03-05-chats-search', 'Chats · search', 'Searching matches names, department and matric number.', ['chats', 'search']);
   await search.fill('').catch(() => {});
@@ -544,8 +544,8 @@ async function chapterChats(browser) {
     if (await searchInChat.count() && await searchInChat.isVisible().catch(() => false)) {
       await searchInChat.click();
       await page.waitForTimeout(600);
-      const field = page.getByRole('textbox', { name: /^Search/i }).first();
-      await field.fill('library').catch(() => {});
+      const field = page.getByRole('searchbox', { name: 'Find keywords in this conversation', exact: true });
+      await field.fill('lab');
       await page.waitForTimeout(800);
       await shoot(page, '03-11-chat-search', 'Search inside a conversation', 'Matching messages are highlighted and can be stepped through.', ['chats', 'search']);
       await page.keyboard.press('Escape').catch(() => {});
@@ -824,7 +824,7 @@ async function chapterCampus(browser) {
   // Explore tab — the people directory and search
   await tab(page, 'Explore');
   await shoot(page, '05-12-explore', 'Explore', 'Search above the People / Market / Rides segments, the study buddies rail and the directory.', ['explore']);
-  const exploreSearch = page.getByRole('button', { name: /Name, department or course code/i }).first();
+  const exploreSearch = page.getByRole('button', { name: 'Search people, items, rides', exact: true }).first();
   if (await exploreSearch.count()) {
     await exploreSearch.click().catch(() => {});
     await page.waitForTimeout(1500);
