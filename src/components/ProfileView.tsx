@@ -297,22 +297,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
       </section>
 
-      {/* Final §7.15 stat tiles: centred 22px hairline cards + 28px solid icon tiles */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Prototype §7.15: the three stats are one card split by hairlines, not
+          three separate tiles. One card keeps them reading as a single summary
+          of the person, and gives the numbers room to be the loudest thing on
+          the row instead of competing with an icon each. */}
+      <div className="grid grid-cols-3 divide-x divide-line rounded-[22px] bg-surface py-3.5 ring-[0.5px] ring-line">
         {[
-          { label: 'Day streak', value: String(streakDays), icon: Flame, tone: 'orange' as const },
-          { label: 'Files shared', value: String(filesSharedCount), icon: FileText, tone: 'blue' as const },
-          { label: 'Dept points', value: compactPoints, icon: Star, tone: 'gold' as const },
-        ].map(({ label, value, icon, tone }) => (
-          <div
-            key={label}
-            className="flex flex-col items-center rounded-[22px] bg-surface px-1.5 py-3 text-center ring-[0.5px] ring-line"
-          >
-            <IconTile icon={icon} tone={tone} size="sm" className="!h-7 !w-7 [&_svg]:!h-[15px] [&_svg]:!w-[15px]" />
-            <p className="mt-1.5 font-display text-[20px] font-bold leading-none text-ink tabular-nums">
+          { label: 'Day streak', value: String(streakDays) },
+          { label: 'Files shared', value: String(filesSharedCount) },
+          { label: 'Dept points', value: compactPoints },
+        ].map(({ label, value }) => (
+          <div key={label} className="flex flex-col items-center px-1.5 text-center">
+            <p className="font-display text-[22px] font-bold leading-none text-ink tabular-nums">
               {value}
             </p>
-            <p className="mt-1 truncate text-[12px] text-ink-2">{label}</p>
+            <p className="mt-1.5 truncate text-[12px] text-ink-2">{label}</p>
           </div>
         ))}
       </div>
