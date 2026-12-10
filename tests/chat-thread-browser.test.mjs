@@ -66,7 +66,9 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
       await shot(page,`thread-${settings.width}${settings.dark?'-dark-xl':''}-idle`);
       const field=message(page),before=await field.boundingBox();
       await field.fill('A multiline draft\n'.repeat(12));
-      await page.waitForFunction(e=>e.clientHeight>44,await field.elementHandle());
+      // XL text makes even the one-line field taller than 44px. Wait for
+      // actual draft-driven growth, not that already-true minimum threshold.
+      await page.waitForFunction(({e,before})=>e.getBoundingClientRect().height>before, {e:await field.elementHandle(),before:before.height});
       const after=await field.boundingBox();assert.ok(after.height>before.height&&after.height<=145,'composer grows but stays capped');
       await shot(page,`thread-${settings.width}${settings.dark?'-dark-xl':''}`);
       await field.fill('');
