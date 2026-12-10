@@ -2591,6 +2591,13 @@ function MainApp() {
                   announcements={myAnnouncements}
                   calendarEvents={mergedCalendarEvents}
                   confessions={confessions}
+                  onPostUpvoteChange={(postId, upvoted, upvoteCount) =>
+                    setConfessions((prev) =>
+                      prev.map((post) =>
+                        post.id === postId ? { ...post, upvotedByMe: upvoted, upvoteCount } : post
+                      )
+                    )
+                  }
                   approvedUsers={approvedUsers}
                   isFounder={isFounder}
                   hasMoreConfessions={paginationState.hasMoreConfessions}

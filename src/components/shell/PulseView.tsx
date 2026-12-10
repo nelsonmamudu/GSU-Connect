@@ -53,6 +53,8 @@ interface PulseViewProps {
   onExplore: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
+  /** Keeps the feed's own post list in sync after a like. */
+  onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
   /** Final §7.1: RSVP on an inline campus event toggles Going in Calendar. */
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
   replyCounts?: Record<string, number>;
@@ -82,6 +84,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenCalendar,
   onExplore: _onExplore,
   onOpenPost,
+  onPostUpvoteChange,
   onToggleRsvp,
   replyCounts,
   onReplyCountsChange,
@@ -322,6 +325,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenPost={onOpenPost}
+          onPostUpvoteChange={onPostUpvoteChange}
           chats={chats}
         />
       ) : (
@@ -339,6 +343,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           hideScopeSwitcher
           feedSlot={feedSlot}
           onOpenPost={onOpenPost}
+          onPostUpvoteChange={onPostUpvoteChange}
           chats={chats}
           replyCounts={replyCounts}
           onReplyCountsChange={onReplyCountsChange}

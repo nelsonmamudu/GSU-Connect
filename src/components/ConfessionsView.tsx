@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
+import { DoubleTapHeart } from './feed/DoubleTapHeart';
+import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import {listCommentCounts} from '../services/anonymousComments';
 import {
@@ -86,6 +88,12 @@ import {
 interface ConfessionsViewProps {
   currentUser: AppUser;
   confessions: CampusConfession[];
+  /**
+   * Apply a like/unlike to the feed's own list. `confessions` is owned by the
+   * app shell, so a component-local patch never reached the card and the heart
+   * flicked back to "unliked" after the server round trip.
+   */
+  onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -195,6 +203,7 @@ async function compressImage(file: File): Promise<File> {
 export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   currentUser,
   confessions,
+  onPostUpvoteChange,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -646,6 +655,34 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     }
   };
 
+  /**
+   * Double-tap to like, the way Instagram, X and Threads behave.
+   *
+   * This hook lives here — once, at the top level — rather than inside the card
+   * renderer. That renderer runs inside a `.map()` and returns early for whisper
+   * and shoutout cards, so a hook in there would change the hook count between
+   * posts and between renders. The card tells us which post was tapped and we
+   * decide here whether that post may be liked.
+   */
+  // The post id travels on the tapped element itself (`data-double-tap-target`),
+  // so nothing here depends on state having flushed between the two taps.
+  const doubleTap = useDoubleTap({
+    canFire: (postId) => {
+      if (!postId) return false;
+      // Look the post up in the same list the feed renders from, not in
+      // `mySubmissions` — that only holds the viewer's own posts.
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target || target.status !== 'approved' || target.upvotedByMe) return false;
+      return !myPostIds.has(target.id);
+    },
+    onDoubleTap: (postId) => {
+      if (!postId) return;
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target) return;
+      void handleUpvote(target);
+    },
+  });
+
   const handleUpvote = async (post: CampusConfession) => {
     if (upvotingId || post.status !== 'approved') return;
     setBannerError(null);
@@ -653,6 +690,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     try {
       const { toggleConfessionUpvote } = await import('../services/supabaseService');
       const { upvoted, upvoteCount } = await toggleConfessionUpvote(post.id);
+      onPostUpvoteChange?.(post.id, upvoted, upvoteCount);
       setMySubmissions((prev) =>
         prev.map((p) => (p.id === post.id ? { ...p, upvotedByMe: upvoted, upvoteCount } : p))
       );
@@ -1116,20 +1154,31 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             )}
           </div>
 
+          {/* The photo is deliberately not a link. On Instagram, X and Threads a
+              photo's single tap does nothing precisely so a double tap can like
+              it; here it used to open the post, which navigated away on the
+              first tap and made the double tap impossible to perform. The
+              caption and the comment count still open the post. */}
           {postMedia[post.id] && (
-            <button
-              type="button"
-              onClick={() => openPostDetail(post.id)}
-              aria-label="Open post photo"
-              className="mt-2.5 block w-full overflow-hidden rounded-[18px] text-left"
+            <div
+              className="relative mt-2.5 overflow-hidden rounded-[18px]"
+              ref={doubleTap.surfaceRef}
+              onPointerOver={doubleTap.onSurfacePointerDown}
+              onPointerDown={doubleTap.onSurfacePointerDown}
+              data-double-tap-target={post.id}
             >
               <DataSaverImg
                 src={postMedia[post.id]}
                 displayWidth={640}
-                alt="Attached to campus post"
+                alt="Photo attached to this post"
                 className="aspect-[4/3] w-full object-cover"
               />
-            </button>
+              <DoubleTapHeart
+                visible={doubleTap.heartVisible}
+                burstKey={doubleTap.burstKey}
+                alreadyLiked={hasUpvoted}
+              />
+            </div>
           )}
 
           {post.status === 'approved' ? (
@@ -1231,8 +1280,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     return (
       <article
         key={post.id}
-        className={`overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
+        className={`relative overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
       >
+        <DoubleTapHeart
+          visible={doubleTap.heartVisible}
+          burstKey={doubleTap.burstKey}
+          alreadyLiked={Boolean(post.upvotedByMe)}
+        />
         <div className="flex items-center gap-3 px-4 pt-4">
           {isAnonymous ? (
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted" aria-hidden="true">
@@ -1320,7 +1374,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         </div>
 
         {postMedia[post.id] && (
-          <div className="mt-1">
+          <div
+            className="mt-1"
+            ref={doubleTap.surfaceRef}
+            onPointerOver={doubleTap.onSurfacePointerDown}
+            onPointerDown={doubleTap.onSurfacePointerDown}
+            data-double-tap-target={post.id}
+          >
             <DataSaverImg
               src={postMedia[post.id]}
               displayWidth={640}

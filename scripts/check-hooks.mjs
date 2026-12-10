@@ -13,6 +13,12 @@
  *   1. A hook that runs after a `return` on the same render path.
  *   2. A hook inside a conditional, logical expression, optional chain, loop,
  *      switch case or try/catch.
+ *   3. A hook inside a render helper that the component itself calls — the
+ *      classic `const renderCard = (post) => { useHook(); ... }` inside a map.
+ *      React counts hooks per component, so a helper called once per list item
+ *      runs a different number of hooks every render. This case shipped once and
+ *      the scan passed because the helper is just another function to the
+ *      parser.
  *
  * It is deliberately narrow: no exhaustive-deps, and it trusts the `use[A-Z]`
  * convention the project already follows.
@@ -192,6 +198,42 @@ for (const file of walk(TARGET)) {
       }
     }
   };
+  // Third check: a hook inside a *nested* function declared within a component.
+  // A helper defined inside the component body (`const renderCard = (post) => {
+  // useHook(...) }`) is not a component of its own — React counts its hooks as
+  // the component's. Called once per list item, that changes the hook count on
+  // every render. The first two checks miss it because the helper looks like a
+  // perfectly ordinary function.
+  const nested = [];
+  const collectNested = (node, inComponent) => {
+    if (!node || typeof node.type !== 'string') return;
+    for (const key of Object.keys(node)) {
+      if (key === 'loc' || key === 'parent' || key.endsWith('Comments')) continue;
+      const value = node[key];
+      const children = Array.isArray(value) ? value : value && value.type ? [value] : [];
+      for (const child of children) {
+        if (!child || typeof child.type !== 'string') continue;
+        const isFn = FUNCTION_TYPES.has(child.type) && child.body;
+        const childName = child.id?.name || (child.parent?.id?.name ?? null);
+        const isComponent = Boolean(childName) && /^[A-Z]/.test(childName);
+        if (isFn && inComponent && !isComponent) {
+          const hooksHere = [];
+          withinFunction(child.body, (inner) => {
+            if (isHookCall(inner)) hooksHere.push(inner);
+          });
+          for (const hook of hooksHere) nested.push({ hook, name: childName || 'helper' });
+        }
+        collectNested(child, isFn ? isComponent : inComponent);
+      }
+    }
+  };
+  collectNested(ast, false);
+  for (const { hook, name } of nested) {
+    problems.push(
+      `${relative(process.cwd(), file)}:${hook.loc.start.line}:${hook.loc.start.column + 1}  ${hook.callee.name}() is inside \`${name}\`, a helper declared in a component. Move it to the top of the component.`,
+    );
+  }
+
   visit(ast);
 }
 
