@@ -742,7 +742,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                     onClick={() => void handleMessage(person)}
                     disabled={openingUid === person.uid}
                     aria-label={`Message ${person.fullName}`}
-                    className="gx-press mt-1 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-brand-fill text-[14px] font-bold text-on-brand disabled:opacity-60"
+                    // The prototype's buddy card ends in a *secondary* button —
+                    // a soft tinted pill that sits inside the card. A filled
+                    // brand bar made every card read as one large call to
+                    // action and competed with the avatar it belongs to.
+                    className="gx-press mt-1 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-brand-soft px-5 text-[14px] font-semibold text-brand-ink disabled:opacity-60"
                   >
                     <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {openingUid === person.uid ? 'Opening…' : 'Message'}
