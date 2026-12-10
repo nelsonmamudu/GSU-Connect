@@ -959,6 +959,20 @@ export const REPORT_REASONS: ReportReason[] = [
   'Other',
 ];
 
+/**
+ * Report reasons are stored as fixed enum values, but those tokens read like
+ * code when shown to a person — 'Inappropriate Content' even carries a stray
+ * capital. These are the same five choices phrased the way the prototype
+ * words them; the stored value never changes.
+ */
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  Harassment: 'Harassment or bullying',
+  Spam: 'Spam or scam',
+  Misinformation: 'Misinformation',
+  'Inappropriate Content': 'Inappropriate content',
+  Other: 'Something else',
+};
+
 export const MESSAGE_REACTIONS = [
   // emoji-allow: user-content
   { emoji: '❤️', label: 'Heart' },
