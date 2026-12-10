@@ -93,3 +93,25 @@ test('Final RULE 4: one ambient wash on every screen, never per-tab colours', ()
   const glass = read('src/styles/glass.css');
   assert.match(glass, /\.app-shell::before\s*\{[^}]*background:\s*var\(--wash\);/);
 });
+
+test('Prototype composer audience is stored on the post and honoured by the feed', () => {
+  const service = read('src/services/supabaseService.ts');
+  // Stored: the choice rides in the existing envelope, omitted when 'everyone'
+  // so rows written before audiences decode exactly as they did.
+  assert.match(service, /audience: PostAudience = 'everyone'/);
+  assert.match(service, /\.\.\.\(audience !== 'everyone' \? \{ audience \} : \{\}\)/);
+  assert.match(service, /audience: meta\?\.audience === 'dept' \|\| meta\?\.audience === 'class' \? meta\.audience : 'everyone'/);
+
+  // Honoured: the feed drops a narrowed post for anyone outside the audience,
+  // but never hides a student's own post from them.
+  const view = read('src/components/ConfessionsView.tsx');
+  assert.match(view, /myPostIds\.has\(c\.id\) \|\| !c\.audience \|\| c\.audience === 'everyone'\) return true/);
+  assert.match(view, /\(c\.authorDepartment \|\| ''\)\.trim\(\)\.toLowerCase\(\) === myDeptForAudience/);
+
+  // Offered: three chips, and the copy says what the chosen one does.
+  assert.match(view, /\['everyone', 'Everyone'\],/);
+  assert.match(view, /\['dept', 'My dept'\],/);
+  assert.match(view, /\['class', 'My class'\],/);
+  assert.match(view, /Posting to your class only/);
+  assert.match(view, /await createConfession\(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience\)/);
+});

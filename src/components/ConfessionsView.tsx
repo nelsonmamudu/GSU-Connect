@@ -46,6 +46,7 @@ import {
   ChatThread,
   CONFESSION_CATEGORIES,
   ConfessionCategory,
+  PostAudience,
   formatShortTime,
   isAdminUser,
 } from '../types';
@@ -238,6 +239,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [category, setCategory] = useState<ConfessionCategory>('Confession');
   const [text, setText] = useState('');
   const [postAs, setPostAs] = useState<'anonymous' | 'named'>('anonymous');
+  /** Prototype composer chips: who the post is addressed to. Persisted. */
+  const [audience, setAudience] = useState<PostAudience>('everyone');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [pollOpen, setPollOpen] = useState(false);
@@ -409,6 +412,20 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       );
     });
 
+    // Audience (§07): a post addressed to My dept or My class is hidden from
+    // everyone outside it. Your own posts always stay visible to you.
+    const myDeptForAudience = (currentUser.department || '').trim().toLowerCase();
+    filtered = filtered.filter((c) => {
+      if (myPostIds.has(c.id) || !c.audience || c.audience === 'everyone') return true;
+      // A post's store only knows its author's department, not their level, so
+      // 'My class' narrows to the department — the same scope the product calls
+      // a class — rather than pretending to a level filter the data cannot make.
+      return (
+        Boolean(myDeptForAudience) &&
+        (c.authorDepartment || '').trim().toLowerCase() === myDeptForAudience
+      );
+    });
+
     // Pulse rooms (§07): signed feed vs the anonymous Whispers room.
     const myDept = (currentUser.department || '').trim();
     if (viewMode === 'feed' && room === 'named') {
@@ -519,6 +536,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     setPollOptions(['', '']);
     setPollError(null);
     setFormError(null);
+    setAudience('everyone');
   };
 
   const handlePickImage = (file: File | null) => {
@@ -576,7 +594,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         const compressed = await compressImage(imageFile);
         mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
       }
-      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft);
+      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience);
       setCreateOpen(false);
       resetComposer();
       setBannerNote(
@@ -1753,7 +1771,11 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
                 <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">
-                  Posting to everyone at GSU · also in {currentUser.department || 'your dept'}’s My dept
+                  {audience === 'everyone'
+                    ? `Posting to everyone at GSU · also in ${currentUser.department || 'your dept'}’s My dept`
+                    : audience === 'dept'
+                      ? `Posting to ${currentUser.department || 'your department'} only · hidden from the rest of campus`
+                      : `Posting to your class only · hidden from the rest of campus`}
                 </p>
               </div>
               {room === 'all' && (
@@ -1770,6 +1792,39 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   Whisper instead
                 </button>
               )}
+            </div>
+          )}
+
+          {/* Prototype composer: the audience is a choice, not a sentence. The
+              copy above already promised what would happen; these chips let the
+              student actually decide it, and the choice is stored on the post. */}
+          {postAs === 'named' && (
+            <div role="group" aria-label="Post audience" className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  ['everyone', 'Everyone'],
+                  ['dept', 'My dept'],
+                  ['class', 'My class'],
+                ] as const
+              ).map(([value, label]) => {
+                const on = audience === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setAudience(value);
+                    }}
+                    className={`gx-press inline-flex min-h-[44px] items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                      on ? 'bg-brand-fill text-on-brand shadow-sm' : 'bg-fill text-ink-2'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           )}
 

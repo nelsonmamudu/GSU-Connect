@@ -92,6 +92,7 @@ import {
   ResourceCategory,
   ResourceLevel,
   ScopeTier,
+  PostAudience,
   RideErrandPost,
   RideErrandStatus,
   RideErrandType,
@@ -1373,6 +1374,8 @@ interface ConfessionMetaEnvelope {
   text: string;
   moderatedBy?: string;
   updatedAt?: string;
+  /** Absent on posts written before audiences existed; treat as 'everyone'. */
+  audience?: PostAudience;
 }
 
 function mapConfessionRow(
@@ -1400,6 +1403,7 @@ function mapConfessionRow(
     text: meta?.text ?? plainText ?? '',
     status: ((row.status as ConfessionStatus) || 'pending'),
     postAs: row.post_as === 'named' ? 'named' : 'anonymous',
+    audience: meta?.audience === 'dept' || meta?.audience === 'class' ? meta.audience : 'everyone',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
     poll,
@@ -4744,7 +4748,8 @@ export async function createConfession(
   rawText: string,
   postAs: 'anonymous' | 'named' = 'anonymous',
   mediaUrl?: string | null,
-  poll?: PollDraft | null
+  poll?: PollDraft | null,
+  audience: PostAudience = 'everyone'
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
   // A poll carries its question in poll_question, so its caption may be empty.
@@ -4768,6 +4773,9 @@ export async function createConfession(
     category,
     text,
     updatedAt: nowIso,
+    // 'everyone' is the default and stays out of the envelope so existing rows
+    // decode identically; only a narrowed audience costs bytes.
+    ...(audience !== 'everyone' ? { audience } : {}),
   });
 
   const { error } = await supabase.from('confessions').insert({

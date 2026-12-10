@@ -699,10 +699,19 @@ export type ConfessionCategory =
 
 export type ConfessionStatus = 'pending' | 'approved' | 'rejected' | 'hidden' | 'removed';
 
+/**
+ * Who a Pulse post is addressed to. The prototype's composer offers
+ * Everyone · My dept · My class; the choice is stamped on the post and the
+ * feed honours it, so 'My class' really is narrower than 'Everyone'.
+ */
+export type PostAudience = 'everyone' | 'dept' | 'class';
+
 export interface CampusConfession {
   id: string;
   category: ConfessionCategory;
   text: string;
+  /** Defaults to 'everyone' for posts written before audiences existed. */
+  audience?: PostAudience;
   status: ConfessionStatus;
   upvoteCount: number;
   upvotedByMe: boolean;
