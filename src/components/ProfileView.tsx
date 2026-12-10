@@ -277,7 +277,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <Button size="md" onClick={openEditProfile}>
+          {/* The prototype pairs these as two secondary buttons: neither is
+              the screen's single action, and a filled brand bar next to a grey
+              Share made Edit profile look like the only way forward. */}
+          <Button size="md" variant="secondary" onClick={openEditProfile}>
             <PenLine className="h-4 w-4" aria-hidden="true" />
             Edit profile
           </Button>
