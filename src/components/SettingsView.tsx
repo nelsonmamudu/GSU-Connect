@@ -684,6 +684,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={theme === 'dark' ? Moon : Sun}
               tone="dark"
               title="Appearance"
+              subtitle="Theme, text size, Liquid Glass"
               value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
               chevron
               onClick={() => onNavigate('settings/appearance')}
@@ -692,6 +693,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Bell}
               tone="red"
               title="Notifications"
+              subtitle="Push, sound and quiet hours"
               chevron
               onClick={() => onNavigate('settings/notifications')}
             />
@@ -699,6 +701,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Globe}
               tone="blue"
               title="Language"
+              subtitle="App language"
               value="English"
               chevron
               onClick={() => onNavigate('settings/language')}
@@ -721,6 +724,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Shield}
               tone="green"
               title="Privacy & access"
+              subtitle="Who can see and message you"
               chevron
               onClick={() => onNavigate('settings/privacy')}
             />
