@@ -1,6 +1,8 @@
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
+import { pullToRefreshEnabled, usePullToRefresh } from './lib/usePullToRefresh';
+import { PullToRefreshIndicator } from './components/ui/PullToRefreshIndicator';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
@@ -440,6 +442,7 @@ function MainApp() {
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
+
   const sessionStartMsRef = useRef<number>(Date.now());
   const seenRadarMapRef = useRef<Map<string, string>>(new Map());
 
@@ -1659,6 +1662,30 @@ function MainApp() {
     if (node) node.focus({ preventScroll: true });
   }, []);
 
+  /**
+   * Pull to refresh, owned by the whole primary stage rather than one screen:
+   * the gap has to open above the header so the title travels down with the
+   * feed, which is what the native gesture looks like. Only the root tabs get
+   * it; pushed screens keep their own scroll position where it was.
+   */
+  const stageScrollRef = useRef<HTMLDivElement | null>(null);
+  const pullToRefresh = usePullToRefresh({
+    // Root tabs only: a pushed screen keeps its own scroll state, and the chat
+    // thread has its own bottom-anchored scroller.
+    enabled: pullToRefreshEnabled({
+      adminOpen: adminPanelOpen,
+      inChatThread: activeTab === 'chats' && activeChatId !== null,
+      postOpen: Boolean(activePostId),
+    }),
+    scrollTargetRef: stageScrollRef,
+    onRefresh: async () => {
+      retryWorkspace();
+      // Retry kicks a re-fetch that resolves later; give it a beat so the
+      // spinner covers real work instead of blinking on and off.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    },
+  });
+
   if (resetLinkExpired) {
     return (
       <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
@@ -1970,6 +1997,7 @@ function MainApp() {
   const activePrimaryTab = owningPrimaryTab(activeTab);
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
+
   const hideMobileTabBar =
     inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search';
 
@@ -2168,6 +2196,7 @@ function MainApp() {
     workspaceHandleRef.current?.retryAll();
   };
 
+
   const pushedRoutes: PushedRoutesProps = {
     activeTab: activeTab,
     currentUser: currentUser,
@@ -2295,7 +2324,16 @@ function MainApp() {
         data-resting="false"
         style={adminOpen ? { display: 'none' } : undefined}
       >
-        <div className="gx-stage-scroll flex w-full flex-1 flex-col">
+        <div
+          ref={stageScrollRef}
+          className="gx-stage-scroll flex w-full flex-1 flex-col"
+          {...pullToRefresh.bind}
+        >
+          <PullToRefreshIndicator
+            distance={pullToRefresh.distance}
+            armed={pullToRefresh.armed}
+            refreshing={pullToRefresh.refreshing}
+          />
           {stageTab ? (
             <>
               {stageTab === 'pulse' ? (
