@@ -112,7 +112,11 @@ test('Prototype composer audience is stored on the post and honoured by the feed
   assert.match(view, /\['everyone', 'Everyone'\],/);
   assert.match(view, /\['dept', 'My dept'\],/);
   assert.match(view, /\['class', 'My class'\],/);
-  assert.match(view, /Posting to your class only/);
+  // The copy must describe what the database enforces. 'class' shares the
+  // department scope in the read policy, so promising campus-wide secrecy here
+  // was the CWE-602 strix-security flagged; see tests/post-audience.test.ts.
+  assert.match(view, /Posting to your class/);
+  assert.match(view, /other departments cannot read it/);
   assert.match(view, /await createConfession\(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience\)/);
 });
 

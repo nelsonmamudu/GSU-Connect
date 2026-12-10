@@ -1875,11 +1875,14 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
                 <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">
+                  {/* The database enforces who may read a narrowed post, but
+                      'class' shares its department scope there, so say what is
+                      actually true rather than promising campus-wide secrecy. */}
                   {audience === 'everyone'
                     ? `Posting to everyone at GSU · also in ${currentUser.department || 'your dept'}’s My dept`
                     : audience === 'dept'
-                      ? `Posting to ${currentUser.department || 'your department'} only · hidden from the rest of campus`
-                      : `Posting to your class only · hidden from the rest of campus`}
+                      ? `Posting to ${currentUser.department || 'your department'} only · other departments cannot read it`
+                      : 'Posting to your class · shown first to your class, still readable in your department'}
                 </p>
               </div>
               {room === 'all' && (

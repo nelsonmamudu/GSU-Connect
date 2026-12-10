@@ -4840,6 +4840,10 @@ export async function createConfession(
     poll_question: validatedPoll?.question ?? null,
     poll_options: validatedPoll ? validatedPoll.options : null,
     poll_ends_at: validatedPoll ? new Date(Date.now() + POLL_DURATION_MS).toISOString() : null,
+    // The audience lives in its own column so a row-level policy can enforce it
+    // (migration 20261253). The envelope copy is kept for older clients, but it
+    // is no longer what decides who may read the post.
+    audience,
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');
