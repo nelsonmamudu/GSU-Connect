@@ -27,11 +27,21 @@ import { avatarGradientClass } from '../lib/avatarGradient';
 import { UserProfileModal } from './UserProfileModal';
 import { haptic } from '../lib/haptics';
 
-const RECENT_KEY = 'gsu_search_recent_v1';
+/**
+ * Recent searches belong to the signed-in account, not the device.
+ *
+ * This used to be one fixed `gsu_search_recent_v1` key that sign-out never
+ * cleared, so on a shared or handed-over phone the next student saw the
+ * previous one's searches under Recent. Keying by uid matches every other
+ * per-account store here, and clearAuthLocalState drops the whole prefix at
+ * sign-out so a signed-out device keeps no query history at all.
+ */
+const recentKey = (uid: string) => `gsu_search_recent_${uid}`;
 
-function readRecents(): string[] {
+function readRecents(uid: string): string[] {
+  if (!uid) return [];
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(recentKey(uid)) || '[]');
     return Array.isArray(parsed)
       ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 8)
       : [];
@@ -75,7 +85,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   onStartDm,
 }) => {
   const [query, setQuery] = useState(initialQuery);
-  const [recents, setRecents] = useState<string[]>(readRecents);
+  const [recents, setRecents] = useState<string[]>(() => readRecents(currentUser.uid));
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -98,7 +108,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     const next = [clean, ...recents.filter((r) => r.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
     setRecents(next);
     try {
-      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      window.localStorage.setItem(recentKey(currentUser.uid), JSON.stringify(next));
     } catch {
       // Ignore storage failures.
     }
@@ -260,7 +270,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                     onClick={() => {
                       setRecents([]);
                       try {
-                        window.localStorage.removeItem(RECENT_KEY);
+                        window.localStorage.removeItem(recentKey(currentUser.uid));
                       } catch {
                         // Ignore.
                       }
