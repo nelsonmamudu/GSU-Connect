@@ -470,8 +470,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             </div>
           </form>
 
-          {/* Study Match Filters */}
-          <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center">
+          {/* Study Match Filters — kept on the Study-buddies segment of the
+              directory, where a student is browsing campus. The prototype's
+              Study partners screen goes straight from courses to Matches, so
+              it is hidden here rather than pushing Matches below the fold. */}
+          <div
+            className={`flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center ${isPartners ? 'hidden' : ''}`}
+          >
             <div className="flex-1 relative">
               <input
                 type="text"
@@ -751,7 +756,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
       <div>
         {isPartners ? (
-          <div className="mb-1 flex items-center justify-end px-1">
+          <div className="mb-1 flex items-center justify-between gap-2 px-1">
+            <span className="text-[17px] font-semibold text-ink">Matches</span>
             <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
               <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill' : 'bg-line-strong'}`} />
               {formatOnlineCount(onlineCount)}
