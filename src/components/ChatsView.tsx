@@ -20,6 +20,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   Bell,
   BellOff,
@@ -5154,9 +5155,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
 
                 <div className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-coral/25 bg-coral-soft px-4">
+                  {/* The dot carries the 'live' signal, so the word can go on a
+                      narrow screen. It was truncating to 'Reco…' beside the
+                      timer, which reads as a rendering fault rather than a
+                      deliberate label. */}
                   <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-semibold text-coral-ink">
                     <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-coral-fill" aria-hidden="true" />
-                    <span className="truncate">Recording…</span>
+                    <span className="sr-only">Recording</span>
+                    <span className="hidden truncate sm:inline" aria-hidden="true">Recording…</span>
                   </span>
                   <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-coral-ink">
                     {formatAudioDuration(recordingSec)} / {formatAudioDuration(MAX_VOICE_NOTE_SECONDS)}
@@ -5168,13 +5174,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onClick={() => setViewOnceVoice((v) => !v)}
                   aria-pressed={viewOnceVoice}
                   aria-label={viewOnceVoice ? 'View once enabled' : 'Send as view once'}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed text-[14px] font-bold ${
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed ${
                     viewOnceVoice
                       ? 'border-brand bg-brand text-on-brand'
                       : 'border-line bg-surface text-ink-2'
                   }`}
                 >
-                  1
+                  {/* A bare '1' told the reader nothing; this is the view-once
+                      toggle, so it wears the same eye-off glyph the app uses
+                      for that idea elsewhere. */}
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -5219,13 +5228,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onClick={() => setViewOnceVoice((v) => !v)}
                   aria-pressed={viewOnceVoice}
                   aria-label={viewOnceVoice ? 'View once enabled' : 'Send as view once'}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed text-[14px] font-bold ${
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed ${
                     viewOnceVoice
                       ? 'border-brand bg-brand text-on-brand'
                       : 'border-line bg-surface text-ink-2'
                   }`}
                 >
-                  1
+                  {/* A bare '1' told the reader nothing; this is the view-once
+                      toggle, so it wears the same eye-off glyph the app uses
+                      for that idea elsewhere. */}
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
