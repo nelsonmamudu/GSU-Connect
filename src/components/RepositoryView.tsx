@@ -671,16 +671,37 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             ]}
           />
 
-          <SheetPicker
-            label="Filter by material type"
-            value={selectedCategory}
-            onChange={setSelectedCategory}
-            options={[
-              { value: 'All', label: 'All material types' },
-              ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat })),
-            ]}
-          />
         </div>
+
+          {/* Prototype Library puts material type in a chip row you can read at
+              a glance. It stays available as a picker too, but a dropdown hid
+              the four common choices behind a tap. */}
+          <div
+            role="group"
+            aria-label="Filter by material type"
+            className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pt-2.5 pb-0.5"
+          >
+            {[{ value: 'All', label: 'All' }, ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat }))].map(
+              (option) => {
+                const on = selectedCategory === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setSelectedCategory(option.value as typeof selectedCategory)}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                      on
+                        ? 'bg-brand-fill text-on-brand'
+                        : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              }
+            )}
+          </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
           <div className="flex flex-wrap items-center gap-2">
