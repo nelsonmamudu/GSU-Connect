@@ -46,3 +46,16 @@ test('the refresh is limited to root tabs', async () => {
   assert.equal(pullToRefreshEnabled({ adminOpen: false, inChatThread: true, postOpen: false }), false);
   assert.equal(pullToRefreshEnabled({ adminOpen: true, inChatThread: false, postOpen: false }), false);
 });
+
+/**
+ * The pill above the feed says "N new posts", so N has to be right. A burst of
+ * three arrivals is three, not one; a post whose old anchor has vanished must
+ * not invent a number.
+ */
+test('the new-posts pill counts every arrival, not just the head', async () => {
+  const { countArrivedSince } = await import('../src/lib/feedFreshness');
+  const list = [{ id: 'c' }, { id: 'b' }, { id: 'a' }];
+  assert.equal(countArrivedSince(list, 'a'), 2, 'two posts landed above the old head');
+  assert.equal(countArrivedSince(list, 'c'), 1, 'one new post since it was last the head');
+  assert.equal(countArrivedSince(list, 'gone'), 1, 'no anchor means under-report, never invent');
+});
