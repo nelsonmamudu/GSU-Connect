@@ -68,10 +68,12 @@ const KIND_BAR: Record<CalendarEventType, string> = {
 };
 
 const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
-  { key: 'class', label: 'class', color: 'var(--tint-2)' },
-  { key: 'event', label: 'event', color: 'var(--brand-deep)' },
-  { key: 'due', label: 'due', color: 'var(--gold)' },
-  { key: 'exam', label: 'exam', color: 'var(--red)' },
+  // Sentence case, and 'Deadline' not the raw key: the row read
+  // 'class · event · Deadline · exam', mixing two registers in one line.
+  { key: 'class', label: 'Class', color: 'var(--tint-2)' },
+  { key: 'event', label: 'Event', color: 'var(--brand-deep)' },
+  { key: 'due', label: 'Deadline', color: 'var(--gold)' },
+  { key: 'exam', label: 'Exam', color: 'var(--red)' },
 ];
 
 const WEEKDAYS = [
@@ -929,7 +931,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       style={{ background: active ? '#fff' : l.color }}
                       aria-hidden="true"
                     />
-                    {l.label === 'due' ? 'Deadline' : l.label}
+                    {l.label}
                   </button>
                 );
               })}
