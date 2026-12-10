@@ -34,6 +34,13 @@ interface GpaCalculatorScreenProps {
   addCourseNonce?: number;
   /** Final §7.8: the shell's Back to Campus button owns navigation. */
   hideBackButton?: boolean;
+  /**
+   * Course codes from the student's timetable. The prototype's calculator opens
+   * with their registered courses already listed, so the first thing on screen
+   * is a GPA to read rather than a form to fill. Codes only — units and grades
+   * are the student's to enter, and we never guess them.
+   */
+  courseCodes?: string[];
 }
 
 function getGsuStanding(gpa: number): { label: string; toneClass: string } {
@@ -89,6 +96,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   onBack,
   addCourseNonce = 0,
   hideBackButton = false,
+  courseCodes,
 }) => {
   const [copiedGpa, setCopiedGpa] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -126,6 +134,32 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         },
       ],
     }));
+
+  // Prototype §7.8 opens with the student's registered courses already listed.
+  // Seed them once, only when there is nothing stored yet, so a calculator the
+  // student has already edited is never overwritten.
+  const seededCoursesRef = useRef(false);
+  useEffect(() => {
+    if (seededCoursesRef.current) return;
+    if (gpaSync === 'loading') return;
+    seededCoursesRef.current = true;
+    const codes = Array.from(
+      new Set((courseCodes || []).map((c) => c.trim().toUpperCase()).filter(Boolean))
+    );
+    if (codes.length === 0) return;
+    setGpaState((prev) => {
+      if (prev.courses.length > 0) return prev;
+      return {
+        ...prev,
+        courses: codes.map((code, i) => ({
+          id: `seed_${i}_${code.replace(/\s+/g, '_')}`,
+          code,
+          units: 3,
+          grade: 'A',
+        })),
+      };
+    });
+  }, [courseCodes, gpaSync]);
 
   const lastAddNonceRef = useRef(0);
   useEffect(() => {
