@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Ban,
   BadgeCheck,
   Bell,
   Bookmark,
@@ -735,8 +736,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               chevron
               onClick={() => onNavigate('settings/security')}
             />
+            {/* 'Ban' is the prohibition sign this row means; a bare X reads
+                as delete, and the app already uses Ban for blocking. */}
             <ListRow
-              icon={X}
+              icon={Ban}
               tone="gray"
               title="Blocked people"
               value={String(blockedIds.length)}
