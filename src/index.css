@@ -2189,36 +2189,21 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   color: #fff;
   box-shadow: 0 2px 8px rgba(10, 122, 79, 0.22);
 }
-/* ===== Bug #2: WhatsApp-grade chat — doodle wallpaper + tailed bubbles ===== */
+/* Final §7.2: quiet green/gold ambient thread field, not a repeating doodle.
+   Content bubbles stay solid; blur remains confined to functional chrome. */
 .gx-chat-wallpaper {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='160' fill='none' stroke='rgba(10,122,79,0.07)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h16v20H14zM14 26h16'/%3E%3Cpath d='M70 14l12 12-18 18-8 2 2-8z'/%3E%3Cpath d='M112 30l18-8 18 8-18 8z M120 34v8c6 4 14 4 20 0v-8'/%3E%3Ccircle cx='40' cy='84' r='9'/%3E%3Cpath d='M40 79v5l3 3'/%3E%3Cpath d='M92 76h28a6 6 0 016 6v10a6 6 0 01-6 6h-14l-8 6v-6h-6a6 6 0 01-6-6V82a6 6 0 016-6z'/%3E%3Cpath d='M150 84l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M18 130l10-6 10 6-10 6zM28 136v8'/%3E%3Cpath d='M66 126h22v18H66zM70 126v-4h14v4'/%3E%3Cpath d='M118 128c0-6 10-6 10 0 0-6 10-6 10 0 0 6-10 12-10 12s-10-6-10-12z'/%3E%3C/svg%3E");
-  background-size: 170px 160px;
-  background-repeat: repeat;
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(10, 122, 79, 0.07), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(246, 185, 26, 0.08), transparent 40%);
 }
 .dark .gx-chat-wallpaper {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='160' fill='none' stroke='rgba(160,220,190,0.05)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h16v20H14zM14 26h16'/%3E%3Cpath d='M70 14l12 12-18 18-8 2 2-8z'/%3E%3Cpath d='M112 30l18-8 18 8-18 8z M120 34v8c6 4 14 4 20 0v-8'/%3E%3Ccircle cx='40' cy='84' r='9'/%3E%3Cpath d='M40 79v5l3 3'/%3E%3Cpath d='M92 76h28a6 6 0 016 6v10a6 6 0 01-6 6h-14l-8 6v-6h-6a6 6 0 01-6-6V82a6 6 0 016-6z'/%3E%3Cpath d='M150 84l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M18 130l10-6 10 6-10 6zM28 136v8'/%3E%3Cpath d='M66 126h22v18H66zM70 126v-4h14v4'/%3E%3Cpath d='M118 128c0-6 10-6 10 0 0-6 10-6 10 0 0 6-10 12-10 12s-10-6-10-12z'/%3E%3C/svg%3E");
+  background-image:
+    radial-gradient(circle at 20% 10%, rgba(75, 224, 160, 0.05), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(246, 185, 26, 0.04), transparent 40%);
 }
 .gx-bubble-them {
   background: var(--surface);
-  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.13);
-}
-.gx-tail-me::before,
-.gx-tail-them::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 9px;
-  height: 13px;
-}
-.gx-tail-me::before {
-  right: -8px;
-  background: #0b7f52;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-.gx-tail-them::before {
-  left: -8px;
-  background: var(--surface);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 0 0 0.5px var(--line);
 }
 .gx-who-0 { color: #b4235a; }
 .gx-who-1 { color: #1d4ed8; }

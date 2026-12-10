@@ -1,3 +1,4 @@
+import { BootScreen } from './components/ui/BootScreen';
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
@@ -69,8 +70,8 @@ const LazyFocusModeBar = lazyChunk(() =>
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
-import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
+import { deepLinkToQuery, withoutConsumedDeepLink, parseDeepLink, parseNotificationLink } from './lib/deepLink';
+import { AlertTriangle, CheckCircle2, Flame, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
 import type {
   SupabaseAuthUser,
   WorkspaceDataHandle,
@@ -315,7 +316,9 @@ function MainApp() {
   const [createOpen, setCreateOpen] = useState(false);
   const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search'>('pulse');
+  const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
+  const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
+  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved'>('pulse');
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
   const [postReplyCounts, setPostReplyCounts] = useState<Record<string, number>>({});
   const [scheduleComposeNonce, setScheduleComposeNonce] = useState(0);
@@ -697,6 +700,8 @@ function MainApp() {
     isAccountStatusReady &&
     accountStatus?.status !== 'expired';
   const uid = currentUser?.uid;
+  const actionAccountRef = useRef(uid);
+  actionAccountRef.current = uid;
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
@@ -733,6 +738,8 @@ function MainApp() {
     });
   }, []);
 
+  const activeTabForLinks = useRef(activeTab);
+  activeTabForLinks.current = activeTab;
   const handleDeepLink = useCallback((link: string | null) => {
     const target = parseNotificationLink(link);
     if (!target) return;
@@ -748,6 +755,9 @@ function MainApp() {
     }
     if (target.kind === 'notice') {
       setAdminPanelOpen(false);
+      const origin = activeTabForLinks.current;
+      setNoticeReturnTab(origin === 'notifications' || origin === 'search' || origin === 'pulse' || origin === 'settings' ? origin : 'campus');
+      setNoticeComposeNonce(0);
       setFocusedNoticeId(target.noticeId);
       setActiveTab('announcements');
       return;
@@ -755,31 +765,18 @@ function MainApp() {
     if (target.kind === 'post') {
       setAdminPanelOpen(false);
       setActivePostId(target.postId);
-      setPostReturnTab('pulse');
+      setPostReturnTab(activeTabForLinks.current === 'notifications' ? 'notifications' : 'pulse');
       setActiveTab('post');
     }
   }, [openNotifications]);
 
   /** Drop consumed ?post= / ?notice= / ?chat= params when Back leaves a deep link. */
   const clearDeepLinkQuery = useCallback(() => {
-    const params = new URLSearchParams(window.location.search);
-    let changed = false;
-    for (const key of ['post', 'notice', 'chat', 'notifications']) {
-      if (params.has(key)) {
-        params.delete(key);
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    const qs = params.toString();
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
-    );
+    const next = withoutConsumedDeepLink(window.location.pathname, window.location.search, window.location.hash);
+    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(null, '', next);
   }, []);
 
-  const openPost = useCallback((postId: string, from: 'pulse' | 'search' = 'pulse') => {
+  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' = 'pulse') => {
     haptic('light');
     setAdminPanelOpen(false);
     setActivePostId(postId);
@@ -788,6 +785,7 @@ function MainApp() {
   }, []);
 
   const openSearch = useCallback(() => {
+    setSearchDraft({uid:actionAccountRef.current ?? '',query:''});
     haptic('light');
     setAdminPanelOpen(false);
     setActiveTab((prev) => {
@@ -798,8 +796,10 @@ function MainApp() {
   }, []);
 
   const handleToggleEventRsvp = useCallback(async (eventId: string): Promise<boolean> => {
+    const account = actionAccountRef.current;
     const { toggleEventRsvp } = await import('./services/campusPhase4');
     const going = await toggleEventRsvp(eventId);
+    if (actionAccountRef.current !== account) return going;
     setRsvpEventIds((prev) => {
       const next = new Set(prev);
       if (going) next.add(eventId);
@@ -836,24 +836,17 @@ function MainApp() {
       if (target) {
         handleDeepLink(deepLinkToQuery(target));
       } else {
-        setActiveTab((current) => {
-          const patch = stepShellBack({
-            createOpen: false,
-            drawerOpen: false,
-            adminOpen: false,
-            activeChatId: null,
-            activeTab: current,
-            profileReturnTab,
-            postReturnTab,
-            pushReturnTab,
-          });
-          return patch?.activeTab ?? current;
+        const patch = stepShellBack({
+          createOpen:false,drawerOpen:false,adminOpen:false,activeChatId,activeTab,
+          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,
         });
+        if (patch?.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+        if (patch?.activeTab !== undefined) setActiveTab(patch.activeTab);
       }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [isApproved, handleDeepLink, profileReturnTab, postReturnTab, pushReturnTab]);
+  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab]);
 
   // Phase 4 (20261245): merge personal schedule blocks and event RSVPs into the
   // shared calendar so Pulse, Campus Today, Timetable and Focus all stay in sync.
@@ -1513,6 +1506,7 @@ function MainApp() {
     activeTab,
     profileReturnTab,
     postReturnTab,
+    noticeReturnTab,
     pushReturnTab,
   });
   const shellBackRef = useRef(shellBackPatch);
@@ -1523,7 +1517,7 @@ function MainApp() {
       const patch = shellBackRef.current;
       if (!patch) return false;
       haptic('light');
-      if (patch.activeTab !== undefined) clearDeepLinkQuery();
+      if (patch.activeTab !== undefined || patch.activeChatId === null) clearDeepLinkQuery();
       if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
       if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
       if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
@@ -1801,14 +1795,7 @@ function MainApp() {
     (authUser && currentUser && accountStatusCheckedUid !== authUser.id && !accountStatusError)
   ) {
     return (
-      <div className="min-h-screen app-shell flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-brand text-on-brand flex items-center justify-center">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading GSU Connect...</p>
-        </div>
-      </div>
+      <BootScreen />
     );
   }
 
@@ -1908,9 +1895,7 @@ function MainApp() {
     return (
       <React.Suspense
         fallback={
-          <div className="min-h-screen app-shell flex items-center justify-center p-6">
-            <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading GSU Connect...</p>
-          </div>
+          <BootScreen />
         }
       >
         <LazyAuthScreen
@@ -2020,7 +2005,7 @@ function MainApp() {
     if (!patch) return false;
     if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
     if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
-    if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+    if (patch.activeChatId !== undefined) { setActiveChatId(patch.activeChatId); if (patch.activeChatId === null) clearDeepLinkQuery(); }
     if (patch.activeTab !== undefined) {
       setActiveTab(patch.activeTab);
       clearDeepLinkQuery();
@@ -2055,6 +2040,7 @@ function MainApp() {
     noticeId: string | null = null,
     scope?: 'all' | 'global' | 'department' | 'level' | 'faculty'
   ) => {
+    setNoticeReturnTab(activeTab === 'notifications' || activeTab === 'search' || activeTab === 'pulse' || activeTab === 'settings' ? activeTab : 'campus');
     setFocusedNoticeId(noticeId);
     // A board open is read-only: never replay an earlier Create -> Notice nonce.
     setNoticeComposeNonce(0);
@@ -2125,10 +2111,8 @@ function MainApp() {
       case 'ask-class': {
         const target =
           chatsForList.find(
-            (c) => c.type === 'department' && c.department === currentUser.department
-          ) ??
-          chatsForList.find((c) => c.type === 'department') ??
-          chatsForList.find((c) => c.type === 'general');
+            (c) => c.type === 'department' && Boolean(currentUser.department.trim()) && c.department === currentUser.department && (!c.level || c.level === currentUser.level)
+          );
         if (target) openChat(target.id);
         else setActiveTab('explore');
         break;
@@ -2250,7 +2234,9 @@ function MainApp() {
       setActiveTab(tab);
     },
     onShellBack: () => applyShellPatch(shellBackPatch),
-    onOpenPost: (postId) => openPost(postId, 'pulse'),
+    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : 'pulse'),
+    searchQuery: searchDraft.uid === uid ? searchDraft.query : '',
+    onSearchQueryChange: (query) => setSearchDraft({uid:uid ?? '',query}),
     onOpenSearchPost: (postId) => openPost(postId, 'search'),
     onReplyCountChange: (postId, count) =>
       setPostReplyCounts((prev) =>
@@ -2408,7 +2394,7 @@ function MainApp() {
             showBell
             onOpenNotifications={openNotifications}
             onOpenLink={handleDeepLink}
-            contextual={
+            contextual={exploreSegment === 'people' ? (
               <button
                 type="button"
                 onClick={() => {
@@ -2426,7 +2412,7 @@ function MainApp() {
                   <span className="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-brand" />
                 )}
               </button>
-            }
+            ) : null}
           />
               ) : null}
             </>
@@ -2690,7 +2676,7 @@ function MainApp() {
                   onClearJumpToMessage={() => setJumpToMessage(null)}
                   activeChatId={activeChatId}
                   nowMs={presenceNowMs}
-                  onSelectChat={setActiveChatId}
+                  onSelectChat={(id) => { setActiveChatId(id); if (!id) clearDeepLinkQuery(); }}
                   onBrowsePeople={() =>
                     setChatComposeIntent({ kind: 'chat', nonce: nextNonce() })
                   }
@@ -2796,6 +2782,7 @@ function MainApp() {
           }
           onAddCourse={() => setGpaAddNonce(nextNonce())}
           pendingCount={pendingUsers.length}
+          noticeReturnTab={noticeReturnTab}
           postReturnTab={postReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}

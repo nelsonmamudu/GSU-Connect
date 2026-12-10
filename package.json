@@ -86,6 +86,14 @@
     "test:funnel": "tsx --test tests/funnel.test.ts tests/funnel-concurrency.test.ts tests/audit-regressions.test.ts tests/founder-badge.test.tsx && node supabase/tests/funnel-events.mjs",
     "test:signin": "node --test tests/signin-browser.test.mjs",
     "test:browser": "node --test tests/signin-browser.test.mjs tests/proof-card-browser.test.mjs tests/turnstile-browser.test.mjs",
+    "test:explore-discovery": "node --test tests/explore-discovery-browser.test.mjs",
+    "test:campus-tools": "node --test tests/campus-tools-browser.test.mjs",
+    "test:timetable": "node --test tests/timetable-browser.test.mjs",
+    "test:campus-notices": "node --test tests/campus-notices-browser.test.mjs",
+    "test:chat-info": "node --test tests/chat-info-browser.test.mjs",
+    "test:chat-thread": "node --test tests/chat-thread-browser.test.mjs",
+    "test:chat-composition": "node --test tests/chat-composition-browser.test.mjs",
+    "test:prototype-alignment": "node --test tests/prototype-alignment-browser.test.mjs",
     "test:chats-list": "node --test tests/chats-list-browser.test.mjs",
     "test:chunk-failure": "node --test tests/chunk-failure-browser.test.mjs",
     "test:gates": "node --test tests/gates-browser.test.mjs tests/signup-submit-browser.test.mjs",
@@ -94,7 +102,12 @@
     "capture:tour:states": "node qa-harness/capture-signup-final.mjs",
     "capture:tour:shrink": "node qa-harness/shrink-shots.mjs",
     "capture:tour:pdf": "node scripts/make-tour-pdf.mjs",
-    "test:phase4": "node supabase/tests/phase4-schedule.mjs"
+    "test:phase4": "node supabase/tests/phase4-schedule.mjs",
+    "test:people-accounts": "node --test tests/people-accounts-browser.test.mjs",
+    "test:remaining-interactions": "node --test tests/remaining-interactions-browser.test.mjs",
+    "test:integration": "node --test tests/integration-browser.test.mjs",
+    "test:final-sweep": "node --test tests/final-sweep-browser.test.mjs",
+    "test:sweep": "node scripts/run-local-acceptance.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

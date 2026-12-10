@@ -1,3 +1,4 @@
+import {mkdir} from 'node:fs/promises';
 // Run npm run test:signin with Playwright Chromium installed, or set CHROMIUM_PATH.
 // The real form and SDK run in Chromium; the only Auth server is a local test double.
 import test from 'node:test';
@@ -45,7 +46,9 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
   await page.getByText(/class conversations, trusted notices and study materials in one place/i).waitFor({state:'visible'});
+  await batch4Shot(page,'welcome');
   await page.getByRole('button', {name:'Sign in'}).click();
+  await batch4Shot(page,'signin');
 
   const identifier = page.getByLabel('Matric number, staff ID or email');
   const pw = page.locator('#password');
@@ -138,6 +141,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
 
   const send = page.locator('form button[type=submit]');
   await page.getByRole('button', {name:'Send reset link'}).waitFor();
+  await batch4Shot(page,'forgot');
   assert.equal(await send.isEnabled(),true,'Forgot submit must not be disabled while Turnstile is pending');
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await send.click();
@@ -145,6 +149,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(await send.getAttribute('aria-busy'),'true');
 
   await page.getByRole('heading', {name:'Check your inbox'}).waitFor({timeout:5000});
+  await batch4Shot(page,'forgot-inbox');
   assert.equal(resetBodies.length,1);
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
   assert.equal(resetBodies[0].captchaToken,'fixture-turnstile-token');
@@ -658,3 +663,5 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('button', {name:'Create account'}).waitFor({timeout:10000});
 });
+
+async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}

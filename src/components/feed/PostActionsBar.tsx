@@ -44,10 +44,9 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   dark = false,
   likeAriaLabel,
 }) => {
-  const { saved, reposted, repostCount, toggleSave, toggleRepost } = usePostEngagement(
+  const { saved, reposted, toggleSave, toggleRepost } = usePostEngagement(
     uid,
     postId,
-    likeCount,
   );
   const idle = dark ? 'text-white/75 hover:bg-white/10' : 'text-ink-2 hover:bg-fill';
 
@@ -80,27 +79,20 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
 
       <button
         type="button"
-        aria-label={
-          reposted
-            ? repostCount > 0
-              ? `Undo repost (${repostCount})`
-              : 'Undo repost'
-            : repostCount > 0
-              ? `Repost (${repostCount})`
-              : 'Repost'
-        }
+        aria-label={reposted ? 'Remove reshare mark on this device' : 'Mark for resharing on this device'}
         aria-pressed={reposted}
         onClick={() => {
           haptic('light');
-          const next = toggleRepost();
-          onToast?.(next ? 'Reposted to your connections' : 'Repost removed');
+          try {
+            const next = toggleRepost();
+            onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
+          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not update this device.'); }
         }}
         className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${
           reposted ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
         }`}
       >
         <Repeat2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        {repostCount > 0 ? <span>{formatCompactCount(repostCount)}</span> : null}
       </button>
 
       <button
@@ -139,8 +131,10 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
         aria-pressed={saved}
         onClick={() => {
           haptic('light');
-          const next = toggleSave();
-          onToast?.(next ? 'Saved to your bookmarks' : 'Removed from saved');
+          try {
+            const next = toggleSave();
+            onToast?.(next ? 'Saved on this device' : 'Removed from saved on this device');
+          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not save on this device.'); }
         }}
         className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${
           saved ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle

@@ -165,6 +165,7 @@ const viewColumns = (db, view) =>
   await sql(`reset role; set role authenticated; set request.jwt.claims = '{"sub":"${rep}"}'`);
   assert.equal((await query(db, 'select * from public.entry_review_queue')).length, 1);
   console.log('ok 1 - baseline: directory, queue, and the three exposed columns');
+  await db.close();
 }
 
 // 2. The shipped change: email, phone and blocked_users are gone from the view,
@@ -190,6 +191,7 @@ const viewColumns = (db, view) =>
     'matric_no still masked for others'
   );
   console.log('ok 2 - view narrowed; mask and visibility unchanged');
+  await db.close();
 }
 
 // 3. Dropping the columns from the view does not remove anyone's own data: the
@@ -204,6 +206,7 @@ const viewColumns = (db, view) =>
   const others = await query(db, 'select id from public.profiles');
   assert.equal(others.length, 1, 'the raw table still shows only your own row');
   console.log('ok 3 - own email/phone still readable from the table under RLS');
+  await db.close();
 }
 
 // 4. Evidence for the decision not to switch: public_profiles empties.
@@ -216,6 +219,7 @@ const viewColumns = (db, view) =>
   assert.equal(directory.length, 1, 'security_invoker collapses the directory to yourself');
   assert.equal(directory[0].id, me);
   console.log('ok 4 - public_profiles + security_invoker: directory 4 rows -> 1');
+  await db.close();
 }
 
 // 5. Evidence for the decision not to switch: the review queue errors.
@@ -230,6 +234,7 @@ const viewColumns = (db, view) =>
     'the reviewer loses the queue once the caller must read entry_referrals'
   );
   console.log('ok 5 - entry_review_queue + security_invoker: permission denied on entry_referrals');
+  await db.close();
 }
 
 // 6. anon holds nothing on the three views; the guard fails loudly on drift.
@@ -263,6 +268,7 @@ const viewColumns = (db, view) =>
   )).rows[0].n;
   assert.equal(after, 0, 'the migration must remove anon access, not assume it is absent');
   console.log('ok 6 - anon access is revoked even when a grant had drifted in');
+  await db.close();
 }
 
 // 7. The two untouched views keep their options, and the rollback restores the
@@ -281,6 +287,7 @@ const viewColumns = (db, view) =>
     assert.ok(cols.includes(c), `rollback must restore ${c}`);
   }
   console.log('ok 7 - untouched views keep their options; rollback restores the columns');
+  await db.close();
 }
 
 console.log('\nall view security checks passed');

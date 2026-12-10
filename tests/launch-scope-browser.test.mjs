@@ -50,8 +50,8 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       await combinedSigned.getByRole('button',{name:'Switch to anonymous whisper'}).click();
       const composer=page.getByRole('dialog',{name:'New whisper'});
       await composer.waitFor();
-      await composer.getByText(/Anonymous to students\. Moderators can only see who wrote a post if it is reported/).waitFor({state:'visible'});
-      await composer.getByText(/the founder can identify you only in a recorded serious-safety lookup/).waitFor({state:'visible'});
+      await composer.getByText(/Anonymous to students\. Authorized moderators can identify authors through a recorded serious-safety lookup/).waitFor({state:'visible'});
+      await composer.getByText(/authorized moderators can identify you through a recorded serious-safety lookup/).waitFor({state:'visible'});
       assert.match(await composer.getByLabel('Whisper text').getAttribute('placeholder'),/no names, harassment, or personal details/);
       await composer.getByRole('button',{name:'Close New whisper'}).click();
       await composer.waitFor({state:'hidden'});
@@ -92,8 +92,8 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       assert.deepEqual(lookups,[{cid:'00000000-0000-4000-8000-000000000001',safety_reason:'credible_threat'}]);
       failLookup=true;
       await lookup.click();
+      await options.getByRole('alert').filter({hasText:'Could not look up author. Check your permission and try again.'}).waitFor({state:'visible'});
       await options.getByRole('button',{name:'Close Post options'}).click();
-      await page.getByText('Lookup unavailable').waitFor({state:'visible'});
       assert.equal(lookups.length,2);
       assert.equal(legacyLookups,0,'an unavailable audited lookup must never fall back to the legacy RPC');
     });

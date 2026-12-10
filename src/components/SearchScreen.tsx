@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   Clock,
   FileText,
-  Flame,
   Megaphone,
   Search,
   X,
@@ -25,6 +24,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { UserProfileModal } from './UserProfileModal';
+import { topModal } from '../lib/dialogFocus';
 import { haptic } from '../lib/haptics';
 
 /**
@@ -42,9 +42,15 @@ function readRecents(uid: string): string[] {
   if (!uid) return [];
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(recentKey(uid)) || '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 8)
-      : [];
+    if (!Array.isArray(parsed)) return [];
+    const unique = new Map<string, string>();
+    for (const value of parsed) {
+      if (typeof value !== 'string') continue;
+      const clean = value.trim().slice(0, 200);
+      if (clean && !unique.has(clean.toLowerCase())) unique.set(clean.toLowerCase(), clean);
+      if (unique.size === 8) break;
+    }
+    return [...unique.values()];
   } catch {
     return [];
   }
@@ -60,6 +66,7 @@ interface SearchScreenProps {
   nowMs: number;
   onlineUserIds?: Set<string>;
   initialQuery?: string;
+  onQueryChange?: (query: string) => void;
   onBack: () => void;
   onOpenNotice: (noticeId: string) => void;
   onOpenPost: (postId: string) => void;
@@ -68,7 +75,7 @@ interface SearchScreenProps {
 }
 
 /** Final §7.13 pushed Search: one field across People, Notices, Posts and Library. */
-export const SearchScreen: React.FC<SearchScreenProps> = ({
+const SearchScreenBody: React.FC<SearchScreenProps> = ({
   currentUser,
   approvedUsers,
   announcements,
@@ -78,16 +85,26 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   nowMs,
   onlineUserIds,
   initialQuery = '',
+  onQueryChange,
   onBack,
   onOpenNotice,
   onOpenPost,
   onOpenLibrary,
   onStartDm,
 }) => {
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setRawQuery] = useState(initialQuery.slice(0, 200));
+  const setQuery = (value: string) => {
+    const next = value.slice(0, 200);
+    setRawQuery(next);
+    onQueryChange?.(next);
+  };
   const [recents, setRecents] = useState<string[]>(() => readRecents(currentUser.uid));
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const liveRef = useRef(true);
+  const selectionRef = useRef(0);
+  const selectUser = (user: AppUser | null) => { selectionRef.current += 1; setSelectedUser(user); };
+  useEffect(() => { liveRef.current = true; return () => { liveRef.current = false; selectionRef.current += 1; }; }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => inputRef.current?.focus(), 120);
@@ -96,14 +113,14 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !selectedUser) onBack();
+      if (e.key === 'Escape' && !e.defaultPrevented && !selectedUser && !topModal()) { e.preventDefault(); onBack(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onBack, selectedUser]);
 
   const remember = (term: string) => {
-    const clean = term.trim();
+    const clean = term.trim().slice(0, 200);
     if (!clean) return;
     const next = [clean, ...recents.filter((r) => r.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
     setRecents(next);
@@ -142,9 +159,11 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     if (!q) return [];
     return confessions
       .filter((p) => p.status === 'approved' && p.postAs === 'named')
+      .filter((p) => !p.audience || p.audience === 'everyone' || (Boolean(currentUser.department.trim()) && (p.authorDepartment || '').trim().toLowerCase() === currentUser.department.trim().toLowerCase()))
+      .filter((p) => !p.expiresAt || p.expiresAt.toMillis() > nowMs)
       .filter((p) => `${p.text} ${p.poll?.question || ''}`.toLowerCase().includes(q))
       .slice(0, 5);
-  }, [confessions, q]);
+  }, [confessions, q, currentUser.department, nowMs]);
 
   const files = useMemo(() => {
     if (!q) return [];
@@ -154,7 +173,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       .slice(0, 5);
   }, [resources, q]);
 
-  const trending = useMemo(
+  const highlights = useMemo(
     () =>
       announcements
         .filter((n) => !n.status || n.status === 'approved')
@@ -165,7 +184,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
   const hasResults = people.length + notices.length + posts.length + files.length > 0;
   const selectedDm = selectedUser
     ? chats.find(
-        (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid),
+        (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid) && (c.participantIds || []).includes(currentUser.uid),
       )
     : undefined;
 
@@ -200,6 +219,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               <input
                 ref={inputRef}
                 type="search"
+                maxLength={200}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 // Prototype field says 'Search GSU Connect': the screen covers
@@ -234,6 +254,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       </div>
 
       <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 pt-3">
+        <p className="text-[13px] leading-snug text-ink-2">Searches currently loaded people, notices, posts and files. More may be available in their own sections.</p>
         {!q ? (
           <>
             {recents.length === 0 && (
@@ -275,6 +296,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                         // Ignore.
                       }
                     }}
+                    aria-label="Clear recent searches"
                     className="gx-press inline-flex min-h-[44px] items-center rounded-full px-3 text-[14px] font-semibold text-brand"
                   >
                     Clear
@@ -296,12 +318,13 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               </section>
             )}
 
-            <section aria-label="Trending on campus" className="space-y-2">
-              <h2 className="text-[20px] font-bold text-ink">Trending on campus</h2>
-              {trending.length > 0 ? (
+            <section aria-label="Campus highlights" className="space-y-2">
+              <h2 className="text-[20px] font-bold text-ink">Campus highlights</h2>
+              {highlights.length > 0 ? (
                 <ListGroup plain>
-                  {trending.map((n, i) => (
+                  {highlights.map((n, i) => (
                     <ListRow
+                      wrap
                       key={n.id}
                       leading={
                         <span className="grid w-6 place-items-center text-[16px] font-bold text-ink-3 tabular-nums">
@@ -310,11 +333,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                       }
                       title={n.title}
                       subtitle={`${ANNOUNCEMENT_AUDIENCE_LABELS[n.audienceKind || 'school']} · ${formatShortTime(n.createdAt)}`}
-                      trailing={
-                        i < 2 ? (
-                          <Flame className="h-4 w-4 text-brand" aria-hidden="true" />
-                        ) : undefined
-                      }
                       onClick={() => onOpenNotice(n.id)}
                     />
                   ))}
@@ -331,6 +349,8 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
             icon={Search}
             title={`No results for “${query.trim()}”`}
             body="Check the spelling or try a course code like CSC 205."
+            actionLabel="Clear search"
+            onAction={() => { setQuery(''); inputRef.current?.focus(); }}
           />
         ) : (
           <>
@@ -340,6 +360,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 <ListGroup plain>
                   {people.map((u) => (
                     <ListRow
+                      wrap
                       key={u.uid}
                       leading={
                         <UserAvatar
@@ -359,7 +380,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                       }
                       subtitle={u.department || u.faculty || 'GSU'}
                       chevron
-                      onClick={() => commitAnd(() => setSelectedUser(u))}
+                      onClick={() => commitAnd(() => selectUser(u))}
                     />
                   ))}
                 </ListGroup>
@@ -372,6 +393,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 <ListGroup>
                   {notices.map((n) => (
                     <ListRow
+                      wrap
                       key={n.id}
                       icon={Megaphone}
                       tone="orange"
@@ -391,6 +413,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 <ListGroup plain>
                   {posts.map((p) => (
                     <ListRow
+                      wrap
                       key={p.id}
                       leading={
                         <UserAvatar
@@ -416,6 +439,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 <ListGroup>
                   {files.map((f) => (
                     <ListRow
+                      wrap
                       key={f.id}
                       icon={!f.approvalStatus || f.approvalStatus === 'approved' ? FileText : BookOpen}
                       tone="blue"
@@ -439,10 +463,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           dmChat={selectedDm}
           nowMs={nowMs}
           isOnline={onlineUserIds?.has(selectedUser.uid)}
-          onClose={() => setSelectedUser(null)}
+          onClose={() => selectUser(null)}
           onMessage={async (target) => {
+            const selection = selectionRef.current;
             const chatId = await openOrCreateDmChat(currentUser, target);
-            setSelectedUser(null);
+            if (!liveRef.current || selection !== selectionRef.current) return;
+            selectUser(null);
             onStartDm(chatId);
           }}
         />
@@ -450,3 +476,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     </div>
   );
 };
+
+// Account switches reset both visible recents and pending profile/DM work.
+export const SearchScreen: React.FC<SearchScreenProps> = props => <SearchScreenBody key={props.currentUser.uid} {...props} />;

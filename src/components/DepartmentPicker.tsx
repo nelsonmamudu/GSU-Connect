@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { DepartmentItem, formatFacultyLabel } from '../types';
+import { useAndroidBack } from '../lib/backButton';
 
 interface DepartmentPickerProps {
   departments: DepartmentItem[];
@@ -38,6 +39,12 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   /** Row the arrow keys are on, so keyboard users never lose their place. */
   const [activeIndex, setActiveIndex] = useState(0);
 
+  useAndroidBack(open, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+    return true;
+  });
+
   const sortedDepartments = useMemo(() => {
     return [...departments].sort((a, b) => a.name.localeCompare(b.name));
   }, [departments]);
@@ -67,22 +74,25 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         setOpen(false);
         // Focus goes back to the control that opened the list, not to the body.
         triggerRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey, true);
     return () => {
       document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
+      document.removeEventListener('keydown', handleKey, true);
     };
   }, [open]);
 
   useEffect(() => {
     if (open) {
-      setTimeout(() => searchInputRef.current?.focus(), 20);
+      const timer = window.setTimeout(() => searchInputRef.current?.focus(), 20);
+      return () => window.clearTimeout(timer);
     } else {
       setSearch('');
     }

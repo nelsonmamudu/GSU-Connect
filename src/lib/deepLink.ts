@@ -66,3 +66,16 @@ export function parseNotificationLink(link: string | null | undefined): AppDeepL
   const search = queryStart >= 0 ? path.slice(queryStart) : path;
   return parseDeepLink(search, hash);
 }
+
+/** Remove consumed shell routes without stripping auth, policy or unrelated URL state. */
+export function withoutConsumedDeepLink(pathname: string, search: string, hash: string): string {
+  const keys = ['post', 'notice', 'chat', 'notifications'];
+  const params = new URLSearchParams(search);
+  for (const key of keys) params.delete(key);
+  const fragment = new URLSearchParams(hash.replace(/^#/, ''));
+  const hasRoute = keys.some(key => fragment.has(key));
+  if (hasRoute) for (const key of keys) fragment.delete(key);
+  const qs = params.toString();
+  const nextHash = hasRoute ? (fragment.toString() ? `#${fragment}` : '') : hash;
+  return `${pathname}${qs ? `?${qs}` : ''}${nextHash}`;
+}

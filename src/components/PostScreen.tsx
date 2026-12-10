@@ -81,7 +81,7 @@ function relativeStamp(value: Timestamp | string | undefined): string {
  * Final §7.3 pushed Post screen: full untruncated post, `N replies` list with
  * per-reply heart counts, and a bottom glass `[avatar][Reply to Name…][↑]` bar.
  */
-export const PostScreen: React.FC<PostScreenProps> = ({
+const PostScreenBody: React.FC<PostScreenProps> = ({
   currentUser,
   postId,
   initialPost = null,
@@ -90,6 +90,15 @@ export const PostScreen: React.FC<PostScreenProps> = ({
   onReplyCountChange,
   chats = [],
 }) => {
+  const replyCountCallback = useRef(onReplyCountChange);
+  replyCountCallback.current = onReplyCountChange;
+  const live = useRef(true);
+  const locks = useRef(new Set<string>());
+  const repliesVersion = useRef(0);
+  const noteTimer = useRef<number | null>(null);
+  const [loadNonce, setLoadNonce] = useState(0);
+  const [replyLikesBusy, setReplyLikesBusy] = useState<Set<string>>(() => new Set());
+  useEffect(() => { live.current = true; return () => { live.current = false; repliesVersion.current += 1; if (noteTimer.current) clearTimeout(noteTimer.current); }; }, []);
   const [fetchedPost, setFetchedPost] = useState<CampusConfession | null>(initialPost);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingPost, setLoadingPost] = useState(!initialPost);
@@ -110,10 +119,6 @@ export const PostScreen: React.FC<PostScreenProps> = ({
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setLikeOverride(null);
-    setPollPatch(null);
-    setDraft('');
-    setNote(null);
     if (initialPost && initialPost.id === postId) {
       setFetchedPost(initialPost);
       setLoadingPost(false);
@@ -137,7 +142,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     return () => {
       alive = false;
     };
-  }, [postId, initialPost]);
+  }, [postId, initialPost, loadNonce]);
 
   const post = initialPost?.id === postId ? initialPost : fetchedPost;
   const isNamed = post?.postAs === 'named';
@@ -148,23 +153,25 @@ export const PostScreen: React.FC<PostScreenProps> = ({
       setLoadingReplies(false);
       return;
     }
+    const version = ++repliesVersion.current;
     setLoadingReplies(true);
     setReplyError(null);
     try {
       const rows = await listPostReplies(postId);
+      if (!live.current || version !== repliesVersion.current) return;
       setReplies(rows);
-      onReplyCountChange?.(postId, rows.length);
+      replyCountCallback.current?.(postId, rows.length);
     } catch (err) {
-      setReplyError(err instanceof Error ? err.message : 'Could not load replies.');
+      if (live.current && version === repliesVersion.current) setReplyError(err instanceof Error ? err.message : 'Could not load replies.');
     } finally {
-      setLoadingReplies(false);
+      if (live.current && version === repliesVersion.current) setLoadingReplies(false);
     }
-  }, [isNamed, postId, onReplyCountChange]);
+  }, [isNamed, postId]);
 
   useEffect(() => {
     if (!post) return;
     void loadReplies();
-  }, [post, loadReplies]);
+  }, [post?.id, loadReplies]);
 
   useEffect(() => {
     if (replyCount !== undefined && loadingReplies && isNamed) {
@@ -207,36 +214,42 @@ export const PostScreen: React.FC<PostScreenProps> = ({
 
   const showNote = (message: string) => {
     setNote(message);
-    window.setTimeout(() => setNote((cur) => (cur === message ? null : cur)), 2600);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(null), 2600);
   };
 
   const handleLike = async () => {
-    if (!post || likeBusy || post.status !== 'approved') return;
+    if (!post || locks.current.has('like') || post.status !== 'approved') return;
+    locks.current.add('like');
     setLikeBusy(true);
     const nextLiked = !liked;
     setLikeOverride({ liked: nextLiked, count: Math.max(0, likeCount + (nextLiked ? 1 : -1)) });
     try {
       const { upvoted, upvoteCount } = await toggleConfessionUpvote(post.id);
-      setLikeOverride({ liked: upvoted, count: upvoteCount });
+      if (live.current) setLikeOverride({ liked: upvoted, count: upvoteCount });
     } catch {
+      if (!live.current) return;
       setLikeOverride(null);
       showNote('Could not update like. Try again.');
     } finally {
-      setLikeBusy(false);
+      locks.current.delete('like');
+      if (live.current) setLikeBusy(false);
     }
   };
 
   const handleVote = async (index: number) => {
-    if (!post || !poll || votingIndex !== null || shouldShowPollResults(poll)) return;
+    if (!post || !poll || locks.current.has('vote') || shouldShowPollResults(poll)) return;
+    locks.current.add('vote');
     haptic('selection');
     setVotingIndex(index);
     try {
       const confirmed = await voteOnPostPoll(post, index);
-      setPollPatch(confirmed);
+      if (live.current) setPollPatch(confirmed);
     } catch {
-      showNote('Could not record your vote. Try again.');
+      if (live.current) showNote('Could not record your vote. Try again.');
     } finally {
-      setVotingIndex(null);
+      locks.current.delete('vote');
+      if (live.current) setVotingIndex(null);
     }
   };
 
@@ -249,7 +262,8 @@ export const PostScreen: React.FC<PostScreenProps> = ({
   const handleSendReply = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const body = draft.trim();
-    if (!body || sending || !isNamed) return;
+    if (!body || locks.current.has('send') || !isNamed || loadingReplies) return;
+    locks.current.add('send');
     haptic('light');
     setSending(true);
     setReplyError(null);
@@ -266,33 +280,31 @@ export const PostScreen: React.FC<PostScreenProps> = ({
       likedByMe: false,
       mine: true,
     };
-    setReplies((prev) => {
-      const next = [...prev, optimistic];
-      onReplyCountChange?.(postId, next.filter((r) => !r.id.startsWith('temp-')).length + 1);
-      return next;
-    });
+    setReplies(prev => [...prev, optimistic]);
+    replyCountCallback.current?.(postId, replies.length + 1);
     setDraft('');
     try {
       const realId = await submitPostReply(postId, body);
+      if (!live.current) return;
       haptic('success');
       setReplies((prev) => prev.map((r) => (r.id === tempId ? { ...r, id: realId } : r)));
       window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }), 60);
     } catch (err) {
-      setReplies((prev) => {
-        const next = prev.filter((r) => r.id !== tempId);
-        onReplyCountChange?.(postId, next.length);
-        return next;
-      });
+      if (!live.current) return;
+      setReplies(prev => prev.filter(r => r.id !== tempId));
+      replyCountCallback.current?.(postId, replies.length);
       setDraft(body);
       setReplyError(err instanceof Error ? err.message : 'Could not send your reply.');
     } finally {
-      setSending(false);
-      inputRef.current?.focus();
+      locks.current.delete('send');
+      if (live.current) { setSending(false); inputRef.current?.focus(); }
     }
   };
 
   const handleLikeReply = async (replyId: string) => {
-    if (replyId.startsWith('temp-')) return;
+    if (replyId.startsWith('temp-') || locks.current.has(replyId)) return;
+    locks.current.add(replyId);
+    setReplyLikesBusy(prev => new Set(prev).add(replyId));
     haptic('light');
     setReplies((prev) =>
       prev.map((r) =>
@@ -307,10 +319,13 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     );
     try {
       const { liked: nextLiked, likeCount: nextCount } = await togglePostReplyLike(replyId);
+      if (!live.current) return;
       setReplies((prev) =>
         prev.map((r) => (r.id === replyId ? { ...r, likedByMe: nextLiked, likeCount: nextCount } : r)),
       );
     } catch {
+      if (!live.current) return;
+      showNote('Could not update reply like. Try again.');
       setReplies((prev) =>
         prev.map((r) =>
           r.id === replyId
@@ -322,6 +337,9 @@ export const PostScreen: React.FC<PostScreenProps> = ({
             : r,
         ),
       );
+    } finally {
+      locks.current.delete(replyId);
+      if (live.current) setReplyLikesBusy(prev => { const next = new Set(prev); next.delete(replyId); return next; });
     }
   };
 
@@ -329,37 +347,11 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     return <SkeletonRows label="Loading post…" rows={3} variant="feed" className="pt-2" />;
   }
 
-  if (!post || loadError === 'not-found') {
-    return (
-      <div className="pt-6">
-        <StateBlock
-          icon={MessageCircle}
-          title="Post removed"
-          body="This post is no longer available or has expired from the feed."
-        />
-      </div>
-    );
+  if (loadError && loadError !== 'not-found') {
+    return <StateBlock kind="error" icon={MessageCircle} title="Couldn’t load this" body={loadError} actionLabel="Try again" onAction={() => setLoadNonce(n => n + 1)} />;
   }
-
-  if (loadError) {
-    return (
-      <div className="pt-6">
-        <StateBlock
-          icon={MessageCircle}
-          title="Couldn’t load this"
-          body={loadError}
-          actionLabel="Try again"
-          onAction={() => {
-            setLoadingPost(true);
-            setLoadError(null);
-            fetchConfessionById(postId)
-              .then((row) => setFetchedPost(row))
-              .catch(() => setLoadError('Could not load this post. Please try again.'))
-              .finally(() => setLoadingPost(false));
-          }}
-        />
-      </div>
-    );
+  if (!post || loadError === 'not-found') {
+    return <StateBlock icon={MessageCircle} title="Post removed" body="This post is no longer available or has expired from the feed." />;
   }
 
   const deptLabel = post.authorDepartment || authorProfile?.department || post.category;
@@ -379,7 +371,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
       )}
 
       {/* Full untruncated post */}
-      <article className="rounded-[22px] bg-surface px-4 pb-1.5 pt-4 ring-[0.5px] ring-line">
+      <article className="-mx-4 border-y border-line bg-surface px-4 pb-1.5 pt-4">
         <div className="flex items-start gap-2.5">
           {isNamed ? (
             <UserAvatar
@@ -447,7 +439,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
                         style={{ width: `${pct}%` }}
                       />
                     )}
-                    <span className="relative flex-1 truncate pr-2">{option}</span>
+                    <span className="relative min-w-0 flex-1 break-words py-2 pr-2">{option}</span>
                     {showResults && (
                       <span className="relative flex items-center gap-1 font-semibold tabular-nums">
                         {chosen && <Check className="h-4 w-4 text-brand" aria-hidden="true" />}
@@ -509,13 +501,14 @@ export const PostScreen: React.FC<PostScreenProps> = ({
 
       {isNamed && (
         <>
-          <h2 className="px-1 pb-2 pt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-2">
+          <h2 className="pb-2 pt-5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-2">
             {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
           </h2>
 
           {replyError && (
             <div role="alert" className="mb-3 rounded-[16px] bg-danger-bg px-4 py-2.5 text-[13px] text-danger">
               {replyError}
+              {!sending && <button type="button" onClick={() => void loadReplies()} className="min-h-[44px] rounded-full px-3 font-semibold">Retry replies</button>}
             </div>
           )}
 
@@ -524,7 +517,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               <SkeletonRows label="Loading replies…" rows={2} />
             </div>
           ) : replies.length === 0 ? (
-            <div className="rounded-[22px] bg-surface py-4 ring-[0.5px] ring-line">
+            <div className="-mx-4 border-y border-line bg-surface py-4">
               <StateBlock
                 icon={MessageCircle}
                 title="No replies yet"
@@ -532,7 +525,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               />
             </div>
           ) : (
-            <div className="overflow-hidden rounded-[22px] divide-y divide-line/70 bg-surface ring-[0.5px] ring-line">
+            <div className="-mx-4 overflow-hidden border-y border-line divide-y divide-line/70 bg-surface">
               {replies.map((reply) => {
                 const rProfile =
                   authorsByName.get(normalizeName(reply.authorName)) ??
@@ -563,6 +556,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
                     </div>
                     <button
                       type="button"
+                      disabled={replyLikesBusy.has(reply.id) || reply.id.startsWith('temp-')}
                       onClick={() => void handleLikeReply(reply.id)}
                       aria-label={reply.likedByMe ? 'Unlike reply' : 'Like reply'}
                       aria-pressed={reply.likedByMe}
@@ -603,6 +597,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
                   type="text"
                   value={draft}
                   maxLength={500}
+                  disabled={sending || loadingReplies}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={`Reply to ${firstName}…`}
                   aria-label={`Reply to ${firstName}`}
@@ -611,7 +606,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               </label>
               <button
                 type="submit"
-                disabled={!draft.trim() || sending}
+                disabled={!draft.trim() || sending || loadingReplies}
                 aria-label="Send reply"
                 className="gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-40"
               >
@@ -624,3 +619,5 @@ export const PostScreen: React.FC<PostScreenProps> = ({
     </div>
   );
 };
+
+export const PostScreen: React.FC<PostScreenProps> = props => <PostScreenBody key={`${props.currentUser.uid}:${props.postId}`} {...props} />;
