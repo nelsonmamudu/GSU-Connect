@@ -20,7 +20,12 @@ import {
   togglePostReplyLike,
   type PostReply,
 } from '../services/campusPhase4';
-import { formatPollTimeLeft, shouldShowPollResults, type PostPoll } from '../lib/postPolls';
+import {
+  formatPollTimeLeft,
+  samePollWording,
+  shouldShowPollResults,
+  type PostPoll,
+} from '../lib/postPolls';
 import { PostActionsBar } from './feed/PostActionsBar';
 import { PostShareSheet } from './feed/PostShareSheet';
 import { DataSaverImg } from './DataSaverImg';
@@ -412,7 +417,13 @@ export const PostScreen: React.FC<PostScreenProps> = ({
                 {post.text}
               </p>
             )}
-            <p className="text-[17px] font-semibold leading-snug text-ink">{poll.question}</p>
+            {/* The caption often restates the question ("Where should we hold
+                revision?" + question "Revision venue?"), which printed the same
+                line twice. Only add the title when the caption does not already
+                say it. */}
+            {!samePollWording(post.text, poll.question) && (
+              <p className="text-[17px] font-semibold leading-snug text-ink">{poll.question}</p>
+            )}
             <div className="mt-2.5 space-y-2">
               {poll.options.map((option, index) => {
                 const showResults = shouldShowPollResults(poll);

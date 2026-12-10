@@ -56,6 +56,7 @@ import {
   POLL_MAX_QUESTION,
   formatPollTimeLeft,
   parseLegacyPoll,
+  samePollWording,
   shouldShowPollResults,
   validatePollDraft,
   type PostPoll,
@@ -766,7 +767,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               {caption}
             </p>
           ))}
-        {onOpenPost && hideScopeSwitcher ? (
+        {/* Skipped when the caption already asks the same thing, which would
+            otherwise print the question twice. */}
+        {samePollWording(caption, poll.question) ? null : onOpenPost && hideScopeSwitcher ? (
           <button
             type="button"
             onClick={() => openPostDetail(post.id)}
