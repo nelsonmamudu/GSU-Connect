@@ -1895,7 +1895,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             <h3 className="text-[17px] font-bold text-ink">Sign out of GSU Connect?</h3>
             <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
-              You can sign back in with your matric number, staff ID or verified email.
+              Your saved library files stay on this device. You can sign back in with your matric
+              number, staff ID or verified email.
             </p>
             <div className="mt-4 space-y-2">
               <Button
