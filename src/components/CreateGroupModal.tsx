@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
-import { createAdminGroup, searchPeople } from '../services/supabaseService';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Search, X } from 'lucide-react';
+import { createAdminGroup, resolveProfilesByIds, searchPeople } from '../services/supabaseService';
 import {
   AcademicLevel,
   AppUser,
@@ -16,6 +16,45 @@ import { DepartmentPicker } from './DepartmentPicker';
 import { UserAvatar } from './UserAvatar';
 import { GlassSheet } from './ui/Glass';
 import { SheetPicker } from './ui/SheetPicker';
+
+interface GroupDraft {
+  name: string;
+  scopeType: CustomGroupScope;
+  department: string;
+  level: AcademicLevel;
+  /** Selected member uids for an invited group. Local session-only. */
+  selectedUids: string[];
+}
+
+const draftKey = (uid: string) => `gsu_group_draft:${uid}`;
+
+function readDraft(uid: string): GroupDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(uid));
+    if (!raw) return null;
+    const d = JSON.parse(raw) as GroupDraft;
+    return d &&
+      ['all', 'department', 'deptLevel', 'invited'].includes(d.scopeType) &&
+      typeof d.department === 'string' &&
+      [...STUDENT_LEVELS, 'Staff'].includes(d.level) &&
+      typeof d.name === 'string' &&
+      Array.isArray(d.selectedUids) &&
+      d.selectedUids.every((u) => typeof u === 'string')
+      ? d
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(uid: string, draft: GroupDraft | null): void {
+  try {
+    if (draft) window.sessionStorage.setItem(draftKey(uid), JSON.stringify(draft));
+    else window.sessionStorage.removeItem(draftKey(uid));
+  } catch {
+    // Private mode or quota exceeded — the draft is a nicety, not critical.
+  }
+}
 
 interface CreateGroupModalProps {
   currentUser: AppUser;
@@ -39,20 +78,36 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
 
   const isAdmin = isAdminUser(currentUser);
-  const scopeOptions = isAdmin ? SCOPE_OPTIONS : SCOPE_OPTIONS.filter((o) => o.id === 'invited');
-  const [name, setName] = useState('');
-  const [scopeType, setScopeType] = useState<CustomGroupScope>(isAdmin ? 'all' : 'invited');
-  const [department, setDepartment] = useState(
-    currentUser.department || departments[0]?.name || 'Computer Science'
+  const [draft] = useState<GroupDraft | null>(() => readDraft(currentUser.uid));
+  const [name, setName] = useState(draft?.name || '');
+  const [scopeType, setScopeType] = useState<CustomGroupScope>(
+    isAdmin ? draft?.scopeType || 'all' : 'invited'
   );
-  const [level, setLevel] = useState<AcademicLevel>('100');
+  const [department, setDepartment] = useState(
+    draft?.department || currentUser.department || departments[0]?.name || 'Computer Science'
+  );
+  const [level, setLevel] = useState<AcademicLevel>(draft?.level || '100');
   const [memberSearch, setMemberSearch] = useState('');
   const [remoteMembers, setRemoteMembers] = useState<AppUser[] | null>(null);
-  const [selectedUids, setSelectedUids] = useState<string[]>([]);
+  const [selectedUids, setSelectedUids] = useState<string[]>(
+    () => [...new Set(draft?.selectedUids || [])].filter((uid) => uid !== currentUser.uid)
+  );
+  // Search results are transient; a selected person is not. Store only IDs in
+  // session drafts, and resolve missing identities again through public profiles.
+  const [knownMembers, setKnownMembers] = useState<Record<string, AppUser>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    writeDraft(currentUser.uid, { name, scopeType, department, level, selectedUids });
+  }, [name, scopeType, department, level, selectedUids, currentUser.uid]);
 
   useEffect(() => {
     const trimmed = memberSearch.trim();
@@ -64,7 +119,10 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
     const timer = window.setTimeout(async () => {
       try {
         const rows = await searchPeople(trimmed);
-        if (!cancelled) setRemoteMembers(rows);
+        if (!cancelled) {
+          setRemoteMembers(rows);
+          setKnownMembers((known) => ({ ...known, ...Object.fromEntries(rows.map((u) => [u.uid, u])) }));
+        }
       } catch {
         if (!cancelled) setRemoteMembers(null);
       }
@@ -75,13 +133,23 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
     };
   }, [memberSearch, scopeType]);
 
+  useEffect(() => {
+    const missing = selectedUids.filter((uid) => !approvedUsers.some((u) => u.uid === uid));
+    if (missing.length === 0) return;
+    let cancelled = false;
+    void resolveProfilesByIds(missing).then((people) => {
+      if (!cancelled) setKnownMembers((known) => ({ ...known, ...people }));
+    });
+    return () => { cancelled = true; };
+  }, [selectedUids, approvedUsers]);
+
   const combinedUsers = useMemo(() => {
-    if (!remoteMembers || remoteMembers.length === 0) return approvedUsers;
     const byId = new Map<string, AppUser>();
+    Object.values(knownMembers).forEach((u) => byId.set(u.uid, u));
+    remoteMembers?.forEach((u) => byId.set(u.uid, u));
     approvedUsers.forEach((u) => byId.set(u.uid, u));
-    remoteMembers.forEach((u) => byId.set(u.uid, u));
-    return Array.from(byId.values());
-  }, [approvedUsers, remoteMembers]);
+    return Array.from(byId.values()).filter((u) => u.status === 'approved');
+  }, [approvedUsers, remoteMembers, knownMembers]);
 
   const selectableMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
@@ -97,7 +165,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         );
       })
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
-  }, [combinedUsers, currentUser.uid, memberSearch]);
+  }, [combinedUsers, currentUser, memberSearch]);
 
   const toggleMember = (uid: string) => {
     if (!selectedUids.includes(uid) && selectedUids.length >= MAX_GROUP_MEMBERS - 1) {
@@ -114,7 +182,14 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError(null);
+    // Fail fast when the browser already knows it is offline: waiting for the
+    // network stack to reject cost a 7-second spinner with no feedback.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError('You appear to be offline. Check your connection and try again.');
+      return;
+    }
 
     if (name.trim().length < 2) {
       setError('Please enter a group name (at least 2 characters).');
@@ -126,13 +201,26 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       return;
     }
 
-    const invitedUsers =
-      scopeType === 'invited'
-        ? combinedUsers.filter((u) => selectedUids.includes(u.uid))
-        : undefined;
-
+    const submittedDraft = { name, scopeType, department, level, selectedUids };
     setBusy(true);
     try {
+      let invitedUsers: AppUser[] | undefined;
+      if (scopeType === 'invited') {
+        const byId = new Map(combinedUsers.map((u) => [u.uid, u]));
+        const missing = selectedUids.filter((uid) => !byId.has(uid));
+        if (missing.length > 0) {
+          const resolved = await resolveProfilesByIds(missing);
+          Object.values(resolved).forEach((u) => byId.set(u.uid, u));
+        }
+        invitedUsers = selectedUids.map((uid) => byId.get(uid)).filter(
+          (u): u is AppUser => Boolean(u && u.status === 'approved' && u.uid !== currentUser.uid)
+        );
+        if (invitedUsers.length !== selectedUids.length) {
+          setError('Some selected members are unavailable. Remove them from the selection or reconnect and try again.');
+          return;
+        }
+      }
+      if (!active.current) return;
       const chatId = await createAdminGroup(currentUser, {
         name,
         scopeType,
@@ -141,11 +229,24 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         invitedUsers,
         allApprovedUsers: approvedUsers,
       });
-      onCreated(chatId);
+      // Dismissal cannot cancel an accepted server write. Do not redirect the
+      // user later, or erase a different draft they started in the meantime.
+      if (JSON.stringify(readDraft(currentUser.uid)) === JSON.stringify(submittedDraft)) {
+        writeDraft(currentUser.uid, null);
+      }
+      if (active.current) onCreated(chatId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create group.');
+      if (!active.current) return;
+      const raw = err instanceof Error ? err.message : '';
+      const offline =
+        !navigator.onLine || /failed to fetch|networkerror|load failed|typeerror/i.test(raw);
+      setError(
+        offline
+          ? 'You appear to be offline. Check your connection and try again.'
+          : raw || 'Unable to create group.'
+      );
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
 
@@ -154,6 +255,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       open
       onClose={onClose}
       title="New group"
+      subtitle={scopeType === 'invited' ? `${selectedUids.length} selected` : undefined}
       size={scopeType === 'invited' || scopeType === 'deptLevel' ? 'tall' : 'default'}
       action={
         <button
@@ -166,57 +268,55 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
         </button>
       }
     >
-      <form id="create-group-form" onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div>
-            <label htmlFor="groupNameInput" className="block text-xs font-semibold text-ink-soft mb-1.5">
-              Group Name
+      <form id="create-group-form" onSubmit={handleSubmit} noValidate>
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-1 ring-[0.5px] ring-line">
+            <label htmlFor="groupNameInput" className="shrink-0 text-[16px] text-ink">
+              Name
             </label>
             <input
               id="groupNameInput"
+              aria-label="Group Name"
               type="text"
               required
               minLength={2}
               maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. SLT Final Year Project, SUG Executives, 100L Orientation"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand focus:ring-2 focus:ring-focus/15"
+              placeholder="e.g. SLT Final Year Project"
+              className="min-w-0 min-h-[44px] flex-1 rounded-lg bg-transparent text-[16px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/30"
             />
           </div>
 
-          <div>
-            <span className="block text-xs font-semibold text-ink-soft mb-1.5">
-              Who should be in this group?
-            </span>
-            {!isAdmin && (
-              <p className="mb-2 text-[12px] leading-snug text-ink-muted">
-                Groups you create are private. Invite the people you want, and share the
-                invite link with anyone else.
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              {scopeOptions.map((opt) => {
-                const active = scopeType === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setScopeType(opt.id)}
-                    className={`min-h-[54px] p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                      active
-                        ? 'border-transparent chip-selected'
-                        : 'border-line bg-surface text-ink hover:border-line'
-                    }`}
-                  >
-                    <p className={`text-[13px] font-bold ${active ? 'text-white' : 'text-ink'}`}>{opt.label}</p>
-                    <p className={`mt-0.5 text-[12px] leading-snug ${active ? 'text-white/85' : 'text-ink-2'}`}>
-                      {opt.hint}
-                    </p>
-                  </button>
-                );
-              })}
+          {!isAdmin && (
+            <p className="px-1 text-[13px] leading-snug text-ink-2">
+              Groups you create are private. Invite approved people below; they can accept or decline.
+            </p>
+          )}
+          {isAdmin && (
+            <div>
+              <span className="mb-1.5 block text-[13px] font-semibold text-ink-2">Who should be in this group?</span>
+              <div role="group" aria-label="Group audience" className="grid grid-cols-2 gap-2">
+                {SCOPE_OPTIONS.map((opt) => {
+                  const active = scopeType === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setScopeType(opt.id)}
+                      className={`min-h-[54px] rounded-xl border p-2.5 text-left transition-colors ${
+                        active ? 'border-transparent chip-selected' : 'border-line bg-surface text-ink'
+                      }`}
+                    >
+                      <span className="block text-[13px] font-bold">{opt.label}</span>
+                      <span className={`mt-0.5 block text-[12px] leading-snug ${active ? 'text-white/85' : 'text-ink-2'}`}>{opt.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {(scopeType === 'department' || scopeType === 'deptLevel') && (
             <div className="space-y-3">
@@ -257,23 +357,42 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
           {scopeType === 'invited' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-ink-soft">
-                  Select Members ({selectedUids.length} selected)
+                <span className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+                  Add members
                 </span>
                 {selectedUids.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setSelectedUids([])}
-                    className="text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
+                    className="-my-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2 text-xs font-semibold text-ink-muted hover:text-ink dark:hover:text-ink-soft cursor-pointer"
                   >
                     Clear
                   </button>
                 )}
               </div>
 
-              <p className="text-[12px] leading-snug text-ink-muted">
-                They will get an invitation they can accept or decline.
-              </p>
+              {selectedUids.length > 0 ? (
+                <div role="group" aria-label="Selected members" className="flex flex-wrap gap-2 pb-1">
+                  {selectedUids.map((uid) => {
+                    const member = combinedUsers.find((u) => u.uid === uid);
+                    const label = member?.fullName || 'Unavailable member';
+                    return (
+                      <button
+                        key={uid}
+                        type="button"
+                        aria-label={`Remove ${label}`}
+                        onClick={() => toggleMember(uid)}
+                        className="gx-press inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full bg-brand-fill px-3 text-left text-[13px] font-semibold text-on-brand"
+                      >
+                        <span className="min-w-0 break-words">{label}</span>
+                        <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="px-1 text-[13px] text-ink-2">Nobody yet — pick from the list, or invite people later.</p>
+              )}
 
               <div className="relative">
                 <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -281,12 +400,13 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                   type="search"
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
-                  placeholder="Search approved people by name, ID, or dept..."
-                  className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:bg-white dark:focus:bg-sunken focus:border-brand"
+                  aria-label="Search group members"
+                  placeholder="Search name or department"
+                  className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-line bg-sunken/70 dark:bg-sunken/80 text-[16px] text-ink placeholder:text-ink-2 focus:outline-none focus:bg-surface dark:focus:bg-sunken focus:border-brand"
                 />
               </div>
 
-              <div className="max-h-48 overflow-y-auto rounded-2xl border border-line divide-y divide-line">
+              <div role="group" aria-label="Available members" className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
                 {selectableMembers.length === 0 ? (
                   <p className="p-4 text-center text-xs text-ink-muted">
                     No other approved members found.
@@ -299,6 +419,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                         key={member.uid}
                         type="button"
                         onClick={() => toggleMember(member.uid)}
+                        aria-pressed={checked}
                         className={`w-full min-h-[48px] px-3 py-2 text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
                           checked ? 'bg-brand-subtle/80 dark:bg-brand-subtle/50' : 'hover:bg-sunken dark:hover:bg-sunken/70'
                         }`}
@@ -310,13 +431,12 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                             avatarId={member.avatarId}
                             size="sm"
                             roundedClass="rounded-full"
-                            fallbackClassName="bg-sunken text-ink-soft"
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-ink truncate">
+                            <p className="text-[16px] font-medium text-ink truncate">
                               {member.fullName}
                             </p>
-                            <p className="text-[12px] text-ink-muted truncate">
+                            <p className="text-[13px] text-ink-2 truncate">
                               {member.department} ·{' '}
                               {formatCompactLevelLabel(member.level, member.is_alumni)}
                               {canViewMemberIdNumber(currentUser, member.uid) && member.idNumber && (
@@ -330,6 +450,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                         </div>
 
                         <div
+                          aria-hidden="true"
                           className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
                             checked
                               ? 'bg-brand border-brand text-on-brand'
@@ -346,6 +467,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             </div>
           )}
 
+        </fieldset>
           {error && (
             <div role="alert" className="rounded-xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger/70 px-3.5 py-2.5 text-xs text-danger">
               {error}

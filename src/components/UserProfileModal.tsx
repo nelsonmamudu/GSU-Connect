@@ -1,4 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import { useAndroidBack } from '../lib/backButton';
+import { useBodyScrollLock } from '../lib/scrollLock';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Ban,
   BookOpen,
@@ -35,6 +38,7 @@ import {
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount, useIsCurrentUserFounder } from '../hooks/useFounder';
 import { UserAvatar } from './UserAvatar';
+import { Chip, ChipRow } from './ui/Chip';
 import { OverlayPortal } from './ui/OverlayPortal';
 
 interface UserProfileModalProps {
@@ -59,7 +63,7 @@ function formatLastSeen(diffMs: number): string {
   return `Last seen ${totalDays}d ago`;
 }
 
-export const UserProfileModal: React.FC<UserProfileModalProps> = ({
+const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
   currentUser,
   targetUser,
   dmChat = null,
@@ -70,12 +74,20 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onVoiceCall,
   showPrivateId = false,
 }) => {
+  const live = useRef(true);
+  const operation = useRef(false);
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { live.current = true; return () => { live.current = false; if (feedbackTimer.current) clearTimeout(feedbackTimer.current); }; }, []);
+  useBodyScrollLock(true);
+  useAndroidBack(true, onClose);
   const isSelf = targetUser.uid === currentUser.uid;
   const isAdmin = isAdminUser(currentUser);
   const founderUid = useFounderAccount();
   const selfFounder = useIsCurrentUserFounder(isSelf);
   const showFounder = isSelf ? selfFounder : Boolean(founderUid && founderUid === targetUser.uid);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, dialogRef);
   const [messagingBusy, setMessagingBusy] = useState(false);
   const [callingBusy, setCallingBusy] = useState(false);
   const [blockingBusy, setBlockingBusy] = useState(false);
@@ -85,6 +97,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [adminBusy, setAdminBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // A resolved request from a dismissed/replaced contact must not close a new one.
+  const messageVersion = useRef(0);
+  useEffect(() => {
+    messageVersion.current += 1;
+    setMessagingBusy(false);
+    setErrorMsg(null);
+    return () => { messageVersion.current += 1; };
+  }, [currentUser.uid, targetUser.uid]);
 
   useEffect(() => {
     setRoleValue(targetUser.role);
@@ -97,10 +118,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && topModal() === dialogRef.current) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
   const lastSeenMs = targetUser.lastSeen?.toMillis() ?? null;
@@ -117,20 +142,22 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const showTempFeedback = (msg: string) => {
     setErrorMsg(null);
     setFeedback(msg);
-    setTimeout(() => setFeedback(null), 3000);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => setFeedback(null), 3000);
   };
 
   const handleMessageClick = async () => {
-    if (messagingBusy) return;
+    if (messagingBusy || anyBlocked || statusValue === 'suspended') return;
+    const version = messageVersion.current;
     setMessagingBusy(true);
     setErrorMsg(null);
     try {
       await onMessage(targetUser);
-      onClose();
+      if (version === messageVersion.current) onClose();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not open chat.');
+      if (version === messageVersion.current) setErrorMsg(err instanceof Error ? err.message : 'Could not open chat.');
     } finally {
-      setMessagingBusy(false);
+      if (version === messageVersion.current) setMessagingBusy(false);
     }
   };
 
@@ -149,7 +176,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   const handleToggleBlock = async () => {
-    if (blockingBusy || isSelf) return;
+    if (operation.current || blockingBusy || isSelf) return;
+    operation.current = true;
     setBlockingBusy(true);
     setErrorMsg(null);
     try {
@@ -160,39 +188,46 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         targetUser.uid,
         nextShouldBlock
       );
+      if (!live.current) return;
       setIBlockedOverride(nextShouldBlock);
       showTempFeedback(
         nextShouldBlock ? `${targetUser.fullName} blocked.` : `${targetUser.fullName} unblocked.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update block status.');
+      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Failed to update block status.');
     } finally {
-      setBlockingBusy(false);
+      operation.current = false;
+      if (live.current) setBlockingBusy(false);
     }
   };
 
   const handleRoleChange = async (nextRole: UserRole) => {
-    if (!isAdmin || isSelf || adminBusy) return;
+    if (operation.current || !isAdmin || isSelf || adminBusy) return;
+    operation.current = true;
     setAdminBusy(true);
     setErrorMsg(null);
     try {
       await updateUserRoleAndStatus(targetUser.uid, { role: nextRole });
+      if (!live.current) return;
       setRoleValue(nextRole);
       showTempFeedback(`Role updated to ${ROLE_LABELS[nextRole]}.`);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not update role.');
+      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Could not update role.');
     } finally {
-      setAdminBusy(false);
+      operation.current = false;
+      if (live.current) setAdminBusy(false);
     }
   };
 
   const handleToggleSuspend = async () => {
-    if (!isAdmin || isSelf || adminBusy) return;
+    if (operation.current || !isAdmin || isSelf || adminBusy) return;
+    operation.current = true;
     const nextStatus: UserStatus = statusValue === 'suspended' ? 'approved' : 'suspended';
     setAdminBusy(true);
     setErrorMsg(null);
     try {
       await updateUserRoleAndStatus(targetUser.uid, { status: nextStatus });
+      if (!live.current) return;
       setStatusValue(nextStatus);
       showTempFeedback(
         nextStatus === 'suspended'
@@ -200,15 +235,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           : `${targetUser.fullName} has been reactivated.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not update account status.');
+      if (live.current) setErrorMsg(err instanceof Error ? err.message : 'Could not update account status.');
     } finally {
-      setAdminBusy(false);
+      operation.current = false;
+      if (live.current) setAdminBusy(false);
     }
   };
 
   return (
     <OverlayPortal>
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`${targetUser.fullName} profile`}
@@ -243,13 +281,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 photoURL={targetUser.photoURL}
                 avatarId={targetUser.avatarId}
                 size="2xl"
-                roundedClass="rounded-2xl"
+                roundedClass="rounded-full"
                 fallbackClassName="bg-brand text-on-brand"
               />
+              {/* Offline used the sunken token, which is all but white in the light
+                  theme: the "offline" dot rendered as a blank blob with no meaning.
+                  A bordered hollow dot reads as offline in both themes. */}
               <span
                 title={online ? 'Online' : 'Offline'}
-                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full ring-3 ring-surface ${
-                  online ? 'bg-brand' : 'bg-sunken'
+                aria-label={online ? 'Online' : 'Offline'}
+                className={`absolute -bottom-1 -right-1 box-border h-4 w-4 rounded-full ring-3 ring-surface ${
+                  online ? 'bg-brand' : 'border-2 border-ink-3 bg-surface'
                 }`}
               />
             </div>
@@ -286,12 +328,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
           </div>
 
+          {targetUser.studyBio && <p className="break-words text-center text-[16px] leading-snug text-ink-2">{targetUser.studyBio}</p>}
           {/* Quick Actions (Message, Voice Call, Block) */}
           {!isSelf && (
             <div className={`grid ${onVoiceCall ? 'grid-cols-3' : 'grid-cols-2'} gap-2.5`}>
               <button
                 type="button"
-                disabled={messagingBusy}
+                disabled={messagingBusy || anyBlocked || blockingBusy || statusValue === 'suspended'}
                 onClick={handleMessageClick}
                 className="min-h-[60px] px-2 py-2.5 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/50 hover:bg-brand-subtle dark:hover:bg-brand-subtle/60 border border-success-line/70 text-brand flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
@@ -339,14 +382,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           )}
 
           {feedback && (
-            <div className="rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 border border-success-line dark:border-success-line/70 px-3 py-2 text-xs text-brand flex items-center gap-1.5">
+            <div role="status" className="rounded-xl bg-brand-subtle dark:bg-brand-subtle/60 border border-success-line dark:border-success-line/70 px-3 py-2 text-xs text-brand flex items-center gap-1.5">
               <Check className="w-4 h-4 text-brand shrink-0" />
               <span>{feedback}</span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-xl bg-danger-bg dark:bg-danger-bg/60 border border-danger-line dark:border-danger/70 px-3 py-2 text-xs text-danger">
+            <div role="alert" className="rounded-xl bg-danger-bg dark:bg-danger-bg/60 border border-danger-line dark:border-danger/70 px-3 py-2 text-xs text-danger">
               {errorMsg}
             </div>
           )}
@@ -359,7 +402,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <p className="text-[12px] font-medium text-ink-muted">
                   {targetUser.accountType === 'staff' ? 'Department / Office' : 'Department'}
                 </p>
-                <p className="text-sm font-semibold text-ink truncate">
+                <p className="text-sm font-semibold text-ink break-words">
                   {targetUser.department}
                 </p>
               </div>
@@ -405,7 +448,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <MapPin className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <p className="text-[12px] font-medium text-ink-muted">Favourite study spot</p>
-                  <p className="text-sm font-semibold text-ink truncate">{targetUser.studySpot}</p>
+                  <p className="text-sm font-semibold text-ink break-words">{targetUser.studySpot}</p>
                 </div>
               </div>
             )}
@@ -434,28 +477,27 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label
-                  htmlFor={`profile-role-${targetUser.uid}`}
-                  className="block text-[12px] font-medium text-ink-muted"
-                >
+                <span className="block text-[12px] font-medium text-ink-muted">
                   Assigned Role
-                </label>
-                <select
-                  id={`profile-role-${targetUser.uid}`}
-                  value={roleValue}
-                  disabled={adminBusy || roleValue === 'founder'}
-                  onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-line/80 glass-card text-xs font-semibold text-ink focus:outline-none focus:border-focus disabled:opacity-60"
-                >
-                  {roleValue === 'founder' && (
-                    <option value="founder" disabled>Founder</option>
-                  )}
-                  {ASSIGNABLE_USER_ROLES.map((roleKey) => (
-                    <option key={roleKey} value={roleKey}>
-                      {ROLE_LABELS[roleKey]}
-                    </option>
-                  ))}
-                </select>
+                </span>
+                {roleValue === 'founder' ? (
+                  <p className="text-xs font-semibold text-ink">Founder</p>
+                ) : (
+                  <ChipRow label={`Assigned role for ${targetUser.fullName}`}>
+                    {ASSIGNABLE_USER_ROLES.map((roleKey) => (
+                      <Chip
+                        key={roleKey}
+                        active={roleValue === roleKey}
+                        disabled={adminBusy}
+                        onClick={() => {
+                          if (roleValue !== roleKey) handleRoleChange(roleKey);
+                        }}
+                      >
+                        {ROLE_LABELS[roleKey]}
+                      </Chip>
+                    ))}
+                  </ChipRow>
+                )}
               </div>
 
               <button
@@ -488,3 +530,5 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     </OverlayPortal>
   );
 };
+
+export const UserProfileModal: React.FC<UserProfileModalProps> = props => <UserProfileModalBody key={`${props.currentUser.uid}:${props.targetUser.uid}`} {...props} />;

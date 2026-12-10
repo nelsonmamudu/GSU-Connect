@@ -66,7 +66,7 @@ export function SkeletonRows({
 
 /**
  * Final §5 offline banner: floating glass capsule above the tab bar (above the
- * bottom edge on wide layouts). The sr-only tail keeps queued-send guidance.
+ * bottom edge on wide layouts). The sr-only tail avoids promising an outbox.
  */
 export function OfflinePill({ className = '' }: { className?: string }) {
   return (
@@ -77,7 +77,7 @@ export function OfflinePill({ className = '' }: { className?: string }) {
       <div className="glass pointer-events-auto inline-flex min-h-[36px] max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-ink">
         <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">You&apos;re offline · showing saved content</span>
-        <span className="sr-only">. Messages will send when you reconnect.</span>
+        <span className="sr-only">. Some actions need a connection. Check unsent messages after reconnecting.</span>
       </div>
     </div>
   );

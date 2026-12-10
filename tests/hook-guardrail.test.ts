@@ -88,3 +88,54 @@ test('the shipped source has no conditional or post-return hooks', () => {
   const output = execFileSync('node', [join(ROOT, 'scripts/check-hooks.mjs')], { encoding: 'utf8' });
   assert.match(output, /no conditional or post-return hooks/);
 });
+
+test('a hook inside a render helper in a component is reported', () => {
+  // This is the shape that shipped during the double-tap work: the hook looks
+  // fine in the helper and the helper looks like an ordinary function, but the
+  // component calls it once per list item, so the hook count changes every
+  // render.
+  const result = runOn(`
+export const Card = ({ items }: { items: string[] }) => {
+  const [busy] = useState(false);
+  const renderItem = (item: string) => {
+    const [open] = useState(false);
+    return <div onClick={() => setBusy(open)}>{item}</div>;
+  };
+  return <div>{items.map((item) => renderItem(item))}</div>;
+};
+`);
+  assert.equal(result.status, 1);
+  assert.match(result.output, /inside `renderItem`/);
+});
+
+test('a hook in a custom hook or a top-level function is not reported', () => {
+  // Both are legitimate owners of their own hook state.
+  const result = runOn(`
+function useCounter() {
+  const [n, setN] = useState(0);
+  return { n, setN };
+}
+
+export const C = () => {
+  const { n } = useCounter();
+  return <div>{n}</div>;
+};
+`);
+  assert.equal(result.status, 0);
+});
+
+test('a hook in a nested component is not reported', () => {
+  // PascalCase marks a component boundary: React counts its hooks separately.
+  const result = runOn(`
+export const Parent = ({ items }: { items: string[] }) => {
+  const renderRow = (item: string) => <Row item={item} />;
+  return <div>{items.map(renderRow)}</div>;
+};
+
+const Row = ({ item }: { item: string }) => {
+  const [hot] = useState(false);
+  return <div data-hot={hot}>{item}</div>;
+};
+`);
+  assert.equal(result.status, 0);
+});

@@ -1,0 +1,4131 @@
+{
+  "version": 1,
+  "generatedBy": "scripts/emit-function-grants.mjs",
+  "note": "The reviewed allow-list for EXECUTE on public functions. Rendered into supabase/migrations/20261255_public_function_allow_list.sql. A function that is not marked here gets no client grant: that is the point.",
+  "chain": {
+    "migrations": 58,
+    "functions": 187
+  },
+  "rules": {
+    "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
+    "authenticated": "signed-in browser; requires an rpc() call site or an RLS policy reference",
+    "serviceRole": "preserved exactly as the chain leaves it; never widened by this file",
+    "newFunctions": "not in this file = no client grant, and listed under questions"
+  },
+  "counts": {
+    "anon": 7,
+    "authenticated": 134,
+    "serviceRole": 131,
+    "noClientGrant": 53,
+    "internal": 44,
+    "questions": 0,
+    "overloads": 0
+  },
+  "overloads": [],
+  "questions": [],
+  "functions": [
+    {
+      "signature": "accept_chat_invite(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "acknowledge_notice(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3481"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "active_app_session()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "entry_proof_read on objects (authenticated)",
+        "own_entry_signal on entry_changes (authenticated)",
+        "current_session_profile on profiles (authenticated)",
+        "workspace_storage_gate on objects (-)"
+      ],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email/index.ts:37",
+        "supabase/functions/staff-email/index.ts:10"
+      ],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (entry_proof_read on objects (authenticated); own_entry_signal on entry_changes (authenticated); current_session_profile on profiles (authenticated); workspace_storage_gate on objects (-))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "actor_scope(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "add_creator_as_member()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "add_personal_schedule_entry(text,text,text,date,text,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:134"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "admin_expire_user(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2214"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "admin_set_alumni_exempt(uuid,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2202"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "admin_set_department(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3650"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "admin_set_session(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "administrative_decision(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AdminView.tsx:279"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "anonymize_expired_accounts()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "answer_staff_vouch(uuid,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StaffVerification.tsx:279"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "apply_scoped_approval()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "award_campus_badge(uuid,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "award_campus_points(uuid,text,integer,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "campus_cohort_leaderboard(date)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/lib/campusEngagement.ts:321"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "campus_week_start(date)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_access_chat(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "members add on chat_members (authenticated)",
+        "chats read on chats (authenticated)",
+        "chats update on chats (authenticated)",
+        "messages read on messages (authenticated)",
+        "polls read on polls (authenticated)",
+        "polls vote on polls (authenticated)",
+        "read chat files on objects (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_assign_role(uuid,uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_invite_to_chat(uuid,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "group creator sends invites on chat_invites (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (group creator sends invites on chat_invites (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_manage_user(uuid,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_moderate_user(uuid,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_post_chat(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "messages send on messages (authenticated)",
+        "polls create on polls (authenticated)",
+        "send chat files on objects (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_read_confession(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "confessions read on confessions (-)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (confessions read on confessions (-))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_review_notice(text,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_review_scoped_item(text,text,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "Read approved notices, own requests or review queue on announcements (authenticated)",
+        "resources read on resources (authenticated)",
+        "Reviewers can read notice acknowledgements on notice_acknowledgements (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (Read approved notices, own requests or review queue on announcements (authenticated); resources read on resources (authenticated); Reviewers can read notice acknowledgements on notice_acknowledgements (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_review(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "approvers read id cards on objects (authenticated)",
+        "approvers delete id cards on objects (authenticated)"
+      ],
+      "viewReferenced": [
+        "entry_review_queue",
+        "public_profiles"
+      ],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (approvers read id cards on objects (authenticated); approvers delete id cards on objects (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_submit_notice()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "can_use_anonymous_pilot()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:41"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "check_own_entry()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StatusGateScreen.tsx:147"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "claim_review_decision_emails(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "clear_id_card_on_approval()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "client_errors_recent(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/diagnostics.ts:32"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "complete_review_decision_email(bigint,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "confession_author(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "confession_comment_counts(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:87"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "confirm_recovery_email(uuid,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email/handler.ts:217"
+      ],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "confirm_review_level(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AdminView.tsx:288",
+        "src/components/AdminView.tsx:565",
+        "src/components/ReviewView.tsx:178"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "consume_password_reset_rate_limit(text,text,integer,integer,integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/password-reset/index.ts:310"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "consume_reset_destination_limit(text,integer,integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/password-reset/index.ts:439"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "consume_staff_email(uuid,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/staff-email/handler.ts:25"
+      ],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "decline_chat_invite(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "delete_message_for_everyone(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3120"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "delete_own_account()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1962"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "delete_personal_schedule_entry(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:149"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "department_faculty(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "dept_duration(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "disable_push_device(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:161"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "effective_roles(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "elevated_workspace_access()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "elevated_management on announcements (authenticated)",
+        "elevated_management on calls (authenticated)",
+        "entry_proof_read on objects (authenticated)",
+        "elevated_management on chat_members (authenticated)",
+        "elevated_management on chats (authenticated)",
+        "elevated_management on confession_upvotes (authenticated)",
+        "elevated_management on confessions (authenticated)",
+        "elevated_management on events (authenticated)",
+        "elevated_management on lecturer_radars (authenticated)",
+        "elevated_management on marketplace_listings (authenticated)",
+        "elevated_management on message_reports (authenticated)",
+        "elevated_management on messages (authenticated)",
+        "elevated_management on polls (authenticated)",
+        "elevated_profile_read on profiles (authenticated)",
+        "elevated_management on resources (authenticated)",
+        "elevated_management on rides_errands (authenticated)",
+        "elevated_management on statuses (authenticated)",
+        "elevated_workspace_files on objects (authenticated)",
+        "elevated_proof_read on objects (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AdminView.tsx:278",
+        "src/services/founder.ts:22",
+        "src/services/supabaseService.ts:5669"
+      ],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (elevated_management on announcements (authenticated); elevated_management on calls (authenticated); entry_proof_read on objects (authenticated); elevated_management on chat_members (authenticated); elevated_management on chats (authenticated); elevated_management on confession_upvotes (authenticated); elevated_management on confessions (authenticated); elevated_management on events (authenticated); elevated_management on lecturer_radars (authenticated); elevated_management on marketplace_listings (authenticated); elevated_management on message_reports (authenticated); elevated_management on messages (authenticated); elevated_management on polls (authenticated); elevated_profile_read on profiles (authenticated); elevated_management on resources (authenticated); elevated_management on rides_errands (authenticated); elevated_management on statuses (authenticated); elevated_workspace_files on objects (authenticated); elevated_proof_read on objects (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "ensure_dept_chat()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_can_upload(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "entry_proof_insert on objects (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (entry_proof_insert on objects (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_cleanup_ack(text[])",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_cleanup_batch_approved(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_cleanup_batch()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_config()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/entryConfig.ts:20"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_invite_department(uuid)",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AuthScreen.tsx:464"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "entry_orphan_batch(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "event_rsvp_counts(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "expire_stale_notices()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5767"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "founder_account()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/founder.ts:10"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "get_confession_upvote_counts(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1440"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "get_my_account_status()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2162"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "get_post_poll_results(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1487"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "gist_unmask_log(integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/grants.ts:127"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "grad_year_for(text,integer,integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "graduate_level_label()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "graduation_class_year()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "grant_role(uuid,text,text,text,timestamp with time zone,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/grants.ts:103"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_announcement_audience()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_announcement_scope()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_call_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_confession_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_custom_group_creation()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_event_department()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_group_capacity()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_id_card_path_insert()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_id_card_path()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_message_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_moment_insert()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_poll_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_profile_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_role_grant()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "guard_status_update()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "handle_new_user()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "has_any_capability(text[],text,text,uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "has_capability(text,text,text,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "Read own grants or all grants as a granter on role_grants (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (Read own grants or all grants as a granter on role_grants (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "has_verified_recovery(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email/handler.ts:267"
+      ],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "identifier_available(text,text)",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/authService.ts:304"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "increment_downloads(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3883"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_admin()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "Admins or authors can delete announcements on announcements (authenticated)",
+        "Admins delete app settings on app_settings (authenticated)",
+        "Admins insert app settings on app_settings (authenticated)",
+        "Admins update app settings on app_settings (authenticated)",
+        "members add on chat_members (authenticated)",
+        "members remove on chat_members (authenticated)",
+        "chats delete on chats (authenticated)",
+        "chats update on chats (authenticated)",
+        "confessions delete on confessions (authenticated)",
+        "confessions update on confessions (authenticated)",
+        "Admins delete departments on departments (authenticated)",
+        "Admins insert departments on departments (authenticated)",
+        "Admins update departments on departments (authenticated)",
+        "Approved users can view departments on departments (authenticated)",
+        "events delete on events (authenticated)",
+        "events update on events (authenticated)",
+        "radars delete on lecturer_radars (authenticated)",
+        "radars read on lecturer_radars (authenticated)",
+        "radars update on lecturer_radars (authenticated)",
+        "listings delete on marketplace_listings (authenticated)",
+        "listings update on marketplace_listings (authenticated)",
+        "resources update on resources (authenticated)",
+        "Admins can delete reports on message_reports (authenticated)",
+        "Admins can read reports on message_reports (authenticated)",
+        "Admins can update reports on message_reports (authenticated)",
+        "messages delete on messages (authenticated)",
+        "messages update on messages (authenticated)",
+        "rides update on rides_errands (authenticated)",
+        "moments delete on moments (authenticated)",
+        "moments read on moments (authenticated)",
+        "polls delete on polls (authenticated)",
+        "resources delete on resources (authenticated)",
+        "support admin delete on support_requests (authenticated)",
+        "support admin read on support_requests (authenticated)",
+        "rides delete on rides_errands (authenticated)",
+        "support admin update on support_requests (authenticated)",
+        "statuses delete on statuses (authenticated)",
+        "Delete own or admin resources on objects (authenticated)",
+        "statuses update on statuses (authenticated)",
+        "Admins read all points on campus_points (authenticated)",
+        "Admins read all badges on campus_badges (authenticated)"
+      ],
+      "viewReferenced": [
+        "public_profiles"
+      ],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (Admins or authors can delete announcements on announcements (authenticated); Admins delete app settings on app_settings (authenticated); Admins insert app settings on app_settings (authenticated); Admins update app settings on app_settings (authenticated); members add on chat_members (authenticated); members remove on chat_members (authenticated); chats delete on chats (authenticated); chats update on chats (authenticated); confessions delete on confessions (authenticated); confessions update on confessions (authenticated); Admins delete departments on departments (authenticated); Admins insert departments on departments (authenticated); Admins update departments on departments (authenticated); Approved users can view departments on departments (authenticated); events delete on events (authenticated); events update on events (authenticated); radars delete on lecturer_radars (authenticated); radars read on lecturer_radars (authenticated); radars update on lecturer_radars (authenticated); listings delete on marketplace_listings (authenticated); listings update on marketplace_listings (authenticated); resources update on resources (authenticated); Admins can delete reports on message_reports (authenticated); Admins can read reports on message_reports (authenticated); Admins can update reports on message_reports (authenticated); messages delete on messages (authenticated); messages update on messages (authenticated); rides update on rides_errands (authenticated); moments delete on moments (authenticated); moments read on moments (authenticated); polls delete on polls (authenticated); resources delete on resources (authenticated); support admin delete on support_requests (authenticated); support admin read on support_requests (authenticated); rides delete on rides_errands (authenticated); support admin update on support_requests (authenticated); statuses delete on statuses (authenticated); Delete own or admin resources on objects (authenticated); statuses update on statuses (authenticated); Admins read all points on campus_points (authenticated); Admins read all badges on campus_badges (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_approved()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "calls start on calls (authenticated)",
+        "workspace_gate on calls (-)",
+        "confessions post on confessions (authenticated)",
+        "workspace_gate on chat_members (-)",
+        "chats create groups on chats (authenticated)",
+        "workspace_gate on chats (-)",
+        "workspace_gate on confession_upvotes (-)",
+        "Approved users can view departments on departments (authenticated)",
+        "events read on events (authenticated)",
+        "workspace_gate on events (-)",
+        "radars read on lecturer_radars (authenticated)",
+        "workspace_gate on lecturer_radars (-)",
+        "listings add on marketplace_listings (authenticated)",
+        "listings read on marketplace_listings (authenticated)",
+        "workspace_gate on marketplace_listings (-)",
+        "Approved users can file reports on message_reports (authenticated)",
+        "workspace_gate on messages (-)",
+        "moments post on moments (authenticated)",
+        "moments read on moments (authenticated)",
+        "workspace_gate on polls (-)",
+        "resources add on resources (authenticated)",
+        "workspace_gate on resources (-)",
+        "rides add on rides_errands (authenticated)",
+        "rides read on rides_errands (authenticated)",
+        "workspace_gate on rides_errands (-)",
+        "statuses post on statuses (authenticated)",
+        "statuses read on statuses (authenticated)",
+        "upload own avatar on objects (authenticated)",
+        "upload own chat media on objects (authenticated)",
+        "Approved users upload resources on objects (authenticated)",
+        "workspace_storage_gate on objects (-)",
+        "Read approved notices, own requests or review queue on announcements (authenticated)",
+        "Verified users can submit announcements on announcements (authenticated)",
+        "resources read on resources (authenticated)",
+        "own gpa read on gpa_states (authenticated)",
+        "own gpa insert on gpa_states (authenticated)",
+        "own gpa update on gpa_states (authenticated)",
+        "own gpa delete on gpa_states (authenticated)",
+        "workspace_gate on chat_invites (-)",
+        "approved read resources on objects (authenticated)",
+        "approved campus media read on objects (authenticated)"
+      ],
+      "viewReferenced": [
+        "public_profiles"
+      ],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on chat_members (-); chats create groups on chats (authenticated); workspace_gate on chats (-); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); Approved users can file reports on message_reports (authenticated); workspace_gate on messages (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); workspace_gate on chat_invites (-); approved read resources on objects (authenticated); approved campus media read on objects (authenticated))",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_blocked_between(uuid,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "calls start on calls (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_chat_member(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "members read on chat_members (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_chat_owner(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "members add on chat_members (authenticated)",
+        "members remove on chat_members (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_founder()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "is_privileged()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "chats create groups on chats (authenticated)",
+        "chats update on chats (authenticated)",
+        "events add on events (authenticated)",
+        "events delete on events (authenticated)",
+        "events update on events (authenticated)",
+        "radars create on lecturer_radars (authenticated)",
+        "radars delete on lecturer_radars (authenticated)",
+        "radars update on lecturer_radars (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "issue_entry_invite()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AdminView.tsx:355"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "issue_staff_email(uuid,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/staff-email/handler.ts:32"
+      ],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "level_label(integer,integer,integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_anonymous_comment_review(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:65"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_anonymous_comments(uuid,timestamp with time zone,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:47"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_confession_reports()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:4921"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_departments()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5153"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_personal_schedule()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:102"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "list_post_replies(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:38"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "manage_rep_invite(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/AdminView.tsx:1718"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "mark_notifications_read(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:86"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_chat_invites()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2249"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_confessions()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5004"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_dms()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_event_rsvps()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:75"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_notification_preferences()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:94"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_recovery_status()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/authService.ts:624"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_role()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "my_staff_vouches()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StaffVerification.tsx:266"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "norm_hash(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "norm_phone(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notice_ack_state(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3444"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notice_acknowledgers(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3468"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notice_author_department(uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notice_needs_review(text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notification_pref_allows(uuid,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "notification_quiet_now(time without time zone,time without time zone)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": false,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "pure helper: no table access",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "notifications_page(integer,timestamp with time zone)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:70"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notifications_unread_count()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:79"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_approved_notice()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_chat_message()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "notify_user(uuid,text,text,text,text,uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "nudge_pending_signup(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1673"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "on_announcement_award_points()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "on_message_insert()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "open_view_once_message(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3134"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "post_reply_counts(uuid[])",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:28"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "prepare_announcement()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "prepare_confession_insert()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "prepare_message()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "protect_founder_account()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "push_deliverable_devices(uuid[])",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "push_dispatch(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "record_campus_activity(date,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/lib/campusEngagement.ts:179",
+        "src/lib/campusEngagement.ts:204"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "record_funnel_events(jsonb)",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/funnel.ts:82"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "register_push_device(text,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:152"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "report_anonymous_comment(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:60"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "report_confession(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:4903"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "request_recovery_email(uuid,text,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/recovery-email/handler.ts:297"
+      ],
+      "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "request_staff_vouch(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StaffVerification.tsx:150"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "resolve_login(text)",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/authService.ts:252"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "resolve_password_reset_account(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "supabase/functions/password-reset/index.ts:370"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "resolve_password_reset_recovery_email(text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "resubmit_signup()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StatusGateScreen.tsx:407"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "reveal_anonymous_comment_author(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:79"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "reveal_confession_author(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5015"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_announcement(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_anonymous_comment(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:74"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_confession(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:4939"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_decision_email_stats()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
+      "signature": "review_proof_path(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [
+        "entry_proof_read on objects (authenticated)"
+      ],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1655"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_scoped_item(text,uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3381"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "review_signup(uuid,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3544",
+        "src/services/supabaseService.ts:3589",
+        "src/services/supabaseService.ts:3637"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "revoke_role_grant(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/grants.ts:133"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "rls_auto_enable()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "scope_covers(text,text,text,text)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "scoped_publish_instant(uuid,text,text,text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "search_people(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:1640"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "session_end_year()",
+      "anon": true,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/entryConfig.ts:41"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": true,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "set_notification_preferences(boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:104"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "set_recovery_email(text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/authService.ts:579"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "set_role(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3597",
+        "src/services/supabaseService.ts:3629"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "staff_review_detail(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [
+        "entry_review_queue"
+      ],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "staff_review_method(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [
+        "entry_review_queue"
+      ],
+      "callSites": [],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "staff_vouch_candidates()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StaffVerification.tsx:135"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "start_dm(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2466",
+        "src/services/supabaseService.ts:4524"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_anonymous_comment(uuid,text,uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/anonymousComments.ts:55"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_post_reply(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:55"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "sync_profile_cohort()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "toggle_confession_upvote(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:5083"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "toggle_event_rsvp(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:81"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "toggle_message_reaction(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3065"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "toggle_message_star(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3181"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "toggle_post_reply_like(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/campusPhase4.ts:68"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "touch_updated_at()",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": false,
+      "triggerOnly": true,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "update_own_pending_details(text,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/components/StatusGateScreen.tsx:350"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "verify_alumni_account()",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2193"
+      ],
+      "guard": "no in-function account check; reached only from the app call site",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "vote_on_poll(uuid,integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:2882"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "vote_on_post_poll(uuid,integer)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:4870"
+      ],
+      "guard": "delegates to a capability/role predicate inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    }
+  ]
+}

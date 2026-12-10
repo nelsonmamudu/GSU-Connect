@@ -92,6 +92,7 @@ import {
   ResourceCategory,
   ResourceLevel,
   ScopeTier,
+  PostAudience,
   RideErrandPost,
   RideErrandStatus,
   RideErrandType,
@@ -138,6 +139,9 @@ const RIDES_PAGE_SIZE = 30;
 const CONFESSIONS_PAGE_SIZE = 40;
 const REPORTS_PAGE_SIZE = 30;
 const CHAT_MESSAGES_PAGE_SIZE = 50;
+// Ambient sync ceiling for `chats`/`chat_members` signals. Structural changes
+// are rare, and UI-initiated ones call `refreshChatsNow()` instead of waiting
+// this out — see the create-group / open-or-create-DM paths in ChatsView.
 const CHAT_REFRESH_DEBOUNCE_MS = 15_000;
 
 export interface WorkspacePaginationState {
@@ -504,6 +508,17 @@ function notifyLocalSync(table: string, scopeId?: string) {
       // Ignore listener error
     }
   });
+}
+
+/**
+ * UI-initiated structural change (a chat was just created). Flushes the
+ * workspace chat list immediately instead of waiting out the ambient debounce,
+ * so the new conversation can open as soon as its row arrives. Registered by
+ * the active `subscribeToWorkspaceData` run; a no-op outside one.
+ */
+let forceChatsRefresh: (() => void) | null = null;
+export function refreshChatsNow(): void {
+  forceChatsRefresh?.();
 }
 
 function ensureSharedSyncChannel(): RealtimeChannel {
@@ -1002,6 +1017,8 @@ interface MessageMetaEnvelope {
   replyToSenderName?: string;
   replyToSnippet?: string;
   replyToMessageType?: MessageType;
+  isForwarded?: boolean;
+  forwardedFromName?: string;
   editedAt?: string;
   deletedAt?: string;
   deletedBy?: string;
@@ -1064,6 +1081,8 @@ function mapMessageRowToChatMessage(
     replyToSenderName: meta?.replyToSenderName,
     replyToSnippet: meta?.replyToSnippet,
     replyToMessageType: meta?.replyToMessageType,
+    isForwarded: meta?.isForwarded || undefined,
+    forwardedFromName: meta?.forwardedFromName,
     editedAt: toAppTimestamp(meta?.editedAt || (row.is_edited ? row.created_at : null)),
     deletedAt: toAppTimestamp(meta?.deletedAt || (row.is_deleted ? row.created_at : null)),
     deletedBy: meta?.deletedBy,
@@ -1359,6 +1378,8 @@ interface ConfessionMetaEnvelope {
   text: string;
   moderatedBy?: string;
   updatedAt?: string;
+  /** Absent on posts written before audiences existed; treat as 'everyone'. */
+  audience?: PostAudience;
 }
 
 function mapConfessionRow(
@@ -1386,6 +1407,7 @@ function mapConfessionRow(
     text: meta?.text ?? plainText ?? '',
     status: ((row.status as ConfessionStatus) || 'pending'),
     postAs: row.post_as === 'named' ? 'named' : 'anonymous',
+    audience: meta?.audience === 'dept' || meta?.audience === 'class' ? meta.audience : 'everyone',
     authorName: row.post_as === 'named' ? row.author_name ?? null : null,
     authorDepartment: row.post_as === 'named' ? row.author_department ?? null : null,
     poll,
@@ -2649,9 +2671,14 @@ async function insertMessageAndUpdateChat(params: {
 }): Promise<void> {
   const msgId = params.id || crypto.randomUUID();
   const nowIso = new Date().toISOString();
+  // A plain-text row cannot carry metadata, so anything that needs to survive
+  // the round trip — a forward credit, a reply — must take the envelope form.
+  const needsEnvelope =
+    Boolean(params.envelope.isForwarded) || Boolean(params.envelope.forwardedFromName);
   const usePlain =
     params.plainTextOnly &&
     !params.replyToId &&
+    !needsEnvelope &&
     (!params.envelope.messageType || params.envelope.messageType === 'text');
 
   const content = usePlain
@@ -2691,6 +2718,41 @@ async function insertMessageAndUpdateChat(params: {
 
   emitTableSync('messages', params.chatId);
   emitTableSync('chats', params.chatId);
+}
+
+/**
+ * Forward a message into another chat.
+ *
+ * WhatsApp and Telegram both keep the original author's credit on the bubble
+ * rather than pretending it is yours, and neither lets a forward be edited.
+ * The forwarding user is still the sender of record — only the credit travels.
+ */
+export async function forwardMessage(
+  chatId: string,
+  sender: AppUser,
+  original: ChatMessage
+): Promise<void> {
+  const text = original.text.trim();
+  if (!text) return;
+  if (text.length > MAX_MESSAGE_CONTENT_LENGTH) {
+    throw new Error(
+      `Message is too long (${text.length}/${MAX_MESSAGE_CONTENT_LENGTH} characters).`
+    );
+  }
+
+  await insertMessageAndUpdateChat({
+    chatId,
+    sender,
+    plainTextOnly: true,
+    envelope: {
+      text,
+      senderName: clampStr(sender.fullName, 50),
+      senderRole: appRoleToDbRole(sender.dbRole || sender.role),
+      messageType: 'text',
+      isForwarded: true,
+      forwardedFromName: clampStr(original.senderName, 40) || 'GSU Member',
+    },
+  });
 }
 
 export async function sendMessage(
@@ -3422,8 +3484,12 @@ export async function acknowledgeNotice(noticeId: string): Promise<number> {
 }
 
 export async function deleteAnnouncement(announcementId: string): Promise<void> {
-  const { error } = await supabase.from('announcements').delete().eq('id', announcementId);
+  if (!announcementId) throw new Error('Entry not found.');
+  const { data, error } = await supabase.from('announcements').delete().eq('id', announcementId).select('id');
   if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Nothing was deleted. This entry may be gone or you may not have permission.');
+  }
   emitTableSync('announcements');
 }
 
@@ -4105,9 +4171,12 @@ export async function updateCalendarEvent(
 }
 
 export async function deleteCalendarEvent(eventId: string): Promise<void> {
-  if (!eventId) return;
-  const { error } = await supabase.from('events').delete().eq('id', eventId);
+  if (!eventId) throw new Error('Entry not found.');
+  const { data, error } = await supabase.from('events').delete().eq('id', eventId).select('id');
   if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) {
+    throw new Error('Nothing was deleted. This entry may be gone or you may not have permission.');
+  }
   emitTableSync('events');
 }
 
@@ -4730,7 +4799,8 @@ export async function createConfession(
   rawText: string,
   postAs: 'anonymous' | 'named' = 'anonymous',
   mediaUrl?: string | null,
-  poll?: PollDraft | null
+  poll?: PollDraft | null,
+  audience: PostAudience = 'everyone'
 ): Promise<ConfessionStatus> {
   const text = clampStr(rawText, 800);
   // A poll carries its question in poll_question, so its caption may be empty.
@@ -4754,6 +4824,9 @@ export async function createConfession(
     category,
     text,
     updatedAt: nowIso,
+    // 'everyone' is the default and stays out of the envelope so existing rows
+    // decode identically; only a narrowed audience costs bytes.
+    ...(audience !== 'everyone' ? { audience } : {}),
   });
 
   const { error } = await supabase.from('confessions').insert({
@@ -4774,6 +4847,10 @@ export async function createConfession(
     poll_question: validatedPoll?.question ?? null,
     poll_options: validatedPoll ? validatedPoll.options : null,
     poll_ends_at: validatedPoll ? new Date(Date.now() + POLL_DURATION_MS).toISOString() : null,
+    // The audience lives in its own column so a row-level policy can enforce it
+    // (migration 20261253). The envelope copy is kept for older clients, but it
+    // is no longer what decides who may read the post.
+    audience,
   });
   if (error) throw new Error(error.message);
   emitTableSync('confessions');
@@ -5647,6 +5724,16 @@ export function subscribeToWorkspaceData(
     }
   };
 
+  const forceRefreshChats = () => {
+    if (!active) return;
+    if (chatDebounceTimer !== null) {
+      window.clearTimeout(chatDebounceTimer);
+      chatDebounceTimer = null;
+    }
+    refreshChatsImmediate().catch(() => undefined);
+  };
+  forceChatsRefresh = forceRefreshChats;
+
   const refreshChatsDebounced = () => {
     if (!active) return;
     const elapsed = Date.now() - lastChatFetchAt;
@@ -6342,6 +6429,7 @@ export function subscribeToWorkspaceData(
         window.clearTimeout(chatDebounceTimer);
         chatDebounceTimer = null;
       }
+      if (forceChatsRefresh === forceRefreshChats) forceChatsRefresh = null;
       unsubSync();
       supabase.removeChannel(workspaceChannel);
       if (dmGroupMsgChannel) {
@@ -6582,7 +6670,8 @@ export function subscribeToChatRoom(
 export function subscribeToGroupMembers(
   chatId: string,
   userMap: Map<string, AppUser>,
-  onMembers: (members: ChatMember[]) => void
+  onMembers: (members: ChatMember[]) => void,
+  onError?: (message: string) => void
 ): () => void {
   let active = true;
 
@@ -6601,27 +6690,33 @@ export function subscribeToGroupMembers(
     });
 
   const load = async () => {
-    const { data } = await supabase
-      .from('chat_members')
-      .select('*')
-      .eq('chat_id', chatId)
-      .limit(MAX_GROUP_MEMBERS);
-    if (!active || !Array.isArray(data)) return;
+    try {
+      const { data, error } = await supabase
+        .from('chat_members')
+        .select('*')
+        .eq('chat_id', chatId)
+        .limit(MAX_GROUP_MEMBERS);
+      if (!active) return;
+      if (error) throw error;
+      if (!Array.isArray(data)) throw new Error('Could not load room members.');
 
-    const rows = data as ChatMemberRow[];
-    onMembers(mapRows(rows));
+      const rows = data as ChatMemberRow[];
+      onMembers(mapRows(rows));
 
-    const unknownIds = rows
-      .map((r) => r.user_id)
-      .filter((id) => id && !userMap.has(id) && !profileCache.has(id));
-    if (unknownIds.length > 0) {
-      resolveProfilesByIds(unknownIds)
-        .then((resolved) => {
-          if (active && Object.keys(resolved).length > 0) {
-            onMembers(mapRows(rows));
-          }
-        })
-        .catch(() => undefined);
+      const unknownIds = rows
+        .map((r) => r.user_id)
+        .filter((id) => id && !userMap.has(id) && !profileCache.has(id));
+      if (unknownIds.length > 0) {
+        resolveProfilesByIds(unknownIds)
+          .then((resolved) => {
+            if (active && Object.keys(resolved).length > 0) {
+              onMembers(mapRows(rows));
+            }
+          })
+          .catch(() => undefined);
+      }
+    } catch (err) {
+      if (active) onError?.(err instanceof Error ? err.message : 'Could not load room members. Try again.');
     }
   };
 
@@ -6755,44 +6850,6 @@ export function subscribeToVoiceCall(
   };
 }
 
-export interface EntryConfig {
-  graduationClassYear: number;
-  sessionLabel?: string;
-}
-
-/**
- * Graduate cohort and session hint for the auth screens. Both come from the
- * server so the class year is configuration rather than a bundled constant.
- * Returns null when the RPC is unavailable — callers keep their shipped default.
- */
-export async function fetchEntryConfig(): Promise<EntryConfig | null> {
-  try {
-    const { data, error } = await supabase.rpc('entry_config');
-    if (error || !data || typeof data !== 'object') return null;
-    const record = data as { graduationClassYear?: unknown; sessionLabel?: unknown };
-    const year = Number(record.graduationClassYear);
-    if (!Number.isFinite(year) || year <= 2000) return null;
-    const label = record.sessionLabel;
-    return {
-      graduationClassYear: Math.trunc(year),
-      sessionLabel: typeof label === 'string' && label ? label : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Older deployments only expose `session_end_year`. Used as a label-only
- * fallback so the class year is never guessed from the session.
- */
-export async function fetchSessionEndYear(): Promise<number | null> {
-  try {
-    const { data, error } = await supabase.rpc('session_end_year');
-    if (error) return null;
-    const year = Number(data);
-    return Number.isFinite(year) && year > 2000 ? Math.trunc(year) : null;
-  } catch {
-    return null;
-  }
-}
+// Kept as a re-export so existing imports keep working; the implementation
+// lives in entryConfig.ts so the entry chunk does not drag the workspace in.
+export { fetchEntryConfig, fetchSessionEndYear, type EntryConfig } from './entryConfig';

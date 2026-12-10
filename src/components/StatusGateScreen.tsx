@@ -42,6 +42,7 @@ import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Input } from './ui/Input';
+import { SheetPicker } from './ui/SheetPicker';
 import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
 import { useDisplayPrefs } from '../lib/displayPrefs';
@@ -78,7 +79,7 @@ function TimelineRow({
 }) {
   const state = done ? 'done' : current ? 'current' : 'upcoming';
   return (
-    <li className="gx-tline">
+    <li className="gx-tline" aria-current={current ? 'step' : undefined}>
       <span aria-hidden="true" className="gx-tline-dot" data-state={state}>
         {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
       </span>
@@ -96,7 +97,7 @@ function TimelineRow({
   );
 }
 
-export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
+const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   user,
   authUser,
   departments, onChecked,
@@ -104,9 +105,11 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   useDisplayPrefs();
   // Arriving from a scrolled signup/auth screen must always land at the top of
   // the status card, never halfway down the page.
+  const heroHeadingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
     document.querySelector('.app-shell')?.scrollTo?.({ top: 0, left: 0 });
+    heroHeadingRef.current?.focus({ preventScroll: true });
   }, [user.uid, user.status]);
   const [uploadingIdCard, setUploadingIdCard] = useState(false);
   const [staffPath,setStaffPath]=useState<StaffPath>(()=>{const hint=authUser?.user_metadata?.staff_proof_route;return location.hash.startsWith('#staff-confirm=')?'email':Object.hasOwn(staffPaths,hint)?hint:'email';});
@@ -127,6 +130,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
   const checkSeq = useRef(0);
+  useEffect(() => () => { checkSeq.current += 1; }, []);
   const lastStatus = useRef(user.status);
   useEffect(() => {
     trackFunnel('status_gate_view', { status: user.status, hasIdCard });
@@ -580,7 +584,11 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             <p className="gx-gate-eyebrow mt-4 text-[12px] font-bold uppercase tracking-[0.08em]">
               {gateLabel}
             </p>
-            <h1 className="mt-2 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+            <h1
+              ref={heroHeadingRef}
+              tabIndex={-1}
+              className="mt-2 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink outline-none"
+            >
               {title}
             </h1>
             <p className="mt-2 text-[15px] leading-[1.4] text-ink-2">{description}</p>
@@ -830,7 +838,7 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           <div className="gx-inset-group">
             {summaryRow('Full name', toTitleCase(user.fullName))}
             {summaryRow(
-              user.accountType === 'staff' ? 'Staff ID' : 'Matric No.',
+              user.accountType === 'staff' ? 'Staff ID' : 'Matric Number',
               <span className="font-mono text-[13px]">{user.idNumber}</span>,
             )}
             {summaryRow('Role', isLecturerRequest ? 'Lecturer / Staff' : 'Student')}
@@ -871,36 +879,24 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
                       onChange={setEditDepartment}
                     />
                   </Field>
-                  <div className="gx-inset-row">
-                    <label
-                      htmlFor="edit-pending-level"
-                      className="gx-inset-label"
-                    >
-                      Level
-                    </label>
-                    <div className="relative min-w-0 flex-1">
-                      <select
-                        id="edit-pending-level"
-                        aria-label="Level"
-                        value={editLevel}
-                        onChange={(e) =>
-                          setEditLevel(e.target.value as AcademicLevel | '')
-                        }
-                        className={`min-h-[54px] w-full appearance-none bg-transparent pr-8 text-[16px] text-ink cursor-pointer ${focusRing}`}
-                      >
-                        <option value="">Choose…</option>
-                        {availableLevels.map((lvl) => (
-                          <option key={lvl} value={lvl}>
-                            {isGraduateLevel(lvl) ? lvl : `${lvl} Level`}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
-                      />
-                    </div>
-                  </div>
+                  <Field
+                    label="Level"
+                    insetLabel="Level"
+                    htmlFor="edit-pending-level"
+                  >
+                    <SheetPicker
+                      id="edit-pending-level"
+                      tone="inset"
+                      label="Level"
+                      placeholder="Choose…"
+                      value={editLevel}
+                      options={availableLevels.map((lvl) => ({
+                        value: lvl,
+                        label: isGraduateLevel(lvl) ? lvl : `${lvl} Level`,
+                      }))}
+                      onChange={(next) => setEditLevel(next as AcademicLevel | '')}
+                    />
+                  </Field>
                 </div>
                 {detailsError && (
                   <div className="-mx-4 mt-2">
@@ -1032,8 +1028,18 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
           </p>
         </section>
 
-        {/* Final CTA stack: 50–54px solid primary, tint secondary, gray sign out. */}
-        <div className="space-y-3 pt-1">
+        {/* Final CTA stack: the primary actions stay pinned to the bottom edge while
+            the rest of the gate is longer than the viewport, so reaching the one
+            control that matters never depends on discovering the page scrolls.
+            While an inline edit form is open the stack returns to normal flow so it
+            cannot cover the form's own actions. */}
+        <div
+          className={
+            editingDetails || editingRecovery
+              ? 'space-y-3 pt-1'
+              : 'sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-line bg-surface px-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 sm:-mx-5 sm:px-5'
+          }
+        >
           {isSuspended ? (
             <>
               <Button
@@ -1105,6 +1111,12 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             </Button>
           )}
 
+          <p role="status" aria-live="polite" className="text-center text-[13px] leading-snug text-ink-2 empty:hidden">
+            {checkMessage}
+          </p>
+        </div>
+
+        <div className="space-y-3">
           {canEditStudentDetails && !editingDetails && (
             <Button
               type="button"
@@ -1129,17 +1141,19 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
             full
             onClick={async () => {
               haptic('light');
-              await updateUserLastSeen(user.uid).catch(() => undefined);
-              await signOutUser();
+              if (backSignOutInFlight.current) return;
+              backSignOutInFlight.current = true;
+              try {
+                await updateUserLastSeen(user.uid).catch(() => undefined);
+                await signOutUser();
+              } catch {
+                setFeedback({type:'error',text:'Could not sign out. Please try again.'});
+              } finally { backSignOutInFlight.current = false; }
             }}
             className="min-h-[54px]"
           >
             Sign out
           </Button>
-
-          <p role="status" aria-live="polite" className="text-center text-[13px] leading-snug text-ink-2 empty:hidden">
-            {checkMessage}
-          </p>
         </div>
 
         <footer className="space-y-1.5 px-4 pb-4 text-center text-[13px] leading-relaxed text-ink-2">
@@ -1176,3 +1190,5 @@ export const StatusGateScreen: React.FC<StatusGateScreenProps> = ({
     </div>
   );
 };
+
+export const StatusGateScreen: React.FC<StatusGateScreenProps> = props => <StatusGateScreenBody key={props.user.uid} {...props} />;

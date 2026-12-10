@@ -86,7 +86,7 @@ export const TabBar: React.FC<TabBarProps> = ({
         <nav
           aria-label="Primary navigation"
           data-minimised={minimised || undefined}
-          className={`glass pointer-events-auto absolute left-[14px] right-[92px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${
+          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[92px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${
             minimised
               ? 'bottom-[max(20px,env(safe-area-inset-bottom,0px))] h-[56px]'
               : 'bottom-[max(16px,env(safe-area-inset-bottom,0px))] h-[66px]'
@@ -124,7 +124,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   <Icon className="h-6 w-6" strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
                   {badge > 0 && (
                     <span
-                      aria-label={`${badge} unread messages`}
+                      aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
                       className="absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
                     >
                       {badge > 99 ? '99+' : badge}

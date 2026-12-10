@@ -30,7 +30,8 @@ test('Bug B: composer copy branches on postAs and Pulse rooms lock identity', ()
   assert.match(campus, /title:\s*'New whisper'/);
   assert.match(campus, /title:\s*'New poll'/);
   assert.match(campus, /title:\s*'New post'/);
-  assert.match(campus, /Moderators can only see who wrote a post if it is reported\. Posts vanish from the feed after 7 days\./);
+  assert.match(campus, /Authorized moderators can identify authors through a recorded serious-safety lookup\. Posts vanish from the feed after 7 days\./);
+  assert.doesNotMatch(campus, /Moderators can only see who wrote a post if it is reported/);
   assert.match(campus, /composerCopy\.title/);
   assert.match(campus, /composerCopy\.subtitle/);
   assert.doesNotMatch(campus, /\[\[poll\]\]\$\{JSON\.stringify/, 'new polls never encode into [[poll]] text');
@@ -58,10 +59,15 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   const sheet = read('src/components/CreateSheet.tsx');
   const keys = [...sheet.matchAll(/^\s*key:\s*'([a-z-]+)',/gm)].map((m) => m[1]);
   assert.equal(new Set(keys).size, keys.length, `duplicate CreateSheet keys: ${keys.join(', ')}`);
+  // Prototype §7.16 Campus life is Ask the class · Share a file · Event ·
+  // Notice. 'event' was handled in App but no tile ever produced it, so Create
+  // could not add a timetable event; it belongs here. Sell and Offer a ride stay
+  // in the sheet (Market and Rides are live in Explore) but after the four the
+  // prototype shows.
   assert.deepEqual(keys, [
     'post', 'moment', 'whisper', 'poll',
     'chat', 'group',
-    'ask-class', 'upload', 'sell', 'ride',
+    'ask-class', 'upload', 'event', 'sell', 'ride',
     'notice', 'radar',
   ]);
   assert.match(sheet, /Staff \&(?:amp;)? class reps only/);
@@ -87,4 +93,46 @@ test('Final RULE 4: one ambient wash on every screen, never per-tab colours', ()
 
   const glass = read('src/styles/glass.css');
   assert.match(glass, /\.app-shell::before\s*\{[^}]*background:\s*var\(--wash\);/);
+});
+
+test('Prototype composer audience is stored on the post and honoured by the feed', () => {
+  const service = read('src/services/supabaseService.ts');
+  // Stored: the choice rides in the existing envelope, omitted when 'everyone'
+  // so rows written before audiences decode exactly as they did.
+  assert.match(service, /audience: PostAudience = 'everyone'/);
+  assert.match(service, /\.\.\.\(audience !== 'everyone' \? \{ audience \} : \{\}\)/);
+  assert.match(service, /audience: meta\?\.audience === 'dept' \|\| meta\?\.audience === 'class' \? meta\.audience : 'everyone'/);
+
+  // Honoured: the feed drops a narrowed post for anyone outside the audience,
+  // but never hides a student's own post from them.
+  const view = read('src/components/ConfessionsView.tsx');
+  assert.match(view, /myPostIds\.has\(c\.id\) \|\| !c\.audience \|\| c\.audience === 'everyone'\) return true/);
+  assert.match(view, /\(c\.authorDepartment \|\| ''\)\.trim\(\)\.toLowerCase\(\) === myDeptForAudience/);
+
+  // Offered: three chips, and the copy says what the chosen one does.
+  assert.match(view, /\['everyone', 'Everyone'\],/);
+  assert.match(view, /\['dept', 'My dept'\],/);
+  assert.match(view, /\['class', 'My class'\],/);
+  // The copy must describe what the database enforces. 'class' shares the
+  // department scope in the read policy, so promising campus-wide secrecy here
+  // was the CWE-602 strix-security flagged; see tests/post-audience.test.ts.
+  assert.match(view, /Posting to your class/);
+  assert.match(view, /other departments cannot read it/);
+  assert.match(view, /await createConfession\(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience\)/);
+});
+
+test('Camera → Moment records in the app and hands the clip to the upload path', () => {
+  const strip = read('src/components/MomentsStrip.tsx');
+  // The viewfinder exists and calls the same validate/compress/upload routine
+  // the gallery picker uses, so limits cannot drift between the two doors.
+  assert.match(strip, /aria-label="Camera to Moment"/);
+  assert.match(strip, /navigator\.mediaDevices\.getUserMedia/);
+  assert.match(strip, /new MediaRecorder\(stream/);
+  assert.match(strip, /void handlePick\(file\)/);
+  // Without capture support the old picker still opens: no dead button.
+  assert.match(strip, /inputRef\.current\?\.click\(\)/);
+  // A MediaRecorder clip has no duration in its header, so the reader reports 0
+  // and the recording time is used instead of rejecting a valid clip.
+  assert.match(strip, /const duration = probed \|\| recorded \|\| 0;/);
+  assert.match(strip, /recordedSecondsRef\.current = Math\.max/);
 });

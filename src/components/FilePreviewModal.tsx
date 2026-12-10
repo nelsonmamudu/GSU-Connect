@@ -1,5 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, WifiOff, X } from 'lucide-react';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
+import { useBodyScrollLock } from '../lib/scrollLock';
+import { BACK_PRIORITY, useAndroidBack } from '../lib/backButton';
 import { OverlayPortal } from './ui/OverlayPortal';
 import {
   dataUrlToBlob,
@@ -34,12 +37,16 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(file), dialogRef);
+  useBodyScrollLock(Boolean(file));
+  useAndroidBack(Boolean(file), useCallback(() => { onClose(); return true; }, [onClose]), BACK_PRIORITY.overlay);
   const kind = file ? getFilePreviewKind(file.mimeType, file.fileName, file.dataUrl) : null;
 
   useEffect(() => {
     if (!file) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented && topModal() === dialogRef.current) { e.preventDefault(); onClose(); }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -129,6 +136,8 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   return (
     <OverlayPortal>
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`Preview ${file.fileName}`}
@@ -139,13 +148,13 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl max-h-[90dvh] rounded-[28px] border border-line bg-surface shadow-overlay flex flex-col overflow-hidden"
       >
-        <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-line/80 dark:border-line flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-[14px] bg-brand-soft text-brand-ink flex items-center justify-center shrink-0">
               <FileText className="w-[18px] h-[18px]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-ink truncate">
+              <h3 className="break-words text-sm font-bold text-ink">
                 {file.fileName}
               </h3>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -200,6 +209,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
             <img
               src={file.dataUrl}
               alt={file.fileName}
+              onError={() => setPreviewError('Could not load this image. Please download to view.')}
               className="max-h-[72dvh] w-auto rounded-2xl object-contain shadow-overlay"
             />
           ) : kind === 'pdf' ? (

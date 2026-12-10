@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, MapPin } from 'lucide-react';
 import { isAdminUser, type AppUser } from '../types';
 import {
@@ -37,7 +37,7 @@ export interface EditProfileSheetProps {
  * read-only student-record name & matric/staff ID with explanation, 140-char bio
  * with live counter, and Study profile rows (courses → Study partners, spot input).
  */
-export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
+const EditProfileSheetBody: React.FC<EditProfileSheetProps> = ({
   open,
   onClose,
   currentUser,
@@ -46,6 +46,9 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
   onChangePhoto,
   onOpenStudyPartners,
 }) => {
+  const live = useRef(true);
+  const busy = useRef(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const [bioInput, setBioInput] = useState(currentUser.studyBio || '');
   const [spotInput, setSpotInput] = useState(currentUser.studySpot || '');
   const [nameInput, setNameInput] = useState(currentUser.fullName);
@@ -53,7 +56,7 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const canEditOwnName = isAdminUser(currentUser) || currentUser.status !== 'approved';
-  const idLabel = currentUser.level === 'Staff' ? 'Staff ID' : 'Matric no.';
+  const idLabel = currentUser.level === 'Staff' ? 'Staff ID' : 'Matric Number';
   const idValue = currentUser.idNumber || '—';
 
   useEffect(() => {
@@ -62,34 +65,39 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
     setSpotInput(currentUser.studySpot || '');
     setNameInput(currentUser.fullName);
     setError(null);
-  }, [open, currentUser]);
+  }, [open, currentUser.uid]);
 
   const handleSave = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (saving) return;
+    if (busy.current) return;
     setError(null);
     const formattedName = toTitleCaseName(nameInput);
     if (canEditOwnName && (formattedName.length < 2 || formattedName.length > 100)) {
       setError('Full name must be between 2 and 100 characters.');
       return;
     }
+    busy.current = true;
     setSaving(true);
     try {
       const bioChanged = bioInput.trim() !== (currentUser.studyBio || '').trim();
       const spotChanged = spotInput.trim() !== (currentUser.studySpot || '').trim();
       const nameChanged = canEditOwnName && formattedName !== currentUser.fullName;
       if (bioChanged) await updateOwnStudyBio(currentUser.uid, bioInput);
+      if (!live.current) return;
       if (spotChanged) {
         await updateOwnStudyProfile(currentUser.uid, currentUser.studyCourses ?? [], spotInput);
       }
+      if (!live.current) return;
       if (nameChanged) await updateOwnFullName(currentUser.uid, formattedName);
+      if (!live.current) return;
       onProfileUpdated?.();
       onClose();
       onSaved?.('Profile updated.');
     } catch (err) {
-      setError(friendlyEntryError(err, 'Could not save your profile.'));
+      if (live.current) setError(friendlyEntryError(err, 'Some changes may have saved. Please retry to finish updating your profile.'));
     } finally {
-      setSaving(false);
+      busy.current = false;
+      if (live.current) setSaving(false);
     }
   };
 
@@ -104,7 +112,7 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
           type="submit"
           form="edit-profile-form"
           disabled={saving}
-          aria-label="Save bio"
+          aria-label="Save profile"
           className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
         >
           {saving ? 'Saving…' : 'Save'}
@@ -112,6 +120,8 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
       }
     >
       <form id="edit-profile-form" onSubmit={(e) => void handleSave(e)} className="space-y-4 pt-1">
+        <fieldset disabled={saving} className="min-w-0 space-y-4 border-0 p-0">
+        <legend className="sr-only">Profile details</legend>
         <div className="flex flex-col items-center gap-1 pb-1 text-center">
           <UserAvatar
             name={currentUser.fullName}
@@ -132,7 +142,7 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
 
         <ListGroup plain label="Student record">
           {canEditOwnName ? (
-            <div className="gx-list-row" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
+            <div className="gx-list-row flex-col !items-stretch min-[380px]:flex-row min-[380px]:!items-center" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
               <label htmlFor="edit-full-name" className="shrink-0 text-[16px] font-medium text-ink">
                 Full name
               </label>
@@ -147,23 +157,23 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
               />
             </div>
           ) : (
-            <div className="gx-list-row" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
+            <div className="gx-list-row flex-col !items-stretch min-[380px]:flex-row min-[380px]:!items-center" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
               <span className="shrink-0 text-[16px] font-medium text-ink">Full name</span>
-              <span className="min-w-0 flex-1 truncate text-right text-[16px] text-ink-2">
+              <span className="min-w-0 flex-1 break-words text-right text-[16px] text-ink-2">
                 {currentUser.fullName}
               </span>
             </div>
           )}
-          <div className="gx-list-row" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
+          <div className="gx-list-row flex-col !items-stretch min-[380px]:flex-row min-[380px]:!items-center" style={{ '--row-sep-left': '16px' } as React.CSSProperties}>
             <span className="shrink-0 text-[16px] font-medium text-ink">{idLabel}</span>
-            <span className="min-w-0 flex-1 truncate text-right font-mono text-[15px] tracking-[0.04em] text-ink-2">
+            <span className="min-w-0 flex-1 break-words text-right font-mono text-[15px] tracking-[0.04em] text-ink-2">
               {idValue}
             </span>
           </div>
         </ListGroup>
         <p className="-mt-1 px-1 text-[13px] leading-snug text-ink-2">
           {canEditOwnName
-            ? 'Admins can correct a display name here; matric and staff IDs come from your verified record.'
+            ? 'You can correct your display name here; matric and staff IDs come from your record.'
             : 'Names match your student record. Contact an admin if yours needs a correction.'}
         </p>
 
@@ -210,7 +220,7 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
               }
             />
             <div
-              className="gx-list-row items-start py-2.5"
+              className="gx-list-row flex-wrap items-start py-2.5"
               style={{ '--row-sep-left': '58px' } as React.CSSProperties}
             >
               <span className="mt-1.5 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-[#ff9f0a] text-[#3a2200]">
@@ -228,12 +238,14 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
                 value={spotInput}
                 onChange={(e) => setSpotInput(e.target.value)}
                 placeholder="Library, 2nd floor"
-                className="min-h-[44px] w-[46%] min-w-0 shrink-0 rounded-[10px] bg-transparent px-2 text-right text-[15px] text-ink-2 placeholder:text-ink-3 focus:bg-fill focus:text-ink focus:outline-none"
+                className="min-h-[44px] w-full min-[380px]:w-[46%] min-w-0 shrink-0 rounded-[10px] bg-transparent px-2 text-right text-[15px] text-ink-2 placeholder:text-ink-3 focus:bg-fill focus:text-ink focus:outline-none"
               />
             </div>
           </ListGroup>
         </section>
 
+        </fieldset>
+        <p className="text-[13px] text-ink-2">Your bio, study courses and study spot are visible to other members.</p>
         {error && (
           <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-medium text-danger">
             {error}
@@ -243,3 +255,5 @@ export const EditProfileSheet: React.FC<EditProfileSheetProps> = ({
     </GlassSheet>
   );
 };
+
+export const EditProfileSheet: React.FC<EditProfileSheetProps> = props => <EditProfileSheetBody key={props.currentUser.uid} {...props} />;

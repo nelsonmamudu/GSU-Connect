@@ -62,12 +62,17 @@ git-excluded `.design-reference/` directory.
   bar with centred 17px title on scroll; 42px chevron-only glass back button.
 - **Containers:**
   - **Pushes:** Post detail + replies, Notifications, Search, Chat thread/info,
-    New group, Notice board/detail, Timetable, Library, Calendar (month grid), GPA,
+    Notice board/detail, Timetable, Library, Calendar (month grid), GPA,
     Study partners, Person/Lecturer profile, Listing/Ride detail, Profile, Settings
     and every Settings subpage, Review queue.
-  - **Sheets:** Create, all 9 composers, New chat, Filters, Attach, Class check-in,
+  - **Sheets:** Create, all 9 composers (including New group), New chat, Filters, Attach, Class check-in,
     Ride request, Add to schedule, Edit profile, Share, Report, Legal.
   - **Covers:** Moments viewer, Camera → Moment, Focus room.
+  - **New group exception (10 December 2026):** preserve the locked GlassSheet
+    composer rule in `product-invariants.md` §2.3 rather than silently replacing
+    draft/back behavior with the prototype's push. Content/selection styling
+    follows the reference; `prototype-fidelity-plan.md` Pass 2 records tests and
+    the intentional container difference.
 - **Feed & rooms:** Pulse posts are full-bleed white rows separated by hairlines
   (X/Facebook density), pinned green-tint Official notice card with serif headline +
   `Read in Campus ›`; Whispers keep moderation notice + near-black violet-glow serif

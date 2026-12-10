@@ -98,6 +98,9 @@ export interface PushedRoutesProps {
   resources: AcademicResource[];
   starredMessages: StarredMessage[];
   pendingUsers: AppUser[];
+  approvedUsersLoading?: boolean;
+  pendingUsersLoading?: boolean;
+  workspaceError?: string | null;
   canPublishNotice: boolean;
   canReview: boolean;
   canAccessAdmin: boolean;
@@ -109,6 +112,8 @@ export interface PushedRoutesProps {
   onNavigate: (tab: AppTab) => void;
   onShellBack: () => void;
   onOpenPost: (postId: string) => void;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
   onOpenSearchPost: (postId: string) => void;
   onReplyCountChange: (postId: string, count: number) => void;
   onComposePost: () => void;
@@ -175,6 +180,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           mode={activeTab === 'calendar' ? 'calendar' : 'timetable'}
           currentUser={currentUser}
           events={p.calendarEvents}
+          error={p.workspaceError}
+          onRetry={p.onRefreshWorkspace}
           departments={p.departments}
           {...more('hasMoreCalendarEvents')}
           composeNonce={p.scheduleComposeNonce}
@@ -216,6 +223,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           userName={currentUser.fullName}
           onBack={() => p.onNavigate('campus')}
           addCourseNonce={p.gpaAddNonce}
+          courseCodes={p.calendarEvents.map((e) => e.courseCode || '').filter(Boolean)}
           hideBackButton
         />
       </React.Suspense>
@@ -228,6 +236,9 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         <LazyPeopleView
           currentUser={currentUser}
           approvedUsers={approvedUsers}
+          loading={p.approvedUsersLoading}
+          error={p.workspaceError}
+          onRetry={p.onRefreshWorkspace}
           chats={chats}
           nowMs={p.presenceNowMs}
           onlineUserIds={p.onlineUserIds}
@@ -260,6 +271,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     return (
       <React.Suspense fallback={<Fallback label="Loading search…" />}>
         <LazySearchScreen
+          initialQuery={p.searchQuery}
+          onQueryChange={p.onSearchQueryChange}
           currentUser={currentUser}
           approvedUsers={approvedUsers}
           announcements={p.myAnnouncements}
@@ -320,6 +333,8 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
       <ReviewView
         currentUser={currentUser}
         pendingUsers={pendingUsers}
+        loading={p.pendingUsersLoading}
+        error={p.workspaceError}
         onDecided={p.onReviewDecided}
         onRefresh={p.onRefreshWorkspace}
         {...more('hasMorePendingUsers')}

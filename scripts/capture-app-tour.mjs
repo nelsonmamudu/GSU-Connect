@@ -107,9 +107,18 @@ async function shoot(page, file, title, description, tags = []) {
   const original = page.viewportSize();
   const height = await page.evaluate(() => {
     const root = document.querySelector('.app-shell') || document.body;
-    return Math.min(Math.ceil(Math.max(root.scrollHeight, document.body.scrollHeight)), 5200);
+    // Auth screens pin an h-[100dvh] column with an inner overflow-y-auto, so the
+    // shell itself never grows; measure the scroll container too or the frame
+    // clips whatever is below the fold (e.g. the Verify-you submit button).
+    let inner = 0;
+    if (document.querySelector('.auth-rise')) {
+      for (const el of document.querySelectorAll('.overflow-y-auto')) {
+        inner = Math.max(inner, el.scrollHeight);
+      }
+    }
+    return Math.min(Math.ceil(Math.max(root.scrollHeight, document.body.scrollHeight, inner)), 5200);
   });
-  if (height > original.height + 40) {
+  if (height > original.height + 10) {
     await page.setViewportSize({ width: original.width, height });
     await page.waitForTimeout(450);
   }
@@ -227,22 +236,23 @@ async function dismissTransient(page) {
  * chapter, so both hosts are searched and whichever is visible wins.
  */
 const tab = async (page, name) => {
-  // Match on the label text, not the accessible name: a destination that carries
-  // an unread badge announces itself as "Chats8", so an exact role-name match
-  // never resolves. The rail's own "Create" button is the only other label that
-  // can collide, and it is excluded by the anchored pattern below.
-  const pattern = new RegExp(`^\s*${name}\s*(\d+)?\s*$`);
+  // The buttons carry an explicit aria-label, so role-name matching ignores
+  // the decorative badge text (innerText reads "8 Chats") and works in both
+  // the bottom capsule and the desktop rail.
   const groups = [
+    page.locator('aside.glass-rail'),
     page.locator('aside.app-rail'),
     page.getByRole('navigation', { name: 'Primary navigation' }),
   ];
   for (const group of groups) {
-    const el = group.locator('button').filter({ hasText: pattern }).first();
-    if (await el.count() && await el.isVisible().catch(() => false)) {
-      await el.scrollIntoViewIfNeeded().catch(() => {});
-      await el.click();
-      await page.waitForTimeout(1100);
-      return;
+    const candidates = await group.getByRole('button', { name, exact: true }).all();
+    for (const el of candidates) {
+      if (await el.isVisible().catch(() => false)) {
+        await el.scrollIntoViewIfNeeded().catch(() => {});
+        await el.click();
+        await page.waitForTimeout(1100);
+        return;
+      }
     }
   }
   throw new Error(`tab: no visible "${name}" destination`);
@@ -275,20 +285,26 @@ const tapButton = async (page, name, { exact = true, index = 0, wait = 700 } = {
 
 const closeSheet = async (page) => {
   await baseViewport(page);
-  for (const name of ['Close new chat sheet', 'Close', 'Close group info', 'Close attachment menu', 'Close create group modal', 'Cancel']) {
+  // Prefer the sheet's own header close. The glass backdrop also carries
+  // aria-label="Close" but is behind the dialog, so clicking its centre is
+  // intercepted and times out.
+  const headerClose = page.locator('[role=dialog] button[aria-label^="Close"]').first();
+  if (await headerClose.count() && await headerClose.isVisible().catch(() => false)) {
+    await headerClose.click().catch(() => {});
+    await page.waitForTimeout(450);
+    if (await page.locator('[role=dialog]:visible').count()) {
+      await page.keyboard.press('Escape').catch(() => {});
+    }
+    await page.waitForTimeout(500);
+    return;
+  }
+  for (const name of ['Close new chat sheet', 'Close group info', 'Close attachment menu', 'Close create group modal', 'Close starred messages', 'Close contact info', 'Cancel']) {
     const b = page.getByRole('button', { name, exact: true });
     if (await b.count() && await b.first().isVisible().catch(() => false)) {
       await b.first().click().catch(() => {});
       await page.waitForTimeout(500);
       return;
     }
-  }
-  // Some sheets close only from their header ✕.
-  const x = page.locator('[role=dialog] button').filter({ hasText: /^✕$/ }).first();
-  if (await x.count()) {
-    await x.click().catch(() => {});
-    await page.waitForTimeout(500);
-    return;
   }
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -340,11 +356,31 @@ async function chapterEntry(browser) {
 
   await page.locator('#idNumber').fill('UG25/QAT/9999');
   await page.locator('#password').fill('WrongPass1');
+  // Hold the first token response open long enough to photograph the busy
+  // state; later token calls (there can be more than one) pass through.
+  let holdFirst = true;
+  await page.route('**/auth/v1/token**', async (route) => {
+    if (holdFirst) {
+      holdFirst = false;
+      await new Promise((resolve) => setTimeout(resolve, 2600));
+    }
+    try {
+      await route.continue();
+    } catch {
+      /* the route was already settled by the time the delay elapsed */
+    }
+  });
   await page.locator('form button[type=submit]').click();
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1200);
   await shoot(page, '01-07-signin-busy', 'Sign in · submitting', 'The submit button enters its busy state while the credentials are checked.', ['auth', 'state']);
-  await page.waitForTimeout(1600);
+  await page.waitForTimeout(2800);
   await shoot(page, '01-08-signin-error', 'Sign in · wrong credentials', 'One deliberately vague error for a wrong password, an unknown ID and an unverified email alike, so the form cannot be used to probe accounts.', ['auth', 'error']);
+  // Reset to a clean form so the dark frame is the plain sign-in, not the errored one.
+  await page.goto(BASE, { waitUntil: 'networkidle', timeout: 60_000 });
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForTimeout(800);
+  await page.locator('#idNumber').fill('UG25/QAT/9101');
+  await page.locator('#password').fill('Campus123');
   await shootDark(page, '01-09-signin-dark', 'Sign in · dark theme', 'The sign-in form in dark theme.', ['auth']);
 
   // ---- Forgot password
@@ -367,15 +403,15 @@ async function chapterEntry(browser) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Create account' }).first().click();
   await page.waitForTimeout(900);
-  await shoot(page, '01-12-signup-proof', 'Create account · step 1, proof', 'Step 1 asks how the account will be verified. The student path needs an ID card, admission letter or colleague vouch.', ['signup', 'step 1']);
+  await shoot(page, '01-12-signup-student', 'Create account · step 1, student', 'Step 1 of 3: legal name, matric number, department and level. Student or staff path, chosen first.', ['signup', 'step 1']);
   await tapButton(page, 'Lecturer or Staff').catch(() => {});
   await page.waitForTimeout(700);
-  await shoot(page, '01-13-signup-proof-staff', 'Create account · step 1, staff paths', 'Staff have their own proof paths: a GSU staff email or a colleague vouch.', ['signup', 'step 1']);
+  await shoot(page, '01-13-signup-staff', 'Create account · step 1, staff', 'The same step for lecturers and staff: staff ID and office instead of matric number and level. An administrator reviews every staff account.', ['signup', 'step 1']);
   await tapButton(page, 'Student').catch(() => {});
   await page.waitForTimeout(500);
   await tapButton(page, 'Continue').catch(() => {});
   await page.waitForTimeout(900);
-  await shoot(page, '01-14-signup-details-empty', 'Create account · step 2, details', 'Step 2 collects the legal name, matric number, department and level.', ['signup', 'step 2']);
+  await shoot(page, '01-14-signup-validation', 'Create account · step 1, validation', 'Tapping Continue with the fields empty flags each one inline — name, matric number, department and level.', ['signup', 'validation']);
   await page.locator('#fullName').fill('Amina Bello Musa').catch(() => {});
   await page.locator('#idNumber').fill('UG25/QAT/9101').catch(() => {});
   const picker = page.locator('#department-picker');
@@ -385,16 +421,16 @@ async function chapterEntry(browser) {
     await page.locator('[role=option]').first().click().catch(() => {});
     await page.waitForTimeout(500);
   }
-  await shoot(page, '01-15-signup-details-filled', 'Create account · step 2, filled', 'Name, matric number and department entered; level still has to be chosen.', ['signup', 'step 2']);
-  const level = page.locator('input[name=student-level]').first();
-  if (await level.count()) {
-    await level.click().catch(() => {});
+  await shoot(page, '01-15-signup-details-filled', 'Create account · step 1, filled', 'Name, matric number and department entered; the level still has to be chosen.', ['signup', 'step 1']);
+  const levelLabel = page.locator('label').filter({ has: page.locator('input[name=student-level][value="200"]') }).first();
+  if (await levelLabel.count()) {
+    await levelLabel.click().catch(() => {});
     await page.waitForTimeout(500);
   }
-  await shoot(page, '01-16-signup-level', 'Create account · step 2, level chosen', 'The level radios drive which notices and materials the account will see.', ['signup', 'step 2']);
+  await shoot(page, '01-16-signup-level', 'Create account · step 1, level chosen', 'The level drives which notices and materials the account will see.', ['signup', 'step 1']);
 
   await page.close();
-  log('   (signup step 3 is covered by the verification chapter)');
+  log('   (steps 2 and 3, the proof and consent screens, are captured by capture:tour:states)');
 }
 
 /* ------------------------------------------------------------------ *
@@ -438,6 +474,7 @@ async function chapterChats(browser) {
   chapterViewport = { width: MOBILE[0], height: MOBILE[1] };
   const page = await newPage(browser);
   await signIn(page);
+  await tab(page, 'Chats');
   await shoot(page, '03-01-chats-list', 'Chats', 'The landing screen: pinned groups, department and cohort spaces, clubs, and direct messages, with unread counts.', ['chats']);
   await page.getByRole('tab', { name: /^Unread/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
@@ -445,63 +482,82 @@ async function chapterChats(browser) {
   await page.getByRole('tab', { name: /^Groups/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
   await shoot(page, '03-03-chats-groups-filter', 'Chats · groups filter', 'Only group conversations.', ['chats', 'filter']);
-  await page.getByRole('tab', { name: /^Campus/ }).first().click().catch(() => {});
+  await page.getByRole('tab', { name: /^Classes/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
-  await shoot(page, '03-04-chats-campus-filter', 'Chats · campus filter', 'Only campus-wide conversations.', ['chats', 'filter']);
+  await shoot(page, '03-04-chats-classes-filter', 'Chats · classes filter', 'Only the class rooms for your cohort.', ['chats', 'filter']);
   await page.getByRole('tab', { name: /^All/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
-  const search = page.getByPlaceholder('Search chats');
-  await search.fill('Ibrahim').catch(() => {});
+  const search = page.getByRole('searchbox', { name: 'Search chats by name, department, or matric number', exact: true });
+  await search.fill('Ibrahim');
   await page.waitForTimeout(800);
   await shoot(page, '03-05-chats-search', 'Chats · search', 'Searching matches names, department and matric number.', ['chats', 'search']);
   await search.fill('').catch(() => {});
   await page.waitForTimeout(500);
 
   // ---- Group conversation
-  await tapText(page, '200L Environmental Management', { index: 0 });
+  await page.getByRole('button', { name: /Room: 200L/i }).first().click();
   await page.waitForTimeout(1400);
-  await shoot(page, '03-06-chat-group', 'Group conversation', 'A class group: sender names, reactions, timestamps and the composer. The header carries search, group info and mute.', ['chats', 'conversation']);
-  await page.getByPlaceholder(/^Message\b/).fill('Thanks, I will bring a printed copy on Friday.');
+  await shoot(page, '03-06-chat-group', 'Group conversation', 'A class group: sender names, reactions, timestamps and the composer. The header opens conversation settings and thread info.', ['chats', 'conversation']);
+  await page.getByRole('textbox', { name: 'Message' }).fill('Thanks, I will bring a printed copy on Friday.');
   await page.waitForTimeout(400);
   await shoot(page, '03-07-chat-composing', 'Composing a message', 'Text in the composer, before sending.', ['chats', 'conversation']);
-  await page.getByPlaceholder(/^Message\b/).fill('');
+  await page.getByRole('textbox', { name: 'Message' }).fill('');
 
   await baseViewport(page);
-
-  await baseViewport(page);
-  const info = page.getByRole('button', { name: 'Group info, members, and shared media' }).first();
-  if (await info.count()) {
-    await info.click();
-    await page.waitForTimeout(1000);
-    await shoot(page, '03-08-group-info', 'Group info', 'Members, shared media and group settings in one sheet.', ['chats', 'overlay']);
-    await page.getByRole('button', { name: /Close group info/i }).first().click().catch(() => {});
-    await page.waitForTimeout(600);
+  const conversationMenu = page.getByRole('button', { name: 'Conversation options', exact: true }).first();
+  if (await conversationMenu.count()) {
+    await conversationMenu.click();
+    await page.waitForTimeout(700);
+    await shoot(page, '03-08-conversation-menu', 'Conversation settings', 'Search in thread, live class radar, group info, pin and mute — the actions for this conversation in one sheet.', ['chats', 'overlay']);
+    const info = page.getByRole('button', { name: /Group info, members/i }).first();
+    if (await info.count()) {
+      await info.click();
+      await page.waitForTimeout(1000);
+      await shoot(page, '03-09-group-info', 'Group info', 'Members, shared media and group settings in one drawer.', ['chats', 'overlay']);
+      const closeGroup = page.getByRole('button', { name: /Close group info/i }).first();
+      if (await closeGroup.count()) await closeGroup.click().catch(() => {});
+      await page.waitForTimeout(600);
+    } else {
+      issues.push('chats: no Group info row in conversation menu');
+      await page.keyboard.press('Escape');
+    }
+  } else {
+    issues.push('chats: no Conversation options button');
   }
 
   await baseViewport(page);
-  const attach = page.getByRole('button', { name: 'Open attachment menu' }).first();
+  const attach = page.getByRole('button', { name: /^Attach photo, document/i }).first();
   if (await attach.count()) {
     await attach.click();
     await page.waitForTimeout(800);
-    await shoot(page, '03-09-attachments', 'Attachment menu', 'Gallery, camera, file, poll, event and contact, in one sheet.', ['chats', 'overlay']);
+    await shoot(page, '03-10-attachments', 'Attachment menu', 'Photo, camera, document, poll, event and contact, in one popover.', ['chats', 'overlay']);
     await page.getByRole('button', { name: 'Close attachment menu' }).first().click().catch(() => {});
     await page.waitForTimeout(500);
+  } else {
+    issues.push('chats: no attachment trigger');
   }
 
-  const searchInChat = page.getByRole('button', { name: 'Search messages in this chat' }).first();
-  if (await searchInChat.count() && await searchInChat.isVisible()) {
-    await searchInChat.click();
+  if (await conversationMenu.count()) {
+    await conversationMenu.click().catch(() => {});
     await page.waitForTimeout(600);
-    const field = page.getByPlaceholder(/Search/i).first();
-    await field.fill('library').catch(() => {});
-    await page.waitForTimeout(800);
-    await shoot(page, '03-10-chat-search', 'Search inside a conversation', 'Matching messages are highlighted and can be stepped through.', ['chats', 'search']);
-    await page.keyboard.press('Escape').catch(() => {});
+    const searchInChat = page.getByRole('button', { name: /^Search messages in this chat/i }).first();
+    if (await searchInChat.count() && await searchInChat.isVisible().catch(() => false)) {
+      await searchInChat.click();
+      await page.waitForTimeout(600);
+      const field = page.getByRole('searchbox', { name: 'Find keywords in this conversation', exact: true });
+      await field.fill('lab');
+      await page.waitForTimeout(800);
+      await shoot(page, '03-11-chat-search', 'Search inside a conversation', 'Matching messages are highlighted and can be stepped through.', ['chats', 'search']);
+      await page.keyboard.press('Escape').catch(() => {});
+    } else {
+      issues.push('chats: no Search in conversation row');
+      await page.keyboard.press('Escape');
+    }
   }
 
-  const back = page.getByRole('button', { name: /Back to chats/i }).first();
+  const back = page.locator('button[data-shell-back="true"]:visible').first();
   if (await back.count()) {
-    await back.click();
+    await back.evaluate((el) => el.click()).catch(() => {});
     await page.waitForTimeout(900);
   } else {
     await page.keyboard.press('Escape');
@@ -509,42 +565,32 @@ async function chapterChats(browser) {
   }
 
   // ---- Direct message
-  await tapText(page, 'Ibrahim Sani', { index: 0 });
+  const dmRow = page.getByRole('button', { name: /Ibrahim Sani/ }).first();
+  await dmRow.scrollIntoViewIfNeeded().catch(() => {});
+  await dmRow.click();
   await page.waitForTimeout(1400);
-  await shoot(page, '03-11-chat-dm', 'Direct message', 'A one-to-one conversation, with the other person\'s class and online state in the header.', ['chats', 'conversation']);
+  await shoot(page, '03-12-chat-dm', 'Direct message', 'A one-to-one conversation, with the other person\'s class and online state in the header.', ['chats', 'conversation']);
   await baseViewport(page);
-  const more = page.getByRole('button', { name: 'Message options' }).first();
+  const more = page.getByRole('button', { name: 'Conversation options', exact: true }).first();
   if (await more.count()) {
     await more.click();
     await page.waitForTimeout(700);
-    await shoot(page, '03-12-message-menu', 'Message actions', 'The per-message menu: reply, star, react, copy, edit and delete.', ['chats', 'overlay']);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
+    await shoot(page, '03-13-conversation-menu', 'Conversation settings', 'Search in this thread, pin, mute and the DM-specific actions in one sheet.', ['chats', 'overlay']);
+    await closeSheet(page);
   }
-  await baseViewport(page);
-  const avatar = page.getByRole('button', { name: /View Ibrahim Sani's profile/i }).first();
-  if (await avatar.count()) {
-    await avatar.click();
+  const infoTitle = page.getByRole('button', { name: /Open info for Ibrahim Sani/i }).first();
+  if (await infoTitle.count()) {
+    await infoTitle.click();
     await page.waitForTimeout(1000);
-    await shoot(page, '03-13-user-profile', 'Someone\'s profile', 'The quick profile card opened from a conversation: class, department, shared groups and a way to report.', ['profile', 'overlay']);
-    await page.keyboard.press('Escape');
+    await shoot(page, '03-14-user-profile', 'Someone\'s profile', 'The quick profile card opened from a conversation: class, department, shared groups and a way to report.', ['profile', 'overlay']);
+    await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(500);
+  } else {
+    issues.push('chats: no thread info button');
   }
-  const back2 = page.getByRole('button', { name: /Back to chats/i }).first();
-  if (await back2.count()) await back2.click().catch(() => {});
+  const back2 = page.locator('button[data-shell-back="true"]:visible').first();
+  if (await back2.count()) await back2.evaluate((el) => el.click()).catch(() => {});
   await page.waitForTimeout(900);
-
-  // ---- Starred messages
-  await baseViewport(page);
-  const starred = page.getByRole('button', { name: /Starred Messages/ }).first();
-  if (await starred.count()) {
-    await starred.click();
-    await page.waitForTimeout(900);
-    await shoot(page, '03-14-starred', 'Saved messages', 'Messages and notices bookmarked for later, searchable and jumpable.', ['chats', 'overlay']);
-    const close = page.getByRole('button', { name: /Close starred messages/i }).first();
-    if (await close.count()) await close.click().catch(() => {});
-    await page.waitForTimeout(600);
-  }
 
   // ---- New chat and new group
   await baseViewport(page);
@@ -556,24 +602,20 @@ async function chapterChats(browser) {
     await closeSheet(page);
   }
   await baseViewport(page);
-  const newGroup = page.getByRole('button', { name: /New Group/ }).first();
-  if (await newGroup.count()) {
+  const newGroupCandidates = await page.getByRole('button', { name: /^New group$/i }).all();
+  let newGroup = null;
+  for (const candidate of newGroupCandidates) {
+    if (await candidate.isVisible().catch(() => false)) {
+      newGroup = candidate;
+      break;
+    }
+  }
+  if (newGroup) {
+    await newGroup.scrollIntoViewIfNeeded().catch(() => {});
     await newGroup.click();
     await page.waitForTimeout(1000);
     await shoot(page, '03-16-new-group', 'Create a group', 'Name the group, choose who can join, and add members.', ['chats', 'overlay']);
-    const close = page.getByRole('button', { name: /Close create group modal/i }).first();
-    if (await close.count()) await close.click().catch(() => {});
-    await page.waitForTimeout(500);
-  }
-
-  // ---- Focus mode
-  const simulate = page.getByRole('button', { name: /Simulate class/i }).first();
-  if (await simulate.count()) {
-    await simulate.click();
-    await page.waitForTimeout(900);
-    await shoot(page, '03-17-focus-mode', 'Focus mode', 'While a timetabled class is in session the app says so quietly at the top of the screen.', ['chats', 'state']);
-    await simulate.click().catch(() => {});
-    await page.waitForTimeout(600);
+    await closeSheet(page);
   }
 
   // ---- Notifications
@@ -582,9 +624,9 @@ async function chapterChats(browser) {
   if (await bell.count()) {
     await bell.click();
     await page.waitForTimeout(1000);
-    await shoot(page, '03-18-notifications', 'Notification centre', 'Messages, notices and account events in one list, each linking to what it is about.', ['notifications']);
+    await shoot(page, '03-17-notifications', 'Notification centre', 'Messages, notices and account events in one list, each linking to what it is about.', ['notifications']);
     const shellBack = page.locator('button[data-shell-back="true"]:visible').first();
-    if (await shellBack.count()) await shellBack.click();
+    if (await shellBack.count()) await shellBack.evaluate((el) => el.click()).catch(() => {});
     else await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
   }
@@ -593,121 +635,124 @@ async function chapterChats(browser) {
 }
 
 /* ------------------------------------------------------------------ *
- * Chapter 4 — Feed, Gist, Create
+ * Chapter 4 — Pulse, Whispers, the create sheet
  * ------------------------------------------------------------------ */
 
-async function chapterFeed(browser) {
-  begin('4 · Feed, Campus Gist and the create sheet');
+/** Profile is a pushed screen: opened from the avatar in the stage header. */
+async function openProfile(page) {
+  const header = page.getByRole('button', { name: /Open your profile/ }).first();
+  if (await header.count() && await header.isVisible().catch(() => false)) {
+    await header.click();
+    await page.waitForTimeout(1100);
+    return;
+  }
+  await page.getByTitle('Open your profile').first().click();
+  await page.waitForTimeout(1100);
+}
+
+/** The pushed shell's back button (data-shell-back). */
+const shellBack = (page) => page.locator('button[data-shell-back="true"]:visible').first();
+
+async function chapterPulse(browser) {
+  begin('4 · Pulse, Whispers and the create sheet');
   const page = await newPage(browser);
   await signIn(page);
-  await tab(page, 'Feed');
-  await shoot(page, '04-01-feed', 'Feed', 'One chronological feed of official notices and campus Gist posts, scoped to the viewer.', ['feed']);
-  await segment(page, 'Feed scope', 'My Class');
-  await shoot(page, '04-02-feed-my-class', 'Feed · my class', 'Only posts aimed at this student\'s department or level.', ['feed', 'filter']);
-  await segment(page, 'Feed scope', 'Official');
-  await shoot(page, '04-03-feed-official', 'Feed · official', 'Notices only, laid out with their audience and author.', ['feed', 'filter']);
-  await shootDark(page, '04-04-feed-dark', 'Feed · dark theme', 'The feed in dark theme.', ['feed']);
-  await segment(page, 'Feed scope', 'Campus');
+  await tab(page, 'Pulse');
+  await shoot(page, '04-01-pulse', 'Pulse', 'Moments rail, the For you section, the pinned Official notice with Read in Campus, an inline campus event with RSVP, and signed posts.', ['pulse']);
+  await segment(page, 'Pulse sections', 'My dept');
+  await shoot(page, '04-02-pulse-my-dept', 'Pulse · my dept', 'The same feed narrowed to this student\u2019s department.', ['pulse', 'filter']);
+  await shootDark(page, '04-03-pulse-my-dept-dark', 'Pulse · my dept · dark theme', 'The department-scoped pulse in dark theme.', ['pulse']);
+  await segment(page, 'Pulse sections', 'For you');
+  await segment(page, 'Pulse sections', 'Whispers');
+  await shoot(page, '04-04-whispers', 'Whispers', 'The anonymous room: category chips, posts that vanish after 7 days, and an honest note that moderation can still act on abuse.', ['whispers']);
+  await segment(page, 'Pulse sections', 'For you');
 
-  // Every Gist card routes to the Gist screen from its action bar. The old
-  // single "Open Gist" CTA was replaced by Like / Comment / Share, so the tour
-  // follows the Comment action — same destination, real control.
-  await segment(page, 'Feed scope', 'My Class');
-  const gistCard = page.locator('button.gx-action').filter({ hasText: /^Comment$/ }).first();
-  if (await gistCard.count()) {
-    await gistCard.scrollIntoViewIfNeeded().catch(() => {});
-    await gistCard.click();
-    await page.waitForTimeout(1500);
-    await shoot(page, '04-04b-gist', 'Campus Gist', 'Short campus posts, anonymous or named, with categories, upvotes and a composer.', ['gist']);
-    // Open the composer from the poster card's + Post control.
-    const prompt = page.getByRole('button', { name: /Post$/ }).first();
-    if (await prompt.count()) {
-      await prompt.click().catch(() => {});
-      await page.waitForTimeout(1000);
-    }
+  // Composer: the inline row under the segment.
+  const composerRow = page.getByRole('button', { name: /happening on campus/i }).first();
+  if (await composerRow.count()) {
+    await composerRow.scrollIntoViewIfNeeded().catch(() => {});
+    await composerRow.click();
+    await page.waitForTimeout(900);
     const composer = page.locator('textarea').first();
     if (await composer.count() && await composer.isVisible()) {
       await composer.fill('The new reading room on the second floor is open till 10pm now. Quiet and cool.');
-      await page.waitForTimeout(500);
-      await shoot(page, '04-05b-gist-composing', 'Writing a Gist', 'The composer with categories, the anonymous/named toggle and the length counter.', ['gist']);
+      await page.waitForTimeout(400);
+      await shoot(page, '04-05-compose', 'Writing a post', 'Signed as you: the Pulse publishes under your name, and the counter tracks the character limit.', ['pulse', 'overlay']);
       await composer.fill('');
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(500);
     } else {
-      issues.push('gist: composer did not open');
+      issues.push('pulse: composer did not open');
     }
-    // Per-post actions, reached from the card's overflow control.
-    const overflow = page.getByRole('button', { name: /Options for this post/i }).first();
-    if (await overflow.count()) {
-      await overflow.scrollIntoViewIfNeeded().catch(() => {});
-      await overflow.click().catch(() => {});
-      await page.waitForTimeout(800);
-      await shoot(page, '04-06-gist-post-menu', 'Gist post actions', 'Open the thread, or report a post that breaks the campus rules.', ['gist', 'overlay']);
-      await closeSheet(page);
-    }
-    await page.getByRole('button', { name: /^Back$/ }).first().click().catch(() => {});
-    await page.waitForTimeout(900);
+    await closeSheet(page);
   } else {
-    issues.push('feed: no Open Gist door found');
+    issues.push('pulse: no compose row');
   }
 
-  // The notice board is also reachable straight from a notice card.
-  const openBoard = page.getByRole('button', { name: /Open notice board/i }).first();
-  if (await openBoard.count()) {
-    await openBoard.scrollIntoViewIfNeeded().catch(() => {});
-    await openBoard.click();
-    await page.waitForTimeout(1300);
-    await shoot(page, '04-07-notice-board', 'Notice board', 'Official notices with audience chips, search, filters and expiry.', ['notices']);
-    await page.getByRole('button', { name: /Back/i }).first().click().catch(() => {});
+  // Per-post actions, reached from the card overflow menu.
+  const overflow = page.getByRole('button', { name: /Options for this post/i }).first();
+  if (await overflow.count()) {
+    await overflow.scrollIntoViewIfNeeded().catch(() => {});
+    await overflow.click().catch(() => {});
+    await page.waitForTimeout(800);
+    await shoot(page, '04-06-post-menu', 'Post actions', 'Open the thread, or report a post that breaks the campus rules.', ['pulse', 'overlay']);
+    await closeSheet(page);
+  }
+
+  // Comments push the Post screen.
+  const comments = page.getByRole('button', { name: /^(?:Reply|\d+ replies?)$/i }).first();
+  if (await comments.count()) {
+    await comments.scrollIntoViewIfNeeded().catch(() => {});
+    await comments.click().catch(() => {});
+    await page.waitForTimeout(1700);
+    await shoot(page, '04-07-post-thread', 'Post thread', 'The pushed post screen: the full thread and its replies, with a way back to Pulse.', ['pulse']);
+    await shellBack(page).click().catch(() => {});
+    await page.waitForTimeout(900);
+  } else {
+    issues.push('pulse: no Comments action');
+  }
+
+  // The pinned official notice pushes the notice board focused on that notice.
+  const readNotice = page.getByRole('button', { name: /Read in Campus/i }).first();
+  if (await readNotice.count()) {
+    await readNotice.scrollIntoViewIfNeeded().catch(() => {});
+    await readNotice.click().catch(() => {});
+    await page.waitForTimeout(1600);
+    await shoot(page, '04-08-notice-from-pulse', 'Notice board · from Pulse', 'The notice board, opened from the pinned official card.', ['notices']);
+    await shellBack(page).click().catch(() => {});
     await page.waitForTimeout(900);
   }
 
   // Create sheet
-  await tab(page, 'Chats').catch(() => {});
   await baseViewport(page);
-  const create = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name: 'Create', exact: true }).first();
+  const create = page.locator('.gx-tabbar').getByRole('button', { name: 'Create', exact: true }).first();
   if (await create.count()) {
     await create.click();
     await page.waitForTimeout(900);
-    await shoot(page, '04-08-create-sheet', 'Create', 'Every composer behind one door. Rows that need a role stay visible and say what unlocks them.', ['create', 'overlay']);
+    await shoot(page, '04-09-create-sheet', 'Create', 'Every composer behind one door. Rows that need a role stay visible and say what unlocks them.', ['create', 'overlay']);
     await closeSheet(page);
   }
   await page.context().close();
 }
 
 /* ------------------------------------------------------------------ *
- * Chapter 5 — Campus and its sections
+ * Chapter 5 — Campus, notices, academics and Explore
  * ------------------------------------------------------------------ */
 
 async function chapterCampus(browser) {
-  begin('5 · Campus hub, notices, academics');
+  begin('5 · Campus, notices, academics and Explore');
   const page = await newPage(browser);
   await signIn(page);
   await tab(page, 'Campus');
-  await shoot(page, '05-01-campus', 'Campus', 'The hub: doors to the Notice Board and Academics, Moments, and the people directory.', ['campus']);
+  await shoot(page, '05-01-campus', 'Campus', 'The hub: the up-next hero, today\u2019s timeline, the six-tile toolkit, the focus room row and Coming up.', ['campus']);
 
-  const dirSearch = page.getByPlaceholder(/Search by name/).first();
-  if (await dirSearch.count()) {
-    await dirSearch.fill('Ibrahim');
-    await page.waitForTimeout(900);
-    await shoot(page, '05-02-campus-search', 'Campus · directory search', 'Finding people by name, department or matric number.', ['campus', 'search']);
-    await dirSearch.fill('');
-    await page.waitForTimeout(500);
-  }
-  await page.getByRole('button', { name: /Find Study Partner/i }).first().click().catch(() => {});
-  await page.waitForTimeout(1100);
-  await shoot(page, '05-03-study-partners', 'Find a study partner', 'The directory filtered to people who have filled in their study profile.', ['campus']);
-  await page.getByRole('button', { name: /All Members/i }).first().click().catch(() => {});
-  await page.waitForTimeout(800);
-
-  await page.getByRole('button', { name: /Notice Board/i }).first().click();
+  // Notices tile → notice board
+  await page.getByRole('button', { name: /^Notices/ }).first().click();
   await page.waitForTimeout(1300);
-  await shoot(page, '05-04-notices', 'Notice Board', 'Notices for this student\'s faculty, department and level, newest first.', ['notices']);
+  await shoot(page, '05-02-notices', 'Notice board', 'Notices for this student\u2019s faculty, department and level, newest first.', ['notices']);
   const search = page.getByLabel('Search notices').first();
   if (await search.count()) {
     await search.fill('registration');
     await page.waitForTimeout(800);
-    await shoot(page, '05-05-notices-search', 'Notice search', 'Free-text search across notice titles and bodies.', ['notices', 'search']);
+    await shoot(page, '05-03-notices-search', 'Notice search', 'Free-text search across notice titles and bodies.', ['notices', 'search']);
     await search.fill('');
     await page.waitForTimeout(400);
   }
@@ -716,80 +761,113 @@ async function chapterCampus(browser) {
   if (await filter.count()) {
     await filter.click().catch(() => {});
     await page.waitForTimeout(700);
-    await shoot(page, '05-06-notice-filters', 'Notice filters', 'Narrow by audience scope.', ['notices', 'filter']);
+    await shoot(page, '05-04-notice-filters', 'Notice filters', 'Narrow by audience scope.', ['notices', 'filter']);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
   }
-  await page.evaluate(() => document.documentElement.classList.add('dark'));
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(500);
-  await shoot(page, '05-07-notices-dark', 'Notice Board · dark theme', 'The board in dark theme.', ['notices', 'dark']);
-  await page.evaluate(() => document.documentElement.classList.remove('dark'));
-  await page.waitForTimeout(300);
+  await shootDark(page, '05-05-notices-dark', 'Notice board · dark theme', 'The board in dark theme.', ['notices']);
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(900);
 
-  await baseViewport(page);
-  // Straight to Academics through the Campus door (the shell has no back button).
-  await tab(page, 'Campus');
-  await page.getByRole('button', { name: /Academics/i }).first().click();
-  await page.waitForTimeout(1600);
-  await shoot(page, '05-08-academics-timetable', 'Academics · timetable', 'The default Academics section: this week\'s classes and upcoming events.', ['academics']);
-  const academicTool = (name) =>
-    page.getByRole('tablist', { name: 'Academic tools' }).getByRole('tab', { name: new RegExp(name, 'i') }).first();
-  await academicTool('Past questions').click();
-  await page.waitForTimeout(1200);
-  await shoot(page, '05-09-academics-materials', 'Academics · past questions', 'The shared materials repository with faculty, department and level filters.', ['academics', 'repository']);
-  await baseViewport(page);
-  const upload = page.getByRole('button', { name: /Upload Material/i }).first();
-  if (await upload.count()) {
-    await upload.click();
+  // Library tile → shared materials; the header Share door opens the upload sheet.
+  await page.getByRole('button', { name: /^Library/ }).first().click();
+  await page.waitForTimeout(1500);
+  await shoot(page, '05-06-library', 'Library', 'Past questions, handouts and study notes shared by GSU students, filterable by faculty, department, level and category.', ['library']);
+  const share = page.getByRole('button', { name: 'Share', exact: true }).first();
+  if (await share.count()) {
+    await share.click().catch(() => {});
     await page.waitForTimeout(900);
-    await shoot(page, '05-10-material-upload', 'Uploading a material', 'Title, course code, scope and the file itself.', ['academics', 'overlay']);
+    await shoot(page, '05-07-share-file', 'Sharing a file', 'The upload sheet: file, course code, material type and the scope it publishes to.', ['library', 'overlay']);
     await closeSheet(page);
+  } else {
+    issues.push('campus: no Share door on Library');
   }
-  await academicTool('GPA calculator').click();
-  await page.waitForTimeout(1200);
-  await shoot(page, '05-11-gpa-empty', 'GPA calculator', 'The calculator before any course is entered: the GSU 5.0 scale, a note that figures are saved on this device only, and the target-CGPA planner.', ['academics']);
-  // Enter a short semester and let the running estimate update.
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(900);
+
+  // GPA calculator tile
+  await page.getByRole('button', { name: /^GPA calculator/ }).first().click();
+  await page.waitForTimeout(1500);
+  await shoot(page, '05-08-gpa-empty', 'GPA calculator', 'Before any course is entered: the GSU 5.0 scale, courses saved on this device, and the target-CGPA planner.', ['gpa']);
   const courses = [
-    ['CSC 205', '3', 'A'],
-    ['ENV 201', '2', 'B'],
-    ['ENV 203', '3', 'A'],
+    ['CSC 205', 'A'],
+    ['ENV 201', 'B'],
+    ['ENV 203', 'A'],
   ];
   for (let i = 0; i < courses.length; i++) {
     await page.getByRole('button', { name: /Add Course/i }).first().click();
     await page.waitForTimeout(450);
-    const [code, units, grade] = courses[i];
+    const [code, grade] = courses[i];
     await page.getByLabel(`Course ${i + 1} code`).fill(code).catch(() => {});
-    await page.getByLabel(`Course ${i + 1} units`).selectOption(units).catch(() => {});
-    await page.getByLabel(`Course ${i + 1} grade`).selectOption(grade).catch(() => {});
+    await page.getByRole('radio', { name: new RegExp(`Grade ${grade} `) }).first().click().catch(() => {});
     await page.waitForTimeout(250);
   }
   await page.waitForTimeout(700);
-  await shoot(page, '05-12-gpa-filled', 'GPA calculator · in use', 'Three courses entered. The semester GPA and cumulative CGPA update as you type, and the target planner shows what the next units would need to average.', ['academics']);
+  await shoot(page, '05-09-gpa-filled', 'GPA calculator · in use', 'Three courses entered. The semester GPA and cumulative CGPA update as you go.', ['gpa']);
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(900);
 
+  // Timetable tile
+  await page.getByRole('button', { name: /^Timetable/ }).first().click();
+  await page.waitForTimeout(1600);
+  await shoot(page, '05-10-timetable', 'Timetable', 'This week\u2019s classes, grouped by course, with what needs doing first.', ['timetable']);
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(900);
+
+  // Study partners tile
+  await page.getByRole('button', { name: /^Study partners/ }).first().click();
+  await page.waitForTimeout(1500);
+  await shoot(page, '05-11-study-partners', 'Study partners', 'Coursemates revising the same courses — matched on the courses you filled in.', ['campus']);
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(900);
+
+  // Explore tab — the people directory and search
+  await tab(page, 'Explore');
+  await shoot(page, '05-12-explore', 'Explore', 'Search above the People / Market / Rides segments, the study buddies rail and the directory.', ['explore']);
+  const exploreSearch = page.getByRole('button', { name: 'Search people, items, rides', exact: true }).first();
+  if (await exploreSearch.count()) {
+    await exploreSearch.click().catch(() => {});
+    await page.waitForTimeout(1500);
+    await shoot(page, '05-13-search', 'Search', 'One screen for people, notices, posts and files — push the query and jump straight to a result.', ['explore', 'search']);
+    await shellBack(page).click().catch(() => {});
+    await page.waitForTimeout(900);
+  }
+  const filters = page.getByRole('button', { name: 'Faculty and role filters', exact: true }).first();
+  if (await filters.count()) {
+    await filters.click().catch(() => {});
+    await page.waitForTimeout(800);
+    await shoot(page, '05-14-filters', 'Explore · filters', 'Narrow the directory by faculty and role.', ['explore', 'filter']);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+  if (await segment(page, 'Explore sections', 'Market')) {
+    await shoot(page, '05-15-market', 'Campus Market · coming soon', 'Honest preview: no listings are live in this release.', ['explore']);
+    await segment(page, 'Explore sections', 'People');
+  }
   await page.context().close();
 }
 
 /* ------------------------------------------------------------------ *
- * Chapter 6 — Me
+ * Chapter 6 — Me: profile and settings
  * ------------------------------------------------------------------ */
 
 async function chapterMe(browser) {
   begin('6 · Me: profile and settings');
   const page = await newPage(browser);
   await signIn(page);
-  await tab(page, 'Me');
-  await shoot(page, '06-01-me', 'Me', 'The profile screen: identity, class, stats, tabs for posts and achievements, and grouped settings.', ['profile']);
+  await openProfile(page);
+  await page.waitForTimeout(900);
+  await shoot(page, '06-01-me', 'Me', 'The profile: identity, stats, the achievement badges, and the Posts / Moments / Saved activity sections.', ['profile']);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.waitForTimeout(500);
-  await shoot(page, '06-02-me-settings', 'Me · settings', 'Account security, privacy, notifications, appearance, saved messages, data export and sign-out.', ['profile']);
+  await shoot(page, '06-02-me-lower', 'Me · campus & study', 'Study profile, department league and connections, above the member card.', ['profile']);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(400);
 
   for (const [tabName, file, title, desc] of [
-    ['Moments', '06-03-me-moments', 'Me · moments', 'Moments shared, while they last.'],
-    ['Achievements', '06-04-me-achievements', 'Me · achievements', 'Milestones the account has earned.'],
-    ['Posts', '06-05-me-posts', 'Me · posts', 'Everything written in Campus, kept even after it leaves the feed.'],
+    ['Moments', '06-03-me-moments', 'Me · moments', 'Moments you shared, while they last.'],
+    ['Saved', '06-04-me-saved', 'Me · saved', 'Posts you bookmarked.'],
+    ['Posts', '06-05-me-posts', 'Me · posts', 'Everything you wrote, kept even after it leaves the feed.'],
   ]) {
     const b = page.getByRole('tab', { name: tabName }).first();
     if (await b.count()) {
@@ -799,22 +877,32 @@ async function chapterMe(browser) {
     }
   }
 
+  // The gear on the pushed header opens Settings.
+  await page.getByRole('button', { name: 'Profile settings', exact: true }).first().click();
+  await page.waitForTimeout(1200);
+  await shoot(page, '06-06-settings', 'Settings', 'Preferences, privacy & safety, your content, staff tools for privileged roles, and support.', ['settings']);
+
   for (const [row, file, title, desc] of [
-    ['Account security', '06-06-security', 'Account security', 'Recovery email, password, sessions and the permissions this role carries.'],
-    ['Privacy & access', '06-07-privacy', 'Privacy & access', 'Who can see what, and what the account\'s role allows.'],
-    ['Notifications', '06-08-notifications', 'Notification settings', 'Push, quiet hours and which events reach the phone.'],
-    ['Appearance', '06-09-appearance', 'Appearance', 'Theme choice and glass tint.'],
+    ['Account security', '06-07-security', 'Account security', 'Recovery email, password, sessions and what this role can do.'],
+    ['Privacy & access', '06-08-privacy', 'Privacy & access', 'Who can see what, and the limits your role carries.'],
+    ['Notifications', '06-09-notifications', 'Notification settings', 'Push, quiet hours and which events reach the phone.'],
+    ['Appearance', '06-10-appearance', 'Appearance', 'Theme, text size and motion.'],
   ]) {
     await baseViewport(page);
-    const b = page.getByText(row, { exact: false }).first();
+    const b = page.getByRole('button', { name: new RegExp(row) }).first();
     if (await b.count()) {
       await b.click().catch(() => {});
       await page.waitForTimeout(900);
-      await shoot(page, file, title, desc, ['profile', 'overlay']);
-      await closeSheet(page);
+      await shoot(page, file, title, desc, ['settings']);
+      await shellBack(page).click().catch(() => {});
+      await page.waitForTimeout(700);
+    } else {
+      issues.push(`settings: no ${row} row`);
     }
   }
-  await shootDark(page, '06-10-me-dark', 'Me · dark theme', 'The profile screen in dark theme.', ['profile']);
+  await shellBack(page).click().catch(() => {});
+  await page.waitForTimeout(600);
+  await shootDark(page, '06-11-me-dark', 'Me · dark theme', 'The profile in dark theme.', ['profile']);
   await page.context().close();
 }
 
@@ -827,52 +915,57 @@ async function chapterDesktop(browser) {
   chapterViewport = { width: DESKTOP[0], height: DESKTOP[1] };
   const page = await newPage(browser, { width: DESKTOP[0], height: DESKTOP[1] });
   await signIn(page);
-  await shoot(page, '07-01-desktop-chats', 'Desktop · Chats', 'On a wide screen the bottom bar becomes a left navigation rail, with the same destinations and the profile switcher at its foot.', ['desktop']);
-  await tab(page, 'Feed');
-  await shoot(page, '07-02-desktop-feed', 'Desktop · Feed', 'The feed at desktop width.', ['desktop']);
+  await shoot(page, '07-01-desktop-pulse', 'Desktop · Pulse', 'On a wide screen the bottom bar becomes a left rail with the same destinations and the profile switcher at its foot.', ['desktop']);
+  await tab(page, 'Chats');
+  await shoot(page, '07-02-desktop-chats', 'Desktop · Chats', 'The conversation list at desktop width.', ['desktop']);
   await tab(page, 'Campus');
   await shoot(page, '07-03-desktop-campus', 'Desktop · Campus', 'Campus at desktop width.', ['desktop']);
-  await tab(page, 'Me');
-  await shoot(page, '07-04-desktop-me', 'Desktop · Me', 'The profile at desktop width.', ['desktop']);
+  await tab(page, 'Explore');
+  await shoot(page, '07-04-desktop-explore', 'Desktop · Explore', 'The directory at desktop width.', ['desktop']);
+  await openProfile(page);
+  await shoot(page, '07-05-desktop-me', 'Desktop · Me', 'The profile at desktop width.', ['desktop']);
   await page.context().close();
 }
 
 /* ------------------------------------------------------------------ *
- * Chapter 8 — Founder / admin
+ * Chapter 8 — Founder workspace
  * ------------------------------------------------------------------ */
 
 async function chapterAdmin(browser) {
-  begin('8 · Verification and admin panel');
-  // The admin columns need room; at narrower widths the offset below (finding B)
-  // pushes the panel past the right edge.
+  begin('8 · Founder workspace');
+  // The workspace columns need room.
   chapterViewport = { width: 1440, height: 1100 };
   await setPersona('founder');
   const page = await newPage(browser, { width: 1440, height: 1100 });
   await signIn(page);
-  await shoot(page, '08-01-admin-entry', 'Founder account', 'The same app, signed in as the founder. Nothing about the student screens changes except what the role unlocks.', ['admin']);
-  await tab(page, 'Me');
+  await shoot(page, '08-01-founder-entry', 'Founder account', 'The same app, signed in as the founder. The student screens are unchanged except for what the role unlocks.', ['admin']);
+  await openProfile(page);
+  await page.waitForTimeout(900);
+  await shoot(page, '08-02-me-founder', 'Me · founder', 'The founder\u2019s profile. The staff doors live in Settings, under Staff tools.', ['admin']);
+  await page.getByRole('button', { name: 'Profile settings', exact: true }).first().click();
+  await page.waitForTimeout(1200);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(600);
-  await shoot(page, '08-02-me-founder', 'Me · founder', 'The profile of a founder: the Verification & admin row is now live instead of hidden.', ['admin']);
+  await page.waitForTimeout(500);
+  await shoot(page, '08-03-settings-staff', 'Settings · staff tools', 'Verification queue, Post a notice, Posted notices and Admin workspace — visible only to roles that can use them.', ['admin']);
 
-  const adminDoor = page.getByRole('button', { name: /Verification & admin/i }).first();
+  const adminDoor = page.getByRole('button', { name: /Admin workspace/i }).first();
   if (await adminDoor.count()) {
     await adminDoor.click();
-    await page.waitForTimeout(1600);
+    await page.waitForTimeout(1700);
+    await shoot(page, '08-04-admin-panel', 'Admin workspace', 'The panel replaces the profile stage instead of being appended below it, with its own Back to Profile affordance.', ['admin']);
   } else {
-    issues.push('admin: no verification door');
+    issues.push('admin: no Admin workspace door');
   }
-  await shoot(page, '08-03-admin-scroll', 'Admin panel sits below the profile', 'Where the panel starts today: it is appended under the Me screen instead of replacing it, so the reviewer has to scroll past the whole profile to reach the queue. See finding C in the report.', ['admin', 'finding']);
-  // The section captures start at the panel, not at the top of the profile.
-  await shootAt(page, page.getByRole('tab', { name: /Pending Sign-ups/i }).first(), '08-04-admin-pending', 'Verification queue', 'Every sign-up waiting for review, with the requested level, the evidence and the scoped decision controls. Class reps only see their own cohort here.', ['admin']);
+  // The section captures start at the admin tab row.
+  await shootAt(page, page.getByRole('tab', { name: /Pending Sign-ups/i }).first(), '08-05-admin-pending', 'Verification queue', 'Every sign-up waiting for review, with the requested level, the evidence and the scoped decision controls. Class reps only see their own cohort here.', ['admin']);
 
   for (const [label, file, title, desc] of [
-    ['Reports', '08-05-admin-reports', 'Moderation reports', 'Reported messages with the reporter, the reason and the resolution actions.'],
-    ['Roles & Users', '08-06-admin-users', 'Roles & users', 'Every account with its stored role and the actions the role hierarchy allows.'],
-    ['Access', '08-07-admin-access', 'Access grants', 'Time-boxed capability grants: scope, expiry and the safety reason a lookup has to cite.'],
-    ['Groups', '08-08-admin-groups', 'Groups', 'Every group on the platform, with its scope and membership.'],
-    ['Departments', '08-09-admin-departments', 'Departments', 'The department directory that drives sign-up, notices and scoping.'],
-    ['Settings', '08-10-admin-settings', 'Settings', 'Workspace switches such as the allowed email domain.'],
+    ['Reports', '08-06-admin-reports', 'Moderation reports', 'Reported messages with the reporter, the reason and the resolution actions.'],
+    ['Roles & Users', '08-07-admin-users', 'Roles & users', 'Every account with its stored role and the actions the role hierarchy allows.'],
+    ['Access', '08-08-admin-access', 'Access grants', 'Time-boxed capability grants: scope, expiry and the safety reason a lookup has to cite.'],
+    ['Groups', '08-09-admin-groups', 'Groups', 'Every group on the platform, with its scope and membership.'],
+    ['Departments', '08-10-admin-departments', 'Departments', 'The department directory that drives sign-up, notices and scoping.'],
+    ['Settings', '08-11-admin-settings', 'Settings', 'Workspace switches such as the allowed email domain.'],
   ]) {
     const b = page.getByRole('tab', { name: new RegExp(label, 'i') }).first();
     if (await b.count()) {
@@ -885,7 +978,12 @@ async function chapterAdmin(browser) {
   }
   await page.evaluate(() => document.documentElement.classList.add('dark'));
   await page.waitForTimeout(500);
-  await shootAt(page, page.getByRole('tab', { name: /Pending Sign-ups/i }).first(), '08-11-admin-dark', 'Admin panel · dark', 'The verification queue in dark theme.', ['admin', 'dark']);
+  const pendingTab = page.getByRole('tab', { name: /Pending Sign-ups/i }).first();
+  if (await pendingTab.count()) {
+    await pendingTab.click().catch(() => {});
+    await page.waitForTimeout(900);
+  }
+  await shootAt(page, pendingTab, '08-12-admin-dark', 'Admin workspace · dark', 'The verification queue in dark theme.', ['admin', 'dark']);
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
   await page.context().close();
   await setPersona('student');
@@ -924,7 +1022,7 @@ const CHAPTERS = {
   entry: chapterEntry,
   status: chapterStatus,
   chats: chapterChats,
-  feed: chapterFeed,
+  pulse: chapterPulse,
   campus: chapterCampus,
   me: chapterMe,
   desktop: chapterDesktop,
@@ -939,6 +1037,7 @@ async function main() {
   const browser = await chromium.launch({
     executablePath: CHROMIUM,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
+    env: { ...process.env, LD_LIBRARY_PATH: [process.env.LD_LIBRARY_PATH, '/tmp/al2023/lib'].filter(Boolean).join(':') },
   });
   const started = Date.now();
   for (const [key, fn] of Object.entries(CHAPTERS)) {
@@ -957,14 +1056,18 @@ async function main() {
   if (ONLY.length) {
     try {
       existing = JSON.parse(await readFile(path.join(OUT, 'manifest.json'), 'utf8'));
-      existing.manifest = existing.manifest.filter((e) => !manifest.some((m) => m.file === e.file));
-      existing.issues = existing.issues || [];
+      const capturedChapters = new Set(manifest.map((m) => m.chapter));
+      const capturedNumbers = new Set([...capturedChapters].map((chapter) => chapter.trim().split(' ')[0]));
+      const chapterNames = { 1: 'entry', 2: 'status', 3: 'chats', 4: 'pulse', 5: 'campus', 6: 'me', 7: 'desktop', 8: 'admin', 9: 'states' };
+      const capturedNames = new Set([...capturedNumbers].map((n) => chapterNames[Number(n)]).filter(Boolean));
+      existing.manifest = existing.manifest.filter((e) => !capturedChapters.has(e.chapter));
+      existing.issues = (existing.issues || []).filter((issue) => ![...capturedNames].some((name) => issue.startsWith(`${name}:`)));
     } catch {}
   }
   const combined = [...existing.manifest, ...manifest].sort((a, b) => a.file.localeCompare(b.file));
   await writeFile(
     path.join(OUT, 'manifest.json'),
-    JSON.stringify({ capturedAt: new Date().toISOString(), base: BASE, viewport: { width: W, height: H }, manifest: combined, issues: [...(existing.issues || []), ...issues] }, null, 2)
+    JSON.stringify({ capturedAt: new Date().toISOString(), base: BASE, viewport: { width: W, height: H }, manifest: combined, issues }, null, 2)
   );
   console.log(`\n${manifest.length} screenshots in ${((Date.now() - started) / 1000).toFixed(0)}s`);
   if (issues.length) {

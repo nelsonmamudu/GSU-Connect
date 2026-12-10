@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
+import { DoubleTapHeart } from './feed/DoubleTapHeart';
+import { useDoubleTap } from '../lib/useDoubleTap';
 import { DataSaverImg } from './DataSaverImg';
 import {listCommentCounts} from '../services/anonymousComments';
 import {
@@ -46,6 +48,7 @@ import {
   ChatThread,
   CONFESSION_CATEGORIES,
   ConfessionCategory,
+  PostAudience,
   formatShortTime,
   isAdminUser,
 } from '../types';
@@ -55,6 +58,7 @@ import {
   POLL_MAX_QUESTION,
   formatPollTimeLeft,
   parseLegacyPoll,
+  samePollWording,
   shouldShowPollResults,
   validatePollDraft,
   type PostPoll,
@@ -72,6 +76,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
 import {
@@ -83,6 +88,12 @@ import {
 interface ConfessionsViewProps {
   currentUser: AppUser;
   confessions: CampusConfession[];
+  /**
+   * Apply a like/unlike to the feed's own list. `confessions` is owned by the
+   * app shell, so a component-local patch never reached the card and the heart
+   * flicked back to "unliked" after the server round trip.
+   */
+  onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
@@ -189,9 +200,10 @@ async function compressImage(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 
-export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
+const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   currentUser,
   confessions,
+  onPostUpvoteChange,
   hasMore = false,
   loadingMore = false,
   onLoadMore,
@@ -211,6 +223,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
   // Unmasking an anonymous author is a trust-and-safety act, not a job title: the
   // founder, or anyone granted gist.moderate. Every lookup is logged server-side.
+  const live = useRef(true);
+  const submitLock = useRef(false);
+  const actionLocks = useRef(new Set<string>());
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const permissions = usePermissions(currentUser);
   const canUnmaskAuthor = hasFounderAccess || permissions.capabilities.includes('gist.moderate');
   const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
@@ -237,6 +253,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [category, setCategory] = useState<ConfessionCategory>('Confession');
   const [text, setText] = useState('');
   const [postAs, setPostAs] = useState<'anonymous' | 'named'>('anonymous');
+  /** Prototype composer chips: who the post is addressed to. Persisted. */
+  const [audience, setAudience] = useState<PostAudience>('everyone');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [pollOpen, setPollOpen] = useState(false);
@@ -266,9 +284,22 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportTarget, setReportTarget] = useState<CampusConfession | null>(null);
   const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   const [reporting, setReporting] = useState(false);
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
+  const [menuError, setMenuError] = useState<string | null>(null);
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
+  /**
+   * Posts the student asked not to see again, kept for this session.
+   *
+   * Deliberately local: "not interested" is a preference about *this* feed, not
+   * something that should follow the account onto another device, and it must
+   * be reversible. X, Threads and Instagram all hide the post immediately and
+   * offer an undo, which is the shape here.
+   */
+  const [notInterestedIds, setNotInterestedIds] = useState<Set<string>>(() => new Set());
+  const [undoNotInterestedId, setUndoNotInterestedId] = useState<string | null>(null);
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
   const [legacyVotes, setLegacyVotes] = useState<Record<string, number>>(() => readLegacyVotes());
   const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
@@ -400,11 +431,35 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
     const q = searchQuery.trim().toLowerCase();
     let filtered = base.filter((c) => {
+      if (removedIds.has(c.id)) return false;
+      // Hidden anywhere the student chose to stop seeing it, but still visible
+      // under My posts and Reported — those are not the discovery feed.
+      if (
+        viewMode !== 'mine' &&
+        viewMode !== 'reported' &&
+        notInterestedIds.has(c.id)
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         c.text.toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
         (c.poll?.question || '').toLowerCase().includes(q)
+      );
+    });
+
+    // Audience (§07): a post addressed to My dept or My class is hidden from
+    // everyone outside it. Your own posts always stay visible to you.
+    const myDeptForAudience = (currentUser.department || '').trim().toLowerCase();
+    filtered = filtered.filter((c) => {
+      if (myPostIds.has(c.id) || !c.audience || c.audience === 'everyone') return true;
+      // A post's store only knows its author's department, not their level, so
+      // 'My class' narrows to the department — the same scope the product calls
+      // a class — rather than pretending to a level filter the data cannot make.
+      return (
+        Boolean(myDeptForAudience) &&
+        (c.authorDepartment || '').trim().toLowerCase() === myDeptForAudience
       );
     });
 
@@ -465,6 +520,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     currentUser.department,
     myPostIds,
     activeCategory,
+    notInterestedIds,
+    removedIds,
   ]);
 
   // Once the refreshed feed reflects at least as many votes as a local patch,
@@ -518,6 +575,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     setPollOptions(['', '']);
     setPollError(null);
     setFormError(null);
+    setAudience('everyone');
   };
 
   const handlePickImage = (file: File | null) => {
@@ -541,7 +599,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitLock.current) return;
     setFormError(null);
     setPollError(null);
 
@@ -568,6 +626,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       return;
     }
 
+    submitLock.current = true;
     setSubmitting(true);
     try {
       let mediaUrl: string | null = null;
@@ -575,7 +634,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         const compressed = await compressImage(imageFile);
         mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
       }
-      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft);
+      if (!live.current) return;
+      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience);
+      if (!live.current) return;
       setCreateOpen(false);
       resetComposer();
       setBannerNote(
@@ -588,84 +649,138 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       window.setTimeout(() => setBannerNote(null), 5000);
       loadMySubmissions();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not publish post.');
+      if (live.current) setFormError(err instanceof Error ? err.message : 'Could not publish post.');
     } finally {
-      setSubmitting(false);
+      submitLock.current = false;
+      if (live.current) setSubmitting(false);
     }
   };
 
   const handleReport = async () => {
-    if (!reportTarget || reporting) return;
+    if (!reportTarget || actionLocks.current.has('report') || myPostIds.has(reportTarget.id)) return;
+    actionLocks.current.add('report'); setReportError(null);
     setReporting(true);
     setBannerError(null);
     try {
       await reportCampusPost(reportTarget.id, reportReason);
+      if (!live.current) return;
       setReportedIds((prev) => ({ ...prev, [reportTarget.id]: true }));
       setReportTarget(null);
       setBannerNote('Report sent. A moderator will look at it.');
       window.setTimeout(() => setBannerNote(null), 5000);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not send report.');
+      if (live.current) setReportError('Could not send report. Please try again.');
     } finally {
-      setReporting(false);
+      actionLocks.current.delete('report');
+      if (live.current) setReporting(false);
     }
   };
 
   const handleRevealAuthor = async (postId: string) => {
     const reason = revealReasons[postId];
-    if (!canUnmaskAuthor || revealingAuthorId || !reason) return;
-    setBannerError(null);
+    if (!canUnmaskAuthor || !reason || actionLocks.current.has('reveal')) return;
+    actionLocks.current.add('reveal');
+    setMenuError(null);
     setRevealingAuthorId(postId);
     try {
       const author = await fetchConfessionAuthor(postId, reason);
+      if (!live.current) return;
       setRevealedAuthors((prev) => ({ ...prev, [postId]: author }));
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not look up author.');
+      if (!live.current) return;
+      setMenuError('Could not look up author. Check your permission and try again.');
     } finally {
+      actionLocks.current.delete('reveal');
+      if (!live.current) return;
       setRevealingAuthorId(null);
     }
   };
 
+  /**
+   * Double-tap to like, the way Instagram, X and Threads behave.
+   *
+   * This hook lives here — once, at the top level — rather than inside the card
+   * renderer. That renderer runs inside a `.map()` and returns early for whisper
+   * and shoutout cards, so a hook in there would change the hook count between
+   * posts and between renders. The card tells us which post was tapped and we
+   * decide here whether that post may be liked.
+   */
+  // The post id travels on the tapped element itself (`data-double-tap-target`),
+  // so nothing here depends on state having flushed between the two taps.
+  const doubleTap = useDoubleTap({
+    canFire: (postId) => {
+      if (!postId) return false;
+      // Look the post up in the same list the feed renders from, not in
+      // `mySubmissions` — that only holds the viewer's own posts.
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target || target.status !== 'approved' || target.upvotedByMe) return false;
+      return !myPostIds.has(target.id);
+    },
+    onDoubleTap: (postId) => {
+      if (!postId) return;
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target) return;
+      void handleUpvote(target);
+    },
+  });
+
   const handleUpvote = async (post: CampusConfession) => {
-    if (upvotingId || post.status !== 'approved') return;
+    if (post.status !== 'approved' || actionLocks.current.has('like')) return;
+    actionLocks.current.add('like');
     setBannerError(null);
     setUpvotingId(post.id);
     try {
       const { toggleConfessionUpvote } = await import('../services/supabaseService');
       const { upvoted, upvoteCount } = await toggleConfessionUpvote(post.id);
+      if (!live.current) return;
+      onPostUpvoteChange?.(post.id, upvoted, upvoteCount);
       setMySubmissions((prev) =>
         prev.map((p) => (p.id === post.id ? { ...p, upvotedByMe: upvoted, upvoteCount } : p))
       );
     } catch (err) {
+      if (!live.current) return;
       setBannerError(err instanceof Error ? err.message : 'Could not update like.');
     } finally {
+      actionLocks.current.delete('like');
+      if (!live.current) return;
       setUpvotingId(null);
     }
   };
 
   const handleReview = async (postId: string, decision: 'approve' | 'remove') => {
+    if (!canModerateGist || actionLocks.current.has('review')) return;
+    actionLocks.current.add('review');
     setBannerError(null);
     try {
       await reviewCampusPost(postId, decision);
+      if (!live.current) return;
       setReports((prev) => prev.filter((r) => r.postId !== postId));
       setBannerNote(decision === 'approve' ? 'Post restored to Campus.' : 'Post removed from Campus.');
       window.setTimeout(() => setBannerNote(null), 4000);
     } catch (err) {
+      if (!live.current) return;
       setBannerError(err instanceof Error ? err.message : 'Could not review post.');
-    }
+    } finally { actionLocks.current.delete('review'); }
   };
 
   const handleDelete = async (postId: string) => {
-    setBannerError(null);
+    if (!isAdmin || actionLocks.current.has('delete')) return;
+    actionLocks.current.add('delete');
+    setMenuError(null);
     setDeletingId(postId);
     try {
       await deleteConfession(postId);
+      if (!live.current) return;
+      setRemovedIds(prev => new Set(prev).add(postId));
       setMySubmissions((prev) => prev.filter((item) => item.id !== postId));
       setConfirmDeleteId(null);
       setMenuPost(null);
     } catch (err) {
-      setBannerError(err instanceof Error ? err.message : 'Could not delete post.');
+      if (!live.current) return;
+      setMenuError('Could not delete this post. It may be gone or you may not have permission.');
     } finally {
+      actionLocks.current.delete('delete');
+      if (!live.current) return;
       setDeletingId(null);
     }
   };
@@ -690,7 +805,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   };
 
   const handleVote = async (post: CampusConfession, poll: PostPoll, optionIndex: number) => {
-    if (votingPollKey || shouldShowPollResults(poll)) return;
+    if (shouldShowPollResults(poll) || actionLocks.current.has('vote')) return;
+    actionLocks.current.add('vote');
     haptic('selection');
     setBannerError(null);
     setVotingPollKey(`${post.id}:${optionIndex}`);
@@ -707,11 +823,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     }));
     try {
       const confirmed = await voteOnPostPoll(post, optionIndex);
+      if (!live.current) return;
       setPollPatches((prev) => ({ ...prev, [post.id]: confirmed }));
       setMySubmissions((prev) =>
         prev.map((p) => (p.id === post.id ? { ...p, poll: confirmed } : p))
       );
     } catch (err) {
+      if (!live.current) return;
       setPollPatches((prev) => {
         const next = { ...prev };
         delete next[post.id];
@@ -719,6 +837,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       });
       setBannerError(err instanceof Error ? err.message : 'Could not record your vote.');
     } finally {
+      actionLocks.current.delete('vote');
+      if (!live.current) return;
       setVotingPollKey(null);
     }
   };
@@ -747,7 +867,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               {caption}
             </p>
           ))}
-        {onOpenPost && hideScopeSwitcher ? (
+        {/* Skipped when the caption already asks the same thing, which would
+            otherwise print the question twice. */}
+        {samePollWording(caption, poll.question) ? null : onOpenPost && hideScopeSwitcher ? (
           <button
             type="button"
             onClick={() => openPostDetail(post.id)}
@@ -806,7 +928,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           })}
         </div>
         <p className="mt-2.5 text-[13px] text-ink-3 tabular-nums" aria-live="polite">
-          {`${total.toLocaleString()} ${total === 1 ? 'vote' : 'votes'} · ${
+          {`${pluralise(total, 'vote', 'votes', 'No votes yet')} · ${
             showResults ? (poll.myVote !== null ? 'You voted' : 'Final results') : 'Results show after you vote'
           }`}
           {timeLeft ? ` · ${timeLeft}` : ''}
@@ -845,7 +967,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     const menuButton = (
       <button
         type="button"
-        onClick={() => setMenuPost(post)}
+        onClick={() => { setMenuError(null); setMenuPost(post); }}
         aria-label="Options for this post"
         className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${
           isWhisperCard || isShoutout ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
@@ -1014,7 +1136,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-post={post.id}
-          className="rounded-[22px] bg-surface px-4 pb-1.5 pt-3.5 ring-[0.5px] ring-line"
+          className="border-b-[0.5px] border-line bg-surface px-4 pb-1.5 pt-3.5"
         >
           <div className="flex items-start gap-2.5">
             <UserAvatar
@@ -1094,20 +1216,31 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
             )}
           </div>
 
+          {/* The photo is deliberately not a link. On Instagram, X and Threads a
+              photo's single tap does nothing precisely so a double tap can like
+              it; here it used to open the post, which navigated away on the
+              first tap and made the double tap impossible to perform. The
+              caption and the comment count still open the post. */}
           {postMedia[post.id] && (
-            <button
-              type="button"
-              onClick={() => openPostDetail(post.id)}
-              aria-label="Open post photo"
-              className="mt-2.5 block w-full overflow-hidden rounded-[18px] text-left"
+            <div
+              className="relative mt-2.5 overflow-hidden rounded-[18px]"
+              ref={doubleTap.surfaceRef}
+              onPointerOver={doubleTap.onSurfacePointerDown}
+              onPointerDown={doubleTap.onSurfacePointerDown}
+              data-double-tap-target={post.id}
             >
               <DataSaverImg
                 src={postMedia[post.id]}
                 displayWidth={640}
-                alt="Attached to campus post"
+                alt="Photo attached to this post"
                 className="aspect-[4/3] w-full object-cover"
               />
-            </button>
+              <DoubleTapHeart
+                visible={doubleTap.heartVisible}
+                burstKey={doubleTap.burstKey}
+                alreadyLiked={hasUpvoted}
+              />
+            </div>
           )}
 
           {post.status === 'approved' ? (
@@ -1209,8 +1342,13 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     return (
       <article
         key={post.id}
-        className={`overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
+        className={`relative overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
       >
+        <DoubleTapHeart
+          visible={doubleTap.heartVisible}
+          burstKey={doubleTap.burstKey}
+          alreadyLiked={Boolean(post.upvotedByMe)}
+        />
         <div className="flex items-center gap-3 px-4 pt-4">
           {isAnonymous ? (
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted" aria-hidden="true">
@@ -1292,13 +1430,19 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
           {isAnonymous && (
             <p className="mt-2 text-[12px] text-ink-muted">
-              Anonymous to students. The founder can identify you if you break safety rules.
+              Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup.
             </p>
           )}
         </div>
 
         {postMedia[post.id] && (
-          <div className="mt-1">
+          <div
+            className="mt-1"
+            ref={doubleTap.surfaceRef}
+            onPointerOver={doubleTap.onSurfacePointerDown}
+            onPointerDown={doubleTap.onSurfacePointerDown}
+            data-double-tap-target={post.id}
+          >
             <DataSaverImg
               src={postMedia[post.id]}
               displayWidth={640}
@@ -1423,7 +1567,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       ? {
           title: 'New whisper',
           subtitle:
-            'Anonymous to students. Moderators can only see who wrote a post if it is reported. Posts vanish from the feed after 7 days.',
+            'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
           placeholder: 'Whisper something honest — no names, harassment, or personal details…',
           submit: 'Whisper',
         }
@@ -1447,6 +1591,14 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     { key: 'mine', label: 'My posts' },
     ...(canModerateGist ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
   ];
+
+  // The shell owns 16px content gutters. Only the named Pulse timeline bleeds
+  // through them; official/event inserts remain inset and Whispers keep cards.
+  const fullBleedFeed = hideScopeSwitcher && room === 'named';
+  const renderFeedSlot = (index: number) => {
+    const content = feedSlot?.(index);
+    return content ? <div className={fullBleedFeed ? 'px-4 py-3' : undefined}>{content}</div> : null;
+  };
 
   return (
     <div className="space-y-3">
@@ -1498,14 +1650,35 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       {bannerNote && (
         <div className="flex items-center justify-between gap-2 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink">
           <span>{bannerNote}</span>
-          <button
-            type="button"
-            onClick={() => setBannerNote(null)}
-            aria-label="Dismiss message"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {undoNotInterestedId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const restoreId = undoNotInterestedId;
+                  setNotInterestedIds((prev) => {
+                    const next = new Set(prev);
+                    next.delete(restoreId);
+                    return next;
+                  });
+                  setUndoNotInterestedId(null);
+                  setBannerNote(null);
+                  haptic('light');
+                }}
+                className="min-h-[44px] rounded-full px-3 text-[13px] font-bold text-brand-strong underline-offset-2 hover:underline"
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBannerNote(null)}
+              aria-label="Dismiss message"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -1650,22 +1823,22 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         )
       ) : null}
       {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && (
-        <div className="space-y-3">
-          {feedSlot(-1)}
-          {feedSlot(0)}
-          {feedSlot(1)}
+        <div className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
+          {renderFeedSlot(-1)}
+          {renderFeedSlot(0)}
+          {renderFeedSlot(1)}
         </div>
       )}
       {viewMode !== 'feed' ? null : visiblePosts.length > 0 && (
-        <div className="space-y-3">
-          {viewMode === 'feed' && feedSlot?.(-1)}
+        <div data-pulse-feed={fullBleedFeed ? 'rows' : undefined} className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
+          {renderFeedSlot(-1)}
           {visiblePosts.map((post, index) => (
             <React.Fragment key={post.id}>
               {renderPost(post)}
-              {viewMode === 'feed' && feedSlot?.(index)}
+              {renderFeedSlot(index)}
             </React.Fragment>
           ))}
-          {viewMode === 'feed' && visiblePosts.length < 2 && feedSlot?.(1)}
+          {visiblePosts.length < 2 && renderFeedSlot(1)}
         </div>
       )}
 
@@ -1730,6 +1903,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         }
       >
         <form id="campus-composer" noValidate onSubmit={handleSubmit} className="space-y-3.5 pt-0.5">
+          <fieldset disabled={submitting} className="min-w-0 space-y-3.5 border-0 p-0"><legend className="sr-only">Post content</legend>
           {postAs === 'anonymous' ? (
             <ListGroup plain>
               <div className="flex items-start gap-3 px-4 py-3">
@@ -1752,7 +1926,14 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
                 <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">
-                  Posting to everyone at GSU · also in {currentUser.department || 'your dept'}’s My dept
+                  {/* The database enforces who may read a narrowed post, but
+                      'class' shares its department scope there, so say what is
+                      actually true rather than promising campus-wide secrecy. */}
+                  {audience === 'everyone'
+                    ? `Posting to everyone at GSU · also in ${currentUser.department || 'your dept'}’s My dept`
+                    : audience === 'dept'
+                      ? `Posting to ${currentUser.department || 'your department'} only · other departments cannot read it`
+                      : 'Posting to your class · shown first to your class, still readable in your department'}
                 </p>
               </div>
               {room === 'all' && (
@@ -1769,6 +1950,39 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   Whisper instead
                 </button>
               )}
+            </div>
+          )}
+
+          {/* Prototype composer: the audience is a choice, not a sentence. The
+              copy above already promised what would happen; these chips let the
+              student actually decide it, and the choice is stored on the post. */}
+          {postAs === 'named' && (
+            <div role="group" aria-label="Post audience" className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  ['everyone', 'Everyone'],
+                  ['dept', 'My dept'],
+                  ['class', 'My class'],
+                ] as const
+              ).map(([value, label]) => {
+                const on = audience === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setAudience(value);
+                    }}
+                    className={`gx-press inline-flex min-h-[44px] items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                      on ? 'bg-brand-fill text-on-brand shadow-sm' : 'bg-fill text-ink-2'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -1940,7 +2154,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
           <p className="text-[12px] leading-relaxed text-ink-2">
             {postAs === 'anonymous'
-              ? 'Everyone sees “Anonymous GSU Student”. Your whisper leaves the feed after 7 days; the founder can identify you only in a recorded serious-safety lookup.'
+              ? 'Everyone sees “Anonymous GSU Student”. Your whisper leaves the feed after 7 days; authorized moderators can identify you through a recorded serious-safety lookup.'
               : composerCopy.subtitle}
           </p>
 
@@ -1949,6 +2163,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               {formError}
             </p>
           )}
+
+          </fieldset>
         </form>
       </GlassSheet>
 
@@ -1956,6 +2172,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       <GlassSheet
         open={Boolean(menuPost)}
         onClose={() => {
+          if (actionLocks.current.has('delete') || actionLocks.current.has('reveal')) return;
           setMenuPost(null);
           setConfirmDeleteId(null);
         }}
@@ -1963,7 +2180,9 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
         subtitle={menuPost ? `${menuPost.category} · ${formatShortTime(menuPost.createdAt)}` : undefined}
       >
         {menuPost && (
-          <div className="space-y-1.5">
+          <fieldset disabled={Boolean(deletingId) || Boolean(revealingAuthorId)} className="min-w-0 space-y-1.5 border-0 p-0">
+            <legend className="sr-only">Post actions</legend>
+            {menuError && <p role="alert" className="rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{menuError}</p>}
             {menuPost.status === 'approved' && (
               <button
                 type="button"
@@ -2000,10 +2219,10 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               type="button"
               onClick={() => {
                 const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
-                void navigator.clipboard?.writeText(url).then(
-                  () => showToastNote('Post link copied.'),
-                  () => showToastNote('Could not copy link on this device.'),
-                );
+                void (async () => {
+                  try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Post link copied.'); }
+                  catch { if (live.current) showToastNote('Could not copy link on this device.'); }
+                })();
                 setMenuPost(null);
               }}
               className="gx-row"
@@ -2013,11 +2232,35 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
               </span>
               <span className="text-sm font-semibold text-ink">Copy link</span>
             </button>
+            {/* Not interested: hides the post from discovery for this session.
+                Placed above Report because it is the softer, reversible choice. */}
+            <button
+              type="button"
+              onClick={() => {
+                const hidden = menuPost;
+                setMenuPost(null);
+                setNotInterestedIds((prev) => new Set(prev).add(hidden.id));
+                haptic('light');
+                setBannerNote('Post hidden for this session.');
+                setUndoNotInterestedId(hidden.id);
+                window.setTimeout(() => {
+                  setBannerNote((cur) => (cur === 'Post hidden for this session.' ? null : cur));
+                  setUndoNotInterestedId((cur) => (cur === hidden.id ? null : cur));
+                }, 5000);
+              }}
+              className="gx-row"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                <EyeOff className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Not interested</span>
+            </button>
             {!myPostIds.has(menuPost.id) && (
               <button
                 type="button"
                 disabled={Boolean(reportedIds[menuPost.id])}
                 onClick={() => {
+                  setReportError(null);
                   setReportReason(REPORT_REASONS[0]);
                   setReportTarget(menuPost);
                   setMenuPost(null);
@@ -2071,7 +2314,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setConfirmDeleteId(null)}
+                      disabled={Boolean(deletingId)}
+                      onClick={() => !actionLocks.current.has('delete') && setConfirmDeleteId(null)}
                       className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
                     >
                       Cancel
@@ -2140,7 +2384,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 )}
               </div>
             )}
-          </div>
+          </fieldset>
         )}
       </GlassSheet>
 
@@ -2165,7 +2409,8 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => setReportTarget(null)}
+              disabled={reporting}
+              onClick={() => !actionLocks.current.has('report') && setReportTarget(null)}
               className="gx-press min-h-[44px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
             >
               Cancel
@@ -2181,6 +2426,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
           </div>
         }
       >
+        {reportError && <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{reportError}</p>}
         <ListGroup plain label="Report reason">
           {REPORT_REASONS.map((reason) => {
             const selected = reportReason === reason;
@@ -2189,6 +2435,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 key={reason}
                 type="button"
                 role="radio"
+                disabled={reporting}
                 aria-checked={selected}
                 onClick={() => {
                   haptic('selection');
@@ -2233,3 +2480,5 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 function approvedPostsSafe(list: CampusConfession[]): CampusConfession[] {
   return list.filter((c) => c.status === 'approved');
 }
+
+export const ConfessionsView: React.FC<ConfessionsViewProps> = props => <ConfessionsViewBody key={props.currentUser.uid} {...props} />;

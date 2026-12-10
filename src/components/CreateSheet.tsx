@@ -3,6 +3,7 @@ import {
   BarChart3,
   BookOpen,
   Car,
+  CalendarDays,
   Camera,
   EyeOff,
   FileText,
@@ -14,6 +15,8 @@ import {
   ShoppingBag,
   Users,
 } from 'lucide-react';
+import { LAUNCH_SCOPE } from '../config/launchScope';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { GlassSheet } from './ui/Glass';
 import { OverlayPortal } from './ui/OverlayPortal';
 import { IconTile, type IconTileTone } from './ui/IconTile';
@@ -77,11 +80,16 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
-      <div className="grid grid-cols-2 gap-2.5">
+      {/* Compact icon-over-label grid; use three columns on narrow screens so
+          large-text labels remain readable. Staff actions stay in the same
+          scrollable sheet rather than being hidden behind another menu. */}
+      <div className="grid grid-cols-3 min-[380px]:grid-cols-4 gap-2.5">
         {items.map((item) => (
           <button
             key={item.key}
             type="button"
+            aria-label={item.label}
+            aria-describedby={`create-hint-${item.key}`}
             aria-disabled={item.locked || undefined}
             onClick={() => {
               haptic('light');
@@ -91,28 +99,25 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press flex min-h-[96px] flex-col items-start gap-2 rounded-[22px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press relative flex min-h-[86px] flex-col items-center gap-1.5 rounded-[20px] bg-surface px-1.5 pb-2 pt-3 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
-            <span className="flex w-full items-center justify-between">
-              <IconTile icon={item.icon} tone={item.tone} size="md" />
-              {item.locked ? (
-                <Lock className="h-3.5 w-3.5 shrink-0 text-ink-2" aria-hidden="true" />
-              ) : item.soon ? (
-                <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold-ink">
-                  Soon
-                </span>
-              ) : null}
+            {item.locked ? (
+              <Lock
+                className="absolute right-1.5 top-1.5 h-3 w-3 text-ink-2"
+                aria-hidden="true"
+              />
+            ) : null}
+            <IconTile icon={item.icon} tone={item.tone} size="md" />
+            <span className="w-full break-words text-[12px] font-semibold leading-tight text-ink">
+              {item.label}
             </span>
-            <span className="w-full min-w-0">
-              <span className="block truncate text-[15px] font-bold leading-tight text-ink">
-                {item.label}
-              </span>
-              <span className="mt-1 line-clamp-2 block text-[12px] leading-snug text-ink-2">
-                {item.hint}
-              </span>
-            </span>
+            <span id={`create-hint-${item.key}`} className="sr-only">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
+            {item.soon && <span className="text-[10px] font-medium text-ink-2">Coming soon</span>}
+            {item.locked ? (
+              <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -134,6 +139,19 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
 }) => {
   const [staffAlertOpen, setStaffAlertOpen] = useState(false);
   const okRef = useRef<HTMLButtonElement | null>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
+  const pickedRef = useRef(false);
+  useDialogFocus(staffAlertOpen, alertRef);
+  useEffect(() => { if (open) pickedRef.current = false; }, [open]);
+  useEffect(() => {
+    if (!staffAlertOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || topModal() !== alertRef.current) return;
+      event.preventDefault(); event.stopImmediatePropagation(); setStaffAlertOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [staffAlertOpen]);
 
   useEffect(() => {
     if (!open) setStaffAlertOpen(false);
@@ -147,6 +165,8 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
   useBodyScrollLock(staffAlertOpen);
 
   const pick = (action: CreateAction) => {
+    if (pickedRef.current || !open) return;
+    pickedRef.current = true;
     onClose();
     onPick(action);
   };
@@ -215,7 +235,15 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'blue',
     },
     {
+      key: 'event',
+      label: 'Event',
+      hint: 'Add to the timetable',
+      icon: CalendarDays,
+      tone: 'red',
+    },
+    {
       key: 'sell',
+      soon: !LAUNCH_SCOPE.marketplace,
       label: 'Sell an item',
       hint: 'List in Market',
       icon: ShoppingBag,
@@ -223,6 +251,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
     },
     {
       key: 'ride',
+      soon: !LAUNCH_SCOPE.ridesErrands,
       label: 'Offer a ride',
       hint: 'Share the fare',
       icon: Car,
@@ -277,6 +306,8 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
               className="absolute inset-0 cursor-default bg-black/35"
             />
             <div
+              ref={alertRef}
+              tabIndex={-1}
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="create-staff-lock-title"

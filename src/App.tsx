@@ -1,6 +1,9 @@
+import { BootScreen } from './components/ui/BootScreen';
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
 import { lazyChunk } from './lib/lazyChunk';
+import { pullToRefreshEnabled, usePullToRefresh } from './lib/usePullToRefresh';
+import { PullToRefreshIndicator } from './components/ui/PullToRefreshIndicator';
 import { useEngagement, useLeaderboard } from './lib/campusEngagement';
 // Recovery prompts and the staff vouch inbox are conditional screens: a student
 // who is not recovering an email never needs their code.
@@ -18,7 +21,7 @@ const LazyRecoveryEmailPrompt = lazyChunk(() =>
 const LazyPushPrepGate = lazyChunk(() =>
   import('./components/PushPrepGate').then((m) => ({ default: m.PushPrepGate }))
 );
-import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS} from './services/authService';
+import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
 
@@ -53,6 +56,7 @@ import {
 } from './lib/tabNavigation';
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
+import { shouldReduceMotion } from './lib/motionPref';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -66,27 +70,12 @@ const LazyFocusModeBar = lazyChunk(() =>
 import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { reportCrash } from './lib/crash';
 import { useAppUpdate } from './lib/appUpdate';
-import { deepLinkToQuery, parseDeepLink, parseNotificationLink } from './lib/deepLink';
-import { AlertTriangle, CheckCircle2, Flame, GraduationCap, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
-import {
-  fetchMyMutedChatIds,
-  fetchProfileById,
-  getMyAccountStatus,
-  markChatAsRead,
-  onSyncSignal,
-  seedDefaultAuthConfigIfMissing,
-  seedDefaultDepartmentsIfEmpty,
-  signOutUser,
-  subscribeToAuthState,
-  subscribeToOnlinePresence,
-  subscribeToOwnProfile,
-  subscribeToPublicDirectory,
-  subscribeToWorkspaceData,
-  type SupabaseAuthUser,
-  updateUserLastSeen,
-  verifyAlumniAccount,
-  type WorkspaceDataHandle,
-  type WorkspacePaginationState,
+import { deepLinkToQuery, withoutConsumedDeepLink, parseDeepLink, parseNotificationLink } from './lib/deepLink';
+import { AlertTriangle, CheckCircle2, Flame, Hourglass, Mail, Radio, Search, SlidersHorizontal, SquarePen, WifiOff, X } from 'lucide-react';
+import type {
+  SupabaseAuthUser,
+  WorkspaceDataHandle,
+  WorkspacePaginationState,
 } from './services/supabaseService';
 import {
   AcademicResource,
@@ -119,7 +108,7 @@ import { UserAvatar } from './components/UserAvatar';
 import { OfflinePill, SkeletonRows } from './components/ui/DataState';
 import { bindFunnelFlush } from './services/funnel';
 import { setGraduationClassYear } from './utils/graduationClass';
-import { fetchEntryConfig } from './services/supabaseService';
+import { fetchEntryConfig } from './services/entryConfig';
 import { fetchMyGrantRoles } from './services/grants';
 import { usePermissions } from './config/permissions';
 
@@ -277,6 +266,7 @@ function MainApp() {
   const activeChatIdRef = useRef<string | null>(null);
 
   const [chats, setChats] = useState<ChatThread[]>([]);
+  const [chatsHydrated, setChatsHydrated] = useState(false);
 
   const [chatReadsMap, setChatReadsMap] = useState<Record<string, number>>({});
   const [localReadFloorMap, setLocalReadFloorMap] = useState<Record<string, number>>({});
@@ -326,7 +316,9 @@ function MainApp() {
   const [createOpen, setCreateOpen] = useState(false);
   const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search'>('pulse');
+  const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
+  const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
+  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved'>('pulse');
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
   const [postReplyCounts, setPostReplyCounts] = useState<Record<string, number>>({});
   const [scheduleComposeNonce, setScheduleComposeNonce] = useState(0);
@@ -409,7 +401,13 @@ function MainApp() {
     [nextNonce]
   );
   const [approvedUsers, setApprovedUsers] = useState<AppUser[]>([]);
+  // DM partners outside the approved-user page (muted, older, or simply not
+  // hydrated yet) still need a name in the share rail, so they are fetched
+  // once and merged the same way the chat list already does it.
+  const [resolvedDmPeers, setResolvedDmPeers] = useState<Record<string, AppUser>>({});
+  const [approvedUsersHydrated, setApprovedUsersHydrated] = useState(false);
   const [pendingUsers, setPendingUsers] = useState<AppUser[]>([]);
+  const [pendingUsersHydrated, setPendingUsersHydrated] = useState(false);
   const [allUsers, setAllUsers] = useState<AppUser[]>([]);
   const [reports, setReports] = useState<ModerationReport[]>([]);
   const [departmentDirectory, setDepartmentDirectory] = useState<DepartmentItem[]>([]);
@@ -447,6 +445,7 @@ function MainApp() {
 
   const lastSeenWriteRef = useRef<number>(0);
   const workspaceHandleRef = useRef<WorkspaceDataHandle | null>(null);
+
   const sessionStartMsRef = useRef<number>(Date.now());
   const seenRadarMapRef = useRef<Map<string, string>>(new Map());
 
@@ -665,7 +664,8 @@ function MainApp() {
     if (accountStatusCheckedUid === authUser.id) return;
 
     let active = true;
-    getMyAccountStatus()
+    void import('./services/supabaseService')
+      .then((m) => m.getMyAccountStatus())
       .then((res) => {
         if (!active) return;
         setAccountStatus(res);
@@ -700,9 +700,31 @@ function MainApp() {
     isAccountStatusReady &&
     accountStatus?.status !== 'expired';
   const uid = currentUser?.uid;
+  const actionAccountRef = useRef(uid);
+  actionAccountRef.current = uid;
   const userDept = currentUser?.department;
   const userLevel = currentUser?.level;
   const userRole = currentUser?.role;
+
+  // After first paint, warm the chunks for the screens a signed-in student is
+  // most likely to open next, so the tap never waits on the network. Idle
+  // callback where the browser has one, setTimeout fallback everywhere else.
+  useEffect(() => {
+    const prefetch = () => {
+      void import('./components/ChatsView');
+      void import('./components/shell/ExploreView');
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(prefetch, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // Deep links. A push payload, a shared URL and the notification centre all speak
   // the same ?chat= / ?notice= shape, and the jump only happens once the session is
@@ -716,6 +738,8 @@ function MainApp() {
     });
   }, []);
 
+  const activeTabForLinks = useRef(activeTab);
+  activeTabForLinks.current = activeTab;
   const handleDeepLink = useCallback((link: string | null) => {
     const target = parseNotificationLink(link);
     if (!target) return;
@@ -731,6 +755,9 @@ function MainApp() {
     }
     if (target.kind === 'notice') {
       setAdminPanelOpen(false);
+      const origin = activeTabForLinks.current;
+      setNoticeReturnTab(origin === 'notifications' || origin === 'search' || origin === 'pulse' || origin === 'settings' ? origin : 'campus');
+      setNoticeComposeNonce(0);
       setFocusedNoticeId(target.noticeId);
       setActiveTab('announcements');
       return;
@@ -738,31 +765,18 @@ function MainApp() {
     if (target.kind === 'post') {
       setAdminPanelOpen(false);
       setActivePostId(target.postId);
-      setPostReturnTab('pulse');
+      setPostReturnTab(activeTabForLinks.current === 'notifications' ? 'notifications' : 'pulse');
       setActiveTab('post');
     }
   }, [openNotifications]);
 
   /** Drop consumed ?post= / ?notice= / ?chat= params when Back leaves a deep link. */
   const clearDeepLinkQuery = useCallback(() => {
-    const params = new URLSearchParams(window.location.search);
-    let changed = false;
-    for (const key of ['post', 'notice', 'chat', 'notifications']) {
-      if (params.has(key)) {
-        params.delete(key);
-        changed = true;
-      }
-    }
-    if (!changed) return;
-    const qs = params.toString();
-    window.history.replaceState(
-      null,
-      '',
-      `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`
-    );
+    const next = withoutConsumedDeepLink(window.location.pathname, window.location.search, window.location.hash);
+    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(null, '', next);
   }, []);
 
-  const openPost = useCallback((postId: string, from: 'pulse' | 'search' = 'pulse') => {
+  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' = 'pulse') => {
     haptic('light');
     setAdminPanelOpen(false);
     setActivePostId(postId);
@@ -771,6 +785,7 @@ function MainApp() {
   }, []);
 
   const openSearch = useCallback(() => {
+    setSearchDraft({uid:actionAccountRef.current ?? '',query:''});
     haptic('light');
     setAdminPanelOpen(false);
     setActiveTab((prev) => {
@@ -781,8 +796,10 @@ function MainApp() {
   }, []);
 
   const handleToggleEventRsvp = useCallback(async (eventId: string): Promise<boolean> => {
+    const account = actionAccountRef.current;
     const { toggleEventRsvp } = await import('./services/campusPhase4');
     const going = await toggleEventRsvp(eventId);
+    if (actionAccountRef.current !== account) return going;
     setRsvpEventIds((prev) => {
       const next = new Set(prev);
       if (going) next.add(eventId);
@@ -819,24 +836,17 @@ function MainApp() {
       if (target) {
         handleDeepLink(deepLinkToQuery(target));
       } else {
-        setActiveTab((current) => {
-          const patch = stepShellBack({
-            createOpen: false,
-            drawerOpen: false,
-            adminOpen: false,
-            activeChatId: null,
-            activeTab: current,
-            profileReturnTab,
-            postReturnTab,
-            pushReturnTab,
-          });
-          return patch?.activeTab ?? current;
+        const patch = stepShellBack({
+          createOpen:false,drawerOpen:false,adminOpen:false,activeChatId,activeTab,
+          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,
         });
+        if (patch?.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+        if (patch?.activeTab !== undefined) setActiveTab(patch.activeTab);
       }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [isApproved, handleDeepLink, profileReturnTab, postReturnTab, pushReturnTab]);
+  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab]);
 
   // Phase 4 (20261245): merge personal schedule blocks and event RSVPs into the
   // shared calendar so Pulse, Campus Today, Timetable and Focus all stay in sync.
@@ -891,25 +901,37 @@ function MainApp() {
 
   // 1b. Live allowed email domain (always readable) & departments directory (approved users only)
   useEffect(() => {
-    const unsub = subscribeToPublicDirectory(Boolean(isApproved), {
-      onDepartments: (items) => {
-        setDepartmentDirectory(items);
-        setDepartmentsLoaded(Boolean(isApproved));
-      },
-      onAllowedDomain: (domain, exists) => {
-        setAllowedEmailDomain(domain);
-        setAuthConfigLoaded(true);
-        setAuthConfigExists(exists);
-      },
+    let active = true;
+    let unsub: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsub = m.subscribeToPublicDirectory(Boolean(isApproved), {
+        onDepartments: (items) => {
+          setDepartmentDirectory(items);
+          setDepartmentsLoaded(Boolean(isApproved));
+        },
+        onAllowedDomain: (domain, exists) => {
+          setAllowedEmailDomain(domain);
+          setAuthConfigLoaded(true);
+          setAuthConfigExists(exists);
+        },
+      });
     });
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub?.();
+    };
   }, [isApproved]);
 
   const authUid = authUser?.id;
   // 2. Real-time listener for current user's profile row
   useEffect(() => {
     if (!authReady || !authUid) return;
-    const unsub = subscribeToOwnProfile(
+    let active = true;
+    let unsub: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsub = m.subscribeToOwnProfile(
       authUid,
       (profile) => {
         setCurrentUser(profile);
@@ -922,8 +944,12 @@ function MainApp() {
         setUserLoading(false);
         setProfileLoadError(message);
       }
-    );
-    return () => unsub();
+      );
+    });
+    return () => {
+      active = false;
+      unsub?.();
+    };
   }, [authReady, authUid, profileReloadKey]);
 
   // 3. Live capability grants for this account. A failure just means no grants:
@@ -956,7 +982,8 @@ function MainApp() {
 
   const refreshOwnProfile = () => {
     if (!authUser?.id) return;
-    fetchProfileById(authUser.id)
+    void import('./services/supabaseService')
+      .then((m) => m.fetchProfileById(authUser.id))
       .then((profile) => {
         if (profile) {
           setCurrentUser(profile);
@@ -974,7 +1001,12 @@ function MainApp() {
       return;
     }
 
-    const unsubPresence = subscribeToOnlinePresence(uid, setOnlineUserIds);
+    let active = true;
+    let unsubPresence: (() => void) | undefined;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      unsubPresence = m.subscribeToOnlinePresence(uid, setOnlineUserIds);
+    });
 
     const tickInterval = window.setInterval(() => {
       setPresenceNowMs(Date.now());
@@ -984,7 +1016,7 @@ function MainApp() {
       const now = Date.now();
       if (now - lastSeenWriteRef.current < 10 * 60_000) return;
       lastSeenWriteRef.current = now;
-      updateUserLastSeen(uid).catch(() => undefined);
+      void import('./services/supabaseService').then((m) => m.updateUserLastSeen(uid)).catch(() => undefined);
     };
 
     const handleVisibility = () => {
@@ -1005,7 +1037,8 @@ function MainApp() {
     window.addEventListener('online', handleReconnect);
 
     return () => {
-      unsubPresence();
+      active = false;
+      unsubPresence?.();
       window.clearInterval(tickInterval);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('online', handleReconnect);
@@ -1020,17 +1053,21 @@ function MainApp() {
       departmentsLoaded &&
       departmentDirectory.length === 0
     ) {
-      seedDefaultDepartmentsIfEmpty().catch((err) => {
-        console.error('Failed auto-seeding departments:', err);
-      });
+      void import('./services/supabaseService')
+        .then((m) => m.seedDefaultDepartmentsIfEmpty())
+        .catch((err) => {
+          console.error('Failed auto-seeding departments:', err);
+        });
     }
   }, [isApproved, userRole, departmentsLoaded, departmentDirectory.length]);
 
   useEffect(() => {
     if (isApproved && isAdminRole(userRole) && authConfigLoaded && !authConfigExists) {
-      seedDefaultAuthConfigIfMissing().catch((err) => {
-        console.error('Failed auto-seeding auth config:', err);
-      });
+      void import('./services/supabaseService')
+        .then((m) => m.seedDefaultAuthConfigIfMissing())
+        .catch((err) => {
+          console.error('Failed auto-seeding auth config:', err);
+        });
     }
   }, [isApproved, userRole, authConfigLoaded, authConfigExists]);
 
@@ -1038,6 +1075,7 @@ function MainApp() {
     if (!isApproved || !currentUser || !uid || !userDept || !userLevel || !userRole) {
       workspaceHandleRef.current = null;
       setChats([]);
+      setChatsHydrated(false);
       setChatReadsMap({});
       setLocalReadFloorMap({});
       setRawUnreadCounts({});
@@ -1053,7 +1091,9 @@ function MainApp() {
       setStarredMessages([]);
       setJumpToMessage(null);
       setApprovedUsers([]);
+      setApprovedUsersHydrated(false);
       setPendingUsers([]);
+      setPendingUsersHydrated(false);
       setAllUsers([]);
       setReports([]);
       setPaginationState(DEFAULT_PAGINATION_STATE);
@@ -1063,6 +1103,9 @@ function MainApp() {
     }
 
     sessionStartMsRef.current = Date.now();
+    setChatsHydrated(false);
+    setApprovedUsersHydrated(false);
+    setPendingUsersHydrated(false);
 
     // Hydrate local read receipt floor for instant 0ms badge clearing (works offline too)
     try {
@@ -1072,13 +1115,26 @@ function MainApp() {
       setLocalReadFloorMap({});
     }
 
-    const handle = subscribeToWorkspaceData(
+    let active = true;
+    let handle: WorkspaceDataHandle | null = null;
+    void import('./services/supabaseService').then((m) => {
+      if (!active) return;
+      handle = m.subscribeToWorkspaceData(
       currentUser,
       () => activeChatIdRef.current,
       {
-        onChats: setChats,
-        onApprovedUsers: setApprovedUsers,
-        onPendingUsers: setPendingUsers,
+        onChats: (items) => {
+          setChats(items);
+          setChatsHydrated(true);
+        },
+        onApprovedUsers: (items) => {
+          setApprovedUsers(items);
+          setApprovedUsersHydrated(true);
+        },
+        onPendingUsers: (items) => {
+          setPendingUsers(items);
+          setPendingUsersHydrated(true);
+        },
         onAllUsers: setAllUsers,
         onAnnouncements: setAnnouncements,
         onResources: setResources,
@@ -1099,12 +1155,16 @@ function MainApp() {
         // Calls are not exposed in this build until the pilot is approved and secured.
         onIncomingCalls: () => {},
       }
-    );
-    workspaceHandleRef.current = handle;
+      );
+      workspaceHandleRef.current = handle;
+    });
 
     return () => {
-      workspaceHandleRef.current = null;
-      handle.unsubscribe();
+      active = false;
+      if (handle) {
+        workspaceHandleRef.current = null;
+        handle.unsubscribe();
+      }
     };
   }, [isApproved, uid, userDept, userLevel, userRole]);
 
@@ -1207,9 +1267,11 @@ function MainApp() {
       });
     }
 
-    markChatAsRead(uid, activeChatId, currentUser?.fullName).catch((err) => {
-      console.error('Failed marking chat as read:', err);
-    });
+    void import('./services/supabaseService')
+      .then((m) => m.markChatAsRead(uid, activeChatId, currentUser?.fullName))
+      .catch((err) => {
+        console.error('Failed marking chat as read:', err);
+      });
   }, [
     isApproved,
     uid,
@@ -1258,9 +1320,11 @@ function MainApp() {
       });
     }
 
-    markChatAsRead(uid, ANNOUNCEMENTS_READ_KEY).catch((err) => {
-      console.error('Failed marking announcements as read:', err);
-    });
+    void import('./services/supabaseService')
+      .then((m) => m.markChatAsRead(uid, ANNOUNCEMENTS_READ_KEY))
+      .catch((err) => {
+        console.error('Failed marking announcements as read:', err);
+      });
   }, [
     isApproved,
     uid,
@@ -1306,8 +1370,55 @@ function MainApp() {
     const extras = chats.filter(
       (chat) => externalChatIds.includes(chat.id) && !chatsForList.some((c) => c.id === chat.id)
     );
-    return extras.length ? [...extras, ...chatsForList] : chatsForList;
-  }, [chats, chatsForList, externalChatIds]);
+    const merged = extras.length ? [...extras, ...chatsForList] : chatsForList;
+    // A direct chat row is stored without a name, so it falls back to the
+    // literal 'GSU Chat'. Anything that renders chats outside the chat list —
+    // the share sheet's 'send to' rail, for one — has no user map to resolve
+    // the other person, so two different DMs both read 'GSU Chat'. Name them
+    // here, once, where the roster is already loaded.
+    const byUid = new Map(approvedUsers.map((u) => [u.uid, u]));
+    Object.values(resolvedDmPeers).forEach((u) => byUid.set(u.uid, u));
+    const myUid = currentUser?.uid;
+    return merged.map((chat) => {
+      // A direct chat has no meaningful stored name — the chat list resolves
+      // the other person from the user map, but anything outside that list
+      // (the share sheet's 'send to' rail) only sees `chat.name`. Name the
+      // thread after the peer here, the same way the list titles it.
+      if (!myUid || chat.type !== 'dm') return chat;
+      const peerId = (chat.participantIds || []).find((id) => id !== myUid);
+      const peer = peerId ? byUid.get(peerId) : undefined;
+      return peer?.fullName ? { ...chat, name: peer.fullName } : chat;
+    });
+  }, [chats, chatsForList, externalChatIds, approvedUsers, resolvedDmPeers, currentUser?.uid]);
+
+  // Resolve any DM partner the approved-user roster does not cover, so the
+  // share rail can name a direct chat instead of showing 'GSU Chat' twice.
+  useEffect(() => {
+    const myUid = currentUser?.uid;
+    if (!myUid) return;
+    const known = new Set(approvedUsers.map((u) => u.uid));
+    Object.keys(resolvedDmPeers).forEach((id) => known.add(id));
+    const missing = new Set<string>();
+    chats.forEach((chat) => {
+      if (chat.type !== 'dm') return;
+      (chat.participantIds || []).forEach((id) => {
+        if (id && id !== myUid && !known.has(id)) missing.add(id);
+      });
+    });
+    if (missing.size === 0) return;
+    let active = true;
+    void import('./services/supabaseService')
+      .then((m) => m.resolveProfilesByIds(Array.from(missing)))
+      .then((resolved) => {
+        if (active && Object.keys(resolved).length > 0) {
+          setResolvedDmPeers((prev) => ({ ...prev, ...resolved }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [chats, approvedUsers, resolvedDmPeers, currentUser?.uid]);
 
   // Muted rooms keep their grey row badge but never inflate the tab badge.
   useEffect(() => {
@@ -1316,18 +1427,23 @@ function MainApp() {
       return;
     }
     let alive = true;
+    let unsubscribe: (() => void) | undefined;
     const load = () => {
-      fetchMyMutedChatIds(uid)
+      void import('./services/supabaseService')
+        .then((m) => m.fetchMyMutedChatIds(uid))
         .then((ids) => {
           if (alive) setMutedChatIds(new Set(ids));
         })
         .catch(() => undefined);
     };
     load();
-    const unsubscribe = onSyncSignal(['chat_members'], load);
+    void import('./services/supabaseService').then((m) => {
+      if (!alive) return;
+      unsubscribe = m.onSyncSignal(['chat_members'], load);
+    });
     return () => {
       alive = false;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, [isApproved, uid]);
 
@@ -1390,6 +1506,7 @@ function MainApp() {
     activeTab,
     profileReturnTab,
     postReturnTab,
+    noticeReturnTab,
     pushReturnTab,
   });
   const shellBackRef = useRef(shellBackPatch);
@@ -1400,7 +1517,7 @@ function MainApp() {
       const patch = shellBackRef.current;
       if (!patch) return false;
       haptic('light');
-      if (patch.activeTab !== undefined) clearDeepLinkQuery();
+      if (patch.activeTab !== undefined || patch.activeChatId === null) clearDeepLinkQuery();
       if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
       if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
       if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
@@ -1508,6 +1625,7 @@ function MainApp() {
     setVerifyingAlumni(true);
     setVerifyAlumniError(null);
     try {
+      const { verifyAlumniAccount } = await import('./services/supabaseService');
       await verifyAlumniAccount();
       setAccountStatus((prev) =>
         prev
@@ -1528,6 +1646,40 @@ function MainApp() {
     }
   };
 
+  /*
+   * Full-screen gates render their own h1 on their own schedule, so each of them
+   * owns focus on arrival the same way the auth screens do: a stable callback ref
+   * fires only when the node mounts, and the heading is announced instead of the
+   * user being dropped mid-document after a route swap.
+   */
+  const focusHeadingOnMount = useCallback((node: HTMLHeadingElement | null) => {
+    if (node) node.focus({ preventScroll: true });
+  }, []);
+
+  /**
+   * Pull to refresh, owned by the whole primary stage rather than one screen:
+   * the gap has to open above the header so the title travels down with the
+   * feed, which is what the native gesture looks like. Only the root tabs get
+   * it; pushed screens keep their own scroll position where it was.
+   */
+  const stageScrollRef = useRef<HTMLDivElement | null>(null);
+  const pullToRefresh = usePullToRefresh({
+    // Root tabs only: a pushed screen keeps its own scroll state, and the chat
+    // thread has its own bottom-anchored scroller.
+    enabled: pullToRefreshEnabled({
+      adminOpen: adminPanelOpen,
+      inChatThread: activeTab === 'chats' && activeChatId !== null,
+      postOpen: Boolean(activePostId),
+    }),
+    scrollTargetRef: stageScrollRef,
+    onRefresh: async () => {
+      retryWorkspace();
+      // Retry kicks a re-fetch that resolves later; give it a beat so the
+      // spinner covers real work instead of blinking on and off.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    },
+  });
+
   if (resetLinkExpired) {
     return (
       <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
@@ -1536,7 +1688,7 @@ function MainApp() {
             <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-surface text-warn shadow-sm">
               <Hourglass className="h-7 w-7" aria-hidden="true" />
             </span>
-            <h1 className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="mt-5 font-display text-[34px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink outline-none">
               This link has expired
             </h1>
             <p className="mt-3 max-w-[36ch] text-[14.5px] leading-relaxed text-ink-muted">
@@ -1604,7 +1756,7 @@ function MainApp() {
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               Account expired
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1618,7 +1770,7 @@ function MainApp() {
             </p>
             <a
               href={SUPPORT_MAILTO}
-              className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 font-semibold text-brand hover:underline break-all"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
               <span>{SUPPORT_EMAIL}</span>
@@ -1640,17 +1792,10 @@ function MainApp() {
   if (
     !authReady ||
     (authUser && userLoading) ||
-    (authUser && currentUser && accountStatusCheckedUid !== authUser.id)
+    (authUser && currentUser && accountStatusCheckedUid !== authUser.id && !accountStatusError)
   ) {
     return (
-      <div className="min-h-screen app-shell flex items-center justify-center p-6">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-brand text-on-brand flex items-center justify-center">
-            <GraduationCap className="w-6 h-6" />
-          </div>
-          <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading GSU Connect...</p>
-        </div>
-      </div>
+      <BootScreen />
     );
   }
 
@@ -1662,7 +1807,7 @@ function MainApp() {
             <WifiOff className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               You&apos;re offline
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1716,7 +1861,7 @@ function MainApp() {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
               {loadFailure.title}
             </h1>
             <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
@@ -1750,9 +1895,7 @@ function MainApp() {
     return (
       <React.Suspense
         fallback={
-          <div className="min-h-screen app-shell flex items-center justify-center p-6">
-            <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading GSU Connect...</p>
-          </div>
+          <BootScreen />
         }
       >
         <LazyAuthScreen
@@ -1807,7 +1950,7 @@ function MainApp() {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-ink">Account not available</h1>
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">Account not available</h1>
             <p className="text-sm text-ink-body leading-relaxed">
               We&apos;re signed in, but this account is not in a state the app can open. Contact
               support and we will sort it out.
@@ -1839,6 +1982,7 @@ function MainApp() {
   const activePrimaryTab = owningPrimaryTab(activeTab);
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
+
   const hideMobileTabBar =
     inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search';
 
@@ -1861,7 +2005,7 @@ function MainApp() {
     if (!patch) return false;
     if (patch.createOpen !== undefined) setCreateOpen(patch.createOpen);
     if (patch.adminOpen !== undefined) setAdminPanelOpen(patch.adminOpen);
-    if (patch.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
+    if (patch.activeChatId !== undefined) { setActiveChatId(patch.activeChatId); if (patch.activeChatId === null) clearDeepLinkQuery(); }
     if (patch.activeTab !== undefined) {
       setActiveTab(patch.activeTab);
       clearDeepLinkQuery();
@@ -1873,8 +2017,7 @@ function MainApp() {
     setAdminPanelOpen(false);
     clearDeepLinkQuery();
     if (activeTab === tab) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
       return;
     }
     setActiveTab(tab);
@@ -1897,6 +2040,7 @@ function MainApp() {
     noticeId: string | null = null,
     scope?: 'all' | 'global' | 'department' | 'level' | 'faculty'
   ) => {
+    setNoticeReturnTab(activeTab === 'notifications' || activeTab === 'search' || activeTab === 'pulse' || activeTab === 'settings' ? activeTab : 'campus');
     setFocusedNoticeId(noticeId);
     // A board open is read-only: never replay an earlier Create -> Notice nonce.
     setNoticeComposeNonce(0);
@@ -1967,10 +2111,8 @@ function MainApp() {
       case 'ask-class': {
         const target =
           chatsForList.find(
-            (c) => c.type === 'department' && c.department === currentUser.department
-          ) ??
-          chatsForList.find((c) => c.type === 'department') ??
-          chatsForList.find((c) => c.type === 'general');
+            (c) => c.type === 'department' && Boolean(currentUser.department.trim()) && c.department === currentUser.department && (!c.level || c.level === currentUser.level)
+          );
         if (target) openChat(target.id);
         else setActiveTab('explore');
         break;
@@ -2018,7 +2160,9 @@ function MainApp() {
       type="button"
       onClick={openFocusRoom}
       className="gx-press inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-[15px] font-semibold tabular-nums text-ink transition-colors hover:bg-fill"
-      aria-label={`Focus streak: ${engagement.streak.current} days. Open Focus room`}
+      aria-label={`Focus streak: ${engagement.streak.current} ${
+        engagement.streak.current === 1 ? 'day' : 'days'
+      }. Open Focus room`}
     >
       <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
       {engagement.streak.current}
@@ -2030,6 +2174,12 @@ function MainApp() {
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (owningPrimaryTab(activeTab) ?? profileReturnTab);
+
+  const retryWorkspace = () => {
+    setWorkspaceError(null);
+    workspaceHandleRef.current?.retryAll();
+  };
+
 
   const pushedRoutes: PushedRoutesProps = {
     activeTab: activeTab,
@@ -2068,6 +2218,9 @@ function MainApp() {
     resources: resources,
     starredMessages: starredMessages,
     pendingUsers: pendingUsers,
+    approvedUsersLoading: !approvedUsersHydrated && !workspaceError,
+    pendingUsersLoading: !pendingUsersHydrated && !workspaceError,
+    workspaceError: workspaceError,
     canPublishNotice: canPublishNotice,
     canReview: hasAdminTab,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
@@ -2081,7 +2234,9 @@ function MainApp() {
       setActiveTab(tab);
     },
     onShellBack: () => applyShellPatch(shellBackPatch),
-    onOpenPost: (postId) => openPost(postId, 'pulse'),
+    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : 'pulse'),
+    searchQuery: searchDraft.uid === uid ? searchDraft.query : '',
+    onSearchQueryChange: (query) => setSearchDraft({uid:uid ?? '',query}),
     onOpenSearchPost: (postId) => openPost(postId, 'search'),
     onReplyCountChange: (postId, count) =>
       setPostReplyCounts((prev) =>
@@ -2103,7 +2258,7 @@ function MainApp() {
       setPendingUsers((prev) => prev.filter((u) => u.uid !== uid));
       workspaceHandleRef.current?.retryAll();
     },
-    onRefreshWorkspace: () => workspaceHandleRef.current?.retryAll(),
+    onRefreshWorkspace: retryWorkspace,
     onOpenLink: handleDeepLink,
     onOpenProfile: openProfile,
   };
@@ -2155,7 +2310,16 @@ function MainApp() {
         data-resting="false"
         style={adminOpen ? { display: 'none' } : undefined}
       >
-        <div className="gx-stage-scroll flex w-full flex-1 flex-col">
+        <div
+          ref={stageScrollRef}
+          className="gx-stage-scroll flex w-full flex-1 flex-col"
+          {...pullToRefresh.bind}
+        >
+          <PullToRefreshIndicator
+            distance={pullToRefresh.distance}
+            armed={pullToRefresh.armed}
+            refreshing={pullToRefresh.refreshing}
+          />
           {stageTab ? (
             <>
               {stageTab === 'pulse' ? (
@@ -2224,13 +2388,13 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="Find a coursemate, study buddy or lecturer"
+            subtitle="People, things and rides on campus"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
             onOpenNotifications={openNotifications}
             onOpenLink={handleDeepLink}
-            contextual={
+            contextual={exploreSegment === 'people' ? (
               <button
                 type="button"
                 onClick={() => {
@@ -2248,7 +2412,7 @@ function MainApp() {
                   <span className="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-brand" />
                 )}
               </button>
-            }
+            ) : null}
           />
               ) : null}
             </>
@@ -2257,7 +2421,18 @@ function MainApp() {
 
 
         {focusMode.active ? (
-          <React.Suspense fallback={null}>
+          <React.Suspense
+            fallback={
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading focus mode…"
+                className="mx-auto flex h-11 w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6 lg:px-8"
+              >
+                <div className="h-4 w-28 animate-pulse rounded-full bg-fill" />
+              </div>
+            }
+          >
             <LazyFocusModeBar
               active
               sessionTitle={focusMode.session?.title ?? null}
@@ -2299,9 +2474,11 @@ function MainApp() {
           const deadlineMs = accountStatus.verify_deadline
             ? Date.parse(accountStatus.verify_deadline)
             : NaN;
-          const daysRemaining = Number.isFinite(deadlineMs)
+          const hasDeadline = Number.isFinite(deadlineMs);
+          const pastDeadline = hasDeadline && deadlineMs <= Date.now();
+          const daysRemaining = hasDeadline
             ? Math.max(0, Math.ceil((deadlineMs - Date.now()) / 86_400_000))
-            : 0;
+            : null;
           return (
             <div
               role="status"
@@ -2311,8 +2488,11 @@ function MainApp() {
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0" aria-hidden="true" />
                 <div className="min-w-0 space-y-0.5">
                   <p className="font-semibold leading-snug">
-                    Your Alumni account needs verification. Verify within {daysRemaining}{' '}
-                    {daysRemaining === 1 ? 'day' : 'days'} to keep access.
+                    {pastDeadline || daysRemaining === null
+                      ? 'Your verification deadline has passed. Verify now to keep access.'
+                      : `Your Alumni account needs verification. Verify within ${daysRemaining} ${
+                          daysRemaining === 1 ? 'day' : 'days'
+                        } to keep access.`}
                   </p>
                   {verifyAlumniError && (
                     <p className="text-[12px] font-medium text-coral-ink">{verifyAlumniError}</p>
@@ -2411,7 +2591,7 @@ function MainApp() {
           <main className="flex w-full flex-1 flex-col bg-transparent">
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
-              <React.Suspense fallback={null}>
+              <React.Suspense fallback={<ShellSkeleton label="Loading verification requests…" rows={3} />}>
                 <LazyStaffVouchInbox key={currentUser.uid} />
               </React.Suspense>
             </div>
@@ -2428,10 +2608,20 @@ function MainApp() {
               <React.Suspense fallback={<ShellSkeleton label="Loading Pulse…" />}>
                 <LazyPulseView
                   currentUser={currentUser}
-                  chats={chatsForList}
+                  // The resolved list, so a direct chat reaches the share
+                  // sheet's 'send to' rail with the peer's name rather than
+                  // the stored 'GSU Chat' placeholder.
+                  chats={chatsForView}
                   announcements={myAnnouncements}
                   calendarEvents={mergedCalendarEvents}
                   confessions={confessions}
+                  onPostUpvoteChange={(postId, upvoted, upvoteCount) =>
+                    setConfessions((prev) =>
+                      prev.map((post) =>
+                        post.id === postId ? { ...post, upvotedByMe: upvoted, upvoteCount } : post
+                      )
+                    )
+                  }
                   approvedUsers={approvedUsers}
                   isFounder={isFounder}
                   hasMoreConfessions={paginationState.hasMoreConfessions}
@@ -2466,6 +2656,9 @@ function MainApp() {
                 <LazyChatsView
                   currentUser={currentUser}
                   chats={chatsForView}
+                  groupsReady={chatsHydrated || Boolean(workspaceError)}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   unreadCounts={unreadCounts}
                   approvedUsers={approvedUsers}
                   onlineUserIds={onlineUserIds}
@@ -2483,7 +2676,7 @@ function MainApp() {
                   onClearJumpToMessage={() => setJumpToMessage(null)}
                   activeChatId={activeChatId}
                   nowMs={presenceNowMs}
-                  onSelectChat={setActiveChatId}
+                  onSelectChat={(id) => { setActiveChatId(id); if (!id) clearDeepLinkQuery(); }}
                   onBrowsePeople={() =>
                     setChatComposeIntent({ kind: 'chat', nonce: nextNonce() })
                   }
@@ -2507,6 +2700,9 @@ function MainApp() {
                 <LazyCampusView
                   currentUser={currentUser}
                   calendarEvents={mergedCalendarEvents}
+                  loading={!approvedUsersHydrated && !workspaceError}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   announcements={myAnnouncements}
                   unreadNotices={
                     noticeCounts.global +
@@ -2544,6 +2740,9 @@ function MainApp() {
                 <LazyExploreView
                   currentUser={currentUser}
                   approvedUsers={approvedUsers}
+                  loading={!approvedUsersHydrated && !workspaceError}
+                  error={workspaceError}
+                  onRetry={retryWorkspace}
                   chats={chatsForView}
                   nowMs={presenceNowMs}
                   onlineUserIds={onlineUserIds}
@@ -2567,7 +2766,7 @@ function MainApp() {
         </div>
       </div>
 
-      <React.Suspense fallback={null}>
+      <React.Suspense fallback={<ShellSkeleton label="Loading…" rows={6} />}>
         <LazyPushedShellLayer
           activeTab={activeTab}
           adminOpen={adminOpen}
@@ -2583,6 +2782,7 @@ function MainApp() {
           }
           onAddCourse={() => setGpaAddNonce(nextNonce())}
           pendingCount={pendingUsers.length}
+          noticeReturnTab={noticeReturnTab}
           postReturnTab={postReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}
@@ -2652,7 +2852,24 @@ function MainApp() {
       />
 
       {createMounted && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Loading create options…"
+              aria-hidden="true"
+              className="fixed inset-x-0 bottom-0 z-40 rounded-t-3xl border-t border-line bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-fill" />
+              <div className="grid grid-cols-2 gap-2.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-[22px] bg-fill" />
+                ))}
+              </div>
+            </div>
+          }
+        >
           <LazyCreateSheet
             open={createOpen}
             onClose={() => setCreateOpen(false)}
@@ -2665,7 +2882,18 @@ function MainApp() {
       )}
 
       {focusRoomOpen && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-label="Loading Focus room…"
+              aria-busy="true"
+              className="fixed inset-0 z-50 grid place-items-center bg-[#061812] text-white"
+            >
+              <span className="text-[15px] font-semibold text-white/80">Opening Focus room…</span>
+            </div>
+          }
+        >
           <LazyFocusRoomScreen
             userId={currentUser.uid}
             calendarEvents={mergedCalendarEvents}
@@ -2685,7 +2913,18 @@ function MainApp() {
       {/* One-time push pre-prompt. Lazy so the sheet's copy and icons stay out
           of the first-load bundle; it renders nothing until it has a verdict. */}
       {currentUser && (
-        <React.Suspense fallback={null}>
+        <React.Suspense
+          fallback={
+            <div
+              role="status"
+              aria-busy="true"
+              aria-label="Loading notification setup…"
+              className="fixed inset-0 z-50 grid place-items-center app-shell"
+            >
+              <p className="text-sm font-semibold text-ink-body dark:text-ink-soft">Loading…</p>
+            </div>
+          }
+        >
           <LazyPushPrepGate signedIn />
         </React.Suspense>
       )}

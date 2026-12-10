@@ -1,4 +1,4 @@
-import {ClientCooldownError} from '../utils/entryErrors';
+import {ClientCooldownError} from '../utils/cooldownError';
 import {passwordError, validateGraduate} from '../utils/entryRules';
 import {proofTypes} from '../utils/proof';
 import {withTimeout} from '../utils/timeout';
@@ -673,6 +673,11 @@ export function clearAuthLocalState(): void {
         authKey.test(k) ||
         k.startsWith('gsu_cached_profile_') ||
         k.startsWith('gsu_cached_chats_') ||
+        // Search history is account data. It used to live in one device-wide
+        // key that survived sign-out, so the next student on a shared phone
+        // inherited the previous one's searches.
+        k.startsWith('gsu_search_recent_') ||
+        k === 'gsu_search_recent_v1' ||
         k === SIGNUP_DRAFT_KEY ||
         k === 'gsu_throttle_login' ||
         k === 'gsu_throttle_signup_check' ||
@@ -686,6 +691,14 @@ export function clearAuthLocalState(): void {
     // ignore
   }
   try {
+    // Message/group drafts are private account data on shared devices. Keep
+    // appearance preferences, but never retain draft text after sign-out.
+    const draftKeys: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      if (key?.startsWith('gsu_chat_draft:') || key?.startsWith('gsu_group_draft:')) draftKeys.push(key);
+    }
+    for (const key of draftKeys) sessionStorage.removeItem(key);
     for (const k of [SIGNUP_DRAFT_KEY, RESET_IDENTIFIER_KEY, 'gsu_signup_recovery']) {
       sessionStorage.removeItem(k);
       localStorage.removeItem(k);

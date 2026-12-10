@@ -37,6 +37,7 @@ import { GlassSegmented, GlassSheet } from './ui/Glass';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
 import { UserAvatar } from './UserAvatar';
@@ -84,7 +85,7 @@ interface ProfileViewProps {
  * card hero (tap → locked 3D-flip `My connect card` sheet), Badges rail, and an
  * inline Posts / Moments / Saved segmented feed. Settings lives on its own push.
  */
-export const ProfileView: React.FC<ProfileViewProps> = ({
+const ProfileViewBody: React.FC<ProfileViewProps> = ({
   currentUser,
   engagement,
   engagementData,
@@ -106,10 +107,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [shareOpen, setShareOpen] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
   const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
+  const live = useRef(true);
+  const shareLock = useRef(false);
+  const [sharingCard, setSharingCard] = useState(false);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const savedTimerRef = useRef<number | null>(null);
 
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [momentsError, setMomentsError] = useState<string | null>(null);
+  const [activityNonce, setActivityNonce] = useState(0);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'saved'>('posts');
   const [savedVersion, setSavedVersion] = useState(0);
 
@@ -127,19 +136,34 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([fetchMyConfessions().catch(() => []), fetchMoments().catch(() => [])]).then(
-      ([posts, moments]) => {
+    setActivityLoading(true);
+    setActivityError(null); setMomentsError(null);
+    setMyPosts([]);
+    setMyMoments([]);
+    void Promise.allSettled([fetchMyConfessions(), fetchMoments()])
+      .then(([posts, moments]) => {
         if (!alive) return;
-        setMyPosts(posts);
-        setMyMoments(moments.filter((m) => m.authorId === currentUser.uid));
-      }
-    );
+        if (posts.status === 'fulfilled') setMyPosts(posts.value);
+        if (moments.status === 'fulfilled') setMyMoments(moments.value.filter((m) => m.authorId === currentUser.uid));
+        if (posts.status === 'rejected') setActivityError('Your posts could not be loaded. Try again.');
+        if (moments.status === 'rejected') setMomentsError('Your moments could not be loaded. Try again.');
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setActivityError(
+          err instanceof Error ? err.message : 'Could not load your recent activity.',
+        );
+      })
+      .finally(() => {
+        if (alive) setActivityLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [currentUser.uid]);
+  }, [currentUser.uid, activityNonce]);
 
   const showSavedToast = (message = 'Profile updated.') => {
+    if (!live.current) return;
     setSavedBannerText(message);
     if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
     savedTimerRef.current = window.setTimeout(() => setSavedBannerText(null), 4000);
@@ -157,6 +181,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   const handleShareCard = async () => {
+    if (shareLock.current) return;
+    shareLock.current = true;
+    setSharingCard(true);
     haptic('light');
     const url = `${WEB_APP_ORIGIN}/`;
     const memberLine = [
@@ -173,8 +200,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         await navigator.clipboard.writeText(`${text} — ${url}`);
         showSavedToast('Connect card copied to share.');
       }
-    } catch {
-      // Dismissed share sheet — nothing to report.
+    } catch (err) {
+      if (!(err instanceof Error && err.name === 'AbortError')) showSavedToast('Could not share your card. Please try again.');
+    } finally {
+      shareLock.current = false;
+      if (live.current) setSharingCard(false);
     }
   };
 
@@ -263,7 +293,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <Button size="md" onClick={openEditProfile}>
+          {/* The prototype pairs these as two secondary buttons: neither is
+              the screen's single action, and a filled brand bar next to a grey
+              Share made Edit profile look like the only way forward. */}
+          <Button size="md" variant="secondary" onClick={openEditProfile}>
             <PenLine className="h-4 w-4" aria-hidden="true" />
             Edit profile
           </Button>
@@ -283,22 +316,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
       </section>
 
-      {/* Final §7.15 stat tiles: centred 22px hairline cards + 28px solid icon tiles */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Prototype §7.15: the three stats are one card split by hairlines, not
+          three separate tiles. One card keeps them reading as a single summary
+          of the person, and gives the numbers room to be the loudest thing on
+          the row instead of competing with an icon each. */}
+      <div className="grid grid-cols-3 divide-x divide-line rounded-[22px] bg-surface py-3.5 ring-[0.5px] ring-line">
         {[
-          { label: 'Day streak', value: String(streakDays), icon: Flame, tone: 'orange' as const },
-          { label: 'Files shared', value: String(filesSharedCount), icon: FileText, tone: 'blue' as const },
-          { label: 'Dept points', value: compactPoints, icon: Star, tone: 'gold' as const },
-        ].map(({ label, value, icon, tone }) => (
-          <div
-            key={label}
-            className="flex flex-col items-center rounded-[22px] bg-surface px-1.5 py-3 text-center ring-[0.5px] ring-line"
-          >
-            <IconTile icon={icon} tone={tone} size="sm" className="!h-7 !w-7 [&_svg]:!h-[15px] [&_svg]:!w-[15px]" />
-            <p className="mt-1.5 font-display text-[20px] font-bold leading-none text-ink tabular-nums">
+          { label: 'Day streak', value: String(streakDays) },
+          { label: 'Files shared', value: String(filesSharedCount) },
+          { label: 'Dept points', value: compactPoints },
+        ].map(({ label, value }) => (
+          <div key={label} className="flex flex-col items-center px-1.5 text-center">
+            <p className="font-display text-[22px] font-bold leading-none text-ink tabular-nums">
               {value}
             </p>
-            <p className="mt-1 truncate text-[12px] text-ink-2">{label}</p>
+            <p className="mt-1.5 break-words text-[12px] text-ink-2">{label}</p>
           </div>
         ))}
       </div>
@@ -363,28 +395,44 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <SectionTitle action={`${unlockedBadges.length} of ${allBadges.length}`}>
             Badges
           </SectionTitle>
-          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
+          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
             {allBadges.map((badge) => {
               const meta = FAMILY_BADGE[badge.family];
               const isVerified = badge.id.includes('verif');
+              const pct = badge.unlocked ? 100 : badge.progress ?? 0;
               return (
                 <div
                   key={badge.id}
                   title={`${badge.name} — ${badge.evidence}`}
-                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${badge.evidence}`}`}
-                  className={`flex w-[76px] shrink-0 flex-col items-center gap-1.5 ${
-                    badge.unlocked ? '' : 'opacity-40'
+                  aria-label={`${badge.name}: ${badge.unlocked ? 'unlocked' : `locked · ${pct}% · ${badge.evidence}`}`}
+                  className={`flex w-[104px] shrink-0 flex-col items-center rounded-[22px] bg-surface p-3 text-center ring-[0.5px] ring-line ${
+                    badge.unlocked ? '' : 'opacity-85'
                   }`}
                 >
                   <IconTile
                     icon={badge.unlocked ? (isVerified ? BadgeCheck : meta.icon) : Lock}
-                    tone={isVerified && badge.unlocked ? 'gold' : meta.tone}
+                    tone={badge.unlocked ? (isVerified ? 'gold' : meta.tone) : 'gray'}
                     size="lg"
-                    className="!h-14 !w-14 !rounded-[18px] [&_svg]:!h-[26px] [&_svg]:!w-[26px]"
+                    className="!h-12 !w-12 !rounded-full [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
                   />
-                  <span className="line-clamp-2 w-full text-center text-[12px] leading-tight text-ink">
+                  <span className="mt-2 line-clamp-2 w-full text-[12.5px] font-semibold leading-tight text-ink">
                     {badge.name}
                   </span>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    aria-label={`${badge.name} progress`}
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-fill"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 ${
+                        badge.unlocked ? 'bg-brand-fill' : 'bg-gold-fill'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
               );
             })}
@@ -414,7 +462,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         />
 
         {meTab === 'posts' &&
-          (namedPosts.length > 0 ? (
+          (activityLoading && namedPosts.length === 0 ? (
+            <SkeletonRows label="Loading your posts…" rows={3} className="-mx-4" />
+          ) : activityError && namedPosts.length === 0 ? (
+            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <StateBlock
+                kind="error"
+                title="Could not load posts"
+                body={activityError}
+                actionLabel="Try again"
+                onAction={() => setActivityNonce((n) => n + 1)}
+              />
+            </div>
+          ) : namedPosts.length > 0 ? (
             <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
               {namedPosts.map((post) => (
                 <button
@@ -455,7 +515,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ))}
 
         {meTab === 'moments' &&
-          (myMoments.length > 0 ? (
+          (activityLoading && myMoments.length === 0 ? (
+            <SkeletonRows label="Loading your moments…" rows={2} variant="cards" className="-mx-4" />
+          ) : momentsError && myMoments.length === 0 ? (
+            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <StateBlock
+                kind="error"
+                title="Could not load moments"
+                body={momentsError}
+                actionLabel="Try again"
+                onAction={() => setActivityNonce((n) => n + 1)}
+              />
+            </div>
+          ) : myMoments.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
               {myMoments.map((moment) => (
                 <div
@@ -578,11 +650,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           card in a sheet (docs/product-invariants.md). Never remove the 3D flip. */}
       <GlassSheet
         open={profileSheet === 'card'}
-        onClose={() => setProfileSheet(null)}
+        onClose={() => { if (!shareLock.current) setProfileSheet(null); }}
         title="My connect card"
         subtitle="Tap to flip · share to connect."
         footer={
-          <Button className="w-full" onClick={() => void handleShareCard()}>
+          <Button className="w-full" loading={sharingCard} onClick={() => void handleShareCard()}>
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share card
           </Button>
@@ -627,7 +699,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         open={profileSheet === 'highlights'}
         onClose={() => setProfileSheet(null)}
         title="Connections & highlights"
-        subtitle={`${connections} ${connections === 1 ? 'connection' : 'connections'} across your chats`}
+        subtitle={
+          connections === 0
+            ? 'No connections across your chats yet'
+            : `${connections.toLocaleString('en-GB')} ${connections === 1 ? 'connection' : 'connections'} across your chats`
+        }
       >
         <ListGroup>
           {highlights.map((item) => (
@@ -665,3 +741,5 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     </div>
   );
 };
+
+export const ProfileView: React.FC<ProfileViewProps> = props => <ProfileViewBody key={props.currentUser.uid} {...props} />;

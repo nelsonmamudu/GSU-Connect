@@ -95,7 +95,7 @@ jobs:
           npm run test:crash
           npm run test:api-crash
           npm run test:upload-errors
-          npx tsx --test tests/deep-link.test.ts
+          npx tsx --test tests/deep-link.test.ts tests/back-button.test.ts tests/pluralise.test.ts
           node --test tests/push-send.test.mjs
 
   # Synthetic Vite + Playwright fixtures need a real Chromium binary, so they run
@@ -123,7 +123,14 @@ jobs:
       - name: Browser fixtures and a11y checks
         env:
           CHROMIUM_PATH: ${{ steps.chromium.outputs.path }}
-        run: |
-          npm run test:launch-scope:browser
-          npm run test:touch-targets
-          npm run test:reduced-motion
+          ACCEPTANCE_DIR: .cache/ci-browser
+          ACCEPTANCE_WORKERS: '1'
+        run: npm run test:sweep -- --group=browser
+
+      - name: Preserve browser acceptance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-acceptance
+          path: .cache/ci-browser/
+          if-no-files-found: ignore

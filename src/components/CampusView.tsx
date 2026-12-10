@@ -19,9 +19,11 @@ import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types'
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
 import { GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
 import {
   classifyTodayEvents,
   formatTime12,
@@ -37,6 +39,9 @@ interface CampusViewProps {
   currentUser: AppUser;
   /** Already-loaded calendar events (merged with personal schedule + RSVPs). */
   calendarEvents?: CalendarEvent[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   /** Approved notices scoped to the signed-in user. */
   announcements?: Announcement[];
   /** Unread notice total from the shell's read floor. */
@@ -91,7 +96,7 @@ function ToolkitTile({
     >
       <IconTile icon={icon} tone={tone} size="md" />
       <span className="block min-w-0 w-full">
-        <span className="block truncate text-[16px] font-semibold leading-tight text-ink">
+        <span className="line-clamp-2 block break-words text-[16px] font-semibold leading-tight text-ink">
           {title}
         </span>
         <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.3] text-ink-2">{sub}</span>
@@ -144,6 +149,9 @@ function readCheckins(): Record<string, string> {
 export const CampusView: React.FC<CampusViewProps> = ({
   currentUser,
   calendarEvents = [],
+  loading = false,
+  error = null,
+  onRetry,
   announcements = [],
   unreadNotices = 0,
   chats = [],
@@ -211,15 +219,14 @@ export const CampusView: React.FC<CampusViewProps> = ({
         (c) =>
           c.type === 'department' &&
           c.department === currentUser.department &&
+          (!c.level || c.level === currentUser.level) &&
           (!upNext?.event.courseCode ||
             !c.radarCourseCode ||
             c.radarCourseCode === upNext.event.courseCode),
       ) ??
-      chats.find((c) => c.type === 'department' && c.department === currentUser.department) ??
-      chats.find((c) => c.type === 'department') ??
-      chats.find((c) => c.type !== 'dm') ??
+      chats.find((c) => c.type === 'department' && c.department === currentUser.department && (!c.level || c.level === currentUser.level)) ??
       null,
-    [chats, currentUser.department, upNext],
+    [chats, currentUser.department, currentUser.level, upNext],
   );
 
   const checkinKey = upNext ? `${upNext.event.id}:${todayKey}` : '';
@@ -252,6 +259,22 @@ export const CampusView: React.FC<CampusViewProps> = ({
         </div>
       )}
 
+      {loading && calendarEvents.length === 0 && !error && (
+        <SkeletonRows label="Loading campus schedule…" rows={2} variant="rows" />
+      )}
+
+      {error && calendarEvents.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load campus schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
+          />
+        </div>
+      )}
+
       {/* Final §7.4 Up-next hero: the only coloured-shadow card + gold sun disc */}
       <section
         aria-label="Up next"
@@ -278,16 +301,22 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 </span>
               )}
             </div>
-            <p className="mt-2.5 text-[46px] font-bold leading-none tracking-[-0.03em] tabular-nums">
-              {upNext.headline}
-              <span className="ml-1.5 text-[20px] font-semibold tracking-normal text-white/90">
-                {upNext.unit}
-              </span>
-            </p>
-            <p className="mt-2 text-[20px] font-bold leading-snug">
+            {/* Prototype §7.4: the class is the headline and the clock is the
+                supporting detail. Reversing them put "3 hr 7m" — already in the
+                pill above — where the room name should be, so a student had to
+                read three lines to find out which class this was. */}
+            <p className="mt-2.5 text-[30px] font-bold leading-tight tracking-[-0.02em]">
               {courseTitle(upNext.event)}
             </p>
-            <p className="mt-1 truncate text-[15px] leading-snug text-white/80">
+            <p className="mt-1 flex items-baseline gap-1.5 text-[15px] leading-snug text-white/85">
+              <span className="tabular-nums">
+                {upNext.headline}
+                {upNext.unit}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{upNext.event.startTime ? formatTime12(upNext.event.startTime) : 'Time TBA'}</span>
+            </p>
+            <p className="mt-1 break-words text-[15px] leading-snug text-white/80">
               {[
                 upNext.event.venue || 'Venue TBA',
                 !upNext.event.personal ? upNext.event.authorName : '',
@@ -295,7 +324,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -391,10 +420,10 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     status === 'done' ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-[16px] font-semibold leading-snug text-ink">
+                        <p className="break-words text-[16px] font-semibold leading-snug text-ink">
                           {courseTitle(event)}
                         </p>
                         {status === 'live' && (
@@ -403,7 +432,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-[13px] leading-snug text-ink-2">
+                      <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
                         {[event.venue || 'Venue TBA', !event.personal ? event.authorName : '']
                           .filter(Boolean)
                           .join(' · ')}
@@ -442,7 +471,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     const count = announcements.filter(
                       (n) => !n.status || n.status === 'approved',
                     ).length;
-                    return `${count} ${count === 1 ? 'notice' : 'notices'}`;
+                    return pluralise(count, 'notice', 'notices', 'No notices yet');
                   })()
             }
             badge={unreadNotices}
@@ -455,7 +484,9 @@ export const CampusView: React.FC<CampusViewProps> = ({
             sub={
               nextExamOrDue
                 ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
-                : `${upcoming.length} upcoming`
+                : upcoming.length === 0
+                  ? 'Nothing upcoming'
+                  : `${upcoming.length} upcoming`
             }
           />
           <ToolkitTile
@@ -463,7 +494,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={BookOpen}
             tone="blue"
             title="Library"
-            sub={`${resourceCount} ${resourceCount === 1 ? 'material' : 'materials'} shared`}
+            sub={
+              resourceCount === 0
+                ? 'No materials shared yet'
+                : `${pluralise(resourceCount, 'material')} shared`
+            }
           />
           <ToolkitTile
             onClick={() => onOpenAcademics('gpa')}
@@ -484,7 +519,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
             icon={Clock}
             tone="teal"
             title="Timetable"
-            sub={`${weekCount} ${weekCount === 1 ? 'class' : 'classes'} this week`}
+            sub={
+              weekCount === 0
+                ? 'No classes this week'
+                : `${pluralise(weekCount, 'class', 'classes')} this week`
+            }
           />
         </div>
 

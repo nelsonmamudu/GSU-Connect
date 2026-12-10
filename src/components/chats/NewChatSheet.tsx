@@ -1,0 +1,200 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Loader2,
+  Megaphone,
+  MessageSquare,
+  Search,
+  Users,
+} from 'lucide-react';
+import { type AppUser, formatCompactLevelLabel } from '../../types';
+import { getCachedDmChatId, openOrCreateDmChat } from '../../services/supabaseService';
+import { haptic } from '../../lib/haptics';
+import { GlassSheet } from '../ui/Glass';
+import { ListGroup, ListRow } from '../ui/ListGroup';
+import { RoleBadge } from '../RoleBadge';
+import { UserAvatar } from '../UserAvatar';
+
+export interface NewChatSheetProps {
+  open: boolean;
+  currentUser: AppUser;
+  newChatQuery: string;
+  onQueryChange: (q: string) => void;
+  newChatPeople: AppUser[];
+  newChatBusyUid: string | null;
+  onBusyUidChange: (uid: string | null) => void;
+  canPostNotice: boolean;
+  onOpenCreateGroup: () => void;
+  onBrowsePeople: () => void;
+  onOpenAnnouncements?: (scope: 'all') => void;
+  onSelectChat: (chatId: string) => void;
+  onClose: () => void;
+}
+
+export const NewChatSheet: React.FC<NewChatSheetProps> = ({
+  open,
+  currentUser,
+  newChatQuery,
+  onQueryChange,
+  newChatPeople,
+  newChatBusyUid,
+  onBusyUidChange,
+  canPostNotice,
+  onOpenCreateGroup,
+  onBrowsePeople,
+  onOpenAnnouncements,
+  onSelectChat,
+  onClose,
+}) => {
+  const [error, setError] = useState<string | null>(null);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = open;
+    return () => { active.current = false; };
+  }, [open]);
+
+  return (
+    <GlassSheet
+      open={open}
+      onClose={onClose}
+      title="New chat"
+    >
+      <label className="mb-3 flex min-h-[46px] items-center gap-2.5 rounded-full bg-fill px-4">
+        <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
+        <input
+          type="search"
+          value={newChatQuery}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="Search name or department"
+          aria-label="Search people to message"
+          className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
+        />
+      </label>
+      {!newChatQuery.trim() && (
+        <ListGroup label="Start a conversation">
+          <ListRow
+            title="New group"
+            subtitle="Start a private study group, club or community"
+            icon={Users}
+            tone="green"
+            chevron
+            wrap
+            disabled={newChatBusyUid !== null}
+            onClick={onOpenCreateGroup}
+          />
+          <ListRow
+            title="Find people"
+            subtitle="Search classmates and staff, then message them"
+            icon={Search}
+            tone="blue"
+            chevron
+            wrap
+            onClick={() => { onClose(); onBrowsePeople(); }}
+          />
+          {canPostNotice && onOpenAnnouncements && (
+            <ListRow
+              title="Post a notice"
+              subtitle="For class reps, helpers and staff"
+              icon={Megaphone}
+              tone="gold"
+              chevron
+              wrap
+              onClick={() => { onClose(); onOpenAnnouncements('all'); }}
+            />
+          )}
+        </ListGroup>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 rounded-2xl border border-danger-line bg-danger-bg px-4 py-3 text-[14px] text-danger">
+          {error}
+        </p>
+      )}
+      {newChatBusyUid && <p role="status" className="mt-3 text-[13px] text-ink-2">Opening conversation…</p>}
+
+      <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+        {newChatQuery.trim() ? 'People' : 'Suggested'}
+      </h3>
+      {newChatPeople.length === 0 ? (
+        <div className="space-y-2 px-1 py-4 text-center">
+          <p role="status" className="text-[14px] text-ink-2">
+            {newChatQuery.trim() ? `No one matches “${newChatQuery.trim()}”.` : 'No suggestions yet.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => { onClose(); onBrowsePeople(); }}
+            className="gx-press min-h-[44px] rounded-full bg-tint-bg px-4 text-[14px] font-semibold text-brand"
+          >
+            Find people in the directory
+          </button>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          {newChatPeople.map((person, idx) => (
+            <button
+              key={person.uid}
+              type="button"
+              disabled={newChatBusyUid !== null}
+              onClick={async () => {
+                haptic('light');
+                setError(null);
+                // Existing cached conversations remain reachable offline; only
+                // starting a new server conversation needs connectivity.
+                if (!navigator.onLine && !getCachedDmChatId(currentUser.uid, person.uid)) {
+                  setError('You appear to be offline. Check your connection and try again.');
+                  return;
+                }
+                onBusyUidChange(person.uid);
+                try {
+                  const dmChatId = await openOrCreateDmChat(currentUser, person);
+                  if (active.current) {
+                    onClose();
+                    onSelectChat(dmChatId);
+                  }
+                } catch (err) {
+                  if (active.current) {
+                    const message = err instanceof Error ? err.message : '';
+                    setError(!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(message)
+                      ? 'You appear to be offline. Check your connection and try again.'
+                      : message || 'Could not open direct chat. Try again.');
+                  }
+                } finally {
+                  onBusyUidChange(null);
+                }
+              }}
+              className={`flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-fill/50 disabled:opacity-60 ${
+                idx > 0 ? 'border-t border-line/60' : ''
+              }`}
+            >
+              <UserAvatar
+                name={person.fullName}
+                photoURL={person.photoURL}
+                avatarId={person.avatarId}
+                size="md"
+                roundedClass="rounded-full"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <span className="max-w-full break-words text-[16px] font-semibold text-ink">
+                    {person.fullName}
+                  </span>
+                  <RoleBadge role={person.role} showStudent={false} />
+                </span>
+                <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                  {person.department} ·{' '}
+                  {formatCompactLevelLabel(person.level, person.is_alumni)}
+                </span>
+              </span>
+              {newChatBusyUid === person.uid ? (
+                <Loader2
+                  className="h-4 w-4 shrink-0 animate-spin text-brand"
+                  aria-hidden="true"
+                />
+              ) : (
+                <MessageSquare className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </GlassSheet>
+  );
+};

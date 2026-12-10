@@ -24,6 +24,7 @@ import {
 import { fetchMyGpaState, saveMyGpaState } from '../services/supabaseService';
 import { Button } from './ui/Button';
 import { IconTile } from './ui/IconTile';
+import { GlassSheet } from './ui/Glass';
 import { SectionTitle } from './ui/SectionTitle';
 
 interface GpaCalculatorScreenProps {
@@ -34,6 +35,13 @@ interface GpaCalculatorScreenProps {
   addCourseNonce?: number;
   /** Final §7.8: the shell's Back to Campus button owns navigation. */
   hideBackButton?: boolean;
+  /**
+   * Course codes from the student's timetable. The prototype's calculator opens
+   * with their registered courses already listed, so the first thing on screen
+   * is a GPA to read rather than a form to fill. Codes only — units and grades
+   * are the student's to enter, and we never guess them.
+   */
+  courseCodes?: string[];
 }
 
 function getGsuStanding(gpa: number): { label: string; toneClass: string } {
@@ -83,14 +91,21 @@ function describeGradeMixHint(requiredGpa: number): string {
   return 'Maintain at least C grades and above';
 }
 
-export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
+const GpaCalculatorBody: React.FC<GpaCalculatorScreenProps> = ({
   userId,
   userName,
   onBack,
   addCourseNonce = 0,
   hideBackButton = false,
+  courseCodes,
 }) => {
   const [copiedGpa, setCopiedGpa] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<'reset' | 'roll' | null>(null);
+  const [retrySave, setRetrySave] = useState(0);
+  const saveVersion = useRef(0);
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -111,7 +126,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   });
   const initialGpaStateRef = useRef(gpaState);
   const gpaHydratedRef = useRef(false);
-  const [gpaSync, setGpaSync] = useState<'loading' | 'account' | 'device' | 'error'>('loading');
+  const [gpaSync, setGpaSync] = useState<'loading' | 'saving' | 'account' | 'device' | 'error'>('loading');
 
   const addCourse = () =>
     setGpaState((prev) => ({
@@ -127,25 +142,52 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
       ],
     }));
 
+  // Prototype §7.8 opens with the student's registered courses already listed.
+  // Seed them once, only when there is nothing stored yet, so a calculator the
+  // student has already edited is never overwritten.
+  const seededCoursesRef = useRef(false);
+  useEffect(() => {
+    if (seededCoursesRef.current) return;
+    if (gpaSync === 'loading') return;
+    seededCoursesRef.current = true;
+    const codes = Array.from(
+      new Set((courseCodes || []).map((c) => c.trim().toUpperCase()).filter(Boolean))
+    );
+    if (codes.length === 0) return;
+    setGpaState((prev) => {
+      if (prev.courses.length > 0) return prev;
+      return {
+        ...prev,
+        courses: codes.map((code, i) => ({
+          id: `seed_${i}_${code.replace(/\s+/g, '_')}`,
+          code,
+          units: 3,
+          grade: 'A',
+        })),
+      };
+    });
+  }, [courseCodes, gpaSync]);
+
   const lastAddNonceRef = useRef(0);
   useEffect(() => {
-    if (!addCourseNonce || addCourseNonce === lastAddNonceRef.current) return;
+    if (gpaSync === 'loading' || !addCourseNonce || addCourseNonce === lastAddNonceRef.current) return;
     lastAddNonceRef.current = addCourseNonce;
     addCourse();
-  }, [addCourseNonce]);
+  }, [addCourseNonce, gpaSync]);
 
   // The account copy wins when it exists; otherwise the entries already on this
   // device are pushed up once so nothing is lost when sync first turns on.
   useEffect(() => {
     let active = true;
     fetchMyGpaState(userId)
-      .then((accountState) => {
+      .then(async (accountState) => {
         if (!active) return;
         if (accountState) {
           setGpaState(accountState);
           setGpaSync('account');
         } else if (!isGpaStateEmpty(initialGpaStateRef.current)) {
-          saveMyGpaState(userId, initialGpaStateRef.current).catch(() => undefined);
+          await saveMyGpaState(userId, initialGpaStateRef.current);
+          if (!active) return;
           setGpaSync('account');
         } else {
           setGpaSync('device');
@@ -169,13 +211,15 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
       // Ignore storage quota errors
     }
     if (!gpaHydratedRef.current) return;
+    const version = ++saveVersion.current;
     const timer = window.setTimeout(() => {
+      setGpaSync('saving');
       saveMyGpaState(userId, gpaState)
-        .then(() => setGpaSync('account'))
-        .catch(() => setGpaSync('error'));
+        .then(() => { if (live.current && version === saveVersion.current) setGpaSync('account'); })
+        .catch(() => { if (live.current && version === saveVersion.current) setGpaSync('error'); });
     }, 900);
-    return () => window.clearTimeout(timer);
-  }, [gpaStorageKey, gpaState, userId]);
+    return () => { window.clearTimeout(timer); saveVersion.current += 1; };
+  }, [gpaStorageKey, gpaState, userId, retrySave]);
 
   const gpaMetrics = useMemo(() => {
     let semUnits = 0;
@@ -276,13 +320,14 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
       `Cumulative CGPA: ${displayCgpa.toFixed(2)} / 5.00 (${gpaMetrics.totalUnits} total units) · ${currentStanding.label}`,
       ...gpaState.courses.map((c) => `• ${c.code || 'Course'}: ${c.units}u — Grade ${c.grade}`),
     ];
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(summaryLines.join('\n'));
       setCopiedGpa(true);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopiedGpa(false), 2000);
     } catch {
-      // Clipboard unavailable
+      setCopyError('Could not copy your summary. Clipboard access may be blocked.');
     }
   };
 
@@ -304,7 +349,11 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         </div>
       )}
 
-      <section aria-label="GSU 5.0 GPA and CGPA Calculator" className="space-y-4">
+      <section aria-label="GSU 5.0 GPA and CGPA Calculator">
+        <fieldset disabled={gpaSync === 'loading'} className="min-w-0 space-y-4 border-0 p-0">
+          <legend className="sr-only">GPA estimate entries</legend>
+          {copyError && <p role="alert" className="rounded-[16px] bg-coral-soft p-3 text-sm text-coral-ink">{copyError}</p>}
+          {gpaSync === 'error' && <div role="alert" className="rounded-[16px] bg-gold-soft p-3 text-sm text-ink">Account sync failed. Retry saving this device’s entries to your account.<Button variant="secondary" size="sm" onClick={() => setRetrySave(n => n + 1)}>Retry save</Button></div>}
         {/* Compact toolbar: heading kept for landmarks; + lives in the shell header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -319,8 +368,8 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                   : gpaSync === 'account'
                     ? 'Saved to your account · A=5 B=4 C=3 D=2 E=1 F=0'
                     : gpaSync === 'error'
-                      ? 'Saved on this device · sync retry pending'
-                      : 'Saved on this device'}
+                      ? 'Account sync unavailable'
+                      : gpaSync === 'saving' ? 'Saving to your account…' : 'Saved on this device'}
               </p>
             </div>
           </div>
@@ -340,7 +389,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleApplySemesterToPrior}
+              onClick={() => setConfirmation('roll')}
               disabled={gpaMetrics.semUnits === 0}
               title="Roll current semester units & points into Prior standing and clear this semester's courses"
               className="gx-press inline-flex min-h-[44px] items-center rounded-full bg-tint-bg px-3 text-[13px] font-semibold text-brand disabled:opacity-50"
@@ -350,6 +399,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
           </div>
         </div>
 
+        <p className="text-[13px] leading-snug text-ink-2">Planning defaults: new courses start at 3 units and grade A. Enter your actual units and grades; these are not official results.</p>
         {/* Final §7.8 conic ring card + Units / Points / Courses */}
         <div className="rounded-[22px] bg-surface p-5 ring-[0.5px] ring-line">
           <div
@@ -365,8 +415,17 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               <p className="text-[44px] font-bold leading-none tracking-[-1px] text-ink tabular-nums">
                 {hasEnteredAnyData ? ringValue.toFixed(2) : '0.00'}
               </p>
+              {hasEnteredAnyData && (
+                <p className="mt-0.5 text-[13px] text-ink-2 tabular-nums">of 5.00</p>
+              )}
               <p className="mt-1.5 max-w-[132px] text-[14px] leading-snug text-ink-2">
-                {hasEnteredAnyData ? getGsuStanding(ringValue).label : 'Add courses to begin'}
+                {hasEnteredAnyData ? (
+                  <span className="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-brand-ink">
+                    {getGsuStanding(ringValue).label}
+                  </span>
+                ) : (
+                  'Add courses to begin'
+                )}
               </p>
             </div>
           </div>
@@ -473,18 +532,21 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Units row, then the grade segment across the full width.
+                        The prototype stacks these; side by side the segment was
+                        squeezed to a sliver and the letters collided. */}
+                    <div className="flex flex-col gap-2">
                       <div
                         role="group"
                         aria-label={`Course ${idx + 1} units`}
-                        className="inline-flex min-h-[44px] items-center rounded-[12px] bg-fill p-0.5"
+                        className="inline-flex min-h-[44px] w-fit items-center rounded-[12px] bg-fill p-0.5"
                       >
                         <button
                           type="button"
                           aria-label={`Fewer units for course ${course.code || idx + 1}`}
                           disabled={units <= 1}
                           onClick={() => updateCourse({ units: Math.max(1, units - 1) })}
-                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                          className="grid h-11 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
                         >
                           −
                         </button>
@@ -496,7 +558,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                           aria-label={`More units for course ${course.code || idx + 1}`}
                           disabled={units >= 6}
                           onClick={() => updateCourse({ units: Math.min(6, units + 1) })}
-                          className="grid h-10 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
+                          className="grid h-11 w-11 place-items-center rounded-[10px] text-[18px] font-semibold text-ink disabled:opacity-35"
                         >
                           +
                         </button>
@@ -505,7 +567,11 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                       <div
                         role="radiogroup"
                         aria-label={`Course ${idx + 1} grade`}
-                        className="flex items-center gap-0.5"
+                        // The prototype draws the six grades as one segmented
+                        // control spanning the row, so the letters line up with
+                        // the course above and the whole row is a single target.
+                        // Six detached 32px circles read as a loose keypad.
+                        className="grid w-full grid-cols-3 min-[380px]:grid-cols-6 gap-1 rounded-[24px] bg-fill p-1"
                       >
                         {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => {
                           const on = course.grade === g;
@@ -515,17 +581,24 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                               type="button"
                               role="radio"
                               aria-checked={on}
+                              tabIndex={on ? 0 : -1}
+                              onKeyDown={(event) => {
+                                const grades: GsuGradeLetter[] = ['A', 'B', 'C', 'D', 'E', 'F'];
+                                const i = grades.indexOf(g);
+                                const next = event.key === 'Home' ? 0 : event.key === 'End' ? 5 : ['ArrowRight', 'ArrowDown'].includes(event.key) ? (i + 1) % 6 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? (i + 5) % 6 : -1;
+                                if (next < 0) return;
+                                event.preventDefault(); updateCourse({ grade: grades[next] });
+                                event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+                              }}
                               aria-label={`Grade ${g} (${GSU_GRADE_POINTS[g]} points) for course ${course.code || idx + 1}`}
                               onClick={() => updateCourse({ grade: g })}
-                              className="grid h-11 w-11 place-items-center rounded-full"
+                              className={`grid min-h-[44px] place-items-center rounded-full text-[13px] font-bold transition-colors ${
+                                on
+                                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                                  : 'text-ink-2'
+                              }`}
                             >
-                              <span
-                                className={`grid h-8 w-8 place-items-center rounded-full text-[13px] font-bold transition-colors ${
-                                  on ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
-                                }`}
-                              >
-                                {g}
-                              </span>
+                              {g}
                             </button>
                           );
                         })}
@@ -544,10 +617,10 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
           className="rounded-[22px] bg-gold-soft px-3.5 py-3 text-[14px] leading-snug text-ink"
         >
           <b>Estimate only.</b> This isn’t an official GSU result or transcript. Check your grades
-          and credit units against your department’s records.
+          and credit units against your department’s records. New courses start at 3 units and grade A as editable planning defaults, not recorded results.
         </div>
         <div className="flex justify-center">
-          <Button variant="gray" size="md" onClick={() => setGpaState(EMPTY_GPA_STATE)}>
+          <Button variant="gray" size="md" onClick={() => setConfirmation('reset')}>
             <RotateCcw className="h-4 w-4" />
             Reset
           </Button>
@@ -562,10 +635,10 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+              <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="gpa-prior-units">
                 Prior earned units
               </label>
-              <input
+              <input id="gpa-prior-units"
                 type="number"
                 min={0}
                 max={400}
@@ -579,14 +652,15 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+              <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="gpa-prior-cgpa">
                 Prior CGPA (0.00 – 5.00)
               </label>
-              <input
+              <input id="gpa-prior-cgpa"
                 type="number"
                 min={0}
                 max={5}
                 step={0.01}
+                aria-invalid={gpaMetrics.priorCgpaInvalid || undefined}
                 value={gpaState.priorCgpa}
                 onChange={(e) =>
                   setGpaState((prev) => ({ ...prev, priorCgpa: e.target.value }))
@@ -618,6 +692,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                 <button
                   key={opt.value}
                   type="button"
+                  aria-pressed={gpaState.targetCgpa === opt.value}
                   onClick={() =>
                     setGpaState((prev) => ({ ...prev, targetCgpa: opt.value }))
                   }
@@ -664,15 +739,16 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="shrink-0 sm:w-44">
-                <label className="mb-1 block text-[13px] font-semibold text-ink-2">
+                <label className="mb-1 block text-[13px] font-semibold text-ink-2" htmlFor="gpa-upcoming-units">
                   Upcoming credit units
                 </label>
-                <input
+                <input id="gpa-upcoming-units"
                   type="number"
                   min={1}
                   max={200}
                   step={1}
                   placeholder="e.g. 24"
+                  aria-invalid={gpaMetrics.upcomingUnitsInvalid || undefined}
                   value={gpaState.upcomingUnits}
                   onChange={(e) =>
                     setGpaState((prev) => ({ ...prev, upcomingUnits: e.target.value }))
@@ -718,7 +794,18 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
             </div>
           </div>
         </div>
+        </fieldset>
       </section>
+      <GlassSheet open={confirmation !== null} onClose={() => setConfirmation(null)} title={confirmation === 'reset' ? 'Reset GPA estimate?' : 'Roll semester to prior?'}>
+        <p className="text-[15px] leading-relaxed text-ink-2">{confirmation === 'reset' ? 'This clears courses, prior standing and targets from this estimate. It does not change your official results.' : 'This adds the semester to prior standing and clears the individual course rows. Only do this once for a completed semester.'}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => setConfirmation(null)}>Cancel</Button>
+          <Button onClick={() => { if (confirmation === 'reset') setGpaState(EMPTY_GPA_STATE); else handleApplySemesterToPrior(); setConfirmation(null); }}>Confirm {confirmation === 'reset' ? 'reset' : 'roll'}</Button>
+        </div>
+      </GlassSheet>
     </div>
   );
 };
+
+// Keep account-local drafts, hydration and pending callbacks isolated on account switches.
+export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = props => <GpaCalculatorBody key={props.userId} {...props} />;

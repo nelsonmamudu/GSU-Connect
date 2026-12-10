@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BadgeCheck, Check, ExternalLink, FileText, X } from 'lucide-react';
+import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { supabase } from '../lib/supabase';
 import { approveOrRejectUser, getPendingUserIdCardSignedUrl } from '../services/supabaseService';
 import {
@@ -16,6 +17,7 @@ import { haptic } from '../lib/haptics';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { Button } from './ui/Button';
+import { SkeletonRows } from './ui/DataState';
 import { Select } from './ui/Select';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
@@ -23,6 +25,8 @@ import { GlassSheet } from './ui/Glass';
 export interface ReviewViewProps {
   currentUser: AppUser;
   pendingUsers: AppUser[];
+  loading?: boolean;
+  error?: string | null;
   onDecided?: (uid: string, decision: 'approved' | 'rejected') => void;
   onRefresh?: () => void;
   hasMore?: boolean;
@@ -47,9 +51,11 @@ function reviewFailure(err: unknown): string {
  * Uses the exact same server RPCs as AdminView (`confirm_review_level` +
  * `review_signup` via `approveOrRejectUser`) so class-rep scope stays enforced.
  */
-export const ReviewView: React.FC<ReviewViewProps> = ({
+const ReviewViewBody: React.FC<ReviewViewProps> = ({
   currentUser,
   pendingUsers,
+  loading = false,
+  error = null,
   onDecided,
   onRefresh,
   hasMore = false,
@@ -57,6 +63,11 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   onLoadMore,
   onOpenAdminWorkspace,
 }) => {
+  const live = useRef(true);
+  const busy = useRef(false);
+  const proofVersion = useRef(0);
+  const rejectRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { live.current = true; return () => { live.current = false; proofVersion.current += 1; }; }, []);
   const rejectTitleId = React.useId();
   const isAdmin = isAdminUser(currentUser);
   const [decided, setDecided] = useState<Set<string>>(() => new Set());
@@ -81,6 +92,18 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   });
   useBodyScrollLock(Boolean(rejectTarget));
 
+  useDialogFocus(Boolean(rejectTarget), rejectRef);
+  useEffect(() => {
+    if (!rejectTarget) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || topModal() !== rejectRef.current) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (!busy.current) setRejectTarget(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [rejectTarget]);
+
   const queue = pendingUsers.filter((u) => !decided.has(u.uid));
 
   const levelChoices = (user: AppUser): string[] =>
@@ -97,11 +120,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     draftLevels[user.uid] ?? (levelChoices(user).includes(user.level) ? user.level : '');
 
   const openProof = async (user: AppUser) => {
+    const version = ++proofVersion.current;
     haptic('light');
     setProof({ user, url: null, isPdf: false, loading: true, error: null });
     setProofOpen(true);
     try {
       const signed = await getPendingUserIdCardSignedUrl(user.uid);
+      if (!live.current || version !== proofVersion.current) return;
       if (!signed) {
         setProof({
           user,
@@ -121,6 +146,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         error: null,
       });
     } catch (err) {
+      if (!live.current || version !== proofVersion.current) return;
       setProof({
         user,
         url: null,
@@ -136,7 +162,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     decision: 'approved' | 'rejected',
     reason?: string
   ) => {
-    if (busyId) return;
+    if (busy.current) return;
+    busy.current = true;
     haptic(decision === 'approved' ? 'success' : 'warning');
     setBusyId(user.uid);
     setBanner(null);
@@ -154,22 +181,25 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         });
         if (error) throw error;
       }
+      if (!live.current) return;
       const defaultRole: UserRole =
         user.requestedRole === 'lecturer' || user.accountType === 'staff' ? 'lecturer' : 'student';
       await approveOrRejectUser(user, decision, isAdmin && decision === 'approved' ? defaultRole : undefined, reason);
+      if (!live.current) return;
       setDecided((prev) => new Set(prev).add(user.uid));
       setRejectTarget(null);
       setRejectReason('');
       setBanner(
         decision === 'approved'
-          ? `Approved ${user.fullName} · welcome message sent`
-          : `Rejected ${user.fullName} · reason sent to applicant`
+          ? `Approved ${user.fullName} · account approved`
+          : `Rejected ${user.fullName} · reason recorded`
       );
       onDecided?.(user.uid, decision);
     } catch (err) {
-      setErrorById((prev) => ({ ...prev, [user.uid]: reviewFailure(err) }));
+      if (live.current) setErrorById((prev) => ({ ...prev, [user.uid]: reviewFailure(err) }));
     } finally {
-      setBusyId(null);
+      busy.current = false;
+      if (live.current) setBusyId(null);
     }
   };
 
@@ -200,7 +230,19 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         </p>
       )}
 
-      {queue.length === 0 ? (
+      {loading && queue.length === 0 ? (
+        <SkeletonRows label="Loading verification queue…" rows={4} className="-mx-4" />
+      ) : error && queue.length === 0 ? (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load verification queue"
+            body={error}
+            actionLabel={onRefresh ? 'Try again' : undefined}
+            onAction={onRefresh}
+          />
+        </div>
+      ) : queue.length === 0 ? (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
             kind="empty"
@@ -257,7 +299,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void openProof(user)}
-                    className="min-h-[36px] shrink-0 rounded-full px-2 text-[14px] font-semibold text-brand"
+                    className="-my-1.5 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2.5 text-[14px] font-semibold text-brand"
                   >
                     View
                   </button>
@@ -385,7 +427,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={rejectTitleId}
-            className="w-full max-w-[440px] rounded-[28px] bg-surface p-5 shadow-sheet ring-[0.5px] ring-line"
+            ref={rejectRef}
+            tabIndex={-1}
+            className="max-h-[90dvh] overflow-y-auto w-full max-w-[440px] rounded-[28px] bg-surface p-5 shadow-sheet ring-[0.5px] ring-line"
           >
             <h2 id={rejectTitleId} className="font-display text-[20px] font-bold text-ink">
               Reject {rejectTarget.fullName}?
@@ -400,6 +444,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               id="review-reject-reason"
               value={rejectReason}
               maxLength={300}
+              disabled={Boolean(busyId)}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Reason for rejection…"
               rows={3}
@@ -428,3 +473,5 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     </div>
   );
 };
+
+export const ReviewView: React.FC<ReviewViewProps> = props => <ReviewViewBody key={props.currentUser.uid} {...props} />;

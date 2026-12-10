@@ -44,10 +44,9 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   dark = false,
   likeAriaLabel,
 }) => {
-  const { saved, reposted, repostCount, toggleSave, toggleRepost } = usePostEngagement(
+  const { saved, reposted, toggleSave, toggleRepost } = usePostEngagement(
     uid,
     postId,
-    likeCount,
   );
   const idle = dark ? 'text-white/75 hover:bg-white/10' : 'text-ink-2 hover:bg-fill';
 
@@ -63,38 +62,52 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           aria-label={
             replyCount === 0 && zeroReplyLabel
               ? zeroReplyLabel
-              : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
+              : replyCount === 0
+                ? 'Reply'
+                : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
           }
           className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${idle}`}
         >
           <MessageCircle className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          <span className={replyCount === 0 && zeroReplyLabel ? 'text-[14px] font-semibold' : undefined}>
-            {replyCount === 0 && zeroReplyLabel ? zeroReplyLabel : formatCompactCount(replyCount)}
-          </span>
+          {replyCount === 0 && zeroReplyLabel ? (
+            <span className="text-[14px] font-semibold">{zeroReplyLabel}</span>
+          ) : replyCount > 0 ? (
+            <span>{formatCompactCount(replyCount)}</span>
+          ) : null}
         </button>
       ) : null}
 
       <button
         type="button"
-        aria-label={reposted ? 'Undo repost' : 'Repost'}
+        aria-label={reposted ? 'Remove reshare mark on this device' : 'Mark for resharing on this device'}
         aria-pressed={reposted}
         onClick={() => {
           haptic('light');
-          const next = toggleRepost();
-          onToast?.(next ? 'Reposted to your connections' : 'Repost removed');
+          try {
+            const next = toggleRepost();
+            onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
+          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not update this device.'); }
         }}
         className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${
           reposted ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
         }`}
       >
         <Repeat2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        <span>{formatCompactCount(repostCount)}</span>
       </button>
 
       <button
         type="button"
         disabled={likeBusy}
-        aria-label={likeAriaLabel || (liked ? 'Unlike post' : 'Like post')}
+        aria-label={
+          likeAriaLabel ||
+          (liked
+            ? likeCount > 0
+              ? `Unlike post (${likeCount})`
+              : 'Unlike post'
+            : likeCount > 0
+              ? `Like post (${likeCount})`
+              : 'Like post')
+        }
         aria-pressed={liked}
         onClick={() => {
           haptic('light');
@@ -109,7 +122,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           strokeWidth={1.8}
           aria-hidden="true"
         />
-        <span>{formatCompactCount(likeCount)}</span>
+        {likeCount > 0 ? <span>{formatCompactCount(likeCount)}</span> : null}
       </button>
 
       <button
@@ -118,8 +131,10 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
         aria-pressed={saved}
         onClick={() => {
           haptic('light');
-          const next = toggleSave();
-          onToast?.(next ? 'Saved to your bookmarks' : 'Removed from saved');
+          try {
+            const next = toggleSave();
+            onToast?.(next ? 'Saved on this device' : 'Removed from saved on this device');
+          } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not save on this device.'); }
         }}
         className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${
           saved ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
