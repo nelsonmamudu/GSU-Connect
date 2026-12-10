@@ -517,7 +517,7 @@ export const PostScreen: React.FC<PostScreenProps> = ({
               <StateBlock
                 icon={MessageCircle}
                 title="No replies yet"
-                body="Start the conversation."
+                body="Be the first to say something useful."
               />
             </div>
           ) : (
