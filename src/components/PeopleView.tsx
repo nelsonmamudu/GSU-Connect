@@ -922,10 +922,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   disabled={openingUid === person.uid}
                   aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
                   title={`Message ${person.fullName}`}
-                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-bold disabled:opacity-60 ${
-                    isPartners
-                      ? 'bg-brand-fill text-on-brand'
-                      : 'bg-fill text-brand'
+                  // The prototype's Matches rows carry a secondary Message pill,
+                  // not a filled bar: the row's job is to name the classmate,
+                  // and a solid green block on every row outshouted the names.
+                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 ${
+                    isPartners ? 'bg-brand-soft text-brand-ink' : 'bg-fill text-brand'
                   }`}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
