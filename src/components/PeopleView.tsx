@@ -876,13 +876,17 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       roundedClass="rounded-full"
                       className="!h-[48px] !w-[48px]"
                     />
-                    <span
-                      title={statusTooltip}
-                      aria-label={recentlyActive ? 'Online now' : 'Offline'}
-                      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-surface ${
-                        recentlyActive ? 'bg-brand-fill' : 'bg-ink-3/35'
-                      }`}
-                    />
+                    {/* Only presence is drawn, never absence. A grey dot on
+                        every offline avatar read as a smudge on the photo
+                        edge — the prototype shows a dot when someone is
+                        online and nothing when they are not. */}
+                    {recentlyActive && (
+                      <span
+                        title={statusTooltip}
+                        aria-label="Online now"
+                        className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-brand-fill ring-2 ring-surface"
+                      />
+                    )}
                   </span>
                 </button>
 
