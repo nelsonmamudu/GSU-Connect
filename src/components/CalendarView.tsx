@@ -781,6 +781,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         {shortTime(ev.startTime)}
                         {ev.endTime ? `–${shortTime(ev.endTime)}` : ''}
                       </span>
+                      {/* Prototype timetable: the class running right now wears a
+                          solid Now pill at the end of its time row, so 'where am
+                          I meant to be' is answerable at a glance. */}
+                      {isNow && (
+                        <span className="shrink-0 rounded-full bg-brand-fill px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-brand">
+                          Now
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {classChat && onOpenChat && (

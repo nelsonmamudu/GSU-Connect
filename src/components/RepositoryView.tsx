@@ -933,7 +933,12 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 <div className="space-y-2.5 pt-1">
                   {/* File row: type badge, name, then the metadata as discrete chips. */}
                   <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken px-2.5 py-2">
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    {/* The action buttons are shrink-0 and there are up to four of
+                        them, so on a phone the file's own name and size had been
+                        squeezed to 'ENV…' and a stacked '1.0 / KB'. Give the
+                        identity column a floor and let the buttons drop to the
+                        next line when they cannot fit beside it. */}
+                    <div className="flex min-w-[13rem] flex-1 items-center gap-2.5">
                       <span
                         className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}
                       >
@@ -966,7 +971,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 ml-auto">
                       {isPreviewable && (
                         <button
                           type="button"
