@@ -1147,6 +1147,27 @@ export function formatDateTime(ts?: Timestamp | string | number | null): string 
   });
 }
 
+/**
+ * Day label for an item in a list you read at a glance — 'Today · 9:15 am',
+ * 'Yesterday', 'Mon', or a date once it is a week old.
+ *
+ * A bare '9 Dec, 18:46' makes the reader do the arithmetic to answer the one
+ * question that matters: is this new? The prototype answers it for them.
+ */
+export function formatRelativeDay(ts?: Timestamp | string | number | null): string {
+  const parsed = toAppTimestamp(ts);
+  if (!parsed) return 'Just now';
+  const date = parsed.toDate();
+  const now = new Date();
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((startOf(now) - startOf(date)) / 86_400_000);
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (dayDiff === 0) return `Today · ${time}`;
+  if (dayDiff === 1) return 'Yesterday';
+  if (dayDiff > 1 && dayDiff < 7) return date.toLocaleDateString('en-GB', { weekday: 'short' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 export const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 export const TYPING_INDICATOR_WINDOW_MS = 7 * 1000;
 export const MAX_VOICE_NOTE_SECONDS = 30;
