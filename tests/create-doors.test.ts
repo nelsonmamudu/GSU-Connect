@@ -115,3 +115,19 @@ test('Prototype composer audience is stored on the post and honoured by the feed
   assert.match(view, /Posting to your class only/);
   assert.match(view, /await createConfession\(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience\)/);
 });
+
+test('Camera → Moment records in the app and hands the clip to the upload path', () => {
+  const strip = read('src/components/MomentsStrip.tsx');
+  // The viewfinder exists and calls the same validate/compress/upload routine
+  // the gallery picker uses, so limits cannot drift between the two doors.
+  assert.match(strip, /aria-label="Camera to Moment"/);
+  assert.match(strip, /navigator\.mediaDevices\.getUserMedia/);
+  assert.match(strip, /new MediaRecorder\(stream/);
+  assert.match(strip, /void handlePick\(file\)/);
+  // Without capture support the old picker still opens: no dead button.
+  assert.match(strip, /inputRef\.current\?\.click\(\)/);
+  // A MediaRecorder clip has no duration in its header, so the reader reports 0
+  // and the recording time is used instead of rejecting a valid clip.
+  assert.match(strip, /const duration = probed \|\| recorded \|\| 0;/);
+  assert.match(strip, /recordedSecondsRef\.current = Math\.max/);
+});
