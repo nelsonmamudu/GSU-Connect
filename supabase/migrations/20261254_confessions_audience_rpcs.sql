@@ -33,8 +33,14 @@ as $function$
             c.audience = 'everyone'
             or (
               c.audience in ('dept', 'class')
-              and c.author_department is not null
-              and c.author_department = (
+              -- A named post stores its author's department on the row. An
+              -- anonymous row cannot: 20261253 keeps that column null there so
+              -- the anonymity does not leak. Resolve it from the author's
+              -- profile instead, inside this definer function.
+              and coalesce(
+                nullif(btrim(c.author_department), ''),
+                (select pa.department from public.profiles pa where pa.id = c.author_id)
+              ) = (
                 select p.department from public.profiles p where p.id = (select auth.uid())
               )
             )
