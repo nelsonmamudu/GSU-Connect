@@ -1,4 +1,4 @@
--- Rollback for 20261251_public_function_allow_list.sql.
+-- Rollback for 20261255_public_function_allow_list.sql.
 --
 -- Restores the grants as the chain left them before the allow-list: authenticated
 -- on 163 functions, anon on 10, service_role untouched.

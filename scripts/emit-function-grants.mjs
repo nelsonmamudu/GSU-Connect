@@ -26,9 +26,9 @@ import { replayChain, repoRoot, migrationFiles } from '../supabase/tests/chain/r
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(repoRoot, 'supabase', 'access', 'function-grants.json');
-const migrationName = '20261251_public_function_allow_list.sql';
+const migrationName = '20261255_public_function_allow_list.sql';
 const migrationPath = path.join(repoRoot, 'supabase', 'migrations', migrationName);
-const rollbackPath = path.join(repoRoot, 'supabase', 'rollbacks', '20261251_public_function_allow_list_down.sql');
+const rollbackPath = path.join(repoRoot, 'supabase', 'rollbacks', '20261255_public_function_allow_list_down.sql');
 const BEGIN = '-- BEGIN GENERATED ALLOW-LIST';
 const END = '-- END GENERATED ALLOW-LIST';
 
@@ -247,7 +247,7 @@ function questionFor(fn) {
 
 // ---------------------------------------------------------------- assemble ---
 async function build() {
-  const { db, files, final } = await replayChain();
+  const { db, files, final, preAllowList } = await replayChain();
   const policies = await policyReferences(db);
   const triggers = await triggerFunctions(db);
   const views = await viewReferences(db);
@@ -301,7 +301,13 @@ async function build() {
       viewReferenced: ev.viewHits,
       callSites: ev.callSites,
       guard: ev.guard,
-      before: { anon: row.anon, authenticated: row.authenticated },
+      // What the chain leaves before the allow-list runs. The file now sorts
+      // last and is part of the replay, so `final` already carries its effect;
+      // the rollback must restore the state one step earlier.
+      before: {
+        anon: preAllowList?.get(row.signature)?.anon ?? row.anon,
+        authenticated: preAllowList?.get(row.signature)?.authenticated ?? row.authenticated,
+      },
     });
   }
   functions.sort((a, b) => a.signature.localeCompare(b.signature));
@@ -320,7 +326,7 @@ async function build() {
     generatedBy: 'scripts/emit-function-grants.mjs',
     note:
       'The reviewed allow-list for EXECUTE on public functions. Rendered into ' +
-      'supabase/migrations/20261251_public_function_allow_list.sql. A function that is ' +
+      'supabase/migrations/20261255_public_function_allow_list.sql. A function that is ' +
       'not marked here gets no client grant: that is the point.',
     chain: { migrations: files.length, functions: functions.length },
     rules: {

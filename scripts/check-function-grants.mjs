@@ -30,7 +30,7 @@ const manifest = JSON.parse(
   readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants.json'), 'utf8')
 );
 
-const ALLOW_LIST = '20261251_public_function_allow_list.sql';
+const ALLOW_LIST = '20261255_public_function_allow_list.sql';
 // 20261225 is the file that caused this class of bug; it is already applied and
 // stays in the tree as the record, so its dynamic grant is acknowledged rather
 // than rewritten.

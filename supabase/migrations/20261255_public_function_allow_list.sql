@@ -4,7 +4,7 @@
 -- `authenticated` and revoked it from `anon`, with a six-name exception list.
 -- Written as a deny-list over whatever pg_proc happened to contain, it granted
 -- every function added afterwards by default and undid the explicit revokes from
--- 20261125_verified_recovery_email.sql. That is how 57 migrations
+-- 20261125_verified_recovery_email.sql. That is how 58 migrations
 -- could compose into a state where request_recovery_email(uuid,text,text,text)
 -- was callable by any signed-in account.
 --
@@ -391,4 +391,4 @@ $allowlist$;
 -- END GENERATED ALLOW-LIST
 
 comment on schema public is
-  'Client-callable functions are an explicit allow-list: supabase/access/function-grants.json, applied by 20261251_public_function_allow_list.sql.';
+  'Client-callable functions are an explicit allow-list: supabase/access/function-grants.json, applied by 20261255_public_function_allow_list.sql.';

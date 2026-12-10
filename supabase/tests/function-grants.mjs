@@ -1,8 +1,8 @@
 // The composed-chain grant audit.
 //
 // supabase/access/function-grants.json is the reviewed allow-list. This test
-// applies the whole migration chain in a scratch database (run-chain.mjs), then
-// applies 20261251 on top and asserts that the resulting ACL is exactly the
+// applies the whole migration chain in a scratch database (run-chain.mjs),
+// including the allow-list, and asserts that the resulting ACL is exactly the
 // manifest — not approximately, and not only for the functions someone
 // remembered to check.
 //
@@ -19,11 +19,11 @@ const manifest = JSON.parse(
   readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants.json'), 'utf8')
 );
 const migration = readFileSync(
-  path.join(repoRoot, 'supabase', 'migrations', '20261251_public_function_allow_list.sql'),
+  path.join(repoRoot, 'supabase', 'migrations', '20261255_public_function_allow_list.sql'),
   'utf8'
 );
 const rollback = readFileSync(
-  path.join(repoRoot, 'supabase', 'rollbacks', '20261251_public_function_allow_list_down.sql'),
+  path.join(repoRoot, 'supabase', 'rollbacks', '20261255_public_function_allow_list_down.sql'),
   'utf8'
 );
 
@@ -58,16 +58,18 @@ function unexpectedGrants(history, current, allowed) {
 }
 
 export async function testFunctionGrants() {
-  const { db, files, history } = await replayChain();
-  const before = await snapshot(db);
+  const { db, files, history, preAllowList } = await replayChain();
+  // The chain now ends with the allow-list, so the state to compare against is
+  // the snapshot taken just before it ran.
+  const before = preAllowList;
   const allowed = new Set(
     manifest.functions.filter((f) => f.anon).map((f) => `anon:${f.signature}`).concat(
       manifest.functions.filter((f) => f.authenticated).map((f) => `authenticated:${f.signature}`)
     )
   );
 
-  // The chain as it stands, before the allow-list. Anything here that the
-  // manifest does not allow is what 20261251 corrects — printed with the file
+  // The chain as it stood before the allow-list. Anything here that the
+  // manifest does not allow is what 20261255 corrects — printed with the file
   // that introduced it, so the list is auditable rather than a number.
   const preFixDrift = unexpectedGrants(history, before, allowed);
   if (preFixDrift.length) {
@@ -109,7 +111,7 @@ export async function testFunctionGrants() {
 
   // After the allow-list, nothing outside the manifest may remain. If this ever
   // trips, the same attribution names the migration that granted it.
-  const postFixDrift = unexpectedGrants(history.concat([{ file: '20261251_public_function_allow_list.sql', changes: [] }]), after, allowed);
+  const postFixDrift = unexpectedGrants(history.concat([{ file: '20261255_public_function_allow_list.sql', changes: [] }]), after, allowed);
   assert.deepEqual(
     postFixDrift.map((e) => `${e.signature} ${e.role} (first granted by ${e.file})`),
     [],

@@ -282,19 +282,22 @@ export async function replayChain({ onFile } = {}) {
   // or asserts on pre-snapshot state (20261128_graduation_class_config refuses
   // to run against a signup trigger it does not recognise).
   const PRELUDE = ['20261125_unified_scoped_approval_queue.sql'];
-  // The allow-list migration is excluded: it is generated FROM the state this
-  // replay produces, so including it would either be circular or fail before
-  // there is anything to generate.
-  const GENERATED = new Set(['20261251_public_function_allow_list.sql']);
+  // The allow-list is numbered above every migration it must see, so it now
+  // applies in filename order like `supabase db push` does. The snapshot taken
+  // just before it is kept: the manifest's `before` column and the rollback
+  // describe the state one step earlier, not the allow-listed state.
+  const ALLOW_LIST = '20261255_public_function_allow_list.sql';
   const files = [
     ...PRELUDE.filter((f) => migrationFiles().includes(f)),
-    ...migrationFiles().filter((f) => f >= '20261201' && !GENERATED.has(f)),
+    ...migrationFiles().filter((f) => f >= '20261201'),
   ];
   let previous = await snapshot(db);
+  let preAllowList = null;
   const history = [{ file: 'docs/phase1-baseline (production snapshot)', changes: [] }];
 
   const collisions = [];
   for (const file of files) {
+    if (file === ALLOW_LIST) preAllowList = previous;
     const sql = readFileSync(path.join(migrationsDir, file), 'utf8');
     const statements = splitStatements(sql);
     let collided = 0;
@@ -333,7 +336,7 @@ export async function replayChain({ onFile } = {}) {
     if (onFile) onFile(file, changes, collided);
   }
 
-  return { db, files, final: previous, history, collisions };
+  return { db, files, final: previous, history, collisions, preAllowList };
 }
 
 /** Which file first produced the grant now in effect, walking backwards. */

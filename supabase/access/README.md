@@ -2,7 +2,7 @@
 
 `function-grants.json` is the reviewed allow-list for `EXECUTE` on the functions
 in `public`. It is generated from the composed migration chain, and it is applied
-by `supabase/migrations/20261251_public_function_allow_list.sql`.
+by `supabase/migrations/20261255_public_function_allow_list.sql`.
 
 ## Why this exists
 
@@ -27,7 +27,7 @@ client grant at all. Exposing one is a manifest row — a review.
 
 | command | what it proves |
 |---|---|
-| `npm run check:grants` | no migration after 20261251 grants to `PUBLIC`, builds a grant with `format()`, or grants a function that is not in this file; the six recovery/staff RPCs are never marked client-callable |
+| `npm run check:grants` | no migration after 20261255 grants to `PUBLIC`, builds a grant with `format()`, or grants a function that is not in this file; the six recovery/staff RPCs are never marked client-callable |
 | `npm run test:grants` | applies the **whole chain** to a scratch Postgres (`supabase/tests/chain/`), applies the allow-list, and asserts the final `proacl` of every function in `public` against this file — including that no function is left on the default `PUBLIC` grant, that re-applying changes nothing, that the rollback restores the previous grants, and that the trigger functions revoked here still fire for the role that can no longer execute them |
 | `node scripts/emit-function-grants.mjs --check` | this file, the migration and the rollback still agree with a fresh generation of the chain |
 

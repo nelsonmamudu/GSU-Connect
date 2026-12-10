@@ -1,9 +1,9 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "The reviewed allow-list for EXECUTE on public functions. Rendered into supabase/migrations/20261251_public_function_allow_list.sql. A function that is not marked here gets no client grant: that is the point.",
+  "note": "The reviewed allow-list for EXECUTE on public functions. Rendered into supabase/migrations/20261255_public_function_allow_list.sql. A function that is not marked here gets no client grant: that is the point.",
   "chain": {
-    "migrations": 57,
+    "migrations": 58,
     "functions": 187
   },
   "rules": {
@@ -551,7 +551,7 @@
       "triggerOnly": false,
       "takesAccountId": false,
       "internal": false,
-      "decidedBy": "bootstrap from the chain",
+      "decidedBy": "reviewed manifest",
       "policyReferenced": [
         "confessions read on confessions (-)"
       ],
