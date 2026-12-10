@@ -20,6 +20,7 @@ import {
   type CampusConfession,
 } from '../../types';
 import { GlassSegmented } from '../ui/Glass';
+import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
 import { haptic } from '../../lib/haptics';
@@ -53,6 +54,8 @@ interface PulseViewProps {
   onExplore: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
+  /** Keeps the feed's own post list in sync after a like. */
+  onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
   /** Final §7.1: RSVP on an inline campus event toggles Going in Calendar. */
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
   replyCounts?: Record<string, number>;
@@ -82,12 +85,24 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenCalendar,
   onExplore: _onExplore,
   onOpenPost,
+  onPostUpvoteChange,
   onToggleRsvp,
   replyCounts,
   onReplyCountsChange,
 }) => {
   const [segment, setSegment] = useState<PulseSegment>('for-you');
   const [showScrollTop, setShowScrollTop] = useState(false);
+  /**
+   * How many posts arrived while the student was reading further down.
+   *
+   * A bare "Top of Pulse" arrow is a scroll shortcut; a count is information.
+   * X, Threads and Instagram all turn the same pill into "N new posts" the
+   * moment a refresh brings in unseen content, and tapping it is how the feed
+   * gets back to the newest thing — so the pill does both, and the count is
+   * cleared the moment the top comes back into view.
+   */
+  const [newPostCount, setNewPostCount] = useState(0);
+  const newestPostIdRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     let raf = 0;
@@ -95,7 +110,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        setShowScrollTop(window.scrollY > 640);
+        const y = window.scrollY;
+        setShowScrollTop(y > 640);
+        if (y <= 640) setNewPostCount(0);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -104,6 +121,19 @@ export const PulseView: React.FC<PulseViewProps> = ({
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
+
+  // Remember the newest post we have already shown. A later arrival at the top
+  // of the list is new content, not a re-render of what is already on screen.
+  React.useEffect(() => {
+    const newest = confessions[0]?.id ?? null;
+    if (!newest) return;
+    const previous = newestPostIdRef.current;
+    newestPostIdRef.current = newest;
+    if (!previous || previous === newest) return;
+    // Only counts as new if the student is not already looking at the top.
+    if (window.scrollY <= 640) return;
+    setNewPostCount((count) => count + countArrivedSince(confessions, previous));
+  }, [confessions]);
 
   React.useEffect(() => {
     if (!composeIntent) return;
@@ -322,6 +352,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenPost={onOpenPost}
+          onPostUpvoteChange={onPostUpvoteChange}
           chats={chats}
         />
       ) : (
@@ -339,6 +370,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           hideScopeSwitcher
           feedSlot={feedSlot}
           onOpenPost={onOpenPost}
+          onPostUpvoteChange={onPostUpvoteChange}
           chats={chats}
           replyCounts={replyCounts}
           onReplyCountsChange={onReplyCountsChange}
@@ -352,11 +384,17 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             window.scrollTo({ top: 0, behavior: shouldReduceMotion() ? 'auto' : 'smooth' });
           }}
-          aria-label="Back to top of Pulse"
+          aria-label={
+            newPostCount > 0
+              ? `Show ${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
+              : 'Back to top of Pulse'
+          }
           className="glass gx-press fixed bottom-28 left-1/2 z-20 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-brand min-[1000px]:bottom-8"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
-          Top of Pulse
+          {newPostCount > 0
+            ? `${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
+            : 'Top of Pulse'}
         </button>
       )}
     </div>

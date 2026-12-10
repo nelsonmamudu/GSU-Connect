@@ -17,9 +17,11 @@ import {
   Clock,
   Contact,
   Copy,
+  Forward,
   Download,
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   Bell,
   BellOff,
@@ -76,6 +78,7 @@ import {
   sendContactMessage,
   sendDocumentMessage,
   sendEventMessage,
+  forwardMessage,
   sendImageMessage,
   sendMessage,
   sendPollMessage,
@@ -122,6 +125,7 @@ import {
   formatFileSize,
   formatLevelLabel,
   formatShortTime,
+  formatBubbleTime,
   getFileTypeBadge,
   getMessageSnippet,
   isAdminUser,
@@ -180,6 +184,7 @@ import {
   MessageActionSheet,
 } from './chats/MessageActionSheets';
 import { NewChatSheet } from './chats/NewChatSheet';
+import { ForwardMessageSheet } from './chats/ForwardMessageSheet';
 
 interface ChatsViewProps {
   currentUser: AppUser;
@@ -216,6 +221,26 @@ interface ChatsViewProps {
   hideListHeader?: boolean;
   /** Opens global Search push from the Chats search affordance (optional). */
   onOpenSearch?: () => void;
+}
+
+/**
+ * Two-letter initials for a room or group, for the tile and the thread header.
+ *
+ * Numbers are dropped first: "200L Environmental Management" must read "EM" —
+ * the leading level token is a label, not a name — while "Study Night Crew"
+ * reads "SN". Words are reduced to letters so a stray punctuation mark cannot
+ * become an initial.
+ */
+export function roomInitials(name: string): string {
+  return name
+    .replace(/\b\d+[A-Z]?\b/g, ' ')
+    .split(/[\s,·—-]+/)
+    .map((word) => word.replace(/[^A-Za-z]/g, ''))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
 }
 
 export const ChatsView: React.FC<ChatsViewProps> = ({
@@ -295,6 +320,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [confirmDeleteMsg, setConfirmDeleteMsg] = useState<ChatMessage | null>(null);
+  const [forwardingMsg, setForwardingMsg] = useState<ChatMessage | null>(null);
+  const [forwardingChatId, setForwardingChatId] = useState<string | null>(null);
   const [deletingMsgBusy, setDeletingMsgBusy] = useState(false);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const [swipeOffset, setSwipeOffset] = useState<{ msgId: string; x: number } | null>(null);
@@ -1345,6 +1372,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       haptic('selection');
       setActionSheetMsgId(msgId);
     }, 420);
+  };
+
+  const handleForwardMessage = async (targetChatId: string) => {
+    const msg = forwardingMsg;
+    if (!msg) return;
+    setForwardingChatId(targetChatId);
+    try {
+      await forwardMessage(targetChatId, currentUser, msg);
+      haptic('success');
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Could not forward that message.');
+    } finally {
+      setForwardingChatId(null);
+    }
   };
 
   const startReplyToMessage = (msg: ChatMessage) => {
@@ -2419,6 +2460,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     });
   };
 
+  /** A class room is a department or cohort space, as opposed to a club or DM. */
+  const isClassRoom = activeChat?.type === 'department';
+
   const formatDateDividerLabel = (ms: number): string => {
     const date = new Date(ms);
     const today = new Date();
@@ -2497,10 +2541,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    const px = 52;
+    // The rail tile is the prototype's larger squircle carrying the room's
+    // initials; list rows keep the smaller round avatar.
+    const px = size === 'tile' ? 68 : 52;
     if (chat.type !== 'dm') {
       const spec =
         chat.type === 'department'
@@ -2509,25 +2556,38 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             ? { bg: 'linear-gradient(135deg,#e89b00,#ffc94d)', Icon: Globe }
             : { bg: 'linear-gradient(135deg,#e0457b,#ff9ec0)', Icon: Users };
       const { Icon } = spec;
+      // Prototype §7.2: a classroom tile reads as its own label ("EM" for
+      // Environmental Management, "IS" for a person), not as a generic icon.
+      // Initials come from the name's *words*, never its numbers: "200L
+      // Environmental Management" must read "EM", not "2E", because the leading
+      // level token is noise rather than a name. Two letters where the
+      // prototype shows two, three where it shows "SUB".
+      const initials = chat.type === 'department' ? roomInitials(chat.radarCourseCode || title) : '';
       return (
         <span
           aria-hidden="true"
-          className="grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          className={`grid shrink-0 place-items-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${
+            size === 'tile' ? 'rounded-[22px]' : 'rounded-full'
+          }`}
           style={{ width: px, height: px, background: spec.bg }}
         >
-          <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
+          {initials ? (
+            <span className="text-[22px] font-bold leading-none tracking-tight">{initials}</span>
+          ) : (
+            <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
+          )}
         </span>
       );
     }
     return (
-      <span className="relative block h-[52px] w-[52px] shrink-0">
+      <span className="relative block shrink-0" style={{ width: px, height: px }}>
         <UserAvatar
           name={title}
           photoURL={peer?.photoURL}
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          className="!h-[52px] !w-[52px]"
+          className={size === 'tile' ? '!h-[68px] !w-[68px]' : '!h-[52px] !w-[52px]'}
         />
         {peer && isMemberOnline(peer) && (
           <span
@@ -2992,13 +3052,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               : 'bg-gold-soft text-gold-ink'
         } ${className}`}
       >
-        {getChatDisplayTitle(activeChat)
-          .trim()
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((w) => w.charAt(0))
-          .join('')
-          .toUpperCase()}
+        {roomInitials(getChatDisplayTitle(activeChat))}
       </span>
     );
   };
@@ -3057,7 +3111,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search chats and people"
+            placeholder="Search chats, people, notices"
             aria-label="Search chats by name, department, or matric number"
             className="h-[44px] min-w-0 flex-1 bg-transparent px-2.5 text-[16px] text-ink placeholder:text-ink-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
@@ -4025,11 +4079,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     (idx === 0 ||
                       prevMsgDateMs === 0 ||
                       new Date(msgDateMs).toDateString() !== new Date(prevMsgDateMs).toDateString());
+                  // Prototype §7.2: a class room states its audience once, under
+                  // the first date divider, so a student can see who can read
+                  // before they type rather than hunting for chat info.
+                  const showRoomPrivacyNote = showDateDivider && idx === 0 && isClassRoom;
                   const dateDividerNode = showDateDivider ? (
-                    <div className="my-3 flex justify-center">
+                    <div className="my-3 flex flex-col items-center gap-1.5">
                       <span className="rounded-full bg-surface/95 px-3.5 py-1 text-[12px] font-semibold text-ink-2 shadow-[0_1px_1.5px_rgba(11,20,26,0.13)]">
                         {formatDateDividerLabel(msgDateMs)}
                       </span>
+                      {showRoomPrivacyNote && (
+                        <span className="max-w-[32ch] text-center text-[12px] leading-snug text-ink-3">
+                          Messages in class rooms are visible to verified members of this class only.
+                        </span>
+                      )}
                     </div>
                   ) : null;
 
@@ -4066,7 +4129,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             {renderHighlightedText(msg.text)}
                           </span>
                           <span className="text-[12px] font-mono tabular-nums text-ink-muted">
-                            · {formatShortTime(msg.createdAt)}
+                            · {formatBubbleTime(msg.createdAt)}
                           </span>
                         </div>
                       </div>
@@ -4301,6 +4364,21 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             );
                           })()}
 
+                          {/* Forwarded credit, the WhatsApp/Telegram label: an
+                              italic line above the text that names the original
+                              author, so a forward is never mistaken for yours. */}
+                          {!isDeleted && msg.isForwarded && (
+                            <span
+                              data-forwarded-label="true"
+                              className={`mb-0.5 flex items-center gap-1 text-[12px] font-semibold leading-snug ${
+                                isMine ? 'text-white/85' : 'text-ink-2'
+                              }`}
+                            >
+                              <Forward className="h-3 w-3 flex-none" aria-hidden="true" />
+                              Forwarded{msg.forwardedFromName ? ` · ${msg.forwardedFromName}` : ''}
+                            </span>
+                          )}
+
                           {!isDeleted && msg.replyToMessageId && (
                             <button
                               type="button"
@@ -4336,7 +4414,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               <span
                                 className={`ml-2 inline-block align-baseline font-mono text-[12px] tabular-nums opacity-70`}
                               >
-                                {formatShortTime(msg.createdAt)}
+                                {formatBubbleTime(msg.createdAt)}
                               </span>
                             </p>
                           ) : msg.isViewOnce ? (
@@ -4868,7 +4946,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                   }`}
                                 />
                               )}
-                              <span className="tabular-nums">{formatShortTime(msg.createdAt)}</span>
+                              <span className="tabular-nums">{formatBubbleTime(msg.createdAt)}</span>
                               {msg.editedAt && <span>· Edited</span>}
                               {isMine && isMsgPending ? (
                                 <Clock
@@ -5112,9 +5190,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
 
                 <div className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-coral/25 bg-coral-soft px-4">
+                  {/* The dot carries the 'live' signal, so the word can go on a
+                      narrow screen. It was truncating to 'Reco…' beside the
+                      timer, which reads as a rendering fault rather than a
+                      deliberate label. */}
                   <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-semibold text-coral-ink">
                     <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-coral-fill" aria-hidden="true" />
-                    <span className="truncate">Recording…</span>
+                    <span className="sr-only">Recording</span>
+                    <span className="hidden truncate sm:inline" aria-hidden="true">Recording…</span>
                   </span>
                   <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-coral-ink">
                     {formatAudioDuration(recordingSec)} / {formatAudioDuration(MAX_VOICE_NOTE_SECONDS)}
@@ -5126,13 +5209,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onClick={() => setViewOnceVoice((v) => !v)}
                   aria-pressed={viewOnceVoice}
                   aria-label={viewOnceVoice ? 'View once enabled' : 'Send as view once'}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed text-[14px] font-bold ${
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed ${
                     viewOnceVoice
                       ? 'border-brand bg-brand text-on-brand'
                       : 'border-line bg-surface text-ink-2'
                   }`}
                 >
-                  1
+                  {/* A bare '1' told the reader nothing; this is the view-once
+                      toggle, so it wears the same eye-off glyph the app uses
+                      for that idea elsewhere. */}
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -5177,13 +5263,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   onClick={() => setViewOnceVoice((v) => !v)}
                   aria-pressed={viewOnceVoice}
                   aria-label={viewOnceVoice ? 'View once enabled' : 'Send as view once'}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed text-[14px] font-bold ${
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-dashed ${
                     viewOnceVoice
                       ? 'border-brand bg-brand text-on-brand'
                       : 'border-line bg-surface text-ink-2'
                   }`}
                 >
-                  1
+                  {/* A bare '1' told the reader nothing; this is the view-once
+                      toggle, so it wears the same eye-off glyph the app uses
+                      for that idea elsewhere. */}
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -5223,7 +5312,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         },
                         {
                           key: 'document',
-                          label: 'Document',
+                          // Prototype labels this 'File' — it takes any upload,
+                          // not only documents, so the wider word is the honest one.
+                          label: 'File',
                           icon: <FileText className="h-5 w-5" aria-hidden="true" />,
                           tone: 'bg-sky-soft text-sky-ink',
                           onPick: () => documentInputRef.current?.click(),
@@ -5311,10 +5402,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         if (attachmentMenuOpen) setAttachmentMenuOpen(false);
                       }}
                       maxLength={2000}
+                      // Prototype wording: the composer names who you are
+                      // answering, so 'Message' becomes 'Reply to Ibrahim…' in a
+                      // direct chat and names the room in a class room.
                       placeholder={
                         editingMessage
                           ? 'Edit your message…'
-                          : 'Message'
+                          : (() => {
+                              if (!activeChat) return 'Message';
+                              const peer = activeChat.type === 'dm' ? getDmPeer(activeChat) : null;
+                              const first = (peer?.fullName || getChatDisplayTitle(activeChat))
+                                .trim()
+                                .split(/\s+/)[0];
+                              if (!first) return 'Message';
+                              // Only a person is named; a room keeps the plain
+                              // prompt, because 'Reply in 200L…' says less than
+                              // the room header above it already does.
+                              return activeChat.type === 'dm' ? `Reply to ${first}…` : 'Message';
+                            })()
                       }
                       aria-label="Message"
                       className="h-[46px] w-full min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
@@ -5402,6 +5507,37 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           }}
         />
       )}
+
+      <ForwardMessageSheet
+          message={forwardingMsg}
+          currentUserUid={currentUser.uid}
+          forwardingChatId={forwardingChatId}
+          targets={[...sortedChats.pinned, ...sortedChats.groups, ...sortedChats.dms]
+            .filter(
+              (chat, index, list) =>
+                chat.id !== forwardingMsg?.chatId &&
+                list.findIndex((c) => c.id === chat.id) === index,
+            )
+            .map((chat) => {
+              const peer = getDmPeer(chat);
+              return {
+                id: chat.id,
+                title: getChatDisplayTitle(chat),
+                subtitle:
+                  chat.type === 'dm'
+                    ? peer?.department || 'Direct message'
+                    : (chatRowRoomTag(chat) ?? 'Group'),
+                isGroup: chat.type !== 'dm',
+                photoURL: peer?.photoURL,
+                avatarId: peer?.avatarId,
+              };
+            })}
+          onForward={handleForwardMessage}
+          onClose={() => {
+            setForwardingMsg(null);
+            setForwardingChatId(null);
+          }}
+        />
 
       {LAUNCH_SCOPE.voiceCalls && (
         <CallsSheet
@@ -5503,6 +5639,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         getMessageSnippet={getMessageSnippet}
         onClose={() => setActionSheetMsgId(null)}
         onStartReply={startReplyToMessage}
+        onStartForward={setForwardingMsg}
         onCopyText={(msg) => void handleCopyMessageText(msg)}
         onToggleStar={(msg) => void handleToggleStarMessage(msg)}
         onTogglePinInGroup={(msg) => void handleTogglePinMessageInGroup(msg)}

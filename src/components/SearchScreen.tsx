@@ -192,8 +192,16 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="People, notices, posts, courses"
+                // Prototype field says 'Search GSU Connect': the screen covers
+                // people, notices, posts and files, so naming one of them in the
+                // placeholder understated what one box searches.
+                placeholder="Search GSU Connect"
                 aria-label="Search campus"
+                onKeyDown={(e) => {
+                  // Recents should reflect what a student actually looked for,
+                  // not only the results they happened to tap.
+                  if (e.key === 'Enter' && query.trim().length >= 2) remember(query);
+                }}
                 autoComplete="off"
                 className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
               />

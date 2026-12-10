@@ -34,6 +34,13 @@ interface GpaCalculatorScreenProps {
   addCourseNonce?: number;
   /** Final §7.8: the shell's Back to Campus button owns navigation. */
   hideBackButton?: boolean;
+  /**
+   * Course codes from the student's timetable. The prototype's calculator opens
+   * with their registered courses already listed, so the first thing on screen
+   * is a GPA to read rather than a form to fill. Codes only — units and grades
+   * are the student's to enter, and we never guess them.
+   */
+  courseCodes?: string[];
 }
 
 function getGsuStanding(gpa: number): { label: string; toneClass: string } {
@@ -89,6 +96,7 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
   onBack,
   addCourseNonce = 0,
   hideBackButton = false,
+  courseCodes,
 }) => {
   const [copiedGpa, setCopiedGpa] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
@@ -126,6 +134,32 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
         },
       ],
     }));
+
+  // Prototype §7.8 opens with the student's registered courses already listed.
+  // Seed them once, only when there is nothing stored yet, so a calculator the
+  // student has already edited is never overwritten.
+  const seededCoursesRef = useRef(false);
+  useEffect(() => {
+    if (seededCoursesRef.current) return;
+    if (gpaSync === 'loading') return;
+    seededCoursesRef.current = true;
+    const codes = Array.from(
+      new Set((courseCodes || []).map((c) => c.trim().toUpperCase()).filter(Boolean))
+    );
+    if (codes.length === 0) return;
+    setGpaState((prev) => {
+      if (prev.courses.length > 0) return prev;
+      return {
+        ...prev,
+        courses: codes.map((code, i) => ({
+          id: `seed_${i}_${code.replace(/\s+/g, '_')}`,
+          code,
+          units: 3,
+          grade: 'A',
+        })),
+      };
+    });
+  }, [courseCodes, gpaSync]);
 
   const lastAddNonceRef = useRef(0);
   useEffect(() => {
@@ -365,8 +399,17 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
               <p className="text-[44px] font-bold leading-none tracking-[-1px] text-ink tabular-nums">
                 {hasEnteredAnyData ? ringValue.toFixed(2) : '0.00'}
               </p>
+              {hasEnteredAnyData && (
+                <p className="mt-0.5 text-[13px] text-ink-2 tabular-nums">of 5.00</p>
+              )}
               <p className="mt-1.5 max-w-[132px] text-[14px] leading-snug text-ink-2">
-                {hasEnteredAnyData ? getGsuStanding(ringValue).label : 'Add courses to begin'}
+                {hasEnteredAnyData ? (
+                  <span className="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-brand-ink">
+                    {getGsuStanding(ringValue).label}
+                  </span>
+                ) : (
+                  'Add courses to begin'
+                )}
               </p>
             </div>
           </div>
@@ -473,11 +516,14 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                       </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    {/* Units row, then the grade segment across the full width.
+                        The prototype stacks these; side by side the segment was
+                        squeezed to a sliver and the letters collided. */}
+                    <div className="flex flex-col gap-2">
                       <div
                         role="group"
                         aria-label={`Course ${idx + 1} units`}
-                        className="inline-flex min-h-[44px] items-center rounded-[12px] bg-fill p-0.5"
+                        className="inline-flex min-h-[44px] w-fit items-center rounded-[12px] bg-fill p-0.5"
                       >
                         <button
                           type="button"
@@ -505,7 +551,11 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                       <div
                         role="radiogroup"
                         aria-label={`Course ${idx + 1} grade`}
-                        className="flex items-center gap-0.5"
+                        // The prototype draws the six grades as one segmented
+                        // control spanning the row, so the letters line up with
+                        // the course above and the whole row is a single target.
+                        // Six detached 32px circles read as a loose keypad.
+                        className="grid w-full grid-cols-6 gap-1 rounded-full bg-fill p-1"
                       >
                         {(['A', 'B', 'C', 'D', 'E', 'F'] as GsuGradeLetter[]).map((g) => {
                           const on = course.grade === g;
@@ -517,15 +567,13 @@ export const GpaCalculatorScreen: React.FC<GpaCalculatorScreenProps> = ({
                               aria-checked={on}
                               aria-label={`Grade ${g} (${GSU_GRADE_POINTS[g]} points) for course ${course.code || idx + 1}`}
                               onClick={() => updateCourse({ grade: g })}
-                              className="grid h-11 w-11 place-items-center rounded-full"
+                              className={`grid min-h-[44px] place-items-center rounded-full text-[13px] font-bold transition-colors ${
+                                on
+                                  ? 'bg-surface text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
+                                  : 'text-ink-2'
+                              }`}
                             >
-                              <span
-                                className={`grid h-8 w-8 place-items-center rounded-full text-[13px] font-bold transition-colors ${
-                                  on ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
-                                }`}
-                              >
-                                {g}
-                              </span>
+                              {g}
                             </button>
                           );
                         })}

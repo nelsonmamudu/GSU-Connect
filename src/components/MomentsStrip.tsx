@@ -80,6 +80,9 @@ function readVideoDuration(file: File): Promise<number> {
       video.removeAttribute('src');
     };
     video.onloadedmetadata = () => {
+      // MediaRecorder WebM carries no duration in its header until the browser
+      // seeks it, so a perfectly good clip reports Infinity here. Callers treat
+      // 0 as 'unknown length' and fall back to what they know.
       const duration = Number.isFinite(video.duration) ? video.duration : 0;
       cleanup();
       resolve(duration);
@@ -232,6 +235,25 @@ export const MomentsStrip: React.FC<{
   const sources = useMomentSources(moments);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState<string | null>(null);
+  /**
+   * Prototype Camera → Moment: record in the app rather than posting from the
+   * gallery. The sheet captures up to 60s with MediaRecorder (the same API the
+   * voice notes use), then hands the clip to handlePick so validation, size
+   * limits and upload stay in one place. Browsers without getUserMedia keep the
+   * old file-picker door, so nothing regresses where capture is unavailable.
+   */
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const cameraRecorderRef = useRef<MediaRecorder | null>(null);
+  const cameraChunksRef = useRef<Blob[]>([]);
+  const cameraTimerRef = useRef<number | null>(null);
+  const cameraStopRef = useRef<(() => void) | null>(null);
+  const startedAtRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
@@ -510,6 +532,126 @@ export const MomentsStrip: React.FC<{
     });
   };
 
+  const closeCamera = useCallback(() => {
+    if (cameraTimerRef.current) {
+      window.clearInterval(cameraTimerRef.current);
+      cameraTimerRef.current = null;
+    }
+    cameraStopRef.current = null;
+    const recorder = cameraRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        // Already stopped.
+      }
+    }
+    cameraRecorderRef.current = null;
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+    cameraStreamRef.current = null;
+    setRecording(false);
+    setElapsed(0);
+    setCameraReady(false);
+    setCameraError(null);
+    setCameraOpen(false);
+  }, []);
+
+  const openCamera = useCallback(async () => {
+    // No capture support (or the student declined the camera): fall back to the
+    // gallery picker instead of showing a viewfinder that cannot record.
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      inputRef.current?.click();
+      return;
+    }
+    setCameraError(null);
+    setCameraOpen(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
+        audio: true,
+      });
+      cameraStreamRef.current = stream;
+      if (cameraVideoRef.current) {
+        cameraVideoRef.current.srcObject = stream;
+        await cameraVideoRef.current.play().catch(() => undefined);
+      }
+      setCameraReady(true);
+    } catch {
+      setCameraError('Camera unavailable. You can still choose a clip from your phone.');
+      setCameraReady(false);
+    }
+  }, []);
+
+  const startRecording = useCallback(() => {
+    const stream = cameraStreamRef.current;
+    if (!stream) return;
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(
+      (type) => MediaRecorder.isTypeSupported?.(type)
+    );
+    if (!mime) {
+      setCameraError('This browser cannot record video. Choose a clip instead.');
+      return;
+    }
+    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_100_000 });
+    cameraChunksRef.current = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) cameraChunksRef.current.push(event.data);
+    };
+    const finish = () => {
+      if (cameraTimerRef.current) {
+        window.clearInterval(cameraTimerRef.current);
+        cameraTimerRef.current = null;
+      }
+      setRecording(false);
+      const blob = new Blob(cameraChunksRef.current, { type: mime });
+      cameraChunksRef.current = [];
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+      closeCamera();
+      if (blob.size > 0) {
+        recordedSecondsRef.current = Math.max(
+          1,
+          Math.min(MOMENT_MAX_SECONDS, Math.round((Date.now() - startedAtRef.current) / 1000))
+        );
+        const file = new File([blob], `moment-${Date.now()}.webm`, { type: mime });
+        void handlePick(file);
+      }
+    };
+    // Keeping the callback in a ref lets the UI's stop button reach it without
+    // re-creating the recorder.
+    cameraStopRef.current = finish;
+    recorder.onstop = finish;
+    recorder.start(400);
+    cameraRecorderRef.current = recorder;
+    setRecording(true);
+    setElapsed(0);
+    const startedAt = Date.now();
+    startedAtRef.current = startedAt;
+    cameraTimerRef.current = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsed(seconds);
+      // Prototype caps a Moment at 60s; stop on the boundary rather than
+      // letting the clip run past what the feed will accept.
+      if (seconds >= MOMENT_MAX_SECONDS) {
+        const rec = cameraRecorderRef.current;
+        if (rec && rec.state !== 'inactive') rec.stop();
+      }
+    }, 250);
+  }, [closeCamera]);
+
+  const stopRecording = useCallback(() => {
+    const recorder = cameraRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  }, []);
+
+  // Release the camera if the strip unmounts mid-recording.
+  useEffect(() => () => {
+    cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  /** Set while a clip came from our own viewfinder, where we timed the recording. */
+  const recordedSecondsRef = useRef<number | null>(null);
+
   const handlePick = async (file: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('video/')) {
@@ -523,9 +665,17 @@ export const MomentsStrip: React.FC<{
     setError(null);
     setUploading('Checking your video...');
     try {
-      const duration = await readVideoDuration(file);
-      if (!duration || duration > MOMENT_MAX_SECONDS + 1) {
+      // A clip from our own viewfinder is timed by the recorder, which is
+      // authoritative when the file itself reports no duration.
+      const recorded = recordedSecondsRef.current;
+      recordedSecondsRef.current = null;
+      const probed = await readVideoDuration(file);
+      if (probed > MOMENT_MAX_SECONDS + 1) {
         throw new Error(`Moments can be at most ${MOMENT_MAX_SECONDS} seconds.`);
+      }
+      const duration = probed || recorded || 0;
+      if (!duration) {
+        throw new Error('That video could not be read. Try another clip.');
       }
       setUploading('Compressing...');
       const compressed = await compressVideo(file, duration);
@@ -615,6 +765,15 @@ export const MomentsStrip: React.FC<{
             aria-label="Add a moment"
             className="gx-press group flex min-h-[88px] w-[80px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
+            onClickCapture={(event) => {
+              // Prototype Camera → Moment: open the viewfinder. The plain click
+              // below stays as the gallery fallback when capture is unavailable.
+              if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return;
+              event.preventDefault();
+              event.stopPropagation();
+              haptic('medium');
+              void openCamera();
+            }}
           >
             <span className="relative mx-auto block h-[64px] w-[64px]">
               {currentUser ? (
@@ -938,6 +1097,87 @@ export const MomentsStrip: React.FC<{
             </div>
           </div>
         </div>
+        </OverlayPortal>
+      )}
+
+      {/* Prototype Camera → Moment: a dark viewfinder with one shutter, capped at
+          60s, then the existing validate/compress/upload path takes the clip. */}
+      {cameraOpen && (
+        <OverlayPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Camera to Moment"
+            className="fixed inset-0 z-[80] flex flex-col bg-black text-white"
+          >
+            <div className="flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top,0px)+12px)]">
+              <button
+                type="button"
+                onClick={closeCamera}
+                aria-label="Close camera"
+                className="grid h-11 w-11 place-items-center rounded-full glass-dark text-white"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <span className="glass-dark rounded-full px-3.5 py-2 text-[13px] font-semibold text-white">
+                {recording ? `Recording ${elapsed}s · max ${MOMENT_MAX_SECONDS}s` : 'Photo'}
+              </span>
+              <span className="h-11 w-11" aria-hidden="true" />
+            </div>
+
+            <div className="relative flex-1 overflow-hidden">
+              <video
+                ref={cameraVideoRef}
+                playsInline
+                muted
+                autoPlay
+                className="h-full w-full object-cover"
+              />
+              {!cameraReady && (
+                <div className="absolute inset-0 grid place-items-center px-8 text-center">
+                  <p className="max-w-[26ch] text-[14px] leading-snug text-white/75">
+                    {cameraError ||
+                      'Starting the camera… On a laptop or phone, allow camera access when asked.'}
+                  </p>
+                </div>
+              )}
+              {cameraError && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeCamera();
+                    inputRef.current?.click();
+                  }}
+                  className="absolute inset-x-6 bottom-6 min-h-[48px] rounded-full bg-white text-[15px] font-bold text-ink"
+                >
+                  Choose a clip instead
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center justify-center gap-6 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] pt-6">
+              <button
+                type="button"
+                disabled={!cameraReady}
+                onClick={() => {
+                  if (recording) stopRecording();
+                  else startRecording();
+                }}
+                aria-label={recording ? 'Stop recording' : 'Start recording a moment'}
+                className="grid h-[84px] w-[84px] place-items-center rounded-full disabled:opacity-40"
+                style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.9)' }}
+              >
+                <span
+                  className={`block rounded-full bg-white transition-all ${
+                    recording ? 'h-8 w-8 rounded-[10px]' : 'h-[68px] w-[68px]'
+                  }`}
+                />
+              </button>
+            </div>
+            <p className="pb-6 text-center text-[12px] text-white/55">
+              {recording ? 'Tap to stop · posts for 24 hours' : 'Tap to record · up to 60 seconds'}
+            </p>
+          </div>
         </OverlayPortal>
       )}
     </section>

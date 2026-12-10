@@ -33,6 +33,7 @@ import {
   AppUser,
   DepartmentItem,
   formatDateTime,
+  formatRelativeDay,
   isAdminUser,
   roleLabel,
   STUDENT_LEVELS,
@@ -549,11 +550,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   return (
     <div className="space-y-4 bg-transparent">
+      {/* Search first, then filters — the prototype's order. `order` keeps the
+          desktop side-by-side arrangement while the stacked layout puts the
+          box you type in above the chips you scan. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
           role="tablist"
           aria-label="Notice filters"
-          className="flex max-w-full self-start overflow-x-auto no-scrollbar glass-pill gap-1 rounded-full p-1"
+          className="order-2 flex max-w-full self-start overflow-x-auto no-scrollbar glass-pill gap-1 rounded-full p-1 lg:order-1"
         >
           {filterOptions.map((option) => (
             <button
@@ -571,7 +575,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="order-1 flex flex-col gap-2 sm:flex-row sm:items-center lg:order-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
@@ -752,9 +756,24 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                         ? ` · ${item.audienceValue}`
                         : ''}
                     </span>
-                    <span className="font-mono tabular-nums text-ink-muted">
-                      {formatDateTime(item.createdAt)}
+                    <span className="tabular-nums text-ink-muted">
+                      {formatRelativeDay(item.createdAt)}
                     </span>
+                    {/* Prototype §7.5: an unread notice wears a dot, and the dot
+                        clears once the student acknowledges it. Uses the real
+                        acknowledgement state, so it never claims an unread the
+                        server does not agree with. */}
+                    {ackState[item.id]?.mine ? (
+                      <span className="inline-flex items-center gap-1 text-ink-3">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Acknowledged
+                      </span>
+                    ) : (
+                      <span
+                        aria-label="Not yet acknowledged"
+                        className="ml-auto inline-block h-2.5 w-2.5 rounded-full bg-brand"
+                      />
+                    )}
                     {isPendingNotice(item) && (
                       <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
                         Pending review

@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Flag,
+  Forward,
   Pencil,
   Pin,
   PinOff,
@@ -38,6 +39,7 @@ export interface MessageActionSheetProps {
   getMessageSnippet: (msg: ChatMessage) => string;
   onClose: () => void;
   onStartReply: (msg: ChatMessage) => void;
+  onStartForward: (msg: ChatMessage) => void;
   onCopyText: (msg: ChatMessage) => void;
   onToggleStar: (msg: ChatMessage) => void;
   onTogglePinInGroup: (msg: ChatMessage) => void;
@@ -60,6 +62,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
   getMessageSnippet,
   onClose,
   onStartReply,
+  onStartForward,
   onCopyText,
   onToggleStar,
   onTogglePinInGroup,
@@ -125,6 +128,20 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
               label: 'Reply',
               icon: <Reply className="h-[18px] w-[18px]" aria-hidden="true" />,
               onClick: () => onStartReply(msg),
+            });
+          }
+          // Forward sits right after Reply, where WhatsApp and Telegram put it.
+          // Only text travels: a voice note or file cannot be re-sent as a
+          // bubble without its media, so offering it would be a broken promise.
+          if (msg.text && !msg.deletedAt && !pendingMessageIds.has(msg.id)) {
+            rows.push({
+              key: 'forward',
+              label: 'Forward',
+              icon: <Forward className="h-[18px] w-[18px]" aria-hidden="true" />,
+              onClick: () => {
+                onClose();
+                onStartForward(msg);
+              },
             });
           }
           if (msg.text && !msg.deletedAt) {

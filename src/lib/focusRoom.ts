@@ -14,12 +14,55 @@ export const FOCUS_TOTAL_SECONDS = 25 * 60;
 export const FOCUS_RING_RADIUS = 112;
 export const SELF_STUDY_LABEL = 'Self study';
 
+/**
+ * Focus modes, each with the duration the prototype gives it. A mode is not
+ * decoration: picking one changes how long you commit to, which is the whole
+ * point of choosing between 'a quick session' and 'deep work'.
+ */
+export const FOCUS_MODES = [
+  { id: 'self', label: 'Self study', minutes: 25 },
+  { id: 'deep', label: 'Deep work', minutes: 50 },
+  { id: 'exam', label: 'Exam prep', minutes: 45 },
+] as const;
+
+export type FocusMode = (typeof FOCUS_MODES)[number];
+export type FocusModeId = FocusMode['id'];
+
+export const DEFAULT_FOCUS_MODE: FocusMode = FOCUS_MODES[0];
+
+export function focusModeById(id: FocusModeId): FocusMode {
+  return FOCUS_MODES.find((m) => m.id === id) ?? DEFAULT_FOCUS_MODE;
+}
+
 const SESSIONS_STORAGE_KEY = 'gsu_focus_sessions_v1';
 
 export interface FocusSessionRecord {
   course: string;
-  /** Epoch ms when the 25 minutes finished. */
+  /** Epoch ms when the session finished. */
   completedAt: number;
+  /** Minutes actually committed to. Older records have no value and were 25. */
+  minutes?: number;
+}
+
+/**
+ * Minutes for a finished session. Rows written before focus modes existed never
+ * stored a duration and were always Pomodoro-length, so 25 is the right default.
+ * Without this, a 50-minute Deep work session would be reported as 25 minutes.
+ */
+export function focusSessionMinutes(entry: {
+  minutes?: number | null;
+} | null | undefined): number {
+  const value = entry?.minutes;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? Math.round(value)
+    : FOCUS_TOTAL_SECONDS / 60;
+}
+
+/** Total committed minutes for a day's sessions. */
+export function focusSessionsTotalMinutes(
+  entries: Array<{ minutes?: number | null }>,
+): number {
+  return entries.reduce((sum, entry) => sum + focusSessionMinutes(entry), 0);
 }
 
 /** Local calendar day `YYYY-MM-DD` — never UTC-shifted. */
@@ -93,6 +136,7 @@ export function appendFocusSession(
   uid: string,
   course: string,
   completedAt: number = Date.now(),
+  minutes: number = FOCUS_TOTAL_SECONDS / 60,
 ): FocusSessionRecord[] {
   const all = readAllSessions();
   const cutoff = completedAt - 14 * 86_400_000;
@@ -102,7 +146,12 @@ export function appendFocusSession(
     const recent = entries.filter((entry) => entry?.completedAt >= cutoff);
     if (recent.length > 0) kept[owner] = recent;
   }
-  const mine = [...(kept[uid] ?? []), { course: course.trim() || SELF_STUDY_LABEL, completedAt }];
+  const record: FocusSessionRecord = {
+    course: course.trim() || SELF_STUDY_LABEL,
+    completedAt,
+    minutes: Math.round(minutes),
+  };
+  const mine = [...(kept[uid] ?? []), record];
   kept[uid] = mine;
   try {
     window.localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(kept));
@@ -142,16 +191,19 @@ export function describeFocusCompletion(args: {
   before: StreakState;
   after: StreakState;
   synced: boolean;
+  /** Length of the block that just finished. Modes are 25 / 45 / 50 minutes. */
+  minutes?: number;
 }): string {
   const { before, after, synced } = args;
+  const minutes = focusSessionMinutes({ minutes: args.minutes });
   if (!synced) {
-    return 'Session done — 25 minutes saved on this device. Reconnect to count it on your campus streak.';
+    return `Session done — ${minutes} minutes saved on this device. Reconnect to count it on your campus streak.`;
   }
   if (after.current > before.current) {
     return `Session done. Streak extended to ${after.current} ${after.current === 1 ? 'day' : 'days'}.`;
   }
   if (before.activeToday || after.activeToday) {
-    return "Session done — 25 minutes logged. Today's streak day is counted.";
+    return `Session done — ${minutes} minutes logged. Today's streak day is counted.`;
   }
-  return 'Session done — 25 minutes logged.';
+  return `Session done — ${minutes} minutes logged.`;
 }

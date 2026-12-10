@@ -221,6 +221,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           userName={currentUser.fullName}
           onBack={() => p.onNavigate('campus')}
           addCourseNonce={p.gpaAddNonce}
+          courseCodes={p.calendarEvents.map((e) => e.courseCode || '').filter(Boolean)}
           hideBackButton
         />
       </React.Suspense>

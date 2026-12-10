@@ -75,6 +75,31 @@ export function shouldShowPollResults(
   return poll.myVote !== null || isPollClosed(poll, nowMs);
 }
 
+/**
+ * Caption and poll question are two fields, and posters routinely fill both with
+ * nearly the same sentence ("Where should we hold revision?" / "Revision venue
+ * for ENV 201?"). Rendering both printed the question twice in a row, so treat
+ * them as one line when the wording carries no new information.
+ */
+export function samePollWording(
+  caption: string | null | undefined,
+  question: string | null | undefined,
+): boolean {
+  const words = (value: string | null | undefined) =>
+    (value || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter((word) => word.length > 2);
+  const a = words(question);
+  if (a.length === 0) return true;
+  const b = new Set(words(caption));
+  if (b.size === 0) return false;
+  const shared = a.filter((word) => b.has(word)).length;
+  return shared / a.length >= 0.6;
+}
+
 export function formatPollTimeLeft(
   endsAt?: Timestamp | null,
   nowMs = Date.now(),

@@ -68,10 +68,12 @@ const KIND_BAR: Record<CalendarEventType, string> = {
 };
 
 const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
-  { key: 'class', label: 'class', color: 'var(--tint-2)' },
-  { key: 'event', label: 'event', color: 'var(--brand-deep)' },
-  { key: 'due', label: 'due', color: 'var(--gold)' },
-  { key: 'exam', label: 'exam', color: 'var(--red)' },
+  // Sentence case, and 'Deadline' not the raw key: the row read
+  // 'class · event · Deadline · exam', mixing two registers in one line.
+  { key: 'class', label: 'Class', color: 'var(--tint-2)' },
+  { key: 'event', label: 'Event', color: 'var(--brand-deep)' },
+  { key: 'due', label: 'Deadline', color: 'var(--gold)' },
+  { key: 'exam', label: 'Exam', color: 'var(--red)' },
 ];
 
 const WEEKDAYS = [
@@ -630,18 +632,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <span className="text-[15px] text-ink-2">
               {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
             </span>
-            <span className="ml-auto inline-flex flex-wrap items-center gap-x-2.5 text-[12px] text-ink-2">
-              {LEGEND.map((l) => (
-                <span key={l.key} className="inline-flex items-center gap-1">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ background: l.color }}
-                    aria-hidden="true"
-                  />
-                  {l.label}
-                </span>
-              ))}
-            </span>
+          </div>
+
+          {/* Prototype calendar: the colour key gets its own line between the
+              month grid and the day's list. Inline in the header it wrapped and
+              read as part of the date, which is not where a legend belongs. */}
+          <div className="mt-1.5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-2">
+            {LEGEND.map((l) => (
+              <span key={l.key} className="inline-flex items-center gap-1">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: l.color }}
+                  aria-hidden="true"
+                />
+                {l.label}
+              </span>
+            ))}
           </div>
 
           {selectedEvents.length === 0 ? (
@@ -781,6 +787,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         {shortTime(ev.startTime)}
                         {ev.endTime ? `–${shortTime(ev.endTime)}` : ''}
                       </span>
+                      {/* Prototype timetable: the class running right now wears a
+                          solid Now pill at the end of its time row, so 'where am
+                          I meant to be' is answerable at a glance. */}
+                      {isNow && (
+                        <span className="shrink-0 rounded-full bg-brand-fill px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-brand">
+                          Now
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {classChat && onOpenChat && (
@@ -917,7 +931,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       style={{ background: active ? '#fff' : l.color }}
                       aria-hidden="true"
                     />
-                    {l.label === 'due' ? 'Deadline' : l.label}
+                    {l.label}
                   </button>
                 );
               })}

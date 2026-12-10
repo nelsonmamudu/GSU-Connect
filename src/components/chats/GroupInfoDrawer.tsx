@@ -1,4 +1,5 @@
 import React from 'react';
+import { roomInitials } from '../ChatsView';
 import {
   Archive,
   Bell,
@@ -124,6 +125,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   onScrollToMessage,
   onError,
 }) => {
+  const initials = roomInitials(displayTitle);
   return (
     <div
       role="dialog"
@@ -153,14 +155,17 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
         </div>
 
         <section className="px-5 pb-5 pt-3 text-center">
-          <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
-            <Users className="h-10 w-10" aria-hidden="true" />
+          {/* Prototype chat info: the hero wears the room's initials, the same
+              mark the rail and the thread header carry, so the screen still
+              names the room with the icon out of view. */}
+          <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
+            {initials || <Users className="h-10 w-10" aria-hidden="true" />}
           </span>
           <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
             {displayTitle}
           </h3>
           <p className="mt-1 text-[14px] text-ink-2">
-            Group · {groupInfoMembers.length}{' '}
+            {activeChat.type === 'department' ? 'Class room' : 'Group'} · {groupInfoMembers.length}{' '}
             {groupInfoMembers.length === 1 ? 'member' : 'members'}
             {activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}
           </p>

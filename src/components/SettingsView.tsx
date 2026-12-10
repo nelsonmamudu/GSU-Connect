@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Ban,
   BadgeCheck,
   Bell,
   Bookmark,
@@ -684,6 +685,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={theme === 'dark' ? Moon : Sun}
               tone="dark"
               title="Appearance"
+              subtitle="Theme, text size, Liquid Glass"
               value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
               chevron
               onClick={() => onNavigate('settings/appearance')}
@@ -692,6 +694,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Bell}
               tone="red"
               title="Notifications"
+              subtitle="Push, sound and quiet hours"
               chevron
               onClick={() => onNavigate('settings/notifications')}
             />
@@ -699,6 +702,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Globe}
               tone="blue"
               title="Language"
+              subtitle="App language"
               value="English"
               chevron
               onClick={() => onNavigate('settings/language')}
@@ -721,6 +725,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               icon={Shield}
               tone="green"
               title="Privacy & access"
+              subtitle="Who can see and message you"
               chevron
               onClick={() => onNavigate('settings/privacy')}
             />
@@ -731,8 +736,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               chevron
               onClick={() => onNavigate('settings/security')}
             />
+            {/* 'Ban' is the prohibition sign this row means; a bare X reads
+                as delete, and the app already uses Ban for blocking. */}
             <ListRow
-              icon={X}
+              icon={Ban}
               tone="gray"
               title="Blocked people"
               value={String(blockedIds.length)}
@@ -1888,7 +1895,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           >
             <h3 className="text-[17px] font-bold text-ink">Sign out of GSU Connect?</h3>
             <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
-              You can sign back in with your matric number, staff ID or verified email.
+              Your saved library files stay on this device. You can sign back in with your matric
+              number, staff ID or verified email.
             </p>
             <div className="mt-4 space-y-2">
               <Button
