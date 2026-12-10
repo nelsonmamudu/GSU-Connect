@@ -283,6 +283,16 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
   const [reporting, setReporting] = useState(false);
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
+  /**
+   * Posts the student asked not to see again, kept for this session.
+   *
+   * Deliberately local: "not interested" is a preference about *this* feed, not
+   * something that should follow the account onto another device, and it must
+   * be reversible. X, Threads and Instagram all hide the post immediately and
+   * offer an undo, which is the shape here.
+   */
+  const [notInterestedIds, setNotInterestedIds] = useState<Set<string>>(() => new Set());
+  const [undoNotInterestedId, setUndoNotInterestedId] = useState<string | null>(null);
   const [detailPostId, setDetailPostId] = useState<string | null>(null);
   const [legacyVotes, setLegacyVotes] = useState<Record<string, number>>(() => readLegacyVotes());
   const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
@@ -414,6 +424,15 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
 
     const q = searchQuery.trim().toLowerCase();
     let filtered = base.filter((c) => {
+      // Hidden anywhere the student chose to stop seeing it, but still visible
+      // under My posts and Reported — those are not the discovery feed.
+      if (
+        viewMode !== 'mine' &&
+        viewMode !== 'reported' &&
+        notInterestedIds.has(c.id)
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         c.text.toLowerCase().includes(q) ||
@@ -493,6 +512,7 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
     currentUser.department,
     myPostIds,
     activeCategory,
+    notInterestedIds,
   ]);
 
   // Once the refreshed feed reflects at least as many votes as a local patch,
@@ -1580,14 +1600,35 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
       {bannerNote && (
         <div className="flex items-center justify-between gap-2 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink">
           <span>{bannerNote}</span>
-          <button
-            type="button"
-            onClick={() => setBannerNote(null)}
-            aria-label="Dismiss message"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {undoNotInterestedId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const restoreId = undoNotInterestedId;
+                  setNotInterestedIds((prev) => {
+                    const next = new Set(prev);
+                    next.delete(restoreId);
+                    return next;
+                  });
+                  setUndoNotInterestedId(null);
+                  setBannerNote(null);
+                  haptic('light');
+                }}
+                className="min-h-[44px] rounded-full px-3 text-[13px] font-bold text-brand-strong underline-offset-2 hover:underline"
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBannerNote(null)}
+              aria-label="Dismiss message"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -2131,6 +2172,29 @@ export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
                 <Link2 className="h-4 w-4" />
               </span>
               <span className="text-sm font-semibold text-ink">Copy link</span>
+            </button>
+            {/* Not interested: hides the post from discovery for this session.
+                Placed above Report because it is the softer, reversible choice. */}
+            <button
+              type="button"
+              onClick={() => {
+                const hidden = menuPost;
+                setMenuPost(null);
+                setNotInterestedIds((prev) => new Set(prev).add(hidden.id));
+                haptic('light');
+                setBannerNote('Post hidden. Showing less like it.');
+                setUndoNotInterestedId(hidden.id);
+                window.setTimeout(() => {
+                  setBannerNote((cur) => (cur === 'Post hidden. Showing less like it.' ? null : cur));
+                  setUndoNotInterestedId((cur) => (cur === hidden.id ? null : cur));
+                }, 5000);
+              }}
+              className="gx-row"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                <EyeOff className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Not interested</span>
             </button>
             {!myPostIds.has(menuPost.id) && (
               <button
