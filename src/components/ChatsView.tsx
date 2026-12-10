@@ -123,6 +123,7 @@ import {
   formatFileSize,
   formatLevelLabel,
   formatShortTime,
+  formatBubbleTime,
   getFileTypeBadge,
   getMessageSnippet,
   isAdminUser,
@@ -4109,7 +4110,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             {renderHighlightedText(msg.text)}
                           </span>
                           <span className="text-[12px] font-mono tabular-nums text-ink-muted">
-                            · {formatShortTime(msg.createdAt)}
+                            · {formatBubbleTime(msg.createdAt)}
                           </span>
                         </div>
                       </div>
@@ -4379,7 +4380,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               <span
                                 className={`ml-2 inline-block align-baseline font-mono text-[12px] tabular-nums opacity-70`}
                               >
-                                {formatShortTime(msg.createdAt)}
+                                {formatBubbleTime(msg.createdAt)}
                               </span>
                             </p>
                           ) : msg.isViewOnce ? (
@@ -4911,7 +4912,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                   }`}
                                 />
                               )}
-                              <span className="tabular-nums">{formatShortTime(msg.createdAt)}</span>
+                              <span className="tabular-nums">{formatBubbleTime(msg.createdAt)}</span>
                               {msg.editedAt && <span>· Edited</span>}
                               {isMine && isMsgPending ? (
                                 <Clock

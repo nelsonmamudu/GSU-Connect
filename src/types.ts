@@ -1135,6 +1135,20 @@ export function formatShortTime(ts?: Timestamp | string | number | null): string
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
+/**
+ * Clock time for a message bubble, always a time.
+ *
+ * formatShortTime doubles as a list timestamp and rightly shows a date for an
+ * old chat row. Inside a thread the messages are already grouped under a date
+ * divider, so every bubble showing '9 Dec' made the column read as repetition
+ * — the prototype prints the clock time on each bubble instead.
+ */
+export function formatBubbleTime(ts?: Timestamp | string | number | null): string {
+  const parsed = toAppTimestamp(ts);
+  if (!parsed) return 'Just now';
+  return parsed.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatDateTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
