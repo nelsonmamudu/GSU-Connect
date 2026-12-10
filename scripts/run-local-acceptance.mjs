@@ -43,6 +43,15 @@ async function run(item) {
   const result = {...item, exitCode, durationMs:Date.now()-began, tests:number('tests'), passed:number('pass'), failed:number('fail'), skipped:number('skipped'), log};
   results.push(result);
   console.log(`${exitCode === 0 ? 'PASS' : 'FAIL'} ${item.file} (${Math.round(result.durationMs/1000)}s)`);
+  if (exitCode !== 0 && process.env.GITHUB_ACTIONS === 'true') {
+    // Make the actual assertion visible through the Checks API as well as the
+    // downloadable log (which is not reachable in every review environment).
+    const lines = text.split('\n');
+    const failures = lines.flatMap((line, index) => /not ok \d/.test(line) ? lines.slice(index, index + 36) : []);
+    const message = (failures.length ? failures.join('\n') : text.slice(-12000)).slice(0, 12000)
+      .replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+    console.log(`::error file=${item.file},title=Isolated acceptance failure::${message}`);
+  }
   await writeFile(path.join(output,'results.json'), JSON.stringify({completed:results.length,total,results}, null, 2));
 }
 // At most two workers; database-only runs default to one because each WASM

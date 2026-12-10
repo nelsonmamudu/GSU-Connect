@@ -123,22 +123,14 @@ jobs:
       - name: Browser fixtures and a11y checks
         env:
           CHROMIUM_PATH: ${{ steps.chromium.outputs.path }}
-        run: |
-          npm run test:launch-scope:browser
-          npm run test:touch-targets
-          npm run test:reduced-motion
-          npm run test:gates
-          npm run test:people-accounts
-          npm run test:remaining-interactions
-          npm run test:integration
-          npm run test:final-sweep
-          npm run test:explore-discovery
-          npm run test:campus-tools
-          npm run test:timetable
-          npm run test:campus-notices
-          npm run test:chat-info
-          npm run test:chat-thread
-          npm run test:chat-composition
-          npm run test:prototype-alignment
-          npm run test:chats-list
-          npm run test:chunk-failure
+          ACCEPTANCE_DIR: .cache/ci-browser
+          ACCEPTANCE_WORKERS: '1'
+        run: npm run test:sweep -- --group=browser
+
+      - name: Preserve browser acceptance results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-acceptance
+          path: .cache/ci-browser/
+          if-no-files-found: ignore
