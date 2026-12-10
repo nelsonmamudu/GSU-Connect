@@ -1,7 +1,7 @@
 -- Rollback for 20261251_public_function_allow_list.sql.
 --
 -- Restores the grants as the chain left them before the allow-list: authenticated
--- on 162 functions, anon on 10, service_role untouched.
+-- on 163 functions, anon on 10, service_role untouched.
 -- Grants only — no data change — so it is safe at any time.
 --
 -- This is not a return to 20261225's blanket grant. It re-grants the explicit
@@ -45,6 +45,7 @@ declare
     'can_manage_user(uuid,uuid)',
     'can_moderate_user(uuid,uuid)',
     'can_post_chat(uuid)',
+    'can_read_confession(uuid)',
     'can_review_notice(text,text,text)',
     'can_review_scoped_item(text,text,text,text)',
     'can_review(uuid)',
