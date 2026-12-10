@@ -58,10 +58,15 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   const sheet = read('src/components/CreateSheet.tsx');
   const keys = [...sheet.matchAll(/^\s*key:\s*'([a-z-]+)',/gm)].map((m) => m[1]);
   assert.equal(new Set(keys).size, keys.length, `duplicate CreateSheet keys: ${keys.join(', ')}`);
+  // Prototype §7.16 Campus life is Ask the class · Share a file · Event ·
+  // Notice. 'event' was handled in App but no tile ever produced it, so Create
+  // could not add a timetable event; it belongs here. Sell and Offer a ride stay
+  // in the sheet (Market and Rides are live in Explore) but after the four the
+  // prototype shows.
   assert.deepEqual(keys, [
     'post', 'moment', 'whisper', 'poll',
     'chat', 'group',
-    'ask-class', 'upload', 'sell', 'ride',
+    'ask-class', 'upload', 'event', 'sell', 'ride',
     'notice', 'radar',
   ]);
   assert.match(sheet, /Staff \&(?:amp;)? class reps only/);
