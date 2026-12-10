@@ -630,18 +630,22 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <span className="text-[15px] text-ink-2">
               {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
             </span>
-            <span className="ml-auto inline-flex flex-wrap items-center gap-x-2.5 text-[12px] text-ink-2">
-              {LEGEND.map((l) => (
-                <span key={l.key} className="inline-flex items-center gap-1">
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ background: l.color }}
-                    aria-hidden="true"
-                  />
-                  {l.label}
-                </span>
-              ))}
-            </span>
+          </div>
+
+          {/* Prototype calendar: the colour key gets its own line between the
+              month grid and the day's list. Inline in the header it wrapped and
+              read as part of the date, which is not where a legend belongs. */}
+          <div className="mt-1.5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-2">
+            {LEGEND.map((l) => (
+              <span key={l.key} className="inline-flex items-center gap-1">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: l.color }}
+                  aria-hidden="true"
+                />
+                {l.label}
+              </span>
+            ))}
           </div>
 
           {selectedEvents.length === 0 ? (
