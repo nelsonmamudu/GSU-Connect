@@ -99,6 +99,16 @@ try {
       primary key (comment_id, reporter_id)
     );
 
+    -- The tally view as the deployed database has it: security_invoker off,
+    -- so it runs as its owner and the caller's policies never apply.
+    create view public.confession_upvote_counts with (security_invoker = false) as
+    select u.confession_id, count(*)::bigint as upvote_count
+    from public.confession_upvotes u
+    join public.confessions c
+      on c.id = u.confession_id and c.status = 'approved'
+    group by u.confession_id;
+    grant select on public.confession_upvote_counts to authenticated;
+
     -- The predicate as 20261254 ships it.
     create function public.can_read_confession(p_post uuid) returns boolean
     language sql stable security definer set search_path = '' as $function$
@@ -171,6 +181,18 @@ try {
     grant execute on function public.confession_comment_counts(uuid[]) to authenticated;
   `);
 
+  // The policies the view must respect once it runs as the caller.
+  await sql(`
+    grant select on public.confession_upvotes to authenticated;
+    grant select (id, status) on public.confessions to authenticated;
+    alter table public.confession_upvotes enable row level security;
+    alter table public.confessions enable row level security;
+    create policy "own upvote read" on public.confession_upvotes for select
+      using (user_id = (select auth.uid()));
+    create policy "audience read" on public.confessions for select
+      using (public.can_read_confession(id));
+  `);
+
   const act = (who) => sql(`set role authenticated; set request.jwt.claims='${JSON.stringify({ sub: who, role: 'student' })}'`);
   const call = async (name, args = []) => {
     await db.exec('reset role');
@@ -201,6 +223,32 @@ try {
   assert.deepEqual(await call('confession_comment_counts', [[post]]), [], 'the comment tally is not served');
   assert.deepEqual(await call('get_confession_upvote_counts', [[post]]), [], 'the upvote tally is not served');
   await refuses('report_anonymous_comment', [id(21), 'threat'], /This comment cannot be reported/);
+
+  // The parallel tally view is granted to authenticated; it must obey the same
+  // audience rule instead of exposing every approved post's count.
+  assert.ok(
+    (await rows(`select coalesce(array_to_string(reloptions, ','), '') as o from pg_class where oid = 'public.confession_upvote_counts'::regclass`))[0]
+      .o.includes('security_invoker=true'),
+    'the tally view runs as the caller'
+  );
+  assert.deepEqual(
+    (await db.query('select * from public.confession_upvote_counts where confession_id = $1', [post])).rows,
+    [],
+    'the tally view answers nothing outside the audience'
+  );
+  assert.ok(
+    !(await rows(`select has_table_privilege('anon', 'public.confession_upvote_counts', 'SELECT') as ok`))[0].ok,
+    'anon cannot read the tally view'
+  );
+  // With a real vote on the post, an owner-rights view would answer 1 here.
+  await rows(`insert into public.confession_upvotes (confession_id, user_id) values ('${post}', '${alice}')`);
+  await act(bob);
+  assert.deepEqual(
+    (await db.query('select * from public.confession_upvote_counts where confession_id = $1', [post])).rows,
+    [],
+    'the tally view hides a count that exists'
+  );
+  await rows(`delete from public.confession_upvotes where confession_id = '${post}'`);
 
   // The same refusals for an id that does not exist: nothing confirms a post.
   assert.equal(
@@ -247,6 +295,11 @@ try {
   assert.equal((await call('list_anonymous_comments', [post])).length, 2);
   assert.equal(Number((await call('confession_comment_counts', [[post]]))[0].approved_count), 2);
   assert.equal(Number((await call('get_confession_upvote_counts', [[post]]))[0].upvote_count), 1);
+  assert.equal(
+    Number((await db.query('select upvote_count from public.confession_upvote_counts where confession_id = $1', [post])).rows[0].upvote_count),
+    1,
+    'the tally view answers inside the audience'
+  );
 
   // A reply to her own comment, and reporting Bob's comment from inside scope.
   await call('submit_anonymous_comment', [post, 'reply', id(21)]);

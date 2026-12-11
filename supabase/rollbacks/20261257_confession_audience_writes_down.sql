@@ -208,6 +208,10 @@ as $function$
   group by u.confession_id;
 $function$;
 
+-- Back to the owner-rights view the deployed database had before this change.
+alter view public.confession_upvote_counts reset (security_invoker);
+grant select on public.confession_upvote_counts to authenticated;
+
 notify pgrst, 'reload schema';
 
 commit;

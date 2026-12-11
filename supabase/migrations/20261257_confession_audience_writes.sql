@@ -266,6 +266,17 @@ $function$;
 
 revoke all on function phase1_private.get_confession_upvote_counts(uuid[]) from public, anon, authenticated;
 
+-- The RPC is not the only tally surface. public.confession_upvote_counts is
+-- separately granted to authenticated and, where it runs as its owner, the
+-- caller's policies on confession_upvotes and confessions never apply, so it
+-- answered with every approved post's tally. The deployed view carries no
+-- reloptions (confirmed in the live catalog, and in
+-- docs/phase1-baseline/09_views.sql), even though 20261118 asked for
+-- security_invoker: a later recreate dropped the option. Set it here so the
+-- view runs as the caller and the same audience rule decides what it returns.
+alter view public.confession_upvote_counts set (security_invoker = true);
+revoke all on public.confession_upvote_counts from anon;
+
 -- ---------------------------------------------------------------------------
 -- 5. Grants. The four functions above that exist only in production are
 --    created here, so the chain gets the same ACL the allow-list gives them:
