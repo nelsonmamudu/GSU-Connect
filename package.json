@@ -81,7 +81,7 @@
     "generate:brand": "node scripts/generate-brand-assets.mjs",
     "android:aab": "node scripts/android-release.mjs",
     "android:aab:dry": "node scripts/android-release.mjs --dry-run",
-    "test:author-audit": "node supabase/tests/confession-author-audit.mjs && node supabase/tests/anonymous-comments.mjs && node supabase/tests/founder-badge.mjs",
+    "test:author-audit": "node supabase/tests/confession-author-audit.mjs && node supabase/tests/confession-audience-writes.mjs && node supabase/tests/anonymous-comments.mjs && node supabase/tests/founder-badge.mjs",
     "test:entry": "tsx --test tests/entry.test.ts tests/funnel.test.ts tests/funnel-concurrency.test.ts tests/audit-regressions.test.ts tests/founder-badge.test.tsx tests/cleanup.test.mjs tests/staff-email.test.ts tests/password-reset.test.mjs tests/recovery-email.test.mjs tests/review-decision-email.test.mjs && node supabase/tests/funnel-events.mjs && npm run test:phase1",
     "test:funnel": "tsx --test tests/funnel.test.ts tests/funnel-concurrency.test.ts tests/audit-regressions.test.ts tests/founder-badge.test.tsx && node supabase/tests/funnel-events.mjs",
     "test:signin": "node --test tests/signin-browser.test.mjs",
