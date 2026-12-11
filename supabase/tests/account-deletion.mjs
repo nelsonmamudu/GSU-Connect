@@ -308,7 +308,7 @@ export async function testAccountDeletion() {
     update public.profiles set assigned_reviewer_id = '${alice}' where id = '${bob}';
     insert into public.chats (id, name, created_by, last_message)
       values ('${chat}', 'CS 200', '${alice}',
-              '__GSU_META__:{"lastMessageText":"See the timetable","senderName":"Alice Test"}');
+              '__GSU_META__:{"lastMessageText":"See the timetable","lastMessageSender":"Alice Test"}');
     insert into public.chat_members (chat_id, user_id) values ('${chat}','${alice}'),('${chat}','${bob}');
     insert into public.polls (id, chat_id, question, created_by)
       values ('00000000-0000-4000-8000-000000000340', '${chat}', 'Lecture moved?', '${alice}');
@@ -387,10 +387,11 @@ export async function testAccountDeletion() {
   assert.ok(!JSON.stringify(thread).includes('Alice'),
     'the copied sender name in the message envelope is gone');
 
-  // The chat list preview keeps its copy of the last sender's name; that is
-  // scrubbed too, or the notice's "your name is not attached" would be false.
+  // The chat list preview keeps its copy under lastMessageSender (the client's
+  // ChatMetaEnvelope key), so that is the key that has to be scrubbed there.
   const preview = await val(`select last_message from public.chats where id = '${chat}'`);
   assert.ok(!preview.includes('Alice'), 'the preview no longer carries her name');
+  assert.ok(preview.includes('"lastMessageSender":"Deleted account"'), 'the preview key itself is replaced');
 
   // The sentinel is inert: no identifier, no recovery, no working credentials.
   const sentinel = (await rows(`select status, anonymized_at, email, matric_no from public.profiles where id = '${SENTINEL}'`))[0];

@@ -274,12 +274,20 @@ begin
   v_sentinel := phase1_private.ensure_deleted_account();
   update public.messages set sender_id = v_sentinel where sender_id = v_id;
 
-  -- The chat list preview holds its own copy of the last sender's name.
+  -- The chat list preview holds its own copy of the last sender's name, under
+  -- lastMessageSender (the client's ChatMetaEnvelope); older rows carry
+  -- senderName instead. Replace both.
   update public.chats
-     set last_message = replace(last_message, '"senderName":"' || v_name || '"', '"senderName":"Deleted account"')
+     set last_message = replace(
+           replace(last_message,
+                   '"lastMessageSender":"' || v_name || '"',
+                   '"lastMessageSender":"Deleted account"'),
+           '"senderName":"' || v_name || '"',
+           '"senderName":"Deleted account"')
    where last_message is not null
      and v_name is not null
-     and position('"senderName":"' || v_name || '"' in last_message) > 0;
+     and (position('"lastMessageSender":"' || v_name || '"' in last_message) > 0
+          or position('"senderName":"' || v_name || '"' in last_message) > 0);
 
   -- Three tables copy a display name onto the row. Their author/reviewer ids
   -- either have no foreign key (announcements) or are set to null on delete
