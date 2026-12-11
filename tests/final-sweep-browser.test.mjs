@@ -154,7 +154,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
   });
   await t.test('Search → notice → Search preserves the query and its owning-tab return',async t=>{
     const {p}=await pageFor(t,{shell:true});const nav=p.getByRole('navigation',{name:'Primary navigation'});
-    await button(nav,'Explore').click();await p.getByRole('button',{name:/Search GSU Connect|Search campus|Search people/i}).first().click();
+    await button(nav,'Explore').click();await p.getByRole('button',{name:/Name, department or course code/}).first().click();
     const search=p.getByRole('searchbox');await search.fill('registration');
     await p.getByRole('region',{name:'Notice results'}).getByRole('button').first().click();
     const d=dialog(p,'Notice detail');await d.waitFor();await back(p);await d.waitFor({state:'detached'});
@@ -164,7 +164,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
 
   for(const [tile,title] of [['Post','New post'],['Whisper','New whisper'],['Poll','New poll'],['New chat','New chat'],['New group','New group'],['Event','Add to schedule'],['Share a file','Share a file']])await t.test(`real Create → ${tile} opens its production destination and cancels`,async t=>{
     const {p,state}=await pageFor(t,{shell:true});await button(p,'Create').click();const create=dialog(p,'Create');await create.waitFor();
-    await button(create,tile).click();await create.waitFor({state:'detached'});const d=dialog(p,title);await d.waitFor();
+    await button(create,tile).click();await create.waitFor({state:'detached'});const d=tile==='New group'?p.getByRole('region',{name:title,exact:true}):dialog(p,title);await d.waitFor();
     await p.keyboard.press('Tab');assert.equal(await d.evaluate(e=>e.contains(document.activeElement)),true);
     await capture(p,'create-'+tile.toLowerCase().replaceAll(' ','-'));await back(p);await d.waitFor({state:'detached'});assert.equal(state.writes.length,0);
   });

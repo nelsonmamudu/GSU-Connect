@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {seedNotifications} from './notifications-fixture.mjs';
+import {rootsEpoch} from './prototype-roots-fixture.mjs';
+import {createBatch1ReviewServer} from '../scripts/batch1-review-server.mjs';
+
+test('review corpus belongs to preserved Original A and matrix contains all 42 Batch 1 states',async()=>{
+ const html=await readFile('tests/reference/original-a.html');
+ const corpus=JSON.parse(await readFile('tests/reference/review-corpus.json','utf8'));
+ assert.equal(corpus.sourceSha256,createHash('sha256').update(html).digest('hex'));
+ const matrix=JSON.parse(await readFile('docs/prototype-parity/batch1/review-matrix.json','utf8'));
+ const notifications={};seedNotifications(notifications,corpus.notifications,rootsEpoch);
+ assert.equal(Date.parse(rootsEpoch)-Date.parse(notifications.notificationRows[0].created_at),53*60000,'notification examples share the root review clock');
+ assert.equal(matrix.length,42);assert.equal(new Set(matrix.map(r=>r.reference_state)).size,42);
+ assert.ok(matrix.every(r=>r.batch==='1'&&!/^accepted/.test(r.implementation_status)));
+ assert.equal(matrix.filter(r=>r.kind==='tab').length,28);
+ const ledger=await readFile('docs/prototype-parity/state-closure-ledger.csv','utf8');
+ const csv=value=>/[",\n\r]/.test(value)?'"'+value.replaceAll('"','""')+'"':value;
+ for(const row of matrix)assert.ok(ledger.includes(Object.values(row).map(csv).join(',')+'\n'),`stale review matrix row: ${row.reference_state}`);
+});
+
+test('local review uses same-origin synthetic endpoints and isolates browser datasets',async t=>{
+ const vite=await createBatch1ReviewServer({port:0,host:'127.0.0.1'});t.after(()=>vite.close());
+ const base=`http://127.0.0.1:${vite.httpServer.address().port}`;
+ const index=await fetch(base),cookie=index.headers.get('set-cookie').split(';')[0];
+ assert.match(await index.text(),/Original A prototype/);
+ assert.match(index.headers.get('content-security-policy'),/connect-src 'self'/);
+ assert.doesNotMatch(index.headers.get('content-security-policy'),/frame-ancestors/,'Arena must be able to embed the review');
+ const config=await fetch(base+'/__review-config').then(r=>r.json());
+ const headers={'X-GSU-Review-Session':config.sessionId};
+ await fetch(base+'/__review-seed',{method:'POST',headers,body:'{"mode":"empty"}'});
+ assert.deepEqual(await fetch(base+'/__review-api/rest/v1/chats?select=*',{headers}).then(r=>r.json()),[],'explicit identifier works without third-party cookies');
+ const app=await fetch(base+'/__app?theme=dark',{headers:{cookie}}).then(r=>r.text());
+ assert.match(app,/synthetic|local-access-token/);assert.match(app,/window.location.hostname|location.hostname/);
+ const endpoint='/__review-api/rest/v1/chats?select=*';
+ const rows=await fetch(base+endpoint,{headers:{cookie}}).then(r=>r.json());assert.ok(rows.length>=4);
+ const inbox=await fetch(base+'/__review-api/rest/v1/rpc/notifications_page',{method:'POST',headers:{cookie},body:'{}'}).then(r=>r.json());
+ assert.equal(Date.parse(rootsEpoch)-Date.parse(inbox[0].created_at),53*60000);
+ const noticeId=new URL(inbox[0].link,base).searchParams.get('notice');
+ const notice=await fetch(base+'/__review-api/rest/v1/announcements?id=eq.'+noticeId,{headers:{cookie}}).then(r=>r.json());
+ assert.equal(notice[0].title, 'CSC 205 moves to Lecture Hall B for the rest of the semester');
+ const chatId=new URL(inbox[1].link,base).searchParams.get('chat');assert.ok(rows.some(row=>row.id===chatId));
+ const reset=await fetch(base+'/__review-seed',{method:'POST',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify({mode:'empty'})});assert.equal(reset.status,200);
+ assert.deepEqual(await fetch(base+endpoint,{headers:{cookie}}).then(r=>r.json()),[]);
+ const another=await fetch(base);const otherCookie=another.headers.get('set-cookie').split(';')[0];
+ assert.ok((await fetch(base+endpoint,{headers:{cookie:otherCookie}}).then(r=>r.json())).length>=4);
+ const invalid=await fetch(base+'/__review-seed',{method:'POST',headers:{cookie},body:'{"mode":"production"}'});assert.equal(invalid.status,400);
+ const upload=await fetch(base+'/api/media/presign',{method:'POST'});assert.equal(upload.status,503);
+ await fetch(base+'/__review-seed',{method:'POST',headers:{cookie},body:'{"mode":"error"}'});
+ assert.equal((await fetch(base+endpoint,{headers:{cookie}})).status,503);
+});

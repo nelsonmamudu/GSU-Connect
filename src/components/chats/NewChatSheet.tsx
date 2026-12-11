@@ -2,11 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Loader2,
   Megaphone,
-  MessageSquare,
   Search,
   Users,
 } from 'lucide-react';
-import { type AppUser, formatCompactLevelLabel } from '../../types';
+import { type AppUser } from '../../types';
 import { getCachedDmChatId, openOrCreateDmChat } from '../../services/supabaseService';
 import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
@@ -25,6 +24,7 @@ export interface NewChatSheetProps {
   canPostNotice: boolean;
   onOpenCreateGroup: () => void;
   onBrowsePeople: () => void;
+  onFindPeople?: () => void;
   onOpenAnnouncements?: (scope: 'all') => void;
   onSelectChat: (chatId: string) => void;
   onClose: () => void;
@@ -41,6 +41,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
   canPostNotice,
   onOpenCreateGroup,
   onBrowsePeople,
+  onFindPeople,
   onOpenAnnouncements,
   onSelectChat,
   onClose,
@@ -58,13 +59,14 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
       onClose={onClose}
       title="New chat"
     >
-      <label className="mb-3 flex min-h-[46px] items-center gap-2.5 rounded-full bg-fill px-4">
+      <div className="-mx-1">
+      <label className="mb-2.5 flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
         <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
         <input
           type="search"
           value={newChatQuery}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search name or department"
+          placeholder="Search classmates and staff"
           aria-label="Search people to message"
           className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
         />
@@ -72,23 +74,25 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
       {!newChatQuery.trim() && (
         <ListGroup label="Start a conversation">
           <ListRow
-            title="New group"
-            subtitle="Start a private study group, club or community"
+            title={<span className="text-[17px] font-normal">New group</span>}
+            subtitle="Create a community for a faculty, department or set"
             icon={Users}
             tone="green"
+            className="[&_.leading-snug]:leading-[normal]"
             chevron
             wrap
             disabled={newChatBusyUid !== null}
             onClick={onOpenCreateGroup}
           />
           <ListRow
-            title="Find people"
+            title={<span className="text-[17px] font-normal">Find people</span>}
             subtitle="Search classmates and staff, then message them"
             icon={Search}
             tone="blue"
+            className="[&_.leading-snug]:leading-[normal]"
             chevron
             wrap
-            onClick={() => { onClose(); onBrowsePeople(); }}
+            onClick={() => { onClose(); (onFindPeople ?? onBrowsePeople)(); }}
           />
           {canPostNotice && onOpenAnnouncements && (
             <ListRow
@@ -110,7 +114,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
       )}
       {newChatBusyUid && <p role="status" className="mt-3 text-[13px] text-ink-2">Opening conversation…</p>}
 
-      <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">
+      <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-normal uppercase tracking-[0.05em] text-ink-2">
         {newChatQuery.trim() ? 'People' : 'Suggested'}
       </h3>
       {newChatPeople.length === 0 ? (
@@ -131,6 +135,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
           {newChatPeople.map((person, idx) => (
             <button
               key={person.uid}
+              data-person-id={person.uid}
               type="button"
               disabled={newChatBusyUid !== null}
               onClick={async () => {
@@ -160,27 +165,26 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
                   onBusyUidChange(null);
                 }
               }}
-              className={`flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-fill/50 disabled:opacity-60 ${
-                idx > 0 ? 'border-t border-line/60' : ''
+              className={`relative flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-fill/50 disabled:opacity-60 ${
+                idx > 0 ? 'before:absolute before:left-[60px] before:right-0 before:top-0 before:h-px before:bg-line/60' : ''
               }`}
             >
               <UserAvatar
                 name={person.fullName}
                 photoURL={person.photoURL}
                 avatarId={person.avatarId}
-                size="md"
+                size="lg"
                 roundedClass="rounded-full"
               />
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                  <span className="max-w-full break-words text-[16px] font-semibold text-ink">
+                  <span className="max-w-full break-words text-[17px] font-normal leading-[1.2] text-ink">
                     {person.fullName}
                   </span>
-                  <RoleBadge role={person.role} showStudent={false} />
+                  <RoleBadge role={person.role} showStudent={false} compact />
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-                  {person.department} ·{' '}
-                  {formatCompactLevelLabel(person.level, person.is_alumni)}
+                <span className="mt-0.5 block truncate text-[13px] leading-[1.2] text-ink-2">
+                  {person.department}
                 </span>
               </span>
               {newChatBusyUid === person.uid ? (
@@ -188,13 +192,12 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
                   className="h-4 w-4 shrink-0 animate-spin text-brand"
                   aria-hidden="true"
                 />
-              ) : (
-                <MessageSquare className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              )}
+              ) : null}
             </button>
           ))}
         </div>
       )}
+      </div>
     </GlassSheet>
   );
 };

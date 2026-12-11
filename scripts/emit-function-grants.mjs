@@ -26,9 +26,9 @@ import { replayChain, repoRoot, migrationFiles } from '../supabase/tests/chain/r
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(repoRoot, 'supabase', 'access', 'function-grants.json');
-const migrationName = '20261255_public_function_allow_list.sql';
+const migrationName = '20261259_public_function_allow_list.sql';
 const migrationPath = path.join(repoRoot, 'supabase', 'migrations', migrationName);
-const rollbackPath = path.join(repoRoot, 'supabase', 'rollbacks', '20261255_public_function_allow_list_down.sql');
+const rollbackPath = path.join(repoRoot, 'supabase', 'rollbacks', '20261259_public_function_allow_list_down.sql');
 const BEGIN = '-- BEGIN GENERATED ALLOW-LIST';
 const END = '-- END GENERATED ALLOW-LIST';
 
@@ -326,7 +326,7 @@ async function build() {
     generatedBy: 'scripts/emit-function-grants.mjs',
     note:
       'The reviewed allow-list for EXECUTE on public functions. Rendered into ' +
-      'supabase/migrations/20261255_public_function_allow_list.sql. A function that is ' +
+      'supabase/migrations/20261259_public_function_allow_list.sql. A function that is ' +
       'not marked here gets no client grant: that is the point.',
     chain: { migrations: files.length, functions: functions.length },
     rules: {
@@ -394,7 +394,7 @@ function renderMigration(manifest) {
 -- asserts it. Against the live database, which already carries the manual
 -- revokes for the recovery and staff RPCs, it changes nothing.
 --
--- Rollback: supabase/rollbacks/20261251_public_function_allow_list_down.sql,
+-- Rollback: supabase/rollbacks/20261259_public_function_allow_list_down.sql,
 -- which restores the grants the chain produced before this file: authenticated
 -- on ${beforeAuthenticated} functions, anon on ${beforeAnon}.
 

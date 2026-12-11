@@ -88,7 +88,23 @@ describe('custom modal dialog semantics', () => {
       }
     }
 
-    assert.ok(checked >= 15, `expected to audit at least 15 custom scrims, found ${checked}`);
+    // Five attachment dialogs moved to the shared focus-managed GlassSheet.
+    // Audit the remaining custom scrims; assert the replacements separately.
+    assert.ok(checked >= 13, `expected to audit at least 13 remaining custom scrims, found ${checked}`);
     assert.deepEqual(violations, [], violations.join('\n'));
   });
+
+  it('all five attachment dialogs use the shared named modal and no custom scrims', () => {
+    const src = readFileSync('src/components/chats/ChatAttachmentModals.tsx', 'utf8');
+    assert.equal((src.match(/<GlassSheet\b/g) || []).length, 5);
+    assert.doesNotMatch(src, /className=["'][^"']*\bscrim(?:-soft)?\b/);
+    for (const title of ['Create Group Poll', 'Send Photo', 'Send Document', 'Share Campus Event', 'Share GSU Contact']) {
+      assert.ok(src.includes(`title="${title}"`), `missing shared named dialog: ${title}`);
+    }
+    const shared = readFileSync('src/components/ui/Glass.tsx', 'utf8');
+    assert.match(shared, /role="dialog"/);
+    assert.match(shared, /aria-modal="true"/);
+    assert.match(shared, /useDialogFocus\(/);
+  });
+
 });

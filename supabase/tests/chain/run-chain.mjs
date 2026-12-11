@@ -286,7 +286,7 @@ export async function replayChain({ onFile } = {}) {
   // applies in filename order like `supabase db push` does. The snapshot taken
   // just before it is kept: the manifest's `before` column and the rollback
   // describe the state one step earlier, not the allow-listed state.
-  const ALLOW_LIST = '20261255_public_function_allow_list.sql';
+  const ALLOW_LIST = '20261259_public_function_allow_list.sql';
   const files = [
     ...PRELUDE.filter((f) => migrationFiles().includes(f)),
     ...migrationFiles().filter((f) => f >= '20261201'),

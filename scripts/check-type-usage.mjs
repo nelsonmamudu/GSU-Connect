@@ -7,7 +7,9 @@
  *   1. Official notice headlines  -> /* type-allow: official-notice-headline *\/
  *   2. Quoted text of a Whisper   -> /* type-allow: whisper-quote *\/
  *
- * Italic is banned in UI copy and CSS declarations outside @font-face blocks
+ * The supplied Campus free-day serif/italic line has one path/marker-scoped
+ * exception below. It is not a general type-allow or italic escape hatch.
+ * Italic is otherwise banned in UI copy and CSS declarations outside @font-face blocks
  * in src/styles/tokens.css.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -147,10 +149,14 @@ export function auditTypeInSource(rel, raw) {
   const codeLines = code.split('\n');
   codeLines.forEach((line, index) => {
     const lineNo = index + 1;
+    // Literal supplied R.campus exception, not permission for general italic UI.
+    const campusEmpty = rel === 'src/components/CampusView.tsx' &&
+      rawLines[index - 1]?.includes('type-allow: prototype-campus-empty') &&
+      line.includes('font-serif text-[22px] italic leading-tight text-ink');
 
     // 1. font-serif class or var(--font-serif) / font-family: ... serif
     if (/(?<![-\w])font-serif(?![-\w])/.test(line)) {
-      if (!hasTypeAllowMarker(rawLines, index)) {
+      if (!hasTypeAllowMarker(rawLines, index) && !campusEmpty) {
         problems.push(
           `${rel}:${lineNo}  font-serif without /* type-allow: official-notice-headline */ or /* type-allow: whisper-quote */`,
         );
@@ -175,7 +181,7 @@ export function auditTypeInSource(rel, raw) {
       // Ignore @font-face URLs or CSS font-style handled below; in TSX/HTML/CSS catch class tokens.
       const withoutFontStyleProp = line.replace(/font-style\s*:\s*italic/gi, '');
       const withoutFontUrl = withoutFontStyleProp.replace(/url\([^)]*italic[^)]*\)/gi, '');
-      if (/(?<![-\w])(?:[a-z]+:)*italic(?![-\w])/.test(withoutFontUrl)) {
+      if (!campusEmpty && /(?<![-\w])(?:[a-z]+:)*italic(?![-\w])/.test(withoutFontUrl)) {
         problems.push(`${rel}:${lineNo}  italic utility/token is banned by Rule R2`);
       }
     }

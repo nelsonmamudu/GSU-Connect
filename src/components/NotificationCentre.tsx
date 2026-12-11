@@ -1,3 +1,5 @@
+import { matchesNotificationFilter, notificationGroup, notificationTimeLabel, storedNotificationFilter, type NotificationFilter } from '../lib/notificationPresentation';
+import { parseNotificationLink } from '../lib/deepLink';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, BellRing, CheckCheck, Megaphone, MessageSquare, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -7,7 +9,7 @@ import {
   markNotificationsRead,
   type AppNotification,
 } from '../services/notifications';
-import { currentPushState, pushEnable, syncExistingPushToken } from '../lib/push';
+import { syncExistingPushToken } from '../lib/push';
 import { haptic } from '../lib/haptics';
 import type { AppUser } from '../types';
 import { SkeletonRows } from './ui/DataState';
@@ -16,6 +18,7 @@ import { IconTile, type IconTileTone } from './ui/IconTile';
 import { Button } from './ui/Button';
 import { focusRing } from './ui/styles';
 import { topModal } from '../lib/dialogFocus';
+import { GlassSegmented } from './ui/Glass';
 import { ScreenHeader } from './shell/ScreenHeader';
 
 const KIND_META: Record<
@@ -28,29 +31,9 @@ const KIND_META: Record<
   system: { icon: Bell, tone: 'blue' },
 };
 
-type NotificationFilter = 'all' | 'unread' | 'messages' | 'notices';
-
-const FILTERS: { id: NotificationFilter; label: string; match: (n: AppNotification) => boolean }[] = [
-  { id: 'all', label: 'All', match: () => true },
-  { id: 'unread', label: 'Unread', match: (n) => !n.readAt },
-  { id: 'messages', label: 'Messages', match: (n) => n.kind === 'chat' },
-  { id: 'notices', label: 'Notices', match: (n) => n.kind === 'notice' || n.kind === 'moderation' },
+const FILTERS: {id: NotificationFilter; label: string}[] = [
+  {id:'all', label:'All'}, {id:'mentions',label:'Mentions'}, {id:'notices',label:'Notices'},
 ];
-
-function timeLabel(iso: string): string {
-  const then = Date.parse(iso);
-  if (!Number.isFinite(then)) return '';
-  const diff = Date.now() - then;
-  const min = Math.floor(diff / 60_000);
-  if (min < 1) return 'now';
-  if (min < 60) return `${min}m`;
-  const hours = Math.floor(min / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days}d`;
-  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
 
 /**
  * Owns the inbox data + realtime unread count. Exactly one consumer is mounted
@@ -64,7 +47,6 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pushPrompt, setPushPrompt] = useState(currentPushState() === 'default');
   const mounted = useRef(true);
   const generation = useRef(0);
   const requestVersion = useRef(0);
@@ -81,6 +63,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
   }, []);
 
   const refresh = useCallback(async (showSkeleton = false) => {
+    if (readLock.current.size) return;
     const version = ++requestVersion.current;
     const actor = generation.current;
     if (showSkeleton && mounted.current) setLoading(true);
@@ -115,7 +98,7 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
       .channel(`notifications:${uid}:${++notificationChannelSeq}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` },
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` },
         () => {
           void refresh();
         },
@@ -131,60 +114,66 @@ export function useNotifications(uid: string, onOpenLink?: (link: string | null)
       if (document.visibilityState === 'visible') void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    const onOnline = () => { void refresh(); };
+    window.addEventListener('online', onOnline);
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', onOnline); };
   }, [refresh]);
 
   const openItem = useCallback(async (item: AppNotification) => {
-    if (readLock.current.has(item.id) || readLock.current.has('all')) return;
-    readLock.current.add(item.id);
+    if (readLock.current.size) return;
+    readLock.current.add(item.id); setReadBusy(true); setActionNotice(null);
     const actor = generation.current;
-    if (!item.readAt) {
-      try {
-        await markNotificationsRead([item.id]);
+    requestVersion.current += 1;
+    try {
+      if (!item.readAt) {
+        const changed = await markNotificationsRead([item.id]);
         if (!mounted.current || actor !== generation.current) return;
-        requestVersion.current += 1; setLoading(false);
-        const now = new Date().toISOString();
-        setItems(prev => prev.map(n => n.id === item.id ? { ...n, readAt: now } : n));
-        setUnread(n => Math.max(0, n - 1));
-      } catch {
-        if (mounted.current && actor === generation.current) setActionNotice('Could not mark this notification read. You can still open it.');
+        if (changed > 0) {
+          const now = new Date().toISOString();
+          setItems(prev => prev.map(n => n.id === item.id ? { ...n, readAt: now } : n));
+          setUnread(n => Math.max(0, n - 1));
+        }
       }
+    } catch {
+      if (mounted.current && actor === generation.current) setActionNotice('Could not mark this notification read. You can still open it.');
+    } finally {
+      readLock.current.delete(item.id);
+      if (mounted.current && actor === generation.current) { setReadBusy(false); setLoading(false); void refresh(); }
     }
-    readLock.current.delete(item.id);
-    if (mounted.current && actor === generation.current) openLinkRef.current?.(item.link);
-  }, []);
-
-  const retry = useCallback(() => {
-    void refresh(true);
+    if (!mounted.current || actor !== generation.current) return;
+    if (parseNotificationLink(item.link)) openLinkRef.current?.(item.link);
+    else setActionNotice('This notification has no supported destination. Its details are shown here.');
   }, [refresh]);
+
+  const retry = useCallback(() => { void refresh(true); }, [refresh]);
 
   const markAll = useCallback(async () => {
     if (readLock.current.size) return;
     readLock.current.add('all'); setReadBusy(true); setActionNotice(null);
+    requestVersion.current += 1;
     const actor = generation.current;
+    // Only rows visible at submission can be optimistically reconciled. A new
+    // notification arriving during the RPC must not be invented as read.
+    const submitted = new Set(items.filter(n => !n.readAt).map(n => n.id));
     try {
-      await markNotificationsRead();
+      const changed = await markNotificationsRead();
       if (!mounted.current || actor !== generation.current) return;
-      requestVersion.current += 1; setLoading(false);
-      const now = new Date().toISOString();
-      setItems(prev => prev.map(n => ({ ...n, readAt: n.readAt ?? now })));
-      setUnread(0);
+      if (changed > 0) {
+        const now = new Date().toISOString();
+        setItems(prev => prev.map(n => submitted.has(n.id) ? { ...n, readAt: n.readAt ?? now } : n));
+        setUnread(n => Math.max(0, n - changed));
+      }
     } catch {
       if (mounted.current && actor === generation.current) setActionNotice('Could not mark all read. Please try again.');
     } finally {
       readLock.current.delete('all');
-      if (mounted.current && actor === generation.current) setReadBusy(false);
+      if (mounted.current && actor === generation.current) {
+        setReadBusy(false); setLoading(false); void refresh();
+      }
     }
-  }, []);
+  }, [items, refresh]);
 
-  const askForPush = useCallback(async () => {
-    const result = await pushEnable();
-    if (!mounted.current) return;
-    setPushPrompt(!result.ok && currentPushState() === 'default');
-    if (result.ok) await refresh();
-  }, [refresh]);
-
-  return { items, unread, loading, error, readBusy, actionNotice, pushPrompt, refresh, retry, openItem, markAll, askForPush };
+  return { items, unread, loading, error, readBusy, actionNotice, refresh, retry, openItem, markAll };
 }
 
 /**
@@ -235,13 +224,14 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
   onBack,
   onOpenProfile,
 }) => {
-  const { items, unread, loading, error, readBusy, actionNotice, pushPrompt, retry, openItem, markAll, askForPush } =
+  const { items, unread, loading, error, readBusy, actionNotice, retry, openItem, markAll } =
     useNotifications(user.uid, onOpenLink);
-  const [filter, setFilter] = useState<NotificationFilter>('all');
-  const filtered = items.filter((item) => FILTERS.find((f) => f.id === filter)!.match(item));
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayMs = todayStart.getTime();
+  const [filter, setFilter] = useState<NotificationFilter>(() => storedNotificationFilter(user.uid));
+  const filtered = items.filter(item => matchesNotificationFilter(item, filter));
+  const chooseFilter = (next: NotificationFilter) => {
+    setFilter(next);
+    try { sessionStorage.setItem(`gsu_notification_filter_${user.uid}`, next); } catch { /* In-memory selection remains usable. */ }
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -265,89 +255,29 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
         onBack={onBack}
         backLabel="Back"
         actions={
-          unread > 0 ? (
-            <Button
+          <Button
               size="sm"
               variant="secondary"
-              disabled={readBusy}
+              disabled={readBusy || loading || unread === 0}
               onClick={() => void markAll()}
               className="gap-1.5 px-3.5 text-[13px]"
             >
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
               Mark all read
             </Button>
-          ) : undefined
         }
       />
       <div className="mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12">
         {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
-        {pushPrompt && (
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              void askForPush();
-            }}
-            className={`gx-press mb-4 flex w-full items-center gap-3 rounded-[22px] bg-tint-bg p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] ${focusRing}`}
-          >
-            <IconTile icon={BellRing} tone="green" size="lg" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold text-ink">Turn on push</span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
-                Get notices and messages on this device. You can switch it off any time.
-              </span>
-            </span>
-          </button>
-        )}
 
-        {!loading && !error && items.length > 0 && (
-          <div
-            role="tablist"
-            aria-label="Filter notifications"
-            className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {FILTERS.map((f) => {
-              const active = filter === f.id;
-              const count = f.id === 'unread' ? unread : 0;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  tabIndex={active ? 0 : -1}
-                  onKeyDown={event => {
-                    const tabs = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') || []);
-                    const i = tabs.indexOf(event.currentTarget);
-                    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : event.key === 'ArrowRight' ? (i + 1) % tabs.length : event.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : -1;
-                    if (next >= 0) { event.preventDefault(); tabs[next].click(); tabs[next].focus(); tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-                  }}
-                  onClick={() => {
-                    haptic('selection');
-                    setFilter(f.id);
-                  }}
-                  className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors ${focusRing} ${
-                    active ? 'bg-brand-fill text-white' : 'bg-fill text-ink hover:bg-sunken'
-                  }`}
-                >
-                  {f.label}
-                  {count > 0 && (
-                    <span
-                      className={`grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
-                        active ? 'bg-white/25 text-white' : 'bg-brand-fill text-white'
-                      }`}
-                    >
-                      {count > 99 ? '99+' : count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        {!loading && !error && (
+          <GlassSegmented label="Filter notifications" value={filter}
+            items={FILTERS.map(f => ({key:f.id,label:f.label}))}
+            onChange={chooseFilter} className="mb-[14px]" />
         )}
 
         {loading ? (
-          <SkeletonRows label="Loading notifications…" rows={5} className="-mx-4" />
+          <SkeletonRows label="Loading notifications…" rows={4} className="-mx-4" />
         ) : error ? (
           <StateBlock
             kind="error"
@@ -359,29 +289,19 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
         ) : items.length === 0 ? (
           <StateBlock
             icon={Bell}
-            title="Nothing yet"
-            body="Notices and messages addressed to you will appear here."
+            title="No notifications yet"
+            body="When classmates and lecturers reach out, you’ll see it here."
           />
         ) : filtered.length === 0 ? (
           <StateBlock
-            icon={filter === 'unread' ? CheckCheck : Bell}
-            title={filter === 'unread' ? 'All caught up' : 'Nothing here yet'}
-            body={
-              filter === 'unread'
-                ? 'You have read every notification.'
-                : filter === 'messages'
-                  ? 'Mentions and messages addressed to you will appear here.'
-                  : 'Campus notices and moderation updates will appear here.'
-            }
+            icon={Bell}
+            title="Nothing here"
+            body="Mentions and notices will show up here."
           />
         ) : (
           <div className="space-y-6">
             {(['Today', 'Earlier'] as const).map((group) => {
-              const grouped = filtered.filter((item) =>
-                group === 'Today'
-                  ? Date.parse(item.createdAt) >= todayMs
-                  : Date.parse(item.createdAt) < todayMs,
-              );
+              const grouped = filtered.filter(item => notificationGroup(item.createdAt) === group);
               if (grouped.length === 0) return null;
               return (
                 <section key={group} aria-label={`${group} notifications`}>
@@ -393,42 +313,30 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
                       const meta = KIND_META[item.kind] ?? KIND_META.system;
                       const isUnread = !item.readAt;
                       return (
-                        <li key={item.id} className={isUnread ? 'bg-tint-bg/50' : undefined}>
+                        <li key={item.id}>
                           <button
                             type="button"
+                            disabled={readBusy}
                             onClick={() => {
                               haptic('light');
                               void openItem(item);
                             }}
-                            className={`gx-list-row cursor-pointer items-start ${focusRing}`}
+                            className={`gx-list-row cursor-pointer items-center disabled:opacity-60 ${focusRing}`}
                             style={{ '--row-sep-left': '72px' } as React.CSSProperties}
                           >
                             <IconTile icon={meta.icon} tone={meta.tone} size="lg" />
                             <span className="min-w-0 flex-1">
-                              <span className="flex items-baseline justify-between gap-2">
-                                <span
-                                  className={`line-clamp-2 text-[16px] leading-snug ${
-                                    isUnread ? 'font-semibold text-ink' : 'font-medium text-ink'
-                                  }`}
-                                >
-                                  {item.title}
-                                </span>
-                                <span className="shrink-0 text-[12px] tabular-nums text-ink-3">
-                                  {timeLabel(item.createdAt)}
-                                </span>
-                              </span>
+                              <span className="block text-[15px] font-semibold leading-[1.25] text-ink">{item.title}</span>
                               {item.body && (
-                                <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-ink-2">
+                                <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
                                   {item.body}
                                 </span>
                               )}
                             </span>
-                            {isUnread && (
-                              <span
-                                aria-label="Unread"
-                                className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"
-                              />
-                            )}
+                            <span className="flex shrink-0 flex-col items-end gap-1.5">
+                              <span className="text-[12px] tabular-nums text-ink-2">{notificationTimeLabel(item.createdAt)}</span>
+                              {isUnread && <span aria-label="Unread" className="h-[9px] w-[9px] rounded-full bg-brand-fill" />}
+                            </span>
                           </button>
                         </li>
                       );
@@ -439,6 +347,8 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
             })}
           </div>
         )}
+        {filter === 'mentions' && !loading && !error && <p className="mt-4 text-[13px] leading-snug text-ink-2">Message and post activity. Tagged mentions are not separately identified.</p>}
+        {items.length >= 30 && <p className="mt-4 text-[13px] text-ink-2">Showing the latest 30 notifications. Older notifications are not loaded.</p>}
       </div>
     </>
   );

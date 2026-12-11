@@ -27,6 +27,7 @@ async function launchApp(t, handler) {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH});
   t.after(() => browser.close());
   const page = await browser.newPage({viewport: {width: 360, height: 640}, serviceWorkers: 'block'});
+  page.setDefaultTimeout(12000);
   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   return {page, base: `http://127.0.0.1:${server.httpServer.address().port}`};
 }
@@ -63,8 +64,9 @@ test('Create group opens the new chat (blank-screen regression): the syncing pla
   await signIn(page, base);
 
   await page.getByRole('button', {name: 'New group'}).first().click();
-  await page.locator('#groupNameInput').fill('Regression Probe Group');
-  await page.getByRole('dialog').getByRole('button', {name: 'Create', exact: true}).click();
+  await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').fill('Regression Probe Group');
+  await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click();
+  await page.getByRole('region', {name: 'New group', exact: true}).getByRole('button', {name: 'Create', exact: true}).click();
 
   // The pane must never be a blank canvas or the "pick up a conversation" copy.
   await page.getByText('Opening conversation…').waitFor({state: 'visible', timeout: 2500});
@@ -85,14 +87,15 @@ test('Offline create surfaces the friendly message, not the raw exception, and k
   await signIn(page, base);
 
   await page.getByRole('button', {name: 'New group'}).first().click();
-  await page.locator('#groupNameInput').fill('Offline Failure Group');
+  await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').fill('Offline Failure Group');
+  await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click();
   await page.context().setOffline(true);
-  await page.getByRole('dialog').getByRole('button', {name: 'Create', exact: true}).click();
+  await page.getByRole('region', {name: 'New group', exact: true}).getByRole('button', {name: 'Create', exact: true}).click();
 
   const alert = page.getByRole('alert');
   await alert.waitFor({state: 'visible', timeout: 5000});
   assert.equal((await alert.textContent()).trim(), 'You appear to be offline. Check your connection and try again.');
-  assert.equal(await page.locator('#groupNameInput').inputValue(), 'Offline Failure Group', 'the draft is kept when creation fails offline');
+  assert.equal(await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').inputValue(), 'Offline Failure Group', 'the draft is kept when creation fails offline');
   await page.context().setOffline(false);
 });
 
@@ -102,28 +105,28 @@ test('Unsaved Create-group draft (name + selected member) restores on reopen and
   await signIn(page, base);
 
   await page.getByRole('button', {name: 'New group'}).first().click();
-  await page.locator('#groupNameInput').fill('Half Conceived Squad');
+  await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').fill('Half Conceived Squad');
   await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog').waitFor({state: 'detached', timeout: 3000}).catch(() => undefined);
+  await page.getByRole('region', {name: 'New group', exact: true}).waitFor({state: 'hidden'});
   await page.waitForTimeout(300);
 
   await page.getByRole('button', {name: 'New group'}).first().click({timeout: 8000});
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('#groupNameInput').inputValue(), 'Half Conceived Squad');
+  assert.equal(await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').inputValue(), 'Half Conceived Squad');
   assert.equal(
     await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).getAttribute('aria-pressed'),
     'true',
     'the selected member is restored too',
   );
 
-  await page.getByRole('dialog').getByRole('button', {name: 'Create', exact: true}).click();
+  await page.getByRole('region', {name: 'New group', exact: true}).getByRole('button', {name: 'Create', exact: true}).click();
   // Creating the group opens it — go back to the list first, like a user would.
   await page.getByRole('button', {name: 'Back to chats'}).click();
   await page.waitForTimeout(600);
   await page.getByRole('button', {name: 'New group'}).first().click();
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('#groupNameInput').inputValue(), '', 'the draft clears once the group exists');
+  assert.equal(await page.getByRole('region', {name: 'New group', exact: true}).getByLabel('Group Name').inputValue(), '', 'the draft clears once the group exists');
   assert.equal(
     await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).getAttribute('aria-pressed'),
     'false',
@@ -152,9 +155,9 @@ test('Mute and pin persist across a reload; pin targets the row that was long-pr
 
   // Pin CSC 205 via the long-press sheet, and check WHICH row it pinned.
   await settledLongPress(page, 'CSC 205 Study Group');
-  const sheetTitle = await page.getByRole('dialog').first().textContent();
+  const sheetTitle = await page.getByRole('dialog').first().getAttribute('aria-label');
   assert.match(sheetTitle, /CSC 205 Study Group/, 'the sheet belongs to the pressed row');
-  await page.getByRole('button', {name: 'Pin to top'}).click();
+  await page.getByRole('button', {name: 'Pin', exact: true}).click();
   await page.waitForTimeout(1200);
   assert.equal(state.chatMembers.find((m) => m.chat_id === C5).is_pinned, true, 'the pressed row is pinned');
   assert.equal(state.chatMembers.find((m) => m.chat_id === C2).is_pinned, false, 'the adjacent row is untouched');
@@ -244,7 +247,7 @@ test('Offline pill appears when the browser goes offline and clears on reconnect
   await page.getByText(/You're offline/).waitFor({state: 'detached', timeout: 5000});
 });
 
-test('Delete chat: Cancel keeps the row; confirm removes it; Archived restore brings it back', async (t) => {
+test('Delete chat: Cancel keeps the row; confirmation hides without archiving or erasing messages, including after reload', async (t) => {
   const {handler} = chatsDouble();
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
@@ -260,25 +263,28 @@ test('Delete chat: Cancel keeps the row; confirm removes it; Archived restore br
   );
   await page.keyboard.press('Enter');
   await page.getByRole('dialog', {name: /Ibrahim Sani/}).waitFor({state: 'visible'});
-  await page.getByRole('button', {name: 'Delete chat', exact: true}).click();
+  await page.getByRole('button', {name: 'Delete', exact: true}).click();
   await page.getByRole('dialog', {name: /Delete this chat/}).getByRole('button', {name: 'Cancel'}).click();
-  await page.keyboard.press('Escape'); // options sheet is still open above the list
+  assert.equal(await page.getByRole('dialog').count(), 0, 'Cancel leaves no stacked options sheet');
   await page.waitForTimeout(400);
   assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 1, 'Cancel keeps the row');
 
-  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).click();
+  // Original A exposes row actions by long-press; the additional options
+  // control appears on keyboard focus rather than taking space from previews.
+  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).focus();
+  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).press('Enter');
   await page.getByRole('dialog', {name: /Ibrahim Sani/}).waitFor({state: 'visible'});
-  await page.getByRole('button', {name: 'Delete chat', exact: true}).click();
+  await page.getByRole('button', {name: 'Delete', exact: true}).click();
   await page.getByRole('dialog', {name: /Delete this chat/}).getByRole('button', {name: 'Delete chat'}).click();
   await page.waitForTimeout(800);
   assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 0, 'Confirm removes the row');
 
-  await page.getByRole('button', {name: /^Archived/}).click();
-  await page.waitForTimeout(400);
-  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).click();
-  await page.getByRole('button', {name: 'Move out of Archived'}).click();
-  await page.waitForTimeout(800);
-  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 1, 'Archived restore brings the row back');
+  assert.equal(await page.getByRole('button', {name: /^Archived/}).count(), 0, 'Delete is not Archive');
+  await page.reload(); await page.getByRole('button', {name: 'Chats', exact: true}).first().click();
+  await page.waitForTimeout(1800);
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 0, 'device-local deletion persists');
+  assert.equal(await page.getByRole('button', {name: /^Archived/}).count(), 0);
+
 });
 
 test('New chat: search and start a DM lands in the thread', async (t) => {
@@ -293,7 +299,7 @@ test('New chat: search and start a DM lands in the thread', async (t) => {
   await page.getByRole('button', {name: 'Open info for Ibrahim Sani'}).waitFor({state: 'visible', timeout: 8000});
 });
 
-test('Android back closes the New chat, Create group and row-options sheets', async (t) => {
+test('Android back closes New chat, the New group push and row options', async (t) => {
   const {handler} = chatsDouble();
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
@@ -311,12 +317,177 @@ test('Android back closes the New chat, Create group and row-options sheets', as
 
   await page.getByRole('button', {name: 'New group'}).first().click();
   await page.getByRole('group', {name: 'Available members'}).getByRole('button', {name: /Ibrahim Sani/}).click(); // member-invite path
-  await openSheet('New group');
+  await page.getByRole('region', {name: 'New group', exact: true}).waitFor();
   assert.equal(await pressBack(), true);
-  await sheet(/New group/i).waitFor({state: 'detached', timeout: 3000});
+  await page.getByRole('region', {name: 'New group', exact: true}).waitFor({state: 'hidden'});
 
-  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).click();
+  // Original A exposes row actions by long-press; the additional options
+  // control appears on keyboard focus rather than taking space from previews.
+  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).focus();
+  await page.getByRole('button', {name: 'Conversation options for Ibrahim Sani'}).press('Enter');
   await openSheet('Ibrahim Sani');
   assert.equal(await pressBack(), true);
   await sheet(/Ibrahim Sani/).waitFor({state: 'detached', timeout: 3000});
+});
+
+async function openOptions(page, name) {
+  const button = page.getByRole('button', {name: `Conversation options for ${name}`, exact: true});
+  await button.focus(); await button.press('Enter');
+  return page.getByRole('dialog', {name: `Conversation options for ${name}`, exact: true});
+}
+
+test('Context menu matches source order, stays in viewport, traps focus and dismisses without opening a thread', async t => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  const menu = await openOptions(page, 'Ibrahim Sani');
+  assert.deepEqual(await menu.getByRole('button').allTextContents(), ['Pin', 'Mark as read', 'Mute', 'Archive', 'Delete']);
+  const box = await menu.boundingBox();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 360 && box.y + box.height <= 640);
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    assert.equal(await menu.evaluate(el => el.contains(document.activeElement)), true);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await page.getByRole('button', {name: 'Back to chats', exact: true}).count(), 0);
+});
+
+test('Mark read never opens the thread; unread reminder persists and clears when actually opened', async t => {
+  const {state, handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  const read = await openOptions(page, 'Ibrahim Sani');
+  await read.getByRole('button', {name: 'Mark as read', exact: true}).click();
+  await page.getByText('Marked as read.', {exact: true}).waitFor();
+  assert.equal(await page.getByRole('button', {name: 'Back to chats', exact: true}).count(), 0);
+  assert.equal(state.chatMembers.find(m => m.user_id === 'u-me' && m.chat_id.endsWith('c3')).unread_count, 0);
+  let menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Mark as unread', exact: true}).click();
+  await page.getByText('Marked as unread on this device. Read receipts are unchanged.', {exact: true}).waitFor();
+  assert.equal(await rowButton(page, 'Ibrahim Sani').getByLabel('1 unread message', {exact: true}).count(), 1);
+  await page.reload(); await page.getByRole('button', {name: 'Chats', exact: true}).first().click();
+  await page.waitForTimeout(1800);
+  menu = await openOptions(page, 'Ibrahim Sani');
+  assert.equal(await menu.getByRole('button', {name: 'Mark as read', exact: true}).count(), 1);
+  await page.keyboard.press('Escape');
+  await rowButton(page, 'Ibrahim Sani').click();
+  await page.getByRole('button', {name: 'Back to chats', exact: true}).click();
+  menu = await openOptions(page, 'Ibrahim Sani');
+  assert.equal(await menu.getByRole('button', {name: 'Mark as unread', exact: true}).count(), 1);
+});
+
+test('Read write failure keeps unread state and offers a working retry without a false local receipt', async t => {
+  const {state, handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  state.preferencesError = 'Read write rejected';
+  let menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Mark as read', exact: true}).click();
+  await page.getByText('Could not mark this chat as read. Try again.', {exact: true}).waitFor();
+  const reads = await page.evaluate(() => JSON.parse(localStorage.getItem('gsu_chat_reads_u-me') || '{}'));
+  assert.equal(Object.keys(reads).some(id => id.endsWith('c3')), false);
+  menu = await openOptions(page, 'Ibrahim Sani');
+  assert.equal(await menu.getByRole('button', {name: 'Mark as read', exact: true}).count(), 1);
+  await page.keyboard.press('Escape'); state.preferencesError = null;
+  menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Mark as read', exact: true}).click();
+  await page.getByText('Marked as read.', {exact: true}).waitFor();
+});
+
+test('Archive persists separately and restores; delete confirmation Back does not leave a second overlay', async t => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  let menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Archive', exact: true}).click();
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 0);
+  await page.reload(); await page.getByRole('button', {name: 'Chats', exact: true}).first().click();
+  await page.getByRole('button', {name: /^Archived/}).click();
+  menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Unarchive', exact: true}).click();
+  await page.getByRole('button', {name: /^Archived/}).waitFor({state: 'detached'});
+  // Archive panel may now be empty; All returns to the primary list.
+  const close = page.getByRole('button', {name: /Back to chats|All chats/i});
+  if (await close.count()) await close.first().click();
+  // The archived list lives in a sheet; Escape closes it if still mounted.
+  await page.keyboard.press('Escape');
+  menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Delete', exact: true}).click();
+  await page.getByRole('dialog', {name: 'Delete this chat?', exact: true}).waitFor();
+  assert.equal(await page.getByRole('dialog').count(), 1);
+  assert.equal(await page.evaluate(async () => (await import('/src/lib/backButton.ts')).runBackHandlers()), true);
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 1);
+});
+
+test('Storage failure warns instead of pretending Archive is saved', async t => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key.startsWith('gsu_conversation_list_')) throw new DOMException('Quota full', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  const menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Archive', exact: true}).click();
+  await page.getByText(/This change could not be saved and may reset after reload/).waitFor();
+  assert.equal(await rowButton(page, 'Ibrahim Sani').count(), 0);
+});
+
+test('Delete a pinned class removes both row and rail, without changing server membership or messages', async t => {
+  const {state, handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  const membersBefore = JSON.stringify(state.chatMembers), messagesBefore = JSON.stringify(state.messages);
+  const menu = await openOptions(page, '200L Environmental Management');
+  await menu.getByRole('button', {name: 'Delete', exact: true}).click();
+  await page.getByRole('dialog', {name: 'Delete this chat?', exact: true}).getByRole('button', {name: 'Delete chat', exact: true}).click();
+  assert.equal(await rowButton(page, '200L Environmental Management').count(), 0);
+  assert.equal(await page.getByRole('button', {name: /^Room: 200L/}).count(), 0);
+  assert.equal(JSON.stringify(state.chatMembers), membersBefore);
+  assert.equal(JSON.stringify(state.messages), messagesBefore);
+});
+
+test('Pin and mute reject duplicate synchronous taps, recover from errors, and do not claim timed mute', async t => {
+  const {state, handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await signIn(page, base);
+  state.preferencesDelayMs = 300;
+  const requests = [];
+  page.on('request', req => { if(req.method() === 'PATCH' && req.url().includes('/chat_members')) requests.push(req.postDataJSON()); });
+  let menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Pin', exact: true}).evaluate(el => { el.click(); el.click(); });
+  await page.getByText('Pinned to top.', {exact: true}).waitFor();
+  assert.equal(requests.filter(body => 'is_pinned' in body).length, 1);
+  state.preferencesError = 'Preference rejected';
+  menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Mute', exact: true}).click();
+  await page.getByText('Preference rejected', {exact: true}).waitFor();
+  assert.equal(await rowButton(page, 'Ibrahim Sani').getByLabel('Muted', {exact:true}).count(), 0);
+  state.preferencesError = null;
+  menu = await openOptions(page, 'Ibrahim Sani');
+  await menu.getByRole('button', {name: 'Mute', exact: true}).evaluate(el => { el.click(); el.click(); });
+  await page.getByText('Chat muted until you unmute it.', {exact: true}).waitFor();
+  assert.equal(requests.filter(body => 'muted' in body).length, 2, 'one failed plus one accepted request, never duplicate writes');
+  assert.equal(await page.getByText(/\b8 hours\b/i).count(), 0);
+});
+
+test('Dark large-text narrow landscape menu scrolls inside viewport and confirmation Escape is safe', async t => {
+  const {handler} = chatsDouble();
+  const {page, base} = await launchApp(t, handler);
+  await page.setViewportSize({width: 568, height: 320});
+  await page.addInitScript(() => {localStorage.setItem('gsu_theme','dark');localStorage.setItem('gsu_text_scale_v1','1.25');});
+  await signIn(page, base);
+  const menu = await openOptions(page, 'Ibrahim Sani');
+  const box = await menu.boundingBox();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 568 && box.y + box.height <= 320);
+  await menu.getByRole('button', {name: 'Delete', exact:true}).click();
+  await page.getByRole('dialog', {name:'Delete this chat?',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(),0);
+  assert.equal(await rowButton(page,'Ibrahim Sani').count(),1);
 });

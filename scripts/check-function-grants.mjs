@@ -34,7 +34,7 @@ const ALLOW_LIST = '20261255_public_function_allow_list.sql';
 // 20261225 is the file that caused this class of bug; it is already applied and
 // stays in the tree as the record, so its dynamic grant is acknowledged rather
 // than rewritten.
-const LEGACY_DYNAMIC = new Set([ALLOW_LIST, '20261225_anon_execute_lockdown.sql']);
+const LEGACY_DYNAMIC = new Set([ALLOW_LIST, '20261259_public_function_allow_list.sql', '20261225_anon_execute_lockdown.sql']);
 
 const byName = new Map();
 for (const fn of manifest.functions) {

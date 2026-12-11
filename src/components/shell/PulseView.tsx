@@ -52,6 +52,7 @@ interface PulseViewProps {
   onOpenNotice: (noticeId: string | null) => void;
   onOpenCalendar: () => void;
   onExplore: () => void;
+  onOpenOwnProfile?: () => void;
   /** Final §7.3: tapping a signed post pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
   /** Keeps the feed's own post list in sync after a like. */
@@ -84,6 +85,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
   onOpenNotice,
   onOpenCalendar,
   onExplore: _onExplore,
+  onOpenOwnProfile,
   onOpenPost,
   onPostUpvoteChange,
   onToggleRsvp,
@@ -175,26 +177,8 @@ export const PulseView: React.FC<PulseViewProps> = ({
         n.targetDepartment === currentUser.department ||
         n.audienceKind === 'school',
     );
-    return mine.length > 0 ? mine : approvedNotices;
+    return mine;
   }, [approvedNotices, segment, currentUser.department]);
-
-  /**
-   * The next class worth telling someone about, for the card that sits under the
-   * Pulse title.
-   *
-   * The prototype leads the feed with one line from the timetable — the class,
-   * and the thing that changed about it — because that is the single most urgent
-   * fact on a Monday morning, and it was previously only reachable a tab away.
-   * Personal study blocks are excluded: they are self-set, so "the venue
-   * changed" can never be true of one.
-   */
-  const nextUp = useMemo(() => {
-    const today = localDateKey();
-    const ahead = sortEventsChronologically(
-      calendarEvents.filter((event) => !event.personal && event.date >= today),
-    );
-    return ahead[0] ?? null;
-  }, [calendarEvents]);
 
   const upcomingEvents = useMemo(() => {
     const today = localDateKey();
@@ -250,40 +234,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
 
   return (
     <div className="mx-auto w-full max-w-[720px]">
-      {nextUp && (
-        <button
-          type="button"
-          onClick={() => {
-            haptic('light');
-            onOpenCalendar();
-          }}
-          className="gx-press mb-3 flex w-full items-center gap-3 rounded-[22px] border border-line/70 bg-surface p-3 text-left shadow-resting"
-        >
-          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-brand-soft">
-            <CalendarDays className="h-5 w-5 text-brand-ink" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold leading-snug text-ink">
-              <span className="line-clamp-1">
-                {nextUp.courseCode ? `${nextUp.courseCode} · ` : ''}
-                {nextUp.title}
-              </span>
-            </span>
-            <span className="mt-0.5 block truncate text-[13px] leading-snug text-ink-3">
-              {nextUp.date === localDateKey()
-                ? `Today · ${formatTime12(nextUp.startTime)}`
-                : `${new Date(`${nextUp.date}T00:00:00`).toLocaleDateString('en-GB', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                  })} · ${formatTime12(nextUp.startTime)}`}
-              {nextUp.venue ? ` · ${nextUp.venue}` : ''}
-            </span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
-        </button>
-      )}
-
       {liveRadarChat && liveRadarChat.radarStatus && (
         <button
           type="button"
@@ -351,6 +301,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           room="anonymous"
           authorDirectory={approvedUsers}
           hideScopeSwitcher
+          onOpenOwnProfile={onOpenOwnProfile}
           onOpenPost={onOpenPost}
           onPostUpvoteChange={onPostUpvoteChange}
           chats={chats}
@@ -364,10 +315,11 @@ export const PulseView: React.FC<PulseViewProps> = ({
           loadingMore={loadingMoreConfessions}
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
-          room="named"
+          room={segment === 'my-dept' ? 'named' : 'all'}
           deptOnly={segment === 'my-dept'}
           authorDirectory={approvedUsers}
           hideScopeSwitcher
+          onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}
           onOpenPost={onOpenPost}
           onPostUpvoteChange={onPostUpvoteChange}
@@ -425,7 +377,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       aria-label={`Read notice: ${notice.title}`}
     >
       {/* type-allow: official-notice-headline */}
-      <h3 className="font-serif text-[22px] font-bold leading-[1.18] text-ink">{notice.title}</h3>
+      <h3 className="font-serif text-[22px] font-bold leading-[1.18] [text-wrap:wrap] text-ink">{notice.title}</h3>
     </button>
     <p className="mt-1 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
     <div className="mt-3 flex items-center justify-between gap-2">
@@ -465,12 +417,12 @@ const EventSlot: React.FC<{
   const toggle = async () => {
     if (busy) return;
     haptic('light');
-    const next = !going;
-    setGoing(next);
     if (!onToggleRsvp) {
-      setNote(next ? 'RSVP confirmed · added to Calendar' : 'RSVP cancelled');
+      setNote('RSVP is unavailable here. Open Calendar to try again.');
       return;
     }
+    const next = !going;
+    setGoing(next);
     setBusy(true);
     try {
       const confirmed = await onToggleRsvp(event.id);

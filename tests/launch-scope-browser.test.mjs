@@ -31,7 +31,7 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       // The feed is only mounted in this synthetic fixture, not in the app shell.
       // §07: Pulse rooms lock identity to signed posts — no anonymous switch inside them.
       await page.getByRole('button',{name:'Fixture hidden feed'}).click();
-      await page.getByRole('button',{name:/What’s happening on campus\?/}).click();
+      await page.getByRole('button',{name:/What's happening on campus\?/}).click();
       const signedComposer=page.getByRole('dialog',{name:'New post'});
       await signedComposer.waitFor();
       await signedComposer.getByText(/Posting to everyone at GSU/).waitFor({state:'visible'});
@@ -44,7 +44,7 @@ test('launch-scope profile actions and hidden feed on mobile and desktop', async
       // (honoring "posted with your name"), and switching to anonymous swaps every
       // label and shows the whisper privacy + founder-lookup disclosures.
       await page.getByRole('button',{name:'Fixture combined feed'}).click();
-      await page.getByRole('button',{name:/What’s happening on campus\?/}).click();
+      await page.getByRole('button',{name:/What's happening on campus\?/}).click();
       const combinedSigned=page.getByRole('dialog',{name:'New post'});
       await combinedSigned.waitFor();
       await combinedSigned.getByRole('button',{name:'Switch to anonymous whisper'}).click();

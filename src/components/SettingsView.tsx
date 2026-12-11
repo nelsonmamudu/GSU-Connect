@@ -1392,6 +1392,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         </section>
 
         <section>
+          <GroupLabel>Encryption &amp; privacy</GroupLabel>
+          <ListGroup plain>
+            <p className="px-4 py-3.5 text-[14px] leading-relaxed text-ink-2">This chat does not use end-to-end encryption. Access follows the room’s membership and GSU moderation permissions. Campus and class rooms may be available automatically to eligible approved members. Reports are private and reviewed by authorised moderators.</p>
+          </ListGroup>
+        </section>
+        <section>
           <GroupLabel>Account access</GroupLabel>
           <ListGroup plain>
             {permissionsList.map((line) => (
@@ -1799,7 +1805,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               kind="empty"
               icon={Star}
               title="No starred messages"
-              body="Open a message menu in any chat and tap Star to keep it here."
+              body="Long-press a message and tap Star."
             />
           ) : (
             <ListGroup plain>

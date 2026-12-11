@@ -53,6 +53,13 @@ test('check:type rejects unapproved font-serif and italic, and accepts valid typ
   assert.equal(bogusAllow.length, 1);
 });
 
+test('literal Campus free-day serif/italic exception cannot escape its component and marker', () => {
+  const source='{/* type-allow: prototype-campus-empty */}\n<p className="font-serif text-[22px] italic leading-tight text-ink">A free day.</p>';
+  assert.deepEqual(auditTypeInSource('src/components/CampusView.tsx',source),[]);
+  assert.equal(auditTypeInSource('src/components/Sample.tsx',source).length,2);
+  assert.equal(auditTypeInSource('src/components/CampusView.tsx',source.split('\n')[1]).length,2);
+});
+
 test('check:emoji passes on current workspace', () => {
   assert.deepEqual(scanWorkspaceForEmojiUsage(), []);
 });

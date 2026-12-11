@@ -33,16 +33,18 @@ test('index.css never flattens glass tokens or floating glass surfaces to opaque
   }
 });
 
-test('Final §5: segmented track is solid iOS --fill (not blurred glass) with an 11px lifted thumb', () => {
+test('Final §5: segmented track is Original A solid 36px visual --fill track, 32px thumb and 44px targets', () => {
   const glass = stripComments(read('src/styles/glass.css'));
   assert.doesNotMatch(glass, /\.gx-seg\b/, 'Final segmented control stays solid paint, outside glass.css');
 
   const css = stripComments(read('src/index.css'));
   const track = css.match(/\.gx-seg\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(track, /background:\s*var\(--fill\);/);
-  assert.match(track, /border-radius:\s*14px;/);
+  const material = css.match(/\.gx-seg::before\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(material, /background:\s*var\(--fill\);/);
+  assert.match(material, /inset:\s*4px 0/);
+  assert.match(track, /border-radius:\s*12px;/);
   const thumb = css.match(/\.gx-seg-thumb\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(thumb, /border-radius:\s*11px;/);
+  assert.match(thumb, /border-radius:\s*10px;/);
 });
 
 test('every low-perf fallback selector stays scoped to html[data-perf="low"]', () => {

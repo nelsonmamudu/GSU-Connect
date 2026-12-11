@@ -22,7 +22,7 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
   const message=page=>page.getByRole('textbox',{name:'Message',exact:true});
   const bubble=(page,id)=>page.locator(`[data-chat-bubble="${id}"]`);
-  const attach=page=>page.getByRole('button',{name:'Attach photo, document, poll, event or contact',exact:true});
+  const attach=page=>page.getByRole('button',{name:'Attach',exact:true});
   async function openDm(page,name='Ibrahim Sani'){
     await page.locator('button[class*="min-h-[76px]"]',{hasText:name}).first().click();
     await page.getByRole('button',{name:`Open info for ${name}`,exact:true}).waitFor();
@@ -74,7 +74,7 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
       await field.fill('');
       await attach(page).click();const tray=page.getByRole('dialog',{name:'Attach',exact:true});await tray.waitFor();
       const items=tray.getByRole('group',{name:'Attach to message'}).getByRole('button');
-      assert.equal(await items.count(),5,'DM has real Photo/Camera/File/Event/Contact, no group-only poll or fake location');
+      assert.deepEqual(await items.allTextContents(),['Photo','Camera','File','Poll','Location','Contact'],'source grid; unsupported capabilities explain restrictions rather than fake a send');
       const boxes=await items.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}));
       assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));assert.ok(Math.abs(boxes[0].y-boxes[2].y)<1&&boxes[3].y>boxes[0].y,'three-column grid');
       await shot(page,`attach-${settings.width}${settings.dark?'-dark-xl':''}`);
@@ -200,8 +200,8 @@ test('thread fidelity: messages, composer, attachments and actions',async t=>{
     assert.equal(await menu.getByRole('button',{name:'Edit message',exact:true}).count(),0);
     await menu.getByRole('button',{name:'React with Heart',exact:true}).click();
     await waitForState(page,()=>Boolean(state.messages.find(m=>m.id==='m3').reactions?.['u-me']));
-    await page.keyboard.press('Escape');
-    menu=await actions(page,'m3');await menu.getByRole('button',{name:'Save message',exact:true}).click();
+    await menu.waitFor({state:'detached'});
+    menu=await actions(page,'m3');await menu.getByRole('button',{name:'Star',exact:true}).click();
     await waitForState(page,()=>state.messages.find(m=>m.id==='m3').starred_by?.includes('u-me'));
     menu=await actions(page,'m4');assert.equal(await menu.getByRole('button',{name:'Edit message',exact:true}).count(),0,'expired edit hidden');await page.keyboard.press('Escape');
     menu=await actions(page,'m-edit');assert.equal(await menu.getByRole('button',{name:'Edit message',exact:true}).count(),1);assert.equal(await menu.getByRole('button',{name:'Delete for everyone',exact:true}).count(),1);

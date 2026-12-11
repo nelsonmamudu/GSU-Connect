@@ -2,7 +2,9 @@
 
 `function-grants.json` is the reviewed allow-list for `EXECUTE` on the functions
 in `public`. It is generated from the composed migration chain, and it is applied
-by `supabase/migrations/20261255_public_function_allow_list.sql`.
+by the append-only `supabase/migrations/20261259_public_function_allow_list.sql`
+refresh, after `20261258_chat_safety_actions.sql`. The original
+`20261255_public_function_allow_list.sql` and rollback are preserved unchanged.
 
 ## Why this exists
 

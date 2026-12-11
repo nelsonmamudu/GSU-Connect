@@ -19,11 +19,11 @@ const manifest = JSON.parse(
   readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants.json'), 'utf8')
 );
 const migration = readFileSync(
-  path.join(repoRoot, 'supabase', 'migrations', '20261255_public_function_allow_list.sql'),
+  path.join(repoRoot, 'supabase', 'migrations', '20261259_public_function_allow_list.sql'),
   'utf8'
 );
 const rollback = readFileSync(
-  path.join(repoRoot, 'supabase', 'rollbacks', '20261255_public_function_allow_list_down.sql'),
+  path.join(repoRoot, 'supabase', 'rollbacks', '20261259_public_function_allow_list_down.sql'),
   'utf8'
 );
 
@@ -69,7 +69,7 @@ export async function testFunctionGrants() {
   );
 
   // The chain as it stood before the allow-list. Anything here that the
-  // manifest does not allow is what 20261255 corrects — printed with the file
+  // manifest does not allow is what 20261259 corrects — printed with the file
   // that introduced it, so the list is auditable rather than a number.
   const preFixDrift = unexpectedGrants(history, before, allowed);
   if (preFixDrift.length) {
@@ -111,7 +111,7 @@ export async function testFunctionGrants() {
 
   // After the allow-list, nothing outside the manifest may remain. If this ever
   // trips, the same attribution names the migration that granted it.
-  const postFixDrift = unexpectedGrants(history.concat([{ file: '20261255_public_function_allow_list.sql', changes: [] }]), after, allowed);
+  const postFixDrift = unexpectedGrants(history.concat([{ file: '20261259_public_function_allow_list.sql', changes: [] }]), after, allowed);
   assert.deepEqual(
     postFixDrift.map((e) => `${e.signature} ${e.role} (first granted by ${e.file})`),
     [],

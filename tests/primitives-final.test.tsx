@@ -75,7 +75,7 @@ test('Chip: green+white when selected, hairline surface at rest, optional count 
   assert.match(sel, /#ffffff|#fff\b/i);
 });
 
-test('Segmented & sheet: solid 14px track, 11px thumb, full-width centred grabber, 110pt dismiss', () => {
+test('Segmented & sheet: Original A 12px track, 10px thumb, full-width centred grabber, 110pt dismiss', () => {
   const glass = read('src/components/ui/Glass.tsx');
   const segMarkup = glass.match(/className=\{`gx-seg relative \$\{className\}`\}/);
   assert.ok(segMarkup, 'segmented track must not carry a blurred glass class');
@@ -93,10 +93,10 @@ test('Segmented & sheet: solid 14px track, 11px thumb, full-width centred grabbe
 
   const css = read('src/index.css');
   const seg = css.match(/\.gx-seg\s*\{[^}]*\}/)?.[0] ?? '';
-  assert.match(seg, /border-radius:\s*14px/);
-  assert.match(seg, /background:\s*var\(--fill\)/);
+  assert.match(seg, /border-radius:\s*12px/);
+  assert.match(css.match(/\.gx-seg::before\s*\{[^}]*\}/)?.[0] ?? '', /background:\s*var\(--fill\)/);
   const thumb = css.match(/\.gx-seg-thumb\s*\{[^}]*\}/)?.[0] ?? '';
-  assert.match(thumb, /border-radius:\s*11px/);
+  assert.match(thumb, /border-radius:\s*10px/);
   assert.match(css, /html\.dark \.gx-seg-thumb\s*\{[^}]*background:\s*#3a413e/);
   const sheet = css.match(/\.glass-sheet,\s*\n\.gx-sheet\s*\{[^}]*\}/)?.[0] ?? '';
   assert.match(sheet, /border-radius:\s*38px/);
@@ -184,14 +184,11 @@ test('IconTile tones pair every glyph with ≥3:1 non-text contrast', () => {
 
 test('CreateSheet uses compact hairline tiles and IconTile tones across all unique actions', () => {
   const sheet = read('src/components/CreateSheet.tsx');
-  // The sheet grew from two-up cards to the prototype's compact four-up grid,
-  // so the tile is now a centred 20px surface with a hairline ring rather than
-  // the old 22px left-aligned card. Assert the shape that ships, not the one
-  // that was replaced — the point of the test is the hairline surface and the
-  // IconTile tones, not a specific radius.
+  // Preserved Original A uses two-up description cards. Preserve the
+  // hairline surface and IconTile palette without freezing the old four-up grid.
   assert.match(
     sheet,
-    /rounded-\[20px\] bg-surface px-1\.5 pb-2 pt-3 text-center shadow-\[0_0_0_0\.5px_var\(--line\)\]/
+    /rounded-\[20px\] bg-surface p-3\.5 text-left shadow-\[0_0_0_0\.5px_var\(--line\)\]/
   );
   assert.match(sheet, /<IconTile/);
   const tones = [...sheet.matchAll(/tone:\s*'([a-z]+)'/g)].map((m) => m[1]);

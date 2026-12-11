@@ -743,11 +743,12 @@ interface AppSettingRow {
 }
 
 interface MessageReportRow {
+  target_kind?: ModerationReport['targetKind'];
   id: string;
   chat_id: string;
-  message_id: string;
+  message_id: string | null;
   message_text?: string | null;
-  reported_user_id: string;
+  reported_user_id: string | null;
   reporter_id: string;
   reason?: string | null;
   details?: string | null;
@@ -955,6 +956,7 @@ function mapChatRowToChatThread(
   return {
     id: row.id,
     type: inferredType,
+    sourceGroupType: row.group_type || undefined,
     name: row.name || (inferredType === 'general' ? 'General' : 'GSU Chat'),
     department: row.department || '',
     level: row.level || '',
@@ -1286,20 +1288,21 @@ function mapReportRow(
   userMap: Map<string, AppUser>,
   chatMap: Map<string, ChatThread>
 ): ModerationReport {
-  const reported = userMap.get(row.reported_user_id);
+  const reported = row.reported_user_id ? userMap.get(row.reported_user_id) : undefined;
   const reporter = userMap.get(row.reporter_id);
   const chat = chatMap.get(row.chat_id);
   return {
     id: row.id,
     chatId: row.chat_id,
     chatName: chat?.name || 'GSU Chat',
+    targetKind: row.target_kind || 'message',
     messageId: row.message_id,
     messageText: row.message_text || '',
     reportedUserId: row.reported_user_id,
-    reportedUserName: reported?.fullName || 'GSU Member',
+    reportedUserName: row.target_kind === 'conversation' ? 'Group conversation' : reported?.fullName || 'GSU Member',
     reporterId: row.reporter_id,
     reporterName: reporter?.fullName || 'GSU Member',
-    reason: ((row.reason as ReportReason) || 'Other'),
+    reason: ((row.reason as ModerationReport['reason']) || 'Other'),
     details: row.details || '',
     status: ((row.status as ModerationReport['status']) || 'open'),
     resolutionAction: row.resolution_action || '',
@@ -1578,14 +1581,16 @@ export async function toggleBlockUser(
     ? Array.from(new Set([...currentBlockedUsers, targetUid]))
     : currentBlockedUsers.filter((id) => id !== targetUid);
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .update({
       blocked_users: next,
       updated_at: new Date().toISOString(),
     })
-    .eq('id', myUid);
+    .eq('id', myUid).select('id');
   if (error) throw new Error(error.message);
+
+  if (!Array.isArray(data) || data.length !== 1) throw new Error('The block change was not confirmed. Please try again.');
 
   emitTableSync('profiles', myUid);
   return next;
@@ -1642,9 +1647,12 @@ export async function searchPeople(q: string): Promise<AppUser[]> {
     throw new Error(error.message);
   }
   const rows = Array.isArray(data) ? (data as ProfileRow[]) : [];
-  const mapped = rows.map((row) => mapProfileRowToAppUser(row));
-  cacheUsers(mapped);
-  return mapped;
+  // search_people returns a deliberately minimal public shape (no status or
+  // study fields). Its server predicate admits approved profiles only. Do not
+  // reuse the generic mapper's missing-status = pending account-gate default.
+  // Do not put minimal search rows in the full-profile cache: that would
+  // erase loaded course/faculty metadata and suppress later profile hydration.
+  return rows.map((row) => mapProfileRowToAppUser({ ...row, status: 'approved' }));
 }
 
 export async function getPendingUserIdCardSignedUrl(
@@ -2227,7 +2235,8 @@ export async function adminExpireUser(userId: string): Promise<void> {
 export async function invitePeopleToGroup(
   chatId: string,
   inviterUid: string,
-  userIds: string[]
+  userIds: string[],
+  options: { ignoreExisting?: boolean } = {}
 ): Promise<void> {
   if (!chatId || !inviterUid || userIds.length === 0) return;
   const rows = userIds.map((userId) => ({
@@ -2240,7 +2249,7 @@ export async function invitePeopleToGroup(
   }));
   const { error } = await supabase
     .from('chat_invites')
-    .upsert(rows, { onConflict: 'chat_id,user_id' });
+    .upsert(rows, { onConflict: 'chat_id,user_id', ignoreDuplicates: options.ignoreExisting ?? false });
   if (error) throw new Error(error.message);
 }
 
@@ -2287,13 +2296,14 @@ export function subscribeToMyChatInvites(uid: string, onChange: () => void): () 
   };
 }
 
-async function ensureChatMemberRow(chatId: string, userId: string): Promise<boolean> {
-  const { data: existing } = await supabase
+async function ensureChatMemberRow(chatId: string, userId: string, strict = false): Promise<boolean> {
+  const { data: existing, error: lookupError } = await supabase
     .from('chat_members')
     .select('chat_id')
     .eq('chat_id', chatId)
     .eq('user_id', userId)
     .maybeSingle();
+  if (lookupError && strict) throw new Error(lookupError.message);
   if (existing) return false;
 
   const { error } = await supabase.from('chat_members').upsert(
@@ -2307,6 +2317,7 @@ async function ensureChatMemberRow(chatId: string, userId: string): Promise<bool
     { onConflict: 'user_id,chat_id' }
   );
   if (error) {
+    if (strict) throw new Error(error.message);
     console.warn('ensureChatMemberRow warning:', error.message);
     return false;
   }
@@ -2350,17 +2361,45 @@ export async function createAdminGroup(
     }
   }
 
-  // One owner, one name: re-opening the create sheet with the same name should
-  // land you back in the group you already made instead of a second copy.
+  // Retrying an accepted write must finish missing invitations, not silently
+  // report success or reset invitations that people already answered.
+  const finishPrivateGroup = async (chatId: string) => {
+    try {
+      await ensureChatMemberRow(chatId, adminUser.uid, true);
+      const ids = [...new Set((input.invitedUsers || []).filter(u => u.status === 'approved' && u.uid !== adminUser.uid).map(u => u.uid))];
+      if (ids.length) {
+        const [{ data: invites, error: inviteError }, { data: members, error: memberError }] = await Promise.all([
+          supabase.from('chat_invites').select('user_id').eq('chat_id', chatId).in('user_id', ids),
+          supabase.from('chat_members').select('user_id').eq('chat_id', chatId).in('user_id', ids),
+        ]);
+        if (inviteError || memberError) throw new Error((inviteError || memberError)!.message);
+        const alreadyHandled = new Set([...(invites || []), ...(members || [])].map(row => row.user_id));
+        await invitePeopleToGroup(chatId, adminUser.uid, ids.filter(id => !alreadyHandled.has(id)), { ignoreExisting: true });
+      }
+    } catch (error) {
+      throw new Error(`The group exists, but setup is incomplete. Try Create again with the same name and members. ${error instanceof Error ? error.message : ''}`);
+    } finally {
+      emitTableSync('chats');
+      emitTableSync('chat_members');
+    }
+    return chatId;
+  };
+
+  // One owner, one literal name (LIKE wildcards must not match another group).
   if (input.scopeType === 'invited') {
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from('chats')
-      .select('id')
+      .select('id,last_message')
       .eq('created_by', adminUser.uid)
       .eq('group_type', 'custom')
-      .ilike('name', name)
+      .eq('name', name)
       .limit(1);
-    if (existing && existing.length > 0) return existing[0].id as string;
+    if (lookupError) throw new Error(lookupError.message);
+    if (existing && existing.length > 0) {
+      const { meta } = decodeEnvelope<ChatMetaEnvelope>(existing[0].last_message);
+      if (meta?.accessKey !== 'invited') throw new Error('You already have a group with this name. Choose a different name for this private group.');
+      return finishPrivateGroup(existing[0].id as string);
+    }
   }
 
   let department = '';
@@ -2417,16 +2456,10 @@ export async function createAdminGroup(
 
   if (error) throw new Error(error.message);
 
-  await ensureChatMemberRow(chatId, adminUser.uid);
+  if (input.scopeType === 'invited') return finishPrivateGroup(chatId);
 
-  if (input.scopeType === 'invited') {
-    const inviteeIds = (input.invitedUsers || [])
-      .filter((u) => u.status === 'approved' && u.uid !== adminUser.uid)
-      .map((u) => u.uid);
-    if (inviteeIds.length > 0) {
-      await invitePeopleToGroup(chatId, adminUser.uid, inviteeIds);
-    }
-  } else if (input.allApprovedUsers && input.allApprovedUsers.length > 0) {
+  await ensureChatMemberRow(chatId, adminUser.uid);
+  if (input.allApprovedUsers && input.allApprovedUsers.length > 0) {
     const matching = input.allApprovedUsers.filter((u) => {
       if (u.status !== 'approved' || u.uid === adminUser.uid) return false;
       if (input.scopeType === 'all') return true;
@@ -3026,12 +3059,14 @@ export async function sendContactMessage(
   contact: AppUser,
   replyTo?: ReplyTarget | null
 ): Promise<void> {
+  if (contact.status !== 'approved') throw new Error('Only approved GSU contacts can be shared.');
   const contactName = clampStr(contact.fullName, 60);
   if (contactName.length < 2) throw new Error('Selected contact is invalid.');
 
   const contactDepartment = clampStr(contact.department, 60) || 'General';
   const contactLevel = contact.is_alumni ? 'Alumni' : clampStr(contact.level, 20) || '100';
-  const contactIdNumber = clampStr(contact.idNumber, 40) || 'N/A';
+  // A sender's ability to view an ID does not authorize redistributing it to
+  // every recipient (including future members) of this conversation.
 
   const text = clampStr(`Contact: ${contactName} (${contactDepartment})`, 180);
 
@@ -3048,7 +3083,6 @@ export async function sendContactMessage(
       contactName,
       contactDepartment,
       contactLevel,
-      contactIdNumber,
       contactRole: appRoleToDbRole(contact.dbRole || contact.role),
       ...buildReplyMeta(replyTo),
     },
@@ -3227,17 +3261,17 @@ export async function markChatAsRead(
 ): Promise<void> {
   if (!uid || !chatId) return;
   const nowMs = Date.now();
-  const userReads = readLocalStorage<Record<string, number>>(`gsu_chat_reads_${uid}`, {});
-  userReads[chatId] = Math.max(userReads[chatId] ?? 0, nowMs);
-  writeLocalStorage(`gsu_chat_reads_${uid}`, userReads);
   const isChatThread = chatId !== ANNOUNCEMENTS_READ_KEY;
 
   if (isChatThread) {
-    await supabase
+    const { data, error } = await supabase
       .from('chat_members')
       .update({ unread_count: 0 })
       .eq('user_id', uid)
-      .eq('chat_id', chatId);
+      .eq('chat_id', chatId)
+      .select('chat_id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Could not mark this chat as read. Refresh your chats and try again.');
 
     const storageKey = `${READ_RECEIPTS_KEY_PREFIX}${chatId}`;
     const saved = readLocalStorage<Record<string, { fullName: string; ms: number }>>(storageKey, {});
@@ -3256,6 +3290,9 @@ export async function markChatAsRead(
     }
   }
 
+  const userReads = readLocalStorage<Record<string, number>>(`gsu_chat_reads_${uid}`, {});
+  userReads[chatId] = Math.max(userReads[chatId] ?? 0, nowMs);
+  writeLocalStorage(`gsu_chat_reads_${uid}`, userReads);
   emitTableSync('chat_reads', uid);
 }
 
@@ -3519,7 +3556,32 @@ export async function submitMessageReport(
   emitTableSync('reports');
 }
 
+export const CHAT_SAFETY_REASONS = ['Spam or scam', 'Harassment or bullying', 'Misinformation', 'Inappropriate content', 'Something else'] as const;
+export type ChatSafetyReason = typeof CHAT_SAFETY_REASONS[number];
+
+function chatSafetyError(error: { message: string; code?: string }): Error {
+  if (error.code === 'PGRST202' || error.code === '42883') {
+    return new Error('This action is not available on this server yet. Nothing was changed.');
+  }
+  return new Error(error.message);
+}
+
+export async function submitChatSafetyReport(chatId: string, reason: ChatSafetyReason): Promise<void> {
+  const { data, error } = await supabase.rpc('submit_chat_safety_report', { p_chat: chatId, p_reason: reason });
+  if (error) throw chatSafetyError(error);
+  if (typeof data !== 'string' || !data) throw new Error('The report was not confirmed. Please try again.');
+  emitTableSync('reports');
+}
+
+export async function leaveCustomChat(chatId: string): Promise<void> {
+  const { data, error } = await supabase.rpc('leave_custom_chat', { p_chat: chatId });
+  if (error) throw chatSafetyError(error);
+  if (data !== true) throw new Error('Leaving the group was not confirmed. Please try again.');
+  refreshChatsNow();
+}
+
 export async function resolveReportDeleteMessage(report: ModerationReport): Promise<void> {
+  if (!report.messageId || (report.targetKind && report.targetKind !== 'message')) throw new Error('This report does not target a message.');
   const { error: msgErr } = await supabase
     .from('messages')
     .delete()
@@ -3541,6 +3603,7 @@ export async function resolveReportDeleteMessage(report: ModerationReport): Prom
 }
 
 export async function resolveReportSuspendUser(report: ModerationReport): Promise<void> {
+  if (!report.reportedUserId || report.targetKind === 'conversation') throw new Error('This report does not target a person.');
   const { error: rpcErr } = await supabase.rpc('review_signup', {
     target: report.reportedUserId,
     new_status: 'suspended',
@@ -4962,6 +5025,8 @@ export async function fetchMoments(limit = 30): Promise<Moment[]> {
       id: String(row.id || ''),
       authorId,
       authorName: people[authorId]?.fullName || 'GSU Student',
+      authorPhotoURL: people[authorId]?.photoURL,
+      authorAvatarId: people[authorId]?.avatarId,
       mediaUrl: String(row.media_url || ''),
       posterUrl: row.poster_url ? String(row.poster_url) : null,
       durationSeconds: Number(row.duration_seconds || 0),
@@ -6025,7 +6090,7 @@ export function subscribeToWorkspaceData(
       paginationState.hasMoreReports = data.length === REPORTS_PAGE_SIZE;
       emitReports();
       emitPagination();
-      const ids = currentReportRows.flatMap((r) => [r.reported_user_id, r.reporter_id]);
+      const ids = currentReportRows.flatMap((r) => [...(r.reported_user_id ? [r.reported_user_id] : []), r.reporter_id]);
       ensureProfilesLoaded(ids).then((changed) => changed && emitReports());
     }
   };
@@ -6265,7 +6330,7 @@ export function subscribeToWorkspaceData(
       const rows = data as MessageReportRow[];
       currentReportRows = mergeById(currentReportRows, rows);
       paginationState.hasMoreReports = rows.length === REPORTS_PAGE_SIZE;
-      await ensureProfilesLoaded(rows.flatMap((r) => [r.reported_user_id, r.reporter_id]));
+      await ensureProfilesLoaded(rows.flatMap((r) => [...(r.reported_user_id ? [r.reported_user_id] : []), r.reporter_id]));
       emitReports();
       emitPagination();
     }

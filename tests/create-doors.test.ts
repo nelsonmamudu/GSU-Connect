@@ -59,19 +59,19 @@ test('Phase 5 CreateSheet matches Final §7.16 12 tiles and every door routes ho
   const sheet = read('src/components/CreateSheet.tsx');
   const keys = [...sheet.matchAll(/^\s*key:\s*'([a-z-]+)',/gm)].map((m) => m[1]);
   assert.equal(new Set(keys).size, keys.length, `duplicate CreateSheet keys: ${keys.join(', ')}`);
-  // Prototype §7.16 Campus life is Ask the class · Share a file · Event ·
-  // Notice. 'event' was handled in App but no tile ever produced it, so Create
-  // could not add a timetable event; it belongs here. Sell and Offer a ride stay
-  // in the sheet (Market and Rides are live in Explore) but after the four the
-  // prototype shows.
+  // Original A has twelve primary doors. Retain the real Event extension in
+  // a separately labelled More campus tools section, not in the source grid.
   assert.deepEqual(keys, [
     'post', 'moment', 'whisper', 'poll',
     'chat', 'group',
-    'ask-class', 'upload', 'event', 'sell', 'ride',
-    'notice', 'radar',
+    'ask-class', 'upload', 'sell', 'ride',
+    'event', 'notice', 'radar',
   ]);
   assert.match(sheet, /Staff \&(?:amp;)? class reps only/);
   assert.match(sheet, /title="Chat"/);
+  assert.match(sheet, /title="More campus tools"/);
+  assert.match(sheet, /grid-cols-2/);
+  assert.doesNotMatch(sheet, /grid-cols-4/);
   assert.doesNotMatch(sheet, /disabled=\{item\.locked\}/, 'locked staff tiles must explain why on tap, not swallow clicks');
 
   const app = read('src/App.tsx');

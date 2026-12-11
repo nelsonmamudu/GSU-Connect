@@ -37,7 +37,11 @@ test('People profiles and account settings batch',async t=>{
       if(path==='/api/media/presign') {const body=req.postDataJSON();state.writes.push({path,body});return send(200,{uploadUrl:base+'/fixture-avatar-put',key:'avatars/'+body.path,publicUrl:base+'/fixture-avatar.jpg'});}
       if(path==='/fixture-avatar-put') {const bytes=req.postDataBuffer();state.writes.push({path,bytes:bytes.length,jpeg:bytes[0]===255&&bytes[1]===216});return route.fulfill({status:200,body:''});}
       if(path.endsWith('/profiles')&&req.method()==='PATCH'){
-        state.writes.push({path,body:req.postDataJSON()});if(state.writeDelay)await new Promise(r=>setTimeout(r,state.writeDelay));return state.writeError?send(400,{message:'Synthetic profile write failure'}):send(200,null);
+        state.writes.push({path,body:req.postDataJSON()});if(state.writeDelay)await new Promise(r=>setTimeout(r,state.writeDelay));if(state.writeError)return send(400,{message:'Synthetic profile write failure'});
+        // Supabase update(...).select('id') returns the confirmed rows, not null.
+        // Keep ordinary minimal-return profile updates unchanged.
+        const url=new URL(req.url()),id=url.searchParams.get('id')?.replace(/^eq\./,'');
+        return send(200,url.searchParams.has('select')&&id?[{id}]:null);
       }
       if(path.endsWith('/my_notification_preferences')) return state.notifError?send(400,{message:'Synthetic preference read failure'}):send(200,state.prefs);
       if(path.endsWith('/set_notification_preferences')){

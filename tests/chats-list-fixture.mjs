@@ -87,6 +87,8 @@ const seedMessages = () => ([
  */
 function chatsDouble() {
   const state = {
+    notificationRows: [], notificationError: false, notificationDelayMs: 0,
+    notificationReadError: false, notificationReadDelayMs: 0, notificationWrites: [],
     noticeAckError: null,
     noticeStateError: false,
     noticeAckDelayMs: 0,
@@ -103,6 +105,8 @@ function chatsDouble() {
     dmError: null,
     dmDelayMs: 0,
     groupCreateDelayMs: 0,
+    safetyRequests: [], safetyError: null, safetyDelayMs: 0, safetyMissing: false,
+    blockError: null, blockNoRows: false,
     chatInvites: [],
     chatDelayMs: 0,
     empty: false,
@@ -175,6 +179,16 @@ function chatsDouble() {
     if (path.startsWith('/rest/v1/rpc/')) {
       const name = path.slice('/rest/v1/rpc/'.length);
       switch (name) {
+        case 'submit_chat_safety_report':
+        case 'leave_custom_chat': {
+          state.safetyRequests.push({name, ...body});
+          if (state.safetyDelayMs) await new Promise(resolve=>setTimeout(resolve,state.safetyDelayMs));
+          if (state.safetyMissing) return send(404,{code:'PGRST202',message:'Function not found'});
+          if (state.safetyError) return send(400,{message:state.safetyError});
+          if (name === 'submit_chat_safety_report') return send(200,'report-confirmed');
+          state.chatMembers=state.chatMembers.filter(m=>!(m.chat_id===body.p_chat && m.user_id==='u-me'));
+          return send(200,true);
+        }
         case 'resolve_login': return send(200, body?.identifier === 'UG25/QAT/9101' ? 'amina.musa@gsu.edu.ng' : null);
         case 'get_my_account_status': return send(200, {status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null});
         case 'check_own_entry': return send(200, meProfile());
@@ -184,17 +198,30 @@ function chatsDouble() {
         // Suppress the recovery-email nudge so row geometry is stable for long-press tests.
         case 'my_recovery_status': return send(200, {verified: true, masked_email: 'a•••@gsu.edu.ng'});
         case 'my_chat_invites': return send(200, []);
-        case 'notifications_unread_count': return send(200, 0);
-        case 'notifications_page': return send(200, []);
+        case 'notifications_unread_count': return send(200, state.notificationRows.filter(n => !n.read_at).length);
+        case 'notifications_page': {
+          const rows = structuredClone(state.notificationRows).slice(0, body?.p_limit || 30);
+          if(state.notificationDelayMs) await new Promise(r => setTimeout(r,state.notificationDelayMs));
+          return state.notificationError ? send(400,{message:'Inbox unavailable'}) : send(200,rows);
+        }
+        case 'mark_notifications_read': {
+          state.notificationWrites.push(body);
+          const rows = state.notificationRows.filter(n => !n.read_at && (!body?.p_ids || body.p_ids.includes(n.id)));
+          if(state.notificationReadDelayMs) await new Promise(r => setTimeout(r,state.notificationReadDelayMs));
+          if(state.notificationReadError) return send(400,{message:'Read rejected'});
+          rows.forEach(n => n.read_at = iso());
+          return send(200, rows.length);
+        }
         case 'my_notification_preferences': return send(200, {push_enabled: false, notices: true, chats: true, moderation: true, quiet_hours_start: null, quiet_hours_end: null});
         case 'search_people': {
           const q = String(body?.q || '').trim().toLowerCase();
-          if (!q) return send(200, []);
-          const rows = PROFILES().filter((p) =>
-            [p.full_name, p.matric_no, p.staff_id, p.department, p.level]
-              .filter(Boolean)
-              .some((v) => String(v).toLowerCase().includes(q))
-          ).slice(0, 12);
+          // Mirror the real RPC's minimal approved name-search contract.
+          const clean=q.replaceAll('%','').replaceAll('_','');
+          if (q.length < 2) return send(200, []);
+          const rows = (state.profiles || PROFILES())
+            .filter(p=>p.id!=='u-me' && p.status==='approved' && p.full_name.toLowerCase().includes(clean))
+            .sort((a,b)=>a.full_name.localeCompare(b.full_name)).slice(0,20)
+            .map(({id,full_name,department,level,role,photo_url})=>({id,full_name,department,level,role,photo_url}));
           return send(200, rows);
         }
         case 'notice_ack_state':
@@ -247,13 +274,14 @@ function chatsDouble() {
     if (path.startsWith('/rest/v1/')) {
       const table = path.slice('/rest/v1/'.length).split('?')[0];
       const storeFor = {
-        profiles: PROFILES(),
-        public_profiles: PROFILES(),
+        profiles: state.profiles || PROFILES(),
+        public_profiles: state.profiles || PROFILES(),
         chats: state.empty ? [] : state.chats,
         chat_members: state.empty ? [] : state.chatMembers,
         messages: state.empty ? [] : state.messages,
         chat_invites: state.chatInvites,
       };
+      if ((req.method === 'GET' || req.method === 'HEAD') && state.tableRows?.[table]) return send(200, match(state.tableRows[table], url));
       if (['announcements', 'events', 'resources', 'marketplace_listings', 'rides_errands', 'confessions', 'message_reports', 'notifications', 'statuses', 'moments', 'role_grants', 'account_recovery', 'gpa_states', 'poll_votes', 'confession_upvotes', 'departments'].includes(table)) {
         return send(200, table === 'departments' ? DEPTS : []);
       }
@@ -292,7 +320,11 @@ function chatsDouble() {
         }
         if (table === 'chat_invites') {
           const rows = Array.isArray(body) ? body : [body || {}];
-          state.chatInvites.push(...rows);
+          for (const row of rows) {
+            const existing = state.chatInvites.find(i => i.chat_id === row.chat_id && i.user_id === row.user_id);
+            if (!existing) state.chatInvites.push(row);
+            else if (!(req.headers.prefer || '').includes('resolution=ignore-duplicates')) Object.assign(existing, row);
+          }
           return send(201, rows);
         }
         if (table === 'messages') {
@@ -319,7 +351,15 @@ function chatsDouble() {
           for (const row of rows) Object.assign(row, body || {});
           return send(200, rows);
         }
-        if (table === 'profiles') return send(200, 'null');
+        if (table === 'profiles') {
+          if (state.blockError) return send(400,{message:state.blockError});
+          if (state.blockNoRows) return send(200,[]);
+          const rows=match(state.profiles || PROFILES(),url);
+          for (const row of rows) Object.assign(row,body || {});
+          state.profiles=state.profiles || PROFILES();
+          for (const row of state.profiles) if (rows.some(r=>r.id===row.id)) Object.assign(row,body || {});
+          return send(200,rows);
+        }
         return send(200, []);
       }
 

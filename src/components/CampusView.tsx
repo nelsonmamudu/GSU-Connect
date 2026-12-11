@@ -113,10 +113,6 @@ function ToolkitTile({
   );
 }
 
-function shortTime(hhmm?: string | null): string {
-  return formatTime12(hhmm).replace(':00', '');
-}
-
 function heroContext(
   upNext: ReturnType<typeof summarizeUpNext>,
 ): string {
@@ -132,9 +128,11 @@ function heroContext(
   return upNext.contextLine;
 }
 
-function readCheckins(): Record<string, string> {
+const checkinsKey = (uid: string) => `gsu_class_checkins_${uid}`;
+
+function readCheckins(uid: string): Record<string, string> {
   try {
-    const raw = window.sessionStorage.getItem('gsu_class_checkins_v1');
+    const raw = window.sessionStorage.getItem(checkinsKey(uid));
     const parsed: unknown = raw ? JSON.parse(raw) : {};
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
   } catch {
@@ -146,7 +144,7 @@ function readCheckins(): Record<string, string> {
  * Final §7.4 Campus root: Up-next hero, Today timeline, 6-tile toolkit,
  * full-width dark Focus room row, and Coming up date-badge group.
  */
-export const CampusView: React.FC<CampusViewProps> = ({
+const CampusViewBody: React.FC<CampusViewProps> = ({
   currentUser,
   calendarEvents = [],
   loading = false,
@@ -167,7 +165,8 @@ export const CampusView: React.FC<CampusViewProps> = ({
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [checkinOpen, setCheckinOpen] = useState(false);
-  const [checkins, setCheckins] = useState<Record<string, string>>(readCheckins);
+  const [checkinStorageFailed, setCheckinStorageFailed] = useState(false);
+  const [checkins, setCheckins] = useState<Record<string, string>>(() => readCheckins(currentUser.uid));
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -241,9 +240,10 @@ export const CampusView: React.FC<CampusViewProps> = ({
     const next = { ...checkins, [checkinKey]: stamp };
     setCheckins(next);
     try {
-      window.sessionStorage.setItem('gsu_class_checkins_v1', JSON.stringify(next));
+      window.sessionStorage.setItem(checkinsKey(currentUser.uid), JSON.stringify(next));
+      setCheckinStorageFailed(false);
     } catch {
-      // Session storage can be blocked; keep in-memory state.
+      setCheckinStorageFailed(true);
     }
   };
 
@@ -276,14 +276,14 @@ export const CampusView: React.FC<CampusViewProps> = ({
       )}
 
       {/* Final §7.4 Up-next hero: the only coloured-shadow card + gold sun disc */}
-      <section
+      {(calendarEvents.length > 0 || (!loading && !error)) && <section
         aria-label="Up next"
         className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
         style={{ background: 'linear-gradient(150deg, #12694A, var(--brand-deep) 70%)' }}
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[92px] -right-[58px] h-[164px] w-[164px] rounded-full opacity-90"
+          className="pointer-events-none absolute -bottom-[60px] -right-[46px] h-[170px] w-[170px] rounded-full opacity-95"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
           }}
@@ -291,7 +291,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
         {upNext ? (
           <div className="relative z-[1]">
             <div className="flex items-center justify-between gap-2">
-              <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-[12px] px-2.5 text-[12px] font-semibold text-white">
+              <span className="inline-flex min-h-[20px] items-center gap-1 rounded-full bg-white/20 px-2.5 text-[12px] font-semibold text-white">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 {heroContext(upNext)}
               </span>
@@ -301,20 +301,11 @@ export const CampusView: React.FC<CampusViewProps> = ({
                 </span>
               )}
             </div>
-            {/* Prototype §7.4: the class is the headline and the clock is the
-                supporting detail. Reversing them put "3 hr 7m" — already in the
-                pill above — where the room name should be, so a student had to
-                read three lines to find out which class this was. */}
-            <p className="mt-2.5 text-[30px] font-bold leading-tight tracking-[-0.02em]">
-              {courseTitle(upNext.event)}
+            <p data-campus-countdown className="mt-2.5 text-[46px] font-bold leading-none tracking-[-1px]">
+              {upNext.headline}<span className="text-[20px] font-semibold tracking-normal"> {upNext.unit}</span>
             </p>
-            <p className="mt-1 flex items-baseline gap-1.5 text-[15px] leading-snug text-white/85">
-              <span className="tabular-nums">
-                {upNext.headline}
-                {upNext.unit}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{upNext.event.startTime ? formatTime12(upNext.event.startTime) : 'Time TBA'}</span>
+            <p data-campus-course className="mt-1.5 text-[20px] font-semibold leading-tight">
+              {courseTitle(upNext.event).replace(' · ', ' ')}
             </p>
             <p className="mt-1 break-words text-[15px] leading-snug text-white/80">
               {[
@@ -393,16 +384,16 @@ export const CampusView: React.FC<CampusViewProps> = ({
             </button>
           </div>
         )}
-      </section>
+      </section>}
 
-      {/* Today timeline (Final `.tl`). When nothing is scheduled at all the hero
-          already invites adding a class, so the day and week empty cards stay out. */}
-      {(todayRows.length > 0 || comingUp.length > 0) && (
-      <section aria-label="Today's schedule">
-        <SectionTitle>Today</SectionTitle>
+      {/* The source always offers Today + Timetable, including a genuine free day.
+          Do not present a free-day conclusion while schedule loading has failed. */}
+      {!loading && !error && <section aria-label="Today's schedule">
+        <SectionTitle action="Timetable" onAction={() => onOpenAcademics('timetable')}>Today</SectionTitle>
         {todayRows.length === 0 ? (
           <div className="rounded-[22px] bg-surface px-5 py-6 text-center ring-[0.5px] ring-line">
-            <p className="text-[28px] font-medium leading-tight text-ink">
+            {/* type-allow: prototype-campus-empty — original-a R.campus free-day state */}
+            <p className="font-serif text-[22px] italic leading-tight text-ink">
               A free day.
             </p>
             <p className="mx-auto mt-2 max-w-[32ch] text-[15px] leading-snug text-ink-2">
@@ -420,20 +411,16 @@ export const CampusView: React.FC<CampusViewProps> = ({
                     status === 'done' ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
                   }`}
                 >
-                  <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="break-words text-[16px] font-semibold leading-snug text-ink">
-                          {courseTitle(event)}
+                        <p className="break-words text-[17px] font-semibold leading-snug text-ink">
+                          {event.courseCode || event.title}
+                          {status === 'live' && <span className="sr-only"> · Happening now</span>}
                         </p>
-                        {status === 'live' && (
-                          <span className="rounded-full bg-tint-bg px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand">
-                            Now
-                          </span>
-                        )}
                       </div>
                       <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
-                        {[event.venue || 'Venue TBA', !event.personal ? event.authorName : '']
+                        {[event.courseCode ? event.title : '', event.venue || 'Venue TBA']
                           .filter(Boolean)
                           .join(' · ')}
                       </p>
@@ -443,8 +430,8 @@ export const CampusView: React.FC<CampusViewProps> = ({
                         isNow ? 'font-bold text-brand' : 'text-ink-2'
                       }`}
                     >
-                      {shortTime(event.startTime)}
-                      {event.endTime ? `–${shortTime(event.endTime)}` : ''}
+                      {event.startTime || ''}
+                      {event.endTime ? ` – ${event.endTime}` : ''}
                     </span>
                   </div>
                 </div>
@@ -452,8 +439,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             })}
           </div>
         )}
-      </section>
-      )}
+      </section>}
 
       {/* Your toolkit: 6 vivid-squircle tiles (Final `.tile`) */}
       <section aria-label="Your toolkit">
@@ -593,7 +579,7 @@ export const CampusView: React.FC<CampusViewProps> = ({
             <StateBlock
               icon={Check}
               title="You're checked in"
-              body={`${courseTitle(upNext.event)} · ${checkedAt} · ${upNext.event.venue || 'Venue TBA'}.`}
+              body={`${courseTitle(upNext.event)} · ${checkedAt} · ${upNext.event.venue || 'Venue TBA'}. ${checkinStorageFailed ? 'Kept in memory only because device storage is unavailable.' : 'Marked on this device for this session only.'} This is not official attendance.`}
               actionLabel="Done"
               onAction={() => setCheckinOpen(false)}
             />
@@ -639,3 +625,6 @@ export const CampusView: React.FC<CampusViewProps> = ({
     </div>
   );
 };
+
+// Check-in state must never cross accounts on a shared device.
+export const CampusView: React.FC<CampusViewProps> = props => <CampusViewBody key={props.currentUser.uid} {...props} />;

@@ -691,12 +691,12 @@ export function clearAuthLocalState(): void {
     // ignore
   }
   try {
-    // Message/group drafts are private account data on shared devices. Keep
-    // appearance preferences, but never retain draft text after sign-out.
+    // Drafts and local class check-ins are private account data on shared
+    // devices. Keep appearance preferences, but drop these on sign-out.
     const draftKeys: string[] = [];
     for (let i = 0; i < sessionStorage.length; i += 1) {
       const key = sessionStorage.key(i);
-      if (key?.startsWith('gsu_chat_draft:') || key?.startsWith('gsu_group_draft:')) draftKeys.push(key);
+      if (key?.startsWith('gsu_chat_draft:') || key?.startsWith('gsu_group_draft:') || key?.startsWith('gsu_class_checkins_')) draftKeys.push(key);
     }
     for (const key of draftKeys) sessionStorage.removeItem(key);
     for (const k of [SIGNUP_DRAFT_KEY, RESET_IDENTIFIER_KEY, 'gsu_signup_recovery']) {

@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generatedBy": "scripts/emit-function-grants.mjs",
-  "note": "The reviewed allow-list for EXECUTE on public functions. Rendered into supabase/migrations/20261255_public_function_allow_list.sql. A function that is not marked here gets no client grant: that is the point.",
+  "note": "The reviewed allow-list for EXECUTE on public functions. Rendered into supabase/migrations/20261259_public_function_allow_list.sql. A function that is not marked here gets no client grant: that is the point.",
   "chain": {
-    "migrations": 58,
-    "functions": 187
+    "migrations": 62,
+    "functions": 189
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -14,7 +14,7 @@
   },
   "counts": {
     "anon": 7,
-    "authenticated": 134,
+    "authenticated": 136,
     "serviceRole": 131,
     "noClientGrant": 53,
     "internal": 44,
@@ -57,7 +57,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3481"
+        "src/services/supabaseService.ts:3518"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -110,7 +110,7 @@
       "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -130,7 +130,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -169,7 +169,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2214"
+        "src/services/supabaseService.ts:2222"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -191,7 +191,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2202"
+        "src/services/supabaseService.ts:2210"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -213,7 +213,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3650"
+        "src/services/supabaseService.ts:3713"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -322,7 +322,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -403,8 +403,8 @@
       "callSites": [],
       "guard": "pure helper: no table access",
       "before": {
-        "anon": true,
-        "authenticated": true
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     },
@@ -425,7 +425,8 @@
         "messages read on messages (authenticated)",
         "polls read on polls (authenticated)",
         "polls vote on polls (authenticated)",
-        "read chat files on objects (authenticated)"
+        "read chat files on objects (authenticated)",
+        "Approved users can file reports on message_reports (authenticated)"
       ],
       "viewReferenced": [],
       "callSites": [],
@@ -451,7 +452,7 @@
       "callSites": [],
       "guard": "service_role branch inside the function; a non-service caller is refused with 42501",
       "before": {
-        "anon": true,
+        "anon": false,
         "authenticated": true
       },
       "question": null
@@ -734,7 +735,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -815,7 +816,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:87"
       ],
-      "guard": "counts only posts public.can_read_confession() admits",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -967,7 +968,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3120"
+        "src/services/supabaseService.ts:3154"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -989,7 +990,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1962"
+        "src/services/supabaseService.ts:1970"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1036,7 +1037,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1056,7 +1057,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1137,7 +1138,7 @@
       "callSites": [
         "src/components/AdminView.tsx:278",
         "src/services/founder.ts:22",
-        "src/services/supabaseService.ts:5669"
+        "src/services/supabaseService.ts:5734"
       ],
       "guard": "reads auth.uid() inside the function; also an RLS policy expression (elevated_management on announcements (authenticated); elevated_management on calls (authenticated); entry_proof_read on objects (authenticated); elevated_management on chat_members (authenticated); elevated_management on chats (authenticated); elevated_management on confession_upvotes (authenticated); elevated_management on confessions (authenticated); elevated_management on events (authenticated); elevated_management on lecturer_radars (authenticated); elevated_management on marketplace_listings (authenticated); elevated_management on message_reports (authenticated); elevated_management on messages (authenticated); elevated_management on polls (authenticated); elevated_profile_read on profiles (authenticated); elevated_management on resources (authenticated); elevated_management on rides_errands (authenticated); elevated_management on statuses (authenticated); elevated_workspace_files on objects (authenticated); elevated_proof_read on objects (authenticated))",
       "before": {
@@ -1204,7 +1205,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1224,7 +1225,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1244,7 +1245,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1308,7 +1309,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1345,7 +1346,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5767"
+        "src/services/supabaseService.ts:5832"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1389,9 +1390,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1440"
+        "src/services/supabaseService.ts:1443"
       ],
-      "guard": "counts only posts public.can_read_confession() admits",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1411,7 +1412,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2162"
+        "src/services/supabaseService.ts:2170"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -1433,7 +1434,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1487"
+        "src/services/supabaseService.ts:1490"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -1480,7 +1481,7 @@
       "guard": "pure helper: no table access",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1500,7 +1501,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1520,7 +1521,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1862,7 +1863,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1882,7 +1883,7 @@
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -1965,7 +1966,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3883"
+        "src/services/supabaseService.ts:3946"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2064,7 +2065,6 @@
         "listings add on marketplace_listings (authenticated)",
         "listings read on marketplace_listings (authenticated)",
         "workspace_gate on marketplace_listings (-)",
-        "Approved users can file reports on message_reports (authenticated)",
         "workspace_gate on messages (-)",
         "moments post on moments (authenticated)",
         "moments read on moments (authenticated)",
@@ -2089,13 +2089,14 @@
         "own gpa delete on gpa_states (authenticated)",
         "workspace_gate on chat_invites (-)",
         "approved read resources on objects (authenticated)",
-        "approved campus media read on objects (authenticated)"
+        "approved campus media read on objects (authenticated)",
+        "Approved users can file reports on message_reports (authenticated)"
       ],
       "viewReferenced": [
         "public_profiles"
       ],
       "callSites": [],
-      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on chat_members (-); chats create groups on chats (authenticated); workspace_gate on chats (-); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); Approved users can file reports on message_reports (authenticated); workspace_gate on messages (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); workspace_gate on chat_invites (-); approved read resources on objects (authenticated); approved campus media read on objects (authenticated))",
+      "guard": "reads auth.uid() inside the function; also an RLS policy expression (calls start on calls (authenticated); workspace_gate on calls (-); confessions post on confessions (authenticated); workspace_gate on chat_members (-); chats create groups on chats (authenticated); workspace_gate on chats (-); workspace_gate on confession_upvotes (-); Approved users can view departments on departments (authenticated); events read on events (authenticated); workspace_gate on events (-); radars read on lecturer_radars (authenticated); workspace_gate on lecturer_radars (-); listings add on marketplace_listings (authenticated); listings read on marketplace_listings (authenticated); workspace_gate on marketplace_listings (-); workspace_gate on messages (-); moments post on moments (authenticated); moments read on moments (authenticated); workspace_gate on polls (-); resources add on resources (authenticated); workspace_gate on resources (-); rides add on rides_errands (authenticated); rides read on rides_errands (authenticated); workspace_gate on rides_errands (-); statuses post on statuses (authenticated); statuses read on statuses (authenticated); upload own avatar on objects (authenticated); upload own chat media on objects (authenticated); Approved users upload resources on objects (authenticated); workspace_storage_gate on objects (-); Read approved notices, own requests or review queue on announcements (authenticated); Verified users can submit announcements on announcements (authenticated); resources read on resources (authenticated); own gpa read on gpa_states (authenticated); own gpa insert on gpa_states (authenticated); own gpa update on gpa_states (authenticated); own gpa delete on gpa_states (authenticated); workspace_gate on chat_invites (-); approved read resources on objects (authenticated); approved campus media read on objects (authenticated); Approved users can file reports on message_reports (authenticated))",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2263,6 +2264,28 @@
       "question": null
     },
     {
+      "signature": "leave_custom_chat(uuid)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3577"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
       "signature": "level_label(integer,integer,integer)",
       "anon": false,
       "authenticated": false,
@@ -2278,7 +2301,7 @@
       "guard": "pure helper: no table access",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -2319,7 +2342,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:47"
       ],
-      "guard": "returns nothing unless public.can_read_confession() admits the post",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2339,7 +2362,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4921"
+        "src/services/supabaseService.ts:4984"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2361,7 +2384,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5153"
+        "src/services/supabaseService.ts:5218"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -2471,7 +2494,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2249"
+        "src/services/supabaseService.ts:2258"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2493,7 +2516,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5004"
+        "src/services/supabaseService.ts:5069"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2646,7 +2669,7 @@
       "guard": "pure helper: no table access",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -2666,7 +2689,7 @@
       "guard": "pure helper: no table access",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -2683,7 +2706,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3444"
+        "src/services/supabaseService.ts:3481"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -2705,7 +2728,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3468"
+        "src/services/supabaseService.ts:3505"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2730,7 +2753,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -2911,7 +2934,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1673"
+        "src/services/supabaseService.ts:1681"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -2935,8 +2958,8 @@
       "callSites": [],
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
-        "anon": true,
-        "authenticated": true
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     },
@@ -2956,7 +2979,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -2973,7 +2996,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3134"
+        "src/services/supabaseService.ts:3168"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3020,7 +3043,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3060,7 +3083,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3080,7 +3103,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3206,7 +3229,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:60"
       ],
-      "guard": "calls public.can_read_confession() on the comment's post before inserting the report",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3226,9 +3249,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4903"
+        "src/services/supabaseService.ts:4966"
       ],
-      "guard": "calls public.can_read_confession() before inserting the report, so only the post's audience can report it",
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3400,7 +3423,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5015"
+        "src/services/supabaseService.ts:5080"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3464,7 +3487,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4939"
+        "src/services/supabaseService.ts:5002"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3508,7 +3531,7 @@
       ],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1655"
+        "src/services/supabaseService.ts:1663"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3530,7 +3553,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3381"
+        "src/services/supabaseService.ts:3418"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3552,9 +3575,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3544",
-        "src/services/supabaseService.ts:3589",
-        "src/services/supabaseService.ts:3637"
+        "src/services/supabaseService.ts:3607",
+        "src/services/supabaseService.ts:3652",
+        "src/services/supabaseService.ts:3700"
       ],
       "guard": "reads auth.uid() inside the function",
       "before": {
@@ -3601,7 +3624,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3621,7 +3644,7 @@
       "guard": "UNREVIEWED",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3658,7 +3681,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:1640"
+        "src/services/supabaseService.ts:1645"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3746,8 +3769,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3597",
-        "src/services/supabaseService.ts:3629"
+        "src/services/supabaseService.ts:3660",
+        "src/services/supabaseService.ts:3692"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3835,8 +3858,8 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2466",
-        "src/services/supabaseService.ts:4524"
+        "src/services/supabaseService.ts:2499",
+        "src/services/supabaseService.ts:4587"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3860,7 +3883,29 @@
       "callSites": [
         "src/services/anonymousComments.ts:55"
       ],
-      "guard": "calls public.can_read_confession() before inserting, so only the post's audience can comment",
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "submit_chat_safety_report(uuid,text)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/supabaseService.ts:3570"
+      ],
+      "guard": "reads auth.uid() inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3905,7 +3950,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -3922,9 +3967,9 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:5083"
+        "src/services/supabaseService.ts:5148"
       ],
-      "guard": "calls public.can_read_confession() inside the locked read of the post, so only the post's audience can upvote or read the tally",
+      "guard": "delegates to a capability/role predicate inside the function",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3966,7 +4011,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3065"
+        "src/services/supabaseService.ts:3099"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -3988,7 +4033,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:3181"
+        "src/services/supabaseService.ts:3215"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4035,7 +4080,7 @@
       "guard": "trigger body: the firing role needs no EXECUTE (checked at CREATE TRIGGER); the work is proved in supabase/tests/function-grants.mjs",
       "before": {
         "anon": false,
-        "authenticated": true
+        "authenticated": false
       },
       "question": null
     },
@@ -4074,7 +4119,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2193"
+        "src/services/supabaseService.ts:2201"
       ],
       "guard": "no in-function account check; reached only from the app call site",
       "before": {
@@ -4096,7 +4141,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:2882"
+        "src/services/supabaseService.ts:2915"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {
@@ -4118,7 +4163,7 @@
       "policyReferenced": [],
       "viewReferenced": [],
       "callSites": [
-        "src/services/supabaseService.ts:4870"
+        "src/services/supabaseService.ts:4933"
       ],
       "guard": "delegates to a capability/role predicate inside the function",
       "before": {

@@ -1,6 +1,14 @@
+import { useConversationListState, updateConversationListState, isConversationHidden } from '../lib/conversationListState';
+import { AnchoredActions } from './ui/AnchoredActions';
+import { DeleteConversationDialog } from './chats/DeleteConversationDialog';
+import { ChatSafetySheet, type ChatSafetyAction } from './chats/ChatSafetySheet';
 import { ListGroup } from './ui/ListGroup';
 import { useChatDraft } from '../lib/chatDraft';
+import { useHiddenMessages } from '../lib/hiddenMessages';
+import { isOfficialChat, storedChatLevel } from '../lib/chatPresentation';
+import { MessageInfoSheet } from './chats/MessageInfoSheet';
 import { ChatAttachSheet } from './chats/ChatAttachSheet';
+import { useRequestScope } from '../lib/scopedRequest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
@@ -88,6 +96,9 @@ import {
   sendVoiceMessage,
   setTypingStatus,
   starMessageForUser,
+  submitChatSafetyReport,
+  leaveCustomChat,
+  type ChatSafetyReason,
   submitMessageReport,
   subscribeToChatRoom,
   subscribeToGroupMembers,
@@ -209,6 +220,7 @@ interface ChatsViewProps {
   activeChatId: string | null;
   nowMs?: number;
   onSelectChat: (chatId: string | null) => void;
+  chatBackLabel?: string;
   onBrowsePeople: () => void;
   onOpenAnnouncements?: (scope: 'all' | 'global' | 'department' | 'level' | 'faculty') => void;
   /** Unread notice counts per tier, for the entry-point badges. */
@@ -224,6 +236,12 @@ interface ChatsViewProps {
   hideListHeader?: boolean;
   /** Opens global Search push from the Chats search affordance (optional). */
   onOpenSearch?: () => void;
+  onOpenCreateGroup?: () => void;
+  contactsLoading?: boolean;
+  onOpenChatSettings?: (page: 'settings/saved' | 'settings/privacy') => void;
+  /** Shell-integrated Info is a pushed page, not a modal over navigation. */
+  onInfoPageChange?: (open: boolean) => void;
+  isActive?: boolean;
 }
 
 /**
@@ -266,18 +284,28 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   activeChatId,
   nowMs = Date.now(),
   onSelectChat,
+  chatBackLabel = 'Back to chats',
   onBrowsePeople,
   onOpenAnnouncements,
   onStartVoiceCall,
   composeIntent = null,
   onExplore,
   hideListHeader = false,
-  onOpenSearch: _onOpenSearch,
+  onOpenSearch,
+  onOpenChatSettings,
+  onInfoPageChange,
+  onOpenCreateGroup,
+  contactsLoading = false,
+  isActive = true,
 }) => {
   const [inChatSearchOpen, setInChatSearchOpen] = useState(false);
   const [inChatSearchQuery, setInChatSearchQuery] = useState('');
   const [inChatSearchActiveIdx, setInChatSearchActiveIdx] = useState(0);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  useEffect(() => {
+    onInfoPageChange?.(groupInfoOpen && Boolean(activeChatId));
+    return () => onInfoPageChange?.(false);
+  }, [groupInfoOpen, activeChatId, onInfoPageChange]);
   const [groupInfoTab, setGroupInfoTab] = useState<'members' | 'media' | 'settings'>('members');
   const [groupMemberQuery, setGroupMemberQuery] = useState('');
   const [groupMemberDocs, setGroupMemberDocs] = useState<ChatMember[]>([]);
@@ -286,6 +314,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [groupMembersRetry, setGroupMembersRetry] = useState(0);
   const [groupInfoDmBusyUid, setGroupInfoDmBusyUid] = useState<string | null>(null);
   const groupInfoDmRequestRef = useRef(0);
+  useEffect(() => {
+    if (!isActive) {
+      groupInfoDmRequestRef.current += 1;
+      setGroupInfoDmBusyUid(null);
+    }
+  }, [isActive]);
   useEffect(() => {
     if (!groupInfoOpen) {
       setGroupInfoTab('members');
@@ -306,7 +340,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     durationSec?: number;
   } | null>(null);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [rawMessages, setMessages] = useState<ChatMessage[]>([]);
+  const {hidden: hiddenMessageIds, hide: hideMessageForMe} = useHiddenMessages(currentUser.uid, activeChatId);
+  const messages = useMemo(() => rawMessages.filter(msg => msg.chatId === activeChatId && !hiddenMessageIds.has(msg.id)), [rawMessages, hiddenMessageIds, activeChatId]);
+  const [messageInfo, setMessageInfo] = useState<ChatMessage | null>(null);
+  const [hideMessageTarget, setHideMessageTarget] = useState<ChatMessage | null>(null);
   // Threads that loaded with zero messages. `chats.last_message` can outlive the
   // message it described (a removed message leaves the preview behind), so once
   // a thread is known to be empty the list stops advertising a phantom preview
@@ -356,6 +394,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     nonce: number;
   } | null>(null);
   const [reportingMessage, setReportingMessage] = useState<ChatMessage | null>(null);
+  const [safetyAction, setSafetyAction] = useState<ChatSafetyAction | null>(null);
+  const [safetyBusy, setSafetyBusy] = useState(false);
+  const [safetyError, setSafetyError] = useState<string | null>(null);
+  const safetyRequest = useRef(0);
+  const safetyLock = useRef(false);
+  useEffect(() => {
+    safetyRequest.current += 1;
+    safetyLock.current = false;
+    setSafetyAction(null); setSafetyError(null); setSafetyBusy(false);
+    return () => { safetyRequest.current += 1; };
+  }, [activeChatId, isActive]);
+
   const [reportReason, setReportReason] = useState<ReportReason>('Spam');
   const [reportDetails, setReportDetails] = useState('');
   const [submittingReport, setSubmittingReport] = useState(false);
@@ -364,6 +414,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [chatInvites, setChatInvites] = useState<ChatInvite[]>([]);
   const [mutedChatIds, setMutedChatIds] = useState<Set<string>>(() => new Set());
+  const muteLoadVersion = useRef(0);
   const [mutingChatId, setMutingChatId] = useState<string | null>(null);
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -377,22 +428,22 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
      narrow it to the kind of conversation they came for. Counts on the chips
      are the same unread counts the rows use, so the two never disagree. */
   const [listFilter, setListFilter] = useState<'all' | 'unread' | 'classes' | 'groups' | 'direct' | 'radar'>('all');
-  /* Archive is a per-device convenience, not a server-side state: the rows live
-     in localStorage so a student can shelve a busy group without leaving it.
-     Delete in the row actions routes here too — it hides the conversation for
-     this account while leaving the group and its messages untouched. */
-  const [archivedChatIds, setArchivedChatIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(`gsu_archived_chats_${currentUser.uid}`);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
-    } catch {
-      return [];
-    }
-  });
+  const conversationListState = useConversationListState(currentUser.uid);
+  const archivedChatIds = conversationListState.archived;
+  const listActionScope = useRequestScope([currentUser.uid, isActive]);
+  const [listActionNotice, setListActionNotice] = useState<string | null>(null);
+  const contextAnchor = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!isActive) { setContextChatId(null); setDeleteChatTarget(null); }
+  }, [isActive]);
   const [showArchived, setShowArchived] = useState(false);
   const [contextChatId, setContextChatId] = useState<string | null>(null);
   const [deleteChatTarget, setDeleteChatTarget] = useState<ChatThread | null>(null);
+  useEffect(() => {
+    setContextChatId(null); setDeleteChatTarget(null); setShowArchived(false);
+    setListActionNotice(null); setPinningChatId(null); setMutingChatId(null);
+    setChatPinNotice(null); setMutedChatIds(new Set());
+  }, [currentUser.uid]);
   const [recordingPhase, setRecordingPhase] = useState<'idle' | 'recording' | 'preview'>('idle');
   const [recordingSec, setRecordingSec] = useState(0);
   const [recordedVoiceDraft, setRecordedVoiceDraft] = useState<{
@@ -433,6 +484,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactSearch, setContactSearch] = useState('');
   const [sendingContact, setSendingContact] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [attachmentUnavailable, setAttachmentUnavailable] = useState<'location' | 'poll' | null>(null);
+  const [contactSearchState, setContactSearchState] = useState<{query: string; failed: boolean} | null>(null);
+  const [contactSearchRetry, setContactSearchRetry] = useState(0);
+  const attachmentIdentity = imageDraft ?? docDraft ?? (pollModalOpen ? 'poll' : eventModalOpen ? 'event' : contactModalOpen ? 'contact' : null);
+  const attachmentRequests = useRequestScope([currentUser.uid, activeChatId, isActive, attachmentIdentity]);
+  const fileSelection = useRef(0);
+  const pickerOwner = useRef<{uid: string; chatId: string | null; isCurrent: () => boolean} | null>(null);
+  useEffect(() => {
+    setSendingMedia(false); setSendingPoll(false); setSendingEvent(false); setSendingContact(false);
+    setAttachmentError(null);
+  }, [attachmentIdentity, activeChatId, currentUser.uid, isActive]);
   const [openingContactDmUid, setOpeningContactDmUid] = useState<string | null>(null);
   const [lightboxImage, setLightboxImage] = useState<{
     src: string;
@@ -569,7 +632,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     if (composeIntent.kind === 'chat') {
       setNewChatOpen(true);
     } else if (composeIntent.kind === 'group') {
-      setCreateGroupOpen(true);
+      if (onOpenCreateGroup) onOpenCreateGroup();
+      else setCreateGroupOpen(true);
     } else if (composeIntent.kind === 'radar' && canBroadcastRadar) {
       const target =
         (activeChat && activeChat.type !== 'dm' ? activeChat : null) ??
@@ -665,7 +729,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     if (/^class of \d{4}$/i.test(stored)) return stored;
     if (stored.toLowerCase() === 'alumni') return 'Alumni';
     const gradYear = chat.gradYear ?? null;
-    if (!gradYear) return 'All levels';
+    if (!gradYear) {
+      const legacy = storedChatLevel(chat);
+      return compact && legacy ? legacy.replace(' Level', 'L') : legacy || 'All levels';
+    }
     const sessionYear = getGraduationClassYear();
     if (gradYear < sessionYear) return `Class of ${gradYear}`;
     const duration =
@@ -682,6 +749,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
    * audience) instead of repeating the department name underneath it.
    */
   const getChatSubtitle = (chat: ChatThread): string => {
+    if (isOfficialChat(chat)) return 'Official announcements';
     if (chat.type === 'general') return 'All approved GSU students & staff';
     if (chat.type === 'department') {
       return chatLevelLabel(chat);
@@ -714,13 +782,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return approvedUsers
       .filter((u) => u.uid !== currentUser.uid && u.status === 'approved')
       .filter((u) => !q || `${u.fullName} ${u.department}`.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const sameA = a.department === currentUser.department ? 0 : 1;
-        const sameB = b.department === currentUser.department ? 0 : 1;
-        return sameA - sameB || a.fullName.localeCompare(b.fullName);
-      })
-      .slice(0, q ? 30 : 12);
-  }, [newChatOpen, newChatQuery, approvedUsers, currentUser.uid, currentUser.department]);
+      // Suggestions follow the approved directory's supplied order; do not
+      // invent a department/name priority absent from the reference.
+      .slice(0, q ? 30 : 6);
+  }, [newChatOpen, newChatQuery, approvedUsers, currentUser.uid]);
 
   const lastMineMessageId = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -739,8 +804,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   );
 
   const liveRadarCount = useMemo(
-    () => chats.filter((c) => c.type !== 'dm' && !archivedChatIds.includes(c.id) && c.radarStatus).length,
-    [chats, archivedChatIds]
+    () => chats.filter((c) => c.type !== 'dm' && !archivedChatIds.includes(c.id) && !isConversationHidden(conversationListState, c.id, c.lastMessageAt?.toMillis() ?? 0) && c.radarStatus).length,
+    [chats, archivedChatIds, conversationListState]
   );
 
   const pinnedChatIds = currentUser.pinnedChatIds || [];
@@ -800,7 +865,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     };
 
     const inArchive = (c: ChatThread) => archivedChatSet.has(c.id);
-    const live = chats.filter((c) => !inArchive(c));
+    const visible = chats.filter(c => !isConversationHidden(conversationListState, c.id, c.lastMessageAt?.toMillis() ?? 0));
+    const live = visible.filter((c) => !inArchive(c));
 
     const pinned = live
       .filter((c) => matchesFilter(c) && pinnedChatSet.has(c.id) && matchesSearch(c))
@@ -812,7 +878,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const dms = live.filter(
       (c) => matchesFilter(c) && c.type === 'dm' && !pinnedChatSet.has(c.id) && matchesSearch(c)
     );
-    const archived = chats.filter((c) => inArchive(c) && matchesSearch(c));
+    const archived = visible.filter((c) => inArchive(c) && matchesSearch(c));
     const orderRank = (type: ChatThread['type']) =>
       type === 'general' ? 0 : type === 'department' ? 1 : 2;
     groups.sort((a, b) => {
@@ -826,7 +892,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return tb - ta;
     });
     return { pinned, groups, dms, archived };
-  }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds, listFilter, unreadCounts, archivedChatSet]);
+  }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds, listFilter, unreadCounts, archivedChatSet, conversationListState]);
 
   /**
    * Blueprint §08: one flat WhatsApp-style inset list — no v1 community
@@ -858,8 +924,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         getChatDisplayTitle(a).localeCompare(getChatDisplayTitle(b))
       );
     });
-    const showPinnedRows = Boolean(trimmedSearch) || listFilter !== 'all' || showArchived;
-    return showPinnedRows ? [...sortedChats.pinned, ...unpinned] : unpinned;
+    return [...sortedChats.pinned, ...unpinned];
   }, [
     sortedChats,
     emptyThreadIds,
@@ -880,8 +945,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const out: ChatThread[] = [];
     const rooms = chats.filter(
       (c) =>
-        (c.type === 'department' || c.type === 'general') &&
+        (c.type === 'department' || c.type === 'general' || isOfficialChat(c)) &&
         !archivedChatSet.has(c.id) &&
+        !isConversationHidden(conversationListState, c.id, c.lastMessageAt?.toMillis() ?? 0) &&
         (c.isMember !== false || c.type === 'general')
     );
     for (const c of [...rooms, ...sortedChats.pinned]) {
@@ -891,7 +957,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       if (out.length >= 6) break;
     }
     return out;
-  }, [showPinnedGrid, chats, sortedChats.pinned, archivedChatSet]);
+  }, [showPinnedGrid, chats, sortedChats.pinned, archivedChatSet, conversationListState]);
 
   const clearImageDraft = () => {
     if (imagePreviewUrlRef.current) {
@@ -900,6 +966,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
     setImageDraft(null);
   };
+
+  useEffect(() => {
+    if (isActive) return;
+    setAttachmentMenuOpen(false); setAttachmentUnavailable(null);
+    setPollModalOpen(false); setEventModalOpen(false); setContactModalOpen(false);
+    clearImageDraft(); setDocDraft(null);
+  }, [isActive]);
 
   const stopTypingForChat = (chatId: string | null) => {
     if (typingIdleTimerRef.current !== null) {
@@ -920,6 +993,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
    * press to App, which then leaves the conversation.
    */
   const closeTopOverlay = (): boolean => {
+    if (onInfoPageChange && listColRef.current?.parentElement?.closest('[hidden], [inert]')) return false;
     if (lightboxImage) {
       setLightboxImage(null);
       return true;
@@ -932,10 +1006,22 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setPreviewFile(null);
       return true;
     }
+    if (imageDraft) { clearImageDraft(); return true; }
+    if (docDraft) { setDocDraft(null); return true; }
+    if (attachmentUnavailable) { setAttachmentUnavailable(null); return true; }
     if (pollModalOpen) {
       setPollModalOpen(false);
       return true;
     }
+    if (starredModalOpen) {
+      setStarredModalOpen(false);
+      return true;
+    }
+    if (profileModalUid) {
+      setProfileModalUid(null);
+      return true;
+    }
+    if (safetyAction) { if (!safetyLock.current) setSafetyAction(null); return true; }
     if (groupInfoOpen) {
       if (groupInfoTab !== 'members') setGroupInfoTab('members');
       else setGroupInfoOpen(false);
@@ -951,14 +1037,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
     if (radarModalOpen) {
       if (!radarLock.current) setRadarModalOpen(false);
-      return true;
-    }
-    if (starredModalOpen) {
-      setStarredModalOpen(false);
-      return true;
-    }
-    if (profileModalUid) {
-      setProfileModalUid(null);
       return true;
     }
     if (inChatSearchOpen) {
@@ -981,6 +1059,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setConfirmDeleteMsg(null);
       return true;
     }
+    if (messageInfo) { setMessageInfo(null); return true; }
+    if (hideMessageTarget) { setHideMessageTarget(null); return true; }
     if (actionSheetMsgId) {
       setActionSheetMsgId(null);
       return true;
@@ -994,11 +1074,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   };
 
   const hasOpenOverlay = Boolean(
-    lightboxImage ||
+    imageDraft || docDraft || attachmentUnavailable || lightboxImage ||
       previewFile ||
       activeViewOnceModal ||
       pollModalOpen ||
-      groupInfoOpen ||
+      (groupInfoOpen && !onInfoPageChange) ||
       eventModalOpen ||
       contactModalOpen ||
       radarModalOpen ||
@@ -1011,10 +1091,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       callsSheetOpen ||
       threadMenuOpen ||
       actionSheetMsgId ||
-      confirmDeleteMsg
+      safetyAction || confirmDeleteMsg || messageInfo || hideMessageTarget
   );
 
-  useAndroidBack(true, closeTopOverlay);
+  useAndroidBack(isActive, closeTopOverlay);
   useBodyScrollLock(hasOpenOverlay);
 
   useEffect(() => {
@@ -1023,6 +1103,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setEditDraft('');
     setMessagesError(null);
     setExpandedReceiptMsgId(null);
+    setMessageInfo(null);
+    setHideMessageTarget(null);
     setActionSheetMsgId(null);
     setReplyingTo(null);
     setEditingMessage(null);
@@ -1033,6 +1115,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     setHighlightedMsgId(null);
     setPollModalOpen(false);
     setAttachmentMenuOpen(false);
+    setAttachmentUnavailable(null);
     clearImageDraft();
     setDocDraft(null);
     setMediaCaption('');
@@ -1194,6 +1277,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const activeJump = jumpToMessage || internalJumpTarget;
     if (!activeJump) return;
     if (loadingMessages || activeChatId !== activeJump.chatId) return;
+    // Saved can reopen this same room, so the room-id reset effect will not
+    // run. Reveal the transcript before scrolling to the selected message.
+    setGroupInfoOpen(false);
+    setStarredModalOpen(false);
 
     const timer = window.setTimeout(() => {
       scrollToMessage(activeJump.messageId);
@@ -1250,6 +1337,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const input = composerInputRef.current;
     if (!input) return;
     const resize = () => {
+      // An empty textarea must not auto-grow to fit a long room-name
+      // placeholder. Only authored text determines multiline height.
+      if (!input.value) { input.style.height = '44px'; return; }
       input.style.height = '0px';
       const cap = Math.max(44, Math.min(144, window.innerHeight * 0.25));
       input.style.height = `${Math.min(cap, Math.max(44, input.scrollHeight))}px`;
@@ -1425,6 +1515,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     longPressTimerRef.current = window.setTimeout(() => {
       longPressTimerRef.current = null;
       haptic('selection');
+      msgRefs.current[msgId]?.querySelector<HTMLElement>('[data-chat-bubble]')?.focus({preventScroll:true});
       setActionSheetMsgId(msgId);
     }, 420);
   };
@@ -1514,20 +1605,24 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const handleTogglePinChat = async (chatId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (pinningChatId === chatId) return;
+    const request = listActionScope.start();
+    if (!request) return;
     setPinningChatId(chatId);
     setChatPinNotice(null);
     setSendError(null);
     try {
-      await togglePinChatForUser(currentUser.uid, chatId, pinnedChatIds);
+      const pinned = await togglePinChatForUser(currentUser.uid, chatId, pinnedChatIds);
+      if (request.isCurrent()) setListActionNotice(pinned ? 'Pinned to top.' : 'Chat unpinned.');
     } catch (err) {
+      if (!request.isCurrent()) return;
       setChatPinNotice(
         err instanceof Error
           ? err.message
           : `You can pin up to ${MAX_PINNED_CHATS} chats.`
       );
     } finally {
-      setPinningChatId(null);
+      if (request.isCurrent()) setPinningChatId(null);
+      request.finish();
     }
   };
 
@@ -1791,6 +1886,47 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
+  const openSafetyAction = (action: ChatSafetyAction) => {
+    setSafetyError(null); setSafetyAction(action);
+  };
+  const performSafetyAction = async (reason?: ChatSafetyReason) => {
+    if (!activeChat || !safetyAction || safetyLock.current) return;
+    const room = activeChat;
+    const action = safetyAction;
+    const peer = action === 'block' ? getDmPeer(room) : null;
+    if (action === 'block' && !peer) return;
+    const request = ++safetyRequest.current;
+    safetyLock.current = true; setSafetyBusy(true); setSafetyError(null);
+    try {
+      if (action === 'report') {
+        if (!reason) return;
+        await submitChatSafetyReport(room.id, reason);
+      } else if (action === 'leave') {
+        await leaveCustomChat(room.id);
+      } else if (action === 'block' && peer) {
+        await toggleBlockUser(currentUser.uid, currentUser.blockedUsers || [], peer.uid, !currentUser.blockedUsers?.includes(peer.uid));
+      } else if (action === 'managed') {
+        // Mute instead means mute, not toggle: an already-muted room stays muted.
+        if (!mutedChatIds.has(room.id)) {
+          await setChatMuted(currentUser.uid, room.id, true);
+          if (request === safetyRequest.current) setMutedChatIds(prev => new Set([...prev, room.id]));
+        }
+      }
+      if (request !== safetyRequest.current) return;
+      setSafetyAction(null);
+      if (action === 'leave') { setGroupInfoOpen(false); onSelectChat(null); }
+      if (action === 'report') {
+        setReportBanner('Thanks — admins will review this');
+        if (reportTimerRef.current !== null) window.clearTimeout(reportTimerRef.current);
+        reportTimerRef.current = window.setTimeout(() => setReportBanner(null), 4000);
+      }
+    } catch (err) {
+      if (request === safetyRequest.current) setSafetyError(err instanceof Error ? err.message : 'This action could not be saved. Please try again.');
+    } finally {
+      if (request === safetyRequest.current) { safetyLock.current = false; setSafetyBusy(false); }
+    }
+  };
+
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || !reportingMessage || submittingReport) return;
@@ -1842,6 +1978,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
 
     setPollFormError(null);
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setPollFormError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingPoll(true);
     try {
       await sendPollMessage(
@@ -1851,14 +1991,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         cleanedOptions,
         activeReplyTarget
       );
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       setPollModalOpen(false);
       setPollQuestion('');
       setPollOptions(['', '']);
     } catch (err) {
+      if (!request.isCurrent()) return;
       setPollFormError(err instanceof Error ? err.message : 'Failed creating poll.');
     } finally {
-      setSendingPoll(false);
+      if (request.isCurrent()) setSendingPoll(false);
+      request.finish();
     }
   };
 
@@ -1921,17 +2064,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       img.src = objectUrl;
     });
 
+  const openAttachmentFile = (input: HTMLInputElement | null) => {
+    fileSelection.current += 1;
+    pickerOwner.current = {uid: currentUser.uid, chatId: activeChatId, isCurrent: attachmentRequests.capture()};
+    input?.click();
+  };
+  const ownsFilePicker = () => pickerOwner.current?.uid === currentUser.uid && pickerOwner.current.chatId === activeChatId && pickerOwner.current.isCurrent();
+
   const handleGalleryFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !activeChat || isDmBlocked) return;
+    if (!file || !activeChat || !isActive || isDmBlocked || !ownsFilePicker()) return;
     if (!file.type.startsWith('image/')) {
       setSendError('Please select a valid image file (PNG, JPG, WebP, or GIF).');
       return;
     }
+    const selection = ++fileSelection.current;
+    const current = attachmentRequests.capture();
     setSendError(null);
     try {
       const { blob, previewUrl, fileSizeBytes } = await compressImageToBlob(file);
+      if (!current() || selection !== fileSelection.current) { URL.revokeObjectURL(previewUrl); return; }
       if (imagePreviewUrlRef.current) {
         URL.revokeObjectURL(imagePreviewUrlRef.current);
       }
@@ -1946,6 +2099,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         fileSizeBytes,
       });
     } catch (err) {
+      if (!current() || selection !== fileSelection.current) return;
       setSendError(err instanceof Error ? err.message : 'Failed to load selected image.');
     }
   };
@@ -1953,7 +2107,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const handleDocumentFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !activeChat || isDmBlocked) return;
+    if (!file || !activeChat || !isActive || isDmBlocked || !ownsFilePicker()) return;
+    fileSelection.current += 1;
     setSendError(null);
 
     if (file.size <= 0) {
@@ -1980,8 +2135,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const handleSendImageDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || !imageDraft || sendingMedia) return;
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setAttachmentError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingMedia(true);
-    setSendError(null);
+    setAttachmentError(null);
     try {
       haptic('medium');
       await sendImageMessage(
@@ -1993,22 +2152,29 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         activeReplyTarget,
         viewOncePhoto
       );
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       clearImageDraft();
       setMediaCaption('');
       setViewOncePhoto(false);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Photo could not be sent.');
+      if (!request.isCurrent()) return;
+      setAttachmentError(err instanceof Error ? err.message : 'Photo could not be sent.');
     } finally {
-      setSendingMedia(false);
+      if (request.isCurrent()) setSendingMedia(false);
+      request.finish();
     }
   };
 
   const handleSendDocDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || !docDraft || sendingMedia) return;
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setAttachmentError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingMedia(true);
-    setSendError(null);
+    setAttachmentError(null);
     try {
       haptic('medium');
       await sendDocumentMessage(
@@ -2018,13 +2184,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         mediaCaption,
         activeReplyTarget
       );
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       setDocDraft(null);
       setMediaCaption('');
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Document could not be sent.');
+      if (!request.isCurrent()) return;
+      setAttachmentError(err instanceof Error ? err.message : 'Document could not be sent.');
     } finally {
-      setSendingMedia(false);
+      if (request.isCurrent()) setSendingMedia(false);
+      request.finish();
     }
   };
 
@@ -2042,6 +2211,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const handleSendCalendarPresetEvent = async (ev: CalendarEvent) => {
     if (!activeChat || isDmBlocked || sendingEvent) return;
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setEventFormError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingEvent(true);
     setEventFormError(null);
     try {
@@ -2061,18 +2234,25 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         },
         activeReplyTarget
       );
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       setEventModalOpen(false);
     } catch (err) {
+      if (!request.isCurrent()) return;
       setEventFormError(err instanceof Error ? err.message : 'Could not share event.');
     } finally {
-      setSendingEvent(false);
+      if (request.isCurrent()) setSendingEvent(false);
+      request.finish();
     }
   };
 
   const handleSendCustomEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeChat || isDmBlocked || sendingEvent) return;
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setEventFormError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingEvent(true);
     setEventFormError(null);
     try {
@@ -2088,12 +2268,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         },
         activeReplyTarget
       );
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       setEventModalOpen(false);
     } catch (err) {
+      if (!request.isCurrent()) return;
       setEventFormError(err instanceof Error ? err.message : 'Could not share event.');
     } finally {
-      setSendingEvent(false);
+      if (request.isCurrent()) setSendingEvent(false);
+      request.finish();
     }
   };
 
@@ -2106,16 +2289,23 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const handleShareContact = async (person: AppUser) => {
     if (!activeChat || isDmBlocked || sendingContact) return;
+    if (!isActive || isDmBlocked) return;
+    if (!navigator.onLine) { setAttachmentError('You appear to be offline. Check your connection and try again.'); return; }
+    const request = attachmentRequests.start();
+    if (!request) return;
     setSendingContact(true);
-    setSendError(null);
+    setAttachmentError(null);
     try {
       await sendContactMessage(activeChat.id, currentUser, person, activeReplyTarget);
+      if (!request.isCurrent()) return;
       setReplyingTo(null);
       setContactModalOpen(false);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Contact could not be shared.');
+      if (!request.isCurrent()) return;
+      setAttachmentError(err instanceof Error ? err.message : 'Contact could not be shared.');
     } finally {
-      setSendingContact(false);
+      if (request.isCurrent()) setSendingContact(false);
+      request.finish();
     }
   };
 
@@ -2160,6 +2350,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       setContactRemoteResults([]);
       return;
     }
+    setContactRemoteResults([]);
+    setContactSearchState(null);
     const q = contactSearch.trim();
     if (q.length < 2) {
       setContactRemoteResults([]);
@@ -2169,26 +2361,26 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const timer = window.setTimeout(() => {
       searchPeople(q)
         .then((res) => {
-          if (active) setContactRemoteResults(res);
+          if (active) { setContactRemoteResults(res); setContactSearchState({query:q, failed:false}); }
         })
         .catch(() => {
-          if (active) setContactRemoteResults([]);
+          if (active) setContactSearchState({query:q, failed:true});
         });
     }, 250);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [contactModalOpen, contactSearch]);
+  }, [contactModalOpen, contactSearch, contactSearchRetry]);
 
   const filteredContactCandidates = useMemo(() => {
     const q = contactSearch.trim().toLowerCase();
     const qNorm = normalizeIdNumber(contactSearch);
     const mergedMap = new Map<string, AppUser>();
-    approvedUsers.forEach((u) => mergedMap.set(u.uid, u));
     contactRemoteResults.forEach((u) => mergedMap.set(u.uid, u));
+    approvedUsers.forEach((u) => mergedMap.set(u.uid, u));
     return Array.from(mergedMap.values())
-      .filter((u) => u.uid !== currentUser.uid)
+      .filter((u) => u.status === 'approved' && u.uid !== currentUser.uid)
       .filter((u) => {
         if (!q) return true;
         return (
@@ -2357,25 +2549,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       }
     });
 
-    const roleRank = (r: AppUser['role']) => {
-      const rank: Record<AppUser['role'], number> = {
-        founder: 0,
-        faculty_admin: 1,
-        dept_admin: 2,
-        lecturer: 3,
-        class_rep: 4,
-        student: 5,
-        alumni: 6,
-      };
-      return rank[r];
-    };
-
-    return Array.from(byUid.values()).sort((a, b) => {
-      if (a.online !== b.online) return a.online ? -1 : 1;
-      const rDiff = roleRank(a.role) - roleRank(b.role);
-      if (rDiff !== 0) return rDiff;
-      return a.fullName.localeCompare(b.fullName);
-    });
+    // Retain the supplied member order; Info puts the current account last.
+    return Array.from(byUid.values());
   }, [activeChat, groupMemberDocs, approvedUsers, userMap, nowMs, onlineUserIds]);
 
   const groupHubData = useMemo(() => {
@@ -2508,9 +2683,6 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     });
   };
 
-  /** A class room is a department or cohort space, as opposed to a club or DM. */
-  const isClassRoom = activeChat?.type === 'department';
-
   const formatDateDividerLabel = (ms: number): string => {
     const date = new Date(ms);
     const today = new Date();
@@ -2596,37 +2768,25 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    // The rail tile is the prototype's larger squircle carrying the room's
-    // initials; list rows keep the smaller round avatar.
-    const px = size === 'tile' ? 68 : 52;
+    // Original A uses the same 52px circular room avatar in its rail and list.
+    const px = 52;
     if (chat.type !== 'dm') {
       const spec =
-        chat.type === 'department'
+        isOfficialChat(chat)
+          ? { bg: 'linear-gradient(135deg,#174b3c,#0b3026)', Icon: Megaphone }
+          : chat.type === 'department'
           ? { bg: 'linear-gradient(135deg,#058c5c,#2fd48c)', Icon: GraduationCap }
           : chat.type === 'general'
             ? { bg: 'linear-gradient(135deg,#e89b00,#ffc94d)', Icon: Globe }
             : { bg: 'linear-gradient(135deg,#e0457b,#ff9ec0)', Icon: Users };
       const { Icon } = spec;
-      // Prototype §7.2: a classroom tile reads as its own label ("EM" for
-      // Environmental Management, "IS" for a person), not as a generic icon.
-      // Initials come from the name's *words*, never its numbers: "200L
-      // Environmental Management" must read "EM", not "2E", because the leading
-      // level token is noise rather than a name. Two letters where the
-      // prototype shows two, three where it shows "SUB".
-      const initials = chat.type === 'department' ? roomInitials(chat.radarCourseCode || title) : '';
       return (
         <span
           aria-hidden="true"
-          className={`grid shrink-0 place-items-center text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${
-            size === 'tile' ? 'rounded-[22px]' : 'rounded-full'
-          }`}
+          className="grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
           style={{ width: px, height: px, background: spec.bg }}
         >
-          {initials ? (
-            <span className="text-[22px] font-bold leading-none tracking-tight">{initials}</span>
-          ) : (
-            <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={2} />
-          )}
+          <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={1.8} />
         </span>
       );
     }
@@ -2638,7 +2798,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          className={size === 'tile' ? '!h-[68px] !w-[68px]' : '!h-[52px] !w-[52px]'}
+          className="!h-[52px] !w-[52px]"
         />
         {peer && isMemberOnline(peer) && (
           <span
@@ -2667,7 +2827,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
     const shortLabel =
-      chat.type === 'department'
+      chat.sourceGroupType === 'faculty' ? 'Faculty' : isOfficialChat(chat) ? title : chat.type === 'department'
         ? chat.radarCourseCode ||
           title.match(/^[A-Z]{2,4}\s?\d{3}[A-Z]?/i)?.[0] ||
           (chat.level && /^\d{3}$/.test(chat.level) ? formatCompactLevelLabel(chat.level) : title)
@@ -2678,9 +2838,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     // has to say which is which: "Department" for the whole department, the
     // cohort label ("Class of 2026", "300L") for the level room.
     const subtitle =
-      chat.type === 'department'
+      isOfficialChat(chat) ? 'Official' : chat.type === 'department'
         ? chat.gradYear || chat.level
-          ? chatLevelLabel(chat)
+          ? 'Class room'
           : 'Department'
         : chat.type === 'general'
           ? 'Campus'
@@ -2720,8 +2880,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           event.preventDefault();
           setContextChatId(chat.id);
         }}
-        aria-label={`${chat.type === 'department' || chat.type === 'general' ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
-        className={`gx-press relative flex min-h-[112px] w-[96px] shrink-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3 text-center ring-[0.5px] ${
+        aria-label={`${chat.type === 'department' || chat.type === 'general' || isOfficialChat(chat) ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
+        className={`gx-press relative flex min-h-[112px] w-[92px] shrink-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3 text-center ring-[0.5px] ${
           activeChatId === chat.id
             ? 'bg-brand-soft ring-brand/40'
             : 'bg-surface ring-line'
@@ -2778,7 +2938,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     const peer = getDmPeer(chat);
     const isGroup = chat.type !== 'dm';
     const knownEmpty = emptyThreadIds.has(chat.id);
-    const unread = knownEmpty ? 0 : unreadCounts[chat.id] || 0;
+    const unread = knownEmpty && !conversationListState.unread.includes(chat.id) ? 0 : unreadCounts[chat.id] || 0;
     const activeUnread = !isMuted && unread > 0;
     const rawPreview =
       chat.type === 'dm' && peer && isBlockedBetweenUsers(currentUser, peer)
@@ -2801,8 +2961,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return (
       <SwipeRow
         key={chat.id}
-        disabled={Boolean(contextChatId)}
-        onLongPress={() => setContextChatId(chat.id)}
+        disabled={Boolean(contextChatId || deleteChatTarget)}
+        onLongPress={() => {
+          contextAnchor.current = document.querySelector(`[data-conversation-id="${CSS.escape(chat.id)}"]`)?.parentElement || null;
+          setContextChatId(chat.id);
+        }}
         leadingActions={[
           {
             key: 'pin',
@@ -2847,7 +3010,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           },
         ]}
       >
-        <div className="flex items-stretch">
+        <div className="group/chat-row relative flex items-stretch">
         <button
           type="button"
           onClick={() => {
@@ -2875,7 +3038,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     {roomTag}
                   </span>
                 )}
-                {peer && <RoleBadge role={peer.role} />}
+
               </span>
               <span
                 className={`shrink-0 text-[13px] tabular-nums ${
@@ -2926,10 +3089,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             type="button"
             onClick={() => {
               haptic('light');
+              contextAnchor.current = document.querySelector(`[data-conversation-id="${CSS.escape(chat.id)}"]`)?.parentElement || null;
               setContextChatId(chat.id);
             }}
+            data-conversation-id={chat.id}
             aria-label={`Conversation options for ${title}`}
-            className="gx-press grid min-h-[76px] w-12 shrink-0 place-items-center text-ink-2 transition-colors hover:text-ink"
+            className={`gx-press grid min-h-[76px] w-11 shrink-0 place-items-center bg-surface text-ink-2 ${isArchived
+              ? ''
+              : 'absolute right-0 top-0 pointer-events-none opacity-0 transition-opacity focus:pointer-events-auto focus:opacity-100 [@media(hover:hover)]:group-hover/chat-row:pointer-events-auto [@media(hover:hover)]:group-hover/chat-row:opacity-100'
+            }`}
           >
             <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -2958,9 +3126,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   useEffect(() => {
     let active = true;
     const load = () => {
+      const version = ++muteLoadVersion.current;
       fetchMyMutedChatIds(currentUser.uid)
         .then((ids) => {
-          if (active) setMutedChatIds(new Set(ids));
+          if (active && version === muteLoadVersion.current) setMutedChatIds(new Set(ids));
         })
         .catch(() => undefined);
     };
@@ -2973,7 +3142,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   }, [currentUser.uid]);
 
   const handleToggleMuteChat = async (chatId: string) => {
-    if (mutingChatId) return;
+    const request = listActionScope.start();
+    if (!request) return;
+    muteLoadVersion.current += 1;
     const nextMuted = !mutedChatIds.has(chatId);
     setSendError(null);
     setMutingChatId(chatId);
@@ -2985,18 +3156,22 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     });
     try {
       await setChatMuted(currentUser.uid, chatId, nextMuted);
+      if (request.isCurrent()) setListActionNotice(nextMuted ? 'Chat muted until you unmute it.' : 'Chat unmuted.');
     } catch (err) {
+      if (!request.isCurrent()) return;
       setMutedChatIds((prev) => {
         const next = new Set(prev);
         if (nextMuted) next.delete(chatId);
         else next.add(chatId);
         return next;
       });
-      setSendError(
+      setSendError(err instanceof Error ? err.message : 'Could not change mute for this chat.');
+      setListActionNotice(
         err instanceof Error ? err.message : 'Could not change mute for this chat.'
       );
     } finally {
-      setMutingChatId(null);
+      if (request.isCurrent()) setMutingChatId(null);
+      request.finish();
     }
   };
 
@@ -3040,18 +3215,28 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     ? chats.find((c) => c.id === contextChatId) || null
     : null;
 
+  const saveListState = (update: Parameters<typeof updateConversationListState>[1], success: string) => {
+    const persisted = updateConversationListState(currentUser.uid, update);
+    setListActionNotice(persisted ? success : `${success} This change could not be saved and may reset after reload.`);
+  };
   const handleArchiveChat = (chatId: string, archived: boolean) => {
-    setArchivedChatIds((prev) => {
-      const next = archived
-        ? Array.from(new Set([...prev, chatId]))
-        : prev.filter((id) => id !== chatId);
-      try {
-        localStorage.setItem(`gsu_archived_chats_${currentUser.uid}`, JSON.stringify(next));
-      } catch {
-        // Storage can be unavailable (private mode); archiving is still live in memory.
-      }
-      return next;
-    });
+    saveListState(previous => ({ ...previous, archived: archived
+      ? Array.from(new Set([...previous.archived, chatId]))
+      : previous.archived.filter(id => id !== chatId) }), archived ? 'Chat archived on this device.' : 'Chat moved out of Archived.');
+  };
+  const handleListRead = async (chatId: string) => {
+    if (!(unreadCounts[chatId] > 0)) {
+      saveListState(previous => ({ ...previous, unread: Array.from(new Set([...previous.unread, chatId])) }), 'Marked as unread on this device. Read receipts are unchanged.');
+      return;
+    }
+    const request = listActionScope.start();
+    if (!request) return;
+    try {
+      await markChatAsRead(currentUser.uid, chatId, currentUser.fullName);
+      if (request.isCurrent()) saveListState(previous => ({ ...previous, unread: previous.unread.filter(id => id !== chatId) }), 'Marked as read.');
+    } catch (error) {
+      if (request.isCurrent()) setListActionNotice(error instanceof Error ? error.message : 'Could not mark this chat as read. Try again.');
+    } finally { request.finish(); }
   };
 
   const canPostNotice = isNoticePublisherRole(currentUser.dbRole || currentUser.role);
@@ -3062,7 +3247,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
   const openActiveThreadInfo = () => {
     if (!activeChat) return;
-    if (activeChat.type === 'dm') {
+    if (activeChat.type === 'dm' && !onInfoPageChange) {
       const peer = getDmPeer(activeChat);
       if (peer) openUserProfile(peer.uid);
     } else {
@@ -3093,27 +3278,20 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         </span>
       );
     }
-    return (
-      <span
-        aria-hidden="true"
-        className={`h-10 w-10 shrink-0 place-items-center rounded-full font-display text-[13px] font-extrabold ${
-          activeChat.type === 'general'
-            ? 'bg-brand text-on-brand'
-            : activeChat.type === 'department'
-              ? 'bg-brand-soft text-brand-ink'
-              : 'bg-gold-soft text-gold-ink'
-        } ${className}`}
-      >
-        {roomInitials(getChatDisplayTitle(activeChat))}
-      </span>
-    );
+    const Icon = isOfficialChat(activeChat) ? Megaphone : activeChat.type === 'department' ? GraduationCap : activeChat.type === 'general' ? Globe : Users;
+    return <span aria-hidden="true" className={`h-9 w-9 shrink-0 place-items-center rounded-full text-white ${className}`}
+      style={{background:isOfficialChat(activeChat) ? '#0b3d2e' : activeChat.type==='department' ? 'linear-gradient(135deg,#058c5c,#2fd48c)' : 'linear-gradient(135deg,#e0457b,#ff9ec0)'}}>
+      <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
+    </span>;
   };
 
   return (
-    <div className="h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]">
+    <div className="relative h-full grid grid-cols-1 gap-4 min-w-0 bg-transparent xl:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]">
       {/* Left column: Chat list (hidden on mobile when a chat is active) */}
       <div
         ref={listColRef}
+        inert={Boolean(groupInfoOpen && onInfoPageChange)}
+        aria-hidden={groupInfoOpen && onInfoPageChange ? true : undefined}
         className={`flex flex-col gap-3 min-w-0 ${
           activeChatId ? 'hidden xl:flex' : 'flex'
         }`}
@@ -3156,14 +3334,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         )}
 
-        {/* Search in a glass field (solid fallback under low-perf / Lite / reduced transparency) */}
+        {hideListHeader && onOpenSearch ? (
+          <button type="button" onClick={onOpenSearch} className="gx-press flex min-h-[44px] w-full items-center gap-2 rounded-[20px] bg-fill px-3 text-left text-[16px] text-ink-2">
+            <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span>Search chats and people</span>
+          </button>
+        ) : (
         <div className="flex min-h-[44px] items-center rounded-[20px] bg-fill px-3">
           <Search className="pointer-events-none h-[18px] w-[18px] shrink-0 text-ink-2" aria-hidden="true" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search chats, people, notices"
+            placeholder="Search chats and people"
             aria-label="Search chats by name, department, or matric number"
             className="h-[44px] min-w-0 flex-1 bg-transparent px-2.5 text-[16px] text-ink placeholder:text-ink-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
@@ -3178,6 +3361,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             </button>
           )}
         </div>
+        )}
 
         {/* Final §7.2 horizontal classroom + pinned rail, ending in `+ Join class`. */}
         {showPinnedGrid && (
@@ -3192,7 +3376,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 haptic('light');
                 setNewChatOpen(true);
               }}
-              className="gx-press flex min-h-[112px] w-[96px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[22px] border-[1.5px] border-dashed border-line bg-transparent px-2 text-[13px] font-semibold text-ink-2"
+              className="gx-press flex min-h-[112px] w-[92px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[22px] border-[1.5px] border-ink-3 bg-transparent px-2 text-[13px] font-semibold text-ink-2"
             >
               <Plus className="h-[26px] w-[26px]" aria-hidden="true" />
               <span>Join class</span>
@@ -3268,7 +3452,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           })}
         </div>
 
-        {archivedChatIds.length > 0 && (
+        {sortedChats.archived.length > 0 && (
           <button
             type="button"
             onClick={() => setShowArchived((open) => !open)}
@@ -3279,7 +3463,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <Archive className="h-4 w-4 text-ink-3" aria-hidden="true" />
               Archived
               <span className="rounded-full bg-sunken px-2 py-0.5 text-[12px] font-bold tabular-nums text-ink-2">
-                {archivedChatIds.length}
+                {sortedChats.archived.length}
               </span>
             </span>
             {showArchived ? (
@@ -3337,6 +3521,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         )}
 
+        {listActionNotice && <div role="status" className="flex items-center gap-2 rounded-[20px] border border-line bg-surface px-3.5 py-2 text-[13px] text-ink-2">
+          <span className="flex-1">{listActionNotice}</span>
+          <button type="button" aria-label="Dismiss conversation notice" onClick={() => setListActionNotice(null)} className="grid h-11 w-11 shrink-0 place-items-center"><X className="h-4 w-4" aria-hidden="true" /></button>
+        </div>}
         {chatPinNotice && (
           <div className="flex items-center justify-between gap-2 rounded-[20px] border border-gold/30 bg-gold-soft px-3.5 py-2 text-[13px] font-medium text-gold-ink">
             <span>{chatPinNotice}</span>
@@ -3468,9 +3656,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             <div className="flex flex-col items-center gap-1 pt-2">
               <button
                 type="button"
+                data-new-group-entry="true"
                 onClick={() => {
                   haptic('light');
-                  setCreateGroupOpen(true);
+                  if (onOpenCreateGroup) onOpenCreateGroup();
+                  else setCreateGroupOpen(true);
                 }}
                 className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-bold text-brand hover:bg-fill"
               >
@@ -3485,112 +3675,37 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         )}
       </div>
 
-      {/* Long-press context sheet + hide confirmation, both glass */}
-      <GlassSheet
-        open={Boolean(contextChat)}
-        onClose={() => setContextChatId(null)}
-        title={contextChat ? getChatDisplayTitle(contextChat) : 'Conversation'}
-        subtitle="Conversation options"
-      >
-        {contextChat && (
-          <div className="space-y-1.5">
-            {[
-              {
-                key: 'read',
-                label: 'Mark as read',
-                icon: <CheckCheck className="h-4 w-4" />,
-                run: () => {
-                  void markChatAsRead(currentUser.uid, contextChat.id, currentUser.fullName);
-                  onSelectChat(contextChat.id);
-                },
-              },
-              {
-                key: 'pin',
-                label: pinnedChatSet.has(contextChat.id) ? 'Unpin chat' : 'Pin to top',
-                icon: <Pin className="h-4 w-4" />,
-                run: () => void handleTogglePinChat(contextChat.id),
-              },
-              {
-                key: 'mute',
-                label: mutedChatIds.has(contextChat.id) ? 'Unmute notifications' : 'Mute notifications',
-                icon: <BellOff className="h-4 w-4" />,
-                run: () => void handleToggleMuteChat(contextChat.id),
-              },
-              {
-                key: 'archive',
-                label: archivedChatSet.has(contextChat.id) ? 'Move out of Archived' : 'Archive chat',
-                icon: archivedChatSet.has(contextChat.id) ? (
-                  <ArchiveRestore className="h-4 w-4" />
-                ) : (
-                  <Archive className="h-4 w-4" />
-                ),
-                run: () => handleArchiveChat(contextChat.id, !archivedChatSet.has(contextChat.id)),
-              },
-              {
-                key: 'hide',
-                label: 'Delete chat',
-                icon: <Trash2 className="h-4 w-4" />,
-                run: () => {
-                  haptic('warning');
-                  setDeleteChatTarget(contextChat);
-                },
-              },
-            ].map((action) => (
-              <button
-                key={action.key}
-                type="button"
-                onClick={() => {
-                  action.run();
-                  if (action.key !== 'hide') setContextChatId(null);
-                }}
-                className="gx-row"
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
-                  {action.icon}
-                </span>
-                <span className="text-sm font-semibold text-ink">{action.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </GlassSheet>
-
-      <GlassSheet
-        open={Boolean(deleteChatTarget)}
-        onClose={() => setDeleteChatTarget(null)}
-        title="Delete this chat?"
-        subtitle="The conversation will be removed from this device. Other members keep their copy."
-        footer={
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setDeleteChatTarget(null)}
-              className="gx-chip min-h-[44px] flex-1 text-sm font-semibold text-ink-soft"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (deleteChatTarget) handleArchiveChat(deleteChatTarget.id, true);
-                setDeleteChatTarget(null);
-                setContextChatId(null);
-              }}
-              className="min-h-[44px] flex-1 rounded-full bg-danger text-sm font-semibold text-danger-on"
-            >
-              Delete chat
-            </button>
-          </div>
-        }
-      >
-        <p className="text-sm leading-relaxed text-ink-body">
-          You can bring it back any time from the Archived row at the top of Chats.
-        </p>
-      </GlassSheet>
+      <AnchoredActions open={Boolean(contextChat)} onClose={() => setContextChatId(null)}
+        label={contextChat ? `Conversation options for ${getChatDisplayTitle(contextChat)}` : 'Conversation options'}
+        anchor={contextAnchor.current} dim={false}>
+        {contextChat && <div className="glass-pop w-[250px] max-w-full overflow-hidden rounded-[20px]">
+          {[
+            { key: 'pin', label: pinnedChatSet.has(contextChat.id) ? 'Unpin' : 'Pin', icon: <Pin className="h-[18px] w-[18px]" />, run: () => void handleTogglePinChat(contextChat.id) },
+            { key: 'read', label: unreadCounts[contextChat.id] > 0 ? 'Mark as read' : 'Mark as unread', icon: <CheckCheck className="h-[18px] w-[18px]" />, run: () => void handleListRead(contextChat.id) },
+            { key: 'mute', label: mutedChatIds.has(contextChat.id) ? 'Unmute' : 'Mute', icon: <BellOff className="h-[18px] w-[18px]" />, run: () => void handleToggleMuteChat(contextChat.id) },
+            { key: 'archive', label: archivedChatSet.has(contextChat.id) ? 'Unarchive' : 'Archive', icon: <Archive className="h-[18px] w-[18px]" />, run: () => handleArchiveChat(contextChat.id, !archivedChatSet.has(contextChat.id)) },
+            { key: 'delete', label: 'Delete', icon: <Trash2 className="h-[18px] w-[18px]" />, run: () => { haptic('warning'); setDeleteChatTarget(contextChat); } },
+          ].map(action => <button key={action.key} type="button" onClick={() => { setContextChatId(null); action.run(); }}
+            className={`flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[17px] leading-[1.2] last:border-b-0 ${action.key === 'delete' ? 'text-coral-ink hover:bg-coral-soft' : 'text-ink hover:bg-sunken'}`}>
+            <span className="min-w-0 flex-1 break-words">{action.label}</span><span className="shrink-0" aria-hidden="true">{action.icon}</span>
+          </button>)}
+        </div>}
+      </AnchoredActions>
+      {deleteChatTarget && <DeleteConversationDialog onClose={() => setDeleteChatTarget(null)} onConfirm={() => {
+        const target = deleteChatTarget;
+        saveListState(previous => ({ ...previous,
+          archived: previous.archived.filter(id => id !== target.id),
+          unread: previous.unread.filter(id => id !== target.id),
+          deleted: { ...previous.deleted, [target.id]: target.lastMessageAt?.toMillis() ?? 0 },
+        }), 'Chat hidden on this device. Messages have not been erased.');
+        setDeleteChatTarget(null);
+      }} />}
 
       {/* Right column: Active conversation */}
       <div
         ref={threadColRef}
+        inert={Boolean(groupInfoOpen && onInfoPageChange)}
+        aria-hidden={groupInfoOpen && onInfoPageChange ? true : undefined}
         className={`@container relative min-w-0 flex-col overflow-hidden bg-bg xl:border xl:border-line xl:bg-surface ${
           activeChatId
             ? 'flex h-[100dvh] xl:h-[calc(100dvh-2rem)] xl:rounded-card'
@@ -3611,11 +3726,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectChat(null)}
-                aria-label="Back to chats"
+                aria-label={chatBackLabel}
                 className="gx-press mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                Back to chats
+                {chatBackLabel}
               </button>
             </div>
           ) : (
@@ -3634,14 +3749,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* §08 Conversation Header — floating glass bar, solid fallback */}
-            <div className="glass-bar relative z-20 flex min-h-[64px] shrink-0 items-center gap-1.5 border-b border-line px-2.5 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] sm:px-4">
+            <div className="glass-bar relative z-20 flex min-h-[44px] shrink-0 items-center gap-2 px-[14px] pt-[env(safe-area-inset-top,0px)]">
               <button
                 type="button"
                 onClick={() => {
                   haptic('light');
                   onSelectChat(null);
                 }}
-                aria-label="Back to chats"
+                aria-label={chatBackLabel}
                 data-shell-back="true"
                 className="gx-press relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full xl:hidden"
               >
@@ -3654,14 +3769,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 type="button"
                 onClick={openActiveThreadInfo}
                 aria-label={`Open info for ${getChatDisplayTitle(activeChat)}`}
-                className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-2 text-left transition-colors hover:bg-sunken/50"
+                className="flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-full text-center transition-colors hover:bg-sunken/50"
               >
-                {renderThreadAvatar(
-                  activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid',
-                )}
-
                 <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="flex min-w-0 items-center justify-center gap-1.5">
                     <span className="truncate text-[17px] font-semibold leading-tight text-ink">
                       {getChatDisplayTitle(activeChat)}
                     </span>
@@ -3679,7 +3790,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       {typingSummary}
                     </span>
                   ) : (
-                    <span className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[12px] font-medium text-ink-2">
+                    <span className="flex min-w-0 items-center justify-center gap-1 truncate text-[12px] font-medium leading-none text-ink-2">
                       {activeChat.type === 'dm' && getDmPeer(activeChat) ? (
                         <>
                           <span
@@ -3712,7 +3823,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </span>
               </button>
 
-              <div className="relative z-10 flex shrink-0 items-center gap-0.5">
+              <button type="button" onClick={openActiveThreadInfo}
+                aria-label="Chat info"
+                className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full sm:hidden">
+                {renderThreadAvatar(activeChat.type === 'dm' && getDmPeer(activeChat) ? 'block' : 'grid')}
+              </button>
+              <div className={`relative z-10 shrink-0 items-center gap-0.5 ${onInfoPageChange && !LAUNCH_SCOPE.voiceCalls ? 'hidden sm:flex' : 'flex'}`}>
                 {activeChat.type === 'dm' &&
                   getDmPeer(activeChat) &&
                   onStartVoiceCall &&
@@ -4044,7 +4160,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               <div
                 ref={feedContainerRef}
                 onScroll={handleFeedScroll}
-                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 py-4 sm:px-5"
+                className="gx-chat-wallpaper flex flex-1 flex-col overflow-y-auto px-3 pt-2 pb-0 sm:px-5"
               >
               {loadingMessages ? (
                 <div className="space-y-3 py-2" aria-label="Loading messages">
@@ -4148,20 +4264,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     (idx === 0 ||
                       prevMsgDateMs === 0 ||
                       new Date(msgDateMs).toDateString() !== new Date(prevMsgDateMs).toDateString());
-                  // Prototype §7.2: a class room states its audience once, under
-                  // the first date divider, so a student can see who can read
-                  // before they type rather than hunting for chat info.
-                  const showRoomPrivacyNote = showDateDivider && idx === 0 && isClassRoom;
                   const dateDividerNode = showDateDivider ? (
-                    <div className="my-3 flex flex-col items-center gap-1.5">
+                    <div className="mb-[3px] mt-2.5 flex flex-col items-center">
                       <span className="rounded-full bg-surface/95 px-3.5 py-1 text-[12px] font-semibold text-ink-2 shadow-[0_1px_1.5px_rgba(11,20,26,0.13)]">
                         {formatDateDividerLabel(msgDateMs)}
                       </span>
-                      {showRoomPrivacyNote && (
-                        <span className="max-w-[32ch] text-center text-[12px] leading-snug text-ink-3">
-                          Messages in class rooms are visible to verified members of this class only.
-                        </span>
-                      )}
+
                     </div>
                   ) : null;
 
@@ -4309,42 +4417,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       }}
                       className={`flex flex-col transition-colors duration-500 ${
                         isMine ? 'items-end' : 'items-start'
-                      } ${isFirstInRun ? 'mt-2' : 'mt-[3px]'} ${
+                      } mt-[3px] ${!isDeleted && groupedReactions.length ? 'mb-3' : ''} ${
                         isHighlighted ? 'rounded-[20px] bg-brand-soft p-1.5 -mx-1.5' : ''
                       }`}
                     >
                       <div
-                        className={`flex min-w-0 items-start gap-1.5 ${
-                          !isMine && activeChat.type !== 'dm' ? 'max-w-[88%]' : 'max-w-[78%]'
-                        }`}
+                        className="flex max-w-[78%] min-w-0 items-start"
                       >
-                        {!isMine && activeChat.type !== 'dm' && (() => {
-                          const senderProfile = userMap.get(msg.senderId);
-                          const canOpenSender = Boolean(senderProfile);
-                          if (!isFirstInRun) {
-                            return <span className="w-11 shrink-0" aria-hidden="true" />;
-                          }
-                          return (
-                            <button
-                              type="button"
-                              disabled={!canOpenSender}
-                              onClick={() => canOpenSender && openUserProfile(msg.senderId)}
-                              aria-label={canOpenSender ? `View ${msg.senderName}'s profile` : msg.senderName}
-                              className={`-mt-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full ${
-                                canOpenSender ? '' : 'cursor-default'
-                              }`}
-                            >
-                              <UserAvatar
-                                name={senderProfile?.fullName || msg.senderName}
-                                photoURL={senderProfile?.photoURL}
-                                avatarId={senderProfile?.avatarId}
-                                size="sm"
-                                roundedClass="rounded-full"
-                                fallbackClassName="bg-brand-soft text-brand-ink"
-                              />
-                            </button>
-                          );
-                        })()}
                       <div className="relative min-w-0 flex-1">
                         {dragOffset > 14 && (
                           <div
@@ -4377,6 +4456,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           onTouchStart={
                             !isMsgPending && !isDmBlocked && !isDeleted
                               ? (e) => {
+                                  if ((e.target as HTMLElement).closest('button, a, input, textarea')) return;
                                   startLongPress(msg.id);
                                   if (e.touches.length === 1) {
                                     swipeStartRef.current = {
@@ -4420,15 +4500,17 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             if (isMsgPending || isDeleted) return;
                             e.preventDefault();
                             haptic('selection');
+                            e.currentTarget.focus({preventScroll:true});
                             setActionSheetMsgId(msg.id);
                           }}
-                          onDoubleClick={() => {
+                          onDoubleClick={(event) => {
+                            if ((event.target as HTMLElement).closest('button, a, input, textarea')) return;
                             if (!isMsgPending && !isDmBlocked && !isDeleted) {
                               haptic('light');
                               handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji);
                             }
                           }}
-                          className={`relative max-w-full select-text rounded-[20px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
+                          className={`gx-message-bubble relative max-w-full select-text rounded-[20px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
                             isMine
                               ? 'gx-bubble-me'
                               : 'gx-bubble-them text-ink'
@@ -4446,9 +4528,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             );
                           })()}
 
-                          {/* Forwarded credit, the WhatsApp/Telegram label: an
-                              italic line above the text that names the original
-                              author, so a forward is never mistaken for yours. */}
+                          {/* Forwarded credit names the original author so a forward
+                              is never mistaken for the sender's own words. */}
                           {!isDeleted && msg.isForwarded && (
                             <span
                               data-forwarded-label="true"
@@ -4644,98 +4725,47 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 getFilePreviewKind(msg.mimeType, msg.fileName, msg.mediaData)
                               );
                               return (
-                                <div className="space-y-2 pt-0.5 min-w-0 max-w-[300px]">
-                                  <div
-                                    className={`rounded-xl p-2.5 flex items-center gap-2 border ${
-                                      isMine
-                                        ? 'bg-brand-strong/55 border-white/20'
-                                        : 'bg-sunken border-line'
-                                    }`}
-                                  >
-                                    <div
-                                      className={`w-10 h-10 rounded-lg shrink-0 flex flex-col items-center justify-center font-mono text-[12px] font-bold tracking-tight ${
-                                        isMine
-                                          ? 'bg-on-brand/15 text-on-brand'
-                                          : 'bg-sky-soft text-sky-ink'
-                                      }`}
+                                <div className="min-w-0 max-w-[300px]">
+                                  <div className={`mb-1 flex min-w-0 items-center gap-1 rounded-[14px] ${isMine ? 'bg-white/15' : 'bg-black/[.06] dark:bg-white/[.06]'}`}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        downloadChatDocument(msg.mediaData!, msg.fileName || 'document').catch(err => {
+                                          setSendError(err instanceof Error ? err.message : 'Unable to download document.');
+                                        });
+                                      }}
+                                      aria-label={`Download ${msg.fileName || 'document'}`}
+                                      className="flex min-h-[58px] min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left"
                                     >
-                                      <FileText className="w-3.5 h-3.5 mb-0.5" />
-                                      <span>{badge}</span>
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-[13px] font-semibold leading-snug break-words line-clamp-2">
-                                        {renderHighlightedText(msg.fileName || 'Document')}
-                                      </p>
-                                      <p
-                                        className={`text-[12px] font-mono mt-0.5 ${
-                                          isMine
-                                            ? 'text-on-brand/85'
-                                            : 'text-ink-muted'
-                                        }`}
-                                      >
-                                        {badge} · {formatFileSize(msg.fileSizeBytes || 0)}
-                                      </p>
-                                    </div>
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      {canPreview && (
-                                        <button
-                                          type="button"
-                                          onClick={async () => {
-                                            try {
-                                              const signedUrl = await getSignedChatFileUrl(msg.mediaData!);
-                                              setPreviewFile({
-                                                fileName: msg.fileName || 'Document',
-                                                mimeType: msg.mimeType,
-                                                dataUrl: signedUrl,
-                                                subtitle: `${badge} · ${formatFileSize(msg.fileSizeBytes || 0)}`,
-                                              });
-                                            } catch (err) {
-                                              setSendError(
-                                                err instanceof Error
-                                                  ? err.message
-                                                  : 'Unable to preview document.'
-                                              );
-                                            }
-                                          }}
-                                          aria-label={`Preview ${msg.fileName || 'document'}`}
-                                          title="Preview file"
-                                          className={`-my-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
-                                            isMine
-                                              ? 'bg-white/15 text-white hover:bg-white/25'
-                                              : 'bg-surface text-ink ring-1 ring-line hover:bg-sunken'
-                                          }`}
-                                        >
-                                          <Eye className="w-3.5 h-3.5" />
-                                        </button>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          downloadChatDocument(
-                                            msg.mediaData!,
-                                            msg.fileName || 'document'
-                                          ).catch((err) => {
-                                            setSendError(
-                                              err instanceof Error
-                                                ? err.message
-                                                : 'Unable to download document.'
-                                            );
-                                          });
+                                      <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white">
+                                        <FileText className="h-[20px] w-[20px]" aria-hidden="true" />
+                                      </span>
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block max-w-[150px] truncate text-[15px] font-semibold leading-[1.3]" title={msg.fileName}>
+                                          {renderHighlightedText(msg.fileName || 'Document')}
+                                        </span>
+                                        <span className={`block text-[12px] leading-[1.3] ${isMine ? 'text-white/80' : 'text-ink-2'}`}>
+                                          {formatFileSize(msg.fileSizeBytes || 0).replace(/\.0(?=\s)/, '')}
+                                        </span>
+                                      </span>
+                                    </button>
+                                    {canPreview && (
+                                      <button type="button"
+                                        onClick={async () => {
+                                          try {
+                                            const signedUrl = await getSignedChatFileUrl(msg.mediaData!);
+                                            setPreviewFile({fileName:msg.fileName || 'Document', mimeType:msg.mimeType, dataUrl:signedUrl,
+                                              subtitle:`${badge} · ${formatFileSize(msg.fileSizeBytes || 0)}`});
+                                          } catch (err) {setSendError(err instanceof Error ? err.message : 'Unable to preview document.');}
                                         }}
-                                        aria-label={`Download ${msg.fileName || 'document'}`}
-                                        title="Download file"
-                                        className={`-my-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
-                                          isMine
-                                            ? 'bg-white/15 text-white hover:bg-white/25'
-                                            : 'bg-surface text-ink ring-1 ring-line hover:bg-sunken'
-                                        }`}
-                                      >
-                                        <Download className="w-3.5 h-3.5" />
+                                        aria-label={`Preview ${msg.fileName || 'document'}`}
+                                        className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-current hover:bg-black/10">
+                                        <Eye className="h-4 w-4" aria-hidden="true" />
                                       </button>
-                                    </div>
+                                    )}
                                   </div>
                                   {msg.text && msg.text !== `Document: ${msg.fileName}` && (
-                                    <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                    <p className="text-[16px] leading-[1.3] whitespace-pre-wrap break-words">
                                       {renderHighlightedText(msg.text)}
                                     </p>
                                   )}
@@ -5008,7 +5038,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
                           {!isDeleted && (
                             <div
-                              className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] leading-none ${
+                              className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] leading-[1.3] ${
                                 isMine ? 'text-white/80' : 'text-ink-2'
                               }`}
                             >
@@ -5047,15 +5077,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               ) : null}
                             </div>
                           )}
-                        </div>
-                      </div>
-                      </div>
-
                       {!isDeleted && groupedReactions.length > 0 && (
                         <div
-                          className={`relative z-10 -mt-3 mb-0.5 flex flex-wrap px-2 ${
-                            isMine ? 'justify-end' : 'justify-start'
-                          }`}
+                          className="absolute -bottom-3 right-2.5 z-10 flex flex-wrap justify-end"
                         >
                           {groupedReactions.map((group) => (
                             <button
@@ -5071,7 +5095,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               className="-my-2.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1"
                             >
                               <span
-                                className={`inline-flex h-[24px] items-center gap-1 rounded-full px-2 text-[13px] shadow-[0_2px_6px_rgba(0,0,0,0.16)] ring-[0.5px] ${
+                                className={`inline-flex h-[20px] items-center gap-1 rounded-full px-1.5 text-[13px] shadow-[0_2px_6px_rgba(0,0,0,0.16)] ring-[0.5px] ${
                                   group.reactedByMe
                                     ? 'bg-brand-soft text-brand-ink ring-brand/40'
                                     : 'bg-surface text-ink ring-line'
@@ -5088,6 +5112,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           ))}
                         </div>
                       )}
+
+                        </div>
+                      </div>
+                      </div>
+
 
                       {showReceiptRow && (
                         <div
@@ -5321,7 +5350,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
             ) : recordingPhase === 'preview' && recordedVoiceDraft ? (
-              <div className="relative flex w-full min-w-0 items-center gap-2 px-3 pb-[max(1.875rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
+              <div className="relative flex w-full min-w-0 items-center gap-2 px-2.5 pb-[max(24px,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
                 <button
                   type="button"
                   onClick={cancelVoiceRecording}
@@ -5367,7 +5396,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="relative shrink-0 px-3 pb-[max(1.875rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
+              <div className="relative shrink-0 px-2.5 pb-[max(24px,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4">
                 <form onSubmit={handleSend} aria-label="Message composer" className="flex w-full min-w-0 items-end gap-2">
                   {!editingMessage && (
                     <button
@@ -5377,7 +5406,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                         haptic('light');
                         setAttachmentMenuOpen((prev) => !prev);
                       }}
-                      aria-label={attachmentMenuOpen ? 'Close attachment menu' : 'Attach photo, document, poll, event or contact'}
+                      aria-label={attachmentMenuOpen ? 'Close attachment menu' : 'Attach'}
                       aria-expanded={attachmentMenuOpen}
                       aria-haspopup="dialog"
                       className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line transition-colors ${
@@ -5420,24 +5449,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       placeholder={
                         editingMessage
                           ? 'Edit your message…'
-                          : (() => {
-                              if (!activeChat) return 'Message';
-                              const peer = activeChat.type === 'dm' ? getDmPeer(activeChat) : null;
-                              const first = (peer?.fullName || getChatDisplayTitle(activeChat))
-                                .trim()
-                                .split(/\s+/)[0];
-                              if (!first) return 'Message';
-                              // Only a person is named; a room keeps the plain
-                              // prompt, because 'Reply in 200L…' says less than
-                              // the room header above it already does.
-                              return activeChat.type === 'dm' ? `Reply to ${first}…` : 'Message';
-                            })()
+                          : activeChat ? `Message ${getChatDisplayTitle(activeChat).split(' ').slice(0,3).join(' ')}` : 'Message'
                       }
                       aria-label="Message"
-                      className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[16px] leading-[1.4] text-ink placeholder:text-ink-3 focus:outline-none"
+                      className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[17px] leading-[1.4] text-ink placeholder:whitespace-nowrap placeholder:text-ink-3 focus:outline-none"
                     />
                     {!editingMessage && (
-                      <button type="button" onClick={() => cameraInputRef.current?.click()} aria-label="Take a photo" className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
+                      <button type="button" onClick={() => openAttachmentFile(cameraInputRef.current)} aria-label="Take a photo" className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
                         <Camera className="h-5 w-5" aria-hidden="true" />
                       </button>
                     )}
@@ -5486,14 +5504,29 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
 
       <ChatAttachSheet
         open={Boolean(attachmentMenuOpen && activeChat && !editingMessage && !isDmBlocked)}
-        group={activeChat?.type !== 'dm'}
         onClose={() => setAttachmentMenuOpen(false)}
-        onPhoto={() => galleryInputRef.current?.click()}
-        onCamera={() => cameraInputRef.current?.click()}
-        onFile={() => documentInputRef.current?.click()}
-        onPoll={openPollCreator}
+        onPhoto={() => openAttachmentFile(galleryInputRef.current)}
+        onCamera={() => openAttachmentFile(cameraInputRef.current)}
+        onFile={() => openAttachmentFile(documentInputRef.current)}
+        onPoll={() => activeChat?.type === 'dm' ? setAttachmentUnavailable('poll') : openPollCreator()}
+        onLocation={() => setAttachmentUnavailable('location')}
         onEvent={openEventCreator}
         onContact={openContactPicker}
+      />
+
+      <GlassSheet open={Boolean(attachmentUnavailable)} onClose={() => setAttachmentUnavailable(null)} title={attachmentUnavailable === 'location' ? 'Location' : 'Poll'}>
+        <p className="text-[15px] text-ink-2">{attachmentUnavailable === 'location' ? 'Live location sharing is not available in this app. Your location has not been requested or shared.' : 'Polls can only be created in group conversations. Nothing has been sent.'}</p>
+      </GlassSheet>
+
+      <ChatSafetySheet
+        action={safetyAction}
+        firstName={activeChat && getDmPeer(activeChat)?.fullName.split(' ')[0] || 'member'}
+        blocked={Boolean(activeChat && currentUser.blockedUsers?.includes(getDmPeer(activeChat)?.uid || ''))}
+        classRoom={activeChat?.type === 'department'}
+        busy={safetyBusy} error={safetyError}
+        onClose={() => { if (!safetyLock.current) setSafetyAction(null); }}
+        onConfirm={() => void performSafetyAction()}
+        onReport={reason => void performSafetyAction(reason)}
       />
 
       {/* Report Message Sheet */}
@@ -5524,9 +5557,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           canPostNotice={canPostNotice}
           onOpenCreateGroup={() => {
             setNewChatOpen(false);
-            setCreateGroupOpen(true);
+            if (onOpenCreateGroup) onOpenCreateGroup();
+            else setCreateGroupOpen(true);
           }}
           onBrowsePeople={onBrowsePeople}
+          onFindPeople={onOpenSearch ?? onBrowsePeople}
           onOpenAnnouncements={onOpenAnnouncements}
           onSelectChat={onSelectChat}
           onClose={() => {
@@ -5607,6 +5642,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       <ChatAttachmentModals
         activeChat={activeChat}
         currentUser={currentUser}
+        attachmentError={attachmentError}
+        contactsLoading={contactsLoading}
+        contactsError={error}
+        onRetryContacts={onRetry}
+        contactSearchPending={contactSearch.trim().length >= 2 && contactSearchState?.query !== contactSearch.trim()}
+        contactSearchFailed={Boolean(contactSearchState?.query === contactSearch.trim() && contactSearchState?.failed)}
+        onRetryContactSearch={() => setContactSearchRetry(n => n + 1)}
         pollModalOpen={pollModalOpen}
         onClosePollModal={() => setPollModalOpen(false)}
         pollQuestion={pollQuestion}
@@ -5656,6 +5698,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       {/* §08 Message action sheet: 44px reactions + full action rows */}
       <MessageActionSheet
         actionSheetMsg={actionSheetMsg}
+        anchor={actionSheetMsg ? msgRefs.current[actionSheetMsg.id]?.querySelector<HTMLElement>('[data-chat-bubble]') ?? null : null}
+        onMessageInfo={setMessageInfo}
+        onDeleteForMe={setHideMessageTarget}
         activeChat={activeChat}
         currentUser={currentUser}
         pendingMessageIds={pendingMessageIds}
@@ -5676,6 +5721,32 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         onRequestDelete={setConfirmDeleteMsg}
         onToggleReaction={handleToggleReaction}
       />
+
+      <MessageInfoSheet
+        message={messageInfo?.chatId === activeChatId ? messageInfo : null}
+        receipts={readReceipts}
+        queued={Boolean(messageInfo && pendingMessageIds.has(messageInfo.id))}
+        onClose={() => setMessageInfo(null)}
+      />
+      <GlassSheet
+        open={Boolean(hideMessageTarget && hideMessageTarget.chatId === activeChatId)}
+        title="Delete message?"
+        subtitle="This removes it for you. Others can still see it."
+        onClose={() => setHideMessageTarget(null)}
+        footer={<div className="flex gap-2">
+          <button type="button" onClick={() => setHideMessageTarget(null)} className="min-h-[44px] flex-1 rounded-full bg-fill px-4 text-ink">Cancel</button>
+          <button type="button" className="min-h-[44px] flex-1 rounded-full bg-danger px-4 font-semibold text-danger-on" onClick={() => {
+            if (!hideMessageTarget || hideMessageTarget.chatId !== activeChatId) return;
+            try {
+              const persisted = hideMessageForMe(hideMessageTarget.id);
+              if (replyingTo?.id === hideMessageTarget.id) setReplyingTo(null);
+              if (editingMessage?.id === hideMessageTarget.id) { setEditingMessage(null); setEditDraft(''); }
+              setHideMessageTarget(null);
+              if (!persisted) setSendError('Message hidden for this session. Device storage is unavailable, so it may return after reload.');
+            } catch (error) { setSendError(error instanceof Error ? error.message : 'Could not hide this message.'); setHideMessageTarget(null); }
+          }}>Delete for me</button>
+        </div>}
+      ><p className="text-[14px] leading-relaxed text-ink-2">Only this device is affected. The original message stays in the conversation for other members.</p></GlassSheet>
 
       {/* Delete Message for Everyone Confirmation */}
       {confirmDeleteMsg && activeChat && (
@@ -5698,6 +5769,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onUnstar={(messageId) => unstarMessageForUser(currentUser.uid, messageId)}
           onJumpToMessage={(chatId, messageId) => {
             setStarredModalOpen(false);
+            setGroupInfoOpen(false);
             if (chatId === activeChatId && !loadingMessages) {
               scrollToMessage(messageId);
             } else {
@@ -5709,12 +5781,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       )}
 
       {/* Group info (WhatsApp-grade): hero, quick actions, Members / Media / Settings */}
-      {groupInfoOpen && activeChat && activeChat.type !== 'dm' && (
+      {groupInfoOpen && activeChat && (activeChat.type !== 'dm' || onInfoPageChange) && (
         <GroupInfoDrawer
+          page={Boolean(onInfoPageChange)}
+          pageActive={isActive}
+          peer={activeChat.type === 'dm' ? getDmPeer(activeChat) ?? undefined : undefined}
           activeChat={activeChat}
           currentUser={currentUser}
           displayTitle={getChatDisplayTitle(activeChat)}
-          subtitle={getChatSubtitle(activeChat)}
           groupInfoTab={groupInfoTab}
           onTabChange={setGroupInfoTab}
           groupMemberQuery={groupMemberQuery}
@@ -5727,21 +5801,33 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           onRetryMembers={() => setGroupMembersRetry(value => value + 1)}
           muting={mutingChatId === activeChat.id}
           pinning={pinningChatId === activeChat.id}
+          status={reportBanner}
           error={sendError || chatPinNotice}
           groupHubData={groupHubData}
           isMuted={mutedChatIds.has(activeChat.id)}
           isPinned={pinnedChatSet.has(activeChat.id)}
           starredMessages={starredMessages}
           onClose={() => setGroupInfoOpen(false)}
+          onConversationOptions={onInfoPageChange ? () => {
+            setGroupInfoOpen(false);
+            setThreadMenuOpen(true);
+          } : undefined}
+          blocked={Boolean(currentUser.blockedUsers?.includes(getDmPeer(activeChat)?.uid || ''))}
+          onReport={() => openSafetyAction('report')}
+          onBlock={() => openSafetyAction('block')}
+          onLeave={() => openSafetyAction(activeChat.sourceGroupType === 'custom' ? 'leave' : 'managed')}
           onStartSearch={() => {
+            if (onOpenSearch && onInfoPageChange) { onOpenSearch(); return; }
             setGroupInfoOpen(false);
             setInChatSearchOpen(true);
             setInChatSearchQuery('');
           }}
           onToggleMute={() => void handleToggleMuteChat(activeChat.id)}
           onTogglePin={() => void handleTogglePinChat(activeChat.id)}
+          onOpenPrivacy={onOpenChatSettings ? () => onOpenChatSettings('settings/privacy') : undefined}
           onOpenStarred={() => {
-            setGroupInfoOpen(false);
+            if (onOpenChatSettings) { onOpenChatSettings('settings/saved'); return; }
+            if (!onInfoPageChange) setGroupInfoOpen(false);
             setStarredModalOpen(true);
           }}
           onArchiveChat={() => {

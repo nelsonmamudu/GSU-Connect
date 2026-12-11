@@ -1,3 +1,4 @@
+import { useConversationListState, clearConversationReminder, isConversationHidden } from './lib/conversationListState';
 import { BootScreen } from './components/ui/BootScreen';
 import type { CreateAction } from './components/CreateSheet';
 import { computeBadges, computePoints, computeStreak as deriveStreak, mergeEngagement } from './lib/engagement';
@@ -260,6 +261,8 @@ function MainApp() {
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AppTab>(HOME_TAB);
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [notificationChatEntry, setNotificationChatEntry] = useState<{uid: string; chatId: string} | null>(null);
+  const [chatInfoPageOpen, setChatInfoPageOpen] = useState(false);
   // A notice a notification pointed at: the board scrolls to it and rings it once.
   const [focusedNoticeId, setFocusedNoticeId] = useState<string | null>(null);
   const [externalChatIds, setExternalChatIds] = useState<string[]>([]);
@@ -319,6 +322,8 @@ function MainApp() {
   const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
   const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
   const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved'>('pulse');
+  const [chatSettingsEntry, setChatSettingsEntry] = useState<{uid: string; chatId: string; page: 'settings/saved' | 'settings/privacy'} | null>(null);
+  useEffect(() => { if (activeTab === 'chats') setChatSettingsEntry(null); }, [activeTab]);
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
   const [postReplyCounts, setPostReplyCounts] = useState<Record<string, number>>({});
   const [scheduleComposeNonce, setScheduleComposeNonce] = useState(0);
@@ -700,6 +705,24 @@ function MainApp() {
     isAccountStatusReady &&
     accountStatus?.status !== 'expired';
   const uid = currentUser?.uid;
+  const conversationListState = useConversationListState(uid || '');
+  useEffect(() => {
+    if (uid && activeTab === 'chats' && activeChatId) clearConversationReminder(uid, activeChatId);
+  }, [uid, activeTab, activeChatId]);
+  const groupRouteContextRef = useRef({ uid, activeTab });
+  groupRouteContextRef.current = { uid, activeTab };
+  const previousGroupRouteRef = useRef(activeTab);
+  useEffect(() => {
+    const returning = previousGroupRouteRef.current === 'new-group' && activeTab === 'chats' && !activeChatId;
+    previousGroupRouteRef.current = activeTab;
+    if (!returning) return;
+    // Wait for the shared pop animation to make the retained Chats stage live.
+    const timer = window.setTimeout(() => {
+      const target = document.querySelector<HTMLElement>('[data-new-group-entry]') ?? document.querySelector<HTMLElement>('[aria-label="New chat"]');
+      target?.focus({preventScroll: true});
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [activeTab, activeChatId, uid]);
   const actionAccountRef = useRef(uid);
   actionAccountRef.current = uid;
   const userDept = currentUser?.department;
@@ -748,6 +771,7 @@ function MainApp() {
       return;
     }
     if (target.kind === 'chat') {
+      setNotificationChatEntry(activeTabForLinks.current === 'notifications' && actionAccountRef.current ? {uid: actionAccountRef.current, chatId: target.chatId} : null);
       setAdminPanelOpen(false);
       setActiveTab('chats');
       setActiveChatId(target.chatId);
@@ -1454,12 +1478,17 @@ function MainApp() {
         next[chat.id] = 0;
         continue;
       }
+      if (isConversationHidden(conversationListState, chat.id, chat.lastMessageAt?.toMillis() ?? 0)) {
+        next[chat.id] = 0;
+        continue;
+      }
       const readMs = Math.max(chatReadsMap[chat.id] ?? 0, localReadFloorMap[chat.id] ?? 0);
       const lastMsgMs = chat.lastMessageAt?.toMillis() ?? 0;
-      next[chat.id] = lastMsgMs > readMs ? rawUnreadCounts[chat.id] ?? 0 : 0;
+      const actualUnread = lastMsgMs > readMs ? rawUnreadCounts[chat.id] ?? 0 : 0;
+      next[chat.id] = conversationListState.unread.includes(chat.id) ? Math.max(1, actualUnread) : actualUnread;
     }
     return next;
-  }, [chatsForList, activeTab, activeChatId, chatReadsMap, localReadFloorMap, rawUnreadCounts]);
+  }, [chatsForList, activeTab, activeChatId, chatReadsMap, localReadFloorMap, rawUnreadCounts, conversationListState]);
 
   const totalUnreadCount = useMemo(
     () =>
@@ -1498,6 +1527,7 @@ function MainApp() {
   // Android hardware back (Blueprint §12). Sheets and dialogs claim priority 100
   // first; this one handler then walks Create → Admin → open chat → pushed
   // sub-view → Pulse, and only steps aside on Pulse with nothing open.
+  const chatSettingsOwned = Boolean(chatSettingsEntry && chatSettingsEntry.uid === uid && chatSettingsEntry.chatId === activeChatId && chatSettingsEntry.page === activeTab);
   const shellBackPatch = stepShellBack({
     createOpen,
     drawerOpen: false,
@@ -1508,6 +1538,8 @@ function MainApp() {
     postReturnTab,
     noticeReturnTab,
     pushReturnTab,
+    chatSettingsReturn: chatSettingsOwned,
+    chatReturnTab: notificationChatEntry?.uid === uid && notificationChatEntry?.chatId === activeChatId ? 'notifications' : undefined,
   });
   const shellBackRef = useRef(shellBackPatch);
   shellBackRef.current = shellBackPatch;
@@ -1979,12 +2011,12 @@ function MainApp() {
     );
   }
 
-  const activePrimaryTab = owningPrimaryTab(activeTab);
+  const activePrimaryTab = chatSettingsOwned ? 'chats' : owningPrimaryTab(activeTab);
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
 
   const hideMobileTabBar =
-    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search';
+    (inChatThread && !chatInfoPageOpen) || adminOpen || activeTab === 'post' || activeTab === 'search' || activeTab === 'new-group';
 
   /*
    * Where the recovery prompt is allowed to appear.
@@ -2014,6 +2046,8 @@ function MainApp() {
   };
 
   const handleSelectPrimaryTab = (tab: PrimaryTab) => {
+    setChatSettingsEntry(null);
+    setNotificationChatEntry(null);
     setAdminPanelOpen(false);
     clearDeepLinkQuery();
     if (activeTab === tab) {
@@ -2098,8 +2132,12 @@ function MainApp() {
         setMomentAddNonce(nextNonce());
         setActiveTab('pulse');
         break;
-      case 'chat':
       case 'group':
+        setCreateOpen(false);
+        setActiveChatId(null);
+        setActiveTab('new-group');
+        break;
+      case 'chat':
         setActiveChatId(null);
         setChatComposeIntent({ kind: action, nonce: nextNonce() });
         setActiveTab('chats');
@@ -2143,7 +2181,7 @@ function MainApp() {
   };
 
   const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'there';
-  const todayLine = new Date().toLocaleDateString('en-GB', {
+  const todayLine = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -2164,16 +2202,15 @@ function MainApp() {
         engagement.streak.current === 1 ? 'day' : 'days'
       }. Open Focus room`}
     >
-      <Flame className="h-[22px] w-[22px] text-gold-fill" aria-hidden="true" fill="currentColor" />
-      {engagement.streak.current}
+      <Flame className="h-[22px] w-[22px]" aria-hidden="true" />
     </button>
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
-    : (owningPrimaryTab(activeTab) ?? profileReturnTab);
+    : (activePrimaryTab ?? profileReturnTab);
 
   const retryWorkspace = () => {
     setWorkspaceError(null);
@@ -2230,6 +2267,7 @@ function MainApp() {
     onlineUserIds: onlineUserIds,
     onProfileUpdated: refreshOwnProfile,
     onNavigate: (tab) => {
+      setChatSettingsEntry(null);
       haptic('light');
       setActiveTab(tab);
     },
@@ -2250,6 +2288,11 @@ function MainApp() {
     onComposeNotice: () => handleCreatePick('notice'),
     onOpenAdminPanel: hasAdminTab ? () => setAdminPanelOpen(true) : undefined,
     onStartDm: openChat,
+    onGroupCreated: (chatId) => {
+      if (groupRouteContextRef.current.uid !== currentUser.uid || groupRouteContextRef.current.activeTab !== 'new-group') return;
+      void import('./services/supabaseService').then(m => m.refreshChatsNow()).catch(() => undefined);
+      openChat(chatId);
+    },
     onJumpToMessage: (chatId, messageId) => {
       openChat(chatId);
       setJumpToMessage({ chatId, messageId, nonce: nextNonce() });
@@ -2388,7 +2431,7 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="People, things and rides on campus"
+            subtitle="Find a coursemate, study buddy or lecturer"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2581,7 +2624,7 @@ function MainApp() {
 
         {/* Recovery nudge: an in-flow banner above the workspace, never an overlay. */}
         {recoveryPromptAllowed && (
-          <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:px-8 [&:empty]:hidden">
             <React.Suspense fallback={null}>
               <LazyRecoveryEmailPrompt />
             </React.Suspense>
@@ -2637,6 +2680,7 @@ function MainApp() {
                   onOpenNotice={(noticeId) => openNoticeBoard(noticeId)}
                   onOpenCalendar={() => openCampusPush('calendar')}
                   onExplore={() => handleSelectPrimaryTab('explore')}
+                  onOpenOwnProfile={openProfile}
                 />
               </React.Suspense>
             </section>
@@ -2649,7 +2693,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>
@@ -2665,6 +2709,11 @@ function MainApp() {
                   departments={effectiveDepartments}
                   calendarEvents={mergedCalendarEvents}
                   onOpenSearch={openSearch}
+                  onOpenChatSettings={(page) => {
+                    if (!activeChatId) return;
+                    setChatSettingsEntry({uid: currentUser.uid, chatId: activeChatId, page});
+                    setActiveTab(page);
+                  }}
                   focusMode={{
                     active: focusMode.active,
                     endsAtLabel: focusMode.endsAtLabel,
@@ -2675,8 +2724,12 @@ function MainApp() {
                   jumpToMessage={jumpToMessage}
                   onClearJumpToMessage={() => setJumpToMessage(null)}
                   activeChatId={activeChatId}
+                  chatBackLabel={notificationChatEntry?.uid === currentUser.uid && notificationChatEntry.chatId === activeChatId ? 'Back to notifications' : 'Back to chats'}
                   nowMs={presenceNowMs}
-                  onSelectChat={(id) => { setActiveChatId(id); if (!id) clearDeepLinkQuery(); }}
+                  onSelectChat={(id) => {
+                    if (!id && notificationChatEntry?.uid === currentUser.uid && notificationChatEntry.chatId === activeChatId) setActiveTab('notifications');
+                    setNotificationChatEntry(null); setActiveChatId(id); if (!id) clearDeepLinkQuery();
+                  }}
                   onBrowsePeople={() =>
                     setChatComposeIntent({ kind: 'chat', nonce: nextNonce() })
                   }
@@ -2685,6 +2738,10 @@ function MainApp() {
                   onOpenProfile={openProfile}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   hideListHeader={!inChatThread}
+                  onInfoPageChange={setChatInfoPageOpen}
+                  onOpenCreateGroup={() => { setActiveChatId(null); setActiveTab('new-group'); }}
+                  contactsLoading={!approvedUsersHydrated && !workspaceError}
+                  isActive={activeTab === 'chats'}
                 />
               </React.Suspense>
             </section>
@@ -2786,6 +2843,7 @@ function MainApp() {
           postReturnTab={postReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}
+          chatSettingsReturn={chatSettingsOwned}
           stageRef={primaryStageRef}
           getStageScroll={() => {
             const back = shellBackPatch?.activeTab;

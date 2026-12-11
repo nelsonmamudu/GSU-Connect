@@ -5,6 +5,7 @@ interface RoleBadgeProps {
   role: UserRole | string;
   showStudent?: boolean;
   inverted?: boolean;
+  compact?: boolean;
   /** Optional server-derived owner signal retained as a fail-safe for stale rows. */
   founder?: boolean;
 }
@@ -13,6 +14,7 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
   role,
   showStudent = false,
   inverted = false,
+  compact = false,
   founder = false,
 }) => {
   const canonicalRole = founder ? 'founder' : normalizeUserRole(role) || 'student';
@@ -38,9 +40,9 @@ export const RoleBadge: React.FC<RoleBadgeProps> = ({
   // Final §5 Role chip: 7px radius tint chip (11–12px semibold).
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-[3px] text-[12px] font-semibold leading-none ${tone}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap ${compact ? 'rounded-[7px] px-1.5 py-0.5 text-[11px]' : 'rounded-full px-2 py-[3px] text-[12px]'} font-semibold leading-none ${tone}`}
     >
-      {roleLabel(canonicalRole)}
+      {compact && canonicalRole === 'dept_admin' ? 'Dept Admin' : roleLabel(canonicalRole)}
     </span>
   );
 };

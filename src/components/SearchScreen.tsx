@@ -17,7 +17,7 @@ import {
   type CampusConfession,
   type ChatThread,
 } from '../types';
-import { openOrCreateDmChat } from '../services/supabaseService';
+import { openOrCreateDmChat, searchPeople } from '../services/supabaseService';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { StateBlock } from './ui/StateBlock';
 import { RoleBadge } from './RoleBadge';
@@ -26,6 +26,7 @@ import { avatarGradientClass } from '../lib/avatarGradient';
 import { UserProfileModal } from './UserProfileModal';
 import { topModal } from '../lib/dialogFocus';
 import { haptic } from '../lib/haptics';
+import { FilePreviewModal } from './FilePreviewModal';
 
 /**
  * Recent searches belong to the signed-in account, not the device.
@@ -95,10 +96,15 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   const [query, setRawQuery] = useState(initialQuery.slice(0, 200));
   const setQuery = (value: string) => {
     const next = value.slice(0, 200);
+    setFileError(null);
     setRawQuery(next);
     onQueryChange?.(next);
   };
   const [recents, setRecents] = useState<string[]>(() => readRecents(currentUser.uid));
+  const [previewResource, setPreviewResource] = useState<AcademicResource | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [directory, setDirectory] = useState<{query: string; users: AppUser[]; error: boolean} | null>(null);
+  const [directoryRetry, setDirectoryRetry] = useState(0);
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const liveRef = useRef(true);
@@ -113,11 +119,11 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !selectedUser && !topModal()) { e.preventDefault(); onBack(); }
+      if (e.key === 'Escape' && !e.defaultPrevented && !selectedUser && !previewResource && !topModal()) { e.preventDefault(); onBack(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onBack, selectedUser]);
+  }, [onBack, selectedUser, previewResource]);
 
   const remember = (term: string) => {
     const clean = term.trim().slice(0, 200);
@@ -132,27 +138,47 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   };
 
   const q = query.trim().toLowerCase();
+  useEffect(() => {
+    if (q.length < 2) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const users = await searchPeople(q);
+        if (!cancelled) setDirectory({query: q, users, error: false});
+      } catch {
+        if (!cancelled) setDirectory({query: q, users: [], error: true});
+      }
+    }, 280);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [q, directoryRetry]);
+  const directoryPending = q.length >= 2 && directory?.query !== q;
+  const directoryFailed = q.length >= 2 && directory?.query === q && directory.error;
+
 
   const people = useMemo(() => {
     if (!q) return [];
-    return approvedUsers
-      .filter((u) => u.uid !== currentUser.uid)
+    const byId = new Map(approvedUsers.map(user => [user.uid, user]));
+    if (directory?.query === q) for (const user of directory.users) {
+      // The name-search RPC has fewer public columns than the loaded directory.
+      // Keep local study courses/faculty/avatar metadata for an existing match.
+      if (!byId.has(user.uid)) byId.set(user.uid, user);
+    }
+    return [...byId.values()]
+      .filter((u) => u.uid !== currentUser.uid && u.status === 'approved')
       .filter((u) =>
         [u.fullName, u.department, u.faculty, ...(u.studyCourses || [])]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
           .includes(q),
-      )
-      .slice(0, 6);
-  }, [approvedUsers, currentUser.uid, q]);
+      );
+  }, [approvedUsers, currentUser.uid, q, directory]);
 
   const notices = useMemo(() => {
     if (!q) return [];
     return announcements
       .filter((n) => !n.status || n.status === 'approved')
-      .filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(q))
-      .slice(0, 5);
+      .filter((n) => `${n.title} ${n.body}`.toLowerCase().includes(q));
   }, [announcements, q]);
 
   const posts = useMemo(() => {
@@ -161,25 +187,15 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
       .filter((p) => p.status === 'approved' && p.postAs === 'named')
       .filter((p) => !p.audience || p.audience === 'everyone' || (Boolean(currentUser.department.trim()) && (p.authorDepartment || '').trim().toLowerCase() === currentUser.department.trim().toLowerCase()))
       .filter((p) => !p.expiresAt || p.expiresAt.toMillis() > nowMs)
-      .filter((p) => `${p.text} ${p.poll?.question || ''}`.toLowerCase().includes(q))
-      .slice(0, 5);
+      .filter((p) => `${p.text} ${p.poll?.question || ''}`.toLowerCase().includes(q));
   }, [confessions, q, currentUser.department, nowMs]);
 
   const files = useMemo(() => {
     if (!q) return [];
     return resources
       .filter((r) => !r.approvalStatus || r.approvalStatus === 'approved')
-      .filter((r) => `${r.title} ${r.courseCode || ''} ${r.department || ''}`.toLowerCase().includes(q))
-      .slice(0, 5);
+      .filter((r) => `${r.title} ${r.courseCode || ''} ${r.department || ''}`.toLowerCase().includes(q));
   }, [resources, q]);
-
-  const highlights = useMemo(
-    () =>
-      announcements
-        .filter((n) => !n.status || n.status === 'approved')
-        .slice(0, 4),
-    [announcements],
-  );
 
   const hasResults = people.length + notices.length + posts.length + files.length > 0;
   const selectedDm = selectedUser
@@ -199,7 +215,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
       {/* Final `nobar` search header: 42px back circle + glass field */}
       <div className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
         <div className="glass-bar">
-          <div className="mx-auto flex h-[64px] w-full max-w-[720px] items-center gap-2 px-3">
+          <div className="mx-auto flex h-[44px] w-full max-w-[720px] items-center gap-2 px-[14px]">
             <button
               type="button"
               onClick={() => {
@@ -214,7 +230,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                 <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
               </span>
             </button>
-            <label className="glass flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3.5">
+            <label className="glass flex h-[42px] min-w-0 flex-1 items-center gap-2 rounded-full px-3.5">
               <Search className="h-[18px] w-[18px] shrink-0 text-ink-2" aria-hidden="true" />
               <input
                 ref={inputRef}
@@ -222,10 +238,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                 maxLength={200}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                // Prototype field says 'Search GSU Connect': the screen covers
-                // people, notices, posts and files, so naming one of them in the
-                // placeholder understated what one box searches.
-                placeholder="Search GSU Connect"
+                placeholder="People, notices, posts, courses"
                 aria-label="Search campus"
                 onKeyDown={(e) => {
                   // Recents should reflect what a student actually looked for,
@@ -253,39 +266,20 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 pt-3">
-        <p className="text-[13px] leading-snug text-ink-2">Searches currently loaded people, notices, posts and files. More may be available in their own sections.</p>
+      <div className="mx-auto w-full max-w-[720px] space-y-[22px] px-4 pt-[22px] gx-search-results">
+        {directoryPending && <p role="status" className="text-[13px] text-ink-2">Searching campus directory…</p>}
+        {directoryFailed && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-[13px] text-coral-ink">
+          <p>Campus directory search is unavailable. Loaded matches are still shown.</p>
+          <button type="button" onClick={() => { setDirectory(null); setDirectoryRetry(value => value + 1); }} className="mt-1 min-h-[44px] rounded-full px-3 font-semibold underline">Retry search</button>
+        </div>}
+        {fileError && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-[13px] text-coral-ink"><p>{fileError}</p><button type="button" onClick={() => commitAnd(onOpenLibrary)} className="min-h-[44px] rounded-full px-3 font-semibold underline">Open Library</button></div>}
         {!q ? (
           <>
-            {recents.length === 0 && (
-              <section aria-label="Suggested searches">
-                <h2 className="mb-2 text-[20px] font-bold text-ink">Try searching</h2>
-                <div className="flex flex-wrap gap-2">
-                  {[currentUser.department, ...(currentUser.studyCourses || []).slice(0, 2), 'Exam timetable', 'Past questions']
-                    .filter((term, i, all): term is string => Boolean(term) && all.indexOf(term) === i)
-                    .slice(0, 5)
-                    .map((term) => (
-                      <button
-                        key={term}
-                        type="button"
-                        onClick={() => {
-                          setQuery(term);
-                          remember(term);
-                        }}
-                        className="gx-press inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink-2 ring-1 ring-line"
-                      >
-                        <Search className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden="true" />
-                        <span className="truncate">{term}</span>
-                      </button>
-                    ))}
-                </div>
-              </section>
-            )}
-
+            {recents.length === 0 && <section aria-label="Recent searches"><h2 className="mb-2 px-1 text-[20px] font-bold text-ink">Recent</h2><p className="px-1 text-[13px] text-ink-2">No recent searches</p></section>}
             {recents.length > 0 && (
               <section aria-label="Recent searches">
                 <div className="mb-2 flex items-center justify-between">
-                  <h2 className="text-[20px] font-bold text-ink">Recent</h2>
+                  <h2 className="px-1 text-[20px] font-bold text-ink">Recent</h2>
                   <button
                     type="button"
                     onClick={() => {
@@ -318,34 +312,10 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
               </section>
             )}
 
-            <section aria-label="Campus highlights" className="space-y-2">
-              <h2 className="text-[20px] font-bold text-ink">Campus highlights</h2>
-              {highlights.length > 0 ? (
-                <ListGroup plain>
-                  {highlights.map((n, i) => (
-                    <ListRow
-                      wrap
-                      key={n.id}
-                      leading={
-                        <span className="grid w-6 place-items-center text-[16px] font-bold text-ink-3 tabular-nums">
-                          {i + 1}
-                        </span>
-                      }
-                      title={n.title}
-                      subtitle={`${ANNOUNCEMENT_AUDIENCE_LABELS[n.audienceKind || 'school']} · ${formatShortTime(n.createdAt)}`}
-                      onClick={() => onOpenNotice(n.id)}
-                    />
-                  ))}
-                </ListGroup>
-              ) : (
-                <p className="text-[14px] text-ink-2">
-                  Search classmates, lecturers, official notices, course codes or Pulse posts.
-                </p>
-              )}
-            </section>
+            <section aria-label="Trending on campus"><h2 className="mb-2 px-1 text-[20px] font-bold text-ink">Trending on campus</h2><p className="px-1 text-[13px] text-ink-2">Trending searches aren’t available in this release.</p></section>
           </>
         ) : !hasResults ? (
-          <StateBlock
+          directoryPending || directoryFailed ? null : <StateBlock
             icon={Search}
             title={`No results for “${query.trim()}”`}
             body="Check the spelling or try a course code like CSC 205."
@@ -356,7 +326,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
           <>
             {people.length > 0 && (
               <section aria-label="People results" className="space-y-2">
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">People</h2>
+                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">People</h2>
                 <ListGroup plain>
                   {people.map((u) => (
                     <ListRow
@@ -368,6 +338,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                           photoURL={u.photoURL}
                           avatarId={u.avatarId}
                           size="sm"
+                          className="!h-[34px] !w-[34px] !text-[13px]"
                           roundedClass="rounded-full"
                           fallbackClassName={avatarGradientClass(u.uid || u.fullName)}
                         />
@@ -375,7 +346,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                       title={
                         <span className="inline-flex flex-wrap items-center gap-1.5">
                           {u.fullName}
-                          <RoleBadge role={u.role} />
+                          <RoleBadge role={u.role} compact />
                         </span>
                       }
                       subtitle={u.department || u.faculty || 'GSU'}
@@ -389,7 +360,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {notices.length > 0 && (
               <section aria-label="Notice results" className="space-y-2">
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Notices</h2>
+                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Notices</h2>
                 <ListGroup>
                   {notices.map((n) => (
                     <ListRow
@@ -409,7 +380,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {posts.length > 0 && (
               <section aria-label="Post results" className="space-y-2">
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Posts</h2>
+                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Posts</h2>
                 <ListGroup plain>
                   {posts.map((p) => (
                     <ListRow
@@ -419,11 +390,12 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                         <UserAvatar
                           name={p.authorName || 'GSU Student'}
                           size="sm"
+                          className="!h-[34px] !w-[34px] !text-[13px]"
                           roundedClass="rounded-full"
                           fallbackClassName={avatarGradientClass(p.authorName || p.id)}
                         />
                       }
-                      title={<span className="line-clamp-1 font-normal">{p.text}</span>}
+                      title={<span className="font-normal">{(p.text || p.poll?.question || '').slice(0, 50)}</span>}
                       subtitle={`${p.authorName || 'GSU Student'} · ${formatShortTime(p.createdAt)}`}
                       chevron
                       onClick={() => commitAnd(() => onOpenPost(p.id))}
@@ -435,7 +407,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {files.length > 0 && (
               <section aria-label="Library results" className="space-y-2">
-                <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-ink-2">Library</h2>
+                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Library</h2>
                 <ListGroup>
                   {files.map((f) => (
                     <ListRow
@@ -446,7 +418,11 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                       title={f.title}
                       subtitle={[f.courseCode, f.category].filter(Boolean).join(' · ')}
                       chevron
-                      onClick={() => commitAnd(onOpenLibrary)}
+                      onClick={() => commitAnd(() => {
+                        setFileError(null);
+                        if (!f.fileData) { setFileError('This file is unavailable. Open Library to refresh its details.'); return; }
+                        setPreviewResource(f);
+                      })}
                     />
                   ))}
                 </ListGroup>
@@ -456,6 +432,8 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         )}
       </div>
 
+      {q && <p className="mx-auto mt-5 max-w-[720px] px-5 text-[13px] leading-snug text-ink-2">Names are also searched in the campus directory. Other matches use loaded people, notices, posts and files; more may be available in their own sections.</p>}
+      <FilePreviewModal file={previewResource ? {fileName: previewResource.fileName || previewResource.title, mimeType: previewResource.mimeType, dataUrl: previewResource.fileData, subtitle: [previewResource.courseCode, previewResource.category].filter(Boolean).join(' · ')} : null} onClose={() => setPreviewResource(null)} />
       {selectedUser && (
         <UserProfileModal
           currentUser={currentUser}
