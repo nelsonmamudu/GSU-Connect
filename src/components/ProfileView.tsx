@@ -256,7 +256,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
             aria-label="Change photo"
             className="gx-press-sm absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full"
           >
-            <span className="glass grid h-9 w-9 place-items-center rounded-full text-ink">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-on-brand shadow-[0_2px_6px_rgba(18,105,76,0.35)]">
               <Camera className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
           </button>
