@@ -302,6 +302,8 @@ export const RADAR_STATUS_LABELS: Record<RadarStatusType, string> = {
 
 export interface ChatThread {
   id: string;
+  /** Raw server group type, retained for display only; not an authorization flag. */
+  sourceGroupType?: string;
   type: ChatType;
   name: string;
   department: string;
@@ -514,16 +516,17 @@ export type ScopeTier = 'global' | 'faculty' | 'department' | 'level';
 export type ScopedApprovalStatus = 'approved' | 'pending' | 'rejected';
 
 export interface ModerationReport {
+  targetKind?: 'message' | 'member' | 'conversation';
   id: string;
   chatId: string;
   chatName: string;
-  messageId: string;
+  messageId: string | null;
   messageText: string;
-  reportedUserId: string;
+  reportedUserId: string | null;
   reportedUserName: string;
   reporterId: string;
   reporterName: string;
-  reason: ReportReason;
+  reason: ReportReason | 'Spam or scam' | 'Harassment or bullying' | 'Inappropriate content' | 'Something else';
   details: string;
   status: 'open' | 'resolved' | 'dismissed';
   resolutionAction: string;
@@ -737,6 +740,8 @@ export interface CampusConfession {
 }
 
 export interface Moment {
+  authorPhotoURL?: string;
+  authorAvatarId?: string;
   id: string;
   authorId: string;
   authorName: string;
@@ -979,17 +984,17 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
 
 export const MESSAGE_REACTIONS = [
   // emoji-allow: user-content
-  { emoji: '❤️', label: 'Heart' },
-  // emoji-allow: user-content
   { emoji: '👍', label: 'Thumbs up' },
+  // emoji-allow: user-content
+  { emoji: '❤️', label: 'Heart' },
   // emoji-allow: user-content
   { emoji: '😂', label: 'Laughter' },
   // emoji-allow: user-content
   { emoji: '😮', label: 'Surprised' },
   // emoji-allow: user-content
-  { emoji: '😢', label: 'Sad' },
-  // emoji-allow: user-content
   { emoji: '🙏', label: 'Thanks' },
+  // emoji-allow: user-content
+  { emoji: '🔥', label: 'Fire' },
 ] as const;
 
 export const RESOURCE_CATEGORIES: ResourceCategory[] = [
@@ -1150,7 +1155,7 @@ export function formatShortTime(ts?: Timestamp | string | number | null): string
 export function formatBubbleTime(ts?: Timestamp | string | number | null): string {
   const parsed = toAppTimestamp(ts);
   if (!parsed) return 'Just now';
-  return parsed.toDate().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return parsed.toDate().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 }
 
 export function formatDateTime(ts?: Timestamp | string | number | null): string {

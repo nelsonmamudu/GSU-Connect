@@ -4,6 +4,7 @@ import {
   Copy,
   Flag,
   Forward,
+  Info,
   Pencil,
   Pin,
   PinOff,
@@ -22,13 +23,16 @@ import {
 } from '../../types';
 import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
-import { ListGroup } from '../ui/ListGroup';
+import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
 
 type MessageReactionEmoji = (typeof MESSAGE_REACTIONS)[number]['emoji'];
 
 export interface MessageActionSheetProps {
   actionSheetMsg: ChatMessage | null;
+  anchor: HTMLElement | null;
+  onMessageInfo: (msg: ChatMessage) => void;
+  onDeleteForMe: (msg: ChatMessage) => void;
   activeChat: ChatThread | null;
   currentUser: AppUser;
   pendingMessageIds: Set<string>;
@@ -52,6 +56,9 @@ export interface MessageActionSheetProps {
 
 export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
   actionSheetMsg,
+  anchor,
+  onMessageInfo,
+  onDeleteForMe,
   activeChat,
   currentUser,
   pendingMessageIds,
@@ -73,15 +80,11 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
   onToggleReaction,
 }) => {
   return (
-    <GlassSheet
+    <AnchoredActions
       open={Boolean(actionSheetMsg && activeChat)}
       onClose={onClose}
-      title={
-        actionSheetMsg?.senderId === currentUser.uid
-          ? 'Your message'
-          : actionSheetMsg?.senderName || 'Message'
-      }
-      subtitle={actionSheetMsg ? getMessageSnippet(actionSheetMsg).slice(0, 140) : undefined}
+      anchor={anchor}
+      label="Message actions"
     >
       {actionSheetMsg &&
         activeChat &&
@@ -149,7 +152,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
           if (msg.text && !msg.deletedAt) {
             rows.push({
               key: 'copy',
-              label: copiedMsgId === msg.id ? 'Copied!' : 'Copy text',
+              label: copiedMsgId === msg.id ? 'Copied' : 'Copy',
               icon:
                 copiedMsgId === msg.id ? (
                   <Check className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -165,7 +168,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
           if (!msg.isViewOnce && !msg.deletedAt) {
             rows.push({
               key: 'star',
-              label: starred ? 'Remove from saved' : 'Save message',
+              label: starred ? 'Unstar' : 'Star',
               disabled: starringMsgId === msg.id,
               icon: (
                 <Star
@@ -221,13 +224,18 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
             });
           }
 
+          rows.push({key:'info',label:'Message info',icon:<Info className="h-[18px] w-[18px]" aria-hidden="true" />,onClick:()=>{onClose();onMessageInfo(msg);}});
+          if (!pendingMessageIds.has(msg.id)) rows.push({key:'delete-for-me',label:'Delete',destructive:true,icon:<Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />,onClick:()=>{onClose();onDeleteForMe(msg);}});
+          const order = ['reply','copy','star','forward','info','delete-for-me','pin','edit','report','delete'];
+          rows.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
+
           return (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2">
               {!isDmBlocked && !msg.deletedAt && (
                 <div
                   role="group"
                   aria-label="React to message"
-                  className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1.5"
+                  className="glass-pop flex w-full items-center justify-between rounded-[26px] p-1.5 text-ink"
                 >
                   {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                     const selected = myReaction === emoji;
@@ -238,6 +246,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                         onClick={() => {
                           haptic('light');
                           onToggleReaction(msg.id, emoji);
+                          onClose();
                         }}
                         onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })}
                         title={selected ? `Remove ${label}` : label}
@@ -247,7 +256,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                             : `React with ${label}`
                         }
                         aria-pressed={selected}
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[22px] transition-colors ${
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[26px] transition-colors ${
                           selected
                             ? 'bg-brand-soft ring-1 ring-brand/40'
                             : 'hover:bg-sunken'
@@ -260,7 +269,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                 </div>
               )}
 
-              <ListGroup plain label="Message actions">
+              <div role="group" aria-label="Message actions" className={`glass-pop w-[250px] max-w-full overflow-hidden rounded-[20px] ${mine ? 'self-end' : 'self-start'}`}>
                 {rows.map((row) => (
                   <button
                     key={row.key}
@@ -270,7 +279,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                       haptic('light');
                       row.onClick();
                     }}
-                    className={`gx-list-row min-h-[52px] text-[16px] disabled:opacity-50 ${
+                    className={`flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[17px] leading-[1.2] last:border-b-0 disabled:opacity-50 ${
                       row.destructive
                         ? 'text-coral-ink hover:bg-coral-soft'
                         : 'text-ink hover:bg-sunken'
@@ -280,11 +289,11 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                     <span aria-hidden="true" className="shrink-0">{row.icon}</span>
                   </button>
                 ))}
-              </ListGroup>
+              </div>
             </div>
           );
         })()}
-    </GlassSheet>
+    </AnchoredActions>
   );
 };
 

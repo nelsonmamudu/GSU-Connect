@@ -112,7 +112,7 @@ interface ConfessionsViewProps {
   } | null;
   /**
    * Pulse room (§07): 'named' shows signed campus posts/polls, 'anonymous'
-   * shows the Whispers room, 'all' preserves the legacy combined feed.
+   * shows the Whispers room, 'all' shows the prototype's mixed For you feed.
    */
   room?: 'all' | 'named' | 'anonymous';
   /** Exact server-stamped author_department === currentUser.department (My dept). */
@@ -121,6 +121,7 @@ interface ConfessionsViewProps {
   authorDirectory?: AppUser[];
   /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
   hideScopeSwitcher?: boolean;
+  onOpenOwnProfile?: () => void;
   /** Optional cards (Official / Event) woven into the stream (-1 = before post 0). */
   feedSlot?: (afterIndex: number) => React.ReactNode;
   /** Final §7.3: tapping a post body / reply count pushes Post detail + replies. */
@@ -213,6 +214,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   deptOnly = false,
   authorDirectory = [],
   hideScopeSwitcher = false,
+  onOpenOwnProfile,
   feedSlot,
   onOpenPost,
   chats = [],
@@ -951,7 +953,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     const legacyPoll = !serverPoll ? parseLegacyPoll(post.text) : null;
     const authorProfile =
       !isAnonymous && post.authorName ? authorsByName.get(normalizeName(post.authorName)) : undefined;
-    const isWhisperCard = isAnonymous && room === 'anonymous' && !options.detail;
+    const isWhisperCard = isAnonymous && (hideScopeSwitcher || room === 'anonymous') && !options.detail;
     const isShoutout =
       !hideScopeSwitcher &&
       !isAnonymous &&
@@ -1057,7 +1059,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       return (
         <article
           key={post.id}
-          className="relative overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#1c2220,#101412)] p-4 text-white"
+          data-pulse-whisper={post.id}
+          className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#1c2220,#101412)] p-4 text-white`}
         >
           <span
             aria-hidden="true"
@@ -1126,7 +1129,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     }
 
     // Final §7.1 Pulse signed post: full-bleed surface row separated by hairlines.
-    if (hideScopeSwitcher && !isAnonymous && room === 'named') {
+    if (hideScopeSwitcher && !isAnonymous && room !== 'anonymous') {
       const levelText = authorProfile?.level
         ? authorProfile.level.replace(/level/i, '').trim()
         : '';
@@ -1581,7 +1584,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         : {
             title: 'New post',
             subtitle: `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
-            placeholder: 'What’s happening on campus?',
+            placeholder: "What's happening on campus?",
             submit: 'Post',
           };
   const composerMaxLength = postAs === 'anonymous' ? 200 : 280;
@@ -1594,7 +1597,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
   // The shell owns 16px content gutters. Only the named Pulse timeline bleeds
   // through them; official/event inserts remain inset and Whispers keep cards.
-  const fullBleedFeed = hideScopeSwitcher && room === 'named';
+  const fullBleedFeed = hideScopeSwitcher && room !== 'anonymous';
   const renderFeedSlot = (index: number) => {
     const content = feedSlot?.(index);
     return content ? <div className={fullBleedFeed ? 'px-4 py-3' : undefined}>{content}</div> : null;
@@ -1606,31 +1609,19 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
       {/* Final §7.1 `.compose` row under the segment for both Pulse & Whispers. */}
       {viewMode === 'feed' && (
-        <button
-          type="button"
-          onClick={openComposer}
-          className="gx-press flex min-h-[56px] w-full items-center gap-2.5 rounded-[24px] bg-surface px-3 py-1.5 text-left ring-[0.5px] ring-line"
-        >
-          <UserAvatar
-            name={currentUser.fullName}
-            photoURL={currentUser.photoURL}
-            avatarId={currentUser.avatarId}
-            size="sm"
-            roundedClass="rounded-full"
-            fallbackClassName="bg-brand-fill text-on-brand"
-            className="!h-[36px] !w-[36px]"
-          />
-          <span className="min-w-0 flex-1 text-[16px] leading-snug text-ink-2">
-            {room === 'anonymous'
-              ? 'Whisper something anonymously…'
-              : deptOnly
-                ? `Say something to ${currentUser.department || 'your department'}…`
-                : 'What’s happening on campus?'}
-          </span>
-          <span className="inline-flex h-11 shrink-0 items-center rounded-full bg-brand-fill px-5 text-[14px] font-bold text-on-brand">
-            {room === 'anonymous' ? 'Whisper' : 'Post'}
-          </span>
-        </button>
+        <div className="flex min-h-[58px] w-full items-center gap-1 rounded-[24px] bg-surface px-2 py-1 ring-[0.5px] ring-line">
+          <button type="button" aria-label={onOpenOwnProfile ? "Open your profile" : "Open composer"} onClick={onOpenOwnProfile ?? openComposer} className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[34px] !w-[34px]" />
+          </button>
+          <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full text-left">
+            <span className="min-w-0 flex-1 text-[16px] [line-height:normal] text-ink-2">
+              {room === 'anonymous' ? 'Whisper something anonymously…' : "What's happening on campus?"}
+            </span>
+            <span className="mr-1 inline-flex h-[32px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[13px] font-semibold text-on-brand">
+              {room === 'anonymous' ? 'Whisper' : 'Post'}
+            </span>
+          </button>
+        </div>
       )}
 
       {room === 'anonymous' && viewMode === 'feed' && hideScopeSwitcher && (
@@ -1696,7 +1687,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         </div>
       )}
 
-      {room === 'anonymous' && viewMode === 'feed' && (
+      {room === 'anonymous' && viewMode === 'feed' && !hideScopeSwitcher && (
         <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5" role="tablist" aria-label="Whisper categories">
           {(['All', ...CONFESSION_CATEGORIES] as const).map((cat) => {
             const active = activeCategory === cat;
@@ -1794,9 +1785,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           Loading…
         </div>
       ) : visiblePosts.length === 0 ? (
-        viewMode === 'feed' && room === 'anonymous' ? (
-          <p className="py-10 text-center text-[15px] text-ink-2">Quiet in here. Say something.</p>
-        ) : (
+        (
           <div className="space-y-2 rounded-[28px] border border-line/70 bg-surface p-8 text-center shadow-card">
             <Sparkles className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
             <h3 className="font-display text-[18px] font-bold text-ink">
@@ -1806,19 +1795,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   ? 'You have not posted yet'
                   : searchQuery
                     ? 'Nothing matches that search'
-                    : deptOnly
-                      ? `${currentUser.department || 'Your department'} is quiet`
-                      : 'Campus is quiet'}
+                    : 'Campus is quiet'}
             </h3>
             <p className="mx-auto max-w-[34ch] text-[14px] leading-relaxed text-ink-2">
               {viewMode === 'reported'
                 ? 'Reported posts will wait here for a moderator.'
                 : viewMode === 'mine'
                   ? 'Posts and whispers you publish will appear here.'
-                  : deptOnly
-                    ? 'Be the first person in your department to post a question, update or poll.'
-                    : 'Be the first to share something with campus.'}
+                  : 'Be the first to share something with campus.'}
             </p>
+            {viewMode === 'feed' && !searchQuery && <button type="button" onClick={openComposer} className="gx-press mt-3 min-h-[44px] rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand">Write a post</button>}
           </div>
         )
       ) : null}
@@ -1857,10 +1843,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
       {viewMode === 'feed' && (
         <div className="pb-4 pt-3 text-center">
-          <IconTile icon={GraduationCap} tone="soft" size="md" className="mx-auto mb-2" />
-          <p className="px-6 pb-1 text-[13px] text-ink-2">
-            You’re all caught up. Go to class.
-          </p>
+          {visiblePosts.length > 0 && !hasMore && !loadingMore && <p className="px-6 pb-1 text-[13px] text-ink-2">
+            You're all caught up. Go to class. <GraduationCap className="inline h-4 w-4" aria-hidden="true" />
+          </p>}
           {hideScopeSwitcher && (
             <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
               <button

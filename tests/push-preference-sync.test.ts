@@ -115,14 +115,14 @@ test('the device-level enable/disable are not exported, so no caller can skip th
 });
 
 test('every user-initiated enable goes through pushEnable', () => {
-  // The sheet's Turn on, the notification centre's card, and the Settings toggle.
+  // The preprompt sheet and Settings are the two user-initiated enable paths.
   const sheet = stripComments(read('src/components/PushPrepGate.tsx'));
   assert.match(sheet, /pushEnable\(\)/, 'the sheet must enable through pushEnable');
   assert.doesNotMatch(sheet, /enablePush\b/, 'the sheet must not reach the device-level call');
 
   const centre = stripComments(read('src/components/NotificationCentre.tsx'));
-  assert.match(centre, /pushEnable\(\)/, 'the bell card must enable through pushEnable');
-  assert.doesNotMatch(centre, /enablePush\b/);
+  assert.doesNotMatch(centre, /pushEnable\(|enablePush\b|requestPermission\(|Turn on push/, 'the source-aligned inbox must not introduce an extra permission card or request');
+  assert.match(centre, /syncExistingPushToken\(\)/, 'already-granted token rotation still syncs without a prompt');
 
   const settings = stripComments(read('src/components/SettingsView.tsx'));
   assert.match(settings, /pushEnable\(\)/, 'the toggle on-branch must enable through pushEnable');

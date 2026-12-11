@@ -38,6 +38,7 @@ export type AppTab =
   | 'notifications'
   | 'post'
   | 'search'
+  | 'new-group'
   | 'announcements'
   | 'academics'
   | 'timetable'
@@ -82,6 +83,7 @@ export function owningPrimaryTab(tab: AppTab): PrimaryTab | null {
     case 'post':
       return 'pulse';
     case 'chats':
+    case 'new-group':
       return 'chats';
     case 'campus':
     case 'announcements':
@@ -118,6 +120,10 @@ export interface ShellNavSnapshot {
   postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
   /** Tab a Campus push was opened from (Campus toolkit, or Explore → Edit courses). */
   pushReturnTab?: 'campus' | 'explore';
+  /** Explicit Info → Saved/privacy push, retaining the conversation beneath it. */
+  chatSettingsReturn?: boolean;
+  /** A chat opened from the inbox returns there before the Chats root. */
+  chatReturnTab?: 'notifications';
 }
 
 export interface ShellNavPatch {
@@ -133,11 +139,14 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
   if (state.drawerOpen) return { drawerOpen: false };
   if (state.createOpen) return { createOpen: false };
   if (state.adminOpen) return { adminOpen: false };
-  if (state.activeTab === 'chats' && state.activeChatId) return { activeChatId: null };
+  if (state.activeTab === 'chats' && state.activeChatId) return state.chatReturnTab === 'notifications'
+    ? { activeChatId: null, activeTab: 'notifications' } : { activeChatId: null };
 
   const tab = resolveTabAlias(state.activeTab);
-  if (tab.startsWith('settings/')) return { activeTab: 'settings' };
+  if (tab.startsWith('settings/')) return { activeTab: state.chatSettingsReturn ? 'chats' : 'settings' };
   switch (tab) {
+    case 'new-group':
+      return { activeTab: 'chats' };
     case 'settings':
       return { activeTab: 'profile' };
     case 'review':

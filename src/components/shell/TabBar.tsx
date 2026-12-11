@@ -86,10 +86,10 @@ export const TabBar: React.FC<TabBarProps> = ({
         <nav
           aria-label="Primary navigation"
           data-minimised={minimised || undefined}
-          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[92px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${
+          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${
             minimised
-              ? 'bottom-[max(20px,env(safe-area-inset-bottom,0px))] h-[56px]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom,0px))] h-[66px]'
+              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
           }`}
         >
           <span
@@ -158,8 +158,8 @@ export const TabBar: React.FC<TabBarProps> = ({
           aria-label="Create"
           className={`gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[0_12px_26px_rgba(10,122,79,0.45),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${focusRing} ${
             minimised
-              ? 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[52px] w-[52px]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
+              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px] w-[52px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
           }`}
         >
           <Plus

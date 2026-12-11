@@ -80,10 +80,9 @@ function TileGrid({
       <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
         {title}
       </h3>
-      {/* Compact icon-over-label grid; use three columns on narrow screens so
-          large-text labels remain readable. Staff actions stay in the same
-          scrollable sheet rather than being hidden behind another menu. */}
-      <div className="grid grid-cols-3 min-[380px]:grid-cols-4 gap-2.5">
+      {/* Original A uses two columns with visible descriptions. The grid grows
+          vertically at large text sizes; every tile retains a real hit target. */}
+      <div className="grid grid-cols-2 gap-2.5">
         {items.map((item) => (
           <button
             key={item.key}
@@ -99,7 +98,7 @@ function TileGrid({
               }
               onPick(item.key);
             }}
-            className={`gx-press relative flex min-h-[86px] flex-col items-center gap-1.5 rounded-[20px] bg-surface px-1.5 pb-2 pt-3 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
+            className={`gx-press relative flex min-h-[96px] flex-col items-start rounded-[20px] bg-surface p-3.5 text-left shadow-[0_0_0_0.5px_var(--line)] transition-colors ${focusRing} ${
               item.locked ? 'opacity-55' : 'hover:bg-sunken/60'
             }`}
           >
@@ -109,12 +108,11 @@ function TileGrid({
                 aria-hidden="true"
               />
             ) : null}
-            <IconTile icon={item.icon} tone={item.tone} size="md" />
-            <span className="w-full break-words text-[12px] font-semibold leading-tight text-ink">
+            <IconTile icon={item.icon} tone={item.tone} size="md" className="mb-2 h-9 w-9 rounded-[11px]" />
+            <span className="w-full break-words text-[16px] font-semibold leading-tight text-ink">
               {item.label}
             </span>
-            <span id={`create-hint-${item.key}`} className="sr-only">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
-            {item.soon && <span className="text-[10px] font-medium text-ink-2">Coming soon</span>}
+            <span id={`create-hint-${item.key}`} className="text-[12px] leading-[1.2] text-ink-2">{item.soon ? 'Coming soon preview. ' : ''}{item.hint}</span>
             {item.locked ? (
               <span className="text-[10px] font-medium leading-none text-ink-3">Staff only</span>
             ) : null}
@@ -127,7 +125,8 @@ function TileGrid({
 
 /**
  * Final §7.16 Create sheet: Social (4) · Chat (2) · Campus life (4) · Staff &
- * class reps (2). Locked staff tiles stay tappable and explain why; Market and
+ * class reps (2). Locked staff tiles stay tappable and explain why.
+ * Event is retained separately under More campus tools. Market and
  * Rides route to Explore's Coming-soon previews while launch scope keeps them off.
  */
 export const CreateSheet: React.FC<CreateSheetProps> = ({
@@ -235,13 +234,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       tone: 'blue',
     },
     {
-      key: 'event',
-      label: 'Event',
-      hint: 'Add to the timetable',
-      icon: CalendarDays,
-      tone: 'red',
-    },
-    {
       key: 'sell',
       soon: !LAUNCH_SCOPE.marketplace,
       label: 'Sell an item',
@@ -256,6 +248,16 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
       hint: 'Share the fare',
       icon: Car,
       tone: 'teal',
+    },
+  ];
+
+  const more: CreateTile[] = [
+    {
+      key: 'event',
+      label: 'Event',
+      hint: 'Add to the timetable',
+      icon: CalendarDays,
+      tone: 'red',
     },
   ];
 
@@ -292,6 +294,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
           <TileGrid title="Chat" items={chat} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Campus life" items={life} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
           <TileGrid title="Staff & class reps" items={staff} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
+          <TileGrid title="More campus tools" items={more} onPick={pick} onLocked={() => setStaffAlertOpen(true)} />
         </div>
       </GlassSheet>
 

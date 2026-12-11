@@ -147,3 +147,17 @@ test('completePasswordChange still signs this device out when revoking others fa
   assert.deepEqual(order, ['signOut:others:token=true', 'teardown', 'signOut:local:token=true']);
   assert.equal(local.has(TOKEN_KEY), false, 'local keys cleared');
 });
+
+
+test('sign-out removes account check-ins and legacy shared check-ins without clearing appearance',async()=>{
+  resetState();
+  sessionStore.set('gsu_class_checkins_u-me','{"class-1:2026-12-10":"09:41"}');
+  sessionStore.set('gsu_class_checkins_v1','legacy account data');
+  sessionStore.set('gsu_chat_draft:c1','private draft');
+  sessionStore.set('gsu_group_draft:u-me','private group');
+  sessionStore.set('display-preference','keep');
+  local.set('gsu_theme','dark');
+  await auth.signOutUser('local');
+  assert.deepEqual([...sessionStore.keys()],['display-preference']);
+  assert.equal(local.get('gsu_theme'),'dark');
+});

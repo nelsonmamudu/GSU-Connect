@@ -39,6 +39,9 @@ const LazyPeopleView = lazyChunk(() =>
 const LazyPostScreen = lazyChunk(() =>
   import('../PostScreen').then((m) => ({ default: m.PostScreen }))
 );
+const LazyCreateGroup = lazyChunk(() =>
+  import('../CreateGroupModal').then((m) => ({ default: m.CreateGroupModal }))
+);
 const LazySearchScreen = lazyChunk(() =>
   import('../SearchScreen').then((m) => ({ default: m.SearchScreen }))
 );
@@ -124,6 +127,8 @@ export interface PushedRoutesProps {
   onComposeNotice: () => void;
   onOpenAdminPanel?: () => void;
   onStartDm: (chatId: string) => void;
+  onGroupCreated: (chatId: string) => void;
+  frozen?: boolean;
   onJumpToMessage: (chatId: string, messageId: string) => void;
   onReviewDecided: (uid: string) => void;
   onRefreshWorkspace: () => void;
@@ -153,6 +158,12 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     loadingMore: pagination.loadingKey === key,
     onLoadMore: () => pagination.onLoadMore(key),
   });
+
+  if (activeTab === 'new-group') return (
+    <React.Suspense fallback={<Fallback label="Loading New group…" />}>
+      <LazyCreateGroup currentUser={currentUser} departments={p.departments} approvedUsers={approvedUsers} presentation="page" frozen={p.frozen} membersLoading={p.approvedUsersLoading} membersError={p.workspaceError} onRetryMembers={p.onRefreshWorkspace} onClose={p.onShellBack} onCreated={p.onGroupCreated} />
+    </React.Suspense>
+  );
 
   if (activeTab === 'announcements') {
     return (

@@ -1,3 +1,4 @@
+import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Settings, Upload } from 'lucide-react';
 import type { AppUser } from '../../types';
@@ -50,6 +51,7 @@ function isBackStep(
     noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
     postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
     pushReturnTab?: 'campus' | 'explore';
+    chatSettingsReturn?: boolean;
   }
 ): boolean {
   return (
@@ -102,6 +104,7 @@ export interface PushedShellLayerProps {
   postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
   pushReturnTab: 'campus' | 'explore';
   profileReturnTab: PrimaryTab;
+  chatSettingsReturn?: boolean;
   stageRef: React.RefObject<HTMLDivElement | null>;
   getStageScroll: () => number;
 }
@@ -139,6 +142,7 @@ export function PushedShellLayer({
   noticeReturnTab,
   pushReturnTab,
   profileReturnTab,
+  chatSettingsReturn,
   stageRef,
   getStageScroll,
 }: PushedShellLayerProps) {
@@ -168,8 +172,8 @@ export function PushedShellLayer({
   const displayedRef = useRef<Frame | null>(displayed);
   displayedRef.current = displayed;
 
-  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab });
-  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab };
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn };
   const routesRef = useRef(routes);
   routesRef.current = routes;
 
@@ -273,6 +277,7 @@ export function PushedShellLayer({
         postReturnTab,
         noticeReturnTab,
         pushReturnTab,
+        chatSettingsReturn,
       });
       setOutgoing(prevFrame);
       setDisplayed({ tab: activeTab, routes });
@@ -292,6 +297,18 @@ export function PushedShellLayer({
     // Live workspace updates while a pushed screen is at rest.
     if (displayed.routes !== routes) setDisplayed({ tab: activeTab, routes });
   }
+
+  // Settings pushes have no screen-level Escape owner. Claim it before a
+  // retained Info page, but never dismiss the page beneath a live modal.
+  useEffect(() => {
+    if (!activeTab.startsWith('settings')) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || topModal()) return;
+      event.preventDefault(); event.stopImmediatePropagation(); onShellBack();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [activeTab, onShellBack]);
 
   // Resume guard: if Android WebView paused mid-flight (or mid edge-swipe), drop
   // every frozen/animating layer immediately so the live screen is painted.
@@ -587,7 +604,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} />
+            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} frozen />
           </div>
         </div>
       )}
@@ -619,7 +636,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} />
+            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} frozen />
           </div>
         </div>
       )}
@@ -628,7 +645,7 @@ export function PushedShellLayer({
 }
 
 function bodyClass(tab: AppTab): string {
-  if (tab === 'search') return 'flex w-full flex-1 flex-col';
+  if (tab === 'search' || tab === 'new-group') return 'flex w-full flex-1 flex-col';
   if (tab === 'notifications') return 'flex w-full flex-1 flex-col';
   // Pushed screens hide the floating primary tab bar; keep side padding so
   // `-mx-4` full-width blocks inside PostScreen never clip off the right edge.

@@ -63,7 +63,7 @@ test('chat composition fidelity and sheet keyboard lifecycle', async t => {
     assert.ok(boxes.every(r=>r.w>=44&&r.h>=44));
     await screenshot(page,'new-chat');
     await page.keyboard.press('Shift+Tab');
-    const last=sheet.getByRole('button',{name:/Ibrahim Sani/}); await focusIs(last);
+    const last=sheet.getByRole('button').last(); await focusIs(last);
     await page.keyboard.press('Tab'); await focusIs(sheet.getByRole('button',{name:'Close New chat',exact:true}));
     await page.keyboard.press('Escape'); await sheet.waitFor({state:'detached'}); await focusIs(opener);
     await opener.click();

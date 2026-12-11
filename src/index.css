@@ -6,7 +6,7 @@
 
 /*
  * Final RULE 2: ONE sans face for display and body — SF Pro on Apple devices,
- * self-hosted Instrument Sans (tokens.css) everywhere else, zero CDN requests.
+ * the platform sans elsewhere, then self-hosted Instrument Sans offline fallback.
  * Bricolage Grotesque and DM Sans were retired with the Final Interface
  * Blueprint; only JetBrains Mono (matric/IDs/timers) is declared here because
  * the vendored copies ship static per weight.
@@ -591,6 +591,24 @@ html.dark {
   left: 16px;
 }
 
+/* Search uses the source's 17px regular compact result rows, not the
+   16px medium settings-row typography. Keep this scoped to pushed Search. */
+.gx-search-results h2 {
+  line-height: normal;
+}
+.gx-search-results .gx-list-row > .min-w-0 > span:first-child {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: normal;
+}
+.gx-search-results .gx-list-row > .min-w-0 > span + span {
+  margin-top: 1px;
+  line-height: normal;
+}
+.gx-search-results .gx-list-group > .gx-list-row + .gx-list-row::before {
+  left: 60px;
+}
+
 /* A card you can press. */
 .glass-lift {
   transition:
@@ -621,7 +639,7 @@ html.dark {
   display: flex;
   gap: 14px;
   overflow-x: auto;
-  padding-block: 2px 6px;
+  padding-block: 4px 10px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1111,27 +1129,32 @@ html.dark .gx-tab-glide {
 
 /* ---- Segmented control -------------------------------------------------- */
 
-/* Final §5 Segmented: solid iOS --fill 14px track (no blur), 3px inset,
-   11px lifted surface thumb (#3A413E in dark). Real buttons keep ≥44px boxes
-   per tests/touch-targets.test.mjs. */
+/* Original A: 36px visual track / 32px thumb. The transparent 44px
+   button target extends four pixels above/below without enlarging the material. */
 .gx-seg {
   position: relative;
   display: flex;
   gap: 0;
-  padding: 3px;
-  border-radius: 14px;
-  background: var(--fill);
+  padding: 0;
+  border-radius: 12px;
+  isolation: isolate;
 }
-
+.gx-seg::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 12px;
+  background: var(--fill);
+  z-index: -1;
+}
 .gx-seg-thumb {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  border-radius: 11px;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 10px;
   background: var(--surface);
   box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.14),
     0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 
@@ -2279,3 +2302,19 @@ html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-p
 html[data-reduce-motion="true"] .glass-lift:hover {
   transform: none;
 }
+
+/* The menu and its reaction bar are sibling glass controls, never nested.
+   Reuse the existing dark-glass blur tier; fallbacks disable it automatically. */
+.gx-context-scrim {
+  --gx-dark-blur: 8px;
+  background: rgba(0, 0, 0, .28);
+  background-image: none;
+  box-shadow: none;
+}
+
+/* The reference uses ordinary line wrapping inside messages. Global prose
+   orphan prevention changes authored chat line breaks and attachment height. */
+.gx-message-bubble p { text-wrap: wrap; }
+
+/* Pushed Chat info shares the shell's wash, rather than a dimmed drawer. */
+.gx-info-page { background-color:var(--bg); background-image:var(--wash); background-repeat:no-repeat; }

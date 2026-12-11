@@ -1,0 +1,269 @@
+{
+  "status": "review-candidate; not accepted parity or merge/release approval",
+  "branch": "arena/fd6f0482-gsu-connect",
+  "sourceSha256": "03a58961543c27fcfb1b8044e31e247a6d47832914ba1462f3adb439790e0f5d",
+  "scope": {
+    "ledgerStates": 95,
+    "batch1States": 42,
+    "acceptedStates": 0
+  },
+  "units": {
+    "suiteFiles": 76,
+    "passedFiles": 76,
+    "tapTests": 604,
+    "command": "ACCEPTANCE_WORKERS=1 node scripts/run-local-acceptance.mjs --group=unit"
+  },
+  "database": {
+    "suiteFiles": 29,
+    "passedFiles": 29,
+    "assertionCount": null,
+    "environment": "isolated local PGlite / fixtures; no production connection",
+    "command": "ACCEPTANCE_WORKERS=1 node scripts/run-local-acceptance.mjs --group=database"
+  },
+  "browser": {
+    "suiteFiles": 31,
+    "passedLatestFiles": 31,
+    "tapTests": 478,
+    "singleUninterruptedGreenSweep": false,
+    "initial": {
+      "passedFiles": 28,
+      "totalFiles": 31,
+      "tapTests": 474
+    },
+    "serialRerun": {
+      "files": [
+        "tests/campus-notices-browser.test.mjs",
+        "tests/chats-list-browser.test.mjs",
+        "tests/final-sweep-browser.test.mjs"
+      ],
+      "passedTapTests": 62,
+      "command": "CHROMIUM_PATH=/path/to/chromium node --import tsx --test --test-concurrency=1 tests/campus-notices-browser.test.mjs tests/chats-list-browser.test.mjs tests/final-sweep-browser.test.mjs"
+    },
+    "latestPerFile": [
+      {
+        "file": "tests/anonymous-comments-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 4,
+        "provenance": "initial sweep .cache/batch1-browser/tests__anonymous-comments-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/campus-notices-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 16,
+        "provenance": "serial rerun /tmp/batch1-serial-browser.log"
+      },
+      {
+        "file": "tests/campus-tools-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 31,
+        "provenance": "initial sweep .cache/batch1-browser/tests__campus-tools-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chat-composition-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 16,
+        "provenance": "initial sweep .cache/batch1-browser/tests__chat-composition-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chat-attachments-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 16,
+        "provenance": "initial sweep .cache/batch1-browser/tests__chat-attachments-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chat-thread-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 15,
+        "provenance": "initial sweep .cache/batch1-browser/tests__chat-thread-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chat-info-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 24,
+        "provenance": "initial sweep .cache/batch1-browser/tests__chat-info-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chunk-failure-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 1,
+        "provenance": "initial sweep .cache/batch1-browser/tests__chunk-failure-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/explore-discovery-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 32,
+        "provenance": "initial sweep .cache/batch1-browser/tests__explore-discovery-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/chats-list-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 20,
+        "provenance": "serial rerun /tmp/batch1-serial-browser.log"
+      },
+      {
+        "file": "tests/funnel-binding-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 1,
+        "provenance": "initial sweep .cache/batch1-browser/tests__funnel-binding-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/final-sweep-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 26,
+        "provenance": "serial rerun /tmp/batch1-serial-browser.log"
+      },
+      {
+        "file": "tests/glass-level-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 1,
+        "provenance": "initial sweep .cache/batch1-browser/tests__glass-level-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/gates-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 8,
+        "provenance": "initial sweep .cache/batch1-browser/tests__gates-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/launch-scope-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 3,
+        "provenance": "initial sweep .cache/batch1-browser/tests__launch-scope-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/integration-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 32,
+        "provenance": "initial sweep .cache/batch1-browser/tests__integration-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/notifications-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 18,
+        "provenance": "initial sweep .cache/batch1-browser/tests__notifications-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/new-group-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 15,
+        "provenance": "initial sweep .cache/batch1-browser/tests__new-group-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/proof-card-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 7,
+        "provenance": "initial sweep .cache/batch1-browser/tests__proof-card-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/prototype-alignment-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 11,
+        "provenance": "initial sweep .cache/batch1-browser/tests__prototype-alignment-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/prototype-core-parity-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 1,
+        "provenance": "initial sweep .cache/batch1-browser/tests__prototype-core-parity-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/people-accounts-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 56,
+        "provenance": "initial sweep .cache/batch1-browser/tests__people-accounts-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/pulse-roots-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 11,
+        "provenance": "initial sweep .cache/batch1-browser/tests__pulse-roots-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/prototype-messaging-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 11,
+        "provenance": "initial sweep .cache/batch1-browser/tests__prototype-messaging-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/reduced-motion.test.mjs",
+        "exitCode": 0,
+        "tests": 2,
+        "provenance": "initial sweep .cache/batch1-browser/tests__reduced-motion.test.mjs.log"
+      },
+      {
+        "file": "tests/signin-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 9,
+        "provenance": "initial sweep .cache/batch1-browser/tests__signin-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/remaining-interactions-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 67,
+        "provenance": "initial sweep .cache/batch1-browser/tests__remaining-interactions-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/signup-submit-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 4,
+        "provenance": "initial sweep .cache/batch1-browser/tests__signup-submit-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/timetable-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 15,
+        "provenance": "initial sweep .cache/batch1-browser/tests__timetable-browser.test.mjs.log"
+      },
+      {
+        "file": "tests/touch-targets.test.mjs",
+        "exitCode": 0,
+        "tests": 4,
+        "provenance": "initial sweep .cache/batch1-browser/tests__touch-targets.test.mjs.log"
+      },
+      {
+        "file": "tests/turnstile-browser.test.mjs",
+        "exitCode": 0,
+        "tests": 1,
+        "provenance": "initial sweep .cache/batch1-browser/tests__turnstile-browser.test.mjs.log"
+      }
+    ]
+  },
+  "review": {
+    "port": 4175,
+    "passedSelectableStates": 42,
+    "cookiesStripped": true,
+    "pageErrors": 0,
+    "attemptedExternalRequests": 0,
+    "command": "npm run review:batch1; CHROMIUM_PATH=/path/to/chromium npm run review:check",
+    "limitations": "Navigation smoke only; not full action, pixel, native, real realtime or multidevice certification"
+  },
+  "releaseChecks": {
+    "migrationNames": {
+      "passed": true,
+      "files": 91,
+      "versions": 76
+    },
+    "lint": true,
+    "build": true,
+    "bundleBudget": {
+      "passed": true,
+      "plainBuildJavaScriptKB": 141.6,
+      "javaScriptLimitKB": 200,
+      "cssKB": 30.6,
+      "cssLimitKB": 40
+    },
+    "diffCheck": true
+  },
+  "gates": [
+    "User visual review and explicit handling of ledger differences",
+    "Unapplied 20261255_chat_safety_actions.sql staged rollout prerequisite",
+    "Native permissions/capture, actual push/realtime and multidevice release validation"
+  ],
+  "productionWrites": false,
+  "migrationsApplied": false,
+  "committed": false,
+  "pushed": false,
+  "merged": false,
+  "deployed": false,
+  "evidencePersistence": "Raw logs, cache results and screenshots are ignored local artifacts. Commands and summarized results are preserved here and in validation.md."
+}

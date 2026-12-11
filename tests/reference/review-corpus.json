@@ -1,0 +1,719 @@
+{
+  "sourceSha256": "03a58961543c27fcfb1b8044e31e247a6d47832914ba1462f3adb439790e0f5d",
+  "people": {
+    "me": {
+      "n": "Amina Bello Musa",
+      "i": "AM",
+      "role": "Student",
+      "dept": "Environmental Management",
+      "lvl": "200L",
+      "g": "linear-gradient(135deg,#3fd4a0,#0a7a4f)",
+      "bio": "Looking for a CSC 205 study partner. Evenings at the library.",
+      "matric": "UG25/QAT/9101",
+      "courses": [
+        "ENV 201",
+        "ENV 203",
+        "CSC 205"
+      ],
+      "spot": "Library, 2nd floor"
+    },
+    "ibrahim": {
+      "n": "Ibrahim Sani",
+      "i": "IS",
+      "role": "Class Rep",
+      "dept": "Computer Science",
+      "lvl": "200L",
+      "g": "linear-gradient(135deg,#ffd166,#f08c00)",
+      "on": 1,
+      "bio": "200L class rep · CSC · always at the library",
+      "courses": [
+        "CSC 205",
+        "ENV 203"
+      ],
+      "spot": "LT2 reading room",
+      "shared": "1 shared · CSC 205"
+    },
+    "yusuf": {
+      "n": "Yusuf Aliyu",
+      "i": "YA",
+      "role": "Student",
+      "dept": "Environmental Management",
+      "lvl": "200L",
+      "g": "linear-gradient(135deg,#8ec5ff,#2f6fed)",
+      "on": 1,
+      "bio": "Wetlands, football, repeat.",
+      "courses": [
+        "ENV 201",
+        "ENV 203"
+      ],
+      "shared": "Same department"
+    },
+    "fatima": {
+      "n": "Fatima Abdullahi",
+      "i": "FA",
+      "role": "Student",
+      "dept": "Law",
+      "lvl": "300L",
+      "g": "linear-gradient(135deg,#ff9ab3,#e0457b)",
+      "bio": "Law 300L · moot court",
+      "courses": [
+        "LAW 301"
+      ],
+      "shared": "Open to study"
+    },
+    "halima": {
+      "n": "Halima Garba",
+      "i": "HG",
+      "role": "Student",
+      "dept": "Mass Communication",
+      "lvl": "100L",
+      "g": "linear-gradient(135deg,#c9a7ff,#7b4fe0)",
+      "on": 1,
+      "bio": "Photos, podcasts, and cold zobo.",
+      "courses": [
+        "MAC 101"
+      ],
+      "shared": "Open to study"
+    },
+    "okafor": {
+      "n": "Dr. Emeka Okafor",
+      "i": "DO",
+      "role": "Lecturer",
+      "dept": "Computer Science",
+      "lvl": "Staff",
+      "g": "linear-gradient(135deg,#7ee0e8,#1996a8)",
+      "bio": "Senior lecturer · Algorithms & Data Structures",
+      "courses": [
+        "CSC 205"
+      ],
+      "verified": 1
+    },
+    "mshelia": {
+      "n": "Dr. Grace Mshelia",
+      "i": "DM",
+      "role": "Dept Admin",
+      "dept": "Environmental Management",
+      "lvl": "Staff",
+      "g": "linear-gradient(135deg,#2f4a40,#0b3d2e)",
+      "bio": "Departmental administrator",
+      "courses": [],
+      "verified": 1
+    },
+    "sci": {
+      "n": "Science Faculty",
+      "i": "SF",
+      "role": "Official",
+      "dept": "Faculty of Science",
+      "lvl": "",
+      "g": "linear-gradient(135deg,#2f4a40,#0b3d2e)",
+      "bio": "Official notices from the Faculty of Science",
+      "verified": 1,
+      "official": 1
+    },
+    "union": {
+      "n": "Student Union",
+      "i": "SU",
+      "role": "Official",
+      "dept": "Student Affairs",
+      "lvl": "",
+      "g": "linear-gradient(135deg,#ffd166,#f08c00)",
+      "bio": "Official Student Union account",
+      "verified": 1,
+      "official": 1
+    },
+    "anon": {
+      "n": "Anonymous",
+      "i": "?",
+      "role": "",
+      "g": "linear-gradient(135deg,#2f4a40,#0b3d2e)"
+    }
+  },
+  "chats": [
+    {
+      "id": "cls200",
+      "kind": "class",
+      "name": "200L Environmental Management",
+      "sub": "Class room · 48 members",
+      "last": "Ibrahim: See you at the library at 6",
+      "time": "4:19 PM",
+      "unread": 3,
+      "pin": 1,
+      "members": [
+        "ibrahim",
+        "yusuf",
+        "halima",
+        "fatima",
+        "okafor",
+        "me"
+      ]
+    },
+    {
+      "id": "sci",
+      "kind": "official",
+      "name": "Science Faculty",
+      "sub": "Official announcements",
+      "last": "GSU: Dr. Okafor: CSC 205 moves to Lecture Hall B",
+      "time": "3:49 PM",
+      "unread": 1,
+      "ppl": "sci"
+    },
+    {
+      "id": "fatima",
+      "kind": "direct",
+      "who": "fatima",
+      "last": "Thanks! I will send the notes tonight.",
+      "time": "2:01 PM",
+      "tick": "read"
+    },
+    {
+      "id": "csc205",
+      "kind": "group",
+      "name": "CSC 205 Study Group",
+      "sub": "6 members",
+      "last": "Halima: Who has the past questions?",
+      "time": "11:31 AM",
+      "unread": 1,
+      "typing": "Halima",
+      "members": [
+        "halima",
+        "ibrahim",
+        "yusuf",
+        "me"
+      ]
+    },
+    {
+      "id": "okafor",
+      "kind": "direct",
+      "who": "okafor",
+      "last": "See me after the lecture.",
+      "time": "Yesterday",
+      "tick": "delivered"
+    },
+    {
+      "id": "saved",
+      "kind": "self",
+      "name": "Saved messages",
+      "sub": "Only you",
+      "last": "Lab report checklist",
+      "time": "Mon"
+    }
+  ],
+  "messages": {
+    "cls200": [
+      {
+        "d": "Today"
+      },
+      {
+        "f": "yusuf",
+        "x": "Good morning everyone. Has the lab report template been posted?",
+        "t": "09:51 AM",
+        "star": 1
+      },
+      {
+        "f": "ibrahim",
+        "x": "Yes, Dr. Mshelia put it on the notice board yesterday.",
+        "t": "10:11 AM",
+        "star": 1
+      },
+      {
+        "f": "me",
+        "x": "Confirmed. I already downloaded it — soil sampling goes on page 4.",
+        "t": "11:31 AM",
+        "s": "read"
+      },
+      {
+        "f": "ibrahim",
+        "x": "The lab report template is in the Materials tab.",
+        "t": "04:15 PM",
+        "file": {
+          "n": "ENV203-lab-template.docx",
+          "s": "184 KB"
+        }
+      },
+      {
+        "f": "ibrahim",
+        "x": "See you at the library at 6.",
+        "t": "04:19 PM",
+        "rx": "👍"
+      }
+    ],
+    "csc205": [
+      {
+        "d": "Today"
+      },
+      {
+        "f": "halima",
+        "x": "Who has the past questions?",
+        "t": "11:31 AM"
+      },
+      {
+        "f": "ibrahim",
+        "x": "Library → Materials → CSC 205 → 2024.",
+        "t": "11:33 AM"
+      },
+      {
+        "f": "me",
+        "x": "I'll upload mine tonight too",
+        "t": "11:40 AM",
+        "s": "delivered"
+      }
+    ],
+    "fatima": [
+      {
+        "d": "Today"
+      },
+      {
+        "f": "me",
+        "x": "Hey Fatima, could you share your Intro to Law notes?",
+        "t": "1:48 PM",
+        "s": "read"
+      },
+      {
+        "f": "fatima",
+        "x": "Thanks! I will send the notes tonight.",
+        "t": "2:01 PM"
+      }
+    ],
+    "okafor": [
+      {
+        "d": "Yesterday"
+      },
+      {
+        "f": "me",
+        "x": "Good evening sir, may I ask about the CSC 205 assignment?",
+        "t": "6:20 PM",
+        "s": "delivered"
+      },
+      {
+        "f": "okafor",
+        "x": "See me after the lecture.",
+        "t": "6:44 PM"
+      }
+    ],
+    "sci": [
+      {
+        "d": "Today"
+      },
+      {
+        "f": "sci",
+        "x": "📢 CSC 205 moves to Lecture Hall B for the rest of the semester.",
+        "t": "3:49 PM"
+      }
+    ],
+    "halima": [],
+    "saved": [
+      {
+        "d": "Mon"
+      },
+      {
+        "f": "me",
+        "x": "Lab report checklist: aim · method · results · discussion",
+        "t": "08:02 AM",
+        "s": "read"
+      }
+    ]
+  },
+  "notices": [
+    {
+      "id": "n1",
+      "scope": "Faculty",
+      "title": "CSC 205 moves to Lecture Hall B for the rest of the semester",
+      "body": "Starting Monday, all CSC 205 lectures hold in Lecture Hall B, Block C. The 8am slot is unchanged. Bring your course outline to the first session.",
+      "by": "Dr. Emeka Okafor",
+      "role": "Lecturer",
+      "when": "Dec 5, 03:49 PM",
+      "seen": 611,
+      "sent": 842
+    },
+    {
+      "id": "n2",
+      "scope": "Level",
+      "title": "200L Environmental Management: lab report deadline",
+      "body": "Hard copies of the soil sampling report are due at the department office on Friday by 4pm. Late submissions lose 10 marks.",
+      "by": "Dr. Grace Mshelia",
+      "role": "Dept Admin",
+      "when": "Dec 5, 01:31 PM",
+      "seen": 140,
+      "sent": 162
+    },
+    {
+      "id": "n3",
+      "scope": "University",
+      "title": "Second semester course registration closes Friday",
+      "body": "Students who have not completed registration by Friday 11:59pm will be locked out of the portal until the late-registration window opens.",
+      "by": "Registrar's Office",
+      "role": "Official",
+      "when": "Dec 4, 09:00 AM",
+      "seen": 7120,
+      "sent": 9400
+    },
+    {
+      "id": "n4",
+      "scope": "Dept",
+      "title": "Departmental seminar: wetlands and urban drainage",
+      "body": "All 200L and 300L Environmental Management students are expected. Attendance counts toward continuous assessment.",
+      "by": "Dr. Grace Mshelia",
+      "role": "Dept Admin",
+      "when": "Dec 4, 08:12 AM",
+      "seen": 210,
+      "sent": 240
+    }
+  ],
+  "posts": [
+    {
+      "id": "n1",
+      "kind": "notice",
+      "who": "sci",
+      "t": "3:49 PM",
+      "scope": "School-wide",
+      "title": "CSC 205 moves to Lecture Hall B for the rest of the semester",
+      "text": "Starting Monday, all CSC 205 lectures hold in Lecture Hall B, Block C. The 8am slot is unchanged. Bring your course outline to the first session.",
+      "by": "Dr. Emeka Okafor · Lecturer",
+      "likes": 0,
+      "comments": 0,
+      "ack": false
+    },
+    {
+      "id": "p1",
+      "kind": "text",
+      "who": "ibrahim",
+      "t": "42m",
+      "text": "Lab report template is up in Materials. Deadline is Friday 4pm — please don't leave it for Thursday night 😅",
+      "file": {
+        "n": "ENV203-lab-template.docx",
+        "s": "184 KB"
+      },
+      "likes": 48,
+      "comments": 12,
+      "reposts": 6
+    },
+    {
+      "id": "p2",
+      "kind": "poll",
+      "who": "union",
+      "t": "1h",
+      "q": "Should the library stay open until midnight during exams?",
+      "opts": [
+        {
+          "l": "Yes, please",
+          "v": 412
+        },
+        {
+          "l": "Till 10pm is fine",
+          "v": 96
+        },
+        {
+          "l": "No opinion",
+          "v": 31
+        }
+      ],
+      "likes": 73,
+      "comments": 28,
+      "reposts": 15
+    },
+    {
+      "id": "p3",
+      "kind": "photo",
+      "who": "halima",
+      "t": "2h",
+      "text": "Golden hour at the amphitheatre. Harmattan is doing its best work today.",
+      "media": {
+        "e": "🌇",
+        "g": "linear-gradient(135deg,#ff9a6b,#7b4fe0)"
+      },
+      "likes": 219,
+      "comments": 17,
+      "reposts": 4
+    },
+    {
+      "id": "w1",
+      "kind": "whisper",
+      "who": "anon",
+      "t": "3h",
+      "text": "Does anyone else find 8am lectures impossible in harmattan? Asking for my sleeping bag.",
+      "likes": 134,
+      "comments": 41,
+      "reposts": 9
+    },
+    {
+      "id": "e1",
+      "kind": "event",
+      "who": "okafor",
+      "t": "5h",
+      "title": "Departmental seminar: wetlands & urban drainage",
+      "date": [
+        "Dec",
+        "9"
+      ],
+      "when": "Wed · 2:00 PM · Block D Auditorium",
+      "likes": 31,
+      "comments": 3,
+      "reposts": 7
+    },
+    {
+      "id": "p4",
+      "kind": "photo",
+      "who": "yusuf",
+      "t": "6h",
+      "text": "Study corner unlocked. Who's joining tonight?",
+      "media": {
+        "e": "📚",
+        "g": "linear-gradient(135deg,#3fd4a0,#0b3d2e)"
+      },
+      "likes": 64,
+      "comments": 9,
+      "reposts": 1
+    }
+  ],
+  "library": [
+    {
+      "id": "l1",
+      "t": "CSC 205 Past Questions 2024",
+      "m": "PDF · 2.4 MB · Dept: CSC · 200L",
+      "by": "Ibrahim Sani",
+      "kind": "Past questions",
+      "off": 1
+    },
+    {
+      "id": "l2",
+      "t": "ENV 203 Lab Manual",
+      "m": "PDF · 5.1 MB · Dept: ENV · 200L",
+      "by": "Dr. Grace Mshelia",
+      "kind": "Handouts",
+      "off": 0
+    },
+    {
+      "id": "l3",
+      "t": "Wetland Ecology — Lecture Notes",
+      "m": "DOCX · 880 KB · Dept: ENV",
+      "by": "Yusuf Aliyu",
+      "kind": "Notes",
+      "off": 0
+    },
+    {
+      "id": "l4",
+      "t": "GST 201 Study Guide",
+      "m": "PDF · 1.2 MB · University",
+      "by": "Student Union",
+      "kind": "Handouts",
+      "off": 1
+    }
+  ],
+  "timetable": {
+    "Mon": [
+      [
+        "08:00",
+        "10:00",
+        "CSC 205",
+        "Lecture · Lecture Hall B",
+        "Dr. Emeka Okafor",
+        "done"
+      ],
+      [
+        "10:00",
+        "12:00",
+        "ENV 203",
+        "Practical · Block C Lab",
+        "Dr. Grace Mshelia",
+        "now"
+      ],
+      [
+        "14:00",
+        "15:00",
+        "GST 201",
+        "Tutorial · Hall 3",
+        "Mr. Danjuma",
+        ""
+      ]
+    ],
+    "Tue": [
+      [
+        "09:00",
+        "11:00",
+        "ENV 201",
+        "Lecture · Block C 2",
+        "Dr. Mshelia",
+        ""
+      ],
+      [
+        "13:00",
+        "14:00",
+        "CSC 205",
+        "Lab · Computer Lab 1",
+        "Dr. Okafor",
+        ""
+      ]
+    ],
+    "Wed": [
+      [
+        "14:00",
+        "16:00",
+        "SEM 200",
+        "Seminar · Block D Auditorium",
+        "Visiting speaker",
+        ""
+      ]
+    ],
+    "Thu": [
+      [
+        "10:00",
+        "12:00",
+        "ENV 203",
+        "Lecture · Block C 2",
+        "Dr. Mshelia",
+        ""
+      ],
+      [
+        "12:00",
+        "13:00",
+        "GST 201",
+        "Lecture · Hall 3",
+        "Mr. Danjuma",
+        ""
+      ]
+    ],
+    "Fri": [
+      [
+        "08:00",
+        "10:00",
+        "CSC 205",
+        "Lecture · Lecture Hall B",
+        "Dr. Okafor",
+        ""
+      ]
+    ]
+  },
+  "events": [
+    {
+      "d": 7,
+      "t": "CSC 205 Lecture",
+      "m": "8:00 AM · Lecture Hall B",
+      "k": "class"
+    },
+    {
+      "d": 7,
+      "t": "ENV 203 Practical",
+      "m": "10:00 AM · Block C Lab",
+      "k": "class"
+    },
+    {
+      "d": 9,
+      "t": "Wetlands & drainage seminar",
+      "m": "2:00 PM · Block D Auditorium",
+      "k": "event",
+      "rsvp": 1
+    },
+    {
+      "d": 11,
+      "t": "Lab report deadline",
+      "m": "4:00 PM · Department office",
+      "k": "due"
+    },
+    {
+      "d": 14,
+      "t": "Course registration closes",
+      "m": "11:59 PM · Portal",
+      "k": "due"
+    },
+    {
+      "d": 18,
+      "t": "First semester exams begin",
+      "m": "Check timetable",
+      "k": "exam"
+    }
+  ],
+  "moments": [
+    {
+      "id": "m0",
+      "who": "me",
+      "add": 1
+    },
+    {
+      "id": "m1",
+      "who": "ibrahim",
+      "e": "📖",
+      "tx": "Library till 6. Come through.",
+      "g": "linear-gradient(160deg,#3fd4a0,#0b3d2e)"
+    },
+    {
+      "id": "m2",
+      "who": "yusuf",
+      "e": "⚽",
+      "tx": "Intra-dept match, 4pm",
+      "g": "linear-gradient(160deg,#ffd166,#e0457b)"
+    },
+    {
+      "id": "m3",
+      "who": "fatima",
+      "e": "⚖️",
+      "tx": "Moot court prep",
+      "g": "linear-gradient(160deg,#8ec5ff,#7b4fe0)"
+    },
+    {
+      "id": "m4",
+      "who": "halima",
+      "e": "🌅",
+      "tx": "Golden hour",
+      "g": "linear-gradient(160deg,#ff9a6b,#7b4fe0)",
+      "seen": 1
+    },
+    {
+      "id": "m5",
+      "who": "okafor",
+      "e": "💻",
+      "tx": "Office hours today 2–4pm",
+      "g": "linear-gradient(160deg,#7ee0e8,#0b3d2e)",
+      "seen": 1
+    }
+  ],
+  "notifications": [
+    {
+      "id": "a1",
+      "g": "Today",
+      "ic": "mega",
+      "c": "o",
+      "t": "New notice: CSC 205 moves to Lecture Hall B",
+      "s": "Dr. Emeka Okafor posted a notice for Science faculty.",
+      "w": "53m",
+      "u": 1,
+      "go": "notice:n1",
+      "k": "Notices"
+    },
+    {
+      "id": "a2",
+      "g": "Today",
+      "ic": "chat",
+      "c": "g",
+      "t": "Ibrahim Sani sent a message",
+      "s": "See you at the library at 6.",
+      "w": "23m",
+      "u": 1,
+      "go": "chat:cls200",
+      "k": "Mentions"
+    },
+    {
+      "id": "a3",
+      "g": "Today",
+      "ic": "heart",
+      "c": "r",
+      "t": "Halima and 12 others liked your post",
+      "s": "\"Looking for a CSC 205 study partner…\"",
+      "w": "18m",
+      "u": 1,
+      "go": "post:p1",
+      "k": "Mentions"
+    },
+    {
+      "id": "a4",
+      "g": "Earlier",
+      "ic": "badge",
+      "c": "y",
+      "t": "Your account is approved",
+      "s": "Welcome to GSU Connect. Find your classmates in Campus.",
+      "w": "Nov 4",
+      "u": 0,
+      "go": "campus",
+      "k": "Notices"
+    }
+  ]
+}

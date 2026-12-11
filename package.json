@@ -61,6 +61,7 @@
     "test:gate": "node supabase/tests/workspace-gate.mjs",
     "test:views": "node supabase/tests/view-invoker.mjs",
     "test:id-card": "node supabase/tests/id-card-path-guard.mjs",
+    "test:chat-safety": "node supabase/tests/chat-safety-actions.mjs",
     "test:core-integrity": "tsx --test tests/core-permissions.test.ts tests/back-button.test.ts && node supabase/tests/core-integrity.mjs",
     "test:consent": "node supabase/tests/signup-consent.mjs",
     "test:launch-scope:browser": "node --test tests/launch-scope-browser.test.mjs tests/funnel-binding-browser.test.mjs tests/anonymous-comments-browser.test.mjs",
@@ -105,7 +106,10 @@
     "test:remaining-interactions": "node --test tests/remaining-interactions-browser.test.mjs",
     "test:integration": "node --test tests/integration-browser.test.mjs",
     "test:final-sweep": "node --test tests/final-sweep-browser.test.mjs",
-    "test:sweep": "node scripts/run-local-acceptance.mjs"
+    "test:sweep": "node scripts/run-local-acceptance.mjs",
+    "review:batch1": "node scripts/batch1-review-server.mjs",
+    "review:corpus": "node scripts/build-review-corpus.mjs",
+    "review:check": "node scripts/check-batch1-review.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

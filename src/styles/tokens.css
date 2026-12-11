@@ -357,10 +357,10 @@ html.dark[data-increase-contrast="true"] {
 @theme inline {
   /* RULE 2: one sans family for display AND body (no Bricolage / DM Sans). */
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-    "Instrument Sans", "Segoe UI", system-ui, Roboto, sans-serif;
+    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Instrument Sans", "Segoe UI", system-ui, Roboto, sans-serif;
-  --font-serif: "New York", "Iowan Old Style", "Newsreader", Charter, Georgia, serif;
+    Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
+  --font-serif: "New York", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 
   --color-bg: var(--bg);

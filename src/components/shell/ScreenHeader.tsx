@@ -142,7 +142,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         }`}
       >
         <div
-          className={`relative mx-auto flex h-[60px] w-full items-center justify-between gap-2 px-3 sm:px-4 ${colWidth}`}
+          className={`relative mx-auto flex h-[44px] w-full items-center justify-between gap-2 px-[14px] ${colWidth}`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {onBack ? (
@@ -233,14 +233,14 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       </div>
 
       {!isCompact && (
-        <header className={`relative z-20 mx-auto w-full px-4 ${subtitle ? 'pb-3' : 'pb-2'} pt-1 ${colWidth}`}>
+        <header className={`relative z-20 mx-auto w-full px-5 pb-3 pt-1.5 ${colWidth}`}>
           {eyebrow && (
-            <div className="text-[15px] font-medium leading-snug text-ink-2">{eyebrow}</div>
+            <div className="text-[15px] font-medium leading-[normal] text-ink-2">{eyebrow}</div>
           )}
           <h1 className="font-display text-[34px] font-bold leading-[1.2] tracking-[0.01em] text-ink">
             {title}
           </h1>
-          {subtitle && <p className="mt-0.5 text-[15px] leading-snug text-ink-2">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[15px] leading-[normal] text-ink-2">{subtitle}</p>}
         </header>
       )}
     </>

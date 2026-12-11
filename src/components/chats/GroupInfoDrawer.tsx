@@ -2,11 +2,13 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { topModal, useDialogFocus } from '../../lib/dialogFocus';
 import { ListGroup, ListRow } from '../ui/ListGroup';
-import { roomInitials } from '../ChatsView';
 import {
   Archive,
   Bell,
   BellOff,
+  Ban,
+  Flag,
+  LogOut,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -18,6 +20,9 @@ import {
   MessageSquare,
   Pin,
   Search,
+  UserRound,
+  LockKeyhole,
+  Megaphone,
   ShieldCheck,
   Star,
   Settings,
@@ -30,7 +35,7 @@ import {
 } from '../../services/supabaseService';
 import {
   type AppUser,
-  canViewMemberIdNumber,
+  roleLabel,
   type ChatMessage,
   type ChatThread,
   formatCompactLevelLabel,
@@ -40,11 +45,11 @@ import {
   type StarredMessage,
 } from '../../types';
 import { type PreviewFileTarget } from '../FilePreviewModal';
-import { RoleBadge } from '../RoleBadge';
 import { UserAvatar } from '../UserAvatar';
 import { VoiceNotePlayer } from '../VoiceNotePlayer';
 import { haptic } from '../../lib/haptics';
 import { getFilePreviewKind } from '../../utils/fileHelpers';
+import { isOfficialChat } from '../../lib/chatPresentation';
 import { SignedChatImage } from './chatMedia';
 
 export interface GroupInfoMemberEntry {
@@ -72,10 +77,12 @@ export interface GroupHubData {
 }
 
 export interface GroupInfoDrawerProps {
+  page?: boolean;
+  pageActive?: boolean;
+  peer?: AppUser;
   activeChat: ChatThread;
   currentUser: AppUser;
   displayTitle: string;
-  subtitle: string;
   groupInfoTab: 'members' | 'media' | 'settings';
   onTabChange: (tab: 'members' | 'media' | 'settings') => void;
   groupMemberQuery: string;
@@ -87,6 +94,7 @@ export interface GroupInfoDrawerProps {
   isMuted: boolean;
   muting?: boolean;
   pinning?: boolean;
+  status?: string | null;
   error?: string | null;
   membersLoading?: boolean;
   membersError?: string | null;
@@ -94,6 +102,12 @@ export interface GroupInfoDrawerProps {
   isPinned: boolean;
   starredMessages: StarredMessage[];
   onClose: () => void;
+  onConversationOptions?: () => void;
+  onOpenPrivacy?: () => void;
+  onReport: () => void;
+  onBlock: () => void;
+  onLeave: () => void;
+  blocked?: boolean;
   onStartSearch: () => void;
   onToggleMute: () => void;
   onTogglePin: () => void;
@@ -108,10 +122,12 @@ export interface GroupInfoDrawerProps {
 }
 
 export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
+  page = false,
+  pageActive = true,
+  peer,
   activeChat,
   currentUser,
   displayTitle,
-  subtitle,
   groupInfoTab,
   onTabChange,
   groupMemberQuery,
@@ -123,6 +139,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   isMuted,
   muting,
   pinning,
+  status,
   error,
   membersLoading,
   membersError,
@@ -130,6 +147,12 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   isPinned,
   starredMessages,
   onClose,
+  onConversationOptions,
+  onOpenPrivacy,
+  onReport,
+  onBlock,
+  onLeave,
+  blocked,
   onStartSearch,
   onToggleMute,
   onTogglePin,
@@ -142,7 +165,6 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   onScrollToMessage,
   onError,
 }) => {
-  const initials = roomInitials(displayTitle);
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -151,10 +173,19 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   const goBack = () => groupInfoTab === 'members' ? onClose() : onTabChange('members');
   const closeRef = useRef(goBack);
   closeRef.current = goBack;
-  useDialogFocus(true, dialogRef);
+  useDialogFocus(!page, dialogRef);
+  useEffect(() => {
+    if (!page) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = requestAnimationFrame(() => dialogRef.current?.focus({preventScroll:true}));
+    return () => {
+      cancelAnimationFrame(frame);
+      queueMicrotask(() => { if (opener?.isConnected && !topModal()) opener.focus({preventScroll:true}); });
+    };
+  }, [page]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && topModal() === dialogRef.current) {
+      if (event.key === 'Escape' && (page ? pageActive && !topModal() && !dialogRef.current?.closest('[hidden], [inert]') && Boolean(dialogRef.current?.getClientRects().length) : topModal() === dialogRef.current)) {
         event.preventDefault();
         event.stopImmediatePropagation();
         closeRef.current();
@@ -162,7 +193,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [page, pageActive]);
   useEffect(() => {
     const previous = previousTab.current;
     previousTab.current = groupInfoTab;
@@ -179,24 +210,25 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
   const mediaCount = groupHubData.mediaImages.length + groupHubData.voiceNotes.length + groupHubData.docs.length + groupHubData.links.length;
   const roomStarred = starredMessages.filter(m => m.chatId === activeChat.id).length;
   const filteredMembers = [...groupInfoMembers].sort((a, b) =>
-    a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : Number(b.online) - Number(a.online) || a.fullName.localeCompare(b.fullName),
+    a.uid === currentUser.uid ? 1 : b.uid === currentUser.uid ? -1 : 0,
   ).filter(member => !groupMemberQuery.trim() || `${member.fullName} ${member.department}`.toLowerCase().includes(groupMemberQuery.trim().toLowerCase()));
-  return createPortal(
+  const content = (
     <div
       ref={dialogRef}
       tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Group info and shared media hub"
-      onClick={onClose}
-      className="scrim flex justify-end outline-none"
+      role={page ? 'region' : 'dialog'}
+      aria-modal={page ? undefined : true}
+      aria-label={page ? 'Chat info' : 'Group info and shared media hub'}
+      onClick={page ? undefined : onClose}
+      data-info-page={page || undefined}
+      className={page ? 'absolute inset-0 z-30 flex bg-bg outline-none' : 'scrim flex justify-end outline-none'}
     >
       <div
         ref={scrollRef}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-md flex-col overflow-y-auto bg-bg xl:border-l xl:border-line/60"
+        className={`flex h-full w-full flex-col overflow-y-auto ${page ? 'gx-info-page' : 'max-w-md bg-bg xl:border-l xl:border-line/60'}`}
       >
-        <div className="glass-bar sticky top-0 z-10 flex min-h-[56px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
+        <div className="glass-bar sticky top-0 z-10 flex min-h-[44px] shrink-0 items-center gap-2 px-2.5 pt-[env(safe-area-inset-top,0px)]">
           <button
             type="button"
             onClick={goBack}
@@ -212,41 +244,38 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           </h2>
         </div>
 
-        {groupInfoTab === 'members' && <section className="px-5 pb-5 pt-3 text-center">
-          {/* Match the thread identity: a class glyph or the custom group's initials. */}
-          <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white shadow-[0_12px_28px_rgba(11,61,46,0.3)]">
-            {activeChat.type === 'department' ? <GraduationCap className="h-11 w-11" aria-hidden="true" /> : initials || <Users className="h-10 w-10" aria-hidden="true" />}
-          </span>
+        {groupInfoTab === 'members' && <section className="px-5 pb-[14px] pt-1.5 text-center">
+          {/* Match the actual room kind rather than substituting group initials. */}
+          {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-24 !w-24 !text-[30px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span className={`${page ? '' : 'mx-auto'} grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white`} >
+            {isOfficialChat(activeChat) ? <Megaphone className="h-11 w-11" aria-hidden="true" /> : activeChat.type === 'department' ? <GraduationCap className="h-11 w-11" aria-hidden="true" /> : <Users className="h-10 w-10" aria-hidden="true" />}
+          </span>}
           <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
             {displayTitle}
           </h3>
-          <p className="mt-1 text-[14px] text-ink-2">
-            {activeChat.type === 'department' ? 'Class room' : 'Group'} · {groupInfoMembers.length}{' '}
-            {groupInfoMembers.length === 1 ? 'member' : 'members'}
-            {activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}
+          <p className="mt-0 text-[15px] leading-[1.2] text-ink-2">
+            {activeChat.type === 'dm' ? peer ? `${peer.department} · ${formatCompactLevelLabel(peer.level, peer.is_alumni)}` : 'Direct message' : <>{isOfficialChat(activeChat) ? 'Official channel' : activeChat.type === 'department' ? 'Class room' : 'Group'} · {groupInfoMembers.length}{' '}{groupInfoMembers.length === 1 ? 'member' : 'members'}{activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}</>}
           </p>
-          {subtitle !== 'Group' && (
-            <p className="mt-1 text-[14px] leading-snug text-ink-2">{subtitle}</p>
-          )}
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5 min-[360px]:flex-nowrap">
             {[
-              {
-                key: 'search',
-                label: 'Search',
-                icon: <Search className="h-5 w-5" aria-hidden="true" />,
-                onClick: onStartSearch,
-              },
               {
                 key: 'mute',
                 label: isMuted ? 'Unmute' : 'Mute',
                 icon: isMuted ? (
-                  <Bell className="h-5 w-5" aria-hidden="true" />
+                  <Bell className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <BellOff className="h-5 w-5" aria-hidden="true" />
+                  <BellOff className="h-4 w-4" aria-hidden="true" />
                 ),
                 onClick: onToggleMute,
               },
+              {
+                key: 'search',
+                label: 'Search',
+                icon: <Search className="h-4 w-4" aria-hidden="true" />,
+                onClick: onStartSearch,
+              },
+              ...(activeChat.type === 'dm' && peer ? [{key:'profile',label:'Profile',icon:<UserRound className="h-4 w-4" aria-hidden="true" />,onClick:()=>onOpenUserProfile(peer.uid)}] : []),
             ].map((action) => (
               <button
                 key={action.key}
@@ -256,7 +285,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   haptic('light');
                   action.onClick();
                 }}
-                className="gx-press inline-flex min-h-[44px] min-w-[104px] items-center justify-center gap-2 rounded-full bg-tint-bg px-5 py-2 text-[16px] font-semibold text-brand disabled:opacity-50"
+                className="gx-press inline-flex min-h-[44px] min-w-[88px] items-center justify-center gap-2 rounded-full bg-tint-bg px-4 py-2 text-[17px] font-semibold text-brand disabled:opacity-50"
               >
                 <span className="text-brand">{action.icon}</span>
                 {action.label}
@@ -265,7 +294,8 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           </div>
         </section>}
 
-        <div className="flex-1 space-y-3 px-4 pb-[max(32px,env(safe-area-inset-bottom))] pt-4">
+        <div className={`flex-1 space-y-3 px-4 ${page ? 'pb-[120px]' : 'pb-[max(32px,env(safe-area-inset-bottom))]'} pt-0`}>
+          {status && <p role="status" className="rounded-2xl bg-tint-bg p-3 text-sm text-brand">{status}</p>}
           {error && <p role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{error}</p>}
           {groupInfoTab === 'members' && (
             <>
@@ -277,15 +307,17 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   {groupHubData.mediaImages.slice(0, 8).map(image => <button key={image.id} type="button" aria-label={`Open ${image.fileName || 'shared photo'}`} onClick={() => onOpenLightbox({src: image.mediaData!, fileName: image.fileName || 'Shared photo', caption: image.text})} className="gx-press h-[84px] w-[84px] shrink-0 overflow-hidden rounded-2xl bg-sunken">
                     <SignedChatImage src={image.mediaData!} alt="" className="h-full w-full object-cover" />
                   </button>)}
+                </div> : mediaCount > 0 ? <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                  {[...groupHubData.docs.map(m=>({id:m.id,label:m.fileName || 'Document',Icon:FileText})),...groupHubData.links.map((m,i)=>({id:`link-${i}`,label:m.url,Icon:Link2})),...groupHubData.voiceNotes.map(m=>({id:m.id,label:'Voice note',Icon:MessageSquare}))].slice(0,8).map(item => <button key={item.id} type="button" aria-label={`Browse ${item.label}`} onClick={()=>openSection('media')} className="gx-press grid h-[84px] w-[84px] shrink-0 place-items-center rounded-2xl bg-tint-bg text-brand"><item.Icon className="h-8 w-8" aria-hidden="true" /></button>)}
                 </div> : <p className="rounded-2xl bg-surface px-4 py-3 text-[13px] text-ink-2">{mediaCount ? 'Open to browse shared documents, links and voice notes.' : 'Photos, files and links shared here will appear here.'}</p>}
               </section>
               <ListGroup label="Conversation overview">
                 <ListRow chevron title="Starred messages" icon={Star} tone="orange" value={String(roomStarred)} onClick={onOpenStarred} />
                 <ListRow chevron title="Notifications" icon={Bell} tone="orange" value={isMuted ? 'Muted' : 'On'} disabled={muting} onClick={onToggleMute} />
-                <ListRow chevron title="Privacy" icon={ShieldCheck} subtitle="Only room members can read its messages" wrap onClick={() => openSection('settings')} />
-                <ListRow chevron title="Conversation settings" label="Conversation settings" icon={Settings} tone="teal" onClick={() => openSection('settings')} />
+                <ListRow chevron title="Encryption & privacy" icon={LockKeyhole} subtitle="This chat does not use end-to-end encryption" wrap onClick={onOpenPrivacy || (() => openSection('settings'))} />
               </ListGroup>
 
+              {activeChat.type !== 'dm' && <>
               <div className="flex items-center justify-between gap-2 px-1">
                 <h3 className="mt-3 text-[12px] font-medium uppercase tracking-[0.05em] text-ink-2">
                   {groupInfoMembers.length}{' '}
@@ -317,7 +349,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                       return (
                         <div
                           key={member.uid}
-                          className={`flex min-h-[64px] items-center gap-3 px-3.5 py-2 ${
+                          className={`flex min-h-[58px] items-center gap-3 px-4 py-1.5 ${
                             idx > 0 ? 'border-t border-line/60' : ''
                           }`}
                         >
@@ -334,6 +366,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                                 photoURL={member.userObj?.photoURL}
                                 avatarId={member.userObj?.avatarId}
                                 size="md"
+                                className="!h-[34px] !w-[34px] !text-[13px]"
                                 roundedClass="rounded-full"
                               />
                               {member.online && (
@@ -342,24 +375,13 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-[16px] font-semibold text-ink">
+                                <span className="truncate text-[17px] font-normal leading-[1.2] text-ink">
                                   {isMe ? 'You' : member.fullName}
                                 </span>
-                                <RoleBadge role={member.role} showStudent={false} />
+
                               </span>
                               <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-                                {member.online ? (
-                                  <span className="font-medium text-brand">Online</span>
-                                ) : (
-                                  `${member.department} · ${formatCompactLevelLabel(
-                                    member.level,
-                                    member.isAlumni || member.userObj?.is_alumni,
-                                  )}`
-                                )}
-                                {canViewMemberIdNumber(currentUser, member.uid) &&
-                                  member.idNumber && (
-                                    <span className="font-mono"> · {member.idNumber}</span>
-                                  )}
+                                {isMe ? roleLabel(member.role) : `${roleLabel(member.role)} · ${member.department}`}
                               </span>
                             </span>
                           </button>
@@ -379,6 +401,18 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                     })}
                 </div>
               )}
+              </>}
+              <ListGroup label="Conversation safety">
+                <ListRow title={activeChat.type === 'dm' ? `Report ${peer?.fullName.split(' ')[0] || 'member'}` : 'Report group'} icon={Flag} tone="orange" onClick={onReport} />
+                {activeChat.type === 'dm' ? <ListRow title={blocked ? 'Unblock' : 'Block'} icon={Ban} destructive onClick={onBlock} disabled={!peer} />
+                  : <ListRow title={activeChat.type === 'department' ? 'Leave class room' : 'Leave group'} icon={LogOut} destructive onClick={onLeave} />}
+              </ListGroup>
+              {activeChat.type === 'department' && <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Class rooms are managed by your department. You can mute but not leave.</p>}
+              <ListGroup label="Additional conversation controls">
+                <ListRow chevron title="Conversation settings" label="Conversation settings" icon={Settings} tone="teal" onClick={() => openSection('settings')} />
+                {onConversationOptions && <ListRow chevron title="Conversation options" label="Conversation options" icon={Settings} tone="teal" onClick={onConversationOptions} /> }
+                {activeChat.type === 'dm' && peer && <ListRow chevron title="Member profile and safety" icon={UserRound} onClick={()=>onOpenUserProfile(peer.uid)} subtitle="View profile or block this member" />}
+              </ListGroup>
             </>
           )}
 
@@ -699,10 +733,10 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-medium text-ink">Privacy</span>
+                  <span className="block text-[16px] font-medium text-ink">Encryption &amp; privacy</span>
                   <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
-                    Only members of this room can read its messages. Long-press a message to
-                    report it to campus moderators.
+                    This chat does not use end-to-end encryption. Access follows the room’s
+                    membership and GSU moderation permissions. Long-press a message to report it to campus moderators.
                   </span>
                 </span>
               </div>
@@ -710,6 +744,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           )}
         </div>
       </div>
-    </div>, document.body
+    </div>
   );
+  return page ? content : createPortal(content, document.body);
 };

@@ -820,7 +820,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               inputRef.current?.click();
             }}
             aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[80px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+            className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
             onClickCapture={(event) => {
               // Prototype Camera → Moment: open the viewfinder. The plain click
@@ -867,18 +867,12 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                 style={{ scrollSnapAlign: 'start' }}
               >
                 <span
-                  className={`relative block h-[64px] w-[64px] rounded-full p-[2.5px] transition-transform group-active:scale-95 ${
+                  className={`relative block h-[75px] w-[75px] shrink-0 rounded-full p-[3px] transition-transform group-active:scale-95 ${
                     isSeen ? 'gx-story-ring-seen' : 'gx-story-ring'
                   }`}
                 >
-                  <span className="relative block h-full w-full overflow-hidden rounded-full bg-sunken ring-[3px] ring-bg">
-                    <video
-                      src={sources[moment.id] ? `${sources[moment.id]}#t=0.2` : undefined}
-                      muted
-                      playsInline
-                      preload={lite ? 'none' : 'metadata'}
-                      className={`h-full w-full object-cover ${isSeen ? 'opacity-60' : 'opacity-100'}`}
-                    />
+                  <span className="relative block h-full w-full rounded-full bg-bg p-[2.5px]">
+                    <UserAvatar name={moment.authorName} photoURL={moment.authorPhotoURL} avatarId={moment.authorAvatarId} size="xl" roundedClass="rounded-full" className={`!h-full !w-full ${isSeen ? 'opacity-60' : ''}`} />
                   </span>
                 </span>
                 <span

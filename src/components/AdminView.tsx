@@ -1443,7 +1443,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
                           </span>
                         </div>
                         <p className="text-xs text-ink-muted">
-                          Sender: <span className="font-semibold text-ink dark:text-ink-soft">{report.reportedUserName}</span>
+                          {report.targetKind === 'conversation' ? 'Target' : report.targetKind === 'member' ? 'Member' : 'Sender'}: <span className="font-semibold text-ink dark:text-ink-soft">{report.reportedUserName}</span>
                           {' · '}
                           Reported by: <span className="font-medium text-ink-soft">{report.reporterName}</span>
                         </p>
@@ -1474,7 +1474,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
                     {isOpen ? (
                       <div className="flex flex-wrap gap-2 pt-1">
-                        <button
+                        {report.messageId && (!report.targetKind || report.targetKind === 'message') && <button
                           type="button"
                           disabled={busyId === report.id}
                           onClick={() => handleDeleteReportedMessage(report)}
@@ -1482,8 +1482,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
                         >
                           <Trash2 className="w-4 h-4" />
                           <span>Delete Message</span>
-                        </button>
-                        {report.reportedUserId !== currentUser.uid && (
+                        </button>}
+                        {report.reportedUserId && report.targetKind !== 'conversation' && report.reportedUserId !== currentUser.uid && (
                           <button
                             type="button"
                             disabled={busyId === report.id}

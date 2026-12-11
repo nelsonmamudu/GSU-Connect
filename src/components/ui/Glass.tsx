@@ -141,6 +141,8 @@ interface GlassSheetProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  /** Descriptive content begins immediately below the header (e.g. Report). */
+  compactHeader?: boolean;
   /** Small text or a control shown on the right of the header. */
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -164,6 +166,7 @@ export function GlassSheet({
   onClose,
   title,
   subtitle,
+  compactHeader = false,
   action,
   children,
   footer,
@@ -345,7 +348,7 @@ export function GlassSheet({
           <div className="flex justify-center pb-1 pt-2.5">
             <span aria-hidden="true" className="h-[5px] w-[38px] rounded-full bg-ink-3/35" />
           </div>
-          <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-1">
+          <div className={`flex items-start justify-between gap-3 px-5 pt-1 ${compactHeader ? 'pb-0' : 'pb-3'}`}>
             <div className="min-w-0 pt-1.5">
               <h2
                 id={titleId}
@@ -425,7 +428,12 @@ export function GlassSegmented<T extends string>({
     if (!track) return;
     const active = track.querySelector<HTMLElement>(`[data-seg="${value}"]`);
     if (!active) return;
-    setRect({ left: active.offsetLeft, width: active.offsetWidth });
+    // Original A's material has a 2px inset on both sides. Keep real button
+    // proportions, including fractional pixels, inside that visual track.
+    const bounds = track.getBoundingClientRect();
+    const button = active.getBoundingClientRect();
+    const scale = Math.max(0, bounds.width - 4) / Math.max(1, bounds.width);
+    setRect({ left: 2 + (button.left - bounds.left) * scale, width: button.width * scale });
   }, [value]);
 
   useEffect(() => {

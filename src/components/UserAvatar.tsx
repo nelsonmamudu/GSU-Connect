@@ -59,9 +59,9 @@ interface UserAvatarProps {
 const SIZE_CLASSES: Record<UserAvatarSize, string> = {
   xs: 'w-7 h-7 text-[12px]',
   sm: 'w-8 h-8 text-xs',
-  md: 'w-10 h-10 text-xs',
-  lg: 'w-11 h-11 text-sm',
-  chat: 'w-[54px] h-[54px] text-[15px]',
+  md: 'w-10 h-10 text-[16px]',
+  lg: 'w-11 h-11 text-[18px]',
+  chat: 'w-[54px] h-[54px] text-[20px]',
   xl: 'w-16 h-16 text-xl',
   '2xl': 'w-20 h-20 text-2xl',
 };

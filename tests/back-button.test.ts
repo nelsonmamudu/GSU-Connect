@@ -45,6 +45,8 @@ afterEach(() => {
 /** A minimal stand-in for the two lookups the back steps make. */
 function stubDocument(options: {
   chatBackButton?: boolean;
+  chatBackHidden?: boolean;
+  chatBackResting?: boolean;
   profileScreen?: boolean;
   destinations?: { label: string; active?: boolean }[];
 }) {
@@ -60,7 +62,7 @@ function stubDocument(options: {
     querySelector: (selector: string) => {
       if (selector.includes('Back to chats')) {
         return options.chatBackButton
-          ? { click: () => pressed.push('Back to chats') }
+          ? { click: () => pressed.push('Back to chats'), closest: () => options.chatBackResting ? {} : null, getClientRects: () => options.chatBackHidden ? [] : [{}] }
           : null;
       }
       if (selector.includes('data-shell-screen="profile"')) {
@@ -388,4 +390,34 @@ test('notice board preserves its real outgoing origin', () => {
   for (const origin of ['pulse','campus','search','notifications','settings'] as const) {
     assert.deepEqual(stepShellBack(baseShell({activeTab:'announcements',noticeReturnTab:origin})), {activeTab:origin});
   }
+});
+
+test('step 2 never presses a retained chat behind a pushed screen', () => {
+  for (const state of [{chatBackHidden:true},{chatBackResting:true}]) {
+    const pressed=stubDocument({chatBackButton:true,...state});
+    assert.equal(closeOpenChat(),false);
+    assert.deepEqual(pressed,[]);
+  }
+});
+
+
+test('Info-owned Saved/privacy pushes return to Chats without losing the room', () => {
+  for (const activeTab of ['settings/saved', 'settings/privacy'] as const) {
+    const snapshot: ShellNavSnapshot = {createOpen:false,drawerOpen:false,adminOpen:false,activeChatId:'room',activeTab,profileReturnTab:'pulse',chatSettingsReturn:true};
+    assert.deepEqual(stepShellBack(snapshot), {activeTab:'chats'});
+    assert.deepEqual(stepShellBack({...snapshot, chatSettingsReturn:false}), {activeTab:'settings'});
+  }
+});
+
+
+test('New group belongs to Chats and pops to its retained root before leaving the tab', () => {
+  assert.equal(owningPrimaryTab('new-group'), 'chats');
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'new-group'})), {activeTab:'chats'});
+  assert.deepEqual(stepShellBack(baseShell({activeTab:'new-group', createOpen:true})), {createOpen:false});
+});
+
+test('chat notification Back returns to its inbox while ordinary chat Back stays in Chats', () => {
+  const state = {createOpen:false,drawerOpen:false,adminOpen:false,activeChatId:'chat',activeTab:'chats' as const,profileReturnTab:'pulse' as const};
+  assert.deepEqual(stepShellBack({...state,chatReturnTab:'notifications'}),{activeChatId:null,activeTab:'notifications'});
+  assert.deepEqual(stepShellBack(state),{activeChatId:null});
 });

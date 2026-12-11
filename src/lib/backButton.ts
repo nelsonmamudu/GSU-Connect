@@ -157,7 +157,7 @@ export function dispatchEscape(): void {
  */
 function press(selector: string): boolean {
   const control = document.querySelector<HTMLElement>(selector);
-  if (!control) return false;
+  if (!control || control.closest('[hidden], [inert], [data-resting="true"]') || control.getClientRects().length === 0) return false;
   control.click();
   return true;
 }
