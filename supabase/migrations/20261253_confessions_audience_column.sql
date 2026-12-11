@@ -40,11 +40,17 @@ update public.confessions
  where audience = 'everyone';
 
 -- Older rows may predate the column; fill it from the author's profile so the
--- policy has something to compare against.
+-- policy has something to compare against. Named posts only: an anonymous row
+-- must never store the author's department, or the anonymity leaks (the table
+-- already refuses it through confessions_author_department_named_only).
+-- An anonymous post that carries a narrowed audience is resolved against the
+-- author's profile inside public.can_read_confession(uuid), where the lookup
+-- runs as the definer and does not depend on this column.
 update public.confessions c
    set author_department = p.department
   from public.profiles p
  where p.id = c.author_id
+   and c.post_as = 'named'
    and (c.author_department is null or btrim(c.author_department) = '');
 
 -- Read policy: a narrowed post is readable by its author, by admins, and by

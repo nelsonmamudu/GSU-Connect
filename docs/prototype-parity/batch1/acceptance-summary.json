@@ -256,7 +256,7 @@
   },
   "gates": [
     "User visual review and explicit handling of ledger differences",
-    "Unapplied 20261255_chat_safety_actions.sql staged rollout prerequisite",
+    "Unapplied 20261258_chat_safety_actions.sql staged rollout prerequisite",
     "Native permissions/capture, actual push/realtime and multidevice release validation"
   ],
   "productionWrites": false,

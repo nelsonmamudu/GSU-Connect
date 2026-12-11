@@ -2186,8 +2186,10 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                 <p className="text-[14px] leading-relaxed text-ink-2">
                   Under the <strong className="text-ink">Nigeria Data Protection Act (NDPA)</strong>,
                   this permanently deletes your profile, your sign-in credentials and your personal account data.
-                  Messages you already sent stay in their chats, shown as a deleted account. This
-                  cannot be undone.
+                  Messages you already sent stay in their chats, shown as a deleted account. Your profile
+                  photo and the pictures you already sent stay on the media server, because we cannot
+                  delete those files automatically yet; remove them before you continue if you do not
+                  want them kept. This cannot be undone.
                 </p>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-ink-2">

@@ -559,5 +559,5 @@ Older per-group totals above are historical and must not be added together.
 There are still **42 Batch 1 states open/partial**, not accepted. Native camera,
 push, actual realtime/multidevice, all roles/action/error/Back/re-entry/scroll
 combinations and exact visual approval are not certified by this sweep.
-`20261255_chat_safety_actions.sql` remains unapplied. No commit, push, merge,
+`20261258_chat_safety_actions.sql` remains unapplied. No commit, push, merge,
 deployment, migration application or production write.

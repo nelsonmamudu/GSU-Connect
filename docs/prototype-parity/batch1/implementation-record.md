@@ -233,7 +233,7 @@ Privacy destinations replace the starred modal/settings-detail substitutions;
 return ownership preserves Info and drafts. Saved Open explicitly reveals the
 transcript even when the selected message is in the already-active room.
 
-`supabase/migrations/20261255_chat_safety_actions.sql` is a new, **unapplied**
+`supabase/migrations/20261258_chat_safety_actions.sql` is a new, **unapplied**
 server implementation. It separates message/member/conversation reports, derives
 the DM recipient, enforces approved/access checks and removes only the caller's
 custom-group membership. Report constraints reject incompatible cached-client

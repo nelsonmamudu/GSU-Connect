@@ -37,7 +37,7 @@ disposable PGlite database.
 
 ## Unapplied migration
 
-`supabase/migrations/20261255_chat_safety_actions.sql` follows the repository's
+`supabase/migrations/20261258_chat_safety_actions.sql` follows the repository's
 existing append-only version sequence; its filename is not a claim about the
 calendar date. It adds explicit report target shapes to the existing moderation
 queue and the two narrowly scoped security-definer RPCs. Legacy message reports
@@ -70,3 +70,14 @@ and underlying-scroll differences. The new safety states and Saved/privacy
 screens are partial, not accepted; all 95 ledger states remain open or partial.
 Full account/privacy-settings parity remains Batch 3. Full device/realtime,
 cross-account, offline and native behaviour remains uncertified.
+
+## Merge integration with current main
+
+The unapplied chat-safety file was renumbered from 20261255 to **20261258**
+because main already uses 20261255–20261257. The original public-function
+allow-list migration/rollback are unchanged. The new RPCs have explicit reviewed
+manifest entries (authenticated only, not anon/PUBLIC), and append-only
+`20261259_public_function_allow_list.sql` refreshes the complete allow-list after
+20261258. Its paired rollback and composed-chain tests preserve the security
+changes from main, including service-only recovery helpers. Both new migrations
+remain unapplied and require staged release review. No remote SQL was executed.

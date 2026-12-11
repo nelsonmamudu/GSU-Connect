@@ -86,7 +86,8 @@ must remain a merge blocker. These local SQL tests do not contact production.
 
 ### Unapplied database prerequisite
 
-`supabase/migrations/20261255_chat_safety_actions.sql` is **unapplied**. New
+`supabase/migrations/20261258_chat_safety_actions.sql` and the subsequent
+`20261259_public_function_allow_list.sql` refresh are **unapplied**. New
 report/leave RPCs require it; an older backend correctly returns unavailable.
 See [chat-safety rollout](chat-safety-rollout.md). Do not ship those actions as
 working before staged migration review/application and verification. No SQL,
@@ -97,3 +98,14 @@ The source has contradictory sample schedule clock/status and simulated
 successes. Production scheduling, server permissions, launch restrictions and
 privacy truth take precedence over copying those demonstrations. These are
 explicit unresolved parity/capability differences, not silently accepted scope.
+
+## Merge authorization and integration
+
+The user authorized merging the reviewed Batch 1 candidate with its documented
+limits. This is merge approval, not a declaration of exact visual parity or
+native/realtime certification. The current main security changes were retained;
+see `chat-safety-rollout.md` for the append-only 20261258/20261259 migration
+integration. Updated integration checks and the PR result are recorded separately
+from the historical pre-integration acceptance totals. Normal repository-host
+automations may run on merge; no manual deployment or database application is
+part of this authorization.

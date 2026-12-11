@@ -42,7 +42,7 @@ try {
       ('${hidden}','${outsider}'),('${managed}','${me}'),('${malformed}','${me}');
     insert into public.messages values ('${id(20)}','${group}','${peer}');
   `);
-  await db.exec(readFileSync('supabase/migrations/20261255_chat_safety_actions.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261258_chat_safety_actions.sql','utf8'));
   await login(me);
   const report=async (chat,reason='Spam or scam')=>(await q('select public.submit_chat_safety_report($1,$2) as id',[chat,reason])).rows[0].id;
   const groupReport=await report(group);
