@@ -815,7 +815,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:87"
       ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "guard": "counts only posts public.can_read_confession() admits",
       "before": {
         "anon": false,
         "authenticated": true
@@ -1391,7 +1391,7 @@
       "callSites": [
         "src/services/supabaseService.ts:1440"
       ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "guard": "counts only posts public.can_read_confession() admits",
       "before": {
         "anon": false,
         "authenticated": true
@@ -2319,7 +2319,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:47"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "returns nothing unless public.can_read_confession() admits the post",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3206,7 +3206,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:60"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "calls public.can_read_confession() on the comment's post before inserting the report",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3228,7 +3228,7 @@
       "callSites": [
         "src/services/supabaseService.ts:4903"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "calls public.can_read_confession() before inserting the report, so only the post's audience can report it",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3860,7 +3860,7 @@
       "callSites": [
         "src/services/anonymousComments.ts:55"
       ],
-      "guard": "reads auth.uid() inside the function",
+      "guard": "calls public.can_read_confession() before inserting, so only the post's audience can comment",
       "before": {
         "anon": false,
         "authenticated": true
@@ -3924,7 +3924,7 @@
       "callSites": [
         "src/services/supabaseService.ts:5083"
       ],
-      "guard": "delegates to a capability/role predicate inside the function",
+      "guard": "calls public.can_read_confession() inside the locked read of the post, so only the post's audience can upvote or read the tally",
       "before": {
         "anon": false,
         "authenticated": true
