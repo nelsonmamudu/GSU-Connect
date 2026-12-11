@@ -274,20 +274,18 @@ begin
   v_sentinel := phase1_private.ensure_deleted_account();
   update public.messages set sender_id = v_sentinel where sender_id = v_id;
 
-  -- The chat list preview holds its own copy of the last sender's name, under
-  -- lastMessageSender (the client's ChatMetaEnvelope); older rows carry
-  -- senderName instead. Replace both.
+  -- The chat list preview keeps its own copies of the sender's name: the
+  -- lastMessageSender key that createGroupChat() and updateChatMetadata()
+  -- write and the chat list renders, senderName on older rows,
+  -- pinnedMessageSender and pinnedByName from a pinned message, and
+  -- radarUpdatedByName from a radar note. The group intro text
+  -- ("Private group created by <name>") has no key at all. Replacing the value
+  -- covers every one of them, including keys added later.
   update public.chats
-     set last_message = replace(
-           replace(last_message,
-                   '"lastMessageSender":"' || v_name || '"',
-                   '"lastMessageSender":"Deleted account"'),
-           '"senderName":"' || v_name || '"',
-           '"senderName":"Deleted account"')
+     set last_message = replace(last_message, v_name, 'Deleted account')
    where last_message is not null
      and v_name is not null
-     and (position('"lastMessageSender":"' || v_name || '"' in last_message) > 0
-          or position('"senderName":"' || v_name || '"' in last_message) > 0);
+     and position(v_name in last_message) > 0;
 
   -- Three tables copy a display name onto the row. Their author/reviewer ids
   -- either have no foreign key (announcements) or are set to null on delete
