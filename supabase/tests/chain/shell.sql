@@ -40,6 +40,7 @@ create function auth.email() returns text
   as $$ select auth.jwt() ->> 'email' $$;
 
 create table auth.users (
+  instance_id uuid,
   id uuid primary key default gen_random_uuid(),
   aud text default 'authenticated',
   role text default 'authenticated',
@@ -49,7 +50,9 @@ create table auth.users (
   encrypted_password text,
   raw_app_meta_data jsonb default '{}'::jsonb,
   raw_user_meta_data jsonb default '{}'::jsonb,
+  is_super_admin boolean default false,
   is_sso_user boolean default false,
+  is_anonymous boolean default false,
   banned_until timestamptz,
   deleted_at timestamptz,
   last_sign_in_at timestamptz,
