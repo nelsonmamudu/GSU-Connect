@@ -195,17 +195,29 @@ begin
   elsif tg_table_name = 'resources' then
     -- The uploader name lives inside the JSON envelope in title. Replace the
     -- stored copy so a reader that cannot join the profile sees the real name.
-    if tg_op = 'INSERT'
-       and v_profile_found
-       and left(new.title, 13) = '__GSU_META__:' then
+    -- The client can send two framings: the `__GSU_META__:` prefix and the
+    -- legacy bare JSON object that starts with `{"__gsu":1`. Both are handled,
+    -- otherwise the caller could hide the name in the bare form.
+    if tg_op = 'INSERT' and v_profile_found then
       begin
-        new.title := '__GSU_META__:' || (
-          substr(new.title, 14)::jsonb
-          || jsonb_build_object(
-               'authorName', coalesce(nullif(btrim(v_profile_name), ''), 'GSU Member'),
-               'authorRole', v_role
-             )
-        )::text;
+        if left(new.title, 13) = '__GSU_META__:' then
+          new.title := '__GSU_META__:' || (
+            substr(new.title, 14)::jsonb
+            || jsonb_build_object(
+                 'authorName', coalesce(nullif(btrim(v_profile_name), ''), 'GSU Member'),
+                 'authorRole', v_role
+               )
+          )::text;
+        elsif left(new.title, 1) = '{'
+              and (new.title::jsonb) ? '__gsu' then
+          new.title := (
+            new.title::jsonb
+            || jsonb_build_object(
+                 'authorName', coalesce(nullif(btrim(v_profile_name), ''), 'GSU Member'),
+                 'authorRole', v_role
+               )
+          )::text;
+        end if;
       exception when others then
         -- A legacy non-JSON title is left as it is.
         null;
