@@ -30,7 +30,11 @@ const blocked=new Set(report.blockedRequests);await context.route('**/*',r=>{if(
 async function atomicJSON(file,value){await writeFile(file+'.tmp',JSON.stringify(value,null,file.endsWith('/manifest.json')?2:0)+'\n');await rename(file+'.tmp',file);}
 function save(){checkpoint=checkpoint.then(async()=>{report.blockedRequests=[...blocked];report.coverage={seeds:report.seeds.length,capturedSeeds:seedDone.size,uniqueContexts:contexts.size,discoveredEdges:edges.size,completedEdges:[...edges.keys()].filter(k=>processed.has(k)).length,attemptedJobs:report.manifest.length+report.failures.filter(f=>!report.manifest.some(e=>e.edgeKey===f.key)).length,pending:queue.length,active,depthLimit:10,depthLimited:report.depthLimited?.length||0,frames:report.manifest.length};await atomicJSON(`${out}/manifest.json`,report);await atomicJSON(`${out}/checkpoint.json`,{report,queue,edges:[...edges],processed:[...processed],contexts:[...contexts],seedDone:[...seedDone],counter});});return checkpoint;}
 async function createPage(){const p=await context.newPage();p.setDefaultTimeout(1500);p.on('pageerror',e=>{p._tourErrors??=[];p._tourErrors.push(e.message);report.runtimeErrors.push({message:e.message,time:new Date().toISOString(),seed:p._tourJob?.seed?.title,path:p._tourJob?.path});});return p;}
-async function open(p,seed,path=[]){p._tourErrors=[];const url=base+(kind==='b'?'/original-b':'/refined');if(p.url()===url&&await p.evaluate(()=>typeof window.__tourReset==='function'))await p.evaluate(()=>{window.__simTour=undefined;window.__tourReset();});else await p.goto(url,{waitUntil:'domcontentloaded',timeout:30000});await p.waitForFunction(k=>window.__simTour?.kind===k,kind,{timeout:20000});
+async function open(p,seed,path=[]){p._tourErrors=[];const url=base+(kind==='b'?'/original-b':'/refined');if(p.url()===url&&await p.evaluate(()=>typeof window.__tourReset==='function')){
+ await p.evaluate(()=>{window.__simTour=undefined;window.__tourReset();});
+ try{await p.waitForFunction(k=>window.__simTour?.kind===k,kind,{timeout:2000});}
+ catch{report.fixtureResetFallbacks??=[];report.fixtureResetFallbacks.push({at:new Date().toISOString(),seed:seed.title,reason:'Remount hook no longer live after source unmount; fresh navigation'});await p.goto(url,{waitUntil:'domcontentloaded',timeout:30000});}
+ }else await p.goto(url,{waitUntil:'domcontentloaded',timeout:30000});await p.waitForFunction(k=>window.__simTour?.kind===k,kind,{timeout:20000});
  await p.evaluate(async({seed,kind})=>{const t=window.__simTour,a=t.app;if(kind==='refined'){
  for(const[k,v]of Object.entries(seed.prefs||{}))a.setPref(k,v);
  if(seed.atlas!==undefined)window.__simRefAtlas[seed.atlas][2](a);
@@ -43,6 +47,9 @@ async function open(p,seed,path=[]){p._tourErrors=[];const url=base+(kind==='b'?
 // unlabelled divs and non-click gesture targets, never called by the harness.
 async function inspect(p){return p.evaluate(({phone,kind})=>{
  const root=document.querySelector(phone);if(!root)throw Error('Source phone unmounted; check captured runtime errors');const t=window.__simTour,a=t.app;
+ // IDs describe only this observation's top layer. Clear old IDs first: nodes
+ // retained behind overlays or filtered out of a new result must not alias it.
+ for(const e of [root,...root.querySelectorAll('[data-tour-control],[data-tour-scroll]')]){e.removeAttribute('data-tour-control');e.removeAttribute('data-tour-scroll');}
  const shown=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[aria-hidden="true"],[hidden]');
  const layers=[...root.querySelectorAll('[data-tour-layer]')].filter(shown);
  let layer;if(kind==='refined'){layer=['alert','menu','cover','sheet'].map(k=>layers.find(e=>e.dataset.tourLayer===k)).find(Boolean)||layers.filter(e=>e.dataset.tourLayer==='page').at(-1)||layers.find(e=>e.dataset.tourLayer==='root')||root;}
@@ -55,7 +62,7 @@ async function inspect(p){return p.evaluate(({phone,kind})=>{
  const sig=norm([e.tagName,e.getAttribute('type'),e.getAttribute('aria-label'),e.getAttribute('placeholder'),text,handlers.join(',')].join('|'));const nth=counts[sig]||0;counts[sig]=nth+1;
  const id=controls.length;e.setAttribute('data-tour-control',String(id));controls.push({id,sig,nth,text,tag:e.tagName,type:e.type||'',handlers,disabled:!!e.disabled,checked:e.checked,value:e.value,options:e.tagName==='SELECT'?[...e.options].map(o=>o.value):undefined});
  }
- const scrolls=[];for(const e of all){if(!shown(e)||e.clientHeight<20||e.clientWidth<20)continue;const css=getComputedStyle(e);const v=e.scrollHeight>e.clientHeight+35&&/(auto|scroll)/.test(css.overflowY);const h=e.scrollWidth>e.clientWidth+35&&/(auto|scroll)/.test(css.overflowX);if(v||h){const id=scrolls.length;e.setAttribute('data-tour-scroll',String(id));scrolls.push({id,v,h,height:e.scrollHeight,client:e.clientHeight,width:e.scrollWidth});}}
+ const scrolls=[];for(const e of new Set(all)){if(!shown(e)||e.clientHeight<20||e.clientWidth<20)continue;const css=getComputedStyle(e);const v=e.scrollHeight>e.clientHeight+35&&/(auto|scroll)/.test(css.overflowY);const h=e.scrollWidth>e.clientWidth+35&&/(auto|scroll)/.test(css.overflowX);if(v||h){const id=scrolls.length;e.setAttribute('data-tour-scroll',String(id));scrolls.push({id,v,h,height:e.scrollHeight,client:e.clientHeight,width:e.scrollWidth});}}
  const stack=kind==='refined'?a.stack.map(s=>[s.id,s.props]):t.stack.map(s=>[s.type,s.id,s.index]);
  const route={tab:t.tab,route:stack.at(-1),layer:kind==='refined'?a.alert?'alert':a.menu?'menu':a.cover?.id||a.sheet?.id||layer.dataset.tourLayer: t.sheet?.type||layer.dataset.tourLayer,account:a.prefs?.account,role:a.prefs?.role};
  const text=norm(layer.innerText).slice(0,18000);const fields=controls.filter(c=>['INPUT','TEXTAREA','SELECT'].includes(c.tag));
@@ -71,7 +78,7 @@ function actions(s){const result=[];for(const c of s.controls){if(c.disabled){re
  for(const c of s.fields.filter(c=>c.type==='checkbox'||c.type==='range'||c.tag==='SELECT'))result.push({kind:'field-change',target:c,label:c.text});
  for(const s1 of s.scrolls){if(s1.v)for(const to of ['middle','end'])result.push({kind:'scroll',scroll:s1.id,to,axis:'y',label:`Scroll region ${s1.id} · ${to}`});if(s1.h)result.push({kind:'scroll',scroll:s1.id,to:'end',axis:'x',label:`Horizontal swipe / scroll region ${s1.id}`});}
  result.push({kind:'escape',label:'Escape / dismiss'});return result;}
-async function target(p,step){const s=await inspect(p),c=s.controls.find(c=>c.sig===step.target.sig&&c.nth===step.target.nth);if(!c)throw Error('Control disappeared: '+step.target.text);return p.locator(`${phone} [data-tour-control="${c.id}"]`).last();}
+async function target(p,step){const s=await inspect(p),c=s.controls.find(c=>c.sig===step.target.sig&&c.nth===step.target.nth);if(!c)throw Error('Control disappeared: '+step.target.text);return p.locator(`${phone} [data-tour-control="${c.id}"]`);}
 async function perform(p,step,replay=false){if(step.kind==='fill'){
  const s=await inspect(p);let n=0;for(const c of s.fields){const loc=await target(p,{target:c});if(c.disabled||['range','checkbox','radio','file','hidden','button','submit'].includes(c.type))continue;if(c.tag==='SELECT'){if(step.mode==='valid'&&c.options?.length>1)await loc.selectOption(c.options[1]);continue;}
  let value=step.mode==='empty'?'':step.mode==='invalid'?'x':c.type==='password'?'TourSample42!':c.type==='email'?'tour@example.invalid':c.type==='number'?'3':c.type==='date'?'2026-12-10':c.type==='time'?'10:30':/matric|staff|23\/|22\//i.test(c.text)?'23/ENV/0142':/phone/i.test(c.text)?'08000000000':/option/i.test(c.text)?'Sample option '+(++n):'Prototype tour sample '+(++n);await loc.fill(value,{timeout:1800});}

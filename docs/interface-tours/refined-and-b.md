@@ -177,3 +177,14 @@ work, failed validation or missing screenshot witnesses also blocks final books.
 Renderer pages are recycled after eight recipes to constrain memory; attempts
 from a resource-pressure period are retried and superseded harness records are
 retained, not described as independently verified source defects.
+
+### Observation recovery checks
+
+A later audit found stale observation IDs on retained background nodes and dead
+reset hooks after a source crash. The runner now clears its own DOM IDs before
+each inspection, deduplicates scroll containers, and falls back to a fresh
+navigation if the original component can no longer remount. These are harness
+repairs, not source fixes. All recorded failed edges are requeued after this
+change; prior exceptional screenshots/history remain disclosed. Two regression
+unit checks and runtime checks for both simulations passed (unique IDs on Pulse
+and Notices, plus recovery from a deliberately dead reset hook).
