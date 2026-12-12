@@ -104,5 +104,7 @@
         "b93b2d8af7edbc75a9cafdc84d25823a1898f3d1"
       ]
     }
-  ]
+  ],
+  "publicationAttempt": 2,
+  "resume": "Verify the seven already uploaded draft assets by size and GitHub SHA-256, then publish; no re-upload needed."
 }

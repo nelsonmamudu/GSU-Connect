@@ -52,8 +52,11 @@ def verify_uploaded(state):
     assets = {asset['name']: asset for asset in state['assets']}
     for expected in manifest['assets']:
         assert assets[expected['name']]['size'] == expected['size'], expected['name']
+    # The tag endpoint returns only published releases; locate drafts by their
+    # actual release entry instead, without weakening digest verification.
     api_state = json.loads(subprocess.check_output(
-        ['gh', 'api', f'repos/{REPO}/releases/tags/{expected_tag}'], text=True))
+        ['gh', 'api', f'repos/{REPO}/releases', '--paginate', '--jq',
+         f'.[] | select(.tag_name == "{expected_tag}")'], text=True))
     api_assets = {asset['name']: asset for asset in api_state['assets']}
     for expected in manifest['assets']:
         remote = api_assets[expected['name']]
@@ -61,10 +64,19 @@ def verify_uploaded(state):
         assert remote.get('digest') == 'sha256:' + expected['sha256'], expected['name']
 
 
+def publish_verified_draft():
+    gh('release', 'edit', manifest['tag'], '--target', os.environ['GITHUB_SHA'],
+       '--draft=false', '--latest=false', '--notes-file', notes_file)
+    print('Published:', release()['url'])
+
+
 state = release()
-if not state['isDraft']:
+if not state['isDraft'] or {a['name'] for a in state['assets']} == ALLOWED:
     verify_uploaded(state)
-    print('Documentation release already published with the expected assets:', state['url'])
+    if state['isDraft']:
+        publish_verified_draft()
+    else:
+        print('Documentation release already published with the expected assets:', state['url'])
     sys.exit(0)
 
 out = Path('.cache/interface-tour-publication')
@@ -99,6 +111,4 @@ for asset in manifest['assets']:
     destination.unlink()
 verify_uploaded(release())
 # Publish only after every reconstructed file and uploaded asset passed checks.
-gh('release', 'edit', manifest['tag'], '--target', os.environ['GITHUB_SHA'],
-   '--draft=false', '--latest=false', '--notes-file', notes_file)
-print('Published:', release()['url'])
+publish_verified_draft()
