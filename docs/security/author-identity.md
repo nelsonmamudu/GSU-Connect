@@ -10,6 +10,8 @@ The server sets who wrote a row. The client does not.
 | Pulse named posts | `confessions.author_name` | `prepare_confession_insert()` copies `profiles.full_name` on insert. Anonymous posts store `NULL`. |
 | Repository files | `resources.title` envelope | `apply_scoped_approval()` and `prepare_resource_author()` rewrite `authorName` and `authorRole` from the uploader profile on every write, in both envelope forms the reader accepts. An unparsable `__GSU_META__:` title stops the write. |
 | Calendar events | `events.description` envelope | `prepare_event()` rewrites `authorName` and `authorRole` from the poster profile on every write. |
+| Chat messages | `messages.content` envelope | `prepare_message()` rewrites `senderName`, `senderRole` and any shared-contact fields from the sender profile. |
+| Chat reports | `message_reports.message_text` | `prepare_message_report()` copies the text from the stored message. |
 
 ## Reviewer attribution
 
@@ -42,3 +44,10 @@ the name.
 - `20261260_pinned_notice_author_identity.sql`
 - `20261261_author_identity_posts_and_resources.sql`
 - `20261262_attribution_followups.sql`
+- `20261263_chat_attribution_and_group_guard.sql`
+
+## Group membership
+
+A trigger on `chat_members` lets a non-staff caller add only themselves, or a
+person who holds an invite for that group. Staff keep the section-wide
+provisioning path.

@@ -34,15 +34,24 @@ begin
 end;
 $$;
 
--- Repair endorsement lines stored before this rule on rows no reviewer touched.
-update public.announcements
+-- Repair endorsement lines stored before this rule. Before this migration every
+-- decision column came from the insert body, so a non-null decided_by is not
+-- proof of a real review. Keep a row only when its stored name and role match
+-- the profile behind decided_by.
+update public.announcements a
    set decided_by = null,
        decided_by_name = null,
        decided_by_role = null,
        decided_at = null
- where status = 'approved'
-   and decided_by is null
-   and decided_by_name is not null;
+ where a.status = 'approved'
+   and (a.decided_by is null
+        or not exists (
+          select 1
+            from public.profiles p
+           where p.id = a.decided_by
+             and btrim(coalesce(p.full_name, '')) = btrim(coalesce(a.decided_by_name, ''))
+             and p.role = a.decided_by_role
+        ));
 
 -- ---------------------------------------------------------------------------
 -- 2. Calendar events: derive the envelope author from the poster's profile
