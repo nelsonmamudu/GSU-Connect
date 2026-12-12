@@ -3242,20 +3242,10 @@ export async function unstarMessageForUser(uid: string, messageId: string): Prom
 // Read Receipts & Realtime Typing Broadcast
 // ============================================================
 
-const READ_RECEIPTS_KEY_PREFIX = 'gsu_read_receipts_chat_';
-const activeChatBroadcastChannels = new Map<string, RealtimeChannel>();
-
-function getOrCreateChatBroadcastChannel(chatId: string): RealtimeChannel {
-  let ch = activeChatBroadcastChannels.get(chatId);
-  if (!ch) {
-    ch = supabase.channel(`chat-ephemeral:${chatId}`, {
-      config: { broadcast: { self: false } },
-    });
-    ch.subscribe();
-    activeChatBroadcastChannels.set(chatId, ch);
-  }
-  return ch;
-}
+// Read receipts and typing state live on the caller's own chat_members row.
+// The update policy pins user_id = auth.uid(), so the actor comes from the
+// session and no client can publish a name for someone else.
+const typingWriteAt = new Map<string, number>();
 
 export async function markChatAsRead(
   uid: string,
@@ -3269,28 +3259,12 @@ export async function markChatAsRead(
   if (isChatThread) {
     const { data, error } = await supabase
       .from('chat_members')
-      .update({ unread_count: 0 })
+      .update({ unread_count: 0, last_read_at: new Date(nowMs).toISOString() })
       .eq('user_id', uid)
       .eq('chat_id', chatId)
       .select('chat_id');
     if (error) throw error;
     if (!data?.length) throw new Error('Could not mark this chat as read. Refresh your chats and try again.');
-
-    const storageKey = `${READ_RECEIPTS_KEY_PREFIX}${chatId}`;
-    const saved = readLocalStorage<Record<string, { fullName: string; ms: number }>>(storageKey, {});
-    saved[uid] = { fullName: clampStr(fullName || 'GSU Member', 100), ms: nowMs };
-    writeLocalStorage(storageKey, saved);
-
-    try {
-      const ch = getOrCreateChatBroadcastChannel(chatId);
-      ch.send({
-        type: 'broadcast',
-        event: 'read_receipt',
-        payload: { uid, fullName: clampStr(fullName || 'GSU Member', 100), ms: nowMs },
-      }).catch(() => undefined);
-    } catch {
-      // Ignore broadcast error
-    }
   }
 
   const userReads = readLocalStorage<Record<string, number>>(`gsu_chat_reads_${uid}`, {});
@@ -3301,39 +3275,33 @@ export async function markChatAsRead(
 
 export async function setTypingStatus(chatId: string, user: AppUser): Promise<void> {
   if (!chatId || !user.uid) return;
+  // One write every two seconds is enough for a typing hint.
+  const last = typingWriteAt.get(chatId) ?? 0;
+  const nowMs = Date.now();
+  if (nowMs - last < 2000) return;
+  typingWriteAt.set(chatId, nowMs);
   try {
-    const ch = getOrCreateChatBroadcastChannel(chatId);
-    await ch.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: {
-        uid: user.uid,
-        fullName: clampStr(user.fullName, 100) || 'GSU Member',
-        ms: Date.now(),
-        typing: true,
-      },
-    });
+    await supabase
+      .from('chat_members')
+      .update({ typing_at: new Date(nowMs).toISOString() })
+      .eq('user_id', user.uid)
+      .eq('chat_id', chatId);
   } catch {
-    // Ignore typing broadcast failure
+    // A typing hint must never break sending.
   }
 }
 
 export async function clearTypingStatus(chatId: string, uid: string): Promise<void> {
   if (!chatId || !uid) return;
+  typingWriteAt.delete(chatId);
   try {
-    const ch = getOrCreateChatBroadcastChannel(chatId);
-    await ch.send({
-      type: 'broadcast',
-      event: 'typing',
-      payload: {
-        uid,
-        fullName: '',
-        ms: Date.now(),
-        typing: false,
-      },
-    });
+    await supabase
+      .from('chat_members')
+      .update({ typing_at: null })
+      .eq('user_id', uid)
+      .eq('chat_id', chatId);
   } catch {
-    // Ignore typing broadcast failure
+    // Ignore typing clear failure
   }
 }
 
@@ -6528,9 +6496,8 @@ export function subscribeToChatRoom(
   }
 ): ChatRoomHandle {
   let active = true;
-  const typingMap = new Map<string, ChatTypingStatus>();
-  const storageKey = `${READ_RECEIPTS_KEY_PREFIX}${chatId}`;
   const messageRowsMap = new Map<string, MessageRow>();
+  const memberRowsMap = new Map<string, { last_read_at?: string | null; typing_at?: string | null }>();
   let oldestCreatedAt: string | null = null;
   let hasMoreOlder = false;
   let loadingOlder = false;
@@ -6571,18 +6538,35 @@ export function subscribeToChatRoom(
     }
   };
 
-  const emitReadReceipts = () => {
+  const emitReadState = () => {
     if (!active) return;
-    const saved = readLocalStorage<Record<string, { fullName: string; ms: number }>>(storageKey, {});
     const mergedUsers = getSenderMap();
-    const list: ChatReadReceipt[] = Object.entries(saved).map(([uid, info]) => ({
-      uid,
-      fullName: info.fullName || mergedUsers.get(uid)?.fullName || 'GSU Member',
-      lastReadAt: AppTimestamp.fromMillis(info.ms),
-      updatedAt: AppTimestamp.fromMillis(info.ms),
-    }));
-    handlers.onReadReceipts(list);
+    const receipts: ChatReadReceipt[] = [];
+    const typing: ChatTypingStatus[] = [];
+    memberRowsMap.forEach((row, uid) => {
+      const fullName = mergedUsers.get(uid)?.fullName || 'GSU Member';
+      if (row.last_read_at) {
+        const ms = Date.parse(row.last_read_at);
+        if (Number.isFinite(ms)) {
+          receipts.push({
+            uid,
+            fullName,
+            lastReadAt: AppTimestamp.fromMillis(ms),
+            updatedAt: AppTimestamp.fromMillis(ms),
+          });
+        }
+      }
+      if (uid !== currentUser.uid && row.typing_at) {
+        const ms = Date.parse(row.typing_at);
+        if (Number.isFinite(ms)) {
+          typing.push({ uid, fullName, lastTypedAt: AppTimestamp.fromMillis(ms) });
+        }
+      }
+    });
+    handlers.onReadReceipts(receipts);
+    handlers.onTypingStatuses(typing);
   };
+  const emitReadReceipts = emitReadState;
 
   const loadLatestMessages = async (reportFailure = false) => {
     try {
@@ -6679,42 +6663,73 @@ export function subscribeToChatRoom(
     )
     .subscribe();
 
-  const ephemeralChannel = supabase
-    .channel(`chat-ephemeral:${chatId}`, {
-      config: { broadcast: { self: false } },
-    })
-    .on('broadcast', { event: 'typing' }, (msg) => {
-      if (!active) return;
-      const p = (msg.payload || {}) as {
-        uid?: string;
-        fullName?: string;
-        ms?: number;
-        typing?: boolean;
-      };
-      if (!p.uid || p.uid === currentUser.uid) return;
-      if (p.typing === false) {
-        typingMap.delete(p.uid);
-      } else {
-        typingMap.set(p.uid, {
-          uid: p.uid,
-          fullName: p.fullName || 'GSU Member',
-          lastTypedAt: AppTimestamp.fromMillis(p.ms || Date.now()),
-        });
+  // Receipts and typing come from the member rows themselves, so the actor is
+  // the row's user_id, which the policy pins to the session.
+  const loadReadState = async () => {
+    const { data, error } = await supabase
+      .from('chat_members')
+      .select('user_id, last_read_at, typing_at')
+      .eq('chat_id', chatId);
+    if (!active) return;
+    if (error) {
+      console.warn('Could not load chat read state:', error.message);
+      return;
+    }
+    memberRowsMap.clear();
+    for (const row of (data || []) as Array<{
+      user_id: string;
+      last_read_at?: string | null;
+      typing_at?: string | null;
+    }>) {
+      memberRowsMap.set(row.user_id, {
+        last_read_at: row.last_read_at,
+        typing_at: row.typing_at,
+      });
+    }
+    emitReadState();
+    const unknown = Array.from(memberRowsMap.keys()).filter((id) => !getSenderMap().has(id));
+    if (unknown.length > 0) {
+      resolveProfilesByIds(unknown)
+        .then(() => {
+          if (active) emitReadState();
+        })
+        .catch(() => undefined);
+    }
+  };
+
+  const memberChannel = supabase
+    .channel(`room-members:${chatId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'chat_members', filter: `chat_id=eq.${chatId}` },
+      (payload) => {
+        if (!active) return;
+        if (payload.eventType === 'DELETE') {
+          const oldId = (payload.old as { user_id?: string } | null)?.user_id;
+          if (oldId && memberRowsMap.delete(oldId)) {
+            emitReadState();
+          } else {
+            void loadReadState();
+          }
+          return;
+        }
+        const row = payload.new as
+          | { user_id?: string; last_read_at?: string | null; typing_at?: string | null }
+          | undefined;
+        if (row?.user_id) {
+          memberRowsMap.set(row.user_id, {
+            last_read_at: row.last_read_at,
+            typing_at: row.typing_at,
+          });
+          emitReadState();
+        } else {
+          void loadReadState();
+        }
       }
-      handlers.onTypingStatuses(Array.from(typingMap.values()));
-    })
-    .on('broadcast', { event: 'read_receipt' }, (msg) => {
-      if (!active) return;
-      const p = (msg.payload || {}) as { uid?: string; fullName?: string; ms?: number };
-      if (!p.uid) return;
-      const saved = readLocalStorage<Record<string, { fullName: string; ms: number }>>(storageKey, {});
-      saved[p.uid] = { fullName: p.fullName || 'GSU Member', ms: p.ms || Date.now() };
-      writeLocalStorage(storageKey, saved);
-      emitReadReceipts();
-    })
+    )
     .subscribe();
 
-  activeChatBroadcastChannels.set(chatId, ephemeralChannel);
+  void loadReadState();
 
   const syncUnsub = onSyncSignal(['messages', 'chat_reads'], (scopeId) => {
     if (!scopeId || scopeId === chatId) {
@@ -6727,9 +6742,8 @@ export function subscribeToChatRoom(
     unsubscribe: () => {
       active = false;
       syncUnsub();
-      activeChatBroadcastChannels.delete(chatId);
       supabase.removeChannel(dbChannel);
-      supabase.removeChannel(ephemeralChannel);
+      supabase.removeChannel(memberChannel);
     },
     loadOlderMessages,
   };
