@@ -1,0 +1,108 @@
+{
+  "profile": "refined-and-b",
+  "tag": "interface-tours-refined-b-2026-12-10",
+  "transport": "Temporary unreferenced Git blobs; verified PDFs are release assets, never tracked binary files.",
+  "assets": [
+    {
+      "name": "GSU-Connect-refined-interaction-atlas.pdf",
+      "size": 272744479,
+      "sha256": "befc5e4df6b40f8342470a3c2e350b2a8a44a5c80269e552ff73139d2983d2b6",
+      "blobs": [
+        "56d1ba558d5a9872764a0f9b7549fc6c32b218bd",
+        "72af32524ee0d371104ee81636116215cc2404bb",
+        "9aa3fb2cf882907a468dd60d552fe0beb38617da",
+        "e50d4423725ace6ee087f88f3acfdfec4f3d17a9",
+        "17c91c55de7b05c79796c588756a40f7288fe1b2",
+        "954c502c31f724fb1f9dc86c4e64c67b8768caa0",
+        "f107f4f540ae7cc8efb193f2d24b34bb1bb0e542",
+        "4f38e862711b4a175d59b121eee2cfcd307ea91c",
+        "6ea4475df66fe8b1501739390908df456ac4e862",
+        "2e4689fe57860a962436a4ddb306d8d1edc4923a",
+        "ce73c6b9549d35f27ef0f754e8a3fb8ae68ce8d1",
+        "9922e634530b40575da0f72ee638391db241aa6a",
+        "1cf5a9e9273e713ec104a4217796fba1f9c8c525",
+        "4fd4596bda8b731043aaed8529883fc19865893b",
+        "477af075ec0da039ef28a80a0cc0dc9144eb7a70",
+        "732c619a6f42b3bb9f8ba8a126efd44744c8a6fe",
+        "47e47ce9605d5973087afdfef7f97d4e7cea5f0b",
+        "434f365e0c2b91b0b0815d1e54e16b15c2578ac8",
+        "931c7a0e17a39fe4c3d2000a6791184dd0c33be4",
+        "3a77f51fda6621efdc7f7a851dcabcd977b31f57",
+        "edfe5773b9bd5f00d8abc86a27ce8599d30dd037",
+        "7fb30a91a228fdf290591c65cb25fefa236bade4"
+      ]
+    },
+    {
+      "name": "GSU-Connect-original-b-interaction-atlas.pdf",
+      "size": 277595607,
+      "sha256": "66255227e2f13f4f4a39869d02cbe13516625588e6946ad01c42543b78aca4ba",
+      "blobs": [
+        "7f012aecd9dc93faa6030be4e5ac811eb406e8ef",
+        "bb6caf9093482d432dd0f4fbf207f06ffd28301c",
+        "5a05c58ce76bb79bb72383c448d502ddefb24f89",
+        "708b4d875a5fbbd9203caae91b46c85f1d3fabc4",
+        "6c02fb5f6a54f0ab0adfb410d8f6c72c8efefa39",
+        "1d7431698094ed73319dd163eb9da6ac44c4e298",
+        "60f6aee4e2cc56be592ff93cdf730f65adadb102",
+        "14eb1793a53f52fd0f72be8d3a075ec260482636",
+        "8b6d80cff199acc0b5f602f43565f2882ba7991d",
+        "7e79b97a5c2ba0b6d01349748310b1b32ee1ae9e",
+        "89a2df379c900f1623371d14d6ce91001b116631",
+        "adb0aa6c95a62d87154b66c8e13b9bdaaa899b43",
+        "c34b528a0cce1322164353793e8db94f4ecf6a1f",
+        "93774332342b15e263f4175a9fb643254ebbab26",
+        "548094f86e6335fce336ccf82cec6a20cd21ef81",
+        "f3e92a86bc406940bf940a10fc116841e457fe33",
+        "ea583b687ba569bc53411fa4b329ab077137f5c1",
+        "7743e775de7fc5a12725432feb2ee94a53f6d7e9",
+        "1aadb29d251629ca08cd64f0929f9d968f803e2e",
+        "3066f9b6487a467937b5d2864f7e69eaa1d49bfd",
+        "889d4d586f508d4223b98608ccaf90d2b8088d03",
+        "14a607a6a11ab19c395edc93d2dcae311318caa9",
+        "14e721cd5a0c990758bd888339ae75fc2dfac3fc"
+      ]
+    },
+    {
+      "name": "refined-coverage.json",
+      "size": 23546767,
+      "sha256": "22a75dc54e99e2c39497e5c0657d008cd533c327d482d7a1db2f774daf0b3f1b",
+      "blobs": [
+        "64c134ea73904b70fac4bd6c16fb82466ced9055",
+        "c7a4ded6f02d60566425c63038a3df3c70f206e8"
+      ]
+    },
+    {
+      "name": "original-b-coverage.json",
+      "size": 25064217,
+      "sha256": "18b935b6033b84e1d9886bb6f4fe3e58bbb1825a8937b7236a71b82a6cb0529a",
+      "blobs": [
+        "8cc3d3ebdfcfb8d1769f90b7a2e20bce98a77d30",
+        "b4563ebc41c2fea3fb2426780e6d7887b7a64096"
+      ]
+    },
+    {
+      "name": "refined-and-b-validation.json",
+      "size": 10111,
+      "sha256": "4bef7fcf83a3992386c9d1f4e8c435d53286ea3b7793b2a458e8267119f7c592",
+      "blobs": [
+        "3863fe0970d90b55476e413336eb65a12ff1eecb"
+      ]
+    },
+    {
+      "name": "refined-and-b-report.md",
+      "size": 3263,
+      "sha256": "fd907645a73bbd9e9ba6b3c5923575b8a19a100ddb26d16dcb4614dbc7a16e7e",
+      "blobs": [
+        "61a920faa2250d3fb4aed88868793923e4706f91"
+      ]
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 584,
+      "sha256": "c36af56200ab89f35eabdee576ee4e964945f2a45a8ada6509685b466a68dd84",
+      "blobs": [
+        "b93b2d8af7edbc75a9cafdc84d25823a1898f3d1"
+      ]
+    }
+  ]
+}
