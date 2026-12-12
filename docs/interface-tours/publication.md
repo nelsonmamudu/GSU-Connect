@@ -3,7 +3,7 @@
 **Scope clarification:** the published prototype PDF below covers **Original A only**.
 It does not cover the archive's **Refined** or **Original B** simulations. The
 current-app tour is also neither of those simulations. Their separate captures and
-PDFs are [in progress](refined-and-b.md), with no new download links yet.
+PDFs are now [published and verified](refined-and-b-publication.md) in a distinct release.
 
 ## Downloads
 

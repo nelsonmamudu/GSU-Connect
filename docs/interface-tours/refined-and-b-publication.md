@@ -15,7 +15,7 @@ These are separate books for the two previously uncaptured simulations. The publ
 - **Refined · interaction atlas**: 6340 actual screenshots; 3303 pages; 5805 attempted canonical edges; 162 recorded exceptional attempts (not independent defect counts).
 - **Original B · interaction atlas**: 6216 actual screenshots; 3143 pages; 5440 attempted canonical edges; 87 recorded exceptional attempts (not independent defect counts).
 
-The source archive was verified against Git blob `c2a423db7ea3c22d24ec2da49abee76b9fd6f627`; all 62 extracted source files are unchanged. Every caption ID, source image and chapter destination passed automated PDF checks. Representative final-PDF visual review is also complete: 16 selected pages covering covers/guides, phone/iPad layouts, gestures, forms and exceptional paths. This is not manual page-by-page certification. GitHub publication remains a separate step.
+The source archive was verified against Git blob `c2a423db7ea3c22d24ec2da49abee76b9fd6f627`; all 62 extracted source files are unchanged. Every caption ID, source image and chapter destination passed automated PDF checks. Representative final-PDF visual review is also complete: 16 selected pages covering covers/guides, phone/iPad layouts, gestures, forms and exceptional paths. This is not manual page-by-page certification. GitHub publication subsequently completed and was independently verified as recorded below.
 
 ## Interpretation and limits
 
@@ -51,3 +51,13 @@ The coverage JSON files retain complete recipes, exceptional outcomes, canonical
 The source archive is Git blob `c2a423db7ea3c22d24ec2da49abee76b9fd6f627`. No production database, deployment, real accounts or native hardware were used.
 
 The existing Original A/current-app documentation release remains available. This release does not replace the Android release.
+
+## Verified publication
+
+- Release: https://github.com/nelsonmamudu/GSU-Connect/releases/tag/interface-tours-refined-b-2026-12-10
+- Successful documentation workflow: https://github.com/nelsonmamudu/GSU-Connect/actions/runs/48993719402
+- All seven public assets are in `uploaded` state and match the local sizes and GitHub SHA-256 digests.
+- Refined PDF: 272,744,479 bytes; SHA-256 `befc5e4df6b40f8342470a3c2e350b2a8a44a5c80269e552ff73139d2983d2b6`.
+- Original B PDF: 277,595,607 bytes; SHA-256 `66255227e2f13f4f4a39869d02cbe13516625588e6946ad01c42543b78aca4ba`.
+- The prior eight Original A/current-app assets were rechecked unchanged. The Android release `android-v1.0.13` remains Latest.
+- The first upload run populated the draft but its verification used the published-tag endpoint, which does not expose drafts. The corrected run verified the already-uploaded assets through the releases listing, then published them. No missing or mismatched asset was accepted.

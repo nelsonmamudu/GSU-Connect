@@ -1,8 +1,31 @@
-# Refined and Original B — capture work in progress
+# Refined and Original B — completed capture and publication
 
-**Not yet final PDFs or published release assets.** The previously published
+**Final PDFs published and SHA-256 verified.** See the [download and validation report](refined-and-b-publication.md). The previously published
 `GSU-Connect-prototype-interaction-atlas.pdf` covers Original A only. The current-app
 PDF is not Refined or Original B. Do not infer three-simulation coverage from either.
+
+## Final outcome
+
+| Simulation | Actual screenshots | PDF pages | Attempted canonical edges | Pending jobs |
+| --- | ---: | ---: | ---: | ---: |
+| Refined | 6,340 | 3,303 | 5,805 / 5,805 | 0 |
+| Original B | 6,216 | 3,143 | 5,440 / 5,440 | 0 |
+
+All 62 archive files are unchanged. Both audits passed without missing images,
+undocumented failed attempts or attempted edges lacking screenshot witnesses.
+All PDF caption IDs and chapter page references passed checks; 16 representative
+final pages were visually inspected. Seventeen equivalence/recovery/PDF-guard
+tests passed. Original B records 124 further GPA input/course-count candidate
+paths beyond ten actions; arbitrary permutations and unlimited additions are not
+claimed. Blocked/unchanged outcomes remain in the books and coverage JSON.
+
+[Publication workflow 48993719402](https://github.com/nelsonmamudu/GSU-Connect/actions/runs/48993719402)
+succeeded. All seven remote asset sizes/digests were checked against local files.
+The eight existing A/current-app assets are unchanged and `android-v1.0.13` remains
+Latest. No production migration, manual deployment or prototype-source fix was performed.
+
+The sections below retain the execution/recovery method and intermediate audit
+history; their interim counts are not final deliverable counts.
 
 ## Preserved source
 
@@ -166,7 +189,7 @@ all reconstructed files, uploads them and publishes only after all sizes and
 GitHub SHA-256 digests match. The final API check preserves a non-documentation
 Latest release and records the actual two download URLs.
 
-This is gated automatic publication, not a claim that it has already happened.
+The pipeline is gated; this run subsequently completed publication, as verified in the report linked above.
 The final PDFs are structurally/image/ID/TOC checked; representative source images
 and the phone/iPad print-layout smoke test were visually reviewed. There is no
 claim of manual page-by-page inspection of the final books.
