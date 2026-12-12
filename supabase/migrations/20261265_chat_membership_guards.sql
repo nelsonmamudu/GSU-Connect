@@ -166,6 +166,8 @@ declare
   v_has_prefix boolean;
   v_pin_sender text;
   v_me_name text;
+  v_preview_sender text;
+  v_owner boolean;
 begin
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
@@ -177,32 +179,47 @@ begin
     from public.profiles p
    where p.id = v_me;
 
-  if v_role in ('admin', 'lecturer', 'staff') then
-    return new;
+  -- The owner, the kind and the audience are fixed for everyone below admin.
+  if tg_op = 'UPDATE' then
+    if new.created_by is distinct from old.created_by
+       and coalesce(v_role, '') <> 'admin' then
+      raise exception 'Only an admin can change who owns this chat.'
+        using errcode = '42501';
+    end if;
+    if (new.is_group is distinct from old.is_group
+        or new.group_type is distinct from old.group_type
+        or new.department is distinct from old.department
+        or new.level is distinct from old.level
+        or new.grad_year is distinct from old.grad_year)
+       and coalesce(v_role, '') <> 'admin' then
+      raise exception 'Only an admin can change what kind of chat this is.'
+        using errcode = '42501';
+    end if;
+    if new.name is distinct from old.name
+       and coalesce(v_role, '') <> 'admin'
+       and lower(btrim(coalesce(new.name, ''))) ~
+         '(gsu[[:space:]]*connect|gsu[[:space:]]*official|official[[:space:]]*gsu|(^|[^a-z])admin([^a-z]|$)|moderator|support|security)' then
+      raise exception 'That name looks official. Choose a name clearly tied to your own group.';
+    end if;
   end if;
 
-  -- The kind of chat is not the owner's to change after it exists.
-  if tg_op = 'UPDATE'
-     and (new.is_group is distinct from old.is_group
-          or new.group_type is distinct from old.group_type
-          or new.created_by is distinct from old.created_by
-          or new.department is distinct from old.department
-          or new.level is distinct from old.level
-          or new.grad_year is distinct from old.grad_year) then
-    raise exception 'Only staff can change what kind of chat this is.'
-      using errcode = '42501';
+  if coalesce(v_role, '') in ('admin', 'lecturer', 'staff') then
+    return new;
   end if;
 
   if not coalesce(new.is_group, false) then
     return new;
   end if;
 
-  -- A non-staff group is private. Do not read that from the caller's envelope:
-  -- write the marker here and pin the kind and the audience.
-  new.group_type := 'custom';
-  new.department := null;
-  new.level := null;
-  new.grad_year := null;
+  -- Only the person who created the room may pin its kind and audience. A
+  -- member who only sends a message updates the preview and nothing else.
+  v_owner := tg_op = 'INSERT' or new.created_by = v_me;
+  if v_owner then
+    new.group_type := 'custom';
+    new.department := null;
+    new.level := null;
+    new.grad_year := null;
+  end if;
 
   if new.last_message is null then
     return new;
@@ -226,7 +243,9 @@ begin
     return new;
   end if;
 
-  v_body := v_body || jsonb_build_object('accessKey', 'invited');
+  if v_owner then
+    v_body := v_body || jsonb_build_object('accessKey', 'invited');
+  end if;
 
   -- The pinned card names the real sender of the pinned message and the real
   -- person who pinned it.
@@ -245,6 +264,22 @@ begin
         'pinnedBy', v_me,
         'pinnedByName', v_me_name
       );
+    end if;
+  end if;
+
+  -- The chat-list preview names the sender of the newest stored message.
+  if tg_op = 'UPDATE' then
+    select coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
+      into v_preview_sender
+      from public.messages m
+      join public.profiles p on p.id = m.sender_id
+     where m.chat_id = new.id
+     order by m.created_at desc
+     limit 1;
+    if found then
+      v_body := v_body || jsonb_build_object('lastMessageSender', v_preview_sender);
+    else
+      v_body := v_body - 'lastMessageSender';
     end if;
   end if;
 
