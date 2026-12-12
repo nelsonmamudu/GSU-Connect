@@ -1,433 +1,631 @@
-/* 
- * CampusView.tsx — the campus feed + hero. Modernized to the prototype
- * design (gradient hero, glass search, toolkit tiles, post composer, live
- * feed with upvotes, comments, and creator-styled post rows).
- */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   BookOpen,
+  Calculator,
   CalendarDays,
+  Check,
+  ChevronRight,
+  Clock,
   Flame,
-  Heart,
-  Image as ImageIcon,
+  MapPin,
   Megaphone,
   MessageCircle,
-  MoreHorizontal,
   Plus,
-  Search,
-  Sparkles,
-  TrendingUp,
+  QrCode,
   Users,
-  X,
+  Zap,
 } from 'lucide-react';
-import { Avatar } from './ui/Avatar';
-import { Button } from './ui/Button';
-import { GlassSheet } from './ui/Glass';
-import { UserAvatar } from './UserAvatar';
-import { StateBlock } from './ui/StateBlock';
-import { SkeletonRows } from './ui/DataState';
-import { IconTile, type IconTileTone } from './ui/IconTile';
+import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types';
 import { SectionTitle } from './ui/SectionTitle';
+import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
+import { SkeletonRows } from './ui/DataState';
+import { GlassSheet } from './ui/Glass';
+import { StateBlock } from './ui/StateBlock';
 import { haptic } from '../lib/haptics';
-import { avatarGradientClass } from '../lib/avatarGradient';
-import { isOfficialChat } from '../lib/chatPresentation';
-import { readSavedPostIds } from '../lib/postEngagement';
-import { formatShortTime } from '../types';
-import type { AppUser, CampusConfession, ChatThread, Moment } from '../types';
+import { pluralise } from '../utils/pluralise';
+import {
+  classifyTodayEvents,
+  formatTime12,
+  localDateKey,
+  sortEventsChronologically,
+  summarizeUpNext,
+  toMinutes,
+} from '../lib/campusSchedule';
+
+export type CampusToolSection = 'timetable' | 'materials' | 'gpa' | 'partners';
 
 interface CampusViewProps {
   currentUser: AppUser;
-  posts: CampusConfession[];
-  postsLoading?: boolean;
-  onOpenPost?: (postId: string) => void;
-  onComposePost?: () => void;
-  onOpenMoments?: () => void;
-  onOpenStudyPartners?: () => void;
-  onOpenGroups?: () => void;
-  onOpenRepository?: () => void;
+  /** Already-loaded calendar events (merged with personal schedule + RSVPs). */
+  calendarEvents?: CalendarEvent[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  /** Approved notices scoped to the signed-in user. */
+  announcements?: Announcement[];
+  /** Unread notice total from the shell's read floor. */
+  unreadNotices?: number;
+  approvedUsers?: AppUser[];
+  /** Chats, used to jump straight into the class room from Up next. */
+  chats?: ChatThread[];
+  onlineUserIds?: Set<string>;
+  resourceCount?: number;
+  /** Opens the notice board. */
+  onOpenNotices: () => void;
+  /** Opens Timetable, Library, GPA calculator or Study partners. */
+  onOpenAcademics: (section?: CampusToolSection) => void;
+  /** Opens the month Calendar push (defaults to Timetable when omitted). */
   onOpenCalendar?: () => void;
-  onOpenPeople?: () => void;
-  onOpenChats?: () => void;
-  onOpenProfile?: () => void;
-  onOpenSettings?: () => void;
-  onOpenNotifications?: () => void;
-  onOpenSearch?: () => void;
-  unreadNotifications?: number;
-  unreadMessages?: number;
-  moments?: Moment[];
-  momentsLoading?: boolean;
-  onOpenMoment?: (momentId: string) => void;
-  onAddMoment?: () => void;
-  onRetryPosts?: () => void;
-  onRetryMoments?: () => void;
-  postsError?: string | null;
-  momentsError?: string | null;
-  onOpenEvent?: (eventId: string) => void;
-  events?: { id: string; title: string; date: string; time?: string; location?: string }[];
-  onOpenGroup?: (groupId: string) => void;
-  groups?: { id: string; name: string; memberCount: number; unread?: number }[];
-  onOpenOfficialNotice?: (noticeId: string) => void;
-  officialNotices?: { id: string; title: string; body: string; createdAt: string }[];
-  onOpenLiveClass?: (classId: string) => void;
-  liveClasses?: { id: string; title: string; instructor: string; startTime: string }[];
-  onOpenStudyGroup?: (groupId: string) => void;
-  studyGroups?: { id: string; name: string; course: string; memberCount: number }[];
-  onOpenResource?: (resourceId: string) => void;
-  resources?: { id: string; title: string; course: string; type: string }[];
-  onOpenChat?: (threadId: string) => void;
-  onOpenFeed?: () => void;
-  onOpenCampus?: () => void;
-  onOpenPulse?: () => void;
-  onOpenTab?: (tab: 'campus' | 'people' | 'chats' | 'repository' | 'profile') => void;
-  activeTab?: 'campus' | 'people' | 'chats' | 'repository' | 'profile';
+  onToggleRsvp?: (eventId: string) => Promise<boolean>;
+  /** Opens the people directory. */
+  onBrowsePeople: () => void;
+  /** Opens a chat thread (e.g. the class room for Up next). */
+  onOpenChat?: (chatId: string) => void;
+  /** Opens the 25:00 Focus Room Pomodoro overlay. */
+  onOpenFocusRoom?: () => void;
+  /** Derived streak day count. */
+  streakDays?: number;
+  /** The v2 shell header already renders the Campus title, date line and flame. */
+  hideHeader?: boolean;
 }
 
-const HERO_GRADIENT = 'linear-gradient(135deg, #0f5c3f 0%, #12694a 45%, #1a8a61 100%)';
-const TILE_GRADIENTS: Record<IconTileTone, string> = {
-  green: 'linear-gradient(135deg, #12694a, #1a8a61)',
-  blue: 'linear-gradient(135deg, #0a84ff, #5ac8fa)',
-  gold: 'linear-gradient(135deg, #c79a00, #ffd766)',
-  orange: 'linear-gradient(135deg, #e8590c, #ff8c42)',
-  purple: 'linear-gradient(135deg, #8b5cf6, #c4b5fd)',
-  coral: 'linear-gradient(135deg, #e03131, #ff6b6b)',
-  teal: 'linear-gradient(135deg, #0891b2, #22d3ee)',
-  gray: 'linear-gradient(135deg, #4b5563, #9ca3af)',
-};
+function ToolkitTile({
+  icon,
+  tone,
+  title,
+  sub,
+  badge = 0,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  tone: IconTileTone;
+  title: string;
+  sub: string;
+  badge?: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic('light');
+        onClick();
+      }}
+      className="gx-press relative flex min-h-[112px] flex-col items-start gap-2.5 rounded-[22px] bg-surface p-3.5 text-left ring-[0.5px] ring-line"
+    >
+      <IconTile icon={icon} tone={tone} size="md" />
+      <span className="block min-w-0 w-full">
+        <span className="line-clamp-2 block break-words text-[17px] font-semibold leading-tight text-ink">
+          {title}
+        </span>
+        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[1.3] text-ink-2">{sub}</span>
+      </span>
+      {badge > 0 && (
+        <span
+          aria-label={`${badge} unread`}
+          className="absolute right-3 top-3 grid h-[20px] min-w-[20px] place-items-center rounded-full bg-[#FF3B30] px-1 text-[11px] font-bold leading-none text-white ring-2 ring-surface tabular-nums"
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
+    </button>
+  );
+}
 
-export const CampusView: React.FC<CampusViewProps> = ({
+function heroContext(
+  upNext: ReturnType<typeof summarizeUpNext>,
+): string {
+  if (!upNext) return '';
+  if (upNext.isLive) return `Happening now · ${upNext.unit}`;
+  if (upNext.minutesUntil !== null) {
+    const m = upNext.minutesUntil;
+    if (m < 60) return `Up next · in ${m} min`;
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    return `Up next · in ${h}h${rem ? ` ${rem}m` : ''}`;
+  }
+  return upNext.contextLine;
+}
+
+const checkinsKey = (uid: string) => `gsu_class_checkins_${uid}`;
+
+function readCheckins(uid: string): Record<string, string> {
+  try {
+    const raw = window.sessionStorage.getItem(checkinsKey(uid));
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Final §7.4 Campus root: Up-next hero, Today timeline, 6-tile toolkit,
+ * full-width dark Focus room row, and Coming up date-badge group.
+ */
+const CampusViewBody: React.FC<CampusViewProps> = ({
   currentUser,
-  posts,
-  postsLoading,
-  onOpenPost,
-  onComposePost,
-  onOpenMoments,
-  onOpenStudyPartners,
-  onOpenGroups,
-  onOpenRepository,
+  calendarEvents = [],
+  loading = false,
+  error = null,
+  onRetry,
+  announcements = [],
+  unreadNotices = 0,
+  chats = [],
+  resourceCount = 0,
+  onOpenNotices,
+  onOpenAcademics,
   onOpenCalendar,
-  onOpenPeople,
-  onOpenChats,
-  onOpenProfile,
-  onOpenSettings,
-  onOpenNotifications,
-  onOpenSearch,
-  unreadNotifications = 0,
-  unreadMessages = 0,
-  moments = [],
-  momentsLoading,
-  onOpenMoment,
-  onAddMoment,
-  onRetryPosts,
-  onRetryMoments,
-  postsError,
-  momentsError,
-  onOpenEvent,
-  events = [],
-  onOpenGroup,
-  groups = [],
-  onOpenOfficialNotice,
-  officialNotices = [],
-  onOpenLiveClass,
-  liveClasses = [],
-  onOpenStudyGroup,
-  studyGroups = [],
-  onOpenResource,
-  resources = [],
+  onBrowsePeople: _onBrowsePeople,
   onOpenChat,
-  onOpenFeed,
-  onOpenCampus,
-  onOpenPulse,
-  onOpenTab,
-  activeTab = 'campus',
+  onOpenFocusRoom,
+  streakDays = 0,
+  hideHeader = false,
 }) => {
-  const [query, setQuery] = useState('');
-  const [toolkitOpen, setToolkitOpen] = useState(false);
-  const savedIds = useMemo(() => readSavedPostIds(currentUser.uid), [currentUser.uid]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [checkinOpen, setCheckinOpen] = useState(false);
+  const [checkinStorageFailed, setCheckinStorageFailed] = useState(false);
+  const [checkins, setCheckins] = useState<Record<string, string>>(() => readCheckins(currentUser.uid));
 
-  const filteredPosts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter((p) =>
-      (p.text || '').toLowerCase().includes(q) ||
-      (p.authorName || '').toLowerCase().includes(q) ||
-      (p.category || '').toLowerCase().includes(q),
-    );
-  }, [posts, query]);
+  useEffect(() => {
+    const t = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
 
-  const upcomingEvent = events[0];
-  const featuredMoments = moments.slice(0, 6);
+  const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const todayKey = localDateKey(now);
+  const openCalendar = onOpenCalendar ?? (() => onOpenAcademics('timetable'));
 
-  const toolkit: { id: string; label: string; icon: React.ElementType; tone: IconTileTone; onClick?: () => void }[] = [
-    { id: 'study', label: 'Study partners', icon: BookOpen, tone: 'blue', onClick: onOpenStudyPartners },
-    { id: 'repo', label: 'Repository', icon: BookOpen, tone: 'purple', onClick: onOpenRepository },
-    { id: 'calendar', label: 'Calendar', icon: CalendarDays, tone: 'orange', onClick: onOpenCalendar },
-    { id: 'groups', label: 'Groups', icon: Users, tone: 'green', onClick: onOpenGroups },
-    { id: 'people', label: 'People', icon: Users, tone: 'teal', onClick: onOpenPeople },
-    { id: 'chats', label: 'Chats', icon: MessageCircle, tone: 'coral', onClick: onOpenChats },
-  ];
+  const upcoming = useMemo(
+    () => sortEventsChronologically(calendarEvents.filter((e) => e.date >= todayKey)),
+    [calendarEvents, todayKey],
+  );
+
+  const upNext = useMemo(() => summarizeUpNext(calendarEvents, now), [calendarEvents, now]);
+  const todayRows = useMemo(() => classifyTodayEvents(calendarEvents, now), [calendarEvents, now]);
+
+  const weekCount = useMemo(() => {
+    const weekEnd = new Date(now);
+    weekEnd.setDate(weekEnd.getDate() + 7);
+    const endKey = localDateKey(weekEnd);
+    return calendarEvents.filter((e) => e.date >= todayKey && e.date < endKey).length;
+  }, [calendarEvents, todayKey, now]);
+
+  const nextExamOrDue = useMemo(
+    () =>
+      upcoming.find(
+        (e) => e.eventType === 'exam' || e.eventType === 'deadline',
+      ) ?? null,
+    [upcoming],
+  );
+
+  const comingUp = useMemo(() => {
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    return upcoming
+      .filter((e) => !upNext || e.id !== upNext.event.id)
+      .filter((e) => {
+        if (e.date > todayKey) return true;
+        const start = toMinutes(e.startTime) ?? 0;
+        return start > nowMin;
+      })
+      .slice(0, 3);
+  }, [upcoming, upNext, todayKey, now]);
+
+  const classChat = useMemo(
+    () =>
+      chats.find(
+        (c) =>
+          c.type === 'department' &&
+          c.department === currentUser.department &&
+          (!c.level || c.level === currentUser.level) &&
+          (!upNext?.event.courseCode ||
+            !c.radarCourseCode ||
+            c.radarCourseCode === upNext.event.courseCode),
+      ) ??
+      chats.find((c) => c.type === 'department' && c.department === currentUser.department && (!c.level || c.level === currentUser.level)) ??
+      null,
+    [chats, currentUser.department, currentUser.level, upNext],
+  );
+
+  const checkinKey = upNext ? `${upNext.event.id}:${todayKey}` : '';
+  const checkedAt = checkinKey ? checkins[checkinKey] : undefined;
+  const courseTitle = (e: CalendarEvent) =>
+    e.courseCode ? `${e.courseCode} · ${e.title}` : e.title;
+
+  const doCheckin = () => {
+    if (!upNext || !checkinKey) return;
+    haptic('medium');
+    const stamp = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const next = { ...checkins, [checkinKey]: stamp };
+    setCheckins(next);
+    try {
+      window.sessionStorage.setItem(checkinsKey(currentUser.uid), JSON.stringify(next));
+      setCheckinStorageFailed(false);
+    } catch {
+      setCheckinStorageFailed(true);
+    }
+  };
 
   return (
-    <div data-shell-screen="campus" className="mx-auto w-full max-w-[760px] space-y-5 pb-6">
-      {/* Hero */}
-      <section
-        aria-label="Campus hero"
-        className="relative overflow-hidden rounded-[28px] px-5 py-6 text-white shadow-[0_18px_36px_rgba(15,92,63,0.35)]"
-        style={{ background: HERO_GRADIENT }}
-      >
-        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-12 -left-8 h-32 w-32 rounded-full bg-gold/20 blur-2xl" />
-        <div className="relative z-[1]">
-          <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-white/80">GSU Connect</p>
-          <h1 className="mt-1 font-display text-[26px] font-bold leading-tight tracking-[-0.02em]">
-            Good to see you, {currentUser.fullName.split(' ')[0]}.
-          </h1>
-          <p className="mt-1.5 max-w-[46ch] text-[14px] leading-snug text-white/85">
-            {currentUser.department} · {currentUser.level} · {currentUser.idNumber}
-          </p>
-          <div className="mt-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => { haptic('light'); onComposePost?.(); }}
-              className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/15 px-4 text-[14px] font-semibold text-white backdrop-blur-sm ring-1 ring-white/25 hover:bg-white/25"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New post
-            </button>
-            <button
-              type="button"
-              onClick={() => { haptic('light'); onOpenMoments?.(); }}
-              className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/15 px-4 text-[14px] font-semibold text-white backdrop-blur-sm ring-1 ring-white/25 hover:bg-white/25"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              Moments
-            </button>
-          </div>
+    <div className="space-y-6 bg-transparent pb-4">
+      {!hideHeader && (
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-[34px] font-bold leading-none text-ink">Campus</h1>
+          <span className="glass-dark inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-[16px] font-bold tabular-nums">
+            <Flame className="h-[18px] w-[18px] fill-gold text-gold-fill" aria-hidden="true" />
+            {streakDays}
+          </span>
         </div>
-      </section>
+      )}
 
-      {/* Glass search */}
-      <div className="glass-bar sticky top-0 z-10 -mx-4 px-4 py-2.5">
-        <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
-          <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search campus feed"
-            aria-label="Search campus feed"
-            className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
+      {loading && calendarEvents.length === 0 && !error && (
+        <SkeletonRows label="Loading campus schedule…" rows={2} variant="rows" />
+      )}
+
+      {error && calendarEvents.length === 0 && (
+        <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <StateBlock
+            kind="error"
+            title="Could not load campus schedule"
+            body={error}
+            actionLabel={onRetry ? 'Try again' : undefined}
+            onAction={onRetry}
           />
-          {query && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:text-ink">
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </label>
-      </div>
-
-      {/* Toolkit tiles */}
-      <section aria-label="Campus toolkit" className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-2">Toolkit</h2>
-          <button type="button" onClick={() => setToolkitOpen(true)} className="text-[13px] font-semibold text-brand">See all</button>
         </div>
-        <div className="grid grid-cols-3 gap-2.5">
-          {toolkit.slice(0, 6).map((t) => {
-            const Icon = t.icon;
-            return (
+      )}
+
+      {/* Final §7.4 Up-next hero: the only coloured-shadow card + gold sun disc */}
+      {(calendarEvents.length > 0 || (!loading && !error)) && <section
+        aria-label="Up next"
+        className="relative overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
+        style={{ background: 'linear-gradient(150deg, #12694A, var(--brand-deep) 70%)' }}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-[34px] -top-[44px] h-[132px] w-[132px] rounded-full opacity-95"
+          style={{
+            background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
+          }}
+        />
+        {upNext ? (
+          <div className="relative z-[1]">
+            {/* Prototype hero: small uppercase status, the course code as the
+                big line, then class name · room and the lecturer. */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="max-w-[22ch] text-[13px] font-semibold uppercase leading-snug tracking-[0.06em] text-white/85">
+                {heroContext(upNext)}
+              </p>
+              {upNext.event.startTime && (
+                <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                  {formatTime12(upNext.event.startTime)}
+                </span>
+              )}
+            </div>
+            <p data-campus-course className="mt-2 break-words text-[28px] font-bold leading-[1.05] tracking-[-0.02em]">
+              {upNext.event.courseCode || upNext.event.title}
+            </p>
+            <p className="mt-1 break-words text-[15px] leading-snug text-white/90">
+              {[upNext.event.courseCode ? upNext.event.title : '', upNext.event.venue || 'Venue TBA']
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {!upNext.event.personal && upNext.event.authorName && (
+              <p className="mt-0.5 break-words text-[13px] leading-snug text-white/70">
+                {upNext.event.authorName}
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
-                key={t.id}
                 type="button"
-                onClick={() => { haptic('light'); t.onClick?.(); }}
-                className="gx-press flex flex-col items-center gap-2 rounded-[22px] bg-surface p-3 text-center ring-[0.5px] ring-line hover:bg-sunken/40"
+                onClick={() => {
+                  haptic('light');
+                  onOpenAcademics('timetable');
+                }}
+                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
-                <span
-                  className="grid h-11 w-11 place-items-center rounded-2xl text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.25)]"
-                  style={{ background: TILE_GRADIENTS[t.tone] }}
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                Timetable
+              </button>
+              {classChat && onOpenChat && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    onOpenChat(classChat.id);
+                  }}
+                  aria-label="Open class chat"
+                  className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
                 >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="text-[12.5px] font-semibold leading-tight text-ink">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Moments strip */}
-      {featuredMoments.length > 0 && (
-        <section aria-label="Moments" className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-2">Moments</h2>
-            <button type="button" onClick={() => onOpenMoments?.()} className="text-[13px] font-semibold text-brand">See all</button>
-          </div>
-          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
-            {featuredMoments.map((m) => (
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  Chat
+                </button>
+              )}
               <button
-                key={m.id}
                 type="button"
-                onClick={() => { haptic('light'); onOpenMoment?.(m.id); }}
-                className="relative h-[104px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-sunken ring-[0.5px] ring-line"
+                onClick={() => {
+                  haptic('light');
+                  setCheckinOpen(true);
+                }}
+                aria-label={`Check in${upNext.event.courseCode ? ` to ${upNext.event.courseCode}` : ''}`}
+                title="Class check-in"
+                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
-                {m.posterUrl ? (
-                  <img src={m.posterUrl} alt="Moment" loading="lazy" className="h-full w-full object-cover" />
+                {checkedAt ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <div className="grid h-full w-full place-items-center text-ink-3"><ImageIcon className="h-5 w-5" /></div>
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                  {m.durationSeconds}s
-                </span>
+                {checkedAt ? 'Checked in' : 'Check in'}
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => { haptic('light'); onAddMoment?.(); }}
-              className="grid h-[104px] w-[72px] shrink-0 place-items-center rounded-2xl border-2 border-dashed border-line bg-surface text-ink-2 hover:text-brand"
-            >
-              <Plus className="h-5 w-5" />
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Official notices */}
-      {officialNotices.length > 0 && (
-        <section aria-label="Official notices" className="space-y-2.5">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-2">Official notices</h2>
-          </div>
-          <div className="space-y-2.5">
-            {officialNotices.slice(0, 3).map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => { haptic('light'); onOpenOfficialNotice?.(n.id); }}
-                className="block w-full rounded-[22px] bg-surface p-4 text-left ring-[0.5px] ring-line hover:bg-sunken/40"
-              >
-                <span className="flex items-center gap-2 text-[12px] font-semibold text-brand">
-                  <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                  Official
-                </span>
-                <p className="mt-1 text-[15px] font-bold text-ink">{n.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-2">{n.body}</p>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Feed */}
-      <section aria-label="Campus feed" className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-2">Campus feed</h2>
-          {unreadNotifications > 0 && (
-            <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[12px] font-semibold text-coral-ink">
-              {unreadNotifications} new
-            </span>
-          )}
-        </div>
-
-        {postsLoading && filteredPosts.length === 0 ? (
-          <SkeletonRows label="Loading campus feed…" rows={4} className="-mx-4" />
-        ) : postsError && filteredPosts.length === 0 ? (
-          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
-            <StateBlock kind="error" title="Could not load feed" body={postsError} actionLabel="Try again" onAction={onRetryPosts} />
-          </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
-            <StateBlock
-              kind="empty"
-              icon={Sparkles}
-              title="No posts yet"
-              body="Be the first to share something with campus."
-              actionLabel={onComposePost ? 'Write a post' : undefined}
-              onAction={onComposePost}
-            />
+            </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredPosts.map((post) => {
-              const saved = savedIds.has(post.id);
-              const initials = (post.authorName || 'GS').split(' ').map((s) => s[0]).join('').slice(0, 2).toUpperCase();
+          <div className="relative z-[1] max-w-[30ch]">
+            <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-white">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              Nothing scheduled ahead
+            </span>
+            <p className="mt-3 text-[28px] font-medium leading-[1.15]">
+              Your week is wide open.
+            </p>
+            <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85">
+              Add lectures, tests and deadlines so Up next and Focus mode can keep you on track.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onOpenAcademics('timetable');
+              }}
+              className="gx-press glass-dark mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add to schedule
+            </button>
+          </div>
+        )}
+      </section>}
+
+      {/* The source always offers Today + Timetable, including a genuine free day.
+          Do not present a free-day conclusion while schedule loading has failed. */}
+      {!loading && !error && <section aria-label="Today's schedule">
+        <SectionTitle action="Timetable" onAction={() => onOpenAcademics('timetable')}>Today</SectionTitle>
+        {todayRows.length === 0 ? (
+          <div className="rounded-[22px] bg-surface px-5 py-6 text-center ring-[0.5px] ring-line">
+            {/* type-allow: prototype-campus-empty — original-a R.campus free-day state */}
+            <p className="font-serif text-[22px] italic leading-tight text-ink">
+              A free day.
+            </p>
+            <p className="mx-auto mt-2 max-w-[32ch] text-[15px] leading-snug text-ink-2">
+              Nothing on today&apos;s timetable. A good day to get ahead on past questions.
+            </p>
+          </div>
+        ) : (
+          <div className="gx-tl">
+            {todayRows.map(({ event, status }) => {
+              const isNow = status === 'live' || status === 'next';
               return (
-                <button
-                  key={post.id}
-                  type="button"
-                  onClick={() => { haptic('light'); onOpenPost?.(post.id); }}
-                  className="block w-full rounded-[22px] bg-surface p-4 text-left ring-[0.5px] ring-line hover:bg-sunken/40"
+                <div
+                  key={event.id}
+                  className={`gx-tl-item ${
+                    status === 'done' ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
+                  }`}
                 >
-                  <div className="flex items-start gap-3">
-                    <UserAvatar
-                      name={post.authorName || 'GSU Student'}
-                      size="md"
-                      fallbackClassName={avatarGradientClass(post.authorName || post.id)}
-                    />
+                  <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[15px] font-semibold text-ink">{post.authorName || 'GSU Student'}</span>
-                        <span className="shrink-0 text-[12px] text-ink-3">{formatShortTime(post.createdAt)}</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="break-words text-[17px] font-semibold leading-snug text-ink">
+                          {event.courseCode || event.title}
+                          {status === 'live' && <span className="sr-only"> · Happening now</span>}
+                        </p>
                       </div>
-                      <span className="text-[12.5px] text-ink-2">{post.category || 'Campus'}</span>
-                      {post.text && (
-                        <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">{post.text}</p>
-                      )}
-                      {post.poll?.question && (
-                        <div className="mt-2 rounded-2xl bg-sunken px-3 py-2.5">
-                          <p className="text-[14px] font-bold text-ink">{post.poll.question}</p>
-                          <p className="mt-0.5 text-[12px] text-ink-2">{post.poll.options?.length ?? 0} options · tap to vote</p>
-                        </div>
-                      )}
-                      <div className="mt-3 flex items-center gap-4 text-[13px] text-ink-2">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Heart className="h-4 w-4" aria-hidden="true" />
-                          {post.upvotes ?? 0}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                          {post.commentCount ?? 0}
-                        </span>
-                        {saved && (
-                          <span className="inline-flex items-center gap-1.5 text-brand">
-                            <Sparkles className="h-4 w-4" aria-hidden="true" />
-                            Saved
-                          </span>
-                        )}
-                      </div>
+                      <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
+                        {[event.courseCode ? event.title : '', event.venue || 'Venue TBA']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
                     </div>
+                    <span
+                      className={`shrink-0 text-[13px] tabular-nums ${
+                        isNow ? 'font-bold text-brand' : 'text-ink-2'
+                      }`}
+                    >
+                      {event.startTime || ''}
+                      {event.endTime ? ` – ${event.endTime}` : ''}
+                    </span>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         )}
+      </section>}
+
+      {/* Your toolkit: 6 vivid-squircle tiles (Final `.tile`) */}
+      <section aria-label="Your toolkit">
+        <SectionTitle>Your toolkit</SectionTitle>
+        <div className="grid grid-cols-2 gap-3">
+          <ToolkitTile
+            onClick={onOpenNotices}
+            icon={Megaphone}
+            tone="orange"
+            title="Notice board"
+            sub={
+              unreadNotices > 0
+                ? `${unreadNotices} new for your scope`
+                : (() => {
+                    const count = announcements.filter(
+                      (n) => !n.status || n.status === 'approved',
+                    ).length;
+                    return pluralise(count, 'notice', 'notices', 'No notices yet');
+                  })()
+            }
+            badge={unreadNotices}
+          />
+          <ToolkitTile
+            onClick={openCalendar}
+            icon={CalendarDays}
+            tone="red"
+            title="Calendar"
+            sub={
+              nextExamOrDue
+                ? `${nextExamOrDue.eventType === 'exam' ? 'Exam' : 'Due'} ${new Date(`${nextExamOrDue.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+                : upcoming.length === 0
+                  ? 'Nothing upcoming'
+                  : `${upcoming.length} upcoming`
+            }
+          />
+          <ToolkitTile
+            onClick={() => onOpenAcademics('materials')}
+            icon={BookOpen}
+            tone="blue"
+            title="Library"
+            sub={
+              resourceCount === 0
+                ? 'No materials shared yet'
+                : `${pluralise(resourceCount, 'material')} shared`
+            }
+          />
+          <ToolkitTile
+            onClick={() => onOpenAcademics('gpa')}
+            icon={Calculator}
+            tone="purple"
+            title="GPA calculator"
+            sub="Plan your CGPA"
+          />
+          <ToolkitTile
+            onClick={() => onOpenAcademics('partners')}
+            icon={Users}
+            tone="green"
+            title="Study partners"
+            sub="Revise with coursemates"
+          />
+          <ToolkitTile
+            onClick={() => onOpenAcademics('timetable')}
+            icon={Clock}
+            tone="teal"
+            title="Timetable"
+            sub={
+              weekCount === 0
+                ? 'No classes this week'
+                : `${pluralise(weekCount, 'class', 'classes')} this week`
+            }
+          />
+        </div>
+
+        {onOpenFocusRoom && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('medium');
+              onOpenFocusRoom();
+            }}
+            className="gx-press mt-3 flex min-h-[72px] w-full items-center gap-3 rounded-[22px] bg-[#0d1512] px-3.5 py-3 text-left text-white"
+          >
+            <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-[#34d399]/20 text-[#34d399]">
+              <Zap className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px] font-semibold leading-tight">Focus room</span>
+              <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-white/75">
+                25-min Pomodoro · counts toward your streak
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-white/60" aria-hidden="true" />
+          </button>
+        )}
       </section>
 
-      {/* Toolkit sheet */}
-      <GlassSheet open={toolkitOpen} onClose={() => setToolkitOpen(false)} title="Campus toolkit" subtitle="Quick access to every part of GSU Connect.">
-        <div className="grid grid-cols-2 gap-2.5">
-          {toolkit.map((t) => {
-            const Icon = t.icon;
-            return (
+      {/* Coming up (Final `.ev` 46×50 date block inside a 22px group) */}
+      {comingUp.length > 0 && (
+      <section aria-label="Coming up">
+        <SectionTitle action="See all" onAction={openCalendar}>
+          Coming up
+        </SectionTitle>
+        <ListGroup plain>
+            {comingUp.map((event) => {
+              const d = new Date(`${event.date}T00:00:00`);
+              return (
+                <ListRow
+                  key={event.id}
+                  leading={
+                    <span className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fill text-[11px] font-bold uppercase leading-[1.1] text-danger">
+                      {d.toLocaleDateString(undefined, { month: 'short' })}
+                      <b className="text-[21px] font-bold text-ink tabular-nums">
+                        {d.getDate()}
+                      </b>
+                    </span>
+                  }
+                  title={event.title}
+                  subtitle={`${event.venue || 'Venue TBA'} · ${formatTime12(event.startTime)}`}
+                  chevron
+                  onClick={openCalendar}
+                />
+              );
+            })}
+          </ListGroup>
+      </section>
+      )}
+
+      {/* Class check-in sheet (Final `SHEETS.checkin`, honest local-only copy) */}
+      <GlassSheet
+        open={checkinOpen}
+        onClose={() => setCheckinOpen(false)}
+        title="Class check-in"
+        subtitle={upNext ? courseTitle(upNext.event) : 'No class scheduled'}
+      >
+        {upNext && (
+          checkedAt ? (
+            <StateBlock
+              icon={Check}
+              title="You're checked in"
+              body={`${courseTitle(upNext.event)} · ${checkedAt} · ${upNext.event.venue || 'Venue TBA'}. ${checkinStorageFailed ? 'Kept in memory only because device storage is unavailable.' : 'Marked on this device for this session only.'} This is not official attendance.`}
+              actionLabel="Done"
+              onAction={() => setCheckinOpen(false)}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="relative grid aspect-[1.6] place-items-center overflow-hidden rounded-[26px] bg-[#0b0f0d]">
+                <div className="relative aspect-square w-[38%] rounded-[22px] ring-2 ring-white/20">
+                  <span className="absolute left-0 top-0 h-7 w-7 rounded-tl-[8px] border-4 border-b-0 border-r-0 border-[#34d399]" />
+                  <span className="absolute right-0 top-0 h-7 w-7 rounded-tr-[8px] border-4 border-b-0 border-l-0 border-[#34d399]" />
+                  <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-[8px] border-4 border-r-0 border-t-0 border-[#34d399]" />
+                  <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-[8px] border-4 border-l-0 border-t-0 border-[#34d399]" />
+                  <QrCode className="absolute inset-0 m-auto h-10 w-10 text-white/70" aria-hidden="true" />
+                </div>
+                <p className="absolute bottom-3 text-[13px] text-white/80">
+                  Show this screen to your lecturer or class rep
+                </p>
+              </div>
+              <ListGroup>
+                <ListRow
+                  icon={MapPin}
+                  tone="green"
+                  title={upNext.event.venue || 'Venue to be announced'}
+                  subtitle={`${formatTime12(upNext.event.startTime)}${
+                    upNext.event.endTime ? ` – ${formatTime12(upNext.event.endTime)}` : ''
+                  }`}
+                />
+              </ListGroup>
               <button
-                key={t.id}
                 type="button"
-                onClick={() => { haptic('light'); setToolkitOpen(false); t.onClick?.(); }}
-                className="gx-press flex items-center gap-3 rounded-[22px] bg-surface p-3.5 text-left ring-[0.5px] ring-line hover:bg-sunken/40"
+                onClick={doCheckin}
+                className="gx-press flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-brand-fill text-[16px] font-bold text-on-brand"
               >
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white"
-                  style={{ background: TILE_GRADIENTS[t.tone] }}
-                >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="text-[14px] font-semibold text-ink">{t.label}</span>
+                <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+                Check in{upNext.event.courseCode ? ` to ${upNext.event.courseCode}` : ''}
               </button>
-            );
-          })}
-        </div>
+              <p className="px-2 text-center text-[13px] leading-snug text-ink-2">
+                Saved on this device for this session. Official attendance is confirmed by your department.
+              </p>
+            </div>
+          )
+        )}
       </GlassSheet>
     </div>
   );
 };
+
+// Check-in state must never cross accounts on a shared device.
+export const CampusView: React.FC<CampusViewProps> = props => <CampusViewBody key={props.currentUser.uid} {...props} />;

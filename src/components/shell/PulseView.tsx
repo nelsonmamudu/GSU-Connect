@@ -493,7 +493,7 @@ const EventSlot: React.FC<{
         >
           {going ? (
             <>
-              Going <Check className="h-4 w-4" aria-hidden="true" />
+              Going <Check className="h-3.5 w-3.5" aria-hidden="true" />
             </>
           ) : (
             'RSVP'

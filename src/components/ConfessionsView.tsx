@@ -1,137 +1,2477 @@
-import React, { useMemo, useState } from 'react';
-import { Heart, MessageCircle, Plus, Search, Sparkles, X } from 'lucide-react';
-import { UserAvatar } from './UserAvatar';
-import { Button } from './ui/Button';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {AnonymousComments, AnonymousCommentReview} from './AnonymousComments';
+import { DoubleTapHeart } from './feed/DoubleTapHeart';
+import { useDoubleTap } from '../lib/useDoubleTap';
+import { DataSaverImg } from './DataSaverImg';
+import {listCommentCounts} from '../services/anonymousComments';
+import {
+  ArrowLeft,
+  BarChart3,
+  Check,
+  Eye,
+  EyeOff,
+  Flag,
+  Flame,
+  Ghost,
+  GraduationCap,
+  Heart,
+  ImagePlus,
+  Link2,
+  MessageCircle,
+  MoreHorizontal,
+  Plus,
+  Send,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  ThumbsUp,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  campusMediaUrlForDisplay,
+  createConfession,
+  deleteConfession,
+  fetchCampusReports,
+  fetchConfessionAuthor,
+  fetchMyConfessions,
+  reportCampusPost,
+  reviewCampusPost,
+  uploadCampusMedia,
+  voteOnPostPoll,
+  type CampusReportRow,
+  type ConfessionSafetyReason,
+} from '../services/supabaseService';
+import {
+  AppUser,
+  CampusConfession,
+  ChatThread,
+  CONFESSION_CATEGORIES,
+  ConfessionCategory,
+  PostAudience,
+  formatShortTime,
+  isAdminUser,
+} from '../types';
+import {
+  POLL_MAX_OPTIONS,
+  POLL_MAX_OPTION,
+  POLL_MAX_QUESTION,
+  formatPollTimeLeft,
+  parseLegacyPoll,
+  samePollWording,
+  shouldShowPollResults,
+  validatePollDraft,
+  type PostPoll,
+} from '../lib/postPolls';
 import { GlassSheet } from './ui/Glass';
-import { SectionTitle } from './ui/SectionTitle';
-import { ListGroup, ListRow } from './ui/ListGroup';
-import { StateBlock } from './ui/StateBlock';
-import { SkeletonRows } from './ui/DataState';
-import { haptic } from '../lib/haptics';
+import { Chip } from './ui/Chip';
+import { SheetPicker } from './ui/SheetPicker';
+import { WEB_APP_ORIGIN } from '../lib/platform';
+import { ListGroup } from './ui/ListGroup';
+import { IconTile } from './ui/IconTile';
+import { PostActionsBar } from './feed/PostActionsBar';
+import { PostShareSheet } from './feed/PostShareSheet';
+import { listPostReplyCounts } from '../services/campusPhase4';
+import { RoleBadge } from './RoleBadge';
+import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
-import { formatShortTime } from '../types';
-import type { AppUser, CampusConfession } from '../types';
+import { haptic } from '../lib/haptics';
+import { pluralise } from '../utils/pluralise';
+import { LAUNCH_SCOPE } from '../config/launchScope';
+import { usePermissions } from '../config/permissions';
+import {
+  fetchUnmaskLog,
+  SAFETY_REASON_LABELS,
+  type UnmaskLogRow,
+} from '../services/grants';
 
 interface ConfessionsViewProps {
   currentUser: AppUser;
-  posts?: CampusConfession[];
-  postsLoading?: boolean;
-  postsError?: string | null;
-  onRetryPosts?: () => void;
+  confessions: CampusConfession[];
+  /**
+   * Apply a like/unlike to the feed's own list. `confessions` is owned by the
+   * app shell, so a component-local patch never reached the card and the heart
+   * flicked back to "unliked" after the server round trip.
+   */
+  onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
+  /** Founder shares admin rights without the admin role string. */
+  isFounder?: boolean;
+  /**
+   * Handed in by an entry point that means "write a Gist". The composer uses it
+   * for its next open and then falls back to the Confession/anonymous defaults.
+   */
+  composeIntent?: {
+    id: number;
+    category: ConfessionCategory;
+    postAs: 'anonymous' | 'named';
+    /** Open directly with the poll builder expanded. */
+    poll?: boolean;
+  } | null;
+  /**
+   * Pulse room (§07): 'named' shows signed campus posts/polls, 'anonymous'
+   * shows the Whispers room, 'all' shows the prototype's mixed For you feed.
+   */
+  room?: 'all' | 'named' | 'anonymous';
+  /** Exact server-stamped author_department === currentUser.department (My dept). */
+  deptOnly?: boolean;
+  /** Approved directory used to show real avatars & role pills on signed posts. */
+  authorDirectory?: AppUser[];
+  /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
+  hideScopeSwitcher?: boolean;
+  onOpenOwnProfile?: () => void;
+  /** Optional cards (Official / Event) woven into the stream (-1 = before post 0). */
+  feedSlot?: (afterIndex: number) => React.ReactNode;
+  /** Final §7.3: tapping a post body / reply count pushes Post detail + replies. */
   onOpenPost?: (postId: string) => void;
-  onComposePost?: () => void;
-  onOpenMoment?: (momentId: string) => void;
-  moments?: { id: string; posterUrl?: string; durationSeconds: number }[];
+  /** Recent chats for the Final §4.3 Share sheet rail. */
+  chats?: ChatThread[];
+  /** Shell-held signed reply totals (shared with the pushed Post screen). */
+  replyCounts?: Record<string, number>;
+  onReplyCountsChange?: (patch: Record<string, number>) => void;
 }
 
-export const ConfessionsView: React.FC<ConfessionsViewProps> = ({
+type ConfessionViewMode = 'feed' | 'reported' | 'mine';
+
+const REPORT_REASONS = [
+  'Harassment or bullying',
+  'Hate speech',
+  'Personal information (doxxing)',
+  'Spam or scam',
+  'Something else',
+];
+
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+/** Only read for pre-20261244 `[[poll]]` rows; new polls vote on the server. */
+const LEGACY_VOTE_KEY = 'gsu_feed_poll_votes';
+
+function readLegacyVotes(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(LEGACY_VOTE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeName(name?: string | null): string {
+  return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** Deterministic ghost tint per whisper so consecutive cards feel distinct. */
+function whisperHue(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return hash % 360;
+}
+
+function whisperDaysLeft(post: CampusConfession): number | null {
+  const ms = post.expiresAt?.toMillis?.();
+  if (typeof ms !== 'number') return null;
+  const days = Math.ceil((ms - Date.now()) / 86400000);
+  return Math.max(0, Math.min(7, days));
+}
+
+const SHOUT_THEMES = [
+  'from-[#0e5c40] via-[#147a52] to-[#1d9463]',
+  'from-[#7a4a08] via-[#a3650d] to-[#c98314]',
+  'from-[#173a63] via-[#1f5288] to-[#2b6aa8]',
+];
+
+/** Shrinks a chosen picture so uploads stay small and fast. */
+async function compressImage(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) return file;
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return file;
+  const maxSide = 1400;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return file;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob: Blob | null = await new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)
+  );
+  if (!blob) return file;
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+
+const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   currentUser,
-  posts = [],
-  postsLoading,
-  postsError,
-  onRetryPosts,
+  confessions,
+  onPostUpvoteChange,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
+  isFounder = false,
+  composeIntent = null,
+  room = 'all',
+  deptOnly = false,
+  authorDirectory = [],
+  hideScopeSwitcher = false,
+  onOpenOwnProfile,
+  feedSlot,
   onOpenPost,
-  onComposePost,
-  onOpenMoment,
-  moments = [],
+  chats = [],
+  replyCounts,
+  onReplyCountsChange,
 }) => {
-  const [query, setQuery] = useState('');
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [anon, setAnon] = useState(true);
+  const hasFounderAccess =
+    isFounder || currentUser.dbRole === 'founder' || currentUser.role === 'founder';
+  // Unmasking an anonymous author is a trust-and-safety act, not a job title: the
+  // founder, or anyone granted gist.moderate. Every lookup is logged server-side.
+  const live = useRef(true);
+  const submitLock = useRef(false);
+  const actionLocks = useRef(new Set<string>());
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  const permissions = usePermissions(currentUser);
+  const canUnmaskAuthor = hasFounderAccess || permissions.capabilities.includes('gist.moderate');
+  const isAdmin = isAdminUser(currentUser) || hasFounderAccess;
+  // The reported queue is moderation work, so a granted moderator reaches it too.
+  const canModerateGist = isAdmin || permissions.capabilities.includes('gist.moderate');
+  const canReadUnmaskLog =
+    canUnmaskAuthor || permissions.capabilities.includes('admin.panel.access');
+  const composeIntentRef = useRef<ConfessionsViewProps['composeIntent']>(null);
+  const intentMatchesRoom = useCallback(
+    (intent: NonNullable<ConfessionsViewProps['composeIntent']>) =>
+      room === 'all' ||
+      (room === 'named' ? intent.postAs === 'named' : intent.postAs !== 'named'),
+    [room],
+  );
+  useEffect(() => {
+    if (composeIntent && intentMatchesRoom(composeIntent)) composeIntentRef.current = composeIntent;
+  }, [composeIntent, intentMatchesRoom]);
+  const [viewMode, setViewMode] = useState<ConfessionViewMode>('feed');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'top'>('newest');
+  const [activeCategory, setActiveCategory] = useState<'All' | ConfessionCategory>('All');
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [category, setCategory] = useState<ConfessionCategory>('Confession');
+  const [text, setText] = useState('');
+  const [postAs, setPostAs] = useState<'anonymous' | 'named'>('anonymous');
+  /** Prototype composer chips: who the post is addressed to. Persisted. */
+  const [audience, setAudience] = useState<PostAudience>('everyone');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [pollOpen, setPollOpen] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const [bannerNote, setBannerNote] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter((p) => (p.text || '').toLowerCase().includes(q));
-  }, [posts, query]);
+  const [upvotingId, setUpvotingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  return (
-    <div data-shell-screen="confessions" className="mx-auto w-full max-w-[760px] space-y-5 pb-6">
-      {/* Header */}
-      <section className="flex items-center justify-between">
-        <div>
-          <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-ink-2">Confessions</p>
-          <h1 className="font-display text-[26px] font-bold leading-tight text-ink">Whispers & polls</h1>
-        </div>
-        <button type="button" onClick={() => { haptic('light'); setComposerOpen(true); }} aria-label="New confession" className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-semibold text-on-brand shadow-[0_2px_6px_rgba(18,105,76,0.35)]">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Confess
-        </button>
-      </section>
+  const [mySubmissions, setMySubmissions] = useState<CampusConfession[]>([]);
+  const [loadingMine, setLoadingMine] = useState(false);
+  const [revealedAuthors, setRevealedAuthors] = useState<Record<string, AppUser | null>>({});
+  const [revealingAuthorId, setRevealingAuthorId] = useState<string | null>(null);
+  const [revealReasons, setRevealReasons] = useState<Record<string, ConfessionSafetyReason | ''>>({});
+  const [unmaskLog, setUnmaskLog] = useState<UnmaskLogRow[]>([]);
+  const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
+  const [commentReviewOpen, setCommentReviewOpen] = useState(false);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [localReplyCounts, setLocalReplyCounts] = useState<Record<string, number>>({});
+  const [reports, setReports] = useState<CampusReportRow[]>([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+  const [reportTarget, setReportTarget] = useState<CampusConfession | null>(null);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
+  const [reporting, setReporting] = useState(false);
+  const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
+  /**
+   * Posts the student asked not to see again, kept for this session.
+   *
+   * Deliberately local: "not interested" is a preference about *this* feed, not
+   * something that should follow the account onto another device, and it must
+   * be reversible. X, Threads and Instagram all hide the post immediately and
+   * offer an undo, which is the shape here.
+   */
+  const [notInterestedIds, setNotInterestedIds] = useState<Set<string>>(() => new Set());
+  const [undoNotInterestedId, setUndoNotInterestedId] = useState<string | null>(null);
+  const [detailPostId, setDetailPostId] = useState<string | null>(null);
+  const [legacyVotes, setLegacyVotes] = useState<Record<string, number>>(() => readLegacyVotes());
+  const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
+  const [votingPollKey, setVotingPollKey] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
 
-      {/* Search */}
-      <div className="glass-bar sticky top-0 z-10 -mx-4 px-4 py-2.5">
-        <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
-          <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search confessions" aria-label="Search confessions" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2" />
-          {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="grid h-8 w-8 place-items-center rounded-full text-ink-2 hover:text-ink"><X className="h-4 w-4" /></button>}
-        </label>
-      </div>
+  const authorsByName = useMemo(() => {
+    const map = new Map<string, AppUser>();
+    for (const user of authorDirectory) {
+      if (user.fullName) map.set(normalizeName(user.fullName), user);
+    }
+    map.set(normalizeName(currentUser.fullName), currentUser);
+    return map;
+  }, [authorDirectory, currentUser]);
 
-      {/* Feed */}
-      <section aria-label="Confessions feed" className="space-y-2.5">
-        {postsLoading && filtered.length === 0 ? (
-          <SkeletonRows label="Loading confessions…" rows={4} className="-mx-4" />
-        ) : postsError && filtered.length === 0 ? (
-          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
-            <StateBlock kind="error" title="Could not load confessions" body={postsError} actionLabel="Try again" onAction={onRetryPosts} />
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
-            <StateBlock kind="empty" icon={Sparkles} title="No confessions yet" body="Be the first to share anonymously." actionLabel={onComposePost ? 'Write a confession' : undefined} onAction={onComposePost} />
-          </div>
+  const detailPost = useMemo(
+    () =>
+      [...approvedPostsSafe(confessions), ...mySubmissions].find((p) => p.id === detailPostId) || null,
+    [confessions, mySubmissions, detailPostId]
+  );
+
+  const loadMySubmissions = useCallback(async () => {
+    setLoadingMine(true);
+    try {
+      const rows = await fetchMyConfessions();
+      setMySubmissions(rows);
+    } catch (err) {
+      if (viewMode === 'mine') {
+        setBannerError(err instanceof Error ? err.message : 'Unable to load your posts.');
+      }
+    } finally {
+      setLoadingMine(false);
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    loadMySubmissions();
+  }, [currentUser.uid, confessions.length]);
+
+  useEffect(() => {
+    if (viewMode === 'mine') loadMySubmissions();
+    if (viewMode === 'reported' && canModerateGist) {
+      setLoadingReports(true);
+      fetchCampusReports()
+        .then(setReports)
+        .catch((err) =>
+          setBannerError(err instanceof Error ? err.message : 'Unable to load reported posts.')
+        )
+        .finally(() => setLoadingReports(false));
+    }
+  }, [viewMode, isAdmin, loadMySubmissions]);
+
+  const approvedList = useMemo(
+    () => confessions.filter((c) => c.status === 'approved'),
+    [confessions]
+  );
+
+  useEffect(() => {
+    if (!LAUNCH_SCOPE.anonymousComments) return;
+    const ids = approvedList.map((c) => c.id);
+    if (!ids.length) {
+      setCommentCounts({});
+      return;
+    }
+    let alive = true;
+    listCommentCounts(ids)
+      .then((counts) => { if (alive) setCommentCounts(counts); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [approvedList, commentsOpenId]);
+
+  const namedPostIdsKey = useMemo(
+    () =>
+      room === 'anonymous'
+        ? ''
+        : approvedList
+            .filter((c) => c.postAs === 'named')
+            .map((c) => c.id)
+            .join(','),
+    [approvedList, room],
+  );
+
+  // Signed replies on named posts load regardless of LAUNCH_SCOPE.anonymousComments
+  // (which only gates anonymous whisper comments).
+  useEffect(() => {
+    if (!namedPostIdsKey) return;
+    const ids = namedPostIdsKey.split(',');
+    let alive = true;
+    listPostReplyCounts(ids)
+      .then((counts) => {
+        if (!alive) return;
+        if (onReplyCountsChange) onReplyCountsChange(counts);
+        else setLocalReplyCounts((prev) => ({ ...prev, ...counts }));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [namedPostIdsKey, onReplyCountsChange]);
+
+  const openPostDetail = useCallback(
+    (postId: string) => {
+      haptic('light');
+      if (onOpenPost && hideScopeSwitcher) onOpenPost(postId);
+      else setDetailPostId(postId);
+    },
+    [onOpenPost, hideScopeSwitcher],
+  );
+
+  const showToastNote = useCallback((message: string) => {
+    setBannerNote(message);
+    window.setTimeout(() => {
+      setBannerNote((cur) => (cur === message ? null : cur));
+    }, 2600);
+  }, []);
+
+  const myPostIds = useMemo(
+    () => new Set([...mySubmissions.map((p) => p.id)]),
+    [mySubmissions]
+  );
+
+  const visiblePosts = useMemo(() => {
+    const base =
+      viewMode === 'mine'
+        ? mySubmissions
+        : viewMode === 'reported'
+          ? approvedList.filter((c) => reports.some((r) => r.postId === c.id) || c.status === 'hidden')
+          : approvedList;
+
+    const q = searchQuery.trim().toLowerCase();
+    let filtered = base.filter((c) => {
+      if (removedIds.has(c.id)) return false;
+      // Hidden anywhere the student chose to stop seeing it, but still visible
+      // under My posts and Reported — those are not the discovery feed.
+      if (
+        viewMode !== 'mine' &&
+        viewMode !== 'reported' &&
+        notInterestedIds.has(c.id)
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        c.text.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        (c.poll?.question || '').toLowerCase().includes(q)
+      );
+    });
+
+    // Audience (§07): a post addressed to My dept or My class is hidden from
+    // everyone outside it. Your own posts always stay visible to you.
+    const myDeptForAudience = (currentUser.department || '').trim().toLowerCase();
+    filtered = filtered.filter((c) => {
+      if (myPostIds.has(c.id) || !c.audience || c.audience === 'everyone') return true;
+      // A post's store only knows its author's department, not their level, so
+      // 'My class' narrows to the department — the same scope the product calls
+      // a class — rather than pretending to a level filter the data cannot make.
+      return (
+        Boolean(myDeptForAudience) &&
+        (c.authorDepartment || '').trim().toLowerCase() === myDeptForAudience
+      );
+    });
+
+    // Pulse rooms (§07): signed feed vs the anonymous Whispers room.
+    const myDept = (currentUser.department || '').trim();
+    if (viewMode === 'feed' && room === 'named') {
+      filtered = filtered.filter((c) => c.postAs === 'named');
+      if (deptOnly) {
+        filtered = filtered.filter(
+          (c) =>
+            myPostIds.has(c.id) ||
+            (Boolean(myDept) &&
+              (c.authorDepartment || '').trim().toLowerCase() === myDept.toLowerCase()),
+        );
+      } else if (myDept && sortBy === 'newest') {
+        // For you: your department's voices first, then the rest of campus,
+        // newest first inside each group. Server data is already created_at desc.
+        const mine: CampusConfession[] = [];
+        const rest: CampusConfession[] = [];
+        for (const c of filtered) {
+          if (
+            myPostIds.has(c.id) ||
+            (c.authorDepartment || '').trim().toLowerCase() === myDept.toLowerCase()
+          ) {
+            mine.push(c);
+          } else {
+            rest.push(c);
+          }
+        }
+        filtered = [...mine, ...rest];
+      }
+    } else if (viewMode === 'feed' && room === 'anonymous') {
+      filtered = filtered.filter((c) => c.postAs !== 'named');
+      if (activeCategory !== 'All') {
+        filtered = filtered.filter((c) => c.category === activeCategory);
+      }
+    }
+
+    if (sortBy === 'top' && viewMode === 'feed') {
+      const score = (c: CampusConfession) => (c.upvoteCount || 0) + 2 * (commentCounts[c.id] || 0);
+      return [...filtered].sort(
+        (a, b) =>
+          score(b) - score(a) ||
+          (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0)
+      );
+    }
+    return filtered;
+  }, [
+    viewMode,
+    mySubmissions,
+    approvedList,
+    searchQuery,
+    sortBy,
+    commentCounts,
+    reports,
+    room,
+    deptOnly,
+    currentUser.department,
+    myPostIds,
+    activeCategory,
+    notInterestedIds,
+    removedIds,
+  ]);
+
+  // Once the refreshed feed reflects at least as many votes as a local patch,
+  // drop the patch so realtime tallies from other voters keep flowing in.
+  useEffect(() => {
+    setPollPatches((prev) => {
+      const keys = Object.keys(prev);
+      if (keys.length === 0) return prev;
+      const next = { ...prev };
+      let changed = false;
+      for (const post of [...confessions, ...mySubmissions]) {
+        const patch = next[post.id];
+        if (patch && post.poll && post.poll.totalVotes >= patch.totalVotes && post.poll.myVote !== null) {
+          delete next[post.id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [confessions, mySubmissions]);
+
+  // Media is stored as a public URL when storage hardening is off and as an
+  // object path when it is on; this maps each post to something an <img> can
+  // load, signing once per post rather than on every render.
+  const [postMedia, setPostMedia] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    const missing = visiblePosts.filter((p) => p.mediaUrl && !(p.id in postMedia));
+    if (missing.length === 0) return;
+    void Promise.all(
+      missing.map(async (p) => [p.id, await campusMediaUrlForDisplay(p.mediaUrl)] as const)
+    ).then((entries) => {
+      if (cancelled) return;
+      setPostMedia((prev) => {
+        const next = { ...prev };
+        for (const [id, url] of entries) next[id] = url;
+        return next;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [visiblePosts, postMedia]);
+
+  const resetComposer = () => {
+    setText('');
+    setImageFile(null);
+    setImagePreview(null);
+    setPollOpen(false);
+    setPollQuestion('');
+    setPollOptions(['', '']);
+    setPollError(null);
+    setFormError(null);
+    setAudience('everyone');
+  };
+
+  const handlePickImage = (file: File | null) => {
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      setFormError('Only pictures can be attached to a post.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFormError('That picture is too large. Pick one under 6 MB.');
+      return;
+    }
+    setFormError(null);
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitLock.current) return;
+    setFormError(null);
+    setPollError(null);
+
+    const bodyText = text.trim();
+    let pollDraft: ReturnType<typeof validatePollDraft>['draft'] = null;
+    if (pollOpen) {
+      const checked = validatePollDraft(pollQuestion, pollOptions);
+      if (!checked.draft) {
+        setPollError(checked.error);
+        return;
+      }
+      pollDraft = checked.draft;
+    }
+    if (!bodyText && !pollDraft) {
+      setFormError('Write something first');
+      return;
+    }
+    if (bodyText.length < 4 && !pollDraft) {
+      setFormError('Write a little more before posting.');
+      return;
+    }
+    if (bodyText.length > 800) {
+      setFormError('Posts can be at most 800 characters.');
+      return;
+    }
+
+    submitLock.current = true;
+    setSubmitting(true);
+    try {
+      let mediaUrl: string | null = null;
+      if (imageFile) {
+        const compressed = await compressImage(imageFile);
+        mediaUrl = await uploadCampusMedia(compressed, 'image', currentUser.uid);
+      }
+      if (!live.current) return;
+      await createConfession(currentUser, category, bodyText, postAs, mediaUrl, pollDraft, audience);
+      if (!live.current) return;
+      setCreateOpen(false);
+      resetComposer();
+      setBannerNote(
+        postAs === 'anonymous'
+          ? 'Whisper posted. It leaves the feed after 7 days.'
+          : pollDraft
+            ? 'Poll is live. One vote per student, counted for everyone.'
+            : 'Posted to Pulse with your name.'
+      );
+      window.setTimeout(() => setBannerNote(null), 5000);
+      loadMySubmissions();
+    } catch (err) {
+      if (live.current) setFormError(err instanceof Error ? err.message : 'Could not publish post.');
+    } finally {
+      submitLock.current = false;
+      if (live.current) setSubmitting(false);
+    }
+  };
+
+  const handleReport = async () => {
+    if (!reportTarget || actionLocks.current.has('report') || myPostIds.has(reportTarget.id)) return;
+    actionLocks.current.add('report'); setReportError(null);
+    setReporting(true);
+    setBannerError(null);
+    try {
+      await reportCampusPost(reportTarget.id, reportReason);
+      if (!live.current) return;
+      setReportedIds((prev) => ({ ...prev, [reportTarget.id]: true }));
+      setReportTarget(null);
+      setBannerNote('Report sent. A moderator will look at it.');
+      window.setTimeout(() => setBannerNote(null), 5000);
+    } catch (err) {
+      if (live.current) setReportError('Could not send report. Please try again.');
+    } finally {
+      actionLocks.current.delete('report');
+      if (live.current) setReporting(false);
+    }
+  };
+
+  const handleRevealAuthor = async (postId: string) => {
+    const reason = revealReasons[postId];
+    if (!canUnmaskAuthor || !reason || actionLocks.current.has('reveal')) return;
+    actionLocks.current.add('reveal');
+    setMenuError(null);
+    setRevealingAuthorId(postId);
+    try {
+      const author = await fetchConfessionAuthor(postId, reason);
+      if (!live.current) return;
+      setRevealedAuthors((prev) => ({ ...prev, [postId]: author }));
+    } catch (err) {
+      if (!live.current) return;
+      setMenuError('Could not look up author. Check your permission and try again.');
+    } finally {
+      actionLocks.current.delete('reveal');
+      if (!live.current) return;
+      setRevealingAuthorId(null);
+    }
+  };
+
+  /**
+   * Double-tap to like, the way Instagram, X and Threads behave.
+   *
+   * This hook lives here — once, at the top level — rather than inside the card
+   * renderer. That renderer runs inside a `.map()` and returns early for whisper
+   * and shoutout cards, so a hook in there would change the hook count between
+   * posts and between renders. The card tells us which post was tapped and we
+   * decide here whether that post may be liked.
+   */
+  // The post id travels on the tapped element itself (`data-double-tap-target`),
+  // so nothing here depends on state having flushed between the two taps.
+  const doubleTap = useDoubleTap({
+    canFire: (postId) => {
+      if (!postId) return false;
+      // Look the post up in the same list the feed renders from, not in
+      // `mySubmissions` — that only holds the viewer's own posts.
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target || target.status !== 'approved' || target.upvotedByMe) return false;
+      return !myPostIds.has(target.id);
+    },
+    onDoubleTap: (postId) => {
+      if (!postId) return;
+      const target = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+      if (!target) return;
+      void handleUpvote(target);
+    },
+  });
+
+  const handleUpvote = async (post: CampusConfession) => {
+    if (post.status !== 'approved' || actionLocks.current.has('like')) return;
+    actionLocks.current.add('like');
+    setBannerError(null);
+    setUpvotingId(post.id);
+    try {
+      const { toggleConfessionUpvote } = await import('../services/supabaseService');
+      const { upvoted, upvoteCount } = await toggleConfessionUpvote(post.id);
+      if (!live.current) return;
+      onPostUpvoteChange?.(post.id, upvoted, upvoteCount);
+      setMySubmissions((prev) =>
+        prev.map((p) => (p.id === post.id ? { ...p, upvotedByMe: upvoted, upvoteCount } : p))
+      );
+    } catch (err) {
+      if (!live.current) return;
+      setBannerError(err instanceof Error ? err.message : 'Could not update like.');
+    } finally {
+      actionLocks.current.delete('like');
+      if (!live.current) return;
+      setUpvotingId(null);
+    }
+  };
+
+  const handleReview = async (postId: string, decision: 'approve' | 'remove') => {
+    if (!canModerateGist || actionLocks.current.has('review')) return;
+    actionLocks.current.add('review');
+    setBannerError(null);
+    try {
+      await reviewCampusPost(postId, decision);
+      if (!live.current) return;
+      setReports((prev) => prev.filter((r) => r.postId !== postId));
+      setBannerNote(decision === 'approve' ? 'Post restored to Campus.' : 'Post removed from Campus.');
+      window.setTimeout(() => setBannerNote(null), 4000);
+    } catch (err) {
+      if (!live.current) return;
+      setBannerError(err instanceof Error ? err.message : 'Could not review post.');
+    } finally { actionLocks.current.delete('review'); }
+  };
+
+  const handleDelete = async (postId: string) => {
+    if (!isAdmin || actionLocks.current.has('delete')) return;
+    actionLocks.current.add('delete');
+    setMenuError(null);
+    setDeletingId(postId);
+    try {
+      await deleteConfession(postId);
+      if (!live.current) return;
+      setRemovedIds(prev => new Set(prev).add(postId));
+      setMySubmissions((prev) => prev.filter((item) => item.id !== postId));
+      setConfirmDeleteId(null);
+      setMenuPost(null);
+    } catch (err) {
+      if (!live.current) return;
+      setMenuError('Could not delete this post. It may be gone or you may not have permission.');
+    } finally {
+      actionLocks.current.delete('delete');
+      if (!live.current) return;
+      setDeletingId(null);
+    }
+  };
+
+  const [shareTarget, setShareTarget] = useState<CampusConfession | null>(null);
+  const handleShare = (post: CampusConfession) => {
+    haptic('light');
+    setShareTarget(post);
+  };
+
+  const castLegacyVote = (postId: string, optionIndex: number) => {
+    haptic('selection');
+    setLegacyVotes((prev) => {
+      const next = { ...prev, [postId]: optionIndex };
+      try {
+        localStorage.setItem(LEGACY_VOTE_KEY, JSON.stringify(next));
+      } catch {
+        // Legacy fallback only; keep it in memory when storage is unavailable.
+      }
+      return next;
+    });
+  };
+
+  const handleVote = async (post: CampusConfession, poll: PostPoll, optionIndex: number) => {
+    if (shouldShowPollResults(poll) || actionLocks.current.has('vote')) return;
+    actionLocks.current.add('vote');
+    haptic('selection');
+    setBannerError(null);
+    setVotingPollKey(`${post.id}:${optionIndex}`);
+    // Optimistic fill so the bar animates immediately; replaced by server tally.
+    const optimisticCounts = poll.counts.map((n, i) => n + (i === optionIndex ? 1 : 0));
+    setPollPatches((prev) => ({
+      ...prev,
+      [post.id]: {
+        ...poll,
+        counts: optimisticCounts,
+        totalVotes: poll.totalVotes + 1,
+        myVote: optionIndex,
+      },
+    }));
+    try {
+      const confirmed = await voteOnPostPoll(post, optionIndex);
+      if (!live.current) return;
+      setPollPatches((prev) => ({ ...prev, [post.id]: confirmed }));
+      setMySubmissions((prev) =>
+        prev.map((p) => (p.id === post.id ? { ...p, poll: confirmed } : p))
+      );
+    } catch (err) {
+      if (!live.current) return;
+      setPollPatches((prev) => {
+        const next = { ...prev };
+        delete next[post.id];
+        return next;
+      });
+      setBannerError(err instanceof Error ? err.message : 'Could not record your vote.');
+    } finally {
+      actionLocks.current.delete('vote');
+      if (!live.current) return;
+      setVotingPollKey(null);
+    }
+  };
+
+  const reportCountFor = (postId: string) => reports.filter((r) => r.postId === postId).length;
+
+  const renderPollBody = (post: CampusConfession, poll: PostPoll, caption: string) => {
+    const showResults = shouldShowPollResults(poll);
+    const total = poll.totalVotes;
+    const top = Math.max(0, ...poll.counts);
+    const timeLeft = formatPollTimeLeft(poll.endsAt);
+    return (
+      <div className="mt-3">
+        {caption &&
+          (onOpenPost && hideScopeSwitcher ? (
+            <button
+              type="button"
+              onClick={() => openPostDetail(post.id)}
+              aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
+              className="gx-post-body mb-2.5 block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[15px] leading-[1.45] text-ink"
+            >
+              {caption}
+            </button>
+          ) : (
+            <p className="gx-post-body mb-2.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
+              {caption}
+            </p>
+          ))}
+        {/* Skipped when the caption already asks the same thing, which would
+            otherwise print the question twice. */}
+        {samePollWording(caption, poll.question) ? null : onOpenPost && hideScopeSwitcher ? (
+          <button
+            type="button"
+            onClick={() => openPostDetail(post.id)}
+            aria-label={`Open poll: ${poll.question}`}
+            className="block min-h-[44px] w-full text-left text-[15px] font-semibold leading-snug text-ink"
+          >
+            {poll.question}
+          </button>
         ) : (
-          <div className="space-y-3">
-            {filtered.map((post) => (
-              <button key={post.id} type="button" onClick={() => { haptic('light'); onOpenPost?.(post.id); }} className="block w-full rounded-[22px] bg-surface p-4 text-left ring-[0.5px] ring-line hover:bg-sunken/40">
-                <div className="flex items-start gap-3">
-                  <UserAvatar name={post.postAs === 'anonymous' ? 'Anonymous' : post.authorName || 'GSU Student'} size="md" fallbackClassName="bg-sunken text-ink-2" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[15px] font-semibold text-ink">{post.postAs === 'anonymous' ? 'Anonymous' : post.authorName || 'GSU Student'}</span>
-                      <span className="shrink-0 text-[12px] text-ink-3">{formatShortTime(post.createdAt)}</span>
-                    </div>
-                    {post.text && <p className="mt-2 line-clamp-5 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">{post.text}</p>}
-                    {post.poll?.question && (
-                      <div className="mt-2 rounded-2xl bg-sunken px-3 py-2.5">
-                        <p className="text-[14px] font-bold text-ink">{post.poll.question}</p>
-                        <p className="mt-0.5 text-[12px] text-ink-2">{post.poll.options?.length ?? 0} options · tap to vote</p>
-                      </div>
-                    )}
-                    <div className="mt-3 flex items-center gap-4 text-[13px] text-ink-2">
-                      <span className="inline-flex items-center gap-1.5"><Heart className="h-4 w-4" />{post.upvotes ?? 0}</span>
-                      <span className="inline-flex items-center gap-1.5"><MessageCircle className="h-4 w-4" />{post.commentCount ?? 0}</span>
-                    </div>
-                  </div>
-                </div>
+          <p className="text-[15px] font-semibold leading-snug text-ink">
+            {poll.question}
+          </p>
+        )}
+        <div className="mt-3 space-y-2">
+          {poll.options.map((option, index) => {
+            const votes = poll.counts[index] ?? 0;
+            const pct = total > 0 ? Math.round((votes / total) * 100) : 0;
+            const chosen = poll.myVote === index;
+            const busy = votingPollKey === `${post.id}:${index}`;
+            return (
+              <button
+                key={`${post.id}-opt-${index}`}
+                type="button"
+                disabled={showResults || Boolean(votingPollKey)}
+                onClick={() => void handleVote(post, poll, index)}
+                aria-pressed={chosen}
+                aria-label={
+                  showResults
+                    ? `${option}: ${pct}% (${votes} ${votes === 1 ? 'vote' : 'votes'})${chosen ? ', your vote' : ''}`
+                    : `Vote for ${option}`
+                }
+                className={`gx-press relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[14px] px-3.5 text-left text-[15px] font-medium text-ink ${
+                  showResults ? 'cursor-default bg-fill' : 'bg-fill hover:ring-1 hover:ring-brand/40'
+                }`}
+              >
+                {showResults && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 rounded-[14px] bg-tint-bg transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none"
+                    style={{
+                      width: `${pct}%`,
+                      background: chosen ? 'var(--tint-bg)' : 'rgba(120,120,128,0.14)',
+                      boxShadow: chosen ? 'inset 0 0 0 1.5px var(--tint-2)' : 'none',
+                    }}
+                  />
+                )}
+                <span className={`relative flex-1 truncate pr-2 ${chosen ? 'font-bold' : 'font-medium'}`}>{option}</span>
+                {showResults ? (
+                  <span className="relative flex items-center gap-1 pl-2 font-semibold tabular-nums">
+                    {chosen && <Check className="h-4 w-4 text-brand-strong" strokeWidth={3} aria-hidden="true" />}
+                    {pct}%
+                  </span>
+                ) : (
+                  busy && <span className="relative text-[12px] text-ink-muted">Voting…</span>
+                )}
               </button>
-            ))}
+            );
+          })}
+        </div>
+        <p className="mt-2.5 px-1 text-[12px] text-ink-2 tabular-nums" aria-live="polite">
+          {pluralise(total, 'vote', 'votes', 'No votes yet')}
+          {timeLeft ? ` · ${timeLeft}` : ''}
+          {showResults
+            ? ` · ${poll.myVote !== null ? 'You voted' : 'Final results'}`
+            : ' · Results show after you vote'}
+        </p>
+      </div>
+    );
+  };
+
+  const renderPost = (post: CampusConfession, options: { detail?: boolean } = {}) => {
+    const upvoteCount = post.upvoteCount || 0;
+    const hasUpvoted = Boolean(post.upvotedByMe);
+    const revealedAuthor = revealedAuthors[post.id];
+    const authorChecked = Object.prototype.hasOwnProperty.call(revealedAuthors, post.id);
+    const isAnonymous = post.postAs !== 'named';
+    const isMine = myPostIds.has(post.id);
+    const comments = isAnonymous
+      ? commentCounts[post.id] || 0
+      : replyCounts?.[post.id] ?? localReplyCounts[post.id] ?? 0;
+    const serverPoll = pollPatches[post.id] ?? post.poll ?? null;
+    const legacyPoll = !serverPoll ? parseLegacyPoll(post.text) : null;
+    const authorProfile =
+      !isAnonymous && post.authorName ? authorsByName.get(normalizeName(post.authorName)) : undefined;
+    const isWhisperCard = isAnonymous && (hideScopeSwitcher || room === 'anonymous') && !options.detail;
+    const isShoutout =
+      !hideScopeSwitcher &&
+      !isAnonymous &&
+      post.category === 'Shoutout' &&
+      !serverPoll &&
+      !legacyPoll &&
+      !postMedia[post.id] &&
+      !options.detail;
+    const hue = whisperHue(post.id);
+    const daysLeft = whisperDaysLeft(post);
+    const deptLabel = post.authorDepartment || authorProfile?.department || post.category;
+
+    const menuButton = (
+      <button
+        type="button"
+        onClick={() => { setMenuError(null); setMenuPost(post); }}
+        aria-label="Options for this post"
+        className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${
+          isWhisperCard || isShoutout ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-ink-muted hover:bg-sunken hover:text-ink'
+        }`}
+      >
+        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+      </button>
+    );
+
+    const reportBadge =
+      reportCountFor(post.id) > 0 ? (
+        <span
+          className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
+            isWhisperCard || isShoutout ? 'bg-white/15 text-white' : 'bg-warn-bg text-warn'
+          }`}
+        >
+          <Flag className="h-3 w-3" aria-hidden="true" />
+          {reportCountFor(post.id)}
+        </span>
+      ) : null;
+
+    const moderationFooter = (
+      <>
+        {canUnmaskAuthor && isAnonymous && authorChecked && options.detail && (
+          <div className="mx-4 mb-4 rounded-[14px] border border-line bg-sunken px-3 py-2 text-[12px] text-ink-soft">
+            {revealedAuthor ? (
+              <span>
+                <span className="font-semibold">Author (audit):</span> {revealedAuthor.fullName} ·{' '}
+                <span className="font-mono">{revealedAuthor.idNumber}</span> · {revealedAuthor.department}
+              </span>
+            ) : (
+              <span>Author record is unavailable.</span>
+            )}
           </div>
         )}
-      </section>
 
-      {/* Composer sheet */}
-      <GlassSheet open={composerOpen} onClose={() => setComposerOpen(false)} title="New confession" subtitle="Share anonymously or as yourself.">
-        <div className="space-y-3">
-          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What's on your mind?" rows={5} className="w-full rounded-2xl bg-sunken p-3 text-[15px] text-ink outline-none placeholder:text-ink-3" />
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setAnon((a) => !a)} className={`min-h-[44px] rounded-full px-4 text-[13px] font-semibold ${anon ? 'bg-brand-soft text-brand-ink' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'}`}>
-              {anon ? 'Anonymous' : 'Named'}
-            </button>
-            <Button onClick={() => { haptic('light'); setComposerOpen(false); setDraft(''); }}>Post</Button>
+        {canReadUnmaskLog &&
+          isAnonymous &&
+          (viewMode === 'reported' || (options.detail && lookupsFor(post.id).length > 0)) && (
+          <div className="mx-4 mb-3 rounded-[12px] border border-line bg-sunken px-3 py-2 text-[12px] leading-snug text-ink-soft">
+            {lookupsFor(post.id).length > 0 ? (
+              <span>
+                <span className="font-semibold">Author already looked up:</span>{' '}
+                {lookupsFor(post.id)
+                  .map(
+                    (row) =>
+                      `${row.reviewer_name} · ${SAFETY_REASON_LABELS[row.reason] || row.reason} · ${new Date(
+                        row.accessed_at
+                      ).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+                  )
+                  .join(' — ')}
+              </span>
+            ) : (
+              <span>No one has looked up this author yet.</span>
+            )}
           </div>
-          <button type="button" onClick={() => setPollOpen((p) => !p)} className="text-[13px] font-semibold text-brand">{pollOpen ? 'Remove poll' : 'Add a poll'}</button>
-          {pollOpen && (
-            <div className="space-y-2 rounded-2xl bg-sunken p-3">
-              <input placeholder="Poll question" className="w-full rounded-xl bg-surface px-3 py-2 text-[14px] text-ink outline-none" />
-              <input placeholder="Option 1" className="w-full rounded-xl bg-surface px-3 py-2 text-[14px] text-ink outline-none" />
-              <input placeholder="Option 2" className="w-full rounded-xl bg-surface px-3 py-2 text-[14px] text-ink outline-none" />
+        )}
+      </>
+    );
+
+    const commentsBlock = (
+      <>
+        {LAUNCH_SCOPE.anonymousComments && !options.detail && post.status === 'approved' && comments > 0 && (
+          <button
+            type="button"
+            onClick={() => setDetailPostId(post.id)}
+            className={`flex min-h-[44px] w-full items-center px-4 text-left text-[13px] font-semibold ${
+              isWhisperCard
+                ? 'text-white/75 hover:text-white'
+                : isShoutout
+                  ? 'text-white/90 hover:text-white'
+                  : 'border-t border-line/60 text-brand-strong'
+            }`}
+          >
+            View {comments} {comments === 1 ? 'comment' : 'comments'}
+          </button>
+        )}
+        {LAUNCH_SCOPE.anonymousComments && options.detail && post.status === 'approved' && (
+          <div className="px-4 pb-4">
+            <AnonymousComments postId={post.id} />
+          </div>
+        )}
+      </>
+    );
+
+    if (isWhisperCard) {
+      return (
+        <article
+          key={post.id}
+          data-pulse-whisper={post.id}
+          className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#1c2220,#101412)] p-4 text-white`}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-[30px] -top-[30px] h-[120px] w-[120px] rounded-full bg-[radial-gradient(circle,rgba(175,82,222,0.5),transparent_70%)]"
+          />
+          <div className="relative z-[1] flex items-center gap-2">
+            <EyeOff className="h-[18px] w-[18px] shrink-0 text-white/85" aria-hidden="true" />
+            <span className="shrink-0 text-[15px] font-bold">Whisper{isMine ? ' · you' : ''}</span>
+            <span className="min-w-0 truncate text-[12px] text-white/60">
+              · anonymous · {formatShortTime(post.createdAt)}
+            </span>
+            <span className="ml-auto">{menuButton}</span>
+          </div>
+
+          {/* type-allow: whisper-quote */}
+          <p className="gx-post-body relative z-[1] mb-1 mt-3 whitespace-pre-wrap break-words font-serif text-[21px] leading-[1.28] text-white">
+            “{post.text}”
+          </p>
+
+          {postMedia[post.id] && (
+            <div className="relative z-[1]">
+              <DataSaverImg
+                src={postMedia[post.id]}
+                displayWidth={480}
+                alt="Attached to whisper"
+                className="mt-2 max-h-80 w-full rounded-[16px] object-cover"
+              />
+            </div>
+          )}
+
+          <div className="relative z-[1]">
+            {post.status === 'approved' ? (
+              <PostActionsBar
+                uid={currentUser.uid}
+                postId={post.id}
+                replyCount={comments}
+                likeCount={upvoteCount}
+                liked={hasUpvoted}
+                likeBusy={upvotingId === post.id}
+                onToggleLike={() => void handleUpvote(post)}
+                onOpenReplies={() => openPostDetail(post.id)}
+                onShare={() => void handleShare(post)}
+                onToast={showToastNote}
+                showReplies={LAUNCH_SCOPE.anonymousComments}
+                zeroReplyLabel="Reply"
+                dark
+                likeAriaLabel={hasUpvoted ? 'Remove heat' : 'Add heat'}
+              />
+            ) : (
+              <p className="mt-2 text-[12px] text-white/70">
+                {post.status === 'hidden' ? 'Under moderator review' : 'Removed by a moderator'}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {reportBadge}
+              <span className="text-[12px] text-white/55">
+                {post.category}
+                {daysLeft !== null && ` · ${daysLeft === 0 ? 'leaves today' : `${daysLeft}d left`}`}
+              </span>
+            </div>
+          </div>
+          {commentsBlock}
+          {moderationFooter}
+        </article>
+      );
+    }
+
+    // Final §7.1 Pulse signed post: full-bleed surface row separated by hairlines.
+    if (hideScopeSwitcher && !isAnonymous && room !== 'anonymous') {
+      const levelText = authorProfile?.level
+        ? authorProfile.level.replace(/level/i, '').trim()
+        : '';
+      const levelLabel =
+        levelText && /^\d{3}/.test(levelText) ? `${levelText.slice(0, 3)}L` : levelText;
+      return (
+        <article
+          key={post.id}
+          data-pulse-post={post.id}
+          className="border-b-[0.5px] border-line bg-surface px-4 pb-1.5 pt-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <UserAvatar
+              name={post.authorName || 'GSU Student'}
+              photoURL={authorProfile?.photoURL}
+              avatarId={authorProfile?.avatarId}
+              size="lg"
+              roundedClass="rounded-full"
+              fallbackClassName={avatarGradientClass(post.authorName || post.id)}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
+                  {post.authorName || 'GSU Student'}
+                </p>
+                {authorProfile && <RoleBadge role={authorProfile.role} />}
+                {!authorProfile && post.category !== 'Campus Gist' && (
+                  <span className="rounded-full bg-tint-bg px-2 py-0.5 text-[11px] font-semibold text-brand">
+                    {post.category}
+                  </span>
+                )}
+                {/* Final §7.1 / prototype: the time sits at the trailing edge of
+                    the name row; the dept · level line stays below it. */}
+                <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
+                  {formatShortTime(post.createdAt)}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[13px] text-ink-2">
+                {[deptLabel, levelLabel].filter(Boolean).join(' · ')}
+                {post.status !== 'approved' && (
+                  <span className="ml-1 font-semibold text-warn">
+                    · {post.status === 'hidden' ? 'under review' : post.status}
+                  </span>
+                )}
+              </p>
+            </div>
+            {menuButton}
+          </div>
+
+          <div className="mt-2">
+            {serverPoll ? (
+              renderPollBody(post, serverPoll, post.text)
+            ) : legacyPoll ? (
+              <div className="space-y-2">
+                <p className="text-[16px] font-semibold leading-snug text-ink">{legacyPoll.poll.q}</p>
+                {legacyPoll.poll.o.map((option, index) => {
+                  const selected = legacyVotes[post.id] === index;
+                  return (
+                    <button
+                      key={`${post.id}-legacy-${index}`}
+                      type="button"
+                      onClick={() => castLegacyVote(post.id, index)}
+                      aria-pressed={selected}
+                      className={`gx-press flex min-h-[44px] w-full items-center justify-between gap-2 rounded-[12px] px-3 text-left text-[15px] font-medium ${
+                        selected ? 'bg-brand/20 text-ink' : 'bg-fill text-ink'
+                      }`}
+                    >
+                      <span className="truncate">{option}</span>
+                      {selected && <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+                {legacyPoll.caption && (
+                  <button
+                    type="button"
+                    onClick={() => openPostDetail(post.id)}
+                    className="block min-h-[44px] w-full text-left text-[16px] leading-[1.38] text-ink"
+                  >
+                    {legacyPoll.caption}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openPostDetail(post.id)}
+                aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
+                className="gx-post-body line-clamp-5 block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[16px] leading-[1.38] text-ink"
+              >
+                {post.text}
+              </button>
+            )}
+          </div>
+
+          {/* The photo is deliberately not a link. On Instagram, X and Threads a
+              photo's single tap does nothing precisely so a double tap can like
+              it; here it used to open the post, which navigated away on the
+              first tap and made the double tap impossible to perform. The
+              caption and the comment count still open the post. */}
+          {postMedia[post.id] && (
+            <div
+              className="relative mt-2.5 overflow-hidden rounded-[18px]"
+              ref={doubleTap.surfaceRef}
+              onPointerOver={doubleTap.onSurfacePointerDown}
+              onPointerDown={doubleTap.onSurfacePointerDown}
+              data-double-tap-target={post.id}
+            >
+              <DataSaverImg
+                src={postMedia[post.id]}
+                displayWidth={640}
+                alt="Photo attached to this post"
+                className="aspect-[4/3] w-full object-cover"
+              />
+              <DoubleTapHeart
+                visible={doubleTap.heartVisible}
+                burstKey={doubleTap.burstKey}
+                alreadyLiked={hasUpvoted}
+              />
+            </div>
+          )}
+
+          {post.status === 'approved' ? (
+            <PostActionsBar
+              uid={currentUser.uid}
+              postId={post.id}
+              replyCount={comments}
+              likeCount={upvoteCount}
+              liked={hasUpvoted}
+              likeBusy={upvotingId === post.id}
+              onToggleLike={() => void handleUpvote(post)}
+              onOpenReplies={() => openPostDetail(post.id)}
+              onShare={() => void handleShare(post)}
+              onToast={showToastNote}
+            />
+          ) : (
+            <p className="flex min-h-[44px] items-center gap-1.5 text-[12px] text-ink-3">
+              <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+              {post.status === 'hidden'
+                ? 'Hidden after reports until a moderator reviews it'
+                : 'Removed by a moderator'}
+            </p>
+          )}
+          {reportBadge}
+          {moderationFooter}
+        </article>
+      );
+    }
+
+    if (isShoutout) {
+      const firstName = (post.authorName || 'a classmate').trim().split(/\s+/)[0];
+      return (
+        <article
+          key={post.id}
+          className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br p-5 text-white shadow-card ${SHOUT_THEMES[hue % SHOUT_THEMES.length]}`}
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15" />
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
+              <UserAvatar
+                name={post.authorName || 'GSU Student'}
+                photoURL={authorProfile?.photoURL}
+                avatarId={authorProfile?.avatarId}
+                size="xs"
+                roundedClass="rounded-full"
+                fallbackClassName="bg-white/25 text-white"
+              />
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">Shoutout from {firstName}</span>
+            </span>
+            {menuButton}
+          </div>
+          <p className="gx-post-body relative mt-3 whitespace-pre-wrap break-words font-display text-[22px] font-bold leading-[1.2] tracking-[-0.02em]">
+            {post.text}
+          </p>
+          <div className="relative mt-4 flex items-center gap-2">
+            {post.status === 'approved' && (
+              <>
+                <button
+                  type="button"
+                  disabled={upvotingId === post.id}
+                  onClick={() => void handleUpvote(post)}
+                  aria-pressed={hasUpvoted}
+                  className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold tabular-nums ${
+                    hasUpvoted ? 'bg-white text-[#143024]' : 'bg-black/20 text-white hover:bg-black/30'
+                  }`}
+                >
+                  <Heart className={`h-4 w-4 ${hasUpvoted ? 'fill-current' : ''}`} aria-hidden="true" />
+                  {upvoteCount > 0 ? upvoteCount : 'Cheer'}
+                </button>
+                {LAUNCH_SCOPE.anonymousComments && (
+                  <button
+                    type="button"
+                    onClick={() => setDetailPostId(post.id)}
+                    className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-black/20 px-4 text-[14px] font-semibold tabular-nums text-white hover:bg-black/30"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    {comments > 0 ? comments : 'Reply'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleShare(post)}
+                  aria-label="Share shoutout"
+                  className="gx-press grid h-11 w-11 place-items-center rounded-full text-white/90 hover:bg-black/20"
+                >
+                  <Send className="h-[18px] w-[18px]" aria-hidden="true" />
+                </button>
+              </>
+            )}
+            {reportBadge}
+          </div>
+          {commentsBlock}
+          {moderationFooter}
+        </article>
+      );
+    }
+
+    return (
+      <article
+        key={post.id}
+        className={`relative overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
+      >
+        <DoubleTapHeart
+          visible={doubleTap.heartVisible}
+          burstKey={doubleTap.burstKey}
+          alreadyLiked={Boolean(post.upvotedByMe)}
+        />
+        <div className="flex items-center gap-3 px-4 pt-4">
+          {isAnonymous ? (
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken text-ink-muted" aria-hidden="true">
+              <EyeOff className="h-[18px] w-[18px]" />
+            </span>
+          ) : (
+            <UserAvatar
+              name={post.authorName || 'GSU Student'}
+              photoURL={authorProfile?.photoURL}
+              avatarId={authorProfile?.avatarId}
+              size="lg"
+              roundedClass="rounded-full"
+              fallbackClassName={avatarGradientClass(post.authorName || post.id)}
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="truncate text-[15.5px] font-semibold leading-tight text-ink">
+                {isAnonymous ? `Anonymous GSU Student${isMine ? ' (you)' : ''}` : post.authorName || 'GSU Student'}
+              </p>
+              {!isAnonymous && authorProfile && <RoleBadge role={authorProfile.role} />}
+              {!isAnonymous && !authorProfile && post.category !== 'Campus Gist' && (
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand-ink">
+                  {post.category}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 truncate text-[13px] text-ink-3">
+              {isAnonymous ? post.category : deptLabel} · {formatShortTime(post.createdAt)}
+              {post.status !== 'approved' && (
+                <span className="ml-1 font-semibold text-warn">
+                  · {post.status === 'hidden' ? 'under review' : post.status}
+                </span>
+              )}
+            </p>
+          </div>
+          {menuButton}
+        </div>
+
+        <div className="px-4 pb-2">
+          {serverPoll ? (
+            renderPollBody(post, serverPoll, post.text)
+          ) : legacyPoll ? (
+            <div className="mt-3 space-y-2.5">
+              <p className="font-display text-[19px] font-bold leading-snug tracking-[-0.02em] text-ink">
+                {legacyPoll.poll.q}
+              </p>
+              <div className="space-y-1.5">
+                {legacyPoll.poll.o.map((option, index) => {
+                  const selected = legacyVotes[post.id] === index;
+                  return (
+                    <button
+                      key={`${post.id}-legacy-${index}`}
+                      type="button"
+                      onClick={() => castLegacyVote(post.id, index)}
+                      aria-pressed={selected}
+                      className={`gx-press flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl border px-4 text-left text-[14px] font-semibold ${
+                        selected ? 'border-brand bg-brand-subtle text-brand-ink' : 'border-line bg-sunken text-ink-soft'
+                      }`}
+                    >
+                      <span className="truncate">{option}</span>
+                      {selected && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[12px] text-ink-muted">Earlier poll format · your choice is saved on this device.</p>
+              {legacyPoll.caption && (
+                <p className="gx-post-body whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
+                  {legacyPoll.caption}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="gx-post-body mt-3 whitespace-pre-wrap break-words text-[16px] leading-[1.45] text-ink">
+              {post.text}
+            </p>
+          )}
+
+          {isAnonymous && (
+            <p className="mt-2 text-[12px] text-ink-muted">
+              Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup.
+            </p>
+          )}
+        </div>
+
+        {postMedia[post.id] && (
+          <div
+            className="mt-1"
+            ref={doubleTap.surfaceRef}
+            onPointerOver={doubleTap.onSurfacePointerDown}
+            onPointerDown={doubleTap.onSurfacePointerDown}
+            data-double-tap-target={post.id}
+          >
+            <DataSaverImg
+              src={postMedia[post.id]}
+              displayWidth={640}
+              alt="Attached to campus post"
+              className="aspect-[4/3] w-full object-cover"
+            />
+          </div>
+        )}
+
+        <div className="flex items-center gap-1 px-2 py-1.5">
+          {post.status === 'approved' ? (
+            <button
+              type="button"
+              disabled={upvotingId === post.id}
+              onClick={() => void handleUpvote(post)}
+              aria-pressed={hasUpvoted}
+              aria-label={hasUpvoted ? 'Unlike post' : 'Like post'}
+              className="gx-press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold tabular-nums hover:bg-sunken"
+            >
+              {room === 'all' ? (
+                <ThumbsUp className={`h-[20px] w-[20px] ${hasUpvoted ? 'fill-brand text-brand' : 'text-ink-2'}`} aria-hidden="true" />
+              ) : (
+                <Heart
+                  className={`h-[22px] w-[22px] ${hasUpvoted ? 'fill-coral text-coral' : 'text-ink-2'}`}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              )}
+              <span className={hasUpvoted ? 'text-coral-ink' : 'text-ink-2'}>
+                {upvoteCount > 0 ? upvoteCount : 'Like'}
+              </span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 text-[12px] text-ink-muted">
+              <ShieldCheck className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
+              {post.status === 'hidden' ? 'Hidden after reports until a moderator reviews it' : 'Removed by a moderator'}
+            </span>
+          )}
+
+          {LAUNCH_SCOPE.anonymousComments && post.status === 'approved' && (
+            <button
+              type="button"
+              onClick={() => setDetailPostId(post.id)}
+              aria-label="Comments"
+              className="gx-press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold tabular-nums text-ink-2 hover:bg-sunken"
+            >
+              <MessageCircle className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+              {comments > 0 ? comments : 'Comment'}
+            </button>
+          )}
+
+          {post.status === 'approved' && (
+            <button
+              type="button"
+              onClick={() => void handleShare(post)}
+              aria-label="Share post"
+              className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-sunken"
+            >
+              <Send className="h-[20px] w-[20px]" strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+
+          {reportBadge}
+        </div>
+
+        {commentsBlock}
+        {moderationFooter}
+      </article>
+    );
+  };
+
+  // One read answers "has anyone already identified this author?" for every card
+  // in the reported queue, instead of a request per report.
+  useEffect(() => {
+    if (!canReadUnmaskLog) return;
+    let active = true;
+    fetchUnmaskLog(200)
+      .then((rows) => {
+        if (active) setUnmaskLog(rows);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [canReadUnmaskLog]);
+
+  const lookupsFor = (postId: string) => unmaskLog.filter((row) => row.confession_id === postId);
+
+  const openComposer = () => {
+    haptic('light');
+    resetComposer();
+    const intent = composeIntentRef.current;
+    composeIntentRef.current = null;
+    if (intent) {
+      setCategory(intent.category);
+      setPostAs(intent.postAs);
+      if (intent.poll && intent.postAs !== 'anonymous') setPollOpen(true);
+    } else {
+      // Whispers always composes anonymously; the Pulse (and combined-feed)
+      // trigger promises "posted with your name", so never default it to anonymous.
+      setPostAs(room === 'anonymous' ? 'anonymous' : 'named');
+      if (room !== 'all') setCategory(room === 'named' ? 'Campus Gist' : 'Confession');
+    }
+    setCreateOpen(true);
+  };
+
+  const handledIntentIdRef = useRef(0);
+  useEffect(() => {
+    if (!composeIntent || composeIntent.id === handledIntentIdRef.current) return;
+    if (!intentMatchesRoom(composeIntent)) return;
+    handledIntentIdRef.current = composeIntent.id;
+    openComposer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composeIntent, intentMatchesRoom]);
+
+  // Bug B fix: every composer label follows how the post will actually publish.
+  // Pulse rooms lock the identity (For you / My dept = signed, Whispers =
+  // anonymous), so Create → Whisper can never present named-post copy.
+  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'you';
+  const composerCopy =
+    postAs === 'anonymous'
+      ? {
+          title: 'New whisper',
+          subtitle:
+            'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
+          placeholder: 'Whisper something honest — no names, harassment, or personal details…',
+          submit: 'Whisper',
+        }
+      : pollOpen
+        ? {
+            title: 'New poll',
+            subtitle: 'One vote per student, counted on the server. Results appear after you vote.',
+            placeholder: 'Add a caption or context for your poll (optional)…',
+            submit: 'Post poll',
+          }
+        : {
+            title: 'New post',
+            subtitle: `Signed as ${currentUser.fullName} · ${currentUser.department || 'GSU'}. Stays on Pulse and on your profile.`,
+            placeholder: "What's happening on campus?",
+            submit: 'Post',
+          };
+  const composerMaxLength = postAs === 'anonymous' ? 200 : 280;
+
+  const viewSegments: { key: ConfessionViewMode; label: string }[] = [
+    { key: 'feed', label: 'Feed' },
+    { key: 'mine', label: 'My posts' },
+    ...(canModerateGist ? [{ key: 'reported' as ConfessionViewMode, label: 'Reported' }] : []),
+  ];
+
+  // The shell owns 16px content gutters. Only the named Pulse timeline bleeds
+  // through them; official/event inserts remain inset and Whispers keep cards.
+  const fullBleedFeed = hideScopeSwitcher && room !== 'anonymous';
+  const renderFeedSlot = (index: number) => {
+    const content = feedSlot?.(index);
+    return content ? <div className={fullBleedFeed ? 'px-4 py-3' : undefined}>{content}</div> : null;
+  };
+
+  return (
+    <div className="space-y-3">
+      {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
+
+      {/* Final §7.1 `.compose` row under the segment for both Pulse & Whispers. */}
+      {viewMode === 'feed' && (
+        <div className="flex min-h-[58px] w-full items-center gap-1 rounded-full bg-surface px-1.5 py-1 ring-[0.5px] ring-line">
+          <button type="button" aria-label={onOpenOwnProfile ? "Open your profile" : "Open composer"} onClick={onOpenOwnProfile ?? openComposer} className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[34px] !w-[34px]" />
+          </button>
+          <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full text-left">
+            <span className="min-w-0 flex-1 text-[16px] [line-height:normal] text-ink-2">
+              {room === 'anonymous' ? 'Whisper something anonymously…' : "What's happening on campus?"}
+            </span>
+            <span className="mr-1 inline-flex h-[32px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[13px] font-semibold text-on-brand">
+              {room === 'anonymous' ? 'Whisper' : 'Post'}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {room === 'anonymous' && viewMode === 'feed' && hideScopeSwitcher && (
+        <div className="flex items-center gap-3 rounded-[22px] bg-surface px-4 py-3 ring-[0.5px] ring-line">
+          <IconTile icon={EyeOff} tone="dark" size="md" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold leading-tight text-ink">
+              Anonymous, but never unmoderated
+            </p>
+            <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
+              Whispers hide your name from students. Moderators can still act on abuse.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {bannerNote && (
+        <div className="flex items-center justify-between gap-2 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink">
+          <span>{bannerNote}</span>
+          <div className="flex shrink-0 items-center gap-1">
+            {undoNotInterestedId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const restoreId = undoNotInterestedId;
+                  setNotInterestedIds((prev) => {
+                    const next = new Set(prev);
+                    next.delete(restoreId);
+                    return next;
+                  });
+                  setUndoNotInterestedId(null);
+                  setBannerNote(null);
+                  haptic('light');
+                }}
+                className="min-h-[44px] rounded-full px-3 text-[13px] font-bold text-brand-strong underline-offset-2 hover:underline"
+              >
+                Undo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBannerNote(null)}
+              aria-label="Dismiss message"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {bannerError && (
+        <div className="flex items-center justify-between gap-2 rounded-[16px] border border-danger-line bg-danger-bg px-4 py-3 text-[13px] text-danger">
+          <span>{bannerError}</span>
+          <button
+            type="button"
+            onClick={() => setBannerError(null)}
+            aria-label="Dismiss error"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {room === 'anonymous' && viewMode === 'feed' && !hideScopeSwitcher && (
+        <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5" role="tablist" aria-label="Whisper categories">
+          {(['All', ...CONFESSION_CATEGORIES] as const).map((cat) => {
+            const active = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  haptic('light');
+                  setActiveCategory(cat);
+                }}
+                className={`gx-press inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold ${
+                  active ? 'chip-selected' : 'bg-surface text-ink-2 ring-1 ring-line'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pulse has no v1 search/density circles or Feed/My posts/Newest bars.
+          Only surface a quiet utility row when outside the main feed, for
+          moderators, or on the standalone Campus Gist route. */}
+      {hideScopeSwitcher ? (
+        viewMode !== 'feed' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode('feed')}
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-3.5 text-[13px] font-semibold text-ink"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to feed
+            </button>
+            <span className="text-[13px] font-semibold text-ink-2">
+              {viewMode === 'mine' ? 'Your posts' : viewMode === 'reported' ? 'Reported posts' : ''}
+            </span>
+          </div>
+        )
+      ) : (
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {viewSegments.map((seg) => (
+              <button
+                key={seg.key}
+                type="button"
+                onClick={() => setViewMode(seg.key)}
+                aria-pressed={viewMode === seg.key}
+                className={`gx-press min-h-[44px] rounded-full px-4 text-[13px] font-semibold ${
+                  viewMode === seg.key ? 'bg-ink text-bg' : 'gx-chip text-ink-soft'
+                }`}
+              >
+                {seg.label}
+              </button>
+            ))}
+            {viewMode === 'feed' && (
+              <button
+                type="button"
+                onClick={() => setSortBy((cur) => (cur === 'newest' ? 'top' : 'newest'))}
+                className="gx-chip gx-press ml-auto inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-[12px] font-semibold text-ink-soft"
+              >
+                <Flame className={`h-3.5 w-3.5 ${sortBy === 'top' ? 'text-warn' : ''}`} aria-hidden="true" />
+                {sortBy === 'top' ? 'Top' : 'Newest'}
+              </button>
+            )}
+            {LAUNCH_SCOPE.anonymousComments && isAdmin && hasFounderAccess && (
+              <button
+                type="button"
+                onClick={() => setCommentReviewOpen((open) => !open)}
+                aria-expanded={commentReviewOpen}
+                aria-label={commentReviewOpen ? 'Close comment moderation' : 'Open comment moderation'}
+                className="gx-chip gx-press inline-flex min-h-[44px] items-center px-3.5 text-[12px] font-semibold text-ink-soft"
+              >
+                {commentReviewOpen ? 'Close review' : 'Comments'}
+              </button>
+            )}
+          </div>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search campus posts…"
+            aria-label="Search campus posts"
+            className="min-h-[44px] w-full rounded-full border border-line bg-surface px-4 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:outline-none"
+          />
+        </div>
+      )}
+
+      {(viewMode === 'mine' && loadingMine) || (viewMode === 'reported' && loadingReports) ? (
+        <div className="rounded-[22px] bg-surface p-10 text-center text-sm text-ink-2 ring-[0.5px] ring-line">
+          Loading…
+        </div>
+      ) : visiblePosts.length === 0 ? (
+        (
+          <div className="space-y-2 rounded-[28px] border border-line/70 bg-surface p-8 text-center shadow-card">
+            <Sparkles className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
+            <h3 className="font-display text-[18px] font-bold text-ink">
+              {viewMode === 'reported'
+                ? 'No reported posts'
+                : viewMode === 'mine'
+                  ? 'You have not posted yet'
+                  : searchQuery
+                    ? 'Nothing matches that search'
+                    : 'Campus is quiet'}
+            </h3>
+            <p className="mx-auto max-w-[34ch] text-[14px] leading-relaxed text-ink-2">
+              {viewMode === 'reported'
+                ? 'Reported posts will wait here for a moderator.'
+                : viewMode === 'mine'
+                  ? 'Posts and whispers you publish will appear here.'
+                  : 'Be the first to share something with campus.'}
+            </p>
+            {viewMode === 'feed' && !searchQuery && <button type="button" onClick={openComposer} className="gx-press mt-3 min-h-[44px] rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand">Write a post</button>}
+          </div>
+        )
+      ) : null}
+      {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && (
+        <div className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
+          {renderFeedSlot(-1)}
+          {renderFeedSlot(0)}
+          {renderFeedSlot(1)}
+        </div>
+      )}
+      {viewMode !== 'feed' ? null : visiblePosts.length > 0 && (
+        <div data-pulse-feed={fullBleedFeed ? 'rows' : undefined} className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
+          {renderFeedSlot(-1)}
+          {visiblePosts.map((post, index) => (
+            <React.Fragment key={post.id}>
+              {renderPost(post)}
+              {renderFeedSlot(index)}
+            </React.Fragment>
+          ))}
+          {visiblePosts.length < 2 && renderFeedSlot(1)}
+        </div>
+      )}
+
+      {viewMode === 'feed' && hasMore && onLoadMore && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={onLoadMore}
+            className="gx-chip gx-press min-h-[44px] rounded-full px-5 text-[13px] font-semibold text-ink-2 disabled:opacity-60"
+          >
+            {loadingMore ? 'Loading more…' : 'Load older posts'}
+          </button>
+        </div>
+      )}
+
+      {viewMode === 'feed' && (
+        <div className="pb-4 pt-3 text-center">
+          {visiblePosts.length > 0 && !hasMore && !loadingMore && <p className="px-6 pb-1 text-[13px] text-ink-2">
+            You're all caught up. Go to class. <GraduationCap className="inline h-4 w-4" aria-hidden="true" />
+          </p>}
+          {hideScopeSwitcher && (
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('mine')}
+                className="gx-press inline-flex min-h-[44px] items-center rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
+              >
+                See my posts
+              </button>
+              {canModerateGist && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('reported')}
+                  className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-ink-2 hover:text-ink"
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                  Review reported
+                </button>
+              )}
             </div>
           )}
         </div>
+      )}
+
+      {/* Composer sheet — Final §7.16: [Submit][X] header, author/banner, live counter, chips, Photo · Poll */}
+      <GlassSheet
+        open={createOpen}
+        onClose={() => !submitting && setCreateOpen(false)}
+        title={composerCopy.title}
+        size="tall"
+        action={
+          <button
+            type="submit"
+            form="campus-composer"
+            disabled={submitting}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
+          >
+            {submitting ? 'Posting…' : composerCopy.submit}
+          </button>
+        }
+      >
+        <form id="campus-composer" noValidate onSubmit={handleSubmit} className="space-y-3.5 pt-0.5">
+          <fieldset disabled={submitting} className="min-w-0 space-y-3.5 border-0 p-0"><legend className="sr-only">Post content</legend>
+          {postAs === 'anonymous' ? (
+            <ListGroup plain>
+              <div className="flex items-start gap-3 px-4 py-3">
+                <IconTile icon={EyeOff} tone="dark" size="md" className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-bold text-ink">Your name is hidden from students</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{composerCopy.subtitle}</p>
+                </div>
+              </div>
+            </ListGroup>
+          ) : (
+            <div className="flex items-center gap-2.5 px-0.5">
+              <UserAvatar
+                name={currentUser.fullName}
+                photoURL={currentUser.photoURL}
+                avatarId={currentUser.avatarId}
+                size="lg"
+                fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-bold text-ink">{firstName}</p>
+                <p className="line-clamp-2 text-[13px] leading-snug text-ink-2">
+                  {/* The database enforces who may read a narrowed post, but
+                      'class' shares its department scope there, so say what is
+                      actually true rather than promising campus-wide secrecy. */}
+                  {audience === 'everyone'
+                    ? `Posting to everyone at GSU · also in ${currentUser.department || 'your dept'}’s My dept`
+                    : audience === 'dept'
+                      ? `Posting to ${currentUser.department || 'your department'} only · other departments cannot read it`
+                      : 'Posting to your class · shown first to your class, still readable in your department'}
+                </p>
+              </div>
+              {room === 'all' && (
+                <button
+                  type="button"
+                  aria-label="Switch to anonymous whisper"
+                  onClick={() => {
+                    setPostAs('anonymous');
+                    setPollOpen(false);
+                  }}
+                  className="gx-chip gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 px-3 text-[12px] font-semibold text-ink-2"
+                >
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  Whisper instead
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Prototype composer: the audience is a choice, not a sentence. The
+              copy above already promised what would happen; these chips let the
+              student actually decide it, and the choice is stored on the post. */}
+          {postAs === 'named' && (
+            <div role="group" aria-label="Post audience" className="mt-3 flex flex-wrap gap-2">
+              {(
+                [
+                  ['everyone', 'Everyone'],
+                  ['dept', 'My dept'],
+                  ['class', 'My class'],
+                ] as const
+              ).map(([value, label]) => {
+                const on = audience === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      haptic('selection');
+                      setAudience(value);
+                    }}
+                    className={`gx-press inline-flex min-h-[44px] items-center rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                      on ? 'bg-brand-fill text-on-brand shadow-sm' : 'bg-fill text-ink-2'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {pollOpen && postAs === 'named' && (
+            <div className="space-y-2.5">
+              <ListGroup plain>
+                <div className="space-y-2.5 px-3 py-3">
+                  <input
+                    type="text"
+                    required
+                    value={pollQuestion}
+                    onChange={(e) => {
+                      setPollQuestion(e.target.value);
+                      setPollError(null);
+                    }}
+                    maxLength={POLL_MAX_QUESTION}
+                    placeholder="Ask campus…"
+                    aria-label="Poll question"
+                    className="min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                  />
+                  {pollOptions.map((option, index) => (
+                    <div key={index} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={option}
+                        onChange={(e) => {
+                          const next = [...pollOptions];
+                          next[index] = e.target.value;
+                          setPollOptions(next);
+                          setPollError(null);
+                        }}
+                        maxLength={POLL_MAX_OPTION}
+                        placeholder={
+                          index === 0 ? 'Yes' : index === 1 ? 'No' : `Option ${index + 1} (optional)`
+                        }
+                        aria-label={`Poll option ${index + 1}`}
+                        className="min-h-[44px] min-w-0 flex-1 rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                      />
+                      {pollOptions.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== index))}
+                          aria-label={`Remove option ${index + 1}`}
+                          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-fill hover:text-danger"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ListGroup>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={pollOptions.length >= POLL_MAX_OPTIONS}
+                  onClick={() => setPollOptions([...pollOptions, ''])}
+                  className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-brand disabled:opacity-50"
+                >
+                  + Add option ({pollOptions.length}/{POLL_MAX_OPTIONS})
+                </button>
+                <span className="inline-flex min-h-[44px] items-center rounded-full bg-fill px-3 text-[13px] font-semibold text-ink-2">
+                  3 days · one vote each
+                </span>
+              </div>
+              {pollError && <p className="text-[13px] font-medium text-danger">{pollError}</p>}
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+            <textarea
+              required={!pollOpen}
+              minLength={pollOpen ? 0 : 4}
+              maxLength={composerMaxLength}
+              rows={pollOpen ? 2 : 5}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (formError) setFormError(null);
+              }}
+              placeholder={composerCopy.placeholder}
+              aria-label={postAs === 'anonymous' ? 'Whisper text' : pollOpen ? 'Poll caption (optional)' : 'Post text'}
+              className="w-full resize-none bg-transparent px-4 py-3.5 text-[16px] leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
+            />
+          </div>
+          <p className="-mt-1.5 text-right text-[13px] text-ink-3 tabular-nums">
+            {text.length}/{composerMaxLength}
+          </p>
+
+          {imagePreview && (
+            <div className="relative">
+              <img
+                src={imagePreview}
+                alt="Selected"
+                className="max-h-56 w-full rounded-[16px] object-cover ring-[0.5px] ring-line"
+              />
+              <button
+                type="button"
+                onClick={() => handlePickImage(null)}
+                aria-label="Remove picture"
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => handlePickImage(e.target.files?.[0] || null)}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              aria-label="Add a picture"
+              aria-pressed={Boolean(imagePreview)}
+              className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                imagePreview ? 'chip-selected' : 'bg-fill text-ink'
+              }`}
+            >
+              <ImagePlus className="h-[18px] w-[18px]" aria-hidden="true" />
+              Photo
+            </button>
+            {postAs === 'named' && (
+              <button
+                type="button"
+                onClick={() => {
+                  haptic('light');
+                  setPollOpen((open) => !open);
+                }}
+                aria-pressed={pollOpen}
+                aria-label={pollOpen ? 'Remove poll' : 'Add a live poll'}
+                className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
+                  pollOpen ? 'chip-selected' : 'bg-fill text-ink'
+                }`}
+              >
+                <BarChart3 className="h-[18px] w-[18px]" aria-hidden="true" />
+                Poll
+              </button>
+            )}
+            {room === 'all' && postAs === 'anonymous' && (
+              <button
+                type="button"
+                onClick={() => setPostAs('named')}
+                aria-label="Switch to named post"
+                className="gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
+              >
+                <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
+                Named
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label="Post category">
+            {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
+              <Chip
+                key={cat}
+                active={category === cat}
+                onClick={() => setCategory(cat)}
+              >
+                {cat}
+              </Chip>
+            ))}
+          </div>
+
+          <p className="text-[12px] leading-relaxed text-ink-2">
+            {postAs === 'anonymous'
+              ? 'Everyone sees “Anonymous GSU Student”. Your whisper leaves the feed after 7 days; authorized moderators can identify you through a recorded serious-safety lookup.'
+              : composerCopy.subtitle}
+          </p>
+
+          {formError && (
+            <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger">
+              {formError}
+            </p>
+          )}
+
+          </fieldset>
+        </form>
       </GlassSheet>
+
+      {/* Post options sheet */}
+      <GlassSheet
+        open={Boolean(menuPost)}
+        onClose={() => {
+          if (actionLocks.current.has('delete') || actionLocks.current.has('reveal')) return;
+          setMenuPost(null);
+          setConfirmDeleteId(null);
+        }}
+        title="Post options"
+        subtitle={menuPost ? `${menuPost.category} · ${formatShortTime(menuPost.createdAt)}` : undefined}
+      >
+        {menuPost && (
+          <fieldset disabled={Boolean(deletingId) || Boolean(revealingAuthorId)} className="min-w-0 space-y-1.5 border-0 p-0">
+            <legend className="sr-only">Post actions</legend>
+            {menuError && <p role="alert" className="rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{menuError}</p>}
+            {menuPost.status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  openPostDetail(menuPost.id);
+                  setMenuPost(null);
+                }}
+                className="gx-row"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                  <Eye className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">
+                  {LAUNCH_SCOPE.anonymousComments || menuPost.postAs === 'named' ? 'Open post & comments' : 'Open full post'}
+                </span>
+              </button>
+            )}
+            {menuPost.status === 'approved' && (
+              <button
+                type="button"
+                onClick={() => {
+                  handleShare(menuPost);
+                  setMenuPost(null);
+                }}
+                className="gx-row"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                  <Share2 className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">Share post</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
+                void (async () => {
+                  try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Post link copied.'); }
+                  catch { if (live.current) showToastNote('Could not copy link on this device.'); }
+                })();
+                setMenuPost(null);
+              }}
+              className="gx-row"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                <Link2 className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Copy link</span>
+            </button>
+            {/* Not interested: hides the post from discovery for this session.
+                Placed above Report because it is the softer, reversible choice. */}
+            <button
+              type="button"
+              onClick={() => {
+                const hidden = menuPost;
+                setMenuPost(null);
+                setNotInterestedIds((prev) => new Set(prev).add(hidden.id));
+                haptic('light');
+                setBannerNote('Post hidden for this session.');
+                setUndoNotInterestedId(hidden.id);
+                window.setTimeout(() => {
+                  setBannerNote((cur) => (cur === 'Post hidden for this session.' ? null : cur));
+                  setUndoNotInterestedId((cur) => (cur === hidden.id ? null : cur));
+                }, 5000);
+              }}
+              className="gx-row"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-sunken text-ink-2">
+                <EyeOff className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-ink">Not interested</span>
+            </button>
+            {!myPostIds.has(menuPost.id) && (
+              <button
+                type="button"
+                disabled={Boolean(reportedIds[menuPost.id])}
+                onClick={() => {
+                  setReportError(null);
+                  setReportReason(REPORT_REASONS[0]);
+                  setReportTarget(menuPost);
+                  setMenuPost(null);
+                }}
+                className="gx-row disabled:opacity-50"
+              >
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-warn-bg text-warn">
+                  <Flag className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-semibold text-ink">
+                  {reportedIds[menuPost.id] ? 'Reported' : 'Report post'}
+                </span>
+              </button>
+            )}
+            {isAdmin && reportCountFor(menuPost.id) > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleReview(menuPost.id, 'approve');
+                    setMenuPost(null);
+                  }}
+                  className="gx-row"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-subtle text-brand dark:bg-brand-subtle/60">
+                    <Check className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">Restore to Campus</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleReview(menuPost.id, 'remove');
+                    setMenuPost(null);
+                  }}
+                  className="gx-row"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-danger-bg text-danger">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">Remove from Campus</span>
+                </button>
+              </>
+            )}
+            {isAdmin &&
+              (confirmDeleteId === menuPost.id ? (
+                <div className="space-y-2 rounded-[16px] border border-danger-line bg-danger-bg/60 p-3">
+                  <p className="text-[12.5px] font-medium text-danger">
+                    Delete this post for everyone? This cannot be undone.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={Boolean(deletingId)}
+                      onClick={() => !actionLocks.current.has('delete') && setConfirmDeleteId(null)}
+                      className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === menuPost.id}
+                      onClick={() => void handleDelete(menuPost.id)}
+                      className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on"
+                    >
+                      {deletingId === menuPost.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteId(menuPost.id)}
+                  className="gx-row"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-danger-bg text-danger">
+                    <Trash2 className="h-4 w-4" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">Delete post</span>
+                </button>
+              ))}
+
+            {canUnmaskAuthor && menuPost.postAs !== 'named' && !myPostIds.has(menuPost.id) && (
+              <div className="space-y-2 rounded-[16px] border border-line bg-sunken p-3">
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+                  Serious safety lookup
+                </p>
+                <SheetPicker
+                  label="Serious safety reason"
+                  placeholder="Safety reason"
+                  value={revealReasons[menuPost.id] || ''}
+                  onChange={(next) =>
+                    setRevealReasons((previous) => ({
+                      ...previous,
+                      [menuPost.id]: next as ConfessionSafetyReason | '',
+                    }))
+                  }
+                  className="bg-surface text-[13px] ring-[0.5px] ring-line"
+                  options={[
+                    { value: 'credible_threat', label: 'Credible threat' },
+                    { value: 'harassment_or_doxxing', label: 'Harassment or doxxing' },
+                    { value: 'minor_safety', label: 'Minor safety' },
+                    { value: 'other_serious_safety', label: 'Other serious safety issue' },
+                  ]}
+                />
+                <button
+                  type="button"
+                  disabled={!revealReasons[menuPost.id] || revealingAuthorId === menuPost.id}
+                  onClick={() => void handleRevealAuthor(menuPost.id)}
+                  className="gx-chip inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 text-xs font-semibold text-ink-soft disabled:opacity-50"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {revealingAuthorId === menuPost.id ? 'Checking…' : 'Look up author'}
+                </button>
+                {Object.prototype.hasOwnProperty.call(revealedAuthors, menuPost.id) && (
+                  <p className="break-all text-[12px] text-ink-soft">
+                    {revealedAuthors[menuPost.id]
+                      ? `${revealedAuthors[menuPost.id]?.fullName} · ${revealedAuthors[menuPost.id]?.idNumber} · ${revealedAuthors[menuPost.id]?.department}`
+                      : 'Author record is unavailable.'}
+                  </p>
+                )}
+              </div>
+            )}
+          </fieldset>
+        )}
+      </GlassSheet>
+
+      {/* Post detail */}
+      <GlassSheet
+        open={Boolean(detailPost)}
+        onClose={() => setDetailPostId(null)}
+        title="Post"
+        subtitle={detailPost ? `${detailPost.category} · ${formatShortTime(detailPost.createdAt)}` : undefined}
+        size="tall"
+      >
+        {detailPost && renderPost(detailPost, { detail: true })}
+      </GlassSheet>
+
+      {/* Report sheet — Final §4.3 grouped private-report reasons */}
+      <GlassSheet
+        open={Boolean(reportTarget)}
+        onClose={() => !reporting && setReportTarget(null)}
+        title="Report"
+        subtitle="Reports are private. Admins review them and may contact you."
+        footer={
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={reporting}
+              onClick={() => !actionLocks.current.has('report') && setReportTarget(null)}
+              className="gx-press min-h-[44px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={reporting}
+              onClick={() => void handleReport()}
+              className="gx-press min-h-[44px] flex-1 rounded-full bg-[#D92D20] text-[15px] font-semibold text-white disabled:opacity-60"
+            >
+              {reporting ? 'Sending…' : 'Send report'}
+            </button>
+          </div>
+        }
+      >
+        {reportError && <p role="alert" className="mb-3 rounded-[14px] bg-danger-bg p-3 text-[14px] text-danger">{reportError}</p>}
+        <ListGroup plain label="Report reason">
+          {REPORT_REASONS.map((reason) => {
+            const selected = reportReason === reason;
+            return (
+              <button
+                key={reason}
+                type="button"
+                role="radio"
+                disabled={reporting}
+                aria-checked={selected}
+                onClick={() => {
+                  haptic('selection');
+                  setReportReason(reason);
+                }}
+                className="gx-list-row cursor-pointer text-left"
+                style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+              >
+                <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{reason}</span>
+                <span
+                  aria-hidden="true"
+                  className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${
+                    selected ? 'bg-brand-fill text-on-brand' : 'ring-[1.5px] ring-line'
+                  }`}
+                >
+                  {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                </span>
+              </button>
+            );
+          })}
+        </ListGroup>
+        <p className="mt-2.5 px-1 text-[12px] leading-snug text-ink-2">
+          The post stays visible for now. Three reports hide it until a moderator reviews it.
+        </p>
+      </GlassSheet>
+
+      <PostShareSheet
+        post={shareTarget}
+        currentUser={currentUser}
+        chats={chats}
+        onClose={() => setShareTarget(null)}
+        onToast={(msg) => {
+          setBannerNote(msg);
+          window.setTimeout(() => setBannerNote((cur) => (cur === msg ? null : cur)), 3000);
+        }}
+      />
     </div>
   );
 };
+
+/** Safe accessor used before the approved list memo is computed. */
+function approvedPostsSafe(list: CampusConfession[]): CampusConfession[] {
+  return list.filter((c) => c.status === 'approved');
+}
+
+export const ConfessionsView: React.FC<ConfessionsViewProps> = props => <ConfessionsViewBody key={props.currentUser.uid} {...props} />;
