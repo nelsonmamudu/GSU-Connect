@@ -8,6 +8,9 @@ export function canonicalEdgeV2(observed,action){return edge(observed,action,fal
 export function canonicalEdge(observed,action){return edge(observed,action,true);}
 function edge(observed,action,addedRowEquivalence){
  const route={...observed.route};
+ // Source-generated posts/groups receive a fresh timestamp on every recipe
+ // replay. Their timestamp is not a new fixture record or UI behavior.
+ if(addedRowEquivalence&&Array.isArray(route.route))route.route=route.route.map(x=>x&&typeof x==='object'&&/^(np|g)\d{10,}$/.test(x.id||'')?{...x,id:x.id.replace(/\d+$/,'<generated>')}:x);
  // A page retains its own record/route ID, not the tab from which it was opened.
  // The per-role/environment entry fixtures remain separate screenshots; identical
  // controls do not get a factorial replay solely for different role/chrome.

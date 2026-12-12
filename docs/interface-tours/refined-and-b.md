@@ -212,3 +212,17 @@ The migration reduced that interim queue from 1,327 to 607 jobs; the audit found
 no missing images, unresolved capture attempts or unwitnessed attempted edges.
 Two additional regression tests preserve the five source occurrences, first
 added row, new validity classes and unchanged non-B-GPA equivalence.
+
+### Replay-generated record timestamps
+
+Refined creates post IDs as `np` plus `Date.now()` and group IDs as `g` plus
+`Date.now()`. A replay produces a new ID even when it repeats the identical UI
+recipe. Version 4 normalizes only these timestamp-generated IDs into post/group
+families, preserving all original fixture IDs, controls and event/validity
+classes. It does not remove or relabel any actual screenshots as new execution.
+The stopped-worker, parent-witnessed migration in
+`scripts/migrate-simulation-generated-record-equivalence.mjs` reduced the interim
+Refined queue from 1,318 to 210 jobs, preserving all 6,912 prior edge mappings and
+finding no missing screenshot witnesses. The coverage JSON includes both this
+map and the earlier maps. This prevents fresh replay timestamps from being
+mistaken for thousands of genuinely different source scenarios.

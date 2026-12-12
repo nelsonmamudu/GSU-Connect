@@ -38,3 +38,13 @@ test('extra B GPA rows retain novel field validity classes, not endless identica
  const refined={...s,route:{route:['gpa',null],layer:'page'}};
  assert.notEqual(key(refined,click),key({...refined,fields:Array(10).fill(field)},click));
 });
+
+test('replay-generated post/group timestamps share families while fixture IDs stay distinct',()=>{
+ const s=id=>({...state,route:{...state.route,route:['post',{id}]}});
+ assert.equal(key(s('np1797088034159'),click),key(s('np1797088041694'),click));
+ assert.notEqual(key(s('p1'),click),key(s('p2'),click));
+ assert.notEqual(key(s('p1'),click),key(s('np1797088034159'),click));
+ const group=id=>({...state,route:{...state.route,route:['thread',{id}]}});
+ assert.equal(key(group('g1797088034159'),click),key(group('g1797088041694'),click));
+ assert.notEqual(key(group('c1'),click),key(group('g1797088034159'),click));
+});
