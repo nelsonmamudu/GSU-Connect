@@ -22,8 +22,9 @@ still sets the status and `submitted_at`.
 
 The app no longer displays an author name or role taken from a stored envelope.
 A resource or event shows the joined profile, or a neutral label when the profile
-is gone. On the shared post screen, a display name selects a profile only when
-exactly one account holds that name.
+is gone. Pulse posts and the shared post screen never select a profile by display
+name: names are not unique, so a name is shown without a photo or role pill. A
+reply shows its own server-stamped role badge.
 
 A blank profile name becomes `GSU Member`. An account with no profile (system
 seed data) keeps the stored name. The account-deletion path replaces the name

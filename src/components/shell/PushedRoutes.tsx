@@ -269,7 +269,6 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           currentUser={currentUser}
           postId={p.activePostId}
           initialPost={confessions.find((c) => c.id === p.activePostId) ?? null}
-          authorDirectory={approvedUsers}
           replyCount={p.postReplyCounts[p.activePostId]}
           onReplyCountChange={p.onReplyCountChange}
           chats={chats}
