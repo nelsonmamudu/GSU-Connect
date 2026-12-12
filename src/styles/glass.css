@@ -22,14 +22,37 @@
  *     zero blur, contrast never depends on what scrolls underneath.
  */
 
+/* The shared warp token. Empty by default, so the plain blur is the value.
+   Only an engine that accepts a filter reference in backdrop-filter uses the
+   displacement; every other engine keeps the blur it already parsed. */
+:root {
+  --gx-warp: ;
+}
+
+@supports (backdrop-filter: url(#gx-glass-warp)) {
+  :root {
+    --gx-warp: url(#gx-glass-warp);
+  }
+}
+
+@supports (-webkit-backdrop-filter: url(#gx-glass-warp)) {
+  :root {
+    --gx-warp: url(#gx-glass-warp);
+  }
+}
+
 .glass,
 .glass-chrome,
 .glass-rail,
 .glass-pill {
+  position: relative;
   background-color: var(--glass-fill);
   background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(22px) saturate(1.8);
-  backdrop-filter: blur(22px) saturate(1.8);
+  /* The plain blur is the fallback. The second declaration adds the shared
+     displacement filter, which bends a copy of the layer behind the glass.
+     An engine that cannot parse it keeps the blur above. */
+  -webkit-backdrop-filter: var(--gx-warp) blur(22px) saturate(1.8);
+  backdrop-filter: var(--gx-warp) blur(22px) saturate(1.8);
   box-shadow:
     inset 0 0 0 1px var(--glass-edge),
     inset 0 1.5px 1px var(--glass-top),
@@ -41,10 +64,11 @@
 .glass-sheet,
 .gx-sheet,
 .glass-pop {
+  position: relative;
   background-color: var(--glass-fill-strong);
   background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(38px) saturate(2);
-  backdrop-filter: blur(38px) saturate(2);
+  -webkit-backdrop-filter: var(--gx-warp) blur(38px) saturate(2);
+  backdrop-filter: var(--gx-warp) blur(38px) saturate(2);
   box-shadow:
     inset 0 0 0 1px var(--glass-edge),
     inset 0 1.5px 1px var(--glass-top),
@@ -56,9 +80,10 @@
    No bottom feather mask: Android WebView drops sticky+mask+backdrop-filter
    layers on scroll/resume, letting avatars and headings show through the bar. */
 .glass-bar {
+  position: relative;
   background-color: var(--glass-bar-fill);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: var(--gx-warp) blur(24px) saturate(1.8);
+  backdrop-filter: var(--gx-warp) blur(24px) saturate(1.8);
   box-shadow: inset 0 -1px 0 var(--line);
 }
 
@@ -87,6 +112,9 @@
   background-image: none;
   box-shadow: inset 0 0 0 1px var(--line);
 }
+
+/* The warp lives in backdrop-filter above, so it never paints over content.
+   An engine that rejected the url() value keeps the plain blur declaration. */
 
 /*
  * Final RULE 4: ONE ambient wash on every screen (green top-left + gold

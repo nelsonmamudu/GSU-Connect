@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, Heart, MessageCircle } from 'lucide-react';
+import {
+  DsArrowUp as ArrowUp,
+  DsCheck as Check,
+  DsHeart as Heart,
+  DsMessage as MessageCircle,
+} from './system/icons';
 import {
   formatShortTime,
   type AppUser,

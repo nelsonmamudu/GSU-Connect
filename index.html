@@ -216,5 +216,15 @@
     </script>
 
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Shared glass warp. One filter, referenced by glass.css. It displaces a
+         copy of whatever sits behind the glass, so the surface bends the light
+         instead of only blurring it. Zero size, no paint of its own. -->
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
+      <filter id="gx-glass-warp" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.013" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="1.6" result="soft" />
+        <feDisplacementMap in="SourceGraphic" in2="soft" scale="22" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
   </body>
 </html>

@@ -17,7 +17,9 @@
  *        - @supports not (backdrop-filter …)
  *   5. Any stacked glass container nests glass inside glass (>1 chrome layer in
  *      a single component tree; shell + sheet + popover must never exceed 3).
- *   6. SVG displacement / filter: url(…) / wallpaper motion hacks come back.
+ *   6. The SVG displacement filter comes back anywhere except the one shared
+ *      `#gx-glass-warp` definition in index.html, or `filter: url(…)` /
+ *      wallpaper motion hacks return.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -57,11 +59,13 @@ const glassSurfaceClasses = new Set([
 ]);
 
 const globallyBanned = [
-  ['SVG displacement filter', /feDisplacementMap/i],
-  ['filter: url(...)', /filter:\s*url\(/i],
+  ['filter: url(...)', /(?<![\w-])filter:\s*url\(/i],
   ['lens measurement attribute', /data-lens\b/i],
   ['wallpaper motion attribute', /data-wp-motion\b/i],
 ];
+
+// The one allowed displacement: the shared glass warp in index.html.
+const WARP_ID = 'gx-glass-warp';
 
 function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -89,6 +93,9 @@ function walk(path) {
     }
     for (const [label, pattern] of globallyBanned) {
       if (pattern.test(line)) problems.push(`${rel}:${index + 1}  ${label}`);
+    }
+    if (/feDisplacementMap/i.test(line) && (rel !== 'index.html' || !raw.includes(`id="${WARP_ID}"`))) {
+      problems.push(`${rel}:${index + 1}  SVG displacement filter outside the shared #${WARP_ID}`);
     }
     if (!isGlassFile) {
       if (/backdrop-filter/i.test(line)) {
@@ -152,6 +159,16 @@ function auditGlassCss(rel, code) {
 }
 
 for (const root of roots) walk(join(ROOT, root));
+
+// The warp must exist: one filter, referenced by name, with a displacement.
+const indexHtml = readFileSync(join(ROOT, 'index.html'), 'utf8');
+const glassCss = readFileSync(join(ROOT, GLASS_FILE), 'utf8');
+if (!indexHtml.includes(`id="${WARP_ID}"`) || !/feDisplacementMap/i.test(indexHtml)) {
+  problems.push(`index.html  missing the shared #${WARP_ID} displacement filter`);
+}
+if (!glassCss.includes(`url(#${WARP_ID})`)) {
+  problems.push(`${GLASS_FILE}  warp token does not reference #${WARP_ID}`);
+}
 
 if (problems.length) {
   console.error('Liquid Glass budget guardrail failed:\n');

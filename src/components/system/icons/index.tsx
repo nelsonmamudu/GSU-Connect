@@ -218,6 +218,126 @@ export const DsChecks = makeIcon(
   </>,
 );
 
+/* ---- Pulse --------------------------------------------------------------- */
+
+export const DsArrowUp = makeIcon(
+  'arrow-up',
+  <>
+    <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />
+  </>,
+);
+
+export const DsRadio = makeIcon(
+  'radio',
+  <>
+    <circle cx="12" cy="12" r="2.2" />
+    <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4" />
+    <path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2" />
+  </>,
+);
+
+export const DsMegaphone = makeIcon(
+  'megaphone',
+  <>
+    <path d="M4 10v4l12 5V5L4 10Z" />
+    <path d="M16 9h3v6h-3M7 15v4h3v-3" />
+  </>,
+);
+
+export const DsHeart = makeIcon(
+  'heart',
+  <>
+    <path d="M12 20s-7-4.2-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.8-7 9-7 9Z" />
+  </>,
+  <>
+    <path
+      d="M12 20s-7-4.2-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.8-7 9-7 9Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  </>,
+);
+
+export const DsBookmark = makeIcon(
+  'bookmark',
+  <>
+    <path d="M6 4h12v17l-6-4.5L6 21V4Z" />
+  </>,
+  <>
+    <path d="M6 4h12v17l-6-4.5L6 21V4Z" fill="currentColor" stroke="none" />
+  </>,
+);
+
+export const DsRepeat = makeIcon(
+  'repeat',
+  <>
+    <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H18l-3-3M20 15v1.5A2.5 2.5 0 0 1 17.5 19H6l3 3" />
+  </>,
+);
+
+export const DsUpload = makeIcon(
+  'upload',
+  <>
+    <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5" />
+    <path d="M4 15v4.5h16V15" />
+  </>,
+);
+
+export const DsChart = makeIcon(
+  'chart',
+  <>
+    <path d="M4 20h16M7 20v-6M12 20V8M17 20v-9" />
+  </>,
+);
+
+export const DsEyeOff = makeIcon(
+  'eye-off',
+  <>
+    <path d="M3 3l18 18M10.6 6.3A9.6 9.6 0 0 1 12 6c5 0 8.5 4.5 9.5 6-.5.8-1.6 2.2-3.2 3.4M6.4 7.6C4.6 9 3.3 10.7 2.5 12c1 1.5 4.5 6 9.5 6 1.6 0 3-.5 4.2-1.2" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </>,
+);
+
+export const DsFlag = makeIcon(
+  'flag',
+  <>
+    <path d="M6 21V4h11l-2 4 2 4H6" />
+  </>,
+);
+
+export const DsPen = makeIcon(
+  'pen',
+  <>
+    <path d="M4 20h4l11-11-4-4L4 16v4Z" />
+    <path d="m14 6 4 4" />
+  </>,
+);
+
+export const DsLock = makeIcon(
+  'lock',
+  <>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+  </>,
+);
+
+export const DsCalendar = makeIcon(
+  'calendar',
+  <>
+    <rect x="4" y="6" width="16" height="14" rx="3" />
+    <path d="M8 3.5V7M16 3.5V7M4 11h16" />
+  </>,
+);
+
+export const DsImage = makeIcon(
+  'image',
+  <>
+    <rect x="4" y="4.5" width="16" height="15" rx="3" />
+    <circle cx="9" cy="9.5" r="1.5" />
+    <path d="m5 17 5-5 4 4 2.5-2.5L20 17" />
+  </>,
+);
+
 /* ---- People and rooms ---------------------------------------------------- */
 
 export const DsMessage = makeIcon(
@@ -276,6 +396,20 @@ export const DS_ICONS = {
   message: DsMessage,
   users: DsUsers,
   graduation: DsGraduation,
+  arrowUp: DsArrowUp,
+  radio: DsRadio,
+  megaphone: DsMegaphone,
+  heart: DsHeart,
+  bookmark: DsBookmark,
+  repeat: DsRepeat,
+  upload: DsUpload,
+  chart: DsChart,
+  eyeOff: DsEyeOff,
+  flag: DsFlag,
+  pen: DsPen,
+  lock: DsLock,
+  calendar: DsCalendar,
+  image: DsImage,
 } as const;
 
 export type DsIconName = keyof typeof DS_ICONS;

@@ -1330,7 +1330,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     return (
       <article
         key={post.id}
-        className={`relative overflow-hidden rounded-[28px] border border-line/60 bg-surface shadow-card ${options.detail ? 'rounded-[22px] shadow-none' : ''}`}
+        className="relative overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]"
       >
         <DoubleTapHeart
           visible={doubleTap.heartVisible}

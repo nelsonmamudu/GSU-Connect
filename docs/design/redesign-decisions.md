@@ -149,11 +149,84 @@ system tokens:
 | Dark appearance | All | Tokens swap in `html.dark`, no `dark:` classes |
 | Android safe areas | Header, composer, sheet | `env(safe-area-inset-*)` padding kept |
 
+## Piece 3 — Pulse
+
+### 1. Glass that bends
+
+- Refined p2920 (system chrome): glass reads as a lens, not a frosted panel; the
+  content behind it shifts at the rim.
+- Original B Overlays p2449: sheets use a heavy blur with a bright top rim and a
+  dark bottom edge.
+- Decision: keep the blur and add a shared SVG displacement filter
+  (`#gx-glass-warp`, `feTurbulence` + `feDisplacementMap`) in `index.html`. The
+  glass classes apply it through one token, `--gx-warp`, inside
+  `backdrop-filter`, so the real layer behind is bent, not painted over.
+  Engines that reject a filter reference fall back to the plain blur; low RAM,
+  Lite, reduced transparency and increased contrast keep the solid fallback,
+  because the guard forbids blur there. Reason: Apple's material refracts the
+  backdrop; blur alone keeps the edge but loses the bend.
+- The glass budget guard now allows exactly one displacement filter, by id, and
+  fails any other `feDisplacementMap` or `filter: url(...)`. It also fails if
+  the filter or its reference goes missing.
+- Limit: iOS Safari accepts a filter reference here; Chromium does not, so
+  Chrome and the Android WebView keep blur only. This is an engine limit, not a
+  styling choice.
+
+### 2. Feed cards
+
+- Refined p1928: one white card at 22px, a hairline edge and no shadow; the
+  whisper card is near-black with white text at the same radius.
+- Original B Moments p1992: cards at 28px with a visible shadow.
+- Decision: 22px for both, hairline instead of shadow, 28px reserved for the
+  shoutout hero only. Reason: one radius family, and a feed at 28px looks like a
+  widget grid rather than a reading column.
+
+### 3. Pulse header and filters
+
+- Refined p1928: segmented For you / My dept / Whispers, a moments rail above
+  it, and one centred column.
+- Decision: keep the segmented control and the rail; the radar banner stays a
+  single glass line because it is live state, not a post.
+
+### 4. Post detail and replies
+
+- Original B Pulse comments p2457: the post is full width at the top, the reply
+  list follows without a second card, and the composer is a floating glass bar.
+- Decision: keep that order. Reason: a reply is a continuation, not a new card.
+
+### 5. Compose
+
+- Refined p1190 / Original B Create p1371: two-column tiles with a hint line.
+- Decision: keep the tiles and the hint; the text, poll and confession flows
+  keep their wording. Reason: the hint is what makes the choice clear without
+  opening each door.
+
+### 6. Icons
+
+The shared registry now also carries the Pulse set: arrow up, radio, megaphone,
+heart, bookmark, repeat, upload, chart, eye-off, flag, pen, lock, calendar,
+image. Pulse feed, post actions and post detail import only from it. A few
+non-Pulse icons in the larger feed file still come from the package until that
+file is split.
+
+### Pulse gaps designed here
+
+| State | Design |
+| --- | --- |
+| Empty feed | System copy, no illustration |
+| Loading feed | Existing skeleton cards at 22px |
+| Load error | Message plus one 44px retry |
+| Post removed | Neutral state, back to Pulse |
+| Vote busy / failed | Row disables, note line, no fake count |
+| Reply sending | Optimistic row, retract on failure |
+| Whisper vs named | Near-black card vs white card, same radius |
+| Dark, large text, small screens | Tokens, truncation, 44px targets |
+
 ## Known shortfall in this piece
 
-The master rules ask for glass that bends the layer behind it with a painted
-duplicate and a warp. This piece keeps the existing blur, rim and highlight
-material. A real displacement warp is not in this branch; see the report.
+Piece 2 shipped blur only. Piece 3 adds the displacement warp, with the engine
+limit noted above. A painted duplicate of arbitrary content is still not built;
+the filter bends whatever the engine itself puts behind the glass.
 
 ## Icon set
 
