@@ -171,6 +171,8 @@ declare
   v_msg_content text;
   v_msg_text text;
   v_key_name text;
+  v_staff boolean;
+  v_old_key text;
 begin
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
@@ -206,9 +208,9 @@ begin
     end if;
   end if;
 
-  if coalesce(v_role, '') in ('admin', 'lecturer', 'staff') then
-    return new;
-  end if;
+  -- Staff keep their room-kind rights below, but the card and preview rebuild
+  -- still runs for them: their name on a card is not proof either.
+  v_staff := coalesce(v_role, '') in ('admin', 'lecturer', 'staff');
 
   if not coalesce(new.is_group, false) then
     return new;
@@ -216,7 +218,7 @@ begin
 
   -- Only the person who created the room may pin its kind and audience. A
   -- member who only sends a message updates the preview and nothing else.
-  v_owner := tg_op = 'INSERT' or new.created_by = v_me;
+  v_owner := not v_staff and (tg_op = 'INSERT' or new.created_by = v_me);
   if v_owner then
     new.group_type := 'custom';
     new.department := null;
@@ -260,6 +262,20 @@ begin
 
   if v_owner then
     v_body := v_body || jsonb_build_object('accessKey', 'invited');
+  elsif not v_staff and tg_op = 'UPDATE' then
+    -- A member cannot relabel someone else's room. Keep the stored key.
+    begin
+      if left(old.last_message, 13) = v_prefix then
+        v_old_key := substr(old.last_message, 14)::jsonb ->> 'accessKey';
+      elsif left(old.last_message, 1) = '{' then
+        v_old_key := (old.last_message::jsonb) ->> 'accessKey';
+      end if;
+    exception when others then
+      v_old_key := null;
+    end;
+    if v_old_key is not null then
+      v_body := v_body || jsonb_build_object('accessKey', v_old_key);
+    end if;
   end if;
 
   -- The pinned card names the real sender of the pinned message and the real
