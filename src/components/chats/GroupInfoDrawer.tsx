@@ -246,17 +246,17 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
         {groupInfoTab === 'members' && <section className="px-5 pb-[14px] pt-1.5 text-center">
           {/* Match the actual room kind rather than substituting group initials. */}
-          {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-24 !w-24 !text-[30px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span
-            className={`${page ? '' : 'mx-auto'} grid h-24 w-24 place-items-center rounded-[32px] bg-[linear-gradient(145deg,var(--tint-2),var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.4)]`}
+          {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-[84px] !w-[84px] !text-[28px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span
+            className={`${page ? '' : 'mx-auto'} grid h-[84px] w-[84px] place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-deep))] text-[28px] font-bold tracking-[-0.02em] text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.4)]`}
             aria-hidden="true"
           >
             {/* Prototype: a green gradient squircle with the room's initials. */}
             {displayTitle.split(/\s+/).filter((w) => /^[a-z]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'G'}
           </span>}
-          <h3 className="mt-3 break-words text-[26px] font-bold leading-tight text-ink">
+          <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
             {displayTitle}
           </h3>
-          <p className="mt-0 text-[15px] leading-[1.2] text-ink-2">
+          <p className="mt-1 text-[13px] leading-[1.3] text-ink-2">
             {activeChat.type === 'dm' ? peer ? `${peer.department} · ${formatCompactLevelLabel(peer.level, peer.is_alumni)}` : 'Direct message' : <>{isOfficialChat(activeChat) ? 'Official channel' : activeChat.type === 'department' ? 'Class room' : 'Group'} · {groupInfoMembers.length}{' '}{groupInfoMembers.length === 1 ? 'member' : 'members'}{activeGroupOnlineCount > 0 ? ` · ${activeGroupOnlineCount} online` : ''}</>}
           </p>
 
@@ -289,7 +289,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   haptic('light');
                   action.onClick();
                 }}
-                className="gx-press inline-flex min-h-[64px] w-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] bg-surface py-3 text-[13px] font-semibold text-brand shadow-[inset_0_0_0_0.5px_var(--line)] disabled:opacity-50"
+                className="gx-press inline-flex min-h-[44px] min-w-[96px] flex-row items-center justify-center gap-2 rounded-full bg-ds-mint px-5 py-2 text-[15px] font-semibold text-brand disabled:opacity-50"
               >
                 <span className="text-brand">{action.icon}</span>
                 {action.label}
@@ -304,11 +304,11 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           {groupInfoTab === 'members' && (
             <>
               <section aria-label="Shared media overview" className="mb-4 space-y-2">
-                <button type="button" data-info-section="media" onClick={() => openSection('media')} className="gx-press flex min-h-[44px] w-full items-center justify-between gap-3 px-1 text-left text-[12px] font-medium uppercase tracking-[0.05em] text-ink-2">
+                <button type="button" data-info-section="media" onClick={() => openSection('media')} className="gx-press flex min-h-[44px] w-full items-center justify-between gap-3 px-1 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">
                   <span>Media, links and files</span><span className="flex items-center gap-1">{mediaCount}<ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
                 </button>
                 {groupHubData.mediaImages.length > 0 ? <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                  {groupHubData.mediaImages.slice(0, 8).map(image => <button key={image.id} type="button" aria-label={`Open ${image.fileName || 'shared photo'}`} onClick={() => onOpenLightbox({src: image.mediaData!, fileName: image.fileName || 'Shared photo', caption: image.text})} className="gx-press h-[84px] w-[84px] shrink-0 overflow-hidden rounded-2xl bg-sunken">
+                  {groupHubData.mediaImages.slice(0, 8).map(image => <button key={image.id} type="button" aria-label={`Open ${image.fileName || 'shared photo'}`} onClick={() => onOpenLightbox({src: image.mediaData!, fileName: image.fileName || 'Shared photo', caption: image.text})} className="gx-press h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[16px] bg-sunken">
                     <SignedChatImage src={image.mediaData!} alt="" className="h-full w-full object-cover" />
                   </button>)}
                 </div> : mediaCount > 0 ? <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
@@ -323,39 +323,36 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
               {activeChat.type !== 'dm' && <>
               <div className="flex items-center justify-between gap-2 px-1">
-                <h3 className="mt-3 text-[12px] font-medium uppercase tracking-[0.05em] text-ink-2">
+                <h3 className="mt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">
                   {groupInfoMembers.length}{' '}
                   {groupInfoMembers.length === 1 ? 'member' : 'members'}
                 </h3>
               </div>
               {groupInfoMembers.length > 6 && (
-                <label className="flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
-                  <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
+                <div className="ds-search">
+                  <Search className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
                   <input
                     type="search"
                     value={groupMemberQuery}
                     onChange={(e) => onMemberQueryChange(e.target.value)}
                     placeholder="Search members"
                     aria-label="Search group members"
-                    className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
                   />
-                </label>
+                </div>
               )}
               {membersError && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>{membersError}</p><button type="button" onClick={onRetryMembers} className="min-h-[44px] w-full font-semibold">Retry members</button></div>}
               {membersLoading && <p role="status" className="py-3 text-sm text-ink-2">Refreshing members…</p>}
               {filteredMembers.length === 0 ? (
                 <p className="py-8 text-center text-[14px] text-ink-2">{groupMemberQuery.trim() ? 'No members match your search.' : membersLoading ? 'Loading members…' : 'No members available.'}</p>
               ) : (
-                <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                <div className="ds-sep-list overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
                   {filteredMembers                    .map((member, idx) => {
                       const isMe = member.uid === currentUser.uid;
                       const canInspect = !isMe && Boolean(member.userObj);
                       return (
                         <div
                           key={member.uid}
-                          className={`flex min-h-[58px] items-center gap-3 px-4 py-1.5 ${
-                            idx > 0 ? 'border-t border-line/60' : ''
-                          }`}
+                          className="flex min-h-[60px] items-center gap-3 px-4 py-1.5"
                         >
                           <button
                             type="button"

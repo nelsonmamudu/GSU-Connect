@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
+
 import { GlassSheet } from '../ui/Glass';
+import { ListGroup, ListRow } from '../ui/ListGroup';
 import { OverlayPortal } from '../ui/OverlayPortal';
 import { topModal, useDialogFocus } from '../../lib/dialogFocus';
 import { useAndroidBack } from '../../lib/backButton';
@@ -63,11 +64,11 @@ export function ChatSafetySheet(props: Props) {
   if (action && action !== 'report') return <SafetyConfirmation {...props} />;
   return <GlassSheet open={action === 'report'} compactHeader title="Report" onClose={() => { if (!busy) onClose(); }}>
     <p className="-mt-1 mb-2 text-[13px] leading-snug text-ink-2">Reports are private. Admins review them and may contact you.</p>
-    <div className="gx-list-group -mx-1">
-      {CHAT_SAFETY_REASONS.map(reason => <button key={reason} type="button" disabled={busy} onClick={() => onReport(reason)} className="gx-list-row flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left text-[17px] disabled:opacity-50">
-        <span className="flex-1">{reason}</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
-      </button>)}
-    </div>
+    <ListGroup>
+      {CHAT_SAFETY_REASONS.map(reason => (
+        <ListRow key={reason} title={reason} chevron disabled={busy} onClick={() => onReport(reason)} />
+      ))}
+    </ListGroup>
     {busy && <p role="status" className="mt-3 text-sm text-ink-2">Sending report…</p>}
     {error && <p role="alert" className="mt-3 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{error}</p>}
   </GlassSheet>;

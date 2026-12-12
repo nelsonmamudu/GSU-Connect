@@ -38,6 +38,9 @@ export type { BadgeProps, BadgeTone } from '../ui/Badge';
 export { EmptyState } from '../ui/EmptyState';
 export type { EmptyStateProps } from '../ui/EmptyState';
 
+/* Own icon set (piece 2 onward) */
+export * from './icons';
+
 /* New in redesign piece 1 */
 export { SearchField } from './SearchField';
 export type { SearchFieldProps } from './SearchField';

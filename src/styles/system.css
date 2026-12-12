@@ -334,6 +334,95 @@ html.dark {
   background: var(--line);
 }
 
+/*
+ * A list wrapped in swipe containers: the separator belongs to the row, not
+ * to the wrapper, so it starts after the avatar like the prototype list.
+ */
+.ds-sep-list > * + * {
+  position: relative;
+}
+
+.ds-sep-list > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 68px;
+  right: 0;
+  height: 0.5px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+/* ---- Motion ------------------------------------------------------------- */
+
+/* A message arrives: a short rise and settle, never a slide across the feed. */
+[data-chat-bubble] {
+  animation: ds-msg-in 220ms var(--ds-ease-out) both;
+}
+
+@keyframes ds-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A conversation appears in the list: rows fade up in reading order. */
+.ds-sep-list > * {
+  animation: ds-row-in 200ms var(--ds-ease-out) both;
+}
+
+@keyframes ds-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-chat-bubble],
+  .ds-sep-list > * {
+    animation: none;
+  }
+}
+
+/* ---- Rail tiles --------------------------------------------------------- */
+
+/* A pinned destination: white card, round seal, one name line, unread count. */
+.ds-tile {
+  display: flex;
+  width: 88px;
+  min-height: 104px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 10px 6px 9px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 0 0 0.5px var(--line);
+  text-align: center;
+  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-tile:active {
+  background: var(--fill);
+}
+
+.ds-tile[data-active="true"] {
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--brand) 35%, transparent);
+}
+
 /* ---- Badges ------------------------------------------------------------- */
 
 /* A real count or state only. Nothing decorative (unslop U9 / U10). */

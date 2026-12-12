@@ -60,17 +60,16 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
       title="New chat"
     >
       <div className="-mx-1">
-      <label className="mb-2.5 flex min-h-[44px] items-center gap-2.5 rounded-full bg-fill px-4">
-        <Search className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
+      <div className="ds-search mb-2.5">
+        <Search className="h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
         <input
           type="search"
           value={newChatQuery}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search classmates and staff"
           aria-label="Search people to message"
-          className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
         />
-      </label>
+      </div>
       {!newChatQuery.trim() && (
         <ListGroup label="Start a conversation">
           <ListRow
@@ -114,7 +113,7 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
       )}
       {newChatBusyUid && <p role="status" className="mt-3 text-[13px] text-ink-2">Opening conversation…</p>}
 
-      <h3 className="mb-1.5 mt-5 px-1 text-[13px] font-normal uppercase tracking-[0.05em] text-ink-2">
+      <h3 className="mb-1.5 mt-5 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">
         {newChatQuery.trim() ? 'People' : 'Suggested'}
       </h3>
       {newChatPeople.length === 0 ? (
