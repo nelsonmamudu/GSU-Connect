@@ -1129,9 +1129,10 @@ function mapResourceRow(row: ResourceRow, userMap?: Map<string, AppUser>): Acade
     fileSizeBytes: meta?.fileSizeBytes || 1024,
     fileData: row.file_url || '',
     downloadCount: Number(row.downloads || 0),
-    authorId: row.uploaded_by || meta?.authorId || '',
-    authorName: author?.fullName || meta?.authorName || 'GSU Member',
-    authorRole: author?.role || dbRoleToAppRole(meta?.authorRole),
+    // The stored envelope copy is never shown: only the joined profile is.
+    authorId: row.uploaded_by || '',
+    authorName: author?.fullName || 'GSU Member',
+    authorRole: author?.role || 'student',
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),
     scopeTier: (row.scope_tier as AcademicResource['scopeTier']) || 'department',
@@ -1213,7 +1214,8 @@ function mapEventRowToCalendarEvent(
       : '';
 
   const author = row.created_by ? userMap.get(row.created_by) : undefined;
-  const role = author?.role || dbRoleToAppRole(meta?.authorRole || 'class_rep');
+  // The envelope copy of the author is not trusted for display.
+  const role = author?.role || 'student';
 
   return {
     id: row.id,
@@ -1227,8 +1229,8 @@ function mapEventRowToCalendarEvent(
     courseCode: meta?.courseCode || '',
     department: row.department || 'All GSU',
     level: meta?.level || 'All',
-    authorId: meta?.authorId || row.created_by || '',
-    authorName: author?.fullName || meta?.authorName || 'GSU Moderator',
+    authorId: row.created_by || '',
+    authorName: author?.fullName || 'GSU Moderator',
     authorRole: role,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),

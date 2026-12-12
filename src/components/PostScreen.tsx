@@ -196,10 +196,24 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     };
   }, [post?.mediaUrl, post?.mediaType]);
 
+  // A display name is not unique, so it may only pick a profile when exactly
+  // one account holds that name. Two matching profiles would let a post borrow
+  // another member's photo and role badge.
   const authorsByName = useMemo(() => {
+    const byName = new Map<string, Map<string, AppUser>>();
+    const add = (u: AppUser) => {
+      if (!u.fullName) return;
+      const key = normalizeName(u.fullName);
+      const owners = byName.get(key) ?? new Map<string, AppUser>();
+      owners.set(u.uid, u);
+      byName.set(key, owners);
+    };
+    authorDirectory.forEach(add);
+    add(currentUser);
     const map = new Map<string, AppUser>();
-    for (const u of authorDirectory) if (u.fullName) map.set(normalizeName(u.fullName), u);
-    map.set(normalizeName(currentUser.fullName), currentUser);
+    byName.forEach((owners, key) => {
+      if (owners.size === 1) map.set(key, [...owners.values()][0]);
+    });
     return map;
   }, [authorDirectory, currentUser]);
 
