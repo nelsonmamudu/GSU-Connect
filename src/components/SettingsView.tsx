@@ -830,7 +830,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             <ListRow
               icon={Star}
               tone="gold"
-              title="Saved messages"
+              title="Starred messages"
               value={String(starredMessages.length)}
               chevron
               onClick={() => onNavigate('settings/saved')}

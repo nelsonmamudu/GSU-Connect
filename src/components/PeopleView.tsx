@@ -580,7 +580,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Name, department or course code"
+            placeholder="Search people, items, rides"
             aria-label="Search people by name, department or course code"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3"
           />

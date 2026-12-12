@@ -2768,8 +2768,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    // Original A uses the same 52px circular room avatar in its rail and list.
-    const px = 52;
+    // Original A uses a 52px round avatar in the list and a 64px squircle in
+    // the pinned rail; the prototype rail is a bare avatar plus its name.
+    const px = size === 'tile' ? 64 : 52;
+    const radius = size === 'tile' && chat.type !== 'dm' ? 'rounded-[22px]' : 'rounded-full';
     if (chat.type !== 'dm') {
       const spec =
         isOfficialChat(chat)
@@ -2783,7 +2785,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
       return (
         <span
           aria-hidden="true"
-          className="grid shrink-0 place-items-center rounded-full text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+          className={`grid shrink-0 place-items-center ${radius} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]`}
           style={{ width: px, height: px, background: spec.bg }}
         >
           <Icon style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={1.8} />
@@ -2798,7 +2800,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           avatarId={peer?.avatarId}
           size="lg"
           roundedClass="rounded-full"
-          className="!h-[52px] !w-[52px]"
+          // Static classes only: Tailwind cannot see a runtime-built height.
+          className="!h-full !w-full"
         />
         {peer && isMemberOnline(peer) && (
           <span
@@ -2881,10 +2884,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           setContextChatId(chat.id);
         }}
         aria-label={`${chat.type === 'department' || chat.type === 'general' || isOfficialChat(chat) ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
-        className={`gx-press relative flex min-h-[112px] w-[92px] shrink-0 flex-col items-center rounded-[22px] px-2 pb-2.5 pt-3 text-center ring-[0.5px] ${
-          activeChatId === chat.id
-            ? 'bg-brand-soft ring-brand/40'
-            : 'bg-surface ring-line'
+        className={`gx-press relative flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 text-center ${
+          activeChatId === chat.id ? 'text-brand' : 'text-ink'
         }`}
       >
         <span className="relative">
@@ -2905,8 +2906,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-        <span className="mt-1.5 w-full truncate text-[13px] font-semibold text-ink">{shortLabel}</span>
-        <span className="mt-0.5 h-4 w-full truncate text-[11px] font-medium text-ink-2">{subtitle}</span>
+        {/* Prototype: the rail prints the name only. The room kind stays in the
+            aria-label above, and the list row carries it visually. */}
+        <span className="w-full truncate text-center text-[12px] font-medium leading-tight text-ink">{shortLabel}</span>
       </button>
     );
   };
@@ -3376,10 +3378,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 haptic('light');
                 setNewChatOpen(true);
               }}
-              className="gx-press flex min-h-[112px] w-[92px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[22px] border-[1.5px] border-ink-3 bg-transparent px-2 text-[13px] font-semibold text-ink-2"
+              className="gx-press flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 text-[12px] font-medium text-ink-2"
             >
-              <Plus className="h-[26px] w-[26px]" aria-hidden="true" />
-              <span>Join class</span>
+              <span className="grid h-16 w-16 place-items-center rounded-[22px] border-[1.5px] border-dashed border-ink-3">
+                <Plus className="h-[26px] w-[26px]" aria-hidden="true" />
+              </span>
+              <span className="w-full truncate text-center leading-tight">Join class</span>
             </button>
           </div>
         )}
@@ -4239,6 +4243,15 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       </button>
                     </div>
                   )}
+                  {activeChat.type !== 'dm' && (
+                    /* Prototype thread: one centred, muted room-scope note above
+                       the conversation. */
+                    <p className="mx-auto mb-3 mt-1 max-w-[260px] text-center text-[13px] leading-snug text-ink-2">
+                      {isOfficialChat(activeChat)
+                        ? 'Official channel · replies go to the Registry office.'
+                        : 'Messages in class rooms are visible to verified members of this class only.'}
+                    </p>
+                  )}
                   {messages.map((msg, idx) => {
                   const isMine = msg.senderId === currentUser.uid;
                   const prevMsg = idx > 0 ? messages[idx - 1] : null;
@@ -4510,10 +4523,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji);
                             }
                           }}
-                          className={`gx-message-bubble relative max-w-full select-text rounded-[20px] px-3 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
+                          className={`gx-message-bubble relative max-w-full select-text rounded-[22px] px-3.5 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
                             isMine
-                              ? 'gx-bubble-me'
-                              : 'gx-bubble-them text-ink'
+                              ? 'gx-bubble-me rounded-br-[8px]'
+                              : 'gx-bubble-them rounded-bl-[8px] text-ink'
                           } ${actionSheetMsgId === msg.id ? 'ring-2 ring-focus' : ''}`}
                         >
                           {!isMine && activeChat.type !== 'dm' && showSenderName && (() => {
@@ -5446,11 +5459,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       // Prototype wording: the composer names who you are
                       // answering, so 'Message' becomes 'Reply to Ibrahim…' in a
                       // direct chat and names the room in a class room.
-                      placeholder={
-                        editingMessage
-                          ? 'Edit your message…'
-                          : activeChat ? `Message ${getChatDisplayTitle(activeChat).split(' ').slice(0,3).join(' ')}` : 'Message'
-                      }
+                      // Prototype wording: a short single word that never
+                      // truncates in the pill (“Message 200L Environme…” was
+                      // cut off on a phone).
+                      placeholder={editingMessage ? 'Edit your message…' : 'Message'}
                       aria-label="Message"
                       className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[17px] leading-[1.4] text-ink placeholder:whitespace-nowrap placeholder:text-ink-3 focus:outline-none"
                     />

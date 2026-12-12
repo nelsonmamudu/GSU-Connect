@@ -876,12 +876,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             type="button"
             onClick={() => openPostDetail(post.id)}
             aria-label={`Open poll: ${poll.question}`}
-            className="block min-h-[44px] w-full text-left font-display text-[20px] font-bold leading-snug tracking-[-0.02em] text-ink"
+            className="block min-h-[44px] w-full text-left text-[15px] font-semibold leading-snug text-ink"
           >
             {poll.question}
           </button>
         ) : (
-          <p className="font-display text-[20px] font-bold leading-snug tracking-[-0.02em] text-ink">
+          <p className="text-[15px] font-semibold leading-snug text-ink">
             {poll.question}
           </p>
         )}
@@ -903,20 +903,22 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     ? `${option}: ${pct}% (${votes} ${votes === 1 ? 'vote' : 'votes'})${chosen ? ', your vote' : ''}`
                     : `Vote for ${option}`
                 }
-                className={`gx-press relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[12px] px-3 text-left text-[15px] font-medium text-ink ${
+                className={`gx-press relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[14px] px-3.5 text-left text-[15px] font-medium text-ink ${
                   showResults ? 'cursor-default bg-fill' : 'bg-fill hover:ring-1 hover:ring-brand/40'
                 }`}
               >
                 {showResults && (
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-y-0 left-0 transition-[width] duration-500 ease-out motion-reduce:transition-none ${
-                      chosen ? 'bg-brand/30' : votes === top && total > 0 ? 'bg-tint-bg' : 'bg-tint-bg'
-                    }`}
-                    style={{ width: `${pct}%` }}
+                    className="absolute inset-y-0 left-0 rounded-[14px] bg-tint-bg transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] motion-reduce:transition-none"
+                    style={{
+                      width: `${pct}%`,
+                      background: chosen ? 'var(--tint-bg)' : 'rgba(120,120,128,0.14)',
+                      boxShadow: chosen ? 'inset 0 0 0 1.5px var(--tint-2)' : 'none',
+                    }}
                   />
                 )}
-                <span className="relative flex-1 truncate pr-2">{option}</span>
+                <span className={`relative flex-1 truncate pr-2 ${chosen ? 'font-bold' : 'font-medium'}`}>{option}</span>
                 {showResults ? (
                   <span className="relative flex items-center gap-1 pl-2 font-semibold tabular-nums">
                     {chosen && <Check className="h-4 w-4 text-brand-strong" strokeWidth={3} aria-hidden="true" />}
@@ -929,11 +931,12 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             );
           })}
         </div>
-        <p className="mt-2.5 text-[13px] text-ink-3 tabular-nums" aria-live="polite">
-          {`${pluralise(total, 'vote', 'votes', 'No votes yet')} · ${
-            showResults ? (poll.myVote !== null ? 'You voted' : 'Final results') : 'Results show after you vote'
-          }`}
+        <p className="mt-2.5 px-1 text-[12px] text-ink-2 tabular-nums" aria-live="polite">
+          {pluralise(total, 'vote', 'votes', 'No votes yet')}
           {timeLeft ? ` · ${timeLeft}` : ''}
+          {showResults
+            ? ` · ${poll.myVote !== null ? 'You voted' : 'Final results'}`
+            : ' · Results show after you vote'}
         </p>
       </div>
     );
@@ -1152,7 +1155,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="truncate text-[15px] font-semibold leading-tight text-ink">
+                <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
                   {post.authorName || 'GSU Student'}
                 </p>
                 {authorProfile && <RoleBadge role={authorProfile.role} />}
@@ -1161,9 +1164,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     {post.category}
                   </span>
                 )}
+                {/* Final §7.1 / prototype: the time sits at the trailing edge of
+                    the name row; the dept · level line stays below it. */}
+                <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
+                  {formatShortTime(post.createdAt)}
+                </span>
               </div>
               <p className="mt-0.5 truncate text-[13px] text-ink-2">
-                {[deptLabel, levelLabel, formatShortTime(post.createdAt)].filter(Boolean).join(' · ')}
+                {[deptLabel, levelLabel].filter(Boolean).join(' · ')}
                 {post.status !== 'approved' && (
                   <span className="ml-1 font-semibold text-warn">
                     · {post.status === 'hidden' ? 'under review' : post.status}
@@ -1212,7 +1220,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 type="button"
                 onClick={() => openPostDetail(post.id)}
                 aria-label={`Open post by ${post.authorName || 'GSU Student'}`}
-                className="gx-post-body block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[16px] leading-[1.38] text-ink"
+                className="gx-post-body line-clamp-5 block min-h-[44px] w-full whitespace-pre-wrap break-words text-left text-[16px] leading-[1.38] text-ink"
               >
                 {post.text}
               </button>
@@ -1609,7 +1617,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
       {/* Final §7.1 `.compose` row under the segment for both Pulse & Whispers. */}
       {viewMode === 'feed' && (
-        <div className="flex min-h-[58px] w-full items-center gap-1 rounded-[24px] bg-surface px-2 py-1 ring-[0.5px] ring-line">
+        <div className="flex min-h-[58px] w-full items-center gap-1 rounded-full bg-surface px-1.5 py-1 ring-[0.5px] ring-line">
           <button type="button" aria-label={onOpenOwnProfile ? "Open your profile" : "Open composer"} onClick={onOpenOwnProfile ?? openComposer} className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full">
             <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[34px] !w-[34px]" />
           </button>

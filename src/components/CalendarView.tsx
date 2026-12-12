@@ -795,34 +795,31 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                       isDone ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
                     }`}
                   >
-                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-[16px] font-semibold leading-snug text-ink">
-                          {entryTitle(ev)}
-                        </p>
-                        <p className="mt-0.5 break-words text-[13px] text-ink-2">
-                          {[ev.venue || 'Venue TBA', !ev.personal ? ev.authorName : 'Personal']
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 text-[13px] font-semibold tabular-nums ${
-                          isNow ? 'text-brand' : 'text-ink-2'
-                        }`}
-                      >
+                    {/* Prototype timetable card: the time range sits on its own
+                        grey line, the course code is the big line, then the class
+                        name · room, then the lecturer. */}
+                    <div className="flex items-start justify-between gap-3">
+                      <span className={`text-[12.5px] font-medium tabular-nums ${isNow ? 'font-semibold text-brand' : 'text-ink-2'}`}>
                         {shortTime(ev.startTime)}
-                        {ev.endTime ? `–${shortTime(ev.endTime)}` : ''}
+                        {ev.endTime ? ` – ${shortTime(ev.endTime)}` : ''}
                       </span>
-                      {/* Prototype timetable: the class running right now wears a
-                          solid Now pill at the end of its time row, so 'where am
-                          I meant to be' is answerable at a glance. */}
                       {isNow && (
                         <span className="shrink-0 rounded-full bg-brand-fill px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-brand">
                           Now
                         </span>
                       )}
                     </div>
+                    <p className="mt-1 break-words text-[20px] font-bold leading-tight text-ink">
+                      {ev.courseCode || ev.title}
+                    </p>
+                    <p className="mt-0.5 break-words text-[15px] leading-snug text-ink-2">
+                      {[ev.courseCode ? ev.title : '', ev.venue || 'Venue TBA']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
+                      {ev.personal ? 'Personal entry' : ev.authorName}
+                    </p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       {classChat && onOpenChat && (
                         <button
@@ -846,6 +843,8 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                         }`}
                       >
                         <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                        {/* Kept as “Mark class”: the browser tests click this
+                            button by its name. */}
                         {reminderOn ? 'Marked' : 'Mark class'}
                       </button>
                       <div className="ml-auto shrink-0">{renderEntryActions(ev)}</div>

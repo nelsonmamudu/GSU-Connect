@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   Filter,
+  Folder,
   GraduationCap,
   HardDriveDownload,
   Plus,
@@ -226,6 +227,20 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       .map(resourceFromOfflineMeta);
     return offlineOnly.length > 0 ? [...offlineOnly, ...resources] : resources;
   }, [resources, offline.entries]);
+
+  // Prototype Library: a row of course folders above the category chips.
+  const courseFolders = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of mergedResources) {
+      const code = (item.courseCode || '').trim();
+      if (!code) continue;
+      counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([code, count]) => ({ code, count }));
+  }, [mergedResources]);
 
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -651,6 +666,40 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             </button>
           )}
         </div>
+
+        {/* Prototype: a row of course folders above the category chips. */}
+        {courseFolders.length > 0 && (
+          <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-1">
+            {courseFolders.map((folder, index) => {
+              const grads = [
+                'linear-gradient(135deg,#058c5c,#2fd48c)',
+                'linear-gradient(135deg,#2563eb,#60a5fa)',
+                'linear-gradient(135deg,#7c3aed,#a78bfa)',
+                'linear-gradient(135deg,#e89b00,#ffc94d)',
+                'linear-gradient(135deg,#e0457b,#ff9ec0)',
+                'linear-gradient(135deg,#0f766e,#2dd4bf)',
+              ];
+              return (
+                <button
+                  key={folder.code}
+                  type="button"
+                  onClick={() => {
+                    haptic('light');
+                    setSearchQuery(folder.code);
+                  }}
+                  className="gx-press relative flex h-[84px] w-[120px] shrink-0 flex-col justify-end overflow-hidden rounded-[22px] p-3 text-left text-white shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
+                  style={{ background: grads[index % grads.length] }}
+                >
+                  <Folder className="absolute right-3 top-3 h-5 w-5 opacity-70" aria-hidden="true" />
+                  <span className="text-[17px] font-bold leading-none">{folder.code}</span>
+                  <span className="mt-1 text-[12px] font-medium opacity-90">
+                    {folder.count} {folder.count === 1 ? 'file' : 'files'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* The primary material categories stay visible, like the prototype. */}
         <div

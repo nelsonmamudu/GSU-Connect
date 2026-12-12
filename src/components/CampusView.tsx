@@ -96,10 +96,10 @@ function ToolkitTile({
     >
       <IconTile icon={icon} tone={tone} size="md" />
       <span className="block min-w-0 w-full">
-        <span className="line-clamp-2 block break-words text-[16px] font-semibold leading-tight text-ink">
+        <span className="line-clamp-2 block break-words text-[17px] font-semibold leading-tight text-ink">
           {title}
         </span>
-        <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[1.3] text-ink-2">{sub}</span>
+        <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[1.3] text-ink-2">{sub}</span>
       </span>
       {badge > 0 && (
         <span
@@ -283,38 +283,38 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-[60px] -right-[46px] h-[170px] w-[170px] rounded-full opacity-95"
+          className="pointer-events-none absolute -right-[34px] -top-[44px] h-[132px] w-[132px] rounded-full opacity-95"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
           }}
         />
         {upNext ? (
           <div className="relative z-[1]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex min-h-[20px] items-center gap-1 rounded-full bg-white/20 px-2.5 text-[12px] font-semibold text-white">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            {/* Prototype hero: small uppercase status, the course code as the
+                big line, then class name · room and the lecturer. */}
+            <div className="flex items-start justify-between gap-3">
+              <p className="max-w-[22ch] text-[13px] font-semibold uppercase leading-snug tracking-[0.06em] text-white/85">
                 {heroContext(upNext)}
-              </span>
+              </p>
               {upNext.event.startTime && (
                 <span className="shrink-0 text-[15px] font-bold tabular-nums">
                   {formatTime12(upNext.event.startTime)}
                 </span>
               )}
             </div>
-            <p data-campus-countdown className="mt-2.5 text-[46px] font-bold leading-none tracking-[-1px]">
-              {upNext.headline}<span className="text-[20px] font-semibold tracking-normal"> {upNext.unit}</span>
+            <p data-campus-course className="mt-2 break-words text-[28px] font-bold leading-[1.05] tracking-[-0.02em]">
+              {upNext.event.courseCode || upNext.event.title}
             </p>
-            <p data-campus-course className="mt-1.5 text-[20px] font-semibold leading-tight">
-              {courseTitle(upNext.event).replace(' · ', ' ')}
-            </p>
-            <p className="mt-1 break-words text-[15px] leading-snug text-white/80">
-              {[
-                upNext.event.venue || 'Venue TBA',
-                !upNext.event.personal ? upNext.event.authorName : '',
-              ]
+            <p className="mt-1 break-words text-[15px] leading-snug text-white/90">
+              {[upNext.event.courseCode ? upNext.event.title : '', upNext.event.venue || 'Venue TBA']
                 .filter(Boolean)
                 .join(' · ')}
             </p>
+            {!upNext.event.personal && upNext.event.authorName && (
+              <p className="mt-0.5 break-words text-[13px] leading-snug text-white/70">
+                {upNext.event.authorName}
+              </p>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -322,7 +322,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   haptic('light');
                   onOpenAcademics('timetable');
                 }}
-                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white"
+                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 Timetable
@@ -335,7 +335,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                     onOpenChat(classChat.id);
                   }}
                   aria-label="Open class chat"
-                  className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white"
+                  className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   Chat
@@ -349,13 +349,14 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 }}
                 aria-label={`Check in${upNext.event.courseCode ? ` to ${upNext.event.courseCode}` : ''}`}
                 title="Class check-in"
-                className="gx-press glass-dark grid h-11 w-11 shrink-0 place-items-center rounded-full text-white"
+                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
                 {checkedAt ? (
-                  <Check className="h-[18px] w-[18px]" aria-hidden="true" />
+                  <Check className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <QrCode className="h-[18px] w-[18px]" aria-hidden="true" />
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
                 )}
+                {checkedAt ? 'Checked in' : 'Check in'}
               </button>
             </div>
           </div>

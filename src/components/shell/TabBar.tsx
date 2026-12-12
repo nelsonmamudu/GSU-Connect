@@ -100,7 +100,16 @@ export const TabBar: React.FC<TabBarProps> = ({
             style={{
               transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
             }}
-          />
+          >
+            {/* Liquid settle: the highlight stretches once as it lands, then
+                relaxes — the same squash the prototype's segmented control
+                uses. Keyed on the tab so it replays only on a real change. */}
+            <span
+              key={activeIndex}
+              aria-hidden="true"
+              className="gx-glide-pop block h-full w-full rounded-[28px]"
+            />
+          </span>
           {PRIMARY_TAB_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
