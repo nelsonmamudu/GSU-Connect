@@ -11,7 +11,7 @@ const queue=[],edges=new Map(),processed=new Set(),contexts=new Set(),seedDone=n
 try{const old=JSON.parse(await readFile(`${out}/checkpoint.json`,'utf8'));Object.assign(report,old.report);queue.push(...old.queue);for(const x of old.edges)edges.set(...x);for(const x of old.processed)processed.add(x);for(const x of old.contexts)contexts.add(x);for(const x of old.seedDone)seedDone.add(x);counter=old.counter;console.log('RESUMED',kind,counter,queue.length);}catch(e){if(e.code!=='ENOENT')throw e;}
 // Migrate observed legacy duplicates only with a parent screenshot as evidence.
 // Aliases are explicitly recorded as equivalent, never called separate executions.
-if(report.graphVersion!==2&&edges.size){
+if((report.graphVersion||1)<2&&edges.size){
  const parents=new Map(report.manifest.filter(e=>e.status==='captured'||e.status==='disabled').map(e=>[recipeKey(e.seed,e.path),e]));
  const oldEdges=[...edges],oldProcessed=new Set(processed),migrated=new Map(),aliases=[];
  const frames=new Map();for(const e of report.manifest)if(e.edgeKey){if(!frames.has(e.edgeKey))frames.set(e.edgeKey,[]);frames.get(e.edgeKey).push(e.file);}
@@ -22,8 +22,9 @@ if(report.graphVersion!==2&&edges.size){
  report.graphMigrations??=[];report.graphMigrations.push({from:report.graphVersion||1,to:2,at:new Date().toISOString(),previousEdges:oldEdges.length,canonicalEdges:edges.size,equivalenceMap:'equivalence-migration-v2.json',note:'Identical controls share a graph across background tab, role, unrelated button-set changes. Record IDs, menu families, field validity classes, target labels and unnamed-target panel contexts remain distinct. Aliases without individual execution are disclosed, not marked separately attempted.'});
  await atomicJSON(`${out}/equivalence-migration-v2.json`,aliases);
 }
-report.graphVersion=2;
+report.graphVersion=Math.max(report.graphVersion||2,2);
 report.equivalence='Version 2: per-route/record, modal family, field validity class and target/event equivalence. Background-tab origin, unrelated controls and role alone do not force a factorial replay; separate entry/environment fixtures retain those appearances. Named controls retain distinct labels, occurrences and disabled states; unnamed controls also retain a local panel-text discriminator. Menu families retain their text. Legacy duplicate mappings retain witness/parent screenshot IDs and explicitly identify paths not individually executed. Not every permutation, arbitrary string or repeated addition.';
+if(kind==='b')report.equivalence+=' For GPA only: all five source rows and the first added row remain distinct; later copies share the added-row control/validity-class equivalence. Their aliases and prior actual screenshots remain disclosed. This excludes endless repeated row additions, not any source control.';
 const browser=await chromium.launch({handleSIGTERM:false,handleSIGINT:false,executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const context=await browser.newContext({viewport:{width:1440,height:1100},deviceScaleFactor:1,serviceWorkers:'block',acceptDownloads:false});
 const blocked=new Set(report.blockedRequests);await context.route('**/*',r=>{if(new URL(r.request().url()).origin===new URL(base).origin)return r.continue();blocked.add(r.request().url());return r.abort();});

@@ -23,3 +23,18 @@ test('legacy attempted edges obtain screenshot witnesses without inventing succe
  assert.deepEqual(witnesses.get('legacy-key'),[{file:'blocked-child',status:'blocked'}]);
  assert.equal(witnesses.has('unexecuted-key'),false);
 });
+
+test('B GPA preserves five original row occurrences and first added row',()=>{
+ const s={...state,route:{route:['gpa',null,null],layer:'page'},fields:[]};
+ const a=n=>({...click,target:{...click.target,nth:n}});
+ for(let i=0;i<5;i++)assert.notEqual(key(s,a(i)),key(s,a(i+1)));
+ assert.equal(key(s,a(5)),key(s,a(6)));assert.equal(key(s,a(6)),key(s,a(12)));
+});
+test('extra B GPA rows retain novel field validity classes, not endless identical copies',()=>{
+ const field={text:'Course code',type:'text',value:'NEW 101'};
+ const s={...state,route:{route:['gpa',null,null],layer:'page'},fields:Array(6).fill(field)};
+ assert.equal(key(s,click),key({...s,fields:Array(10).fill(field)},click));
+ assert.notEqual(key(s,click),key({...s,fields:[...s.fields,{...field,value:''}]},click));
+ const refined={...s,route:{route:['gpa',null],layer:'page'}};
+ assert.notEqual(key(refined,click),key({...refined,fields:Array(10).fill(field)},click));
+});

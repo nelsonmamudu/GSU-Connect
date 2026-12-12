@@ -194,3 +194,21 @@ than 1.5–1.8 seconds, and retry the recorded failed edges. This avoids describ
 CPU-contention or moving message targets as independently established defects.
 The report still distinguishes attempted/blocked screenshots from completed
 activation; earlier failed frames are retained with their original status.
+
+### Repeated added GPA rows
+
+Original B's GPA source starts with five courses and permits unbounded additions.
+Version 3 retains each of those five source-row control occurrences and the first
+added row. Further copies of the same added-row handlers share control/validity
+class equivalence (novel field validity classes remain distinct). This implements
+the declared exclusion of endless repeated additions, without dropping any
+source control or deleting any prior screenshot. It is not a claim that every
+arbitrary course-count/input permutation was executed.
+
+`scripts/migrate-simulation-added-row-equivalence.mjs` is a stopped-worker-only,
+screenshot-parent-witnessed migration. It preserves prior keys and all 5,311
+original B edge mappings, identifying individual attempts versus aliases.
+The migration reduced that interim queue from 1,327 to 607 jobs; the audit found
+no missing images, unresolved capture attempts or unwitnessed attempted edges.
+Two additional regression tests preserve the five source occurrences, first
+added row, new validity classes and unchanged non-B-GPA equivalence.

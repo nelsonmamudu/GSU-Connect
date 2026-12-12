@@ -4,7 +4,9 @@ import {createHash} from 'node:crypto';
 export const digest=s=>createHash('sha256').update(s).digest('hex');
 export function normalizedLabel(value){const s=String(value??'').replace(/\s+/g,' ').trim();return /^\d{1,2}$/.test(s)?s:s.replace(/\d+/g,'#');}
 export function fieldClass(field){const value=String(field.value??'');return {label:field.text||field.sig||field.type,type:field.type,content:!value?'empty':field.type==='password'?(value.length<8?'invalid-short':'valid-length'):value.length<3?'short':'filled'};}
-export function canonicalEdge(observed,action){
+export function canonicalEdgeV2(observed,action){return edge(observed,action,false);}
+export function canonicalEdge(observed,action){return edge(observed,action,true);}
+function edge(observed,action,addedRowEquivalence){
  const route={...observed.route};
  // A page retains its own record/route ID, not the tab from which it was opened.
  // The per-role/environment entry fixtures remain separate screenshots; identical
@@ -14,8 +16,17 @@ export function canonicalEdge(observed,action){
  const generic=action.target&&/^(BUTTON|DIV|SPAN|SVG|INPUT|TEXTAREA)$/i.test(action.target.text);
  const menu=route.layer==='menu';
  const target=action.target?{sig:/^\d{1,2}$/.test(action.target.text)?action.target.sig:normalizedLabel(action.target.sig),nth:action.target.nth,disabled:!!action.target.disabled}:undefined;
+ let fields=(observed.fields||[]).map(fieldClass);
+ // Original B starts with five GPA rows. Preserve all five source-row
+ // occurrences plus the first added row. More copies of that same row handler
+ // are equivalent, not a factorial certification of endless course additions.
+ if(addedRowEquivalence&&route.route?.[0]==='gpa'&&route.route.length===3){
+  const first=fields.slice(0,6),seen=new Set(first.map(f=>JSON.stringify(f)));
+  fields=[...first,...fields.slice(6).filter(f=>{const k=JSON.stringify(f);if(seen.has(k))return false;seen.add(k);return true;})];
+  if(target)target.nth=Math.min(target.nth,5);
+ }
  const shape={route,kind:action.kind,target,label:normalizedLabel(action.label),mode:action.mode,axis:action.axis,to:action.to,scroll:action.scroll,
- fields:(observed.fields||[]).map(fieldClass),
+ fields,
  // Generic icon/div targets need a local panel discriminator, as they lack names.
  panel:menu?normalizedLabel(observed.text||observed.title).slice(0,900):generic?normalizedLabel(observed.text||observed.title).slice(0,400):undefined};
  return digest(JSON.stringify(shape));
