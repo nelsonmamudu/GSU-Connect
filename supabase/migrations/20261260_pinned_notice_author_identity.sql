@@ -118,11 +118,16 @@ begin
       when 'department' then new.target_department
       else new.target_level end;
     new.author_role := coalesce(v_role, new.author_role);
-    -- Attribution comes from the profile, never from the request body.
-    new.author_name := coalesce(
-      nullif(btrim(v_profile_name), ''),
-      new.author_name
-    );
+    -- Attribution comes from the profile, never from the request body. Only
+    -- INSERT derives it: account deletion updates the copied name to the
+    -- "Deleted account" sentinel while the profile row still exists, and an
+    -- UPDATE rule would put the real name back.
+    if tg_op = 'INSERT' then
+      new.author_name := coalesce(
+        nullif(btrim(v_profile_name), ''),
+        new.author_name
+      );
+    end if;
   end if;
 
   v_scope_changed := tg_op = 'INSERT';
@@ -168,3 +173,13 @@ drop trigger if exists zz_scoped_approval on public.resources;
 create trigger zz_scoped_approval
 before insert or update on public.resources
 for each row execute function public.apply_scoped_approval();
+
+-- Repair notices stored before this rule: a caller-chosen name is replaced by
+-- the profile name wherever the author still has a profile. Rows whose author
+-- is gone (including the deletion sentinel) are left alone.
+update public.announcements a
+   set author_name = p.full_name
+  from public.profiles p
+ where p.id = a.author_id
+   and nullif(btrim(p.full_name), '') is not null
+   and a.author_name is distinct from p.full_name;
