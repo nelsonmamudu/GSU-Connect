@@ -39,6 +39,11 @@ begin
   ) then
     raise exception 'Your account needs to be approved before you can join a group.';
   end if;
+  if not exists (
+    select 1 from public.chats c where c.id = v_invite.chat_id and coalesce(c.is_group, false)
+  ) then
+    raise exception 'Invitations are only for group chats.';
+  end if;
 
   update public.chat_invites
   set status = 'accepted', responded_at = now()
@@ -137,9 +142,6 @@ declare
   v_key text;
   v_body jsonb;
 begin
-  if not coalesce(new.is_group, false) then
-    return new;
-  end if;
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
     return new;
@@ -147,6 +149,19 @@ begin
 
   select p.role into v_role from public.profiles p where p.id = v_me;
   if v_role in ('admin', 'lecturer', 'staff') then
+    return new;
+  end if;
+
+  -- The kind of chat is not the owner's to change after it exists.
+  if tg_op = 'UPDATE'
+     and (new.is_group is distinct from old.is_group
+          or new.group_type is distinct from old.group_type
+          or new.created_by is distinct from old.created_by) then
+    raise exception 'Only staff can change what kind of chat this is.'
+      using errcode = '42501';
+  end if;
+
+  if not coalesce(new.is_group, false) then
     return new;
   end if;
 
@@ -173,5 +188,43 @@ revoke all on function public.guard_chat_scope() from public, anon, authenticate
 
 drop trigger if exists chats_guard_scope on public.chats;
 create trigger chats_guard_scope
-before insert on public.chats
+before insert or update on public.chats
 for each row execute function public.guard_chat_scope();
+
+-- ---------------------------------------------------------------------------
+-- 5. Invites: the sender cannot mark their own invite accepted
+-- ---------------------------------------------------------------------------
+-- The insert policy only checks invited_by and can_invite_to_chat, so the
+-- sender could write status = 'accepted' in the same request and walk past the
+-- membership guard. Every new invite is pending, and only a group can take one.
+create or replace function public.prepare_chat_invite()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_me uuid := auth.uid();
+  v_is_group boolean;
+begin
+  if v_me is not null then
+    new.invited_by := v_me;
+  end if;
+  new.status := 'pending';
+  new.responded_at := null;
+
+  select c.is_group into v_is_group from public.chats c where c.id = new.chat_id;
+  if not coalesce(v_is_group, false) then
+    raise exception 'Invitations are only for group chats.'
+      using errcode = '42501';
+  end if;
+  return new;
+end
+$function$;
+
+revoke all on function public.prepare_chat_invite() from public, anon, authenticated;
+
+drop trigger if exists chat_invites_prepare on public.chat_invites;
+create trigger chat_invites_prepare
+before insert on public.chat_invites
+for each row execute function public.prepare_chat_invite();

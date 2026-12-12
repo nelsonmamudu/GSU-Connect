@@ -52,16 +52,14 @@ begin
     -- Fail closed: a body the browser can parse but jsonb cannot must not keep
     -- the caller's name.
     v_body := substr(new.content, 14)::jsonb;
-    if not (v_body ? '__gsu') then
-      return new;
-    end if;
   elsif left(new.content, 1) = '{' then
     begin
       v_body := new.content::jsonb;
     exception when others then
+      -- Not JSON at all; the reader shows it as plain text, with no fields.
       return new;
     end;
-    if not (v_body ? '__gsu') then
+    if jsonb_typeof(v_body) <> 'object' then
       return new;
     end if;
   else
@@ -69,10 +67,16 @@ begin
     return new;
   end if;
 
-  v_body := (v_body || jsonb_build_object(
-    'senderName', coalesce(v_name, 'GSU Member'),
-    'senderRole', v_role
-  )) - 'forwardedFromName';
+  -- Drop every attribution key the caller wrote, then write the real ones.
+  v_body := (v_body
+    - 'senderName' - 'senderRole' - 'forwardedFromName'
+    - 'replyToSenderName' - 'replyToSnippet' - 'replyToMessageType'
+    - 'contactName' - 'contactDepartment' - 'contactLevel'
+    - 'contactRole' - 'contactIdNumber')
+    || jsonb_build_object(
+         'senderName', coalesce(v_name, 'GSU Member'),
+         'senderRole', v_role
+       );
 
   -- A quoted reply names and shows the stored message, never the sender's copy.
   if new.reply_to_id is not null then
@@ -116,8 +120,7 @@ begin
       select nullif(btrim(p.full_name), '') as name,
              p.department as department,
              p.level as level,
-             p.role as role,
-             p.id_number as id_number
+             p.role as role
         into v_contact
         from public.profiles p
        where p.id = nullif(v_body ->> 'contactUid', '')::uuid;
@@ -126,8 +129,7 @@ begin
           'contactName', coalesce(v_contact.name, 'GSU Member'),
           'contactDepartment', v_contact.department,
           'contactLevel', v_contact.level,
-          'contactRole', v_contact.role,
-          'contactIdNumber', v_contact.id_number
+          'contactRole', v_contact.role
         );
       end if;
     exception when others then
