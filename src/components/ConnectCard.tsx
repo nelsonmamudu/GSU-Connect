@@ -30,7 +30,7 @@ export function ConnectCardFront({ user }: { user: AppUser }) {
 
       <div className="relative flex items-center justify-between gap-2">
         <p className="text-[10.5px] font-bold uppercase tracking-[0.10em] text-white/90 min-[360px]:text-[11.5px] min-[360px]:tracking-[0.14em]">
-          GSU Connect · Member
+          GSU Connect · Member card
         </p>
         <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-white/90">
           <Rotate3d className="h-4 w-4" aria-hidden="true" />

@@ -401,13 +401,14 @@ const GpaCalculatorBody: React.FC<GpaCalculatorScreenProps> = ({
 
         <p className="text-[13px] leading-snug text-ink-2">Planning defaults: new courses start at 3 units and grade A. Enter your actual units and grades; these are not official results.</p>
         {/* Final §7.8 conic ring card + Units / Points / Courses */}
-        <div className="rounded-[22px] bg-surface p-5 ring-[0.5px] ring-line">
+        <div className="rounded-[28px] bg-surface p-5 ring-[0.5px] ring-line">
           <div
             role="img"
             aria-label={`Current ${gpaMetrics.semUnits > 0 ? 'semester GPA' : 'CGPA'} ${(gpaMetrics.semUnits > 0 ? gpaMetrics.semesterGpa : hasEnteredAnyData ? displayCgpa : 0).toFixed(2)} out of 5.00`}
             className="relative mx-auto grid h-[190px] w-[190px] place-items-center rounded-full"
             style={{
-              background: `conic-gradient(var(--tint-2) ${ringPct}%, var(--fill) 0)`,
+              // Prototype ring: green → gold, like the prototype.
+              background: `conic-gradient(#12a56c 0%, #f6b91a ${ringPct}%, var(--fill) ${ringPct}%)`,
             }}
           >
             <div className="absolute inset-[14px] rounded-full bg-surface" />

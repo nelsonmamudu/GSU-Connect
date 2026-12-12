@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Check, Heart, MessageCircle } from 'lucide-react';
 import {
-  formatCompactLevelLabel,
   formatShortTime,
   type AppUser,
   type CampusConfession,
@@ -28,8 +27,8 @@ import {
 } from '../lib/postPolls';
 import { PostActionsBar } from './feed/PostActionsBar';
 import { PostShareSheet } from './feed/PostShareSheet';
-import { DataSaverImg } from './DataSaverImg';
 import { RoleBadge } from './RoleBadge';
+import { DataSaverImg } from './DataSaverImg';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { StateBlock } from './ui/StateBlock';
@@ -41,14 +40,9 @@ interface PostScreenProps {
   currentUser: AppUser;
   postId: string;
   initialPost?: CampusConfession | null;
-  authorDirectory?: AppUser[];
   replyCount?: number;
   onReplyCountChange?: (postId: string, count: number) => void;
   chats?: ChatThread[];
-}
-
-function normalizeName(name?: string | null): string {
-  return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function asTimestamp(iso: string): Timestamp {
@@ -85,7 +79,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   currentUser,
   postId,
   initialPost = null,
-  authorDirectory = [],
   replyCount,
   onReplyCountChange,
   chats = [],
@@ -196,16 +189,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     };
   }, [post?.mediaUrl, post?.mediaType]);
 
-  const authorsByName = useMemo(() => {
-    const map = new Map<string, AppUser>();
-    for (const u of authorDirectory) if (u.fullName) map.set(normalizeName(u.fullName), u);
-    map.set(normalizeName(currentUser.fullName), currentUser);
-    return map;
-  }, [authorDirectory, currentUser]);
-
-  const authorProfile = post?.authorName
-    ? authorsByName.get(normalizeName(post.authorName))
-    : undefined;
+  // Author identity is never resolved from a display name: names are not
+  // unique and the approved directory is paged, so a match could pick another
+  // account's photo or role badge. The post shows the server-derived name only.
   const firstName = (post?.authorName || 'the author').trim().split(/\s+/)[0] || 'the author';
   const liked = likeOverride?.liked ?? Boolean(post?.upvotedByMe);
   const likeCount = likeOverride?.count ?? post?.upvoteCount ?? 0;
@@ -354,10 +340,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     return <StateBlock icon={MessageCircle} title="Post removed" body="This post is no longer available or has expired from the feed." />;
   }
 
-  const deptLabel = post.authorDepartment || authorProfile?.department || post.category;
-  const levelLabel = authorProfile
-    ? formatCompactLevelLabel(authorProfile.level, authorProfile.is_alumni)
-    : '';
+  const deptLabel = post.authorDepartment || post.category;
 
   return (
     <div className={isNamed ? 'pb-28' : 'pb-8'}>
@@ -376,8 +359,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           {isNamed ? (
             <UserAvatar
               name={post.authorName || 'GSU Student'}
-              photoURL={authorProfile?.photoURL}
-              avatarId={authorProfile?.avatarId}
               size="lg"
               roundedClass="rounded-full"
               fallbackClassName={avatarGradientClass(post.authorName || post.id)}
@@ -389,15 +370,17 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="truncate text-[15px] font-semibold leading-tight text-ink">
+              <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
                 {isNamed ? post.authorName || 'GSU Student' : 'Whisper'}
               </p>
-              {isNamed && authorProfile && <RoleBadge role={authorProfile.role} />}
+              {/* Final §7.3 / prototype: stamp at the trailing edge of the
+                  name row; department · level stay on the line below. */}
+              <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
+                {formatShortTime(post.createdAt)}
+              </span>
             </div>
             <p className="mt-0.5 line-clamp-2 break-words text-[13px] leading-snug text-ink-2">
-              {[isNamed ? deptLabel : 'anonymous', levelLabel, formatShortTime(post.createdAt)]
-                .filter(Boolean)
-                .join(' · ')}
+              {isNamed ? deptLabel : 'anonymous'}
             </p>
           </div>
         </div>
@@ -458,8 +441,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         ) : (
           <p
             /* type-allow: whisper-quote */
-            className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.38] ${
-              isNamed ? 'text-[17px] text-ink' : 'font-serif text-[22px] text-ink'
+            className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.45] ${
+              isNamed ? 'text-[15px] text-ink' : 'font-serif text-[22px] text-ink'
             }`}
           >
             {isNamed ? post.text : `“${post.text}”`}
@@ -525,11 +508,11 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               />
             </div>
           ) : (
-            <div className="-mx-4 overflow-hidden border-y border-line divide-y divide-line/70 bg-surface">
+            <div className="-mx-4 overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)] divide-y divide-line/70">
               {replies.map((reply) => {
-                const rProfile =
-                  authorsByName.get(normalizeName(reply.authorName)) ??
-                  (reply.mine ? currentUser : undefined);
+                // Own replies may show the signed-in account's picture; other
+                // authors are never matched by display name.
+                const rProfile = reply.mine ? currentUser : undefined;
                 return (
                   <div key={reply.id} className="flex items-start gap-2.5 px-4 py-3">
                     <UserAvatar
@@ -546,11 +529,13 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                           {reply.authorName}
                         </span>
                         <RoleBadge role={reply.authorRole} />
-                        <span className="text-[13px] text-ink-2">
-                          · {relativeStamp(reply.createdAt)}
+                        {/* Final §7.3 / prototype: the stamp sits at the
+                            trailing edge of the meta row, not after the chip. */}
+                        <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
+                          {relativeStamp(reply.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[16px] leading-[1.38] text-ink">
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
                         {reply.body}
                       </p>
                     </div>
@@ -583,7 +568,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               onSubmit={(e) => void handleSendReply(e)}
               className="mx-auto flex w-full max-w-[720px] items-center gap-2"
             >
-              <label className="glass flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full pl-3 pr-4">
+              {/* Final §7.3 / prototype: one glass pill holding avatar, field and
+                  the green send circle — not a pill plus a detached button. */}
+              <div className="glass flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full pl-3 pr-1.5">
                 <UserAvatar
                   name={currentUser.fullName}
                   photoURL={currentUser.photoURL}
@@ -601,17 +588,26 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={`Reply to ${firstName}…`}
                   aria-label={`Reply to ${firstName}`}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-2"
                 />
-              </label>
-              <button
-                type="submit"
-                disabled={!draft.trim() || sending || loadingReplies}
-                aria-label="Send reply"
-                className="gx-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand disabled:opacity-40"
-              >
-                <ArrowUp className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
-              </button>
+                <button
+                  type="submit"
+                  disabled={!draft.trim() || sending || loadingReplies}
+                  aria-label="Send reply"
+                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+                >
+                  {/* 36px circle inside a real 44px hit box (touch-target guard). */}
+                  <span
+                    className={`grid h-9 w-9 place-items-center rounded-full transition-colors ${
+                      draft.trim() && !sending && !loadingReplies
+                        ? 'bg-brand-fill text-on-brand'
+                        : 'bg-fill-2 text-ink-3'
+                    }`}
+                  >
+                    <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden="true" />
+                  </span>
+                </button>
+              </div>
             </form>
           </div>
         </>

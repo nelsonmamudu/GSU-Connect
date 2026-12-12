@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ArrowUp,
-  CalendarDays,
   Check,
   ChevronRight,
   Megaphone,
@@ -20,6 +19,7 @@ import {
   type CampusConfession,
 } from '../../types';
 import { GlassSegmented } from '../ui/Glass';
+import { UserAvatar } from '../UserAvatar';
 import { countArrivedSince } from '../../lib/feedFreshness';
 import { MomentsStrip } from '../MomentsStrip';
 import { ConfessionsView } from '../ConfessionsView';
@@ -241,28 +241,32 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             onOpenChat(liveRadarChat.id);
           }}
-          className="gx-press mb-3 flex w-full items-center gap-3 rounded-[22px] border border-coral-line/60 bg-surface p-3 text-left"
+          className="gx-press glass mb-3 flex w-full items-center gap-3 rounded-[22px] p-3 text-left"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral-soft">
-            <Radio className="h-5 w-5 text-coral-ink" aria-hidden="true" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
+            <Radio className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-coral-ink">
-              <span className="relative inline-flex h-2.5 w-2.5">
-                <span className="absolute inset-0 animate-ping rounded-full bg-coral-fill opacity-60 motion-reduce:animate-none" />
-                <span className="relative h-2.5 w-2.5 rounded-full bg-coral-fill" />
+            <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-ink">
+              <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="absolute inset-0 animate-ping rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
+                <span className="relative h-2 w-2 rounded-full bg-brand-fill" />
               </span>
               <span className="truncate">
-                Live · {liveRadarChat.radarCourseCode || RADAR_STATUS_LABELS[liveRadarChat.radarStatus]}
+                {(() => {
+                  // An unknown stored status must never print "undefined".
+                  const label = RADAR_STATUS_LABELS[liveRadarChat.radarStatus] ?? 'Class update';
+                  return liveRadarChat.radarCourseCode ? `${liveRadarChat.radarCourseCode} · ${label}` : label;
+                })()}
               </span>
             </span>
-            <span className="mt-0.5 line-clamp-2 block text-[15px] font-semibold leading-snug text-ink">
+            <span className="mt-0.5 block truncate text-[13px] text-ink-2">
               {[liveRadarChat.radarVenue, liveRadarChat.radarExamTitle, liveRadarChat.radarNote]
                 .filter(Boolean)
-                .join(' · ') || `${RADAR_STATUS_LABELS[liveRadarChat.radarStatus]} · ${liveRadarChat.name}`}
+                .join(' · ') || liveRadarChat.name}
             </span>
           </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
+          <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
         </button>
       )}
 
@@ -299,7 +303,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
           room="anonymous"
-          authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           onOpenPost={onOpenPost}
@@ -317,7 +320,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
           composeIntent={composeIntent}
           room={segment === 'my-dept' ? 'named' : 'all'}
           deptOnly={segment === 'my-dept'}
-          authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}
@@ -341,7 +343,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
               ? `Show ${newPostCount} new ${newPostCount === 1 ? 'post' : 'posts'}`
               : 'Back to top of Pulse'
           }
-          className="glass gx-press fixed bottom-28 left-1/2 z-20 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-brand min-[1000px]:bottom-8"
+          className="glass gx-press sticky top-[60px] z-20 mx-auto flex min-h-[44px] w-fit items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-brand"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
           {newPostCount > 0
@@ -356,7 +358,13 @@ export const PulseView: React.FC<PulseViewProps> = ({
 const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ notice, onOpen }) => (
   <article
     aria-label="Pinned official notice"
-    className="rounded-[24px] bg-[linear-gradient(160deg,rgba(10,122,79,0.14),rgba(10,122,79,0.05))] p-4 ring-[0.5px] ring-brand/25"
+    className="rounded-[24px] p-4"
+    style={{
+      // Final §7.1 / prototype: a white card with only the green tint fading in
+      // from the top, plus a 1px green hairline — never a fully green card.
+      background: 'linear-gradient(180deg, var(--tint-bg), transparent 160%), var(--surface)',
+      boxShadow: 'inset 0 0 0 1px rgba(10, 122, 79, 0.22)',
+    }}
   >
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]">
       <span className="inline-flex items-center gap-1.5 font-bold text-brand">
@@ -379,18 +387,29 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       {/* type-allow: official-notice-headline */}
       <h3 className="font-serif text-[22px] font-bold leading-[1.18] [text-wrap:wrap] text-ink">{notice.title}</h3>
     </button>
-    <p className="mt-1 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
+    <p className="mt-1.5 line-clamp-3 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
     <div className="mt-3 flex items-center justify-between gap-2">
-      <span className="min-w-0 flex-1 truncate text-[12px] text-ink-2">
-        {notice.authorName}
-        {notice.authorRole ? ` · ${roleLabel(notice.authorRole)}` : ''}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-ink-2">
+        <UserAvatar
+          name={notice.authorName || 'GSU Connect'}
+          size="xs"
+          roundedClass="rounded-full"
+          className="!h-[22px] !w-[22px]"
+          fallbackClassName="bg-brand-fill text-on-brand"
+        />
+        <span className="truncate">{notice.authorName}</span>
+        {notice.authorRole ? (
+          <span className="shrink-0">
+            · {roleLabel(notice.authorRole)}
+          </span>
+        ) : null}
       </span>
       <button
         type="button"
         onClick={onOpen}
-        className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-brand-fill px-4 text-[14px] font-semibold text-on-brand"
+        className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
       >
-        Read in Campus <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        Read in Campus
       </button>
     </div>
   </article>
@@ -437,27 +456,32 @@ const EventSlot: React.FC<{
   };
 
   return (
-    <article className="rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line">
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold text-brand">
-        <CalendarDays className="h-4 w-4" aria-hidden="true" />
-        Campus event
-      </div>
-      <div className="mt-2 flex items-center gap-3">
-        <span className="flex h-[50px] w-[46px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-fill text-[11px] font-bold uppercase leading-[1.1] text-danger">
-          {month}
-          <b className="text-[21px] font-bold text-ink tabular-nums">{day}</b>
+    <article className="rounded-[18px] bg-surface p-3 shadow-[inset_0_0_0_0.5px_var(--line)]">
+      {/* Final §7.1 / prototype: green date tile, then title, when · where and
+          the going count, with the RSVP pill at the trailing edge. */}
+      <div className="flex items-center gap-3">
+        <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] bg-[linear-gradient(160deg,var(--tint-2),var(--brand-deep))] text-white">
+          <span className="text-[11px] font-bold uppercase leading-none opacity-80">{month}</span>
+          <b className="text-[21px] font-bold leading-none tabular-nums">{day}</b>
         </span>
         <div className="min-w-0 flex-1">
           <button
             type="button"
             onClick={onOpenCalendar}
+            aria-label={`Open calendar: ${event.title}`}
             className="flex min-h-[44px] w-full flex-col justify-center text-left"
           >
-            <span className="w-full truncate text-[16px] font-semibold text-ink">
+            <span className="w-full truncate text-[15px] font-semibold text-ink">
               {event.courseCode ? `${event.courseCode} · ${event.title}` : event.title}
             </span>
             <span className="w-full truncate text-[12px] text-ink-2">
               {[formatTime12(event.startTime), event.venue].filter(Boolean).join(' · ')}
+            </span>
+            {/* The prototype prints a fixed "N going" count. This app has no
+                attendance count for feed events, so it shows the real
+                department line instead of an invented number. */}
+            <span className="w-full truncate text-[12px] text-ink-2">
+              {going ? "You're going · Campus calendar" : event.department ? `${event.department} · Campus calendar` : 'Campus calendar'}
             </span>
           </button>
         </div>
@@ -466,8 +490,8 @@ const EventSlot: React.FC<{
           disabled={busy}
           aria-pressed={going}
           onClick={() => void toggle()}
-          className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-4 text-[13px] font-bold disabled:opacity-60 ${
-            going ? 'bg-fill text-ink' : 'bg-brand-fill text-on-brand'
+          className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-bold disabled:opacity-60 ${
+            going ? 'bg-tint-bg text-brand' : 'bg-brand-fill text-on-brand'
           }`}
         >
           {going ? (
@@ -479,18 +503,11 @@ const EventSlot: React.FC<{
           )}
         </button>
       </div>
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <span aria-live="polite" className="truncate text-[12px] text-ink-3">
-          {note || (event.department ? `${event.department} · Campus calendar` : 'Campus calendar')}
-        </span>
-        <button
-          type="button"
-          onClick={onOpenCalendar}
-          className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-2 text-[13px] font-semibold text-brand"
-        >
-          Open calendar <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+      {note && (
+        <p aria-live="polite" className="mt-1.5 truncate text-[12px] text-ink-3">
+          {note}
+        </p>
+      )}
     </article>
   );
 };

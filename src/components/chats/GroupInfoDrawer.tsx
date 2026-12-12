@@ -246,10 +246,14 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
 
         {groupInfoTab === 'members' && <section className="px-5 pb-[14px] pt-1.5 text-center">
           {/* Match the actual room kind rather than substituting group initials. */}
-          {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-24 !w-24 !text-[30px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span className={`${page ? '' : 'mx-auto'} grid h-24 w-24 place-items-center rounded-full bg-[linear-gradient(150deg,#12694A,var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white`} >
-            {isOfficialChat(activeChat) ? <Megaphone className="h-11 w-11" aria-hidden="true" /> : activeChat.type === 'department' ? <GraduationCap className="h-11 w-11" aria-hidden="true" /> : <Users className="h-10 w-10" aria-hidden="true" />}
+          {activeChat.type === 'dm' && peer ? <UserAvatar name={peer.fullName} photoURL={peer.photoURL} avatarId={peer.avatarId} className={`!h-24 !w-24 !text-[30px] ${page ? '' : 'mx-auto'}`} size="2xl" /> : <span
+            className={`${page ? '' : 'mx-auto'} grid h-24 w-24 place-items-center rounded-[32px] bg-[linear-gradient(145deg,var(--tint-2),var(--brand-deep))] text-[30px] font-bold tracking-[-0.02em] text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.4)]`}
+            aria-hidden="true"
+          >
+            {/* Prototype: a green gradient squircle with the room's initials. */}
+            {displayTitle.split(/\s+/).filter((w) => /^[a-z]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'G'}
           </span>}
-          <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">
+          <h3 className="mt-3 break-words text-[26px] font-bold leading-tight text-ink">
             {displayTitle}
           </h3>
           <p className="mt-0 text-[15px] leading-[1.2] text-ink-2">
@@ -285,7 +289,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                   haptic('light');
                   action.onClick();
                 }}
-                className="gx-press inline-flex min-h-[44px] min-w-[88px] items-center justify-center gap-2 rounded-full bg-tint-bg px-4 py-2 text-[17px] font-semibold text-brand disabled:opacity-50"
+                className="gx-press inline-flex min-h-[64px] w-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] bg-surface py-3 text-[13px] font-semibold text-brand shadow-[inset_0_0_0_0.5px_var(--line)] disabled:opacity-50"
               >
                 <span className="text-brand">{action.icon}</span>
                 {action.label}
