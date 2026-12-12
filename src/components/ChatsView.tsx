@@ -44,6 +44,7 @@ import {
   Link2,
   MapPin,
   Megaphone,
+  MessageCircle,
   MessageSquare,
   Mic,
   MoreHorizontal,
@@ -2884,9 +2885,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           setContextChatId(chat.id);
         }}
         aria-label={`${chat.type === 'department' || chat.type === 'general' || isOfficialChat(chat) ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
-        className={`gx-press relative flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 text-center ${
+        className={`ds-tile gx-press relative min-h-[104px] text-center ${
           activeChatId === chat.id ? 'text-brand' : 'text-ink'
         }`}
+        data-active={activeChatId === chat.id ? 'true' : undefined}
       >
         <span className="relative">
           {chatAvatarVisual(chat, 'tile')}
@@ -2899,7 +2901,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         </span>
         {unread > 0 && (
           <span
-            className={`absolute right-1.5 top-1.5 grid h-[20px] min-w-[20px] place-items-center rounded-full px-1 text-[12px] font-bold leading-none tabular-nums ${
+            className={`absolute right-1.5 top-1.5 grid h-[20px] min-w-[20px] place-items-center rounded-full px-1 text-[11px] font-bold leading-none tabular-nums ${
               isMuted ? 'bg-sunken text-ink-2' : 'bg-brand-fill text-on-brand'
             }`}
           >
@@ -2908,7 +2910,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         )}
         {/* Prototype: the rail prints the name only. The room kind stays in the
             aria-label above, and the list row carries it visually. */}
-        <span className="w-full truncate text-center text-[12px] font-medium leading-tight text-ink">{shortLabel}</span>
+        <span className="w-full truncate text-center text-[13px] font-semibold leading-tight text-ink">{shortLabel}</span>
       </button>
     );
   };
@@ -3337,27 +3339,27 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         )}
 
         {hideListHeader && onOpenSearch ? (
-          <button type="button" onClick={onOpenSearch} className="gx-press flex min-h-[44px] w-full items-center gap-2 rounded-[20px] bg-fill px-3 text-left text-[16px] text-ink-2">
+          <button type="button" onClick={onOpenSearch} className="ds-search gx-press w-full text-left text-[16px] text-ink-3">
             <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             <span>Search chats and people</span>
           </button>
         ) : (
-        <div className="flex min-h-[44px] items-center rounded-[20px] bg-fill px-3">
-          <Search className="pointer-events-none h-[18px] w-[18px] shrink-0 text-ink-2" aria-hidden="true" />
+          <div className="ds-search">
+            <Search className="pointer-events-none h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search chats and people"
             aria-label="Search chats by name, department, or matric number"
-            className="h-[44px] min-w-0 flex-1 bg-transparent px-2.5 text-[16px] text-ink placeholder:text-ink-2 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="[&::-webkit-search-cancel-button]:hidden"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear chat search"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken"
+              className="hit-44 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -3378,19 +3380,19 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 haptic('light');
                 setNewChatOpen(true);
               }}
-              className="gx-press flex w-[78px] shrink-0 flex-col items-center gap-1.5 px-0.5 text-[12px] font-medium text-ink-2"
+              className="ds-tile gx-press min-h-[104px] justify-center gap-2 text-ink-2"
             >
-              <span className="grid h-16 w-16 place-items-center rounded-[22px] border-[1.5px] border-dashed border-ink-3">
-                <Plus className="h-[26px] w-[26px]" aria-hidden="true" />
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-fill text-ink-2">
+                <Plus className="h-6 w-6" aria-hidden="true" />
               </span>
-              <span className="w-full truncate text-center leading-tight">Join class</span>
+              <span className="text-[13px] font-semibold leading-tight">Join class</span>
             </button>
           </div>
         )}
 
-        {/* Final: one horizontally scrollable filter strip, including at XL
-            text. Keyboard navigation reveals off-screen chips without shrinking
-            their touch targets or overflowing the page. Radar stays distinct. */}
+        {/* One horizontally scrollable filter strip, including at XL text.
+            Keyboard navigation reveals off-screen chips without shrinking their
+            touch targets or overflowing the page. Radar stays distinct. */}
         <div
           role="tablist"
           aria-label="Filter conversations"
@@ -3425,14 +3427,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   haptic('light');
                   setListFilter(chip.id);
                 }}
-                className={`gx-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold transition-colors ${
+                className={`ds-chip gx-press min-w-[44px] shrink-0 justify-center px-4 text-[15px] ${
                   active
                     ? isRadar
-                      ? 'bg-coral-fill text-white'
-                      : 'chip-selected'
+                      ? '!border-transparent !bg-coral-fill !text-white'
+                      : '!border-transparent !bg-brand-fill !text-on-brand font-semibold'
                     : isRadar
-                      ? 'border border-coral/25 bg-coral-soft text-coral-ink'
-                      : 'border border-line bg-surface text-ink-2'
+                      ? '!border-coral/25 !bg-coral-soft !text-coral-ink'
+                      : 'font-medium'
                 }`}
               >
                 {isRadar && (
@@ -3445,7 +3447,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 {chip.count ? (
                   <span
                     className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-[12px] font-bold leading-none tabular-nums ${
-                      active ? 'bg-bg/15 text-inherit' : 'bg-sunken text-ink-2'
+                      active ? 'bg-white/25 text-white' : 'bg-fill-2 text-ink-2'
                     }`}
                   >
                     {chip.count > 99 ? '99+' : chip.count}
@@ -3485,13 +3487,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         )}
 
         {chatInvites.length > 0 && (
-          <div className="space-y-3 rounded-card border border-line bg-surface p-4">
-            <p className="text-[15px] font-bold text-ink">Group invitations</p>
+          <div className="ds-sep-list overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]">
+            <p className="px-4 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">Group invitations</p>
             {chatInvites.map((invite) => (
-              <div key={invite.id} className="space-y-2.5 rounded-[20px] bg-sunken p-3">
+              <div key={invite.id} className="space-y-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-ink">{invite.chatName}</p>
-                  <p className="truncate text-[13px] text-ink-2">
+                  <p className="truncate text-[16px] font-semibold text-ink">{invite.chatName}</p>
+                  <p className="mt-0.5 truncate text-[14px] text-ink-2">
                     {invite.inviterName
                       ? `${invite.inviterName} invited you to this group`
                       : 'You were invited to this group'}
@@ -3502,7 +3504,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     type="button"
                     onClick={() => handleInviteResponse(invite, true)}
                     disabled={inviteBusyId === invite.id}
-                    className="min-h-[44px] flex-1 rounded-full bg-brand text-[14px] font-semibold text-on-brand disabled:opacity-60"
+                    className="gx-press min-h-[44px] flex-1 rounded-full bg-brand-fill text-[15px] font-semibold text-on-brand disabled:opacity-60"
                   >
                     Accept
                   </button>
@@ -3510,7 +3512,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     type="button"
                     onClick={() => handleInviteResponse(invite, false)}
                     disabled={inviteBusyId === invite.id}
-                    className="min-h-[44px] flex-1 rounded-full border border-line bg-surface text-[14px] font-semibold text-ink disabled:opacity-60"
+                    className="gx-press min-h-[44px] flex-1 rounded-full bg-fill text-[15px] font-semibold text-ink disabled:opacity-60"
                   >
                     Decline
                   </button>
@@ -3518,7 +3520,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               </div>
             ))}
             {inviteError && (
-              <p role="alert" className="text-[13px] font-medium text-coral-ink">
+              <p role="alert" className="px-4 pb-3 text-[13px] font-medium text-coral-ink">
                 {inviteError}
               </p>
             )}
@@ -3652,7 +3654,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           <>
             {/* One flat WhatsApp-style inset list (Blueprint §08) */}
             {flatListChats.length > 0 && (
-              <div className="divide-y divide-line/70 overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <div className="ds-sep-list overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
                 {flatListChats.map(renderChatRow)}
               </div>
             )}
@@ -4123,9 +4125,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => scrollToMessage(activeChat.pinnedMessageId!)}
-                  className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-full border border-brand/20 bg-brand-soft px-3.5 py-1.5 text-left"
+                  className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] bg-ds-mint px-3.5 py-1.5 text-left"
                 >
-                  <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-brand-ink" aria-hidden="true" />
+                  <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 fill-current text-brand" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12px] font-bold text-brand-ink">
                       Pinned · {activeChat.pinnedMessageSender || 'Announcement'}
@@ -4200,12 +4202,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 </div>
               ) : messages.length === 0 ? (
                 <div className="m-auto max-w-[30ch] py-10 text-center">
-                  <p className="text-[24px] font-medium leading-snug text-ink">
-                    No messages yet.
-                  </p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-                    Say hello to start the conversation.
-                  </p>
+                  <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-ds-mint text-brand">
+                    <MessageCircle className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <p className="ds-headline">No messages yet.</p>
+                  <p className="ds-subtitle mt-1.5">Say hello to start the conversation.</p>
                 </div>
               ) : (
                 <>
