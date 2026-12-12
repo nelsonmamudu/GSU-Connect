@@ -168,6 +168,8 @@ declare
   v_me_name text;
   v_preview_sender text;
   v_owner boolean;
+  v_msg_content text;
+  v_msg_text text;
 begin
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
@@ -253,13 +255,26 @@ begin
     if new.pinned_message_id is null then
       v_body := v_body - 'pinnedMessageSender' - 'pinnedBy' - 'pinnedByName';
     else
-      select coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
-        into v_pin_sender
+      select m.content, coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
+        into v_msg_content, v_pin_sender
         from public.messages m
         join public.profiles p on p.id = m.sender_id
        where m.id = new.pinned_message_id
          and m.chat_id = new.id;
+      -- Name and words come from the same stored row.
+      begin
+        if left(v_msg_content, 13) = v_prefix then
+          v_msg_text := substr(v_msg_content, 14)::jsonb ->> 'text';
+        elsif left(v_msg_content, 1) = '{' then
+          v_msg_text := (v_msg_content::jsonb) ->> 'text';
+        else
+          v_msg_text := v_msg_content;
+        end if;
+      exception when others then
+        v_msg_text := null;
+      end;
       v_body := v_body || jsonb_build_object(
+        'pinnedMessageText', left(coalesce(v_msg_text, ''), 180),
         'pinnedMessageSender', coalesce(v_pin_sender, 'GSU Member'),
         'pinnedBy', v_me,
         'pinnedByName', v_me_name
@@ -269,17 +284,31 @@ begin
 
   -- The chat-list preview names the sender of the newest stored message.
   if tg_op = 'UPDATE' then
-    select coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
-      into v_preview_sender
+    select m.content, coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
+      into v_msg_content, v_preview_sender
       from public.messages m
       join public.profiles p on p.id = m.sender_id
      where m.chat_id = new.id
      order by m.created_at desc
      limit 1;
     if found then
+      begin
+        if left(v_msg_content, 13) = v_prefix then
+          v_msg_text := substr(v_msg_content, 14)::jsonb ->> 'text';
+        elsif left(v_msg_content, 1) = '{' then
+          v_msg_text := (v_msg_content::jsonb) ->> 'text';
+        else
+          v_msg_text := v_msg_content;
+        end if;
+      exception when others then
+        v_msg_text := null;
+      end;
       v_body := v_body || jsonb_build_object('lastMessageSender', v_preview_sender);
+      if v_msg_text is not null then
+        v_body := v_body || jsonb_build_object('lastMessageText', left(v_msg_text, 180));
+      end if;
     else
-      v_body := v_body - 'lastMessageSender';
+      v_body := v_body - 'lastMessageSender' - 'lastMessageText';
     end if;
   end if;
 
