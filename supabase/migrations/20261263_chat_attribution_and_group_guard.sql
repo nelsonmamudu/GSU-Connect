@@ -136,6 +136,11 @@ begin
   end;
 
   new.message_text := left(coalesce(v_text, ''), 2000);
+  -- The reporter files a case; only an admin update may resolve it.
+  new.status := 'open';
+  new.resolution_action := '';
+  new.created_at := now();
+  new.updated_at := now();
   return new;
 end
 $function$;
