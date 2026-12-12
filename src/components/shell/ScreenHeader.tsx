@@ -5,6 +5,7 @@ import type { AppUser } from '../../types';
 import { UserAvatar } from '../UserAvatar';
 import { haptic } from '../../lib/haptics';
 import { focusRing } from '../ui/styles';
+import { GlassBend } from '../system/GlassBend';
 
 // Lazy so push registration + the notifications service stay out of the
 // signed-out first load; loads alongside the signed-in shell.
@@ -136,12 +137,13 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
 
   return (
     <>
-      <div
-        className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
-          barSolid ? 'glass-bar' : 'bg-transparent'
-        }`}
-      >
-        <div
+              <div
+          className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
+            barSolid ? 'glass-bar' : 'bg-transparent'
+          }`}
+        >
+          {barSolid ? <GlassBend /> : null}
+          <div
           className={`relative mx-auto flex h-[44px] w-full items-center justify-between gap-2 px-[14px] ${colWidth}`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-1.5">

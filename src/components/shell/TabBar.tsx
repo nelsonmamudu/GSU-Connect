@@ -3,6 +3,7 @@ import { Activity, Compass, GraduationCap, MessageCircle, Plus } from 'lucide-re
 import { haptic } from '../../lib/haptics';
 import type { PrimaryTab } from '../../lib/tabNavigation';
 import { focusRing } from '../ui/styles';
+import { GlassBend } from '../system/GlassBend';
 
 export const PRIMARY_TAB_ITEMS: ReadonlyArray<{
   id: PrimaryTab;
@@ -93,6 +94,7 @@ export const TabBar: React.FC<TabBarProps> = ({
               : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
           }`}
         >
+          <GlassBend />
           <span
             aria-hidden="true"
             className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1.15,0.4,1)] motion-reduce:transition-none ${

@@ -83,7 +83,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             haptic('light');
             onOpenSearch();
           }}
-          className="gx-press flex min-h-[44px] w-full items-center gap-2.5 rounded-[20px] bg-fill px-3.5 text-left text-[16px] text-ink-2"
+          className="ds-search gx-press w-full text-left text-[16px] text-ink-3"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           <span>Search people, items, rides</span>
@@ -139,7 +139,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               </span>
               <span className="text-[13px] font-semibold text-ink-2">Not available in this release</span>
             </div>
-            <h2 className="mt-3 font-display text-[20px] font-bold tracking-[-0.02em] text-ink">
+            <h2 className="mt-3 text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">
               {isMarket ? 'Meet on campus. Pay after you inspect.' : 'Agree the fare before you leave.'}
             </h2>
             <p className="mt-1 flex items-start gap-2 text-[14px] leading-snug text-ink-2">
@@ -148,7 +148,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 ? 'No in-app listings or sellers are live in this release. Never send upfront payment to an unverified account.'
                 : 'No ride posts or errands are live in this release yet. Share live location with a friend when Rides opens.'}
             </p>
-            <button type="button" onClick={() => setSegment('people')} className="gx-press mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-tint-bg px-5 text-[14px] font-semibold text-brand">Browse people instead</button>
+            <button type="button" onClick={() => setSegment('people')} className="gx-press mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-ds-mint px-5 text-[15px] font-semibold text-brand">Browse people instead</button>
           </div>
         </div>
       )}

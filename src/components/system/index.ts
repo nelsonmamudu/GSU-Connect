@@ -38,6 +38,9 @@ export type { BadgeProps, BadgeTone } from '../ui/Badge';
 export { EmptyState } from '../ui/EmptyState';
 export type { EmptyStateProps } from '../ui/EmptyState';
 
+/* Painted bent glass for engines that cannot warp the real backdrop */
+export { GlassBend } from './GlassBend';
+
 /* Own icon set (piece 2 onward) */
 export * from './icons';
 
