@@ -1044,7 +1044,8 @@ function mapMessageRowToChatMessage(
     id: row.id,
     chatId: row.chat_id,
     senderId: row.sender_id,
-    senderName: meta?.senderName || sender?.fullName || 'GSU Member',
+    // The stored copy is never shown: the joined profile is the only source.
+    senderName: sender?.fullName || 'GSU Member',
     // Prefer the live profile so legacy envelopes cannot flatten Founder/Admin roles.
     senderRole: sender?.role || dbRoleToAppRole(meta?.senderRole),
     text: row.is_deleted ? DELETED_MESSAGE_PLACEHOLDER : (meta?.text ?? plainText ?? ''),
@@ -1072,10 +1073,10 @@ function mapMessageRowToChatMessage(
     eventVenue: meta?.eventVenue,
     eventNotes: meta?.eventNotes,
     contactUid: meta?.contactUid,
-    contactName: meta?.contactName,
-    contactDepartment: meta?.contactDepartment,
-    contactLevel: meta?.contactLevel,
-    contactIdNumber: meta?.contactIdNumber,
+    contactName: contact ? contact.fullName : meta?.contactUid ? 'GSU Member' : undefined,
+    contactDepartment: contact ? contact.department : undefined,
+    contactLevel: contact ? contact.level : undefined,
+    contactIdNumber: contact ? contact.idNumber : undefined,
     contactRole: contact?.role || (meta?.contactRole ? dbRoleToAppRole(meta.contactRole) : undefined),
     callOutcome: meta?.callOutcome,
     callDurationSec: meta?.callDurationSec,
@@ -1129,9 +1130,10 @@ function mapResourceRow(row: ResourceRow, userMap?: Map<string, AppUser>): Acade
     fileSizeBytes: meta?.fileSizeBytes || 1024,
     fileData: row.file_url || '',
     downloadCount: Number(row.downloads || 0),
-    authorId: row.uploaded_by || meta?.authorId || '',
-    authorName: author?.fullName || meta?.authorName || 'GSU Member',
-    authorRole: author?.role || dbRoleToAppRole(meta?.authorRole),
+    // The stored envelope copy is never shown: only the joined profile is.
+    authorId: row.uploaded_by || '',
+    authorName: author?.fullName || 'GSU Member',
+    authorRole: author?.role || 'student',
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),
     scopeTier: (row.scope_tier as AcademicResource['scopeTier']) || 'department',
@@ -1213,7 +1215,8 @@ function mapEventRowToCalendarEvent(
       : '';
 
   const author = row.created_by ? userMap.get(row.created_by) : undefined;
-  const role = author?.role || dbRoleToAppRole(meta?.authorRole || 'class_rep');
+  // The envelope copy of the author is not trusted for display.
+  const role = author?.role || 'student';
 
   return {
     id: row.id,
@@ -1227,8 +1230,8 @@ function mapEventRowToCalendarEvent(
     courseCode: meta?.courseCode || '',
     department: row.department || 'All GSU',
     level: meta?.level || 'All',
-    authorId: meta?.authorId || row.created_by || '',
-    authorName: author?.fullName || meta?.authorName || 'GSU Moderator',
+    authorId: row.created_by || '',
+    authorName: author?.fullName || 'GSU Moderator',
     authorRole: role,
     createdAt: toAppTimestamp(row.created_at),
     updatedAt: toAppTimestamp(row.created_at),

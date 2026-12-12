@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Check, Heart, MessageCircle } from 'lucide-react';
 import {
-  formatCompactLevelLabel,
   formatShortTime,
   type AppUser,
   type CampusConfession,
@@ -28,8 +27,8 @@ import {
 } from '../lib/postPolls';
 import { PostActionsBar } from './feed/PostActionsBar';
 import { PostShareSheet } from './feed/PostShareSheet';
-import { DataSaverImg } from './DataSaverImg';
 import { RoleBadge } from './RoleBadge';
+import { DataSaverImg } from './DataSaverImg';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { StateBlock } from './ui/StateBlock';
@@ -41,14 +40,9 @@ interface PostScreenProps {
   currentUser: AppUser;
   postId: string;
   initialPost?: CampusConfession | null;
-  authorDirectory?: AppUser[];
   replyCount?: number;
   onReplyCountChange?: (postId: string, count: number) => void;
   chats?: ChatThread[];
-}
-
-function normalizeName(name?: string | null): string {
-  return (name || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function asTimestamp(iso: string): Timestamp {
@@ -85,7 +79,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   currentUser,
   postId,
   initialPost = null,
-  authorDirectory = [],
   replyCount,
   onReplyCountChange,
   chats = [],
@@ -196,16 +189,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     };
   }, [post?.mediaUrl, post?.mediaType]);
 
-  const authorsByName = useMemo(() => {
-    const map = new Map<string, AppUser>();
-    for (const u of authorDirectory) if (u.fullName) map.set(normalizeName(u.fullName), u);
-    map.set(normalizeName(currentUser.fullName), currentUser);
-    return map;
-  }, [authorDirectory, currentUser]);
-
-  const authorProfile = post?.authorName
-    ? authorsByName.get(normalizeName(post.authorName))
-    : undefined;
+  // Author identity is never resolved from a display name: names are not
+  // unique and the approved directory is paged, so a match could pick another
+  // account's photo or role badge. The post shows the server-derived name only.
   const firstName = (post?.authorName || 'the author').trim().split(/\s+/)[0] || 'the author';
   const liked = likeOverride?.liked ?? Boolean(post?.upvotedByMe);
   const likeCount = likeOverride?.count ?? post?.upvoteCount ?? 0;
@@ -354,10 +340,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
     return <StateBlock icon={MessageCircle} title="Post removed" body="This post is no longer available or has expired from the feed." />;
   }
 
-  const deptLabel = post.authorDepartment || authorProfile?.department || post.category;
-  const levelLabel = authorProfile
-    ? formatCompactLevelLabel(authorProfile.level, authorProfile.is_alumni)
-    : '';
+  const deptLabel = post.authorDepartment || post.category;
 
   return (
     <div className={isNamed ? 'pb-28' : 'pb-8'}>
@@ -376,8 +359,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           {isNamed ? (
             <UserAvatar
               name={post.authorName || 'GSU Student'}
-              photoURL={authorProfile?.photoURL}
-              avatarId={authorProfile?.avatarId}
               size="lg"
               roundedClass="rounded-full"
               fallbackClassName={avatarGradientClass(post.authorName || post.id)}
@@ -392,7 +373,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
                 {isNamed ? post.authorName || 'GSU Student' : 'Whisper'}
               </p>
-              {isNamed && authorProfile && <RoleBadge role={authorProfile.role} />}
               {/* Final §7.3 / prototype: stamp at the trailing edge of the
                   name row; department · level stay on the line below. */}
               <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
@@ -400,7 +380,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               </span>
             </div>
             <p className="mt-0.5 line-clamp-2 break-words text-[13px] leading-snug text-ink-2">
-              {[isNamed ? deptLabel : 'anonymous', levelLabel].filter(Boolean).join(' · ')}
+              {isNamed ? deptLabel : 'anonymous'}
             </p>
           </div>
         </div>
@@ -530,9 +510,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
           ) : (
             <div className="-mx-4 overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)] divide-y divide-line/70">
               {replies.map((reply) => {
-                const rProfile =
-                  authorsByName.get(normalizeName(reply.authorName)) ??
-                  (reply.mine ? currentUser : undefined);
+                // Own replies may show the signed-in account's picture; other
+                // authors are never matched by display name.
+                const rProfile = reply.mine ? currentUser : undefined;
                 return (
                   <div key={reply.id} className="flex items-start gap-2.5 px-4 py-3">
                     <UserAvatar

@@ -303,7 +303,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
           onLoadMore={onLoadMoreConfessions}
           composeIntent={composeIntent}
           room="anonymous"
-          authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           onOpenPost={onOpenPost}
@@ -321,7 +320,6 @@ export const PulseView: React.FC<PulseViewProps> = ({
           composeIntent={composeIntent}
           room={segment === 'my-dept' ? 'named' : 'all'}
           deptOnly={segment === 'my-dept'}
-          authorDirectory={approvedUsers}
           hideScopeSwitcher
           onOpenOwnProfile={onOpenOwnProfile}
           feedSlot={feedSlot}

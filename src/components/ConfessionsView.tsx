@@ -118,7 +118,6 @@ interface ConfessionsViewProps {
   /** Exact server-stamped author_department === currentUser.department (My dept). */
   deptOnly?: boolean;
   /** Approved directory used to show real avatars & role pills on signed posts. */
-  authorDirectory?: AppUser[];
   /** Outer Pulse segmented already scopes the room; hide legacy feed chrome. */
   hideScopeSwitcher?: boolean;
   onOpenOwnProfile?: () => void;
@@ -212,7 +211,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   composeIntent = null,
   room = 'all',
   deptOnly = false,
-  authorDirectory = [],
   hideScopeSwitcher = false,
   onOpenOwnProfile,
   feedSlot,
@@ -307,15 +305,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [pollPatches, setPollPatches] = useState<Record<string, PostPoll>>({});
   const [votingPollKey, setVotingPollKey] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-
-  const authorsByName = useMemo(() => {
-    const map = new Map<string, AppUser>();
-    for (const user of authorDirectory) {
-      if (user.fullName) map.set(normalizeName(user.fullName), user);
-    }
-    map.set(normalizeName(currentUser.fullName), currentUser);
-    return map;
-  }, [authorDirectory, currentUser]);
 
   const detailPost = useMemo(
     () =>
@@ -954,8 +943,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       : replyCounts?.[post.id] ?? localReplyCounts[post.id] ?? 0;
     const serverPoll = pollPatches[post.id] ?? post.poll ?? null;
     const legacyPoll = !serverPoll ? parseLegacyPoll(post.text) : null;
-    const authorProfile =
-      !isAnonymous && post.authorName ? authorsByName.get(normalizeName(post.authorName)) : undefined;
     const isWhisperCard = isAnonymous && (hideScopeSwitcher || room === 'anonymous') && !options.detail;
     const isShoutout =
       !hideScopeSwitcher &&
@@ -967,7 +954,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       !options.detail;
     const hue = whisperHue(post.id);
     const daysLeft = whisperDaysLeft(post);
-    const deptLabel = post.authorDepartment || authorProfile?.department || post.category;
+    const deptLabel = post.authorDepartment || post.category;
 
     const menuButton = (
       <button
@@ -1133,11 +1120,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
 
     // Final §7.1 Pulse signed post: full-bleed surface row separated by hairlines.
     if (hideScopeSwitcher && !isAnonymous && room !== 'anonymous') {
-      const levelText = authorProfile?.level
-        ? authorProfile.level.replace(/level/i, '').trim()
-        : '';
-      const levelLabel =
-        levelText && /^\d{3}/.test(levelText) ? `${levelText.slice(0, 3)}L` : levelText;
       return (
         <article
           key={post.id}
@@ -1147,8 +1129,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           <div className="flex items-start gap-2.5">
             <UserAvatar
               name={post.authorName || 'GSU Student'}
-              photoURL={authorProfile?.photoURL}
-              avatarId={authorProfile?.avatarId}
               size="lg"
               roundedClass="rounded-full"
               fallbackClassName={avatarGradientClass(post.authorName || post.id)}
@@ -1158,8 +1138,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 <p className="min-w-0 truncate text-[15px] font-semibold leading-tight text-ink">
                   {post.authorName || 'GSU Student'}
                 </p>
-                {authorProfile && <RoleBadge role={authorProfile.role} />}
-                {!authorProfile && post.category !== 'Campus Gist' && (
+                {post.category !== 'Campus Gist' && (
                   <span className="rounded-full bg-tint-bg px-2 py-0.5 text-[11px] font-semibold text-brand">
                     {post.category}
                   </span>
@@ -1171,7 +1150,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 </span>
               </div>
               <p className="mt-0.5 truncate text-[13px] text-ink-2">
-                {[deptLabel, levelLabel].filter(Boolean).join(' · ')}
+                {deptLabel}
                 {post.status !== 'approved' && (
                   <span className="ml-1 font-semibold text-warn">
                     · {post.status === 'hidden' ? 'under review' : post.status}
@@ -1293,8 +1272,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             <span className="flex min-w-0 items-center gap-2 text-[13px] font-semibold">
               <UserAvatar
                 name={post.authorName || 'GSU Student'}
-                photoURL={authorProfile?.photoURL}
-                avatarId={authorProfile?.avatarId}
                 size="xs"
                 roundedClass="rounded-full"
                 fallbackClassName="bg-white/25 text-white"
@@ -1367,10 +1344,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </span>
           ) : (
             <UserAvatar
-              name={post.authorName || 'GSU Student'}
-              photoURL={authorProfile?.photoURL}
-              avatarId={authorProfile?.avatarId}
-              size="lg"
+                              name={post.authorName || 'GSU Student'}
+                size="lg"
               roundedClass="rounded-full"
               fallbackClassName={avatarGradientClass(post.authorName || post.id)}
             />
@@ -1380,8 +1355,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               <p className="truncate text-[15.5px] font-semibold leading-tight text-ink">
                 {isAnonymous ? `Anonymous GSU Student${isMine ? ' (you)' : ''}` : post.authorName || 'GSU Student'}
               </p>
-              {!isAnonymous && authorProfile && <RoleBadge role={authorProfile.role} />}
-              {!isAnonymous && !authorProfile && post.category !== 'Campus Gist' && (
+              {!isAnonymous && post.category !== 'Campus Gist' && (
                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-semibold text-brand-ink">
                   {post.category}
                 </span>
