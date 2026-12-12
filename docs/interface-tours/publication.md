@@ -1,10 +1,15 @@
 # Interface tour publication
 
+**Scope clarification:** the published prototype PDF below covers **Original A only**.
+It does not cover the archive's **Refined** or **Original B** simulations. The
+current-app tour is also neither of those simulations. Their separate captures and
+PDFs are [in progress](refined-and-b.md), with no new download links yet.
+
 ## Downloads
 
 | Book | Contents | Download size | GitHub download |
 | --- | --- | --- | --- |
-| Executable prototype interaction atlas | **4,883 screenshot frames · 2,579 pages · 15 sections** | Approximately **212 MB** | [Download prototype PDF](https://github.com/nelsonmamudu/GSU-Connect/releases/download/interface-tours-2026-12-10/GSU-Connect-prototype-interaction-atlas.pdf) |
+| Original A executable prototype interaction atlas | **4,883 screenshot frames · 2,579 pages · 15 sections** | Approximately **212 MB** | [Download prototype PDF](https://github.com/nelsonmamudu/GSU-Connect/releases/download/interface-tours-2026-12-10/GSU-Connect-prototype-interaction-atlas.pdf) |
 | Refreshed current-app interface tour | **155 screenshot frames · 99 pages · 9 chapters** | Approximately **12 MB** | [Download current-app PDF](https://github.com/nelsonmamudu/GSU-Connect/releases/download/interface-tours-2026-12-10/GSU-Connect-current-app-interface-tour.pdf) |
 
 [Release and accompanying coverage assets](https://github.com/nelsonmamudu/GSU-Connect/releases/tag/interface-tours-2026-12-10). This is a separate documentation release, not a replacement for the Android release.

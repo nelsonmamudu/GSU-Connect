@@ -1,8 +1,18 @@
 # Executable prototype and current-app interaction tours
 
-These are two separate books, not a prototype design substituted for the running app.
+## Scope correction: three supplied simulations
 
-- **Prototype interaction atlas** — executes `tests/reference/original-a.html` in Chromium, records registered destinations, then follows a bounded context/control graph. Includes the Pulse card overflow dots, chat/message/post menus, reactions, confirmations, forms, long press, context click, double click, scroll, action-rail reveal, sheet drag, and separate physical-touch examples.
+The published prototype atlas covers **Original A only**. The user's archive also
+contains **Refined** and **Original B**; neither is covered by that atlas or by the
+current-app tour. Separate capture work for these two simulations is **in progress**;
+no new final PDF or GitHub download has been published yet. See
+[Refined / Original B capture notes](refined-and-b.md) for the execution method,
+known limitations and remaining work.
+
+The two previously published books are separate from each other, not a prototype
+design substituted for the running app:
+
+- **Original A prototype interaction atlas** — executes `tests/reference/original-a.html` in Chromium, records registered destinations, then follows a bounded context/control graph. Includes the Pulse card overflow dots, chat/message/post menus, reactions, confirmations, forms, long press, context click, double click, scroll, action-rail reveal, sheet drag, and separate physical-touch examples.
 - **Current-app interface tour** — fresh real-component captures of the nine existing tour chapters, plus changed navigation and supplemental interaction states. It uses an isolated local synthetic backend, never production accounts or production writes. The app source matches `origin/main` at `9e07537`; the working-branch merge is `f1de4c6`. Documentation helpers are separate from app behavior.
 
 Download links, final counts, coverage and validation are in [the publication report](publication.md).

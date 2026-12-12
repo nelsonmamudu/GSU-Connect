@@ -1,0 +1,33 @@
+name: Publish Refined and Original B documentation
+
+on:
+  push:
+    branches: [arena/fd6f0482-gsu-connect]
+    paths:
+      - docs/interface-tours/refined-b-upload-manifest.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refined-and-b-documentation-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'nelsonmamudu/GSU-Connect'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare the separate documentation draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view interface-tours-refined-b-2026-12-10 --repo nelsonmamudu/GSU-Connect > /dev/null 2>&1; then
+            gh release create interface-tours-refined-b-2026-12-10 --repo nelsonmamudu/GSU-Connect --draft --latest=false --target "$GITHUB_SHA" --title "Refined and Original B interaction atlases" --notes-file docs/interface-tours/refined-and-b-publication.md
+          fi
+      - name: Verify and publish the two simulation books
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish-interface-tour-assets.py docs/interface-tours/refined-b-upload-manifest.json
