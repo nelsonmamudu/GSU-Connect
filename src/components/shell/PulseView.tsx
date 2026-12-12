@@ -400,6 +400,11 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
           fallbackClassName="bg-brand-fill text-on-brand"
         />
         <span className="truncate">{notice.authorName}</span>
+        {notice.authorRole ? (
+          <span className="shrink-0">
+            · {roleLabel(notice.authorRole)}
+          </span>
+        ) : null}
       </span>
       <button
         type="button"
