@@ -170,6 +170,7 @@ declare
   v_owner boolean;
   v_msg_content text;
   v_msg_text text;
+  v_key_name text;
 begin
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
@@ -199,8 +200,8 @@ begin
     end if;
     if new.name is distinct from old.name
        and coalesce(v_role, '') <> 'admin'
-       and lower(btrim(coalesce(new.name, ''))) ~
-         '(gsu[[:space:]]*connect|gsu[[:space:]]*official|official[[:space:]]*gsu|(^|[^a-z])admin([^a-z]|$)|moderator|support|security)' then
+       and lower(coalesce(new.name, '')) ~
+         '(^|[^a-z0-9])gsu([^a-z0-9]*)(connect|official)|official([^a-z0-9]*)gsu|(^|[^a-z0-9])(admin|moderator|support|security)([^a-z0-9]|$)' then
       raise exception 'That name looks official. Choose a name clearly tied to your own group.';
     end if;
   end if;
@@ -237,13 +238,25 @@ begin
       return new;
     end if;
   exception when others then
-    -- Not an envelope; nothing to rewrite.
+    -- Fail closed for anything the reader would parse as an envelope. This is
+    -- where a body the browser accepts but jsonb rejects used to slip by.
+    if v_has_prefix or left(new.last_message, 10) = '{"__gsu":1' then
+      raise exception 'Invalid chat metadata.';
+    end if;
     return new;
   end;
 
   if jsonb_typeof(v_body) <> 'object' then
     return new;
   end if;
+
+  -- Drop every copy of a name, sender or role the caller wrote. Only the keys
+  -- below, rebuilt from stored rows, survive.
+  for v_key_name in select jsonb_object_keys(v_body) loop
+    if v_key_name ~* '(name|sender|role|by)$' then
+      v_body := v_body - v_key_name;
+    end if;
+  end loop;
 
   if v_owner then
     v_body := v_body || jsonb_build_object('accessKey', 'invited');
@@ -310,6 +323,11 @@ begin
     else
       v_body := v_body - 'lastMessageSender' - 'lastMessageText';
     end if;
+  end if;
+
+  if tg_op = 'INSERT' and v_owner then
+    -- The intro line is written by the person creating the room.
+    v_body := v_body || jsonb_build_object('lastMessageSender', v_me_name);
   end if;
 
   new.last_message := case when v_has_prefix

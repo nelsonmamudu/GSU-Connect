@@ -151,7 +151,12 @@ create trigger messages_prepare
 before insert or update on public.messages
 for each row execute function public.prepare_message();
 
--- Repair stored messages written before this rule.
+-- Repair stored messages written before this rule, including rows that only
+-- carry a forged quote credit.
 update public.messages
    set content = content
- where content like '%"senderName"%';
+ where content like '%"senderName"%'
+    or content like '%"replyToSenderName"%'
+    or content like '%"replyToSnippet"%'
+    or content like '%"forwardedFromName"%'
+    or content like '%"contactName"%';
