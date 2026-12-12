@@ -188,3 +188,9 @@ repairs, not source fixes. All recorded failed edges are requeued after this
 change; prior exceptional screenshots/history remain disclosed. Two regression
 unit checks and runtime checks for both simulations passed (unique IDs on Pulse
 and Notices, plus recovery from a deliberately dead reset hook).
+
+Final continuation sessions use a 4.5-second browser actionability budget rather
+than 1.5–1.8 seconds, and retry the recorded failed edges. This avoids describing
+CPU-contention or moving message targets as independently established defects.
+The report still distinguishes attempted/blocked screenshots from completed
+activation; earlier failed frames are retained with their original status.
