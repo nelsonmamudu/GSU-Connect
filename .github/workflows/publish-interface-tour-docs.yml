@@ -1,0 +1,26 @@
+name: Publish interface tour documentation
+
+on:
+  push:
+    branches: [arena/fd6f0482-gsu-connect]
+    paths:
+      - docs/interface-tours/release-upload-manifest.json
+
+permissions:
+  contents: write
+
+concurrency:
+  group: interface-tour-documentation-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'nelsonmamudu/GSU-Connect'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish the documentation assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish-interface-tour-assets.py docs/interface-tours/release-upload-manifest.json

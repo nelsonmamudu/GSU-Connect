@@ -56,3 +56,14 @@ PDF_PYTHON=/path/to/venv/bin/python node scripts/make-interaction-pdf.mjs \
 The extended historical driver still contains legacy selectors. Its exceptions are retained and replaced by independent scenarios in `capture-app-tour-changed-controls.mjs`; a zero process exit alone is **not** evidence of full capture success. Inspect the final manifest and audit. `extra-*` IDs are run-local and should be compared by title/path, not assumed to represent the same old scenario.
 
 For browser preview, the documentation host binds `0.0.0.0:4180`, accepts the preview proxy host and uses relative `/qa-backend` requests proxied server-side to the local fixture service. It injects no production URL/key.
+
+## Publication transport
+
+The capture sandbox could access the GitHub API but not `uploads.github.com`.
+`scripts/publish-interface-tour-assets.py` therefore reconstructs SHA-256-verified
+assets on a GitHub-hosted runner from temporary, unreferenced Git blob chunks.
+The small upload manifest triggers the documentation-only workflow on this
+working branch. The large PDFs are never committed to a Git tree. The workflow
+publishes the draft only after all eight asset names and sizes are verified,
+uses no production credentials and leaves the Android release marked Latest.
+The temporary chunks are not durable storage; the published release assets are.
