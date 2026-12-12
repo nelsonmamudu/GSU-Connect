@@ -46,7 +46,10 @@
 
 /* Same fallbacks as the glass it sits in: no bend when the device is slow,
    the user asked for less transparency or contrast, or motion is reduced. */
-html[data-perf="low"] .gx-bend,
+html[data-perf="low"] .gx-bend {
+  display: none;
+}
+
 html[data-lite="on"] .gx-bend,
 html[data-reduce-transparency="true"] .gx-bend,
 html[data-increase-contrast="true"] .gx-bend {
