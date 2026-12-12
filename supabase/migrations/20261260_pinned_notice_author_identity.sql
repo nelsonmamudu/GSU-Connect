@@ -23,6 +23,7 @@ declare
   v_actor uuid;
   v_role text;
   v_profile_name text;
+  v_profile_found boolean := false;
   v_audience_value text;
   v_scope_changed boolean;
   v_row jsonb := to_jsonb(new);
@@ -46,6 +47,7 @@ begin
   select p.role, p.full_name into v_role, v_profile_name
     from public.profiles p
    where p.id = v_actor;
+  v_profile_found := found;
 
   new.scope_tier := coalesce(nullif(btrim(new.scope_tier), ''), 'department');
   if new.scope_tier not in ('global', 'faculty', 'department', 'level') then
@@ -122,10 +124,10 @@ begin
     -- INSERT derives it: account deletion updates the copied name to the
     -- "Deleted account" sentinel while the profile row still exists, and an
     -- UPDATE rule would put the real name back.
-    if tg_op = 'INSERT' then
+    if tg_op = 'INSERT' and v_profile_found then
       new.author_name := coalesce(
         nullif(btrim(v_profile_name), ''),
-        new.author_name
+        'GSU Member'
       );
     end if;
   end if;
@@ -178,8 +180,7 @@ for each row execute function public.apply_scoped_approval();
 -- the profile name wherever the author still has a profile. Rows whose author
 -- is gone (including the deletion sentinel) are left alone.
 update public.announcements a
-   set author_name = p.full_name
+   set author_name = coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
   from public.profiles p
  where p.id = a.author_id
-   and nullif(btrim(p.full_name), '') is not null
-   and a.author_name is distinct from p.full_name;
+   and a.author_name is distinct from coalesce(nullif(btrim(p.full_name), ''), 'GSU Member');
