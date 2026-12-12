@@ -39,6 +39,7 @@ async function start(persona = 'student', width = 430) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: 'light' });
   await ctx.addInitScript(() => localStorage.setItem('gsu_theme', 'light'));
   page = await ctx.newPage();
+  await ctx.route('**/*',r=>new URL(r.request().url()).origin===new URL(BASE).origin?r.continue():r.abort());
   page.setDefaultTimeout(5000);
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await click('Sign in', true);
@@ -95,7 +96,7 @@ try {
 
   chapter = '6 · Me: profile and settings';
   await start(); await settings();
-  for (const row of ['Language', 'Data saver & storage', 'Blocked people', 'Saved messages', 'Bookmarks', 'Help & who runs this']) {
+  for (const row of ['Language', 'Data saver & storage', 'Blocked people', 'Starred messages', 'Bookmarks', 'Help & who runs this']) {
     await scenario(row, async () => {
       await click(row); await shot(row, `Profile → Settings → ${row}`);
       if (row === 'Data saver & storage') {
@@ -131,14 +132,15 @@ try {
     });
   }
   await page.getByRole('tab', { name: /^All/ }).first().click();
-  await page.getByRole('searchbox', { name: 'Search chats by name, department, or matric number', exact: true }).fill('Ibrahim');
-  await wait(); await shot('Chats · name search results', 'Chats → Search → Ibrahim');
-  await page.getByRole('searchbox', { name: 'Search chats by name, department, or matric number', exact: true }).fill('zzzxnotfound');
-  await wait(); await shot('Chats · empty search results', 'Chats → Search → unmatched query');
-  await click('Clear chat search', true);
+  await click('Search chats and people', true);
+  await page.getByRole('searchbox', { name: 'Search campus', exact: true }).fill('Ibrahim');
+  await wait(1000); await shot('Chats → Search · people results', 'Chats → Search chats and people → Ibrahim');
+  await page.getByRole('searchbox', { name: 'Search campus', exact: true }).fill('zzzxnotfound');
+  await wait(1000); await shot('Chats → Search · empty results', 'Chats → Search chats and people → unmatched query');
+  await click('Back', true);
   await click(/Room: 200L/); await wait(1500);
   for (const kind of ['Poll', 'Event', 'Contact']) {
-    await scenario(`Attachment ${kind}`, async () => { await click(/^Attach photo, document/); await page.getByRole('menuitem', { name: kind, exact: true }).click(); await wait(); await shot(`Attach · ${kind.toLowerCase()}`, `Chats → class group → Attach → ${kind}`); await close(); });
+    await scenario(`Attachment ${kind}`, async () => { await click('Attach',true); await button(kind==='Event'?'Share an event':kind,true).click(); await wait(); await shot(`Attach · ${kind.toLowerCase()}`, `Chats → class group → Attach → ${kind}`); await close(); });
   }
   await scenario('Photo attachment draft', async () => {
     const chooser = page.locator('input[type=file][accept="image/*"]').first();
@@ -152,6 +154,12 @@ try {
     await wait(); await shot('Attach · document preview', 'Chats → Attach → File → select sample-notes.txt; not sent');
     await click('Cancel document', true);
   });
+  await scenario('Thread info and controls',async()=>{
+    await click('Chat info',true);await shot('Chat info · members and media','Chats → class group → Chat info');
+    await click('Conversation settings',true);await shot('Chat info · conversation settings','Chat info → Conversation settings');
+    await click('Back to group info',true);await click('Conversation options',true);await shot('Conversation options · actions','Chat info → Conversation options');
+    await close();await back();
+  });
   await scenario('Message actions', async () => {
     const target = page.locator('.gx-bubble-them, .gx-bubble-me').last();
     await target.click({ button: 'right' }); await wait(); await shot('Message · actions and reactions', 'Chats → class group → long press / right-click a message');
@@ -162,6 +170,10 @@ try {
 
   chapter = '4 · Pulse, Whispers and the create sheet';
   await start(); await nav('Pulse');
+  await scenario('Pulse overflow and report',async()=>{
+    await click('Options for this post',true);await shot('Pulse · post three-dot menu','Pulse → card three dots');
+    const reportButton=button('Report',true);if(await reportButton.count()){await reportButton.click();await shot('Pulse · report reasons','Pulse → three dots → Report');await close();}else await close();
+  });
   await scenario('Create sheet', async () => {
     await click('Create', true); await shot('Create · all actions', 'Pulse → floating Create button'); await close();
   });
@@ -177,9 +189,10 @@ try {
   await scenario('Offline create group', async () => {
   await start(); await nav('Chats');
   await click('New group', true);
-  await page.locator('#groupNameInput').fill('Offline tour draft');
+  await page.getByRole('textbox',{name:'Group Name',exact:true}).fill('Offline tour draft');
+  await page.getByRole('group',{name:'Available members',exact:true}).getByRole('button').first().click();
   await page.context().setOffline(true);
-  await page.getByRole('dialog').getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('region',{name:'New group',exact:true}).getByRole('button', { name: 'Create', exact: true }).click();
   await wait(1000); await shot('Create group · offline error and retained draft', 'Chats → New chat → Create group → enter name → go offline → Create');
   await page.context().setOffline(false);
   });

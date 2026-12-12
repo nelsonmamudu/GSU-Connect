@@ -1,5 +1,10 @@
 # Screenshot tour
 
+> The refreshed dual-book workflow (executable prototype + current app),
+> safe preview host, current mobile navigation, coverage limits and GitHub
+> publication are documented in [docs/interface-tours](../docs/interface-tours/README.md).
+> The commands below describe the historical single-book workflow.
+
 The full-interface tour in `GSU-Connect-interface-tour.pdf` is produced by these
 scripts. They drive the real app in headless Chromium, so every frame is an
 actual component rendering actual state — not a rebuilt mock.

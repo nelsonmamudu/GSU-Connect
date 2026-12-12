@@ -56,7 +56,7 @@ async function shotViewport(page, file, title, description, tags = []) {
   await page.waitForTimeout(250);
   const target = path.join(OUT, `${file}.png`);
   const muted = await page.evaluate(() => {
-    const el = document.querySelector('button[data-lg-amp="12"]');
+    const el = null; // Documentation must retain the real floating Create button.
     if (!el) return false;
     el.style.visibility = 'hidden';
     return true;
@@ -64,7 +64,7 @@ async function shotViewport(page, file, title, description, tags = []) {
   await page.screenshot({ path: target, fullPage: false });
   if (muted) {
     await page.evaluate(() => {
-      const el = document.querySelector('button[data-lg-amp="12"]');
+      const el = null; // Documentation must retain the real floating Create button.
       if (el) el.style.visibility = '';
     });
   }
@@ -128,7 +128,7 @@ async function shoot(page, file, title, description, tags = []) {
   // frame that puts it halfway down the list, over the rows, so it is muted for
   // the still frame only; the overlay screens that need it are captured open.
   const muted = await page.evaluate(() => {
-    const el = document.querySelector('button[data-lg-amp="12"]');
+    const el = null; // Documentation must retain the real floating Create button.
     if (!el) return false;
     el.dataset.tourHidden = el.style.visibility;
     el.style.visibility = 'hidden';
@@ -137,7 +137,7 @@ async function shoot(page, file, title, description, tags = []) {
   await page.screenshot({ path: target, fullPage: false });
   if (muted) {
     await page.evaluate(() => {
-      const el = document.querySelector('button[data-lg-amp="12"]');
+      const el = null; // Documentation must retain the real floating Create button.
       if (el) el.style.visibility = el.dataset.tourHidden || '';
     });
   }
@@ -186,6 +186,8 @@ async function newPage(browser, { width, height } = {}, theme = 'light') {
     serviceWorkers: 'block',
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await context.route('**/*',route=>new URL(route.request().url()).origin===new URL(BASE).origin?route.continue():route.abort());
   await page.addInitScript((t) => {
     try {
       localStorage.setItem('gsu_theme', t);
@@ -487,12 +489,12 @@ async function chapterChats(browser) {
   await shoot(page, '03-04-chats-classes-filter', 'Chats · classes filter', 'Only the class rooms for your cohort.', ['chats', 'filter']);
   await page.getByRole('tab', { name: /^All/ }).first().click().catch(() => {});
   await page.waitForTimeout(700);
-  const search = page.getByRole('searchbox', { name: 'Search chats by name, department, or matric number', exact: true });
-  await search.fill('Ibrahim');
-  await page.waitForTimeout(800);
-  await shoot(page, '03-05-chats-search', 'Chats · search', 'Searching matches names, department and matric number.', ['chats', 'search']);
-  await search.fill('').catch(() => {});
-  await page.waitForTimeout(500);
+  // Root search now pushes global Search; keep the owning Chats return.
+  await page.getByRole('button',{name:'Search chats and people',exact:true}).click();
+  const search=page.getByRole('searchbox',{name:'Search campus',exact:true});
+  await search.fill('Ibrahim');await page.waitForTimeout(800);
+  await shoot(page,'03-05-chats-search','Chats → global Search','Root Search now opens the pushed campus search, not a local list filter. Back retains Chats.', ['chats','search']);
+  await page.getByRole('button',{name:'Back',exact:true}).click();await page.waitForTimeout(500);
 
   // ---- Group conversation
   await page.getByRole('button', { name: /Room: 200L/i }).first().click();
@@ -526,11 +528,11 @@ async function chapterChats(browser) {
   }
 
   await baseViewport(page);
-  const attach = page.getByRole('button', { name: /^Attach photo, document/i }).first();
+  const attach = page.getByRole('button', { name: 'Attach', exact: true }).first();
   if (await attach.count()) {
     await attach.click();
     await page.waitForTimeout(800);
-    await shoot(page, '03-10-attachments', 'Attachment menu', 'Photo, camera, document, poll, event and contact, in one popover.', ['chats', 'overlay']);
+    await shoot(page, '03-10-attachments', 'Attachment menu', 'Photo, Camera, File, Poll, Location and Contact, with Event as a separate extension. Unsupported capabilities are explained, not simulated.', ['chats', 'overlay']);
     await page.getByRole('button', { name: 'Close attachment menu' }).first().click().catch(() => {});
     await page.waitForTimeout(500);
   } else {
@@ -582,7 +584,7 @@ async function chapterChats(browser) {
   if (await infoTitle.count()) {
     await infoTitle.click();
     await page.waitForTimeout(1000);
-    await shoot(page, '03-14-user-profile', 'Someone\'s profile', 'The quick profile card opened from a conversation: class, department, shared groups and a way to report.', ['profile', 'overlay']);
+    await shoot(page, '03-14-user-profile', 'Direct message · contact info', 'The pushed contact/conversation Info page opened from a DM header. Member profile and safety is a separate row.', ['profile', 'overlay']);
     await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(500);
   } else {
@@ -688,7 +690,7 @@ async function chapterPulse(browser) {
   }
 
   // Per-post actions, reached from the card overflow menu.
-  const overflow = page.getByRole('button', { name: /Options for this post/i }).first();
+  const overflow = page.getByRole('button', { name: /(?:Options for this post|Post options|More post)/i }).first();
   if (await overflow.count()) {
     await overflow.scrollIntoViewIfNeeded().catch(() => {});
     await overflow.click().catch(() => {});
@@ -723,7 +725,7 @@ async function chapterPulse(browser) {
 
   // Create sheet
   await baseViewport(page);
-  const create = page.locator('.gx-tabbar').getByRole('button', { name: 'Create', exact: true }).first();
+  const create = page.getByRole('button', { name: 'Create', exact: true }).first();
   if (await create.count()) {
     await create.click();
     await page.waitForTimeout(900);
@@ -745,7 +747,7 @@ async function chapterCampus(browser) {
   await shoot(page, '05-01-campus', 'Campus', 'The hub: the up-next hero, today\u2019s timeline, the six-tile toolkit, the focus room row and Coming up.', ['campus']);
 
   // Notices tile → notice board
-  await page.getByRole('button', { name: /^Notices/ }).first().click();
+  await page.getByRole('button', { name: /^Notice board/ }).first().click();
   await page.waitForTimeout(1300);
   await shoot(page, '05-02-notices', 'Notice board', 'Notices for this student\u2019s faculty, department and level, newest first.', ['notices']);
   const search = page.getByLabel('Search notices').first();
@@ -824,7 +826,7 @@ async function chapterCampus(browser) {
   // Explore tab — the people directory and search
   await tab(page, 'Explore');
   await shoot(page, '05-12-explore', 'Explore', 'Search above the People / Market / Rides segments, the study buddies rail and the directory.', ['explore']);
-  const exploreSearch = page.getByRole('button', { name: 'Search people, items, rides', exact: true }).first();
+  const exploreSearch = page.getByRole('button', { name: 'Name, department or course code', exact: true }).first();
   if (await exploreSearch.count()) {
     await exploreSearch.click().catch(() => {});
     await page.waitForTimeout(1500);

@@ -1,0 +1,26 @@
+{
+  "books": [
+    {
+      "pdf": "qa-tour/release/GSU-Connect-prototype-interaction-atlas.pdf",
+      "pages": 2579,
+      "screenshots": 4883,
+      "panels": 4883,
+      "chapters": 15,
+      "all_caption_ids_present": true,
+      "source_images_verified": true,
+      "chapter_destinations_verified": true,
+      "bytes": 212463064
+    },
+    {
+      "pdf": "qa-tour/release/GSU-Connect-current-app-interface-tour.pdf",
+      "pages": 99,
+      "screenshots": 155,
+      "panels": 189,
+      "chapters": 9,
+      "all_caption_ids_present": true,
+      "source_images_verified": true,
+      "chapter_destinations_verified": true,
+      "bytes": 11641392
+    }
+  ]
+}
