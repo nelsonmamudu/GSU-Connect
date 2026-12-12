@@ -1,0 +1,511 @@
+/*
+ * GSU Connect — Design System v3 (redesign piece 1).
+ *
+ * One layer that every screen imports. It completes the existing tokens in
+ * styles/tokens.css with the pieces the prototype needs and the app did not have
+ * a name for yet: the pale mint surfaces, the two accent inks, the spacing
+ * ladder, the type ladder, elevation tiers, material aliases and motion
+ * primitives.
+ *
+ * Values are sampled from the prototype interaction atlas (393×852 frames,
+ * chapters Tabs / Chats / Campus / Explore / Create). Where an existing token
+ * already carries the sampled value, this file aliases it instead of copying it,
+ * so there is still one source of truth.
+ *
+ * The rules this layer keeps:
+ *   1. Content is solid paint. Glass is only for floating chrome (glass.css).
+ *   2. One type family. Sizes come from the --ds-text-* ladder.
+ *   3. Green is the tint. Gold, pink and teal are accents, never body ink.
+ *   4. Everything sits on the canvas wash (--wash); cards sit on top of it.
+ *
+ * Dark values are defined here as a token swap, never as `dark:` classes.
+ * docs/design/redesign-system.md explains how later pieces use this file.
+ */
+
+:root {
+  /*
+   * Colour — light. Sampled from the atlas:
+   *   canvas #F2F4F1 · card #FFFFFF · sunken #F4F6F3
+   *   mint wash #E3F1EA … #ECF5F2 · hairline rgba(60,60,67,.13)
+   *   brand #0A7A4F · brand bright #12A56C · hero deep #0C4131
+   *   ink #0B0F0D · secondary #3C4043 · muted #596066
+   *   gold #F6B91A · pink #FF2D55 · teal #30B0C7
+   */
+
+  /* Pale mint surfaces: composer well, selected tab wash, note cards. */
+  --ds-mint: #e8f2ed;
+  --ds-mint-strong: #d9ece3;
+  --ds-mint-ink: #0a5c3c;
+  /* The deep green hero card on Campus (gradient top-left → bottom-right). */
+  --ds-hero-from: #16553f;
+  --ds-hero-to: #0b3d2e;
+  /* Two accents the prototype uses for avatars, badges and category tiles. */
+  --ds-pink: #ff2d55;
+  --ds-teal: #30b0c7;
+  /* On-mint ink that clears AA on --ds-mint. */
+  --ds-on-mint: #0b3d2e;
+
+  /*
+   * Spacing ladder. 4px base; every gap in a chrome component picks a step.
+   * Inside a control, 2 / 6 / 10 / 14 are also allowed (see unslop U18).
+   */
+  --ds-space-0: 0px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+
+  /*
+   * Type ladder (iPhone points). The build's Dynamic Type hook multiplies every
+   * px font-size by --ts exactly once, so declare sizes in px here.
+   * Tracking tightens as size grows and relaxes as it shrinks.
+   */
+  --ds-text-display: 34px;
+  --ds-text-title: 28px;
+  --ds-text-headline: 22px;
+  --ds-text-card: 17px;
+  --ds-text-body: 15px;
+  --ds-text-meta: 13px;
+  --ds-text-micro: 11px;
+
+  /* Radius ladder sampled from the sheets, cards, rows and pills. */
+  --ds-radius-xs: 8px;
+  --ds-radius-sm: 12px;
+  --ds-radius-control: 14px;
+  --ds-radius-card: 22px;
+  --ds-radius-notice: 24px;
+  --ds-radius-hero: 28px;
+  --ds-radius-sheet: 38px;
+  --ds-radius-pill: 999px;
+
+  /*
+   * Elevation. Cards rest on a hairline and no shadow; only floating chrome
+   * lifts. Three tiers, named by use, not by size.
+   */
+  --ds-elevation-rest: 0 0 0 0.5px var(--line);
+  --ds-elevation-raised:
+    0 1px 2px -1px rgb(11 40 25 / 0.06),
+    0 4px 10px -4px rgb(11 40 25 / 0.1);
+  --ds-elevation-floating:
+    0 2px 8px -2px rgb(11 40 25 / 0.1),
+    0 14px 32px -12px rgb(11 40 25 / 0.22);
+  /* The detached `+` button's soft green cast. */
+  --ds-elevation-brand: 0 10px 24px -8px rgb(10 122 79 / 0.45);
+
+  /*
+   * Material. Translucency itself lives in styles/glass.css (the only file
+   * allowed to blur). These aliases give screens a stabler name to read.
+   */
+  --ds-material-glass: var(--glass-fill);
+  --ds-material-glass-strong: var(--glass-fill-strong);
+  --ds-material-edge: var(--glass-edge);
+  --ds-material-highlight: var(--glass-top);
+  --ds-material-blur: 22px;
+
+  /*
+   * Motion primitives. One spring for anything that lands, one ease for
+   * anything that informs. Nothing here exceeds 420ms.
+   */
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ds-ease-liquid: cubic-bezier(0.3, 1.2, 0.5, 1);
+  --ds-ease-push: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --ds-dur-instant: 120ms;
+  --ds-dur-quick: 180ms;
+  --ds-dur-base: 260ms;
+  --ds-dur-settle: 340ms;
+  --ds-dur-push: 420ms;
+  --ds-spring-land: 420ms var(--ds-ease-liquid);
+  --ds-spring-settle: 260ms var(--ds-ease-out);
+}
+
+html.dark {
+  /* Sampled from the atlas dark frames: mint stays a whisper, never neon. */
+  --ds-mint: #17231e;
+  --ds-mint-strong: #1e3029;
+  --ds-mint-ink: #8fe3bd;
+  --ds-hero-from: #0f2a21;
+  --ds-hero-to: #071a14;
+  --ds-pink: #ff6482;
+  --ds-teal: #4fd0e4;
+  --ds-on-mint: #eaf7f0;
+
+  --ds-elevation-rest: 0 0 0 0.5px var(--line);
+  --ds-elevation-raised:
+    0 1px 2px -1px rgb(0 0 0 / 0.45),
+    0 4px 10px -4px rgb(0 0 0 / 0.5);
+  --ds-elevation-floating:
+    0 2px 8px -2px rgb(0 0 0 / 0.5),
+    0 14px 32px -12px rgb(0 0 0 / 0.7);
+  --ds-elevation-brand: 0 10px 24px -8px rgb(4 40 26 / 0.7);
+}
+
+/*
+ * Tailwind mapping. `inline` keeps the var() indirection so the dark block
+ * swaps every token at once and utilities stay in sync.
+ */
+@theme inline {
+  --color-ds-mint: var(--ds-mint);
+  --color-ds-mint-strong: var(--ds-mint-strong);
+  --color-ds-mint-ink: var(--ds-mint-ink);
+  --color-ds-on-mint: var(--ds-on-mint);
+  --color-ds-hero-from: var(--ds-hero-from);
+  --color-ds-hero-to: var(--ds-hero-to);
+  --color-ds-pink: var(--ds-pink);
+  --color-ds-teal: var(--ds-teal);
+
+  --radius-ds-control: var(--ds-radius-control);
+  --radius-ds-card: var(--ds-radius-card);
+  --radius-ds-notice: var(--ds-radius-notice);
+  --radius-ds-hero: var(--ds-radius-hero);
+  --radius-ds-sheet: var(--ds-radius-sheet);
+
+  --shadow-ds-raised: var(--ds-elevation-raised);
+  --shadow-ds-floating: var(--ds-elevation-floating);
+  --shadow-ds-brand: var(--ds-elevation-brand);
+}
+
+/* ---- Type ---------------------------------------------------------------
+   One class per rung of the ladder. Components use these instead of picking
+   text-[n] + font-* pairs, so every screen ranks content the same way. */
+
+.ds-display {
+  font-family: var(--font-display);
+  font-size: var(--ds-text-display);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ds-title {
+  font-family: var(--font-display);
+  font-size: var(--ds-text-title);
+  line-height: 1.16;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.ds-headline {
+  font-family: var(--font-display);
+  font-size: var(--ds-text-headline);
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+.ds-card-title {
+  font-size: var(--ds-text-card);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.ds-body {
+  font-size: var(--ds-text-body);
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+/* The muted line under a big heading. One sentence, never a second title. */
+.ds-subtitle {
+  font-size: var(--ds-text-body);
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.ds-meta {
+  font-size: var(--ds-text-meta);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.ds-micro {
+  font-size: var(--ds-text-micro);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+
+/* ---- Surfaces ----------------------------------------------------------- */
+
+/* A content card: white paint, hairline, 22px, no shadow. */
+.ds-card {
+  position: relative;
+  border-radius: var(--ds-radius-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* A deep green hero (Campus next class, big single-fact cards). */
+.ds-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ds-radius-hero);
+  color: #ffffff;
+  background:
+    linear-gradient(148deg, var(--ds-hero-from) 0%, var(--ds-hero-to) 100%);
+  box-shadow: var(--ds-elevation-raised);
+}
+
+/* A mint wash block: composer well, quiet notice, selected area. */
+.ds-mint-panel {
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-mint);
+  color: var(--ds-on-mint);
+}
+
+/* Inset grouped list, matching .gx-list-group but named for new work. */
+.ds-group {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ds-radius-card);
+  background: var(--surface);
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+
+/* ---- Rows --------------------------------------------------------------- */
+
+/* Avatar · two lines · trailing time & badge. At least 56px, 44px touch. */
+.ds-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-height: 56px;
+  padding: 10px 16px;
+  text-align: left;
+  background: transparent;
+  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-row:active {
+  background: var(--fill);
+}
+
+.ds-row-title {
+  font-size: var(--ds-text-card);
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ds-row-meta {
+  margin-top: 1px;
+  font-size: var(--ds-text-meta);
+  line-height: 1.3;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.ds-row-time {
+  flex: none;
+  align-self: flex-start;
+  padding-top: 3px;
+  font-size: var(--ds-text-meta);
+  line-height: 1.2;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.ds-row + .ds-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 68px;
+  right: 0;
+  height: 0.5px;
+  background: var(--line);
+}
+
+/* ---- Badges ------------------------------------------------------------- */
+
+/* A real count or state only. Nothing decorative (unslop U9 / U10). */
+.ds-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--red);
+  color: #ffffff;
+  font-size: var(--ds-text-micro);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-badge[data-tone="brand"] {
+  background: var(--brand-fill);
+  color: var(--on-brand);
+}
+
+.ds-badge[data-tone="mint"] {
+  background: var(--ds-mint-strong);
+  color: var(--ds-mint-ink);
+}
+
+.ds-badge[data-tone="quiet"] {
+  background: var(--fill);
+  color: var(--ink-2);
+}
+
+/* ---- Chips -------------------------------------------------------------- */
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--ds-text-body);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--ds-dur-quick) var(--ds-ease-out),
+    border-color var(--ds-dur-quick) var(--ds-ease-out),
+    color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-chip[aria-pressed="true"],
+.ds-chip[data-selected="true"] {
+  background: var(--brand-fill);
+  border-color: transparent;
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+.ds-chip:disabled {
+  opacity: 0.5;
+}
+
+/* ---- Search ------------------------------------------------------------- */
+
+/* 44px tall, pill, quiet fill. The magnifier is the affordance: no label. */
+.ds-search {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--fill);
+  color: var(--ink);
+  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-search:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--brand);
+}
+
+.ds-search input {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 16px; /* keeps iOS from zooming the page */
+  color: var(--ink);
+}
+
+.ds-search input::placeholder {
+  color: var(--ink-3);
+}
+
+/* ---- Header actions ----------------------------------------------------- */
+
+/* The glass capsule that holds search / bell / avatar on a root screen. */
+.ds-header-capsule {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 2px;
+  border-radius: var(--ds-radius-pill);
+}
+
+.ds-header-action {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--ds-radius-pill);
+  color: var(--ink);
+  transition:
+    background-color var(--ds-dur-quick) var(--ds-ease-out),
+    color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-header-action[aria-current="page"],
+.ds-header-action[data-active="true"] {
+  color: var(--brand);
+}
+
+/* ---- Toast -------------------------------------------------------------- */
+
+/* Sits above the floating tab bar, never under it. */
+.ds-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100% - 32px, 420px);
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: var(--ds-radius-card);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--ds-elevation-floating);
+  color: var(--ink);
+  font-size: var(--ds-text-body);
+  line-height: 1.35;
+}
+
+/*
+ * Reduced motion. The global rule in index.css already collapses every
+ * animation and transition. These tokens keep the intent readable to a screen
+ * that asks: under reduce, land immediately and change opacity only.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-dur-instant: 1ms;
+    --ds-dur-quick: 1ms;
+    --ds-dur-base: 1ms;
+    --ds-dur-settle: 1ms;
+    --ds-dur-push: 1ms;
+    --ds-spring-land: 1ms linear;
+    --ds-spring-settle: 1ms linear;
+  }
+}
+
+html[data-reduce-motion="true"] {
+  --ds-dur-instant: 1ms;
+  --ds-dur-quick: 1ms;
+  --ds-dur-base: 1ms;
+  --ds-dur-settle: 1ms;
+  --ds-dur-push: 1ms;
+  --ds-spring-land: 1ms linear;
+  --ds-spring-settle: 1ms linear;
+}

@@ -99,7 +99,9 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   assert.doesNotMatch(rail, /bg-ink font-bold/, 'rail selection uses --tint-bg, never black fill');
 
   const header = read('src/components/shell/ScreenHeader.tsx');
-  assert.match(header, /className="glass flex h-11 shrink-0 items-center rounded-full p-\[2px\]"/);
+  // One material for the capsule; its geometry now comes from the design system.
+  assert.match(header, /className="glass ds-header-capsule shrink-0"/);
+  assert.doesNotMatch(header, /className="[^"]*\bglass\b[^"]*\bglass\b/);
   assert.match(header, /window\.scrollY > 30/);
 
   // Bell has no glass of its own (one material per capsule) and uses the RED system badge (Rule 11).

@@ -63,6 +63,7 @@ import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
 import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
+import { ToastProvider } from './components/system/Toast';
 import { useFocusMode } from './hooks/useFocusMode';
 // Only mounted while a focus session runs; kept out of the first-load bundle.
 const LazyFocusModeBar = lazyChunk(() =>
@@ -2993,7 +2994,9 @@ function MainApp() {
 export default function App() {
   return (
     <AppErrorBoundary>
-      <MainApp />
+      <ToastProvider>
+        <MainApp />
+      </ToastProvider>
     </AppErrorBoundary>
   );
 }

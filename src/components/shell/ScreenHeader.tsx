@@ -206,7 +206,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
             ) : (
               <>
                 {showCapsule && (
-                  <div className="glass flex h-11 shrink-0 items-center rounded-full p-[2px]">
+                  <div className="glass ds-header-capsule shrink-0">
                     {contextual}
                     {showBell &&
                       (onOpenNotifications ? (
@@ -233,14 +233,10 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       </div>
 
       {!isCompact && (
-        <header className={`relative z-20 mx-auto w-full px-5 pb-3 pt-1.5 ${colWidth}`}>
-          {eyebrow && (
-            <div className="text-[15px] font-medium leading-[normal] text-ink-2">{eyebrow}</div>
-          )}
-          <h1 className="font-display text-[34px] font-bold leading-[1.2] tracking-[0.01em] text-ink">
-            {title}
-          </h1>
-          {subtitle && <p className="mt-0.5 text-[15px] leading-[normal] text-ink-2">{subtitle}</p>}
+        <header className={`relative z-20 mx-auto w-full px-5 pb-4 pt-2 ${colWidth}`}>
+          {eyebrow && <div className="ds-body mb-0.5">{eyebrow}</div>}
+          <h1 className="ds-display">{title}</h1>
+          {subtitle && <p className="ds-subtitle mt-1">{subtitle}</p>}
         </header>
       )}
     </>
