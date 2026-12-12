@@ -11,8 +11,9 @@
 --      envelope stored in public.resources.title. The reader prefers the joined
 --      profile, but falls back to that stored copy.
 --
--- Both now take the name from public.profiles on insert. Anonymous posts still
--- store a NULL name. Rows with no profile (system seed data) keep their name.
+-- Both now take the name from public.profiles on every write. Anonymous posts
+-- still store a NULL name. Rows with no profile (system seed data, deleted
+-- accounts) keep their stored name.
 
 -- ---------------------------------------------------------------------------
 -- Named Pulse posts: derive the stored name from the profile
@@ -198,7 +199,7 @@ begin
     -- The client can send two framings: the `__GSU_META__:` prefix and the
     -- legacy bare JSON object that starts with `{"__gsu":1`. Both are handled,
     -- otherwise the caller could hide the name in the bare form.
-    if tg_op = 'INSERT' and v_profile_found then
+    if v_profile_found then
       begin
         if left(new.title, 13) = '__GSU_META__:' then
           new.title := '__GSU_META__:' || (
@@ -266,3 +267,10 @@ drop trigger if exists zz_scoped_approval on public.resources;
 create trigger zz_scoped_approval
 before insert or update on public.resources
 for each row execute function public.apply_scoped_approval();
+
+-- Repair stored envelopes that still carry a caller-chosen author name. The
+-- no-op update fires the trigger, which rewrites the name from the profile.
+update public.resources
+   set title = title
+ where uploaded_by is not null
+   and title like '%"authorName"%';
