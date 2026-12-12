@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  ArrowUp,
-  Check,
-  ChevronRight,
-  Megaphone,
-  Radio,
-} from 'lucide-react';
+  DsArrowUp as ArrowUp,
+  DsCheck as Check,
+  DsChevronRight as ChevronRight,
+  DsMegaphone as Megaphone,
+  DsRadio as Radio,
+} from '../system/icons';
 import {
   ANNOUNCEMENT_AUDIENCE_LABELS,
   formatShortTime,
@@ -358,7 +358,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
 const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ notice, onOpen }) => (
   <article
     aria-label="Pinned official notice"
-    className="rounded-[24px] p-4"
+    className="rounded-[22px] p-4"
     style={{
       // Final §7.1 / prototype: a white card with only the green tint fading in
       // from the top, plus a 1px green hairline — never a fully green card.

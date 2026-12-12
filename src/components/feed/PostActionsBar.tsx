@@ -1,5 +1,11 @@
 import React from 'react';
-import { Bookmark, Heart, MessageCircle, Repeat2, Upload } from 'lucide-react';
+import {
+  DsBookmark as Bookmark,
+  DsHeart as Heart,
+  DsMessage as MessageCircle,
+  DsRepeat as Repeat2,
+  DsUpload as Upload,
+} from '../system/icons';
 import { formatCompactCount, usePostEngagement } from '../../lib/postEngagement';
 import { haptic } from '../../lib/haptics';
 
