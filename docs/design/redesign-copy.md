@@ -1,0 +1,57 @@
+# Redesign copy
+
+The voice for the redesign: short, sentence case, no filler, the way a student
+speaks. This file lists the strings the Chats piece touched or confirmed, so
+later pieces stay in the same voice.
+
+## Changed strings
+
+| Screen | Before | Now | Why |
+| --- | --- | --- | --- |
+| Chats search | "Search chats, people, notices" | "Search chats and people" | The prototype names the redesigned control. Notices are not in the result set, so the old line promised more than the field does. |
+
+The accessible name stays "Search chats by name, department, or matric number",
+because a screen reader benefits from the detail the placeholder drops.
+
+## Kept as they are
+
+These strings are product wording or already in the right voice:
+
+- "Chats", "5 unread messages", "You're all caught up"
+- "Join class", "All", "Unread", "Classes", "Groups", "Direct"
+- "No messages yet.", "Say hello to start the conversation."
+- "Pinned · {sender}" with the message text under it
+- "Message", "Reply to {first}…", "Edit your message…"
+- "Attach photo, document, poll, event or contact", "Take a photo",
+  "Record voice note", "Send message"
+- "Info", "Class room · 48 members", "Mute", "Search"
+- "Media, links and files", "Starred messages", "Notifications", "Privacy",
+  "Conversation settings"
+- "{n} members", "No members match your search.", "Refreshing members…"
+- "Report", "Reports are private. Admins review them and may contact you."
+- "Spam or scam", "Harassment or bullying", "Misinformation",
+  "Inappropriate content", "Something else"
+- "Group invitations", "{name} invited you to this group", "Accept", "Decline"
+- "New chat", "New group", "Find people", "Post a notice"
+- "Search members", "Search classmates and staff"
+
+## New copy in this piece
+
+Only section labels that the system already used, set to the 11px label style:
+
+- "Start a conversation"
+- "Suggested" / "People"
+- "Media, links and files"
+- "{n} members"
+
+No new sentence copy was added.
+
+## Rules for later pieces
+
+- No eyebrow labels, no numbering, no line that repeats the title.
+- No "seamless", "effortless", "unlock", "elevate", "journey".
+- No exclamation marks, no emoji.
+- A status line names what is happening now: "Opening conversation…",
+  "Sending report…", "Saving…".
+- An error says what failed and what still holds: "Check your connection and try
+  again. Nothing has been deleted."
