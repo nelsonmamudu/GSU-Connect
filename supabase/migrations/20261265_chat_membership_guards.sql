@@ -1,19 +1,35 @@
 -- Chat membership authorisation (security review, 2026-12-12)
 --
--- 20261263 guarded INSERTs only, and it accepted any invite row. Three gaps
+-- 20261263 guarded INSERTs only, and it accepted any invite row. These gaps
 -- stayed open:
 --   1. a member could move their own chat_members row into another chat;
 --   2. a pending invite the group owner minted was enough to be added;
---   3. the campus, department and level scope lived only in a client check.
+--   3. an accepted invite was never used up, so it worked again later;
+--   4. the audience columns stayed writable after the room existed;
+--   5. the group kind and the pinned-card names came from an envelope the
+--      caller wrote.
 --
--- Joining a group now needs a membership row a person created for themselves
--- or an invite they accepted. Staff keep the provisioning path. A row can never
--- change its chat or its user. A group that is not invite-only needs staff.
+-- Joining a group now needs a membership row a person created for themselves or
+-- an invite they accepted and that acceptance is consumed. Staff keep the
+-- provisioning path. A row never changes its chat or its user. A non-staff
+-- group is always invite-only, and its pinned card is named from the pinned
+-- message and from the session.
 
 -- ---------------------------------------------------------------------------
--- 1. accept_chat_invite: accept first, then add the member row
+-- 1. A redeemed invite is used up
 -- ---------------------------------------------------------------------------
--- The insert guard below reads the invite status, so the order matters.
+alter table public.chat_invites
+  add column if not exists consumed_at timestamp with time zone;
+
+-- Every invite that was already accepted may have been replayed; retire them.
+update public.chat_invites
+   set consumed_at = coalesce(responded_at, now())
+ where status = 'accepted'
+   and consumed_at is null;
+
+-- ---------------------------------------------------------------------------
+-- 2. accept_chat_invite: accept, add the member, then consume the invite
+-- ---------------------------------------------------------------------------
 create or replace function public.accept_chat_invite(p_invite uuid)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare
@@ -53,12 +69,17 @@ begin
   values (v_invite.chat_id, auth.uid())
   on conflict do nothing;
 
+  -- One acceptance, one join.
+  update public.chat_invites
+  set consumed_at = now()
+  where id = v_invite.id;
+
   return v_invite.chat_id;
 end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 2. Inserts: self, an accepted invite, or staff
+-- 3. Inserts: self, a fresh accepted invite, or staff
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_chat_member_insert()
 returns trigger
@@ -86,11 +107,12 @@ begin
     return new;
   end if;
 
-  -- Only an invite the person accepted lets someone else add them.
+  -- Only an invite the person accepted, and that no one has used yet.
   if exists (select 1 from public.chat_invites i
               where i.chat_id = new.chat_id
                 and i.user_id = new.user_id
-                and i.status = 'accepted') then
+                and i.status = 'accepted'
+                and i.consumed_at is null) then
     return new;
   end if;
 
@@ -102,7 +124,7 @@ $function$;
 revoke all on function public.guard_chat_member_insert() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- 3. Updates: a row never moves chat, and never changes owner
+-- 4. Updates: a row never moves chat, and never changes owner
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_chat_member_update()
 returns trigger
@@ -128,7 +150,7 @@ before update on public.chat_members
 for each row execute function public.guard_chat_member_update();
 
 -- ---------------------------------------------------------------------------
--- 4. Chats: a group that is not invite-only needs staff
+-- 5. Chats: kind, audience and pinned card are decided on the server
 -- ---------------------------------------------------------------------------
 create or replace function public.guard_chat_scope()
 returns trigger
@@ -139,15 +161,22 @@ as $function$
 declare
   v_me uuid := auth.uid();
   v_role text;
-  v_key text;
+  v_prefix constant text := '__GSU_META__:';
   v_body jsonb;
+  v_has_prefix boolean;
+  v_pin_sender text;
+  v_me_name text;
 begin
   -- Service-role writes (migrations, seeded rooms) carry no session.
   if v_me is null then
     return new;
   end if;
 
-  select p.role into v_role from public.profiles p where p.id = v_me;
+  select p.role, coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
+    into v_role, v_me_name
+    from public.profiles p
+   where p.id = v_me;
+
   if v_role in ('admin', 'lecturer', 'staff') then
     return new;
   end if;
@@ -156,7 +185,10 @@ begin
   if tg_op = 'UPDATE'
      and (new.is_group is distinct from old.is_group
           or new.group_type is distinct from old.group_type
-          or new.created_by is distinct from old.created_by) then
+          or new.created_by is distinct from old.created_by
+          or new.department is distinct from old.department
+          or new.level is distinct from old.level
+          or new.grad_year is distinct from old.grad_year) then
     raise exception 'Only staff can change what kind of chat this is.'
       using errcode = '42501';
   end if;
@@ -165,21 +197,60 @@ begin
     return new;
   end if;
 
+  -- A non-staff group is private. Do not read that from the caller's envelope:
+  -- write the marker here and pin the kind and the audience.
+  new.group_type := 'custom';
+  new.department := null;
+  new.level := null;
+  new.grad_year := null;
+
+  if new.last_message is null then
+    return new;
+  end if;
+
+  v_has_prefix := left(new.last_message, 13) = v_prefix;
   begin
-    if left(new.last_message, 13) = '__GSU_META__:' then
+    if v_has_prefix then
       v_body := substr(new.last_message, 14)::jsonb;
     elsif left(new.last_message, 1) = '{' then
       v_body := new.last_message::jsonb;
+    else
+      return new;
     end if;
-    v_key := v_body ->> 'accessKey';
   exception when others then
-    v_key := null;
+    -- Not an envelope; nothing to rewrite.
+    return new;
   end;
 
-  if v_key is distinct from 'invited' then
-    raise exception 'Section-wide groups are created by staff. Create a private group instead.'
-      using errcode = '42501';
+  if jsonb_typeof(v_body) <> 'object' then
+    return new;
   end if;
+
+  v_body := v_body || jsonb_build_object('accessKey', 'invited');
+
+  -- The pinned card names the real sender of the pinned message and the real
+  -- person who pinned it.
+  if v_body ? 'pinnedMessageSender' or v_body ? 'pinnedByName' then
+    if new.pinned_message_id is null then
+      v_body := v_body - 'pinnedMessageSender' - 'pinnedBy' - 'pinnedByName';
+    else
+      select coalesce(nullif(btrim(p.full_name), ''), 'GSU Member')
+        into v_pin_sender
+        from public.messages m
+        join public.profiles p on p.id = m.sender_id
+       where m.id = new.pinned_message_id
+         and m.chat_id = new.id;
+      v_body := v_body || jsonb_build_object(
+        'pinnedMessageSender', coalesce(v_pin_sender, 'GSU Member'),
+        'pinnedBy', v_me,
+        'pinnedByName', v_me_name
+      );
+    end if;
+  end if;
+
+  new.last_message := case when v_has_prefix
+    then v_prefix || v_body::text
+    else v_body::text end;
   return new;
 end
 $function$;
@@ -192,7 +263,7 @@ before insert or update on public.chats
 for each row execute function public.guard_chat_scope();
 
 -- ---------------------------------------------------------------------------
--- 5. Invites: the sender cannot mark their own invite accepted
+-- 6. Invites: the sender cannot mark their own invite accepted
 -- ---------------------------------------------------------------------------
 -- The insert policy only checks invited_by and can_invite_to_chat, so the
 -- sender could write status = 'accepted' in the same request and walk past the
@@ -212,6 +283,7 @@ begin
   end if;
   new.status := 'pending';
   new.responded_at := null;
+  new.consumed_at := null;
 
   select c.is_group into v_is_group from public.chats c where c.id = new.chat_id;
   if not coalesce(v_is_group, false) then
