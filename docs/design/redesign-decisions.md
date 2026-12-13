@@ -458,3 +458,46 @@ placement; the placement itself is wider than the column.
 Seen: `twelve-320-dark.png`, `empty-320-dark.png`.
 Not seen: error, large text, join confirm, leave confirm, 1280 versions of the
 twelve/empty states.
+
+## Piece 9 — Chat info and the class room at the edges
+
+### Join confirm
+
+There is none. The `Join class` tile in the Chats rail calls `setNewChatOpen(true)`:
+it opens the New chat sheet. A joined class room cannot be joined again, and
+staging has no unjoined class room. Not invented.
+
+### Leave confirm
+
+A class room cannot be left. The destructive row opens an informational sheet:
+"You can't leave a class room. Class rooms follow your department and level.
+Mute instead." with `Mute instead` and `Cancel`, both full width and over 44px.
+Seen at 320 light and dark. The sheet loses nothing: focus enters it, Cancel
+closes it. Renamed nowhere.
+
+### Member list error
+
+Faked on the live staging data by failing `chat_members`. Seen at 320 light:
+red group under the header, "Could not load room members." plus a full-width
+`Retry members` control that clears 44px. The header used to keep saying
+"4 members" from the stale list; it now says "Members" while the list is in
+error.
+
+### Large text (200%, `--ts: 2`)
+
+Fixed and seen:
+
+- Member names wrapped with an ellipsis ("Efua Owusu…"); they now wrap fully
+  ("Efua Owusu-Ansah" over three lines).
+- "Leave class room" was cut to "Leave clas…"; the row now wraps.
+- Member header no longer claims a count during an error.
+
+Still wrong, seen, not fixed:
+
+- The class room header's subtitle and scope note overlap at 200% ("200 Level"
+  and "of this class only." collide). The header has a single-line subtitle
+  under a clamped title.
+- The composer placeholder is cut ("Messag…") and the camera and mic controls
+  crowd the field at 200%.
+- The room title still ends in an ellipsis at 200%; it is a nav title, so this
+  is expected, but it is noted.
