@@ -16,6 +16,12 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Announcement, AppUser, CalendarEvent, ChatThread } from '../types';
+import {
+  DsCalendar as CalendarDaysIcon,
+  DsCheck as CheckIcon,
+  DsMessage as MessageCircleIcon,
+  DsPlus as PlusIcon,
+} from './system/icons';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
@@ -324,7 +330,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 }}
                 className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
-                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
                 Timetable
               </button>
               {classChat && onOpenChat && (
@@ -337,7 +343,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   aria-label="Open class chat"
                   className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <MessageCircleIcon className="h-4 w-4" aria-hidden="true" />
                   Chat
                 </button>
               )}
@@ -352,7 +358,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
               >
                 {checkedAt ? (
-                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <CheckIcon className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <QrCode className="h-4 w-4" aria-hidden="true" />
                 )}
@@ -380,7 +386,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
               }}
               className="gx-press glass-dark mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <PlusIcon className="h-4 w-4" aria-hidden="true" />
               Add to schedule
             </button>
           </div>

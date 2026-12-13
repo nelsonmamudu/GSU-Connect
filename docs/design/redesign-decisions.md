@@ -330,6 +330,45 @@ star, reply, ticks, message, people, graduation). Chats imports those from the
 system, not from an icon package. The rest of the app still uses the existing
 package until each piece adopts the registry.
 
+## Piece 5 — Campus screens, round one
+
+Atlas pages used: refined p87 (Campus), original B p29. No separate atlas page
+exists for a faculty screen, a class list, a class detail or a join/leave view;
+those are states inside Campus and Chats in both atlases.
+
+### Campus root (refined p87 / original B p29)
+
+| Element | Prototype choice | This branch | Apple reason |
+| --- | --- | --- | --- |
+| Up next hero | Deep green gradient, gold sun disc, one big line | Kept | One card carries the day. A second accent card would compete with it. |
+| Hero actions | Three pill buttons with Lucide glyphs | Same pills, glyphs from our registry | One icon family keeps the weight and corner rhythm even across 14px labels. |
+| Section titles | Small bold label with a right-hand text action | Kept | A text action at the section edge is easier to hit than a chevron and says what it opens. |
+| Free day | Serif italic "A free day." | Kept | The serif line is the app's voice. Apple would not turn an empty state into a card grid. |
+| Today timeline | Rail with dots, time on the right | Kept | Times line up in one tabular column, so the eye scans the day, not the text. |
+| Toolkit | 2-column vivid squircle tiles | Kept | Two columns stay legible at 320 and keep 44px targets. |
+
+No overrule on this screen. The refactor was icons only.
+
+### Calls list (sheet, reached from Chats)
+
+| Element | Prototype choice | This branch | Apple reason |
+| --- | --- | --- | --- |
+| Row height | 68px with a 15px bold name | 72px, 17px semibold name | A call row is a person, not a caption. 17px semibold is the list title size in both atlases. |
+| Separators | Full-bleed hairlines | Inset separators (`ds-sep-list`) | Inset lines show where the row starts and stop the list looking like a table. |
+| Container | 22px card with a 0.5px ring | Same radius, ring as a shadow | Keeps the squircle family radius and avoids a border that fattens at 2x. |
+| Empty and error | One card, icon, one action | Kept | The same block serves both, so a retry never moves the layout. |
+
+### What is still not rebuilt
+
+- No separate department or faculty screen exists in the app, so there was
+  nothing to compare page for page. Campus shows department and level under the
+  heading; that line is unchanged.
+- Class lists and class detail are the class room chat and its info drawer. They
+  were not rebuilt in this round.
+- The join and leave flows live in the group info drawer and its confirm dialog.
+  They were not rebuilt in this round.
+- The calls list was restyled but not captured in a screenshot: the fixture has
+  no call history, so the sheet only shows its empty state.
 ## Piece 6 — class room chat and Chat info
 
 Atlas pages: refined Chats p320, refined Campus p87, refined gestures p1109,
