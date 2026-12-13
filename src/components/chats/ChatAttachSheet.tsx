@@ -54,7 +54,7 @@ export function ChatAttachSheet({
       <div
         role="group"
         aria-label="Attach to message"
-        className="grid grid-cols-3 gap-x-2 gap-y-4 py-2"
+        className="gx-attach-grid grid grid-cols-3 gap-x-2 gap-y-4 py-2"
       >
         {items.map((item) => (
           <button

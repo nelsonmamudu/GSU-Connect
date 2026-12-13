@@ -3757,7 +3757,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         ) : (
           <>
             {/* §08 Conversation Header — floating glass bar, solid fallback */}
-            <div className="glass-bar relative z-20 flex min-h-[44px] shrink-0 items-center gap-2 px-[14px] pt-[env(safe-area-inset-top,0px)]">
+            <div className="gx-chat-header glass-bar relative z-20 flex min-h-[44px] shrink-0 items-center gap-2 px-[14px] pt-[env(safe-area-inset-top,0px)]">
               <button
                 type="button"
                 onClick={() => {
@@ -5443,7 +5443,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </button>
                   )}
 
-                  <div className="glass flex min-h-[44px] min-w-0 flex-1 items-end rounded-[22px] pl-4 pr-1 focus-within:border-focus">
+                  <div className="gx-composer-field glass flex min-h-[44px] min-w-0 flex-1 items-end rounded-[22px] pl-4 pr-1 focus-within:border-focus">
                     <textarea
                       ref={composerInputRef}
                       rows={1}
@@ -5473,7 +5473,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[17px] leading-[1.4] text-ink placeholder:whitespace-nowrap placeholder:text-ink-3 focus:outline-none"
                     />
                     {!editingMessage && (
-                      <button type="button" onClick={() => openAttachmentFile(cameraInputRef.current)} aria-label="Take a photo" className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
+                      <button type="button" onClick={() => openAttachmentFile(cameraInputRef.current)} aria-label="Take a photo" className="gx-composer-camera gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2">
                         <Camera className="h-5 w-5" aria-hidden="true" />
                       </button>
                     )}

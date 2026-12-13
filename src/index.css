@@ -2319,3 +2319,50 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 
 /* Pushed Chat info shares the shell's wash, rather than a dimmed drawer. */
 .gx-info-page { background-color:var(--bg); background-image:var(--wash); background-repeat:no-repeat; }
+
+/* ---- Large text: chat header and composer -------------------------------
+   At XL and at the AX sizes the room title and its level line take two or
+   three lines. The header has to own that height, so at large text it becomes
+   opaque with a hairline: scrolled messages and the room-scope note can never
+   read as part of the title. In the composer the camera moves out of the pill
+   (the attachment menu still offers it) so the field keeps a readable width;
+   every control keeps a 44px target. */
+:root[data-text-scale='xl'] .gx-chat-header,
+:root[data-text-scale='ax1'] .gx-chat-header,
+:root[data-text-scale='ax2'] .gx-chat-header,
+:root[data-text-scale='ax3'] .gx-chat-header,
+:root[data-text-scale='ax4'] .gx-chat-header,
+:root[data-text-scale='ax5'] .gx-chat-header {
+  background-color: var(--surface);
+  border-bottom: 0.5px solid var(--line);
+}
+
+:root[data-text-scale='xl'] .gx-composer-camera,
+:root[data-text-scale='ax1'] .gx-composer-camera,
+:root[data-text-scale='ax2'] .gx-composer-camera,
+:root[data-text-scale='ax3'] .gx-composer-camera,
+:root[data-text-scale='ax4'] .gx-composer-camera,
+:root[data-text-scale='ax5'] .gx-composer-camera {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-composer-field,
+:root[data-text-scale='ax1'] .gx-composer-field,
+:root[data-text-scale='ax2'] .gx-composer-field,
+:root[data-text-scale='ax3'] .gx-composer-field,
+:root[data-text-scale='ax4'] .gx-composer-field,
+:root[data-text-scale='ax5'] .gx-composer-field {
+  padding-left: 10px;
+  padding-right: 2px;
+}
+
+/* At large text three label columns break words ("Cam era", "Loca tion").
+   Two columns keep each label whole and each tile over 44px. */
+:root[data-text-scale='xl'] .gx-attach-grid,
+:root[data-text-scale='ax1'] .gx-attach-grid,
+:root[data-text-scale='ax2'] .gx-attach-grid,
+:root[data-text-scale='ax3'] .gx-attach-grid,
+:root[data-text-scale='ax4'] .gx-attach-grid,
+:root[data-text-scale='ax5'] .gx-attach-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

@@ -527,3 +527,37 @@ Still wrong, seen, not fixed:
   crowd the field at 200%.
 - The room title still ends in an ellipsis at 200%; it is a nav title, so this
   is expected, but it is noted.
+
+## Piece 10 — the class room at 200% text
+
+The real path for 200% is an Android accessibility category: the app's own CSS
+already knows `data-text-scale` `xl` and `ax1`–`ax5`, and `--ts` scales every px
+size. The shots use `--ts: 2` with `data-text-scale="ax4"`.
+
+### Header
+
+The header itself grows (94px at 320, 68px at 768) and owns its title and level
+line. The collision came from the glass header being translucent while messages
+scrolled under it: the room-scope note and the date pill read as part of the
+level line. At `xl` and the AX sizes the chat header is now opaque (`--surface`)
+with a hairline bottom, so nothing from the thread shows through it. The header
+is unchanged below XL.
+
+### Composer
+
+The field was 132px wide and its placeholder needed 150px, so it clipped. At
+large text the in-pill camera is hidden (the Attach sheet still offers Camera
+and Photo), and the pill's left padding drops to 10px. Measured at 320: field
+184px, content 184px, no clip. Every remaining control is 44px. At 768 the field
+is 620px.
+
+### The extra fault
+
+The Attach sheet kept three label columns at 200%, which broke words: "Phot o",
+"Cam era", "Loca tion", "Cont act". At large text the grid is two columns, so
+each label reads whole and each tile keeps its size. Seen at 320 light and dark.
+
+### Unseen
+
+The composer after typing (only the placeholder was checked), the attachment
+sheet at 768, and any message type other than text at 200%.
