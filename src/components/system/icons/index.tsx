@@ -338,6 +338,13 @@ export const DsImage = makeIcon(
   </>,
 );
 
+export const DsPhone = makeIcon(
+  'phone',
+  <>
+    <path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5L16 13l4 1.5v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4Z" />
+  </>,
+);
+
 /* ---- People and rooms ---------------------------------------------------- */
 
 export const DsMessage = makeIcon(
@@ -410,6 +417,7 @@ export const DS_ICONS = {
   lock: DsLock,
   calendar: DsCalendar,
   image: DsImage,
+  phone: DsPhone,
 } as const;
 
 export type DsIconName = keyof typeof DS_ICONS;
