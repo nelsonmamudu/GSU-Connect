@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Phone } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { DsPhone as Phone } from '../system/icons';
 import {
   fetchRecentCallHistory,
   onSyncSignal,
@@ -130,7 +131,7 @@ export const CallsSheet: React.FC<CallsSheetProps> = ({
             />
           </div>
         ) : (
-          <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+          <div className="ds-sep-list overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]">
             {visible.map((entry) => {
               const outgoing = entry.callerId === currentUser.uid;
               const peerId = outgoing ? entry.receiverId : entry.callerId;
@@ -149,7 +150,7 @@ export const CallsSheet: React.FC<CallsSheetProps> = ({
                         : 'Cancelled'
                       : 'Missed call';
               return (
-                <div key={entry.id} className="flex min-h-[68px] items-center gap-3 px-3 py-2.5">
+                <div key={entry.id} className="flex min-h-[72px] items-center gap-3 px-4 py-2.5">
                   <button
                     type="button"
                     disabled={!peer || busyPeerId === peerId}
@@ -166,7 +167,7 @@ export const CallsSheet: React.FC<CallsSheetProps> = ({
                       roundedClass="rounded-full"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-bold text-ink">
+                      <span className="block truncate text-[17px] font-semibold text-ink">
                         {peer?.fullName || 'Loading…'}
                       </span>
                       <span
