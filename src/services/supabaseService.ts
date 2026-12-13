@@ -144,6 +144,18 @@ const CHAT_MESSAGES_PAGE_SIZE = 50;
 // this out — see the create-group / open-or-create-DM paths in ChatsView.
 const CHAT_REFRESH_DEBOUNCE_MS = 15_000;
 
+export type WorkspaceErrorScope =
+  | 'members'
+  | 'chats'
+  | 'notices'
+  | 'calendar'
+  | 'library'
+  | 'market'
+  | 'statuses'
+  | 'rides'
+  | 'confessions'
+  | 'reports';
+
 export interface WorkspacePaginationState {
   hasMoreApprovedUsers: boolean;
   hasMorePendingUsers: boolean;
@@ -5309,7 +5321,7 @@ export interface WorkspaceRealtimeHandlers {
   onReports: (items: ModerationReport[]) => void;
   onIncomingCalls: (calls: VoiceCallSession[]) => void;
   onPaginationState?: (state: WorkspacePaginationState) => void;
-  onError?: (errorMessage: string | null) => void;
+  onError?: (errorMessage: string | null, scope?: WorkspaceErrorScope) => void;
 }
 
 export function subscribeToWorkspaceData(
@@ -5366,9 +5378,9 @@ export function subscribeToWorkspaceData(
     handlers.onPaginationState?.({ ...paginationState });
   };
 
-  const reportError = (msg: string | null) => {
+  const reportError = (msg: string | null, scope?: WorkspaceErrorScope) => {
     if (!active) return;
-    handlers.onError?.(msg);
+    handlers.onError?.(msg, scope);
   };
 
   const absorbProfiles = (users: AppUser[]) => {
@@ -5429,7 +5441,7 @@ export function subscribeToWorkspaceData(
       if (!active) return;
 
       if (approvedRes.error) {
-        reportError(`Unable to load campus members: ${approvedRes.error.message}`);
+        reportError(`Unable to load campus members: ${approvedRes.error.message}`, 'members');
       } else {
         reportError(null);
       }
@@ -5468,7 +5480,8 @@ export function subscribeToWorkspaceData(
       reportError(
         err instanceof Error
           ? `Unable to load campus members: ${err.message}`
-          : 'Unable to load campus members.'
+          : 'Unable to load campus members.',
+        'members'
       );
     }
   };
@@ -5708,7 +5721,7 @@ export function subscribeToWorkspaceData(
       if (!active) return;
 
       if (chatsRes.error) {
-        reportError(`Unable to load chats: ${chatsRes.error.message}`);
+        reportError(`Unable to load chats: ${chatsRes.error.message}`, 'chats');
         if (latestChatRows.length === 0) hydrateCachedChats();
         return;
       }
@@ -5755,7 +5768,8 @@ export function subscribeToWorkspaceData(
       reportError(
         err instanceof Error
           ? `Unable to load chats: ${err.message}`
-          : 'Unable to load chats.'
+          : 'Unable to load chats.',
+        'chats'
       );
     }
   };
@@ -5809,7 +5823,7 @@ export function subscribeToWorkspaceData(
       .limit(ANNOUNCEMENTS_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load announcements: ${error.message}`);
+      reportError(`Unable to load announcements: ${error.message}`, 'notices');
       return;
     }
     if (Array.isArray(data)) {
@@ -5839,7 +5853,7 @@ export function subscribeToWorkspaceData(
       .limit(EVENTS_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load calendar events: ${error.message}`);
+      reportError(`Unable to load calendar events: ${error.message}`, 'calendar');
       return;
     }
     if (Array.isArray(data)) {
@@ -5861,7 +5875,7 @@ export function subscribeToWorkspaceData(
       .limit(RESOURCES_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load repository resources: ${error.message}`);
+      reportError(`Unable to load repository resources: ${error.message}`, 'library');
       return;
     }
     if (Array.isArray(data)) {
@@ -5899,7 +5913,7 @@ export function subscribeToWorkspaceData(
       .limit(MARKETPLACE_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load marketplace listings: ${error.message}`);
+      reportError(`Unable to load marketplace listings: ${error.message}`, 'market');
       return;
     }
     if (Array.isArray(data)) {
@@ -5926,7 +5940,7 @@ export function subscribeToWorkspaceData(
       .limit(STATUSES_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load campus statuses: ${error.message}`);
+      reportError(`Unable to load campus statuses: ${error.message}`, 'statuses');
       return;
     }
     if (Array.isArray(data)) {
@@ -5955,7 +5969,7 @@ export function subscribeToWorkspaceData(
       .limit(RIDES_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load rides and errands: ${error.message}`);
+      reportError(`Unable to load rides and errands: ${error.message}`, 'rides');
       return;
     }
     if (Array.isArray(data)) {
@@ -5978,7 +5992,7 @@ export function subscribeToWorkspaceData(
       .limit(CONFESSIONS_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load confessions: ${error.message}`);
+      reportError(`Unable to load confessions: ${error.message}`, 'confessions');
       return;
     }
     if (Array.isArray(data)) {
@@ -6053,7 +6067,7 @@ export function subscribeToWorkspaceData(
       .limit(REPORTS_PAGE_SIZE);
     if (!active) return;
     if (error) {
-      reportError(`Unable to load moderation reports: ${error.message}`);
+      reportError(`Unable to load moderation reports: ${error.message}`, 'reports');
       return;
     }
     if (Array.isArray(data)) {

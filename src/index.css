@@ -2460,3 +2460,170 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 :root[data-text-scale='ax5'] .gx-composer-field {
   background-color: var(--surface);
 }
+
+/* Explore rail at large text: a 225px card cannot hold "Environmental Science"
+   at 26px, and the line was cut inside the word. One card now fills most of
+   the track and its department and tag wrap to two lines instead of clipping. */
+:root[data-text-scale='xl'] .gx-buddy-card,
+:root[data-text-scale='ax1'] .gx-buddy-card,
+:root[data-text-scale='ax2'] .gx-buddy-card,
+:root[data-text-scale='ax3'] .gx-buddy-card,
+:root[data-text-scale='ax4'] .gx-buddy-card,
+:root[data-text-scale='ax5'] .gx-buddy-card {
+  width: 86%;
+}
+
+:root[data-text-scale='xl'] :is(.gx-buddy-dept, .gx-buddy-tag),
+:root[data-text-scale='ax1'] :is(.gx-buddy-dept, .gx-buddy-tag),
+:root[data-text-scale='ax2'] :is(.gx-buddy-dept, .gx-buddy-tag),
+:root[data-text-scale='ax3'] :is(.gx-buddy-dept, .gx-buddy-tag),
+:root[data-text-scale='ax4'] :is(.gx-buddy-dept, .gx-buddy-tag),
+:root[data-text-scale='ax5'] :is(.gx-buddy-dept, .gx-buddy-tag) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+}
+
+/* Large text on Explore: the section heading and its action no longer share a
+   row, and the segmented track scrolls instead of clipping "Rides". */
+:root[data-text-scale='xl'] .gx-section-title,
+:root[data-text-scale='ax1'] .gx-section-title,
+:root[data-text-scale='ax2'] .gx-section-title,
+:root[data-text-scale='ax3'] .gx-section-title,
+:root[data-text-scale='ax4'] .gx-section-title,
+:root[data-text-scale='ax5'] .gx-section-title {
+  flex-wrap: wrap;
+}
+
+:root[data-text-scale='xl'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax1'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax2'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax3'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax4'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax5'] .gx-section-title > .gx-section-action {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+:root[data-text-scale='xl'] .gx-seg,
+:root[data-text-scale='ax1'] .gx-seg,
+:root[data-text-scale='ax2'] .gx-seg,
+:root[data-text-scale='ax3'] .gx-seg,
+:root[data-text-scale='ax4'] .gx-seg,
+:root[data-text-scale='ax5'] .gx-seg {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:root[data-text-scale='xl'] .gx-seg > button,
+:root[data-text-scale='ax1'] .gx-seg > button,
+:root[data-text-scale='ax2'] .gx-seg > button,
+:root[data-text-scale='ax3'] .gx-seg > button,
+:root[data-text-scale='ax4'] .gx-seg > button,
+:root[data-text-scale='ax5'] .gx-seg > button {
+  flex: 0 0 auto;
+}
+
+/* Explore at large text: the section accessory ("No one active right now") and
+   a directory line are wider than a phone, so both wrap instead of clipping. */
+:root[data-text-scale='xl'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax1'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax2'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax3'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax4'] .gx-section-title > .gx-section-action,
+:root[data-text-scale='ax5'] .gx-section-title > .gx-section-action {
+  max-width: 100%;
+  white-space: normal;
+  text-align: right;
+  line-height: 1.2;
+}
+
+:root[data-text-scale='xl'] .gx-dir-sub,
+:root[data-text-scale='ax1'] .gx-dir-sub,
+:root[data-text-scale='ax2'] .gx-dir-sub,
+:root[data-text-scale='ax3'] .gx-dir-sub,
+:root[data-text-scale='ax4'] .gx-dir-sub,
+:root[data-text-scale='ax5'] .gx-dir-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+}
+
+/* At 2x the directory row's 14px side padding and 12px gap left 192px for the
+   department line, one pixel short of "Environmental". Tighten the row so the
+   word fits; every control keeps its 44px box. */
+:root[data-text-scale='xl'] .gx-dir-row,
+:root[data-text-scale='ax1'] .gx-dir-row,
+:root[data-text-scale='ax2'] .gx-dir-row,
+:root[data-text-scale='ax3'] .gx-dir-row,
+:root[data-text-scale='ax4'] .gx-dir-row,
+:root[data-text-scale='ax5'] .gx-dir-row {
+  gap: 8px;
+  padding-left: 8px;
+  padding-right: 4px;
+}
+
+/* At 2x the name needs every pixel, and the row itself already opens the
+   profile, where Message is the first action. Drop the secondary quick action
+   and let the tag hug its text instead of stretching across the card. */
+:root[data-text-scale='xl'] .gx-dir-msg,
+:root[data-text-scale='ax1'] .gx-dir-msg,
+:root[data-text-scale='ax2'] .gx-dir-msg,
+:root[data-text-scale='ax3'] .gx-dir-msg,
+:root[data-text-scale='ax4'] .gx-dir-msg,
+:root[data-text-scale='ax5'] .gx-dir-msg {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-buddy-tag,
+:root[data-text-scale='ax1'] .gx-buddy-tag,
+:root[data-text-scale='ax2'] .gx-buddy-tag,
+:root[data-text-scale='ax3'] .gx-buddy-tag,
+:root[data-text-scale='ax4'] .gx-buddy-tag,
+:root[data-text-scale='ax5'] .gx-buddy-tag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* Explore's search button names what it searches, as the atlas field does.
+   At 2x that label is longer than the phone, so it becomes "Search" and the
+   pill stays one line. */
+.gx-search-short {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-search-long,
+:root[data-text-scale='ax1'] .gx-search-long,
+:root[data-text-scale='ax2'] .gx-search-long,
+:root[data-text-scale='ax3'] .gx-search-long,
+:root[data-text-scale='ax4'] .gx-search-long,
+:root[data-text-scale='ax5'] .gx-search-long {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-search-short,
+:root[data-text-scale='ax1'] .gx-search-short,
+:root[data-text-scale='ax2'] .gx-search-short,
+:root[data-text-scale='ax3'] .gx-search-short,
+:root[data-text-scale='ax4'] .gx-search-short,
+:root[data-text-scale='ax5'] .gx-search-short {
+  display: inline;
+}
+
+/* Below 360px the atlas placeholder is 260px wide inside a 234px pill, so it
+   becomes one word instead of a wrapped label that leaves its pill. */
+@media (max-width: 359px) {
+  .gx-search-long { display: none; }
+  .gx-search-short { display: inline; }
+}

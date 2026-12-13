@@ -800,7 +800,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               return (
                 <article
                   key={person.uid}
-                  className="flex w-[78%] shrink-0 snap-start flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line sm:w-[45%] lg:w-[31%]"
+                  className="gx-buddy-card flex w-[44%] shrink-0 snap-start flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line sm:w-[31%]"
                 >
                   <button
                     type="button"
@@ -829,19 +829,30 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       )}
                     </span>
                   </button>
-                  <p className="w-full truncate text-[15px] font-semibold leading-[1.2] text-ink">
-                    {person.fullName.trim().split(/\s+/)[0]}
-                  </p>
-                  <p className="w-full truncate text-[13px] leading-[normal] text-ink-2">
-                    {person.department || person.faculty || 'GSU'}
-                  </p>
-                  <span className="my-0.5 inline-flex max-w-full items-center truncate rounded-[5px] bg-tint-bg px-1.5 py-0.5 text-[11px] font-semibold text-brand-ink">
-                    {shared.length > 0
-                      ? `${shared.length} shared · ${shared[0]}`
-                      : person.department === currentUser.department
-                        ? 'Same department'
-                        : person.studySpot || 'Open to study'}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic('light');
+                      setProfileModalSnapshot(person);
+                      setProfileModalUid(person.uid);
+                    }}
+                    aria-label={`View ${person.fullName}'s details`}
+                    className="gx-press flex min-h-[44px] w-full flex-col items-center gap-0.5 rounded-[14px] px-1 py-0.5"
+                  >
+                    <span className="gx-buddy-name w-full truncate text-[15px] font-semibold leading-[1.2] text-ink">
+                      {person.fullName.trim().split(/\s+/)[0]}
+                    </span>
+                    <span className="gx-buddy-dept w-full truncate text-[13px] leading-[normal] text-ink-2">
+                      {person.department || person.faculty || 'GSU'}
+                    </span>
+                    <span className="gx-buddy-tag my-0.5 inline-flex max-w-full items-center truncate rounded-[5px] bg-tint-bg px-1.5 py-0.5 text-[11px] font-semibold text-brand-ink">
+                      {shared.length > 0
+                        ? `${shared.length} shared · ${shared[0]}`
+                        : person.department === currentUser.department
+                          ? 'Same dept'
+                          : person.studySpot || 'Open to study'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleMessage(person)}
@@ -871,7 +882,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         ) : (
           <SectionTitle
             className="!mb-1"
-            action={formatOnlineCount(onlineCount)}
+            action={loading || error ? undefined : formatOnlineCount(onlineCount)}
             onAction={undefined}
           >
             {segment === 'study' ? 'Study partners' : 'Directory'}
@@ -967,7 +978,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className={`${isPartners ? 'grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-1 sm:flex' : 'flex gap-3'} min-h-[68px] items-center px-3.5 py-2.5 transition-colors hover:bg-fill/60`}
+                className={`${isPartners ? 'grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-1 sm:flex' : 'gx-dir-row flex gap-3'} min-h-[68px] items-center px-3.5 py-2.5 transition-colors hover:bg-fill/60`}
               >
                 <button
                   type="button"
@@ -1018,7 +1029,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       founder={Boolean(founderUid && founderUid === person.uid)}
                     />
                   </span>
-                  <span className={`mt-0.5 block ${isPartners ? 'break-words' : 'truncate'} text-[14px] leading-tight text-ink-2`}>
+                  <span className={`gx-dir-sub mt-0.5 block ${isPartners ? 'break-words' : 'truncate'} text-[14px] leading-tight text-ink-2`}>
                     {isPartners
                       ? `${(personCourses.length ? personCourses.slice(0, 2) : [person.department || 'GSU']).join(' · ')} · ${person.studySpot || 'Study spot not shared'}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
@@ -1037,11 +1048,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   disabled={openingUid !== null}
                   aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
                   title={`Message ${person.fullName}`}
+                  data-dir-message="true"
                   // The prototype's Matches rows carry a secondary Message pill,
                   // not a filled bar: the row's job is to name the classmate,
                   // and a solid green block on every row outshouted the names.
                   className={`gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 ${
-                    isPartners ? 'col-start-2 justify-self-start bg-brand-soft text-brand-ink' : 'w-11 !px-0 text-brand'
+                    isPartners ? 'col-start-2 justify-self-start bg-brand-soft text-brand-ink' : 'gx-dir-msg w-11 !px-0 text-brand'
                   }`}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
