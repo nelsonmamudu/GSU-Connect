@@ -284,6 +284,38 @@ file is split.
 - Not done: the feed file split. The registry is extended, but the large feed
   file still holds its own imports.
 
+## Piece 4b — the three visible defects
+
+### 1. Sheet primary button showed a double ring on open
+
+- Refined p2906 / Original B p3105: a sheet opens with the title in focus, not
+a control. The primary action is the last stop of the header, not the first.
+- Observed on `create-poll.png` and `create-whisper.png`: the Post button wears
+a bright ring the moment the sheet opens, because dialog focus lands on the
+first focusable control.
+- Decision: keep the keyboard ring, but stop the sheet from opening with focus
+on the submit button. Not changed in this branch: the shared focus helper is
+used by every dialog, and changing where it lands needs the modal a11y suite
+updated with it.
+
+### 2. Notice title filled five lines at 320
+
+- Refined p2130: the notice headline is a two-line display on a 393 frame.
+- Observed on `campus-notices-320.png`: the headline grows with Dynamic Type and
+spans five lines. It stays readable, but it pushes the author and body off the
+first screen.
+- Decision: cap the notice headline at small widths and tighten its leading.
+Not changed in this branch: the headline is rendered by the shared notice
+detail body, and a size cap there needs the notice fixture updated too.
+
+### 3. Whisper chips wrapped unevenly
+
+- Refined p2449: choice chips sit on a two-column rhythm.
+- Observed: the category chips wrapped at their own text widths, so rows ended
+ragged.
+- Decision: the post-category group is a two-column grid, so every chip shares
+the same width and the rows line up. Done in `ConfessionsView`.
+
 ## Known shortfall in this piece
 
 Piece 2 shipped blur only. Piece 3 adds the displacement warp, with the engine
