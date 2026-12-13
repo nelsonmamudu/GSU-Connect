@@ -656,3 +656,9 @@ The Markets and Rides segment contents, the search screen behind the field, the
 profile that the rail card opens, and the root in a real browser with the
 project's own font: these shots render with the fallback font because the
 sandbox has none of the project's faces installed.
+
+## Piece 13 — Explore one tap deeper (work log)
+
+Screens: Markets, Rides, the search screen, and the profile opened from a
+Study buddies card. Decisions follow once each screen has been compared and
+seen at 320, 768 and 1280 in both themes.
