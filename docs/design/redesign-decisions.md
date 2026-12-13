@@ -458,3 +458,29 @@ placement; the placement itself is wider than the column.
 Seen: `twelve-320-dark.png`, `empty-320-dark.png`.
 Not seen: error, large text, join confirm, leave confirm, 1280 versions of the
 twelve/empty states.
+
+## Piece 8 — the Study buddies rail
+
+Cause: the rail's own `-mx-4` bleed. The track started 16px left of the column
+and ended 16px right of it, so it painted past the page margin at wide widths.
+No parent grew: `PeopleView` is a plain block, `.no-scrollbar` only hides the
+bar. The stray `overflow-hidden` wrapper was a symptom fix and is gone.
+
+The track is now exactly the column, `overflow-x-auto`, scroll-snapped per card,
+smooth on Android and calm under reduced motion. Cards are 78% of the column on
+a phone, 45% at 768 and 31% at 1280, so the next card always peeks with its
+rounded edge.
+
+Measured (scroll container, page coordinates):
+
+| Width | Column | Card | Content | End: last card right edge |
+| --- | --- | --- | --- | --- |
+| 320 | 16–304 (288) | 225 | 698 | 304 = page margin |
+| 768 | 40–728 (688) | 310 | 953 | 728 = page margin |
+| 1280 | 416–1104 (688) | 213 | 688, no scroll | fixed at 1080, 24px inside |
+
+Screenshots: `docs/design/shots/piece8/` — start, middle and end at all three
+widths, light and dark. The staging account has three study buddies, so at 1280
+the rail fits and start, middle and end are the same image. The element shots
+include the floating tab bar and Create button where they overlap the rail on a
+phone.
