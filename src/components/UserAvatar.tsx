@@ -66,6 +66,19 @@ const SIZE_CLASSES: Record<UserAvatarSize, string> = {
   '2xl': 'w-20 h-20 text-2xl',
 };
 
+/** Initials are a picture of a person, not body text: keep them the size the
+ *  circle needs at every Dynamic Type step instead of letting --ts balloon them
+ *  out of their own ring. The calc undoes the build's once-per-px multiply. */
+const INITIALS_PX: Record<UserAvatarSize, number> = {
+  xs: 12,
+  sm: 12,
+  md: 16,
+  lg: 18,
+  chat: 20,
+  xl: 20,
+  '2xl': 24,
+};
+
 const ICON_SIZE_CLASSES: Record<UserAvatarSize, string> = {
   xs: 'w-3.5 h-3.5',
   sm: 'w-4 h-4',
@@ -157,6 +170,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   return (
     <div
       className={`relative overflow-hidden shrink-0 ${sizeClass} ${roundedClass} ${resolvedFallback} font-semibold flex items-center justify-center ${className}`}
+      style={{ fontSize: `calc(${INITIALS_PX[size]}px / var(--ts, 1))` }}
     >
       {getInitials(name)}
     </div>

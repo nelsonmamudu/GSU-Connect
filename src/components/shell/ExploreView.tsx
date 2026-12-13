@@ -86,7 +86,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           className="ds-search gx-press w-full text-left text-[16px] text-ink-3"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span>Search people, items, rides</span>
+          <span>Search</span>
         </button>
       ) : null}
 

@@ -78,6 +78,7 @@ import type {
   SupabaseAuthUser,
   WorkspaceDataHandle,
   WorkspacePaginationState,
+  WorkspaceErrorScope,
 } from './services/supabaseService';
 import {
   AcademicResource,
@@ -432,6 +433,7 @@ function MainApp() {
   const [presenceNowMs, setPresenceNowMs] = useState<number>(() => Date.now());
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [workspaceErrorScope, setWorkspaceErrorScope] = useState<WorkspaceErrorScope | null>(null);
   const [paginationState, setPaginationState] =
     useState<WorkspacePaginationState>(DEFAULT_PAGINATION_STATE);
   const [loadingMoreKey, setLoadingMoreKey] =
@@ -1176,7 +1178,10 @@ function MainApp() {
         },
         onReports: setReports,
         onPaginationState: setPaginationState,
-        onError: setWorkspaceError,
+        onError: (message, scope) => {
+          setWorkspaceError(message);
+          setWorkspaceErrorScope(message ? scope ?? null : null);
+        },
         // Calls are not exposed in this build until the pilot is approved and secured.
         onIncomingCalls: () => {},
       }
@@ -2440,7 +2445,7 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="People, things and rides on campus"
+            subtitle="Find people, books and rides on campus"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2602,10 +2607,10 @@ function MainApp() {
           </div>
         )}
 
-        {workspaceError && (
+        {workspaceError && (activeTab !== 'explore' || workspaceErrorScope === null || workspaceErrorScope === 'members' || workspaceErrorScope === 'chats') && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] font-medium text-coral-ink"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] font-medium text-coral-ink"
           >
             <span className="min-w-0 flex-1">{workspaceError}</span>
             <div className="flex shrink-0 items-center gap-1">

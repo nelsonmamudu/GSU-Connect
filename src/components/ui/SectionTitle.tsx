@@ -24,7 +24,7 @@ export function SectionTitle({
 }: SectionTitleProps) {
   return (
     <div
-      className={`flex min-h-[44px] items-center justify-between gap-2 px-1 ${
+      className={`gx-section-title flex min-h-[44px] items-center justify-between gap-2 px-1 ${
         size === 'sm' ? 'mb-1.5 pt-2' : 'mb-2.5'
       } ${className}`}
     >
@@ -44,13 +44,13 @@ export function SectionTitle({
             haptic('light');
             onAction();
           }}
-          className="gx-press -mr-2 inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[15px] font-medium text-brand hover:bg-tint-bg"
+          className="gx-section-action gx-press -mr-2 inline-flex min-h-[44px] shrink-0 items-center rounded-full px-3 text-[15px] font-medium text-brand hover:bg-tint-bg"
         >
           {action}
         </button>
       )}
       {action && !onAction && (
-        <span className="shrink-0 pr-1 text-[14px] font-normal leading-none text-ink-2">
+        <span className="gx-section-action shrink-0 pr-1 text-[14px] font-normal leading-none text-ink-2">
           {action}
         </span>
       )}
