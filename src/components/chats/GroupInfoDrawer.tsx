@@ -240,7 +240,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
             </span>
           </button>
           <h2 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-center pr-11 text-[17px] font-semibold text-ink outline-none">
-            {groupInfoTab === 'members' ? 'Info' : groupInfoTab === 'media' ? 'Media, links and files' : 'Conversation settings'}
+            {groupInfoTab === 'members' ? 'Chat info' : groupInfoTab === 'media' ? 'Media, links and files' : 'Conversation settings'}
           </h2>
         </div>
 
@@ -304,8 +304,8 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
           {groupInfoTab === 'members' && (
             <>
               <section aria-label="Shared media overview" className="mb-4 space-y-2">
-                <button type="button" data-info-section="media" onClick={() => openSection('media')} className="gx-press flex min-h-[44px] w-full items-center justify-between gap-3 px-1 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">
-                  <span>Media, links and files</span><span className="flex items-center gap-1">{mediaCount}<ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
+                <button type="button" data-info-section="media" onClick={() => openSection('media')} className="gx-press flex min-h-[44px] w-full items-center justify-between gap-3 px-1 text-left text-[15px] font-medium text-ink">
+                  <span>Media, links and files</span><span className="flex items-center gap-1 text-ink-2">{mediaCount}<ChevronRight className="h-4 w-4" aria-hidden="true" /></span>
                 </button>
                 {groupHubData.mediaImages.length > 0 ? <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                   {groupHubData.mediaImages.slice(0, 8).map(image => <button key={image.id} type="button" aria-label={`Open ${image.fileName || 'shared photo'}`} onClick={() => onOpenLightbox({src: image.mediaData!, fileName: image.fileName || 'Shared photo', caption: image.text})} className="gx-press h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[16px] bg-sunken">
