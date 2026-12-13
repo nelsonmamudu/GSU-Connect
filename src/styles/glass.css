@@ -46,27 +46,12 @@
 
 /* Same fallbacks as the glass it sits in: no bend when the device is slow,
    the user asked for less transparency or contrast, or motion is reduced. */
-html[data-perf="low"] .gx-bend {
+[data-perf="low"] .gx-bend {
   display: none;
 }
 
-html[data-lite="on"] .gx-bend,
-html[data-reduce-transparency="true"] .gx-bend,
-html[data-increase-contrast="true"] .gx-bend {
+:is([data-lite="on"], [data-reduce-transparency="true"], [data-increase-contrast="true"]) .gx-bend {
   display: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .gx-bend {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gx-bend {
-    transition: none;
-    transform: none;
-  }
 }
 
 /* The shared warp token. Empty by default, so the plain blur is the value.
@@ -407,5 +392,21 @@ html[data-increase-contrast="true"] .app-shell::before {
   }
   :root:not([data-increase-contrast="false"]) .app-shell::before {
     display: none;
+  }
+}
+
+/* The painted bend follows the same reduced-motion and reduced-transparency
+   rules as the glass it sits in. Kept at the end so the tier blocks above keep
+   their documented shape. */
+@media (prefers-reduced-transparency: reduce) {
+  .gx-bend {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-bend {
+    transition: none;
+    transform: none;
   }
 }
