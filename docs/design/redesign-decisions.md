@@ -329,3 +329,47 @@ registry for the Chats chrome (back, search, bell, plus, send, mic, camera, pin,
 star, reply, ticks, message, people, graduation). Chats imports those from the
 system, not from an icon package. The rest of the app still uses the existing
 package until each piece adopts the registry.
+
+## Piece 6 — class room chat and Chat info
+
+Atlas pages: refined Chats p320, refined Campus p87, refined gestures p1109,
+original B p29 and p1992. B has no separate class-detail page; the class room
+opens as a normal thread and its details are a sheet.
+
+### Class room chat (refined Chats p320 / original B p1992)
+
+| Element | Prototype choice | This branch | Apple reason |
+| --- | --- | --- | --- |
+| Header | Centred title, level underneath, one round action | Kept | The class room is a room, not a person. A centred title reads as the page's name. |
+| Scope note | One line under the header explaining who can read the room | Kept | Privacy is stated where the messages start, not hidden in settings. |
+| Messages | Sender name above the bubble, time inside the bubble | Kept | A class room has several senders, so the name belongs to the message. |
+| Composer | Round plus, pill field, mic | Kept | Same composer as every other thread. One room should not teach a second input. |
+
+No overrule here.
+
+### Chat info (refined p320, gestures p1109)
+
+| Element | Prototype choice | This branch | Apple reason |
+| --- | --- | --- | --- |
+| Page title | "Info" | "Chat info" | "Info" alone is ambiguous outside a context menu. Apple names the screen after what it shows. |
+| Media row | 11px uppercase tracked label | 15px sentence case with a count and chevron | iOS Settings and detail rows do not shout. A row that opens something is a row, not a section label. |
+| Room identity | Big avatar, two-word initials, name, "Class room · 3 members" | Kept | The name is the largest thing on the page and the room type sits under it in one line. |
+| Actions | Mute and Search as two pills | Kept | Two actions, two targets, both 44px high. |
+| Leave | Destructive row near the end, with a footnote | Kept | Leaving is reversible only by asking a rep, so it is last and labelled plainly. |
+
+### Shell wide-screen fix (found on Campus, fixed in the shell)
+
+At 1000px and wider the desktop rail is `fixed`, but the shared `.glass-rail`
+glass block also declared `position: relative`, and it loaded after Tailwind.
+The rail therefore sat in flow and pushed the whole stage 402px down; Campus
+then looked narrow and low. The rail now stays fixed. Campus also grows to
+1040px at xl, and the free-day hero text widens with it, so the wide card no
+longer has an empty right side. Other tabs keep the 720px reading measure.
+
+### Still wrong
+
+- At 320 the floating tab bar covers the third row of Chat info while the page
+  is at the top. The content scrolls above it and has bottom padding, but Apple
+  hides the tab bar on a pushed detail page. This is not fixed.
+- The join and leave confirm dialogs were not opened or checked.
+- Errors and large text were not exercised; the fixture always returns data.

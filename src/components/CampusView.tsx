@@ -361,7 +361,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="relative z-[1] max-w-[30ch]">
+          <div className="relative z-[1] max-w-[30ch] xl:max-w-[52ch]">
             <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-white">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Nothing scheduled ahead
@@ -369,7 +369,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
             <p className="mt-3 text-[28px] font-medium leading-[1.15]">
               Your week is wide open.
             </p>
-            <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85">
+            <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85 xl:max-w-[46ch]">
               Add lectures, tests and deadlines so Up next and Focus mode can keep you on track.
             </p>
             <button

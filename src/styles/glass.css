@@ -410,3 +410,10 @@ html[data-increase-contrast="true"] .app-shell::before {
     transform: none;
   }
 }
+
+/* The desktop rail is fixed. The shared glass block above sets relative, which
+   lifted later CSS over the `fixed` utility and put the rail in flow, so the
+   whole stage started 402px down at 1000px and wider. */
+.glass-rail {
+  position: fixed;
+}

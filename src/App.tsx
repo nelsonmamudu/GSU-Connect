@@ -2209,6 +2209,11 @@ function MainApp() {
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
   const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12';
+  /* Campus grows on a wide screen: the hero is the page's one big object, so it
+     needs width to read as a card and not as a phone column. Other tabs keep
+     the 720px reading measure. */
+  const campusViewPadding =
+    'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-[1040px] xl:px-6';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (activePrimaryTab ?? profileReturnTab);
@@ -2752,7 +2757,7 @@ function MainApp() {
             <section
               aria-label="Campus"
               hidden={stageTab !== 'campus'}
-              className={viewPadding}
+              className={campusViewPadding}
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading Campus…" />}>
                 <LazyCampusView
