@@ -22,6 +22,38 @@
  *     zero blur, contrast never depends on what scrolls underneath.
  */
 
+/*
+ * Chromium cannot bend the real backdrop with backdrop-filter, so the app
+ * paints the copy itself: `.gx-bend` is a span that paints the ambient layer,
+ * warps it with the shared displacement filter, and blends it back. It is a
+ * static painted layer; scrolling only moves it a few pixels. See
+ * src/components/system/GlassBend.tsx.
+ */
+.gx-bend {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--wash);
+  filter: url(#gx-glass-warp) blur(6px) saturate(1.2);
+  opacity: 0.62;
+  mix-blend-mode: soft-light;
+  transform: translate3d(0, var(--gx-bend-shift, 0px), 0) scale(1.03);
+  will-change: transform;
+  transition: transform 120ms var(--ds-ease-out, ease-out);
+}
+
+/* Same fallbacks as the glass it sits in: no bend when the device is slow,
+   the user asked for less transparency or contrast, or motion is reduced. */
+[data-perf="low"] .gx-bend {
+  display: none;
+}
+
+:is([data-lite="on"], [data-reduce-transparency="true"], [data-increase-contrast="true"]) .gx-bend {
+  display: none;
+}
+
 /* The shared warp token. Empty by default, so the plain blur is the value.
    Only an engine that accepts a filter reference in backdrop-filter uses the
    displacement; every other engine keeps the blur it already parsed. */
@@ -360,5 +392,21 @@ html[data-increase-contrast="true"] .app-shell::before {
   }
   :root:not([data-increase-contrast="false"]) .app-shell::before {
     display: none;
+  }
+}
+
+/* The painted bend follows the same reduced-motion and reduced-transparency
+   rules as the glass it sits in. Kept at the end so the tier blocks above keep
+   their documented shape. */
+@media (prefers-reduced-transparency: reduce) {
+  .gx-bend {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-bend {
+    transition: none;
+    transform: none;
   }
 }

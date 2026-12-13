@@ -222,6 +222,68 @@ file is split.
 | Whisper vs named | Near-black card vs white card, same radius |
 | Dark, large text, small screens | Tokens, truncation, 44px targets |
 
+## Piece 4 — Campus, Explore, notices, calendar, resources
+
+### 1. Glass that bends on Android
+
+- Refined p2920 and Original B Overlays p2449: the floating chrome reads as a
+  lens; content behind it shifts near the edge.
+- Safari can warp the real backdrop. The Android WebView is Chromium, which
+  cannot. Decision: paint the bent copy in the app. `GlassBend` is a span that
+  paints the ambient layer (`--wash`), warps it with the shared displacement
+  filter, blends it back with `soft-light`, and moves 6% of the scroll up to
+  24px. The filter never changes while scrolling, so the engine can cache it.
+  Static when the page is still. Reason: the device he uses has to show the
+  bend; a Safari-only filter is not a shipped feature.
+- Cost control: one painted layer per glass bar, no per-frame layout, no
+  per-frame filter change, and instant removal on reduced motion, Lite, low
+  RAM, reduced transparency and increased contrast.
+
+### 2. Explore
+
+- Refined p1136: one search pill above a segmented control, then the directory.
+- Original B p29: the search field sits in the header capsule.
+- Decision: keep the in-page 44px pill (it doubles as the Search push) and the
+  segmented control. Reason: the header capsule is already full with the bell
+  and avatar on a 393pt screen.
+
+### 3. Campus
+
+- Refined p87: an up-next hero, a today line, then a two-column toolkit and a
+  dark focus row.
+- Decision: keep that order. Toolkit tiles use the 22px card radius and a
+  hairline, never a shadow. Reason: the hero owns the only elevation on the
+  screen, so "up next" is the single thing the eye lands on.
+
+### 4. Notice board
+
+- Refined p2130: a pinned notice on top with a green tint, then chronological
+  cards with an audience line.
+- Decision: keep the tint plus a green hairline; the pinned card is the only
+  card with a tint. Reason: a fully green card competes with the action.
+
+### 5. Calendar
+
+- Refined p2130 / Original B p2476: a month grid, a selected-day list, then a
+  detail sheet.
+- Decision: keep the grid and the sheet; all rows are 44px and the day cell is
+  a pill, never a square with hidden padding.
+
+### 6. Resources
+
+- Original B p3105: a list of files with type badges, then a detail view with
+  one primary action.
+- Decision: keep list → detail; upload and edit stay on system sheets.
+
+### What this piece does and does not cover
+
+- Covered now: the shared bent glass, the Explore root, and the Campus card
+  radii and hairline rules.
+- Partly covered: notice, calendar and resource screens got system radii and
+  labels, not a full page-by-page rebuild.
+- Not done: the feed file split. The registry is extended, but the large feed
+  file still holds its own imports.
+
 ## Known shortfall in this piece
 
 Piece 2 shipped blur only. Piece 3 adds the displacement warp, with the engine

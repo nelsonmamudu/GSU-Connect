@@ -92,7 +92,10 @@ function walk(path) {
       return;
     }
     for (const [label, pattern] of globallyBanned) {
-      if (pattern.test(line)) problems.push(`${rel}:${index + 1}  ${label}`);
+      // The one exception: the painted bent copy uses the shared warp filter.
+      if (pattern.test(line) && !line.includes(`url(#${WARP_ID})`)) {
+        problems.push(`${rel}:${index + 1}  ${label}`);
+      }
     }
     if (/feDisplacementMap/i.test(line) && (rel !== 'index.html' || !raw.includes(`id="${WARP_ID}"`))) {
       problems.push(`${rel}:${index + 1}  SVG displacement filter outside the shared #${WARP_ID}`);
