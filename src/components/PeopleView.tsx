@@ -790,14 +790,17 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               ? 'Coursemates who share classes with you'
               : 'Add your courses to match with people reading the same thing'}
           </p>
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+          {/* The rail ends at the column edge, so the next card peeks and is
+              clipped by a clear boundary instead of the viewport. */}
+          <div className="-mx-4 overflow-hidden">
+          <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
             {studyBuddyRail.map((person) => {
               const shared = (person.studyCourses || []).filter((c) => myCourseSet.has(c.toUpperCase()));
               const online = checkOnline(person);
               return (
                 <article
                   key={person.uid}
-                  className="flex w-[140px] shrink-0 flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line"
+                  className="flex w-[140px] shrink-0 snap-start flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line"
                 >
                   <button
                     type="button"
@@ -852,6 +855,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 </article>
               );
             })}
+          </div>
           </div>
         </section>
       )}

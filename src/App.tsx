@@ -2016,8 +2016,11 @@ function MainApp() {
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
 
+  /* A thread and its pushed Chat info page are both detail screens. iOS hides
+     the tab bar on a push and brings it back on pop, so the bar never covers
+     the rows of the info page. */
   const hideMobileTabBar =
-    (inChatThread && !chatInfoPageOpen) || adminOpen || activeTab === 'post' || activeTab === 'search' || activeTab === 'new-group';
+    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search' || activeTab === 'new-group';
 
   /*
    * Where the recovery prompt is allowed to appear.

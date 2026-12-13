@@ -412,3 +412,49 @@ longer has an empty right side. Other tabs keep the 720px reading measure.
   hides the tab bar on a pushed detail page. This is not fixed.
 - The join and leave confirm dialogs were not opened or checked.
 - Errors and large text were not exercised; the fixture always returns data.
+
+## Piece 7 — the three defects and the states
+
+### Tab bar on a pushed Chat info page (refined p320, gestures p1109)
+
+Apple hides the tab bar when a detail page is pushed and restores it on pop. The
+old guard hid the bar in a thread but brought it back for Chat info, so the bar
+floated over the third row of the page at 320. The bar now stays hidden for the
+whole thread, Chat info included. Going back to Chats shows it again.
+
+Seen: `room-320-dark.png` (bar absent), `drawer-320-dark.png` (bar absent, the
+Encryption row is fully visible).
+
+### Class room title at 320 (refined Chats p320)
+
+The one-line 17px centred title cut "200L Environmental Management" to
+"200L Environmen…". The name is how a student knows which room is open, so the
+title now takes two lines at 15px on small phones and returns to one 17px line
+from 640px. Nothing is hidden and the header height still clears 44px.
+
+Seen: `room-320-dark.png` — the full name on two lines.
+
+### Study buddies rail
+
+Cards are 140px with 12px gaps, and the rail is scroll-snapped. The rail now
+sits inside an `overflow-hidden` wrapper so the next card peeks and is clipped
+by a fixed edge instead of running to the viewport.
+
+Seen: `explore-1280-light.png` — the fifth card is still cut at the page edge,
+so this is **not fixed**. The wrapper did not clip the rail in the Explore
+placement; the placement itself is wider than the column.
+
+### States added to the chats fixture
+
+`QA_ROOM_STATE` in `tests/chats-list-fixture.mjs`, off unless set:
+
+- `twelve` — nine more members in the class room, including two long names
+  ("Abdulrahman Muhammad Sani Bello", "Ngozi Chidinma Okonkwo-Eze"). All fixture
+  people have no photo, so the initial fallback shows throughout.
+- `empty` — no messages in the class room.
+
+`state.failMembers` (already in the fixture) gives the member-load error.
+
+Seen: `twelve-320-dark.png`, `empty-320-dark.png`.
+Not seen: error, large text, join confirm, leave confirm, 1280 versions of the
+twelve/empty states.

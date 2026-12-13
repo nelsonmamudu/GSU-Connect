@@ -33,6 +33,7 @@ const other = (id, name, department, level, over = {}) => ({
   ...meProfile({id, full_name: name, department, level, email: `${id}@gsu.edu.ng`, matric_no: 'UG00/TST/0001', id_card_path: null, ...over}),
 });
 const PROFILES = () => [
+  ...(process.env.QA_ROOM_STATE === 'twelve' ? twelveExtraProfiles() : []),
   meProfile(),
   other('u-ibrahim', 'Ibrahim Sani', 'Computer Science', '200', {role: 'class_rep', matric_no: 'UG25/SCI/2210'}),
   other('u-fatima', 'Fatima Abdullahi', 'Law', '300', {matric_no: 'UG24/LAW/1188'}),
@@ -54,6 +55,19 @@ const seedChats = () => ([
   {id: C4, name: null, group_type: 'dm', is_group: false, last_message: 'Thanks! I will send the notes tonight.', last_message_at: ago(150), created_at: ago(60 * 24 * 4)},
   {id: C5, name: 'CSC 205 Study Group', group_type: 'custom', is_group: true, last_message: 'Halima: Who has the past questions?', last_message_at: ago(60 * 5), created_by: 'u-me', created_at: ago(60 * 24 * 7)},
 ]);
+/* Optional heavier member list for the Chat info state shots. Off by default,
+   so the existing chat tests see exactly the members they did before. */
+const twelveExtraProfiles = () => Array.from({ length: 9 }, (_, i) => {
+  const names = [
+    'Abdulrahman Muhammad Sani Bello',
+    'Ngozi Chidinma Okonkwo-Eze',
+    'Musa Ali', 'Grace Peter', 'Blessing Ochanya Adejo',
+    'Tijani Yakubu', 'Rukayat Ajoke Olorunfemi',
+    'Sunday Emmanuel', 'Hauwa Bello',
+  ];
+  return other(`u-extra-${i + 1}`, names[i], 'Environmental Management', '200');
+});
+
 const seedMembers = () => ([
   {user_id: 'u-me', chat_id: C1, is_pinned: true, unread_count: 3, joined_at: ago(60 * 24 * 30)},
   {user_id: 'u-me', chat_id: C2, is_pinned: false, unread_count: 1, joined_at: ago(60 * 24 * 90)},
@@ -67,8 +81,11 @@ const seedMembers = () => ([
   {user_id: 'u-ibrahim', chat_id: C5, joined_at: ago(60 * 24 * 7)},
   {user_id: 'u-halima', chat_id: C5, joined_at: ago(60 * 24 * 7)},
   {user_id: 'u-okafor', chat_id: C2, joined_at: ago(60 * 24 * 90)},
+  ...(process.env.QA_ROOM_STATE === 'twelve'
+    ? twelveExtraProfiles().map((p) => ({ user_id: p.id, chat_id: C1, joined_at: ago(60 * 24 	* 20) }))
+    : []),
 ]);
-const seedMessages = () => ([
+const seedMessages = () => (process.env.QA_ROOM_STATE === 'empty' ? [] : [
   {id: 'm1', chat_id: C1, sender_id: 'u-ibrahim', content: 'The lab report template is in the materials tab.', created_at: ago(6)},
   {id: 'm2', chat_id: C2, sender_id: 'u-okafor', content: 'CSC 205 moves to Lecture Hall B from Monday.', created_at: ago(42)},
   {id: 'm3', chat_id: C3, sender_id: 'u-ibrahim', content: 'Are you coming to the library tonight?', created_at: ago(20)},
