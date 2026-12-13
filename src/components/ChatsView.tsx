@@ -4704,7 +4704,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                   {renderHighlightedText(msg.text)}
                                 </p>
                               )}
-                              <div className="flex items-center justify-between gap-2 text-[12px]">
+                              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[12px]">
                                 <span
                                   className={`truncate ${
                                     isMine
@@ -4726,7 +4726,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                       );
                                     }
                                   }}
-                                  className={`-my-1.5 inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${
+                                  className={`-my-1.5 ms-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors ${
                                     isMine
                                       ? 'bg-white/15 hover:bg-white/25 text-on-brand'
                                       : 'bg-sunken dark:bg-sunken/80 hover:bg-sunken text-ink-soft'
@@ -4744,8 +4744,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 getFilePreviewKind(msg.mimeType, msg.fileName, msg.mediaData)
                               );
                               return (
-                                <div className="min-w-0 max-w-[300px]">
-                                  <div className={`mb-1 flex min-w-0 items-center gap-1 rounded-[14px] ${isMine ? 'bg-white/15' : 'bg-black/[.06] dark:bg-white/[.06]'}`}>
+                                <div className="gx-doc-card min-w-0 max-w-[300px]">
+                                  <div className={`gx-doc-row mb-1 flex min-w-0 items-center gap-1 rounded-[14px] ${isMine ? 'bg-white/15' : 'bg-black/[.06] dark:bg-white/[.06]'}`}>
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -4754,13 +4754,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                         });
                                       }}
                                       aria-label={`Download ${msg.fileName || 'document'}`}
-                                      className="flex min-h-[58px] min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left"
+                                      className="gx-doc-open flex min-h-[58px] min-w-0 flex-1 items-center gap-2.5 p-2.5 text-left"
                                     >
-                                      <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white">
+                                      <span className="gx-doc-icon grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white">
                                         <FileText className="h-[20px] w-[20px]" aria-hidden="true" />
                                       </span>
                                       <span className="min-w-0 flex-1">
-                                        <span className="block max-w-[150px] truncate text-[15px] font-semibold leading-[1.3]" title={msg.fileName}>
+                                        <span className="gx-doc-name block max-w-[150px] truncate text-[15px] font-semibold leading-[1.3]" title={msg.fileName}>
                                           {renderHighlightedText(msg.fileName || 'Document')}
                                         </span>
                                         <span className={`block text-[12px] leading-[1.3] ${isMine ? 'text-white/80' : 'text-ink-2'}`}>
