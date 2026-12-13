@@ -2107,7 +2107,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-0.5" role="group" aria-label="Post category">
+          <div className="grid grid-cols-2 gap-2 pt-0.5" role="group" aria-label="Post category">
             {CONFESSION_CATEGORIES.filter((cat) => postAs === 'named' || cat !== 'Shoutout').map((cat) => (
               <Chip
                 key={cat}
