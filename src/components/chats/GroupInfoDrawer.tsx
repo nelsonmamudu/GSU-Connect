@@ -324,8 +324,9 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
               {activeChat.type !== 'dm' && <>
               <div className="flex items-center justify-between gap-2 px-1">
                 <h3 className="mt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-2">
-                  {groupInfoMembers.length}{' '}
-                  {groupInfoMembers.length === 1 ? 'member' : 'members'}
+                  {membersError
+                    ? 'Members'
+                    : `${groupInfoMembers.length} ${groupInfoMembers.length === 1 ? 'member' : 'members'}`}
                 </h3>
               </div>
               {groupInfoMembers.length > 6 && (
@@ -376,7 +377,9 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-[17px] font-normal leading-[1.2] text-ink">
+                                {/* A person's name wraps instead of ending in
+                                    an ellipsis, especially at large text. */}
+                                <span className="break-words text-[17px] font-normal leading-[1.2] text-ink">
                                   {isMe ? 'You' : member.fullName}
                                 </span>
 
@@ -406,7 +409,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
               <ListGroup label="Conversation safety">
                 <ListRow title={activeChat.type === 'dm' ? `Report ${peer?.fullName.split(' ')[0] || 'member'}` : 'Report group'} icon={Flag} tone="orange" onClick={onReport} />
                 {activeChat.type === 'dm' ? <ListRow title={blocked ? 'Unblock' : 'Block'} icon={Ban} destructive onClick={onBlock} disabled={!peer} />
-                  : <ListRow title={activeChat.type === 'department' ? 'Leave class room' : 'Leave group'} icon={LogOut} destructive onClick={onLeave} />}
+                  : <ListRow title={activeChat.type === 'department' ? 'Leave class room' : 'Leave group'} icon={LogOut} destructive wrap onClick={onLeave} />}
               </ListGroup>
               {activeChat.type === 'department' && <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Class rooms are managed by your department. You can mute but not leave.</p>}
               <ListGroup label="Additional conversation controls">
