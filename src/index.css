@@ -2366,3 +2366,97 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 :root[data-text-scale='ax5'] .gx-attach-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* At large text a 150px name column leaves only "En..." of a real file name.
+   Let the name take the full row and wrap to three lines. */
+:root[data-text-scale='xl'] .gx-doc-name,
+:root[data-text-scale='ax1'] .gx-doc-name,
+:root[data-text-scale='ax2'] .gx-doc-name,
+:root[data-text-scale='ax3'] .gx-doc-name,
+:root[data-text-scale='ax4'] .gx-doc-name,
+:root[data-text-scale='ax5'] .gx-doc-name {
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* A 38px type tile plus a 44px eye leave the name too little room at 2x, and
+   the card shrinks to the width of its own size label. Drop the decorative
+   tile (the extension still reads from the name) and give the card a floor. */
+:root[data-text-scale='xl'] .gx-doc-icon,
+:root[data-text-scale='ax1'] .gx-doc-icon,
+:root[data-text-scale='ax2'] .gx-doc-icon,
+:root[data-text-scale='ax3'] .gx-doc-icon,
+:root[data-text-scale='ax4'] .gx-doc-icon,
+:root[data-text-scale='ax5'] .gx-doc-icon {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-doc-card,
+:root[data-text-scale='ax1'] .gx-doc-card,
+:root[data-text-scale='ax2'] .gx-doc-card,
+:root[data-text-scale='ax3'] .gx-doc-card,
+:root[data-text-scale='ax4'] .gx-doc-card,
+:root[data-text-scale='ax5'] .gx-doc-card {
+  min-width: 224px;
+}
+
+/* With the tile gone the name still splits works ("Environ / mental").
+   Let the row wrap, put the name on its own full line, and let the preview
+   eye drop to the line below, still 44px. */
+:root[data-text-scale='xl'] .gx-doc-card,
+:root[data-text-scale='ax1'] .gx-doc-card,
+:root[data-text-scale='ax2'] .gx-doc-card,
+:root[data-text-scale='ax3'] .gx-doc-card,
+:root[data-text-scale='ax4'] .gx-doc-card,
+:root[data-text-scale='ax5'] .gx-doc-card {
+  min-width: 224px;
+}
+
+:root[data-text-scale='xl'] .gx-doc-row,
+:root[data-text-scale='ax1'] .gx-doc-row,
+:root[data-text-scale='ax2'] .gx-doc-row,
+:root[data-text-scale='ax3'] .gx-doc-row,
+:root[data-text-scale='ax4'] .gx-doc-row,
+:root[data-text-scale='ax5'] .gx-doc-row {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+:root[data-text-scale='xl'] .gx-doc-open,
+:root[data-text-scale='ax1'] .gx-doc-open,
+:root[data-text-scale='ax2'] .gx-doc-open,
+:root[data-text-scale='ax3'] .gx-doc-open,
+:root[data-text-scale='ax4'] .gx-doc-open,
+:root[data-text-scale='ax5'] .gx-doc-open {
+  flex-basis: 100%;
+}
+
+:root[data-text-scale='xl'] .gx-doc-name,
+:root[data-text-scale='ax1'] .gx-doc-name,
+:root[data-text-scale='ax2'] .gx-doc-name,
+:root[data-text-scale='ax3'] .gx-doc-name,
+:root[data-text-scale='ax4'] .gx-doc-name,
+:root[data-text-scale='ax5'] .gx-doc-name {
+  -webkit-line-clamp: unset;
+  display: block;
+  overflow: visible;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* At large text the field grows to three lines and sits over the thread, so
+   bubble text read through the pill and collided with the draft. The pill
+   becomes opaque here; the Attach and Mic circles keep their glass. */
+:root[data-text-scale='xl'] .gx-composer-field,
+:root[data-text-scale='ax1'] .gx-composer-field,
+:root[data-text-scale='ax2'] .gx-composer-field,
+:root[data-text-scale='ax3'] .gx-composer-field,
+:root[data-text-scale='ax4'] .gx-composer-field,
+:root[data-text-scale='ax5'] .gx-composer-field {
+  background-color: var(--surface);
+}

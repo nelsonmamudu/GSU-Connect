@@ -561,3 +561,46 @@ each label reads whole and each tile keeps its size. Seen at 320 light and dark.
 
 The composer after typing (only the placeholder was checked), the attachment
 sheet at 768, and any message type other than text at 200%.
+
+## Piece 11 — the rest of 200% (composer draft, attach at 768, media in the thread)
+
+Text scale is `--ts: 2` with `data-text-scale="ax4"`, 320×760 and 768×760.
+
+### What I found
+
+- **Draft over the thread.** With three sentences typed, the field grows from
+  44px to 144px and stops. The old translucent pill let the bubble's sender
+  name read through the draft. The pill is now opaque `--surface` at XL and
+  AX. Why: Apple's composer is the one pill that sits over scrolling text for
+  a long time; when its height passes one line, contrast has to come from the
+  surface, not from what scrolls behind. The Attach and Mic circles keep their
+  glass, so the light is still bent around the field.
+- **Photo footer overflow.** `2.9 KB` + a 118px Save + the time could not fit
+  one 203px row at 2x; the size clipped to `2.9 …`. The row wraps now and Save
+  stays 44px.
+- **File name clipped.** A 150px name column left `En…` of a real file name,
+  and the card shrank to the width of its own `65 B` label. At large text the
+  decorative 38px type tile is removed (the extension is in the name), the
+  card has a 224px floor, and the preview eye drops to its own 44px line under
+  the name. The name is no longer clamped: all of it shows over as many lines
+  as it needs. Why: a file name is an identifier the reader must see whole
+  before opening it; size chrome is the right thing to give up first.
+- **One unavoidable break.** At 320, `Environmental` measures 245px at 2x and
+  the bubble gives the name 204px, so that single word wraps mid-word
+  (`Environmen / tal`). No text is hidden or clipped, and the rest of the name
+  reads whole. At 768 the word fits.
+- The attachment sheet at 768 needed no change: two 105px columns, each label
+  whole, each tile far over 44px. Composer, photo, voice and file all keep
+  44px controls.
+
+### Screenshots
+
+`docs/design/shots/piece11/`: `composer-320-light/dark`, `composer-768-light/dark`,
+`attach-768-light/dark`, `media-bottom-320-light/dark`. The thread was seeded
+with a real photo, a 65 B text file with a 60-character name, and a three
+second voice note, all sent from the staging account.
+
+### Unseen
+
+Voice note playback (the player was not started, only drawn), a file name that
+fits on one line at 320, and media messages at 768.
