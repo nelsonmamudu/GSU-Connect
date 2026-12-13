@@ -604,3 +604,55 @@ second voice note, all sent from the staging account.
 
 Voice note playback (the player was not started, only drawn), a file name that
 fits on one line at 320, and media messages at 768.
+
+## Piece 12 — the Explore root
+
+Compared: Original A p103 (Explore at phone width), p106 (search field),
+p112 (segmented control and Study buddies rail), p114 (Directory heading and
+rows); Refined chapter p1136 onward (it starts at the listing detail and the
+profile, so it gives card and glass style, not a root); Original B p1636
+(Pulse and Chats tabs, no Explore root). The root's design reference is
+Original A; the other two supply chrome.
+
+- **Title rhythm.** One h1, one subtitle, then the search field, then the
+  segmented control; section headings are 20px with their accessory on the
+  trailing edge. No eyebrow, no second title. The subtitle takes the atlas line
+  ("Find a coursemate, study buddy or lecturer"), so the h1 and the subtitle no
+  longer say the same thing.
+- **Search label at 320.** The atlas placeholder measures 260px at 15px and the
+  320 pill has 234px. It wrapped to `…course / code` and the second line left
+  the pill, so below 360px the button reads `Search`; from 360px up the full
+  label shows on one line. Type is 15px, as in the atlas, not 16px.
+- **Rail cards.** 44% of the track at phone width (2.2 cards, like A) and 31%
+  from 640px. The whole card is one 44px button that opens the profile, because
+  the card had no clear tap area; Message stays its own 44px action. The tag
+  copy is `Same dept`, which fits the 127px card; `Same department` clipped
+  mid-word.
+- **Error scope.** Explore hid the banner only for its own data, but a confessions
+  error was still reported as an Explore error. Errors now carry a scope and
+  Explore hides every scope it does not render.
+- **Banner width.** The recovery nudge was 1152px wide over a 720px page column
+  at 1280, so it hung outside the page on both sides. It now uses the same
+  measure as the page.
+- **Directory count.** The heading said "No one active right now" while the
+  skeleton rows were loading and while the error card showed. It is hidden in
+  both states.
+- **Large text.** The section heading wraps its words and puts `Edit courses`
+  on its own trailing line; the segmented track scrolls instead of clipping a
+  label. No text node overflows at 2x (`bad: []`, document width 320).
+- **States.** Loading is a skeleton of the rows, not a spinner. The error card
+  names the failed thing, keeps `Try again` at 44px, and the empty state offers
+  the clear action. Copy is unchanged in those cards.
+
+### Screenshots
+
+`docs/design/shots/piece12/`: `root-{320,768,1280}-{light,dark}`,
+`rail-320-{light,dark}`, `ax-320-{light,dark}-0`, `ax-rail-320-{light,dark}`,
+`state-{loading,error,empty}-{320,768}-{light,dark}`.
+
+### Unseen
+
+The Markets and Rides segment contents, the search screen behind the field, the
+profile that the rail card opens, and the root in a real browser with the
+project's own font: these shots render with the fallback font because the
+sandbox has none of the project's faces installed.

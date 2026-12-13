@@ -83,10 +83,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             haptic('light');
             onOpenSearch();
           }}
-          className="ds-search gx-press w-full text-left text-[16px] text-ink-3"
+          className="ds-search gx-press w-full text-left !text-[15px] text-ink-3"
         >
           <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span>Search</span>
+          <span className="gx-search-long">Name, department or course code</span>
+          <span className="gx-search-short">Search</span>
         </button>
       ) : null}
 

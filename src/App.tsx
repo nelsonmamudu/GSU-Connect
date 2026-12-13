@@ -2445,7 +2445,7 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="Find people, books and rides on campus"
+            subtitle="Find a coursemate, study buddy or lecturer"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2638,7 +2638,7 @@ function MainApp() {
 
         {/* Recovery nudge: an in-flow banner above the workspace, never an overlay. */}
         {recoveryPromptAllowed && (
-          <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:px-8 [&:empty]:hidden">
+          <div className="mx-auto w-full max-w-[720px] px-4 pt-3 sm:px-6 [&:empty]:hidden">
             <React.Suspense fallback={null}>
               <LazyRecoveryEmailPrompt />
             </React.Suspense>

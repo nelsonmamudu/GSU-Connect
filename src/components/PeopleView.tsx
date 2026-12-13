@@ -800,7 +800,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               return (
                 <article
                   key={person.uid}
-                  className="gx-buddy-card flex w-[78%] shrink-0 snap-start flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line sm:w-[45%] lg:w-[31%]"
+                  className="gx-buddy-card flex w-[44%] shrink-0 snap-start flex-col items-center gap-1 rounded-[22px] bg-surface px-2.5 pb-3 pt-3.5 text-center ring-[0.5px] ring-line sm:w-[31%]"
                 >
                   <button
                     type="button"
@@ -849,7 +849,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       {shared.length > 0
                         ? `${shared.length} shared · ${shared[0]}`
                         : person.department === currentUser.department
-                          ? 'Same department'
+                          ? 'Same dept'
                           : person.studySpot || 'Open to study'}
                     </span>
                   </button>
@@ -882,7 +882,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         ) : (
           <SectionTitle
             className="!mb-1"
-            action={formatOnlineCount(onlineCount)}
+            action={loading || error ? undefined : formatOnlineCount(onlineCount)}
             onAction={undefined}
           >
             {segment === 'study' ? 'Study partners' : 'Directory'}

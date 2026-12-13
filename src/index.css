@@ -2595,3 +2595,35 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   margin-inline: auto;
   text-align: center;
 }
+
+/* Explore's search button names what it searches, as the atlas field does.
+   At 2x that label is longer than the phone, so it becomes "Search" and the
+   pill stays one line. */
+.gx-search-short {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-search-long,
+:root[data-text-scale='ax1'] .gx-search-long,
+:root[data-text-scale='ax2'] .gx-search-long,
+:root[data-text-scale='ax3'] .gx-search-long,
+:root[data-text-scale='ax4'] .gx-search-long,
+:root[data-text-scale='ax5'] .gx-search-long {
+  display: none;
+}
+
+:root[data-text-scale='xl'] .gx-search-short,
+:root[data-text-scale='ax1'] .gx-search-short,
+:root[data-text-scale='ax2'] .gx-search-short,
+:root[data-text-scale='ax3'] .gx-search-short,
+:root[data-text-scale='ax4'] .gx-search-short,
+:root[data-text-scale='ax5'] .gx-search-short {
+  display: inline;
+}
+
+/* Below 360px the atlas placeholder is 260px wide inside a 234px pill, so it
+   becomes one word instead of a wrapped label that leaves its pill. */
+@media (max-width: 359px) {
+  .gx-search-long { display: none; }
+  .gx-search-short { display: inline; }
+}

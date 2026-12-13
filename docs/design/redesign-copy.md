@@ -55,3 +55,13 @@ No new sentence copy was added.
   "Sending report…", "Saving…".
 - An error says what failed and what still holds: "Check your connection and try
   again. Nothing has been deleted."
+
+## Piece 12 — Explore root
+
+- `Find people, books and rides on campus` → `Find a coursemate, study buddy or
+  lecturer` (atlas A p103). The old line listed the app's modules next to a
+  title that already said Explore; the new one names who the page is for.
+- `Same department` → `Same dept` on a rail card. Same fact, fits the 127px card
+  without a clipped word.
+- Search field: `Name, department or course code` stays from 360px up; below
+  360px it reads `Search`, and at 200% text it reads `Search` as well.
