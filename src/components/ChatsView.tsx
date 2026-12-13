@@ -3781,7 +3781,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center justify-center gap-1.5">
-                    <span className="truncate text-[17px] font-semibold leading-tight text-ink">
+                    {/* Small phones get two smaller lines instead of one cut
+                        line. The class name is how you know which room you are
+                        in, so it wins over a fixed title size. */}
+                    <span className="line-clamp-2 text-[15px] font-semibold leading-[1.15] text-ink sm:line-clamp-1 sm:text-[17px] sm:leading-tight">
                       {getChatDisplayTitle(activeChat)}
                     </span>
                     {activeChat.type === 'dm' && getDmPeer(activeChat) && (
