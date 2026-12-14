@@ -108,7 +108,7 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   const bell = read('src/components/NotificationCentre.tsx');
   assert.match(bell, /export const NotificationBell/);
   assert.match(bell, /h-11 w-11/);
-  assert.match(bell, /bg-\[#ff3b30\]/);
+  assert.match(bell, /bg-\[var\(--red-badge\)\]/);
   assert.doesNotMatch(bell, /GlassSheet/, 'Final §4.3: inbox pushes as a route, never a sheet');
 
   const tabs = read('src/components/shell/TabBar.tsx');
