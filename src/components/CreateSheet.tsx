@@ -77,7 +77,7 @@ function TileGrid({
 }) {
   return (
     <section aria-label={title}>
-      <h3 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+      <h3 className="mb-2 px-1 text-[13px] font-semibold text-ink-2">
         {title}
       </h3>
       {/* Original A uses two columns with visible descriptions. The grid grows
@@ -286,7 +286,6 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
         open={open}
         onClose={onClose}
         title="Create"
-        subtitle="Share something with your campus"
         size="tall"
       >
         <div className="space-y-5 px-1 pb-8 pt-1">

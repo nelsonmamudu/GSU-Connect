@@ -928,3 +928,74 @@ at 200%, `empty-*`, `sheet-*`, `preview-*`, `tt-*` (timetable at 320/1280),
 A real staging library row, the delete confirmation, the offline-save flow end
 to end, and the library inside the app shell at 320 (the fixture header differs
 from the shell header). All shots use the fallback font.
+
+## Piece 17 — Pulse compose sheets
+
+Atlas pointers: Refined Pulse pages from 1928, settled forms from 2906,
+Original B overlays from 2449 and Pulse comments from 2457.
+
+### What was compared
+
+| Element | Refined | Original B | Choice here | Why (what Apple would do) |
+| --- | --- | --- | --- | --- |
+| Compose entry | A single composer sheet with the field first | Overlay sheet with actions in a row | Keep one composer sheet that opens in the mode you picked | The mode is already chosen by the entry (Post, Whisper, Poll). Apple never asks twice. |
+| Sheet and grabber | Grabber across the top, drag to dismiss | Same | Existing glass sheet, grabber, drag and close | Matches the atlas. The grabber is the affordance; the X is the second way out. |
+| Sheet height | Tall sheet with the field visible | Overlay | Tall sheet; short of the top edge | The field and the Post button stay visible without covering the whole feed. |
+| Entry choices (Create) | Sections Social · Chat · Campus life | Overlay tiles | Keep the tiles, now sentence-case headings, no subtitle | Uppercase letter-spaced headings are a label the tiles already explain; the subtitle "Share something with your campus" said nothing. Apple uses plain section names. |
+| Text field | Grows with the text, placeholder names the action | Same | Grows to five rows, placeholder kept per mode | A composer that jumps height on the first line feels broken; a fixed cap keeps Post in place. |
+| Character limit | Live count | Not shown | Counter stays; warns at 20 left, red at zero | A limit with no warning is a trap. Apple colours the count before the wall, not after. |
+| Post button | Filled pill in the header | Same | Now disabled when there is nothing to post; the disabled state drops the green | A green button that answers with an error is a false affordance. Apple disables until the action can succeed. |
+| Near limit | — | — | Count turns amber at 20 left | Same reason. |
+| Poll options | Two rows, add and remove | — | Two to four options, remove only above two | The minimum and maximum are visible in the counter "2/4". |
+| Poll error | — | — | Moved under the fields, above Add option | An error belongs next to what it is about, not under a timing note. |
+| Poll timing | — | — | "3 days · one vote each" as plain text, not a pill | A pill reads as something you can tap; this is a fact. |
+| Whisper | Warning card about identity | — | Keep the identity card; removed the second paragraph that repeated it | The same warning twice is noise. Apple states the risk once, where the decision is made. |
+| Whisper submit | — | — | "Post" instead of "Whisper" | The button does the same thing as on a named post. A verb, not the mode name. |
+| Audience | Everyone / My dept / My class chips | — | Kept, with the outcome sentence above them | The chips set the scope; the sentence says what it means. |
+| Reply | Bottom bar on the post, not a sheet | Comments under the post | Reply stays the bottom bar; it is not a sheet | Do not invent a sheet. Recorded as a finding. |
+| Reply error | — | — | Error no longer shows together with "No replies yet" | Two opposite states on one screen is a contradiction. Apple shows the failure with a retry until the list is known. |
+| Photo | Attach from the sheet | Overlay | Kept: picker, preview, remove | Matches the atlas action row. |
+
+### Fixed in this piece
+
+- Long category labels (Off-Campus (Tumfure)) ran past the sheet at 320;
+  they now wrap inside their grid cell.
+- Post is disabled when there is no text and no poll, with a neutral fill, so
+  the empty state no longer offers a green action that only produces an error.
+- Counter warns at 20 characters left and turns red at the limit.
+- Poll error moved directly under the option rows; the timing note is plain
+  text.
+- Whisper: the duplicate identity paragraph is gone; the submit says "Post".
+- Create sheet: headings in sentence case; the empty subtitle is removed.
+- Reply screen: the error and "No replies yet" no longer appear together.
+
+### Theme check
+
+The earlier finding was real: `remaining-interactions` and `explore-discovery`
+never switched theme, so their "dark" shots were light. Both fixtures now add
+the dark class when the URL has `&dark`. Every dark shot this turn was checked
+against the computed page background (`rgb(7, 10, 8)`) before it was kept.
+
+### Findings
+
+- There is no reply sheet. Replies live in the bottom bar on the Post screen;
+  Pulse's post detail is a sheet with the same bar. No sheet was invented.
+- The Poll builder is part of the composer, not a separate sheet: the title
+  changes to "New poll" and the Post button to "Post poll".
+- The posting state ("Posting…") was not seen: the fixture resolves at once.
+- The drag-to-dismiss gesture and the real keyboard were not seen. The sheet
+  was viewed with a 320×430 viewport and the field focused, which is the
+  closest a browser gets to a keyboard.
+
+### Screenshots
+
+`docs/design/shots/piece17/`: composer empty and ready at 320 in both themes
+and 1280 light/dark, whisper at 320 and 1280, poll with its error and at four
+options, near-limit counter, Create sheet at 320/1280 plus 200%, reply bar at
+320 in both themes, and the composer at 200% and with the field focused.
+
+### Unseen
+
+The posting state, save-failure error inside the sheet (seen only in the
+existing browser test), drag-to-dismiss, and a real device keyboard and safe
+area.

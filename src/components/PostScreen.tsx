@@ -504,7 +504,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
             <div className="-mx-4 bg-surface px-4">
               <SkeletonRows label="Loading replies…" rows={2} />
             </div>
-          ) : replies.length === 0 ? (
+          ) : replyError ? null : replies.length === 0 ? (
             <div className="-mx-4 border-y border-line bg-surface py-4">
               <StateBlock
                 icon={MessageCircle}

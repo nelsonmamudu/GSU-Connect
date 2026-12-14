@@ -119,3 +119,11 @@ No new sentence copy was added.
 - Upload sheet: "Attach File (PDF, Handout, Notes, Image — max …)" → "File (PDF,
   image or notes · max …)"; "Scope tier" → "Who can see it".
 - Calendar: "Tap + to add a personal class or study block." removed.
+
+## Piece 17 — compose
+
+- Whisper submit: "Whisper" → "Post".
+- Create sheet subtitle "Share something with your campus" removed.
+- Create section headings: "SOCIAL / CHAT / CAMPUS LIFE" → "Social / Chat /
+  Campus life".
+- Poll timing: a pill "3 days · one vote each" → plain text.

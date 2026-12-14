@@ -2673,3 +2673,9 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 :root[data-text-scale='ax5'] .gx-foldericon {
   display: none;
 }
+
+/* A category chip may carry a long label (Off-Campus (Tumfure)); inside a
+   two-column grid it wraps instead of running past the sheet edge. */
+.gx-chip-wrap {
+  white-space: normal;
+}
