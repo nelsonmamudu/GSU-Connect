@@ -1123,3 +1123,66 @@ letter. Seen at 320, 768 and 1280, light and dark, on Me and Appearance.
   The fixtures show it; it is a layout limit at that width, not a motion bug.
 - A row press is a 2.5% scale. On a full-width row it is hard to see in a
   screenshot; it is visible on a device.
+
+## Piece 20 — Accessibility and dark appearance
+
+Signed in on staging with the QA account. Sixteen screens captured in a real
+browser at 390×900, dark first, at 320 and 768 for the 200% checks. The dark
+canvas measured `rgb(7, 10, 8)` on every screen; light measured
+`rgb(242, 244, 241)`.
+
+Every visible text node was measured against the first opaque background above
+it. Every button, link, role=button, input, select and text area was checked for
+an accessible name and a 44px short side.
+
+### Result per screen (dark, then light)
+
+Campus, Chats, Explore, Pulse, Profile, Edit profile, Me, Appearance,
+Notifications, Language, Data saver, Privacy, Security, Blocked, Saved, Help:
+canvas dark in dark, light in light; zero unnamed controls; zero controls under
+44px; zero contrast failures after the fixes below.
+
+The member card on Profile and Edit profile reports a false failure: the card
+paints its colour with a gradient, and the check cannot blend a gradient, so it
+compares white text with the page. The card was checked by eye instead: white
+on deep green, and the faint lines (`GSU Connect · Member`, department, matric)
+read at about 4:1. They are left as built.
+
+### Fixed
+
+| Screen | Fault | Fix |
+| --- | --- | --- |
+| Bell and every unread counter (all screens) | White 11px on `#FF3B30` = 3.55:1 | New `--red-badge` (#c42016) for counter chips only; the plain dot keeps #FF3B30 |
+| Chats swipe actions (dark and light) | White on `#FF9500` = 2.2:1, white on `#8E8E93` = 3.26:1, white on red = 3.55:1 | Mute uses near-black on amber; archive uses a darker grey (#6E6E73) with white; delete uses the badge red |
+| Appearance at 200%, 320px | Three fixed columns cut the third theme card | The cards wrap: `flex-wrap`, `basis-[88px]`. At 320 they take two rows, overflow 0 |
+| Appearance at 200%, 768px | Same fixed columns | Same wrap; all three fit one row, overflow 0 |
+
+### Checked and already correct
+
+- Borders, dividers and glass edges stay visible in dark; no card shows a grey
+  box on the near-black page. Cards use `--surface`, not a translucent white.
+- Toggles, sliders, inputs and the segmented text-size control keep their
+  outlines in dark.
+- The delete dialog is opaque in dark. Its Cancel and Confirm labels were
+  measured through computed style: `rgb(245,248,246)` on the panel and white on
+  `--red-badge`.
+- Focus rings: every control carries `focus-visible:ring-2` and `ring-focus`,
+  including on the glass dock. Keyboard tab through the Notifications form and
+  the Edit profile sheet found a ring on each stop.
+- Icon-only controls name themselves: tab bar (Campus, Chats, Explore, Pulse),
+  Create, search, bell, avatar, close, photo, message actions.
+
+### Still open
+
+- The floating dock covers the last row of a scrolling list on Chats, Pulse and
+  Appearance at 390. This is a bottom-inset gap per screen; it needs a layout
+  change on each list, not a token fix.
+- Safe area with the keyboard up was not tested: the VM has no software
+  keyboard, and the notch inset can only be simulated.
+- 200% was checked on Appearance, Me and Edit profile. The other screens were
+  not re-shot at 200%.
+- Motion frames: the toggle (60ms, 200ms) and the delete dialog (40ms, 160ms,
+  settled) are in `docs/design/shots/piece20/`. The toast frame was taken but
+  shows the settled state, so it does not prove the toast animation.
+- At 200% the Appearance heading is clipped in the fixture harness header. The
+  real app caps the nav title at 13px, so this is fixture chrome.

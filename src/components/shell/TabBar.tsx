@@ -137,7 +137,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   {badge > 0 && (
                     <span
                       aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
-                      className="absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
+                      className="absolute -right-2.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[var(--red-badge)] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
                     >
                       {badge > 99 ? '99+' : badge}
                     </span>
