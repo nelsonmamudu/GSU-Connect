@@ -104,6 +104,7 @@ export interface PushedRoutesProps {
   approvedUsersLoading?: boolean;
   pendingUsersLoading?: boolean;
   workspaceError?: string | null;
+  calendarError?: string | null;
   canPublishNotice: boolean;
   canReview: boolean;
   canAccessAdmin: boolean;
@@ -191,7 +192,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           mode={activeTab === 'calendar' ? 'calendar' : 'timetable'}
           currentUser={currentUser}
           events={p.calendarEvents}
-          error={p.workspaceError}
+          error={p.calendarError ?? null}
           onRetry={p.onRefreshWorkspace}
           departments={p.departments}
           {...more('hasMoreCalendarEvents')}

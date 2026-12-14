@@ -2272,6 +2272,10 @@ function MainApp() {
     approvedUsersLoading: !approvedUsersHydrated && !workspaceError,
     pendingUsersLoading: !pendingUsersHydrated && !workspaceError,
     workspaceError: workspaceError,
+    calendarError:
+      workspaceErrorScope === null || workspaceErrorScope === 'calendar'
+        ? workspaceError
+        : null,
     canPublishNotice: canPublishNotice,
     canReview: hasAdminTab,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,

@@ -624,7 +624,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                       })}${hasEv ? ', has entries' : ''}`}
                       aria-pressed={isSel}
                       aria-current={isToday ? 'date' : undefined}
-                      className={`gx-press relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[16px] tabular-nums ${
+                      className={`gx-cal-day gx-press relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[16px] tabular-nums ${
                         isSel
                           ? 'bg-brand-fill font-bold text-white'
                           : isToday
@@ -646,20 +646,6 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
             </div>
           </section>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
-            <h2 className="text-[17px] font-semibold text-ink">
-              {selectedDate === todayKey
-                ? 'Today'
-                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-            </h2>
-            <span className="text-[15px] text-ink-2">
-              {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
-            </span>
-          </div>
-
           {/* Prototype calendar: the colour key gets its own line between the
               month grid and the day's list. Inline in the header it wrapped and
               read as part of the date, which is not where a legend belongs. */}
@@ -674,6 +660,20 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                 {l.label}
               </span>
             ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
+            <h2 className="text-[17px] font-semibold text-ink">
+              {selectedDate === todayKey
+                ? 'Today'
+                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+            </h2>
+            <span className="text-[15px] text-ink-2">
+              {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
+            </span>
           </div>
 
           {error && events.length === 0 ? null : selectedEvents.length === 0 ? (
@@ -710,13 +710,16 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                         {entryTitle(ev)}
                       </p>
                       <p className="break-words text-[13px] text-ink-2">
-                        {[
-                          `${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}`,
-                          ev.venue || 'Venue TBA',
-                          ev.personal ? 'Personal' : ev.department,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+                        {Array.from(
+                          new Set(
+                            [
+                              `${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}`,
+                              ev.venue || 'Venue TBA',
+                              ev.personal ? 'Personal' : ev.department,
+                              ev.personal ? '' : ev.authorName,
+                            ].filter(Boolean),
+                          ),
+                        ).join(' · ')}
                       </p>
                     </div>
                     {canRsvp && (

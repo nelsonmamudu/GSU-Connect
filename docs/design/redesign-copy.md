@@ -92,3 +92,14 @@ No new sentence copy was added.
   it.` → `Reviewers can see who has read this.`
 - Retry: `Retry acknowledgement status` → `Retry`.
 - Button on a phone: `Post notice` → `Post`.
+
+## Piece 15 — calendar
+
+- Empty day: "Nothing on this day." + "Add to schedule" (kept; it names the day,
+  not the app).
+- Empty timetable day: "A free day. / Nothing scheduled. A good day to get ahead."
+  (kept).
+- Error: "Could not load schedule" + "Retry" (kept).
+- Event meta: time, place, department, poster joined by " · " with repeats
+  removed; place falls back to "Venue TBA".
+- Count: "0 entries", "1 entry", "2 entries".
