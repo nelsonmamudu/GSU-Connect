@@ -777,7 +777,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
 
                 {!isPendingNotice(item) && !isRejectedNotice(item) && (
                     <div className="border-t border-line px-4 py-4">
-                      <p className="mb-3 text-center text-[13px] text-ink-2">Acknowledging lets the notice’s reviewers know you have read it.</p>
+                      <p className="mb-3 text-center text-[13px] text-ink-2">Reviewers can see who has read this.</p>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {item.authorId !== currentUser.uid && (
                           <button
@@ -851,14 +851,11 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
                   )}
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">
-
-                    {item.expiresAt && (
-                      <span className="truncate">
-                        · Until {formatDateTime(item.expiresAt)}
-                      </span>
-                    )}
-                  </div>
+                  {item.expiresAt && (
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-muted">
+                      <span className="truncate">Until {formatDateTime(item.expiresAt)}</span>
+                    </div>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-1">
                     <button
@@ -922,7 +919,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
         {isPendingNotice(item) ? <span>Pending review</span> : isRejectedNotice(item) ? <span>Rejected</span> : ackState[item.id]?.mine ? <span className="ml-auto inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" aria-hidden="true" />Acknowledged</span> : ackState[item.id] ? <span aria-label="Not yet acknowledged" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-brand-fill" /> : null}
       </span>
       {/* type-allow: official-notice-headline */}
-      <span className="mt-2 block break-words font-serif text-[22px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{item.title}</span>
+      <span className="mt-2 line-clamp-3 block break-words font-serif text-[19px] font-semibold leading-[1.25] tracking-[-0.01em] text-ink sm:text-[22px] sm:leading-[1.2]">{item.title}</span>
       <span className="mt-1 line-clamp-2 break-words text-[15px] leading-snug text-ink-2">{item.body}</span>
       {item.mediaUrl && <span className="mt-2 flex items-center gap-1 text-[12px] text-ink-2"><Paperclip className="h-3.5 w-3.5" aria-hidden="true" />{item.mediaType === 'pdf' ? 'PDF attached' : 'Photo attached'}</span>}
     </button>;
@@ -965,8 +962,8 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
           ))}
         </div>
 
-        <div className="order-1 flex flex-col gap-2 sm:flex-row sm:items-center lg:order-2">
-          <div className="relative">
+        <div className="order-1 flex flex-row items-center gap-2 lg:order-2">
+          <div className="relative min-w-0 flex-1 sm:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
               type="search"
@@ -992,10 +989,11 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
             <button
               type="button"
               onClick={() => setComposerOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong cursor-pointer"
+              className="gx-press inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand px-3 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong cursor-pointer sm:px-4"
             >
               <Plus className="h-4 w-4" />
-              <span>Post notice</span>
+              <span className="hidden sm:inline">Post notice</span>
+              <span className="sm:hidden">Post</span>
             </button>
           )}
         </div>
@@ -1100,7 +1098,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
           <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-ink-muted">
             {searchQuery.trim()
               ? 'Try a different word, or clear the filters above.'
-              : 'Notices from admins, lecturers, class reps and department helpers appear here. They are not official university communications.'}
+              : 'Notices for your faculty, department and level appear here. They are not official university communications.'}
           </p>
         </div>
       ) : (
@@ -1111,7 +1109,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
 
       {selectedNotice && <NoticeDetailScreen onBack={backFromNotice}>
         {actionError && <p role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{actionError}</p>}
-        {ackLoadError && !isPendingNotice(selectedNotice) && !isRejectedNotice(selectedNotice) && <div role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>Could not load acknowledgement status.</p><button type="button" onClick={() => setAckRetry(value => value + 1)} className="min-h-[44px] w-full font-semibold">Retry acknowledgement status</button></div>}
+        {ackLoadError && !isPendingNotice(selectedNotice) && !isRejectedNotice(selectedNotice) && <div role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>Could not load acknowledgement status.</p><button type="button" onClick={() => setAckRetry(value => value + 1)} className="min-h-[44px] rounded-full px-4 font-semibold underline">Retry</button></div>}
         {renderDetail(selectedNotice)}
       </NoticeDetailScreen>}
 
