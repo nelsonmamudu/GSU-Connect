@@ -2651,3 +2651,25 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   font-size: 9px;
   width: 100%;
 }
+
+/* The file-type tile is 48px. At 2x its three letters no longer fit, so the
+   label is capped like the calendar numerals; the rest of the card scales. */
+:root[data-text-scale='xl'] .gx-filetype,
+:root[data-text-scale='ax1'] .gx-filetype,
+:root[data-text-scale='ax2'] .gx-filetype,
+:root[data-text-scale='ax3'] .gx-filetype,
+:root[data-text-scale='ax4'] .gx-filetype,
+:root[data-text-scale='ax5'] .gx-filetype {
+  font-size: 6px;
+}
+
+/* At 2x the course code fills the folder card, so its decorative icon would sit
+   on the letters. The icon is hidden; the code and count remain. */
+:root[data-text-scale='xl'] .gx-foldericon,
+:root[data-text-scale='ax1'] .gx-foldericon,
+:root[data-text-scale='ax2'] .gx-foldericon,
+:root[data-text-scale='ax3'] .gx-foldericon,
+:root[data-text-scale='ax4'] .gx-foldericon,
+:root[data-text-scale='ax5'] .gx-foldericon {
+  display: none;
+}

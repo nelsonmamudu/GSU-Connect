@@ -860,10 +860,6 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
             </div>
           )}
 
-          <p className="text-center text-[13px] text-ink-2">
-            Tap + to add a personal class or study block.
-          </p>
-
           {upcomingAssessments.length > 0 && (
             <section aria-label="Upcoming exams and deadlines" className="pt-2">
               <SectionTitle size="sm">Deadlines &amp; exams</SectionTitle>
@@ -1006,6 +1002,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                 <span className="mb-1 block text-[13px] font-semibold text-ink-2">Date</span>
                 <input
                   type="date"
+                  lang="en-GB"
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}

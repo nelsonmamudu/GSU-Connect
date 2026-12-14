@@ -651,7 +651,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search course code or title"
+            placeholder="Search materials"
             aria-label="Search academic resources"
             className="w-full min-h-[44px] pl-10 pr-12 rounded-full border border-transparent bg-fill text-[16px] text-ink placeholder:text-ink-2 focus:outline-none focus:bg-surface focus:border-focus focus:ring-2 focus:ring-focus/15"
           />
@@ -687,10 +687,10 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     haptic('light');
                     setSearchQuery(folder.code);
                   }}
-                  className="gx-press relative flex h-[84px] w-[120px] shrink-0 flex-col justify-end overflow-hidden rounded-[22px] p-3 text-left text-white shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
+                  className="gx-press relative flex h-[84px] w-auto min-w-[120px] max-w-[220px] shrink-0 flex-col justify-end overflow-hidden rounded-[22px] p-3 text-left text-white shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
                   style={{ background: grads[index % grads.length] }}
                 >
-                  <Folder className="absolute right-3 top-3 h-5 w-5 opacity-70" aria-hidden="true" />
+                  <Folder className="gx-foldericon absolute right-3 top-3 h-5 w-5 opacity-70" aria-hidden="true" />
                   <span className="text-[17px] font-bold leading-none">{folder.code}</span>
                   <span className="mt-1 text-[12px] font-medium opacity-90">
                     {folder.count} {folder.count === 1 ? 'file' : 'files'}
@@ -705,7 +705,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         <div
           role="group"
           aria-label="Filter by material type"
-          className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pt-2.5 pb-0.5"
+          className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pt-2.5 pb-0.5 sm:flex-wrap sm:overflow-visible"
         >
           {[{ value: 'All', label: 'All' }, ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat }))].map(
             (option) => {
@@ -823,18 +823,18 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5" />
-              <span role="status" className="tabular-nums">
-                {mergedResources.length === 0
-                  ? 'No study materials shared yet'
-                  : `Showing ${filteredResources.length} of ${mergedResources.length} study ${
-                      mergedResources.length === 1 ? 'material' : 'materials'
-                    }`}
+          {mergedResources.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5" />
+                <span role="status" className="tabular-nums">
+                  {`Showing ${filteredResources.length} of ${mergedResources.length} ${
+                    mergedResources.length === 1 ? 'file' : 'files'
+                  }`}
+                </span>
               </span>
-            </span>
-          </div>
+            </div>
+          )}
           {hasActiveFilters && (
             <button
               type="button"
@@ -930,15 +930,15 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             {onlyOffline
               ? 'No offline files saved yet'
               : mergedResources.length === 0
-                ? 'No academic materials uploaded yet'
+                ? 'No files here yet'
                 : 'No matching resources found'}
           </h3>
           <p className="text-xs text-ink-muted max-w-sm mx-auto">
             {onlyOffline
-              ? 'Tap Save offline on any past question or handout to keep it on this phone and read it with no internet.'
+              ? 'Save a file offline to keep it on this phone and read it with no internet.'
               : mergedResources.length === 0
-                ? 'Be the first to upload past questions, lecture handouts, or lab manuals for your department.'
-                : 'Try adjusting your faculty, department, level, or course code search.'}
+                ? 'Share past questions, a handout or a lab manual for your department.'
+                : 'Try another course code, or clear a filter.'}
           </p>
           {hasActiveFilters ? (
             <button
@@ -955,7 +955,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
               className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Upload First Material</span>
+              <span>Share a file</span>
             </button>
           )}
         </div>
@@ -976,7 +976,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs text-ink-muted truncate">
+                      <p className="text-xs text-ink-muted break-words">
                         <span className="font-mono font-bold text-brand">
                           {item.courseCode}
                         </span>
@@ -989,7 +989,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                           {item.level === 'General' ? 'General' : `${item.level}L`}
                         </span>
                       </p>
-                      <h3 className="text-sm sm:text-base font-bold text-ink mt-1 leading-snug">
+                      <h3 className="text-[16px] sm:text-[17px] font-semibold text-ink mt-1 leading-snug">
                         {item.title}
                       </h3>
                     </div>
@@ -1028,7 +1028,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     )}
                   </div>
 
-                  <p className="text-xs text-ink-muted truncate">
+                  <p className="text-xs text-ink-muted break-words">
                     {item.department} · {formatFacultyLabel(item.faculty)}
                   </p>
 
@@ -1047,14 +1047,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                         squeezed to 'ENV…' and a stacked '1.0 / KB'. Give the
                         identity column a floor and let the buttons drop to the
                         next line when they cannot fit beside it. */}
-                    <div className="flex min-w-[13rem] flex-1 items-center gap-2.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:min-w-[208px]">
                       <span
-                        className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}
+                        className={`gx-filetype grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}
                       >
                         {fileTypeLabel(item.fileName)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12px] font-bold text-ink-soft">
+                        <p className="break-words text-[12px] font-bold leading-snug text-ink-soft line-clamp-2">
                           {item.fileName}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -1080,7 +1080,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 ml-auto">
+                    <div className="flex w-full max-w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto sm:shrink-0">
                       {isPreviewable && (
                         <button
                           type="button"
@@ -1157,10 +1157,14 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted px-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-ink-muted px-0.5">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <span className="truncate font-medium text-ink-soft">
+                      <span className="font-medium text-ink-soft">
                         Uploaded by {item.authorName}
+                      </span>
+                      <span aria-hidden="true" className="text-ink-muted">·</span>
+                      <span className="font-mono shrink-0">
+                        {formatShortTime(item.createdAt)}
                       </span>
                       <RoleBadge role={item.authorRole} showStudent={true} />
                       {isPendingMaterial(item) && (
@@ -1180,9 +1184,6 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="font-mono shrink-0">
-                      {formatShortTime(item.createdAt)}
-                    </span>
                   </div>
                 </div>
               </article>
@@ -1234,7 +1235,7 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
             <legend className="sr-only">Material upload details</legend>
               <div>
                 <label className="block text-xs font-semibold text-ink-soft mb-1.5">
-                  Attach File (PDF, Handout, Notes, Image — max {formatFileSize(MAX_RESOURCE_FILE_BYTES)})
+                  File (PDF, image or notes · max {formatFileSize(MAX_RESOURCE_FILE_BYTES)})
                 </label>
                 <input
                   ref={fileInputRef}
@@ -1318,9 +1319,9 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
 
               <div>
                 <span className="block text-xs font-semibold text-ink-soft mb-1">
-                  Scope tier
+                  Who can see it
                 </span>
-                <ChipRow label="Scope tier">
+                <ChipRow label="Who can see it">
                   {(
                     [
                       ['global', 'University-wide'],
