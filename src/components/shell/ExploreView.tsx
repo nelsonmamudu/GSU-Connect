@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bike, Clock3, Search, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { Bike, Search, ShoppingBag } from 'lucide-react';
 import { LAUNCH_SCOPE } from '../../config/launchScope';
 import type { AppUser, ChatThread } from '../../types';
 import { GlassSegmented } from '../ui/Glass';
@@ -118,40 +118,22 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       )}
 
       {segment !== 'people' && (
-        <div className="space-y-4">
-          {comingSoon ? (
-            <StateBlock
-              kind="empty"
-              icon={isMarket ? ShoppingBag : Bike}
-              title={isMarket ? 'Campus Market — coming soon' : 'Rides & errands — coming soon'}
-              body={
-                isMarket
-                  ? 'Buy, sell and swap books, calculators and lab coats with verified GSU students. Meet on campus and pay after you inspect.'
-                  : 'Split a ride into town or ask a coursemate for a quick errand. Agree the fare before you leave.'
-              }
-            />
-          ) : null}
-
-          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-2.5 py-1 text-[12px] font-bold text-gold-ink">
-                <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
-                Coming soon
-              </span>
-              <span className="text-[13px] font-semibold text-ink-2">Not available in this release</span>
-            </div>
-            <h2 className="mt-3 text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">
-              {isMarket ? 'Meet on campus. Pay after you inspect.' : 'Agree the fare before you leave.'}
-            </h2>
-            <p className="mt-1 flex items-start gap-2 text-[14px] leading-snug text-ink-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              {isMarket
-                ? 'No in-app listings or sellers are live in this release. Never send upfront payment to an unverified account.'
-                : 'No ride posts or errands are live in this release yet. Share live location with a friend when Rides opens.'}
-            </p>
-            <button type="button" onClick={() => setSegment('people')} className="gx-press mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-ds-mint px-5 text-[15px] font-semibold text-brand">Browse people instead</button>
-          </div>
-        </div>
+        <StateBlock
+          kind="empty"
+          icon={isMarket ? ShoppingBag : Bike}
+          title={
+            isMarket
+              ? comingSoon ? 'Market opens soon' : 'No listings yet'
+              : comingSoon ? 'Rides open soon' : 'No rides yet'
+          }
+          body={
+            isMarket
+              ? 'Books, calculators and lab coats, sold by verified GSU students. You meet on campus and pay after you inspect.'
+              : 'Share a ride into town or ask a coursemate for an errand. Agree the fare before you leave.'
+          }
+          actionLabel="Browse people"
+          onAction={() => setSegment('people')}
+        />
       )}
     </div>
   );
