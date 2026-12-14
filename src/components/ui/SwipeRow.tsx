@@ -31,13 +31,13 @@ const SNAP_MS = 240;
 function toneClass(tone: SwipeAction['tone']): string {
   switch (tone) {
     case 'danger':
-      return 'bg-[#FF3B30] text-white';
+      return 'bg-[var(--red-badge)] text-white';
     case 'brand':
       return 'bg-brand-fill text-on-brand';
     case 'warn':
-      return 'bg-[#FF9500] text-white';
+      return 'bg-[#FF9500] text-[#1b1200]';
     default:
-      return 'bg-[#8E8E93] text-white';
+      return 'bg-[#6E6E73] text-white';
   }
 }
 

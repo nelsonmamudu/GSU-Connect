@@ -137,3 +137,7 @@ No new sentence copy was added.
 ## Piece 19 — Motion
 
 No words changed.
+
+## Piece 20 — Accessibility and dark appearance
+
+No words changed.

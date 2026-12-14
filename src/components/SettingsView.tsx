@@ -953,7 +953,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       <div className="space-y-5">
         <section className="space-y-3">
           <GroupLabel>Theme</GroupLabel>
-          <div className="grid grid-cols-3 gap-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+          <div className="flex flex-wrap gap-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
             {cards.map((c) => {
               const on = themePreference === c.key;
               return (
@@ -965,7 +965,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                     haptic('selection');
                     onSelectTheme(c.key);
                   }}
-                  className="flex min-h-[44px] flex-col items-center gap-2"
+                  className="flex min-h-[44px] min-w-0 flex-1 basis-[88px] flex-col items-center gap-2"
                 >
                   <span
                     className="flex w-full flex-col gap-1.5 rounded-[18px] p-2.5"

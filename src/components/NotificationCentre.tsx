@@ -201,7 +201,7 @@ const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ u
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute right-[3px] top-[4px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
+          className="absolute right-[3px] top-[4px] grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[var(--red-badge)] px-1 text-[11px] font-bold leading-none tabular-nums text-white"
         >
           {unread > 9 ? '9+' : unread}
         </span>

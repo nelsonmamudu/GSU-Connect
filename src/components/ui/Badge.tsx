@@ -22,7 +22,7 @@ const tones: Record<BadgeTone, string> = {
   info: 'bg-sky-soft text-sky-ink',
   danger: 'bg-coral-soft text-coral-ink',
   unread: 'bg-brand-fill text-white',
-  system: 'bg-[#ff3b30] text-white',
+  system: 'bg-[var(--red-badge)] text-white',
 };
 
 export interface BadgeProps {
