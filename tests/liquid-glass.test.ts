@@ -132,6 +132,6 @@ test('GlassSheet shares the ref-counted body scroll lock instead of naive save/r
 test('Final §4.3 push transition never leaves a transform containing block on pushed screens', () => {
   const css = stripComments(read('src/index.css'));
   const rule = css.match(/\.gx-push-enter\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(rule, /animation:\s*gx-push-in 420ms cubic-bezier\(0\.2, 0\.9, 0\.25, 1\) backwards;/);
+  assert.match(rule, /animation:\s*gx-push-in var\(--gx-d-page\) var\(--gx-ease-out\) backwards;/);
   assert.doesNotMatch(rule, /\bboth\b|will-change/, 'persistent transform traps fixed sheets/dialogs');
 });

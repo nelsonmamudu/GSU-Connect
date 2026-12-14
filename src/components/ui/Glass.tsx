@@ -89,7 +89,7 @@ export function TabGlide({
         left: `${inset}px`,
         width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
         transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
-        transition: reduce ? 'none' : 'transform 500ms cubic-bezier(0.32, 1.28, 0.5, 1)',
+        transition: reduce ? 'none' : 'transform var(--gx-d-page) var(--gx-ease)',
       }}
     >
       <span className={pop ? 'gx-glide-pop block h-full w-full rounded-full' : 'block h-full w-full'} />
