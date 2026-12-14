@@ -999,3 +999,66 @@ options, near-limit counter, Create sheet at 320/1280 plus 200%, reply bar at
 The posting state, save-failure error inside the sheet (seen only in the
 existing browser test), drag-to-dismiss, and a real device keyboard and safe
 area.
+
+## Piece 18 — Me, profile and settings
+
+Atlas pointers: Refined Me and Create from p1190, account and permissions
+p3 and p5, settled forms p2906, Original B dark appearance p1605.
+
+### The screens found
+
+Me (settings root) and these settings pages: Appearance, Notifications,
+Language, Data saver & storage (holds Lite mode, offline library, storage,
+clear cache and Delete account), Privacy & access, Account security, Blocked
+people, Starred messages and Bookmarks (one Saved page), Help & who runs this.
+Profile is a separate pushed screen with an Edit profile sheet. There is no
+About page (the version and campus line sit at the end of Me) and no separate
+Saved-items page.
+
+### What was compared
+
+| Element | Refined | Original B | Choice here | Why (what Apple would do) |
+| --- | --- | --- | --- | --- |
+| Me header | Grouped list with the account row first | Same | Keep the avatar row, opening Edit profile | The first row is the account; tapping it must edit the account. Apple does the same. |
+| Section labels | Sentence case | Uppercase captions | "Preferences", "Privacy & safety", "Your content", "Support" in sentence case | Letter-spaced uppercase captions read as labels on labels. Apple uses plain section names. |
+| Rows | Icon, title, subtitle, value, chevron | Same | Kept | Matches both atlases and Apple's grouped list. |
+| Destructive sign-out | Filled red row | Red text | Pale red button, then "Sign out of all devices" as a quieter action | The common action is visible; the wider one is one step quieter. Apple separates a global sign-out the same way. |
+| Delete account | Data page, confirm with typed word | Same | Kept, untouched. The dialog is now opaque with a dimmed page behind | A confirmation you can read the page through is not a confirmation. Apple uses an opaque alert over a dimmed screen. |
+| Settings background | — | — | Bottom inset added so the last rows and Sign out clear the tab bar | Content under floating chrome is hidden. Apple reserves the inset. |
+| Appearance | Theme cards, dark toggle, glass level, text size, display options | Dark chapter shows the same dark palette | Kept; the glass helper sentence is gone | The sentence described a slider that is already labelled. Apple does not caption a control. |
+| Profile | 120px photo, name, role, stats, card, badges, tabs | — | Kept | It matches the Refined profile anatomy. |
+| Edit profile | Sheet with photo, name, bio, courses | — | Kept; name and matric read as record fields with the admin note | A field that cannot be edited must not look editable. Apple shows the value and says where to change it. |
+| 200% rows | — | — | The trailing value drops under the title | Beside the title it squeezed "Appearance" into 110px and broke the word. Apple gives a label the width it needs. |
+| 200% nav title | — | — | Nav title stays on one line | "Settings" broke into "Setting / s". Apple keeps a nav title on one line. |
+
+### Fixed in this piece
+
+- Me and every settings page: section labels are sentence case; a bottom inset
+  clears the tab bar.
+- Delete account dialog: opaque panel, dimmed page behind it.
+- Appearance: the sentence under the glass slider is removed; the disabled note
+  stays when Reduce transparency or Increase contrast is on.
+- 200%: the trailing value moves under the row title, a nav title stays on one
+  line, and the matric number no longer breaks mid-string.
+- Fixture `people-accounts` gains `&dark` (real dark class) and `&long` (long
+  name and department).
+
+### Defect found, not fixed
+
+- At 200%, a long single-word row title still breaks on its last letter
+  ("Appearanc / e", "Notification / s"). Hyphenation did not take effect in
+  Chromium. The row is readable; fixing it needs a different row layout at
+  large text (icon above the title), which is a wider change than this pass.
+
+### Screenshots
+
+`docs/design/shots/piece18/`: Me at 320 light/dark and 1280 light/dark, every
+settings page at 320 light, delete confirmation at 320 light and dark and
+1280, Profile at 320 and Edit profile at 320, Me and Appearance at 200%.
+
+### Unseen
+
+The Appearance theme change is real but the dark shots only cover Me and the
+delete dialog. Not seen: saving the profile (success or error), a long name on
+the real account, the Help page's content below the fold at 1280, and the
+Notifications permission prompt.

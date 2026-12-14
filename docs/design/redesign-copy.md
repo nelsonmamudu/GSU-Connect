@@ -127,3 +127,9 @@ No new sentence copy was added.
 - Create section headings: "SOCIAL / CHAT / CAMPUS LIFE" → "Social / Chat /
   Campus life".
 - Poll timing: a pill "3 days · one vote each" → plain text.
+
+## Piece 18 — Me and settings
+
+- Section labels: "PREFERENCES / PRIVACY & SAFETY / YOUR CONTENT / SUPPORT"
+  → sentence case.
+- Appearance: "Adjusts floating navigation bars, sheets and controls." removed.

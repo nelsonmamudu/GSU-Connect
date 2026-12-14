@@ -130,7 +130,7 @@ export interface SettingsViewProps {
 
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-2 mt-1 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
+    <h2 className="mb-2 mt-1 px-1 text-[13px] font-semibold text-ink-2">
       {children}
     </h2>
   );
@@ -739,8 +739,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               <span className="block break-words text-[17px] font-semibold text-ink">
                 {currentUser.fullName}
               </span>
-              <span className="mt-0.5 block break-all text-[13px] text-ink-2">
-                {roleLabel} · {currentUser.idNumber}
+              <span className="mt-0.5 block break-words text-[13px] text-ink-2">
+                {roleLabel} · <span className="whitespace-nowrap">{currentUser.idNumber}</span>
               </span>
             </span>
             <span aria-hidden="true" className="text-[18px] leading-none text-ink-3">›</span>
@@ -1065,11 +1065,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               />
             </div>
 
-            <p className="text-[13px] leading-snug text-ink-2">
-              {display.reduceTransparency || display.increaseContrast
-                ? 'Not used while Reduce transparency or Increase contrast is on.'
-                : 'Adjusts floating navigation bars, sheets and controls.'}
-            </p>
+            {(display.reduceTransparency || display.increaseContrast) && (
+              <p className="text-[13px] leading-snug text-ink-2">
+                Not used while Reduce transparency or Increase contrast is on.
+              </p>
+            )}
           </div>
         </section>
 
@@ -1939,7 +1939,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   }
 
   return (
-    <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
+    <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px] pb-28">
       {savedBannerText && (
         <p
           role="status"
@@ -2130,11 +2130,11 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           ref={deleteRef}
           tabIndex={-1}
           onClick={closeDeleteModal}
-          className="scrim flex items-end justify-center p-0 sm:items-center sm:p-4"
+          className="scrim flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-sheet max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
+            className="gx-alert-sheet max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[28px] p-5 shadow-overlay sm:max-w-md sm:rounded-[28px] sm:p-6"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-danger">

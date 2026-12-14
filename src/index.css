@@ -2679,3 +2679,47 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 .gx-chip-wrap {
   white-space: normal;
 }
+
+/* A destructive confirmation must never let the page read through it. The
+   glass sheet is translucent by design; this one is an alert, so it is opaque
+   and its scrim does the dimming. */
+.gx-alert-sheet {
+  background: var(--surface);
+  border: 0.5px solid var(--line);
+}
+
+/* At 2x a settings row cannot keep its value beside the title: the title was
+   broken mid-word ("Appea/rance"). The value drops to its own line, and a nav
+   title stays one line instead of breaking at its last letter. */
+:root[data-text-scale='xl'] .gx-list-row,
+:root[data-text-scale='ax1'] .gx-list-row,
+:root[data-text-scale='ax2'] .gx-list-row,
+:root[data-text-scale='ax3'] .gx-list-row,
+:root[data-text-scale='ax4'] .gx-list-row,
+:root[data-text-scale='ax5'] .gx-list-row {
+  flex-wrap: wrap;
+}
+:root[data-text-scale='xl'] .gx-row-value,
+:root[data-text-scale='ax1'] .gx-row-value,
+:root[data-text-scale='ax2'] .gx-row-value,
+:root[data-text-scale='ax3'] .gx-row-value,
+:root[data-text-scale='ax4'] .gx-row-value,
+:root[data-text-scale='ax5'] .gx-row-value {
+  order: 3;
+  flex-basis: 100%;
+  max-width: 100%;
+  text-align: left;
+}
+:root[data-text-scale='xl'] .gx-navtitle,
+:root[data-text-scale='ax1'] .gx-navtitle,
+:root[data-text-scale='ax2'] .gx-navtitle,
+:root[data-text-scale='ax3'] .gx-navtitle,
+:root[data-text-scale='ax4'] .gx-navtitle,
+:root[data-text-scale='ax5'] .gx-navtitle {
+  font-size: 13px;
+}
+
+/* Long single-word row titles at 2x break at a syllable, not at any letter. */
+.gx-row-title {
+  hyphens: auto;
+}

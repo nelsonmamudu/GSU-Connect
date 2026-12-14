@@ -170,7 +170,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 title={title}
                 aria-label={barSolid ? title : undefined}
                 aria-hidden={!barSolid}
-                className={`min-w-0 truncate pl-1 font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink transition-[opacity,transform] duration-200 ease-out ${
+                className={`min-w-0 gx-navtitle break-words pl-1 font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink transition-[opacity,transform] duration-200 ease-out ${
                   barSolid ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
                 }`}
               >
@@ -195,7 +195,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 aria-level={isCompact ? 1 : undefined}
                 title={title}
                 aria-label={barSolid ? title : undefined}
-                className="pointer-events-auto max-w-full truncate text-[17px] font-semibold leading-[1.15] text-ink"
+                className="pointer-events-auto gx-navtitle max-w-full break-words text-[17px] font-semibold leading-[1.15] text-ink"
               >
                 {title}
               </span>
