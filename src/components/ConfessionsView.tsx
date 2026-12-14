@@ -1554,7 +1554,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           subtitle:
             'Anonymous to students. Authorized moderators can identify authors through a recorded serious-safety lookup. Posts vanish from the feed after 7 days.',
           placeholder: 'Whisper something honest — no names, harassment, or personal details…',
-          submit: 'Whisper',
+          submit: 'Post',
         }
       : pollOpen
         ? {
@@ -1862,8 +1862,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           <button
             type="submit"
             form="campus-composer"
-            disabled={submitting}
-            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
+            disabled={submitting || (!text.trim() && !(pollOpen && postAs === 'named'))}
+            className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:bg-fill disabled:text-ink-3"
           >
             {submitting ? 'Posting…' : composerCopy.submit}
           </button>
@@ -2002,6 +2002,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                   ))}
                 </div>
               </ListGroup>
+              {pollError && (
+                <p role="alert" className="px-1 text-[13px] font-medium text-danger">
+                  {pollError}
+                </p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
@@ -2011,11 +2016,8 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 >
                   + Add option ({pollOptions.length}/{POLL_MAX_OPTIONS})
                 </button>
-                <span className="inline-flex min-h-[44px] items-center rounded-full bg-fill px-3 text-[13px] font-semibold text-ink-2">
-                  3 days · one vote each
-                </span>
+                <span className="text-[13px] text-ink-2">3 days · one vote each</span>
               </div>
-              {pollError && <p className="text-[13px] font-medium text-danger">{pollError}</p>}
             </div>
           )}
 
@@ -2035,7 +2037,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               className="w-full resize-none bg-transparent px-4 py-3.5 text-[16px] leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
             />
           </div>
-          <p className="-mt-1.5 text-right text-[13px] text-ink-3 tabular-nums">
+          <p
+            className={`-mt-1.5 text-right text-[13px] tabular-nums ${
+              composerMaxLength - text.length <= 0
+                ? 'font-semibold text-danger'
+                : composerMaxLength - text.length <= 20
+                  ? 'font-semibold text-warn'
+                  : 'text-ink-3'
+            }`}
+          >
             {text.length}/{composerMaxLength}
           </p>
 
@@ -2113,17 +2123,16 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                 key={cat}
                 active={category === cat}
                 onClick={() => setCategory(cat)}
+                className="gx-chip-wrap min-h-[48px] justify-center text-center leading-tight"
               >
                 {cat}
               </Chip>
             ))}
           </div>
 
-          <p className="text-[12px] leading-relaxed text-ink-2">
-            {postAs === 'anonymous'
-              ? 'Everyone sees “Anonymous GSU Student”. Your whisper leaves the feed after 7 days; authorized moderators can identify you through a recorded serious-safety lookup.'
-              : composerCopy.subtitle}
-          </p>
+          {postAs === 'named' && (
+            <p className="text-[12px] leading-relaxed text-ink-2">{composerCopy.subtitle}</p>
+          )}
 
           {formError && (
             <p role="alert" className="rounded-[14px] bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger">

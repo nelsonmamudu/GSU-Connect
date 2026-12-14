@@ -7,6 +7,7 @@ import {SearchScreen} from '../../src/components/SearchScreen';
 import {CreateSheet} from '../../src/components/CreateSheet';
 import {AppTimestamp} from '../../src/types';
 const params=new URLSearchParams(location.search);
+if(params.has('dark')) document.documentElement.classList.add('dark');
 const me={uid:'u-me',fullName:'Amina Bello Musa',role:'student',status:'approved',level:'200',department:'Environmental Management',faculty:'Science',blockedUsers:[],studyCourses:['ENV 203','CSC 205'],studySpot:'Library'};
 const people=[{...me,uid:'u-ibrahim',fullName:'Ibrahim Sani',role:'class_rep',studyCourses:['CSC 205'],idNumber:'UG25/SCI/2210'},{...me,uid:'u-yusuf',fullName:'Yusuf Adamu',level:'300',studyCourses:['ENV 203']},{...me,uid:'u-fatima',fullName:'Fatima Abdullahi',department:'Law',faculty:'Law',level:'100',studyCourses:['LAW 301']},{...me,uid:'u-okafor',fullName:'Dr. Emeka Okafor',role:'lecturer',accountType:'staff',level:'Staff',studyCourses:[]},...(params.has('admins')?[{...me,uid:'u-dept-admin',fullName:'Dr. Grace Mshelia',role:'dept_admin',accountType:'staff',level:'Staff'},{...me,uid:'u-faculty-admin',fullName:'Faculty Reviewer',role:'faculty_admin',accountType:'staff',level:'Staff'}]:[])];
 const stamp=AppTimestamp.fromMillis(new Date('2026-12-10T08:00:00Z').getTime());

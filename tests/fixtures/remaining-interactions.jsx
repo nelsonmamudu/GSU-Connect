@@ -14,6 +14,7 @@ import {NotificationsScreen} from '../../src/components/NotificationCentre';
 import {ReviewView} from '../../src/components/ReviewView';
 import {AppTimestamp} from '../../src/types';
 const q=new URLSearchParams(location.search),screen=q.get('screen')||'post';
+if(q.has('dark')) document.documentElement.classList.add('dark');
 const me={uid:'u-me',fullName:'Amina Bello Musa',role:['review','notice-composer'].includes(screen)?'dept_admin':'student',status:'approved',level:'200',department:'Environmental Management',faculty:'Science',blockedUsers:[]};
 const post={id:'post-1',authorId:'u-ibrahim',authorName:'Ibrahim Sani',authorRole:'student',text:'Where should we revise for ENV 203? Bring your lab notes on Friday.',postAs:screen==='whisper'?'anonymous':'named',status:'approved',upvoteCount:3,createdAt:AppTimestamp.fromMillis(Date.now()-3600000),...(screen==='poll'?{poll:{question:'Revision venue?',options:['Library','Science courtyard'],counts:[0,0],totalVotes:0,myVote:null,endsAt:AppTimestamp.fromMillis(Date.now()+3600000)}}:{})};
 const pending={...me,uid:'u-pending',fullName:'Yusuf Adamu',role:'student',status:'pending',accountType:'student',idCardPath:'u-pending/proof.jpg',proofMethod:'document',idNumber:'UG25/QAT/9102'};
