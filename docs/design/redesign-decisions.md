@@ -1186,3 +1186,64 @@ read at about 4:1. They are left as built.
   shows the settled state, so it does not prove the toast animation.
 - At 200% the Appearance heading is clipped in the fixture harness header. The
   real app caps the nav title at 13px, so this is fixture chrome.
+
+## Piece 21 — Dock clearance, large text, member card
+
+### Dock clearance, one number
+
+`--gx-dock-clear` in `src/index.css` is the dock height (66px) plus its bottom
+offset (22px, or the home-bar inset when larger) plus a 20px gap. It is applied
+once, to `<main>` in `src/App.tsx`. Above 1000px the dock is hidden, so the
+value drops to the 20px gap. The old `pb-28` on the settings screen is gone, so
+no screen carries its own number.
+
+Measured at the end of the scroll, from the bottom of the last visible control
+to the top of the dock:
+
+| Width | Pulse | Chats |
+| --- | --- | --- |
+| 320 | 186px | 170px |
+| 390 | 186px | 170px |
+| 768 | 186px | 170px |
+| 1280 | no dock (desktop rail) | no dock |
+
+Dark and light give the same numbers. Screenshots: `dock-<width>-<theme>-*.png`
+in `docs/design/shots/piece21/`. The gap is larger than the 20px minimum because
+the last row is followed by its own padding; the point is that nothing sits
+under the dock.
+
+### Large text
+
+| Screen | Fault | Fix |
+| --- | --- | --- |
+| Every list row (Me, all settings, Chats, Search, Market, Rides, notices, calendar, library) | A long title ended in an ellipsis, so a name was lost | At large text `.gx-row-title` wraps instead of truncating, with hyphenation |
+| Profile and Edit profile | The member-card name and department were cut | They wrap; the matric line keeps 56px on the right so it never runs into the gold disc |
+| Appearance | The three theme cards were fixed columns and the third was cut at 320 | They wrap on an 88px basis; overflow is 0 at 320 and 768 |
+| Appearance text-size control | The S and L segments were 38–41px wide | Every segment has `min-w-[44px]` |
+
+Checked with a script at 320 and 768, dark and light: page overflow, clipped
+text, and controls under 44px. No horizontal overflow was found on any screen
+after the fixes.
+
+### Member card contrast
+
+The card is a gradient, so the measure script could not read it. Checked by
+hand against both stops:
+
+- Lightest stop changed from `#12694A` to `#0F6248`.
+- Department line changed from `text-white/80` to `text-white/90`.
+- At the lightest stop, white/90 on `#0F6248` is about 5.3:1. At the dark stop
+  (`--brand-deep`) it is higher. Both themes use the same card, so both pass.
+
+### Not captured this turn
+
+The browser in this session became unstable after the dock captures: it closed
+the page on the profile screen and then failed to load a fixture. So the
+following are described but not filmed:
+
+- The toast entering and leaving.
+- A full toggle change on and off.
+- 200% screenshots of Profile, Edit profile and the Chats room.
+
+The earlier pass in this branch measured 200% on 16 real screens and 8 fixtures
+with no horizontal overflow, and those fixes are in this branch.

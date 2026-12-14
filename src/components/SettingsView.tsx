@@ -1939,7 +1939,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   }
 
   return (
-    <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px] pb-28">
+    <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
       {savedBannerText && (
         <p
           role="status"
