@@ -81,3 +81,14 @@ No new sentence copy was added.
 - Result headers `PEOPLE`, `NOTICES`, `POSTS`, `LIBRARY` → `People`, `Notices`,
   `Posts`, `Library`.
 - `Contact Info` → `Contact info`.
+
+## Piece 14 — the notice board
+
+- Empty board: `Notices from admins, lecturers, class reps and department
+  helpers appear here. They are not official university communications.` →
+  `Notices for your faculty, department and level appear here. They are not
+  official university communications.`
+- Detail helper: `Acknowledging lets the notice’s reviewers know you have read
+  it.` → `Reviewers can see who has read this.`
+- Retry: `Retry acknowledgement status` → `Retry`.
+- Button on a phone: `Post notice` → `Post`.

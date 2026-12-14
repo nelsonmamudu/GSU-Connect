@@ -726,3 +726,68 @@ Search results with more than one group (People, Notices, Posts, Library) at
 and at 320 during an earlier pass, not re-shot here; the keyboard-open state;
 Market and Rides below the fold at 200%. All shots use the fallback font, since
 this machine has none of the project's faces installed.
+
+## Piece 14 — the notice board
+
+Compared: Original A p1642-1670 (card rhythm and chips in Explore), Original B
+p1986-1992 (record detail sheet with badge, author, body and one action row),
+Refined p1136-1189 (reading destination for a record). None of the three draws
+a notice board for a student: A shows the board only as an entry point, B shows
+a listing inside the market. The board's pattern therefore follows Apple's
+grouped list and the redesign language already used in Campus.
+
+Staging has no notices for this account, so the cards, the pending queue, the
+detail body and the review actions were shot from
+`tests/fixtures/campus-notices.html?notices&admin` (seeded fixture, named in the
+report). The real board supplied the header, filters, empty state and the
+loading/error shape.
+
+- **A card headline ran to five lines at 320.** The serif headline was 22px at
+  every width. It is 19px on a phone, 22px from 640px, and clamps to three
+  lines. A card is a summary; three lines is the point where the title stops
+  being scannable and starts to be the body.
+- **The detail showed an empty line when a notice had no decision.** The
+  expires row rendered its container even with no date, and its text started
+  with a bullet (`· Until …`). The container now exists only when there is a
+  date, and the bullet is gone. A notice with no reviewer name shows no line.
+  (The approval line itself was already conditional; the fault was the empty
+  row below it.)
+- **The phone put a full-width Post notice block between the search box and the
+  chips.** The board read as search, big button, filters, content. The button
+  now shares the search row as a compact "Post" pill, and the chips come
+  directly under it, which is the order in A and the order a reader scans.
+- **The empty state listed who writes notices.** "Notices from admins,
+  lecturers, class reps and department helpers appear here" became "Notices for
+  your faculty, department and level appear here." The header already says the
+  scope; the empty state should not repeat it as a cast list.
+- **The acknowledgement helper explained the mechanism.** "Acknowledging lets
+  the notice's reviewers know you have read it." became "Reviewers can see who
+  has read this."
+- **The retry control repeated its own sentence.** "Retry acknowledgement
+  status" under "Could not load acknowledgement status" became "Retry", still a 44px target.
+- **The filters, the pending queue and the action row needed no change.** Chips
+  are 44px, the queue's Approve/Reject are 44px, the copy and delete icons are
+  44px, and the detail's header keeps a 44px back circle and the tab bar-less
+  reading sheet used by every pushed record.
+
+### Not in any atlas
+
+Pinned notices, comments on a notice, and a notice edit screen do not exist in
+the app or in the three atlases. Pinned is a chat concept only. A notice can be
+created and reviewed, not edited. Comments are not implemented, so nothing was
+designed for them.
+
+### Screenshots
+
+`docs/design/shots/piece14/`: `board` and `ax-board` at 320, 768 and 1280 in
+both themes from the real staging board (empty); `fx-board`, `fx-detail`,
+`fx-detail-end` and `fx-empty` from the seeded fixture at 320, 768 and 1280 in
+both themes, plus `final-board` at 320 and 768 and `final-detail` at 320 after
+the fixes.
+
+### Unseen
+
+The create notice sheet (it needs a role that can post, which staging does not
+give this account), the loading skeleton of the board, the error banner with a
+real failure, and a notice with a photo attachment. All shots use the fallback
+font.
