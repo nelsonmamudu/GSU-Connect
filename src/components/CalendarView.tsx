@@ -717,7 +717,9 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
                               ev.venue || 'Venue TBA',
                               ev.personal ? 'Personal' : ev.department,
                               ev.personal ? '' : ev.authorName,
-                            ].filter(Boolean),
+                            ].filter(
+                              (part) => part && !(part === ev.department && (ev.venue || '').includes(part)),
+                            ),
                           ),
                         ).join(' · ')}
                       </p>
