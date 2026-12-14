@@ -791,3 +791,67 @@ The create notice sheet (it needs a role that can post, which staging does not
 give this account), the loading skeleton of the board, the error banner with a
 real failure, and a notice with a photo attachment. All shots use the fallback
 font.
+
+## Piece 15 — the calendar (work log)
+
+Pages: the month grid, the selected day list, the event row and detail, create
+and edit, and the loading, empty, error and 200% states. Decisions follow once
+each page has been compared and seen.
+
+### What was compared
+
+Atlas pointers used: Refined pages 102–104 (Timetable, Mon–Fri), Original B
+page 53 (Calendar, a week strip over one day) and page 1683 (the dark round).
+The Refined atlas has no month grid; Original B shows a seven-day strip with
+one day's list below it. The brief for this piece names a month grid, so the
+month form is kept and the strip's details are taken where they fit.
+
+| Element | Refined | Original B | Choice here | Why (what Apple would do) |
+| --- | --- | --- | --- | --- |
+| Calendar form | No month page; Timetable with weekday switch | Week strip (M–S) with dots, one day below | Keep the month grid; timetable mode keeps its weekday switch | A month grid answers "what is on the 23rd" in one glance; a week strip hides the rest of the month. Apple Calendar shows a month for planning and a day list for detail. |
+| Today | Green "Now" state on the current class | Filled dark chip on the current day | Filled tint circle for today, brand fill for the selected day | A user must tell "today" from "the day I am reading" at a glance; two different fills do that. |
+| Days with entries | Dots beside class rows in the timeline | Small colour dots under the day number | Gold dot under the number, hidden while selected | The dot is a marker, not a control; it must not compete with the selected fill. |
+| Day heading | "Monday · 17 Nov" | "Today · 18 Nov" | "Today" or "17 Dec", then the entry count | The heading names the list; the count says how long it is. Apple writes the count in words, not as a badge. |
+| Event row | Left rule, title, venue, Class chat / Remind me buttons | Left colour bar, type chip, title, pin + place, time right-aligned | Left colour bar, title, then time · place · department · who posted it | The bar and the legend carry the type; a chip on every row adds a second colour system. The poster is added because the brief asks who posted it. |
+| Duplicate place | — | — | Joined meta is de-duplicated | The fixture showed "Block C Laboratory — Environmental Management · Environmental Management". A place named once must not repeat. |
+| Event detail | Class chat as the detail | Nothing beyond the row | None exists in the app; recorded as a finding, not invented | Do not invent a page. The row's actions (RSVP, .ics, edit) are the detail for now. |
+| Create / edit | — | — | Existing "Add to schedule" glass sheet kept | The sheet already has the scope switch, type chips and the form; this piece fixes no fault in it. |
+| Error | — | — | Calendar shows only calendar-scoped errors | 1280 light showed "Could not load schedule — permission denied for table confessions". The workspace error was shared by every screen; the calendar now receives its own scope. |
+| 200% text | — | — | Grid numerals cap at 18px; the day list scales in full | Seven 44px cells are wider than a 320px phone, so 2x numerals collided and the selected circle left the card. A month grid is a spatial control; Apple keeps its numerals compact. The list, heading and sheet still scale. |
+| Legend | — | — | Moved above the day heading, under the grid | Between the heading and the list it read as part of the day. A key belongs to the grid it explains. |
+
+### Fixed in this piece
+
+- Calendar error scope: the confessions error no longer appears on the month.
+- Month grid at 200%: numerals capped, cells fit their column, nothing leaves
+  the card.
+- Event row meta: de-duplicated, and the poster's name added for department
+  entries.
+- Legend moved above "Today / 17 Dec".
+
+### Findings
+
+- No event detail page exists. A row is the whole record: title, time, place,
+  department, poster, RSVP, .ics export, and edit for the poster. No page was
+  invented.
+- Staging has no entries for this account in December, so the month shows
+  "0 entries" and the day card. Rows, the day list, the empty state and the
+  error state were seen on the seeded fixture at
+  `tests/fixtures/timetable.html?calendar`, `?calendar&empty` and
+  `?calendar&error`.
+- The QA account can post department entries only with an admin role; the
+  create sheet was opened and seen, but a save was not made on staging.
+
+### Screenshots
+
+`docs/design/shots/piece15/`: `final-*` (staging month at 320 and 1280, both
+themes), `fixed-ax-*` (200% month after the fix), `day17-*` (a day with
+entries), `sheet-*` (Add to schedule), `fx-events-*`, `fx-empty-*`,
+`fx-error-*` (seeded fixture) and `atlas-weekstrip-b27.png` for the comparison.
+
+### Unseen
+
+The timetable (Mon–Fri) screen this turn, the 768 staging month after the
+fixes, edit of an existing department entry (needs a poster role), a real
+server error on the calendar, and the loading skeleton of the month. All shots
+use the fallback font.

@@ -2635,3 +2635,19 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 .gx-tabbar {
   position: absolute;
 }
+
+/* The month grid is a 7-column spatial control: 7 × 44px is wider than a
+   320px phone, so scaling the numerals to 2x made the row collide. The grid
+   keeps its 44px cells and caps only its numerals, while the day list below
+   scales in full. */
+:root[data-text-scale='xl'] .gx-cal-day,
+:root[data-text-scale='ax1'] .gx-cal-day,
+:root[data-text-scale='ax2'] .gx-cal-day,
+:root[data-text-scale='ax3'] .gx-cal-day,
+:root[data-text-scale='ax4'] .gx-cal-day,
+:root[data-text-scale='ax5'] .gx-cal-day {
+  /* The app's text-scale rule multiplies this value by --ts, so 9px renders
+     as 18px at 2x. The numeral is capped; the day list below still scales. */
+  font-size: 9px;
+  width: 100%;
+}
