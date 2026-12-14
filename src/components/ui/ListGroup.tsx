@@ -116,7 +116,10 @@ export function ListRow({
   const sepLeft = leading ? '72px' : icon ? (rich ? '72px' : '58px') : '16px';
   const body = (
     <>
-      {leading ?? (icon && <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} />)}
+      {leading ??
+        (icon && (
+          <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} className="gx-row-leading" />
+        ))}
       <span className="min-w-0 flex-1">
         <span
           className={`gx-row-title block ${wrap ? 'whitespace-normal break-words' : 'truncate'} text-[16px] leading-snug ${

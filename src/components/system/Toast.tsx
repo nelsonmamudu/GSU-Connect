@@ -100,7 +100,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 data-tone={item.tone}
                 className="ds-toast pointer-events-auto"
                 style={{
-                  animation: shouldReduceMotion() ? undefined : 'sheet-rise 220ms var(--ds-ease-out) both',
+                  animation: shouldReduceMotion() ? undefined : 'sheet-rise var(--gx-d-sheet) var(--gx-ease-out) both',
                 }}
               >
                 <Icon className={`h-[18px] w-[18px] shrink-0 ${tones[item.tone]}`} />

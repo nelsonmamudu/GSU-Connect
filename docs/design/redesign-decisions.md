@@ -1062,3 +1062,64 @@ The Appearance theme change is real but the dark shots only cover Me and the
 delete dialog. Not seen: saving the profile (success or error), a long name on
 the real account, the Help page's content below the fold at 1280, and the
 Notifications permission prompt.
+
+## Piece 19 — Motion
+
+Atlas: Refined Me and Create p1190, settled forms p2906, Original B dark p1605,
+plus the master brief section 5.
+
+### One ladder, used everywhere
+
+`--gx-d-press` 100ms, `--gx-d-short` 160ms, `--gx-d-sheet` 260ms,
+`--gx-d-page` 240ms. Easing is `--gx-ease` for anything that grows or changes,
+`--gx-ease-out` for a pushed page. No component may use a number outside this
+ladder.
+
+| Surface | Before | Now |
+| --- | --- | --- |
+| Press on a row, card, chip, icon button | 180ms | 100ms transform, 160ms colour |
+| Sheet open and close (Glass) | 450ms in, 300ms out, 340ms bounce back | 260ms in (ease-out), 260ms out, 160ms settle back, no overshoot |
+| Sheet drag | Tracks the finger, settles from where it is | Kept; settle timeout now 160ms + 40ms |
+| Segmented control thumb | 300ms with 1.2 overshoot | 260ms, no overshoot |
+| Pushed page | 420ms | 240ms |
+| Page fade | 200 / 300ms in two places | 240ms both |
+| Scrim | 160ms | 160ms (unchanged, already short) |
+| Tab bar slide, thumb, Create button | 350ms with 1.15 overshoot | 240ms, no overshoot |
+| List entrance (`.neo-stagger`) | 260ms with 40–200ms stagger | 240ms, no stagger |
+| Legacy `.anim-pop` | 380ms with 1.56 overshoot | 260ms, no overshoot |
+| Toast | 220ms with a stray `--ds-ease-out` | 260ms, same easing as sheets |
+| Pull to refresh | 300ms | 240ms |
+
+Reduced motion was already honoured by a global `prefers-reduced-motion` block
+and by `data-reduce-motion`. It still applies: every duration collapses to
+0.01ms and press transforms are removed.
+
+### Per screen
+
+- Campus (home, notices, calendar, library): rows and cards use the 100ms
+  press; no per-screen timing. Nothing added.
+- Chats (room, composer, attach sheet, message actions): the sheet ladder now
+  applies to every attach and action sheet; the composer keeps its own drag.
+- Explore (root, Market, Rides, Search, profile): pressed state from the shared
+  class. Search field focus uses the short duration only.
+- Pulse (feed, compose sheets, poll, confession, comments): compose sheet opens
+  at 260ms (measured fully open at 110ms after the click in this build), closes
+  at 260ms, and takes over a drag mid-flight without a jump.
+- Create: same sheet ladder.
+- Me and settings: rows press at 100ms; page push 240ms; tab bar 240ms.
+  Segmented text-size control no longer overshoots.
+- Profile and Edit profile: sheet ladder and press ladder only.
+
+### Row titles at 200%
+
+The defect from piece 18 is fixed. At large text the row icon moves above the
+title, the title gets the full row width, and the trailing value sits on its
+own line. "Appearance" and "Notifications" no longer break on their last
+letter. Seen at 320, 768 and 1280, light and dark, on Me and Appearance.
+
+### Still wrong
+
+- The Appearance theme cards overflow 320px at 200% (the third card is cut).
+  The fixtures show it; it is a layout limit at that width, not a motion bug.
+- A row press is a 2.5% scale. On a full-width row it is hard to see in a
+  screenshot; it is visible on a device.

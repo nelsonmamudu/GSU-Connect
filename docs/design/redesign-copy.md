@@ -133,3 +133,7 @@ No new sentence copy was added.
 - Section labels: "PREFERENCES / PRIVACY & SAFETY / YOUR CONTENT / SUPPORT"
   → sentence case.
 - Appearance: "Adjusts floating navigation bars, sheets and controls." removed.
+
+## Piece 19 — Motion
+
+No words changed.

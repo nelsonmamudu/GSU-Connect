@@ -55,7 +55,7 @@ export const PullToRefreshIndicator: React.FC<PullToRefreshIndicatorProps> = ({
       aria-hidden={!visible}
       data-testid="pull-to-refresh-gap"
       className={`relative flex w-full flex-none items-start justify-center overflow-hidden motion-reduce:transition-none ${
-        settling ? 'transition-[height] duration-300 ease-out' : ''
+        settling ? 'transition-[height] duration-[var(--gx-d-page)] ease-out' : ''
       }`}
       // The cap is enforced by rubberBand; clamped again so a stray value can
       // never push the feed off screen.
