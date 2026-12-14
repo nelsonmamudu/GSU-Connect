@@ -345,7 +345,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           onClick={openConnectCard}
           aria-label="Open My connect card"
           className="gx-press relative block w-full overflow-hidden rounded-[28px] p-5 text-left text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
-          style={{ background: 'linear-gradient(150deg, #12694A, var(--brand-deep) 70%)' }}
+          style={{ background: 'linear-gradient(150deg, #0F6248, var(--brand-deep) 70%)' }}
         >
           <span
             aria-hidden="true"
@@ -371,15 +371,15 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
                 fallbackClassName="bg-white/15 text-white"
               />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[20px] font-bold leading-tight">
+                <span className="block break-words text-[20px] font-bold leading-tight">
                   {currentUser.fullName}
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] text-white/80">
+                <span className="mt-0.5 block text-[13px] break-words text-white/90">
                   {[currentUser.department, levelLabel].filter(Boolean).join(' · ')}
                 </span>
               </span>
             </span>
-            <span className="mt-4 block font-mono text-[15px] tracking-[0.14em] text-white/90">
+            <span className="mt-4 block pr-[56px] font-mono text-[15px] tracking-[0.14em] text-white/90">
               {currentUser.idNumber}
             </span>
           </span>

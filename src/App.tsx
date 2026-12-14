@@ -2649,7 +2649,7 @@ function MainApp() {
           </div>
         )}
 
-          <main className="flex w-full flex-1 flex-col bg-transparent">
+          <main className="gx-dock-clear flex w-full flex-1 flex-col bg-transparent">
           {currentUser.accountType === 'staff' && !inChatThread && (
             <div className={viewPadding}>
               <React.Suspense fallback={<ShellSkeleton label="Loading verification requests…" rows={3} />}>

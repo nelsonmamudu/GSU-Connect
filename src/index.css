@@ -2742,3 +2742,37 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   flex-basis: 100%;
   margin-bottom: 6px;
 }
+
+
+/* One number for the floating dock clearance. Height of the dock (66px),
+   its bottom offset (22px, or the home-bar inset if larger), and a 20px gap.
+   Screens must not invent their own bottom padding. */
+:root {
+  --gx-dock-h: 66px;
+  --gx-dock-gap: 20px;
+  --gx-dock-clear: calc(var(--gx-dock-h) + max(22px, env(safe-area-inset-bottom, 0px)) + var(--gx-dock-gap));
+}
+
+@media (min-width: 1000px) {
+  :root { --gx-dock-clear: var(--gx-dock-gap); }
+}
+
+.gx-dock-clear {
+  padding-bottom: var(--gx-dock-clear);
+}
+
+
+/* At large text a list row title wraps instead of ending in an ellipsis.
+   A truncated name is a lost name, and the row has the height for it. */
+:root[data-text-scale='xl'] .gx-row-title,
+:root[data-text-scale='ax1'] .gx-row-title,
+:root[data-text-scale='ax2'] .gx-row-title,
+:root[data-text-scale='ax3'] .gx-row-title,
+:root[data-text-scale='ax4'] .gx-row-title,
+:root[data-text-scale='ax5'] .gx-row-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}

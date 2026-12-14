@@ -140,4 +140,6 @@ No words changed.
 
 ## Piece 20 — Accessibility and dark appearance
 
+## Piece 21 — Dock clearance, large text, member card
+
 No words changed.
