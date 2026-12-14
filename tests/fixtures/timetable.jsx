@@ -5,6 +5,7 @@ import '../../src/index.css';
 import {CalendarView} from '../../src/components/CalendarView';
 import {fetchPersonalScheduleEvents} from '../../src/services/campusPhase4';
 const params=new URLSearchParams(location.search);
+if(params.has('dark')) document.documentElement.classList.add('dark');
 const me={uid:'u-me',fullName:'Amina Bello Musa',role:params.has('admin')?'founder':params.has('staff')?'lecturer':'student',status:'approved',level:'200',department:'Environmental Management',faculty:'Science',blockedUsers:[]};
 const base={description:'Bring a lab coat.',eventType:'campus_event',date:'2026-12-10',startTime:'09:00',endTime:'11:00',venue:'Block C Laboratory — Environmental Management',courseCode:'ENV 203',department:me.department,level:'200',authorId:'u-me',authorName:'Dr. Grace Mshelia',authorRole:'lecturer'};
 const events=[{...base,id:'class-1',title:'Practical fieldwork and laboratory preparation'},{...base,id:'class-future',title:'Next week tutorial',date:'2026-12-17',startTime:'12:00',endTime:'13:00'},{...base,id:'other-author',title:'Wednesday lecture',date:'2026-12-09',authorId:'u-other',startTime:'14:00',endTime:'16:00'}];

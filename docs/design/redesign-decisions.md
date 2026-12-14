@@ -855,3 +855,76 @@ The timetable (Mon–Fri) screen this turn, the 768 staging month after the
 fixes, edit of an existing department entry (needs a poster role), a real
 server error on the calendar, and the loading skeleton of the month. All shots
 use the fallback font.
+
+## Piece 16 — the resources area (Library)
+
+Atlas pointers: Refined Campus pages 125–131 (Library rows, empty state,
+preview sheet, saved-offline toast), Refined record-specific pages from 2130,
+Original B page 55 and the dark chapter at 1605.
+
+### What was compared
+
+| Element | Refined | Original B | Choice here | Why (what Apple would do) |
+| --- | --- | --- | --- | --- |
+| Library form | Course folder tiles, then compact rows (type tile, title, "CODE · size · downloads", download at right) | Similar row list | Keep the card per material, with the atlas row inside it | A row cannot hold the poster, the review state and the three offline actions this app keeps. Apple's Files uses rows, but a shared-material feed must show who shared it. Recorded overrule. |
+| Course folders | Rainbow tiles with the code and file count | — | Keep, but the tile grows with the text and hides its decorative icon at 2× | The code is the label; a fixed 120px tile cut it to "203" at 200%. Apple lets a tile grow with its label. |
+| Category chips | Chips: All, Past questions, Handouts… | — | Keep; wrap at 640 and up | A cut chip at the right edge of a desktop row looked broken; a phone keeps the scroll and the peek. |
+| Search | "Search by title or course code" | — | "Search materials" | The atlas label is 30 characters and was cut to "Search course code or titl" at 320. Apple shortens a placeholder before it truncates. |
+| Row content | Type, title, code, size, downloads | — | Type tile, file name, size, downloads, then preview / offline / download | The atlas has one download action; this app also previews and saves offline, so all three stay, and they wrap rather than shrink. |
+| Poster | Not shown | — | "Uploaded by … · time · role" on one wrapping line | Provenance is part of a shared file, and the time was an orphan on its own line at 320. Apple keeps actor and time in one line. |
+| Title | 16–17px semibold | — | 16px, 17px from 640 | Matches the atlas row title and the app's card titles. |
+| Empty state | "No files found", "Try another course code, or share one you have.", "Share a file" | — | "No files here yet", "Share past questions, a handout or a lab manual for your department.", "Share a file" | Same shape as the atlas: a plain title, one line of help, one action. |
+| Status line | None | — | "Showing 4 of 5 files", only when files exist | The atlas has no count. The count stays because the filters hide review-queue files, but it no longer repeats the empty state. |
+| Upload sheet | The atlas has no upload sheet | — | Keep the existing sheet; "Who can see it" replaces "Scope tier" | "Scope tier" is permission jargon. Apple names the outcome ("Who can see it"), not the system concept. |
+| Preview | Sheet with the file name, preview area, Save offline and Share | — | Existing preview modal kept | It matches the atlas: name in the header, preview body, download action. |
+| Error / loading | — | — | No own state: the shell banner carries a workspace error, and the list keeps its last rows | A screen inside a tab must not invent a second error surface. Recorded gap: the library has no skeleton and no own retry. |
+
+### Fixed in this piece
+
+- 200%: `min-w-[13rem]` became 416px and pushed the page past 320; the file
+  identity column now shrinks on a phone. The action group takes its own row.
+- 200%: the type tile's three letters overflowed its 48px tile; the label is
+  capped at 12px, like the calendar numerals.
+- 200%: long file names were cut to "environmental-not…"; they now wrap to two
+  lines.
+- 200%: course codes were cut to "203" and the folder icon sat on the letters.
+- Card title 14 → 16/17px; the poster, time and role sit on one line.
+- Eyebrow, department and faculty lines wrap at large text instead of clipping.
+- Copy: "Attach File (…)" → "File (PDF, image or notes · max 10.00 MB)";
+  "Scope tier" → "Who can see it"; empty state as above.
+
+### Calendar closers
+
+- Timetable (Mon–Fri): seen at 320 and 1280 in both themes on the fixture, and
+  at 768 on staging. The stray line "Tap + to add a personal class or study
+  block." that sat under the day list is removed; it described the ＋ button.
+- Date field: `lang="en-GB"` was added to the date input. Chromium still shows
+  `12/14/2026`; the native control takes its format from the browser locale and
+  the attribute does not change it. Defect recorded; the field still works.
+- Real error: the calendar events REST call was aborted in the browser while
+  signed in. The month rendered with "0 entries" and no banner. The app does not
+  surface that failure, so the real error state is unseen. A silent empty month
+  is a defect, not fixed here (it needs a data-path change).
+
+### Findings
+
+- Staging Library is empty for this account ("No files here yet"), so rows,
+  long names, no-extension files, pending review, the sheet and preview come
+  from the existing `tests/fixtures/campus-tools.html` pattern, extended with
+  `?tool=library&many` and a `&dark` flag. Fixtures now set the dark class when
+  asked; before this, fixture "dark" shots were light.
+- No event detail page and no separate resource page exist. Opening a file is
+  the preview modal; download and offline save are actions on the row.
+- The library has no loading skeleton and no error card of its own.
+
+### Screenshots
+
+`docs/design/shots/piece16/`: `lib-*` at 320/768/1280 in both themes, `lib-ax-*`
+at 200%, `empty-*`, `sheet-*`, `preview-*`, `tt-*` (timetable at 320/1280),
+`tt-stage-768-light`, and `cal-abort-*`.
+
+### Unseen
+
+A real staging library row, the delete confirmation, the offline-save flow end
+to end, and the library inside the app shell at 320 (the fixture header differs
+from the shell header). All shots use the fallback font.

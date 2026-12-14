@@ -103,3 +103,19 @@ No new sentence copy was added.
 - Event meta: time, place, department, poster joined by " · " with repeats
   removed; place falls back to "Venue TBA".
 - Count: "0 entries", "1 entry", "2 entries".
+
+## Piece 16 — Library
+
+- Search placeholder: "Search course code or title" → "Search materials".
+- Empty: "No academic materials uploaded yet" → "No files here yet"; body
+  "Be the first to upload…" → "Share past questions, a handout or a lab manual
+  for your department."; action "Upload First Material" → "Share a file".
+- No results: "Try adjusting your faculty, department, level, or course code
+  search." → "Try another course code, or clear a filter."
+- Offline empty: "Tap Save offline on any past question…" → "Save a file
+  offline to keep it on this phone and read it with no internet."
+- Status: "Showing 1 of 2 study materials" → "Showing 1 of 2 files"; hidden
+  when nothing is shared.
+- Upload sheet: "Attach File (PDF, Handout, Notes, Image — max …)" → "File (PDF,
+  image or notes · max …)"; "Scope tier" → "Who can see it".
+- Calendar: "Tap + to add a personal class or study block." removed.
