@@ -791,3 +791,9 @@ The create notice sheet (it needs a role that can post, which staging does not
 give this account), the loading skeleton of the board, the error banner with a
 real failure, and a notice with a photo attachment. All shots use the fallback
 font.
+
+## Piece 15 — the calendar (work log)
+
+Pages: the month grid, the selected day list, the event row and detail, create
+and edit, and the loading, empty, error and 200% states. Decisions follow once
+each page has been compared and seen.
