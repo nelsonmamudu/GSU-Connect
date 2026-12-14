@@ -119,7 +119,7 @@ export function ListRow({
       {leading ?? (icon && <IconTile icon={icon} tone={tone} size={rich ? 'lg' : 'sm'} />)}
       <span className="min-w-0 flex-1">
         <span
-          className={`block ${wrap ? 'whitespace-normal break-words' : 'truncate'} text-[16px] leading-snug ${
+          className={`gx-row-title block ${wrap ? 'whitespace-normal break-words' : 'truncate'} text-[16px] leading-snug ${
             destructive ? 'font-medium text-coral-ink' : 'font-medium text-ink'
           }`}
         >
@@ -132,7 +132,7 @@ export function ListRow({
         )}
       </span>
       {value !== undefined && value !== null && (
-        <span className="shrink-0 truncate text-[15px] tabular-nums text-ink-3">{value}</span>
+        <span className="gx-row-value max-w-[45%] shrink-0 text-right text-[15px] tabular-nums text-ink-3">{value}</span>
       )}
       {trailing}
       {chevron && interactive && (
