@@ -116,7 +116,7 @@ test('Final §4 chrome: ≥1000px rail, shared [contextual][bell] capsule, tint 
   assert.match(tabs, /h-\[66px\]/);
   assert.match(tabs, /min-\[1000px\]:hidden/);
   assert.match(tabs, /bg-tint-bg shadow-\[inset_0_0_0_0\.5px_var\(--glass-edge\)\]/);
-  assert.match(tabs, /bg-\[#ff3b30\]/, 'Chats tab unread count stays a RED system badge (Rule 11)');
+  assert.match(tabs, /bg-\[var\(--red-badge\)\]/, 'Chats tab unread count stays a RED system badge (Rule 11)');
 
   const app = read('src/App.tsx');
   assert.match(app, /aria-label="Search people and campus"\s+className="gx-press grid h-11 w-11/);
