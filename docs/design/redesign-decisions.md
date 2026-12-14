@@ -726,3 +726,9 @@ Search results with more than one group (People, Notices, Posts, Library) at
 and at 320 during an earlier pass, not re-shot here; the keyboard-open state;
 Market and Rides below the fold at 200%. All shots use the fallback font, since
 this machine has none of the project's faces installed.
+
+## Piece 14 — the notice board (work log)
+
+Pages: the board, pinned notices, notice detail, create and edit, replies, the
+filter row, and the empty, loading and error states. Decisions follow once each
+page has been compared and seen.
