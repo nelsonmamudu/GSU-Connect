@@ -65,3 +65,19 @@ No new sentence copy was added.
   without a clipped word.
 - Search field: `Name, department or course code` stays from 360px up; below
   360px it reads `Search`, and at 200% text it reads `Search` as well.
+
+## Piece 13 — Explore one tap deeper
+
+- `Campus Market — coming soon` + `Not available in this release` → `Market opens soon`
+  with `Books, calculators and lab coats, sold by verified GSU students. You meet
+  on campus and pay after you inspect.`
+- `Rides & errands — coming soon` + the second card → `Rides open soon` with
+  `Share a ride into town or ask a coursemate for an errand. Agree the fare
+  before you leave.`
+- `Browse people instead` → `Browse people`.
+- Search placeholder `People, notices, posts, courses` → `Name, post or course`.
+- Removed `Trending on campus` / `Trending searches aren’t available in this
+  release.` and the footer that explained which sources are searched.
+- Result headers `PEOPLE`, `NOTICES`, `POSTS`, `LIBRARY` → `People`, `Notices`,
+  `Posts`, `Library`.
+- `Contact Info` → `Contact info`.

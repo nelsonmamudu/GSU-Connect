@@ -211,7 +211,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   };
 
   return (
-    <div className="pb-10">
+    <div className="pb-32 min-[1000px]:pb-10">
       {/* Final `nobar` search header: 42px back circle + glass field */}
       <div className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
         <div className="glass-bar">
@@ -238,7 +238,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                 maxLength={200}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="People, notices, posts, courses"
+                placeholder="Name, post or course"
                 aria-label="Search campus"
                 onKeyDown={(e) => {
                   // Recents should reflect what a student actually looked for,
@@ -246,7 +246,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                   if (e.key === 'Enter' && query.trim().length >= 2) remember(query);
                 }}
                 autoComplete="off"
-                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
+                className="h-full w-0 min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
@@ -312,7 +312,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
               </section>
             )}
 
-            <section aria-label="Trending on campus"><h2 className="mb-2 px-1 text-[20px] font-bold text-ink">Trending on campus</h2><p className="px-1 text-[13px] text-ink-2">Trending searches aren’t available in this release.</p></section>
+
           </>
         ) : !hasResults ? (
           directoryPending || directoryFailed ? null : <StateBlock
@@ -326,7 +326,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
           <>
             {people.length > 0 && (
               <section aria-label="People results" className="space-y-2">
-                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">People</h2>
+                <h2 className="px-1 text-[14px] font-semibold text-ink-2">People</h2>
                 <ListGroup plain>
                   {people.map((u) => (
                     <ListRow
@@ -360,7 +360,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {notices.length > 0 && (
               <section aria-label="Notice results" className="space-y-2">
-                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Notices</h2>
+                <h2 className="px-1 text-[14px] font-semibold text-ink-2">Notices</h2>
                 <ListGroup>
                   {notices.map((n) => (
                     <ListRow
@@ -380,7 +380,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {posts.length > 0 && (
               <section aria-label="Post results" className="space-y-2">
-                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Posts</h2>
+                <h2 className="px-1 text-[14px] font-semibold text-ink-2">Posts</h2>
                 <ListGroup plain>
                   {posts.map((p) => (
                     <ListRow
@@ -407,7 +407,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
 
             {files.length > 0 && (
               <section aria-label="Library results" className="space-y-2">
-                <h2 className="px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">Library</h2>
+                <h2 className="px-1 text-[14px] font-semibold text-ink-2">Library</h2>
                 <ListGroup>
                   {files.map((f) => (
                     <ListRow
@@ -432,7 +432,6 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         )}
       </div>
 
-      {q && <p className="mx-auto mt-5 max-w-[720px] px-5 text-[13px] leading-snug text-ink-2">Names are also searched in the campus directory. Other matches use loaded people, notices, posts and files; more may be available in their own sections.</p>}
       <FilePreviewModal file={previewResource ? {fileName: previewResource.fileName || previewResource.title, mimeType: previewResource.mimeType, dataUrl: previewResource.fileData, subtitle: [previewResource.courseCode, previewResource.category].filter(Boolean).join(' · ')} : null} onClose={() => setPreviewResource(null)} />
       {selectedUser && (
         <UserProfileModal

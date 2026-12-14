@@ -255,12 +255,12 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet bg-surface/90 sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay"
       >
         {/* Top Bar */}
         <div className="glass-bar sticky top-0 z-10 flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-sm font-bold text-ink">
-            Contact Info
+            Contact info
           </h2>
           <button
             type="button"
@@ -290,8 +290,8 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
               <span
                 title={online ? 'Online' : 'Offline'}
                 aria-label={online ? 'Online' : 'Offline'}
-                className={`absolute -bottom-1 -right-1 box-border h-4 w-4 rounded-full ring-3 ring-surface ${
-                  online ? 'bg-brand' : 'border-2 border-ink-3 bg-surface'
+                className={`absolute -bottom-0.5 -right-0.5 box-border h-4 w-4 rounded-full ${
+                  online ? 'bg-brand ring-3 ring-surface' : 'bg-ink-3 ring-2 ring-surface'
                 }`}
               />
             </div>
@@ -359,7 +359,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
                 className={`min-h-[60px] px-2 py-2.5 rounded-2xl border flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                   iBlocked
                     ? 'bg-brand hover:bg-brand-strong border-brand text-on-brand'
-                    : 'bg-danger-bg dark:bg-danger-bg/40 hover:bg-danger-line hover:bg-danger-bg/70 border-danger-line/70 dark:border-danger/70 text-danger'
+                    : 'bg-transparent hover:bg-danger-bg/60 border-danger-line/60 dark:border-danger/50 text-danger'
                 }`}
               >
                 {iBlocked ? <UserCheck className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
@@ -396,32 +396,28 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
 
           {/* Academic Details */}
           <div className="rounded-2xl bg-sunken border border-line divide-y divide-line/70">
-            <div className="px-4 py-3 flex items-center gap-3">
-              <Building2 className="w-4 h-4 text-brand shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[12px] font-medium text-ink-muted">
-                  {targetUser.accountType === 'staff' ? 'Department / Office' : 'Department'}
-                </p>
-                <p className="text-sm font-semibold text-ink break-words">
-                  {targetUser.department}
-                </p>
-              </div>
+            <div className="px-4 py-3">
+              <p className="flex items-center gap-2 text-[12px] font-medium text-ink-muted">
+                <Building2 className="h-4 w-4 shrink-0 text-brand" />
+                {targetUser.accountType === 'staff' ? 'Department / Office' : 'Department'}
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-ink break-words">
+                {targetUser.department}
+              </p>
             </div>
 
-            <div className="px-4 py-3 flex items-center gap-3">
-              <GraduationCap className="w-4 h-4 text-brand shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[12px] font-medium text-ink-muted">
-                  {targetUser.accountType === 'staff' ? 'Academic Standing' : 'Level'}
-                </p>
-                <p className="text-sm font-semibold text-ink">
-                  {targetUser.is_alumni
-                    ? 'Alumni'
-                    : targetUser.level === 'Staff'
-                      ? 'University Staff'
-                      : formatLevelLabel(targetUser.level)}
-                </p>
-              </div>
+            <div className="px-4 py-3">
+              <p className="flex items-center gap-2 text-[12px] font-medium text-ink-muted">
+                <GraduationCap className="h-4 w-4 shrink-0 text-brand" />
+                {targetUser.accountType === 'staff' ? 'Academic Standing' : 'Level'}
+              </p>
+              <p className="mt-0.5 text-sm font-semibold text-ink">
+                {targetUser.is_alumni
+                  ? 'Alumni'
+                  : targetUser.level === 'Staff'
+                    ? 'University Staff'
+                    : formatLevelLabel(targetUser.level)}
+              </p>
             </div>
 
             {(targetUser.studyCourses?.length ?? 0) > 0 && (

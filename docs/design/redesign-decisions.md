@@ -656,3 +656,73 @@ The Markets and Rides segment contents, the search screen behind the field, the
 profile that the rail card opens, and the root in a real browser with the
 project's own font: these shots render with the fallback font because the
 sandbox has none of the project's faces installed.
+
+## Piece 13 — Explore one tap deeper
+
+Compared: Original A p1642 (Market inside Explore: Sell something, filter chips,
+two-column listing cards), A p1668 and p1670 (more Market), Original B p1986
+(listing sheet: verified seller, "Message seller", "Meet on campus. Pay after
+you inspect.") and p1792 (market list); Refined p1974 (Search: recent and
+trending) and p3102/3105 (Market and Rides settled forms). The atlases show a
+live Market and Rides. This release ships neither (LAUNCH_SCOPE keeps their
+queries unmounted), so the screen states are the honest version.
+
+- **Market and Rides had three "coming soon" labels.** An empty state said
+  "Campus Market — coming soon", then a card repeated "Coming soon / Not
+  available in this release" over a headline written for a live market. Now
+  there is one state: "Market opens soon" (or "Rides open soon"), one line that
+  says what the thing is, and one 44px action, "Browse people". Why: the
+  atlases' market copy only works when listings exist; a second card that
+  repeats the first is noise. Apple gives an unavailable tab one statement and
+  one way forward.
+- **The tab bar now stays on the pushed Search page.** It was hidden by
+  `hideMobileTabBar`. iOS keeps the tab bar across a push inside a tab, and Back
+  returns Explore with the bar in the same place. Content gets bottom padding
+  for the dock.
+- **The dock grew to full width and the Create button covered Explore.** The
+  unlayered `.glass { position: relative }` rule beat the dock's `absolute`
+  utility, so `left/right` did nothing and the dock ran under the Create
+  button. One rule restores the dock's own column: 220px wide at 320, 460px at
+  768, and Explore is fully visible beside Create.
+- **Search emptied its own page with labels that said nothing.** "Trending on
+  campus / Trending searches aren't available in this release" was a heading
+  whose only content was that it had no content; it is gone until there is
+  data. The footer that explained which sources are searched is gone too. A
+  first-use search page now shows Recent and "No recent searches", and nothing
+  else.
+- **The search placeholder was cut mid-word.** "People, notices, posts,
+  courses" is 254px in a 186px field, so it ended at "…posts, c". It now reads
+  "Name, post or course", which fits whole.
+- **Result group labels were eyebrows.** UPPERCASE 13px labels above each group
+  ("PEOPLE", "NOTICES") became sentence case at 14px semibold, the grouped-list
+  header Apple uses.
+- **The profile sheet whispered the page through it.** The sheet at 1280 showed
+  the large "Study buddies" heading behind the detail card as competing text.
+  The fill is now 90% surface; the blur still bends the light, but text behind
+  no longer reads as page text. "Contact Info" became "Contact info".
+- **The offline dot read as an unloaded image.** A hollow ring with a white
+  centre looked like a broken avatar. It is now a solid muted dot on the
+  avatar's corner.
+- **Block shouted as loud as Message.** Both were 60px pastel cards. Message
+  keeps the filled brand card; Block is the same 60px target with a red outline
+  and no fill, so the destructive action is clear but not the first thing the
+  eye lands on.
+- **The department split inside the word at 200%.** The value sat beside a 16px
+  icon and a 12px gap, leaving 224px for a 225px word, so "Environmental"
+  broke. The icon moved up to the label line; the value now has the full card
+  width and wraps as "Environmental / Science".
+
+### Screenshots
+
+`docs/design/shots/piece13/`: `market`, `rides`, `search`, `search-results`,
+`search-none`, `search-back`, `profile` at 320, 768 and 1280 in light and dark;
+`ax-market`, `ax-search`, `ax-profile` at 320 in both themes; `bar-320` and
+`bar-768` show the dock with Explore clear of Create.
+
+### Unseen
+
+Search results with more than one group (People, Notices, Posts, Library) at
+1280; the search loading and directory-failure states were seen only in code
+and at 320 during an earlier pass, not re-shot here; the keyboard-open state;
+Market and Rides below the fold at 200%. All shots use the fallback font, since
+this machine has none of the project's faces installed.

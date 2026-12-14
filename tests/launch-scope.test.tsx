@@ -118,7 +118,8 @@ test('Explore keeps Market and Rides visible as Coming soon without mounting def
   assert.match(explore, /key: 'people', label: 'People'/);
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
-  assert.match(explore, /Coming soon/);
+  assert.match(explore, /Market opens soon/);
+  assert.match(explore, /Rides open soon/);
   assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
   assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);

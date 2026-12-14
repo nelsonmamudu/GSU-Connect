@@ -2627,3 +2627,11 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   .gx-search-long { display: none; }
   .gx-search-short { display: inline; }
 }
+
+/* The dock is positioned absolutely (left 14, right 86) so the Create button
+   has its own column. `.glass` sets `position: relative` for the bend layers,
+   and that unlayered rule beat the utility, so the dock grew the full width
+   and the Create button covered the Explore tab. */
+.gx-tabbar {
+  position: absolute;
+}

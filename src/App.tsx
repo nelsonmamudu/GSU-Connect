@@ -2025,7 +2025,7 @@ function MainApp() {
      the tab bar on a push and brings it back on pop, so the bar never covers
      the rows of the info page. */
   const hideMobileTabBar =
-    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'search' || activeTab === 'new-group';
+    inChatThread || adminOpen || activeTab === 'post' || activeTab === 'new-group';
 
   /*
    * Where the recovery prompt is allowed to appear.
