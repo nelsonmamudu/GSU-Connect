@@ -89,7 +89,7 @@ export function TabGlide({
         left: `${inset}px`,
         width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
         transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
-        transition: reduce ? 'none' : 'transform 500ms cubic-bezier(0.32, 1.28, 0.5, 1)',
+        transition: reduce ? 'none' : 'transform var(--gx-d-page) var(--gx-ease)',
       }}
     >
       <span className={pop ? 'gx-glide-pop block h-full w-full rounded-full' : 'block h-full w-full'} />
@@ -279,7 +279,7 @@ export function GlassSheet({
     }
     setSettlingBack(true);
     setDragY(0);
-    window.setTimeout(() => setSettlingBack(false), 350);
+    window.setTimeout(() => setSettlingBack(false), 200);
   };
 
   if (!mounted) return null;
@@ -330,10 +330,10 @@ export function GlassSheet({
             : reduce
               ? 'opacity 150ms ease-out'
               : settlingBack
-                ? 'transform 340ms cubic-bezier(0.22, 1.28, 0.36, 1)'
+                ? 'transform var(--gx-d-short) var(--gx-ease)'
                 : shown
-                  ? 'transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1)'
-                  : 'transform 300ms cubic-bezier(0.4, 0, 1, 1)',
+                  ? 'transform var(--gx-d-sheet) var(--gx-ease-out)'
+                  : 'transform var(--gx-d-sheet) cubic-bezier(0.4, 0, 1, 1)',
         }}
       >
         <div
@@ -461,7 +461,7 @@ export function GlassSegmented<T extends string>({
             width: rect.width,
             transition: reduce
               ? 'none'
-              : 'left 300ms cubic-bezier(0.3, 1.2, 0.5, 1), width 300ms cubic-bezier(0.3, 1.2, 0.5, 1)',
+              : 'left var(--gx-d-sheet) var(--gx-ease), width var(--gx-d-sheet) var(--gx-ease)',
           }}
         />
       )}

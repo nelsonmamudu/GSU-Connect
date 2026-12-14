@@ -129,7 +129,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
   await page.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
 
-  // Converse first: without data-reduce-motion="true", .gx-press has its normal duration (~180ms).
+  // Converse first: without data-reduce-motion="true", .gx-press has its normal duration (~100ms).
   const normalPressMs = await page.evaluate(() => {
     document.documentElement.removeAttribute('data-reduce-motion');
     const el = document.querySelector('.gx-press');

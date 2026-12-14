@@ -79,7 +79,7 @@ test('Segmented & sheet: Original A 12px track, 10px thumb, full-width centred g
   const glass = read('src/components/ui/Glass.tsx');
   const segMarkup = glass.match(/className=\{`gx-seg relative \$\{className\}`\}/);
   assert.ok(segMarkup, 'segmented track must not carry a blurred glass class');
-  assert.match(glass, /left 300ms cubic-bezier\(0\.3, 1\.2, 0\.5, 1\)/);
+  assert.match(glass, /left var\(--gx-d-sheet\) var\(--gx-ease\)/);
   assert.match(glass, /state\.travelled > 110/);
   assert.doesNotMatch(glass, /state\.travelled > 170/);
 

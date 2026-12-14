@@ -79,7 +79,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       aria-hidden={hidden || undefined}
       // `inert` removes every tab stop while slid off-screen.
       inert={hidden}
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transition-[transform,opacity] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] min-[1000px]:hidden ${
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 transition-[transform,opacity] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] min-[1000px]:hidden ${
         hidden ? 'translate-y-[130px] opacity-0' : 'translate-y-0 opacity-100'
       }`}
     >
@@ -88,7 +88,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           aria-label="Primary navigation"
           data-ds="tabbar"
           data-minimised={minimised || undefined}
-          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${
+          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px]'
               : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
@@ -97,7 +97,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           <GlassBend />
           <span
             aria-hidden="true"
-            className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1.15,0.4,1)] motion-reduce:transition-none ${
+            className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease)] motion-reduce:transition-none ${
               activeIndex < 0 ? 'opacity-0' : 'opacity-100'
             }`}
             style={{
@@ -168,7 +168,7 @@ export const TabBar: React.FC<TabBarProps> = ({
             onCreate();
           }}
           aria-label="Create"
-          className={`gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[350ms] [transition-timing-function:cubic-bezier(0.3,1,0.4,1)] ${focusRing} ${
+          className={`gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px] w-[52px]'
               : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
