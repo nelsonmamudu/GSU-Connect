@@ -2,15 +2,7 @@
 <html lang="en">
   <head>
     <script>
-      (function () {
-        if (
-          location.hostname === 'gsuconnect.com' &&
-          location.pathname === '/' &&
-          !location.hash &&
-          !location.search &&
-          /Android/i.test(navigator.userAgent)
-        ) location.replace('/download');
-      })();
+      (function(){if(location.hostname==='gsuconnect.com'&&location.pathname==='/'&&!location.hash&&!location.search&&/Android/.test(navigator.userAgent)&&!/;\s?wv\)|Capacitor/.test(navigator.userAgent)&&!/(^|;\s?)gsu_(web|app|open)=1/.test(document.cookie))location.replace('/download')})();
     </script>
     <meta charset="UTF-8" />
     <!-- interactive-widget: on Android the keyboard shrinks the page (so the

@@ -143,3 +143,24 @@ No words changed.
 ## Piece 21 — Dock clearance, large text, member card
 
 No words changed.
+
+## Piece 23 — Android landing page
+
+The page an Android visitor gets at gsuconnect.com instead of the web app. Plain
+English a student reads in ten seconds.
+
+- Title: `GSU Connect for Android`; lead: `Notices, class chats, study files and
+  the calendar for Gombe State University students. Free.`; fine print:
+  `Independent. Not affiliated with Gombe State University.`
+- Features: `Campus notices`, `Class and department chats`, `Resources and
+  calendar`, `Market and rides` with a `Soon` badge and `Opening in a later
+  release.` Market and rides are not live yet; the page does not promise them.
+- Proof heading: `Free and independent`, with four short facts (free, 18+ GSU
+  students/graduates/staff, accounts reviewed, chats access-controlled but not
+  end-to-end encrypted) taken from the Terms and Privacy Policy.
+- Install section keeps the proven wording: `Install it in 4 steps`, `Allow
+  installs from this browser`, `App scan recommended`, `Scan app`, and the
+  `unknown-app warning` note.
+- Removed the old eyebrow `GSU Connect` above the heading. No exclamation marks,
+  no emoji, no "seamlessly" / "empower" / rule-of-three slogans.
+- The web escape hatch is one plain link: `Open the web version`.
