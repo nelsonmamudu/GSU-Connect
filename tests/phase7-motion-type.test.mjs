@@ -72,8 +72,11 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
 
   assert.match(layer, /-26/);
   assert.match(layer, /brightness\(0\.9\)|brightness\$\{/);
-  assert.match(layer, /duration:\s*420/);
-  assert.match(layer, /: 360/);
+  // Push and pop run on the shared page step of the ladder, not old 420/360ms
+  // numbers that made the incoming page finish 180ms before the layer below.
+  assert.match(layer, /--gx-d-page/);
+  assert.match(layer, /--gx-ease-out/);
+  assert.doesNotMatch(layer, /duration:\s*(420|360)\b/);
   assert.match(layer, /shellBackAttr=\{!frozen\}/);
   assert.match(layer, /kind: 'pop-stage'/);
   assert.match(layer, /kind: 'pop-nested'/);

@@ -241,7 +241,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
     <div data-shell-screen="profile" className="mx-auto w-full max-w-[720px] space-y-6">
       {/* Final §7.15 hero: plain 120px avatar + glass camera badge, blue seal, 2 actions */}
       <section aria-label="Your profile" className="px-1 pb-1 pt-1 text-center">
-        <div className="relative inline-block">
+        <div className="relative inline-block h-[120px] w-[120px]">
           <UserAvatar
             name={currentUser.fullName}
             photoURL={currentUser.photoURL}
@@ -262,7 +262,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+        <div className="mt-3 flex min-h-[36px] flex-wrap items-center justify-center gap-1.5">
           <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-ink">
             {currentUser.fullName}
           </h1>
@@ -271,26 +271,30 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           )}
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-1.5 flex min-h-[24px] flex-wrap items-center justify-center gap-2">
           <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
           <span className="text-[15px] text-ink-2">
             {[currentUser.department, levelLabel].filter(Boolean).join(' · ')}
           </span>
         </div>
 
-        {currentUser.studyBio ? (
-          <p className="mx-auto mt-3 max-w-[36ch] text-[17px] leading-snug text-ink-2">
-            “{currentUser.studyBio}”
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={openEditProfile}
-            className="mx-auto mt-1 flex min-h-[44px] items-center rounded-full px-3 text-[16px] text-ink-3 hover:text-ink"
-          >
-            Add a short bio…
-          </button>
-        )}
+        {/* The bio slot keeps the 44px height of the button, so a bio that
+            arrives or clears on refresh never moves the stats below it. */}
+        <div className="mt-1 flex min-h-[44px] items-center justify-center">
+          {currentUser.studyBio ? (
+            <p className="mx-auto max-w-[36ch] text-[17px] leading-snug text-ink-2">
+              “{currentUser.studyBio}”
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={openEditProfile}
+              className="mx-auto flex min-h-[44px] items-center rounded-full px-3 text-[16px] text-ink-3 hover:text-ink"
+            >
+              Add a short bio…
+            </button>
+          )}
+        </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
           {/* The prototype pairs these as two secondary buttons: neither is
@@ -306,13 +310,21 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           </Button>
         </div>
 
+        {/* Confirmation floats above the dock instead of joining the hero:
+            when it sat under the buttons it pushed the stats, card and badges
+            down 43px as Edit profile closed, then up again 4s later. */}
         {savedBannerText && (
-          <p
-            role="status"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink"
+          <div
+            className="pointer-events-none fixed inset-x-0 z-[55] flex justify-center px-4"
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + var(--gx-dock-clear))' }}
           >
-            {savedBannerText}
-          </p>
+            <p
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink"
+            >
+              {savedBannerText}
+            </p>
+          </div>
         )}
       </section>
 
@@ -461,102 +473,111 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           }}
         />
 
-        {meTab === 'posts' &&
-          (activityLoading && namedPosts.length === 0 ? (
-            <SkeletonRows label="Loading your posts…" rows={3} className="-mx-4" />
-          ) : activityError && namedPosts.length === 0 ? (
-            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+        {/* The panel holds the empty-state height while posts load, so the
+            row that finishes last never changes the page height under the
+            reader (the old skeleton was 130px shorter than the result). */}
+        {meTab === 'posts' && (
+          <div className="min-h-[305px]">
+            {activityLoading && namedPosts.length === 0 ? (
+              <SkeletonRows label="Loading your posts…" rows={3} className="-mx-4" />
+            ) : activityError && namedPosts.length === 0 ? (
+              <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                <StateBlock
+                  kind="error"
+                  title="Could not load posts"
+                  body={activityError}
+                  actionLabel="Try again"
+                  onAction={() => setActivityNonce((n) => n + 1)}
+                />
+              </div>
+            ) : namedPosts.length > 0 ? (
+              <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                {namedPosts.map((post) => (
+                  <button
+                    key={post.id}
+                    type="button"
+                    onClick={() => onOpenPost?.(post.id)}
+                    className="block w-full border-b border-line/70 px-4 py-3.5 text-left last:border-b-0 hover:bg-sunken/40"
+                  >
+                    <span className="flex items-center justify-between gap-2 text-[12px] text-ink-2">
+                      <span className="font-semibold text-brand">{post.category}</span>
+                      <span className="tabular-nums">{formatShortTime(post.createdAt)}</span>
+                    </span>
+                    {post.poll?.question && (
+                      <span className="mt-1 block text-[15px] font-bold text-ink">{post.poll.question}</span>
+                    )}
+                    {post.text && (
+                      <span className="mt-1 line-clamp-3 block whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">
+                        {post.text}
+                      </span>
+                    )}
+                    {post.status !== 'approved' && (
+                      <span className="mt-1.5 inline-block rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
+                        {post.status === 'hidden' ? 'Under review' : post.status}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ) : (
               <StateBlock
-                kind="error"
-                title="Could not load posts"
-                body={activityError}
-                actionLabel="Try again"
-                onAction={() => setActivityNonce((n) => n + 1)}
+                kind="empty"
+                icon={PenLine}
+                title="No posts yet"
+                body="Share a question, a photo or a study tip."
+                actionLabel={onComposePost ? 'Write a post' : undefined}
+                onAction={onComposePost}
               />
-            </div>
-          ) : namedPosts.length > 0 ? (
-            <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
-              {namedPosts.map((post) => (
-                <button
-                  key={post.id}
-                  type="button"
-                  onClick={() => onOpenPost?.(post.id)}
-                  className="block w-full border-b border-line/70 px-4 py-3.5 text-left last:border-b-0 hover:bg-sunken/40"
-                >
-                  <span className="flex items-center justify-between gap-2 text-[12px] text-ink-2">
-                    <span className="font-semibold text-brand">{post.category}</span>
-                    <span className="tabular-nums">{formatShortTime(post.createdAt)}</span>
-                  </span>
-                  {post.poll?.question && (
-                    <span className="mt-1 block text-[15px] font-bold text-ink">{post.poll.question}</span>
-                  )}
-                  {post.text && (
-                    <span className="mt-1 line-clamp-3 block whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">
-                      {post.text}
-                    </span>
-                  )}
-                  {post.status !== 'approved' && (
-                    <span className="mt-1.5 inline-block rounded-full bg-warn-bg px-2 py-0.5 text-[12px] font-semibold text-warn">
-                      {post.status === 'hidden' ? 'Under review' : post.status}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <StateBlock
-              kind="empty"
-              icon={PenLine}
-              title="No posts yet"
-              body="Share a question, a photo or a study tip."
-              actionLabel={onComposePost ? 'Write a post' : undefined}
-              onAction={onComposePost}
-            />
-          ))}
+            )}
+          </div>
+        )}
 
-        {meTab === 'moments' &&
-          (activityLoading && myMoments.length === 0 ? (
-            <SkeletonRows label="Loading your moments…" rows={2} variant="cards" className="-mx-4" />
-          ) : momentsError && myMoments.length === 0 ? (
-            <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+        {meTab === 'moments' && (
+          <div className="min-h-[326px]">
+            {activityLoading && myMoments.length === 0 ? (
+              <SkeletonRows label="Loading your moments…" rows={2} variant="cards" className="-mx-4" />
+            ) : momentsError && myMoments.length === 0 ? (
+              <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
+                <StateBlock
+                  kind="error"
+                  title="Could not load moments"
+                  body={momentsError}
+                  actionLabel="Try again"
+                  onAction={() => setActivityNonce((n) => n + 1)}
+                />
+              </div>
+            ) : myMoments.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2">
+                {myMoments.map((moment) => (
+                  <div
+                    key={moment.id}
+                    className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-sunken ring-[0.5px] ring-line"
+                  >
+                    {moment.posterUrl ? (
+                      <img src={moment.posterUrl} alt="Your moment" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center text-ink-3">
+                        <Camera className="h-6 w-6" aria-hidden="true" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                      {moment.durationSeconds}s
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
               <StateBlock
-                kind="error"
-                title="Could not load moments"
-                body={momentsError}
-                actionLabel="Try again"
-                onAction={() => setActivityNonce((n) => n + 1)}
+                kind="empty"
+                icon={Camera}
+                title="No moments"
+                body="Moments vanish after 24 hours. Share what you're up to."
+                actionLabel={onAddMoment ? 'Add a moment' : undefined}
+                onAction={onAddMoment}
               />
-            </div>
-          ) : myMoments.length > 0 ? (
-            <div className="grid grid-cols-3 gap-2">
-              {myMoments.map((moment) => (
-                <div
-                  key={moment.id}
-                  className="relative aspect-[3/4] overflow-hidden rounded-[18px] bg-sunken ring-[0.5px] ring-line"
-                >
-                  {moment.posterUrl ? (
-                    <img src={moment.posterUrl} alt="Your moment" loading="lazy" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-ink-3">
-                      <Camera className="h-6 w-6" aria-hidden="true" />
-                    </div>
-                  )}
-                  <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                    {moment.durationSeconds}s
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <StateBlock
-              kind="empty"
-              icon={Camera}
-              title="No moments"
-              body="Moments vanish after 24 hours. Share what you're up to."
-              actionLabel={onAddMoment ? 'Add a moment' : undefined}
-              onAction={onAddMoment}
-            />
-          ))}
+            )}
+          </div>
+        )}
 
         {meTab === 'saved' &&
           (savedPosts.length > 0 ? (
