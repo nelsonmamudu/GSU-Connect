@@ -1,14 +1,16 @@
-// Guards the Android download redirect and the /download page.
+// Guards the Android landing page and the routing that sends Android browsers
+// at "/" to it on gsuconnect.com.
 //
-// The redirect is a tiny inline script in index.html, not a vercel.json rule.
-// Email links land on "/" with their token in the URL fragment, which a server
-// redirect cannot see; the script only sends a plain root visit on
-// gsuconnect.com from an Android browser.
+// On Vercel, proxy.js rewrites "/" to /download.html for an Android browser
+// unless it is the installed app's WebView, carries a choice cookie, or asks
+// for the web version. index.html keeps a tiny inline fallback for hosts
+// without the proxy; it only redirects a plain root visit on gsuconnect.com.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import { decide } from '../proxy.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (relative) => readFileSync(path.join(ROOT, relative), 'utf8');
@@ -16,26 +18,30 @@ const read = (relative) => readFileSync(path.join(ROOT, relative), 'utf8');
 const config = JSON.parse(read('vercel.json'));
 const indexHtml = read('index.html');
 const page = read('public/download.html');
+const versionProps = read('android/version.properties');
+const version = versionProps.match(/VERSION_NAME=(\S+)/)?.[1];
 
 const APK_URL =
   'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk';
 
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36';
+const ANDROID_WEBVIEW_UA =
+  'Mozilla/5.0 (Linux; Android 13; SM-S911B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.0.0 Mobile Safari/537.36';
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
 const DESKTOP_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-/** The first inline <script> in index.html — the redirect. */
+/** The first inline <script> in index.html — the fallback redirect. */
 function redirectScript() {
   const match = indexHtml.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(match, 'index.html must contain an inline script');
   return match[1];
 }
 
-/** Run the script against a stubbed location/navigator; return the replace() target. */
-function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent }) {
+/** Run the fallback against a stubbed location/navigator/document. */
+function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent, cookie = '' }) {
   const context = {
     location: {
       hostname,
@@ -47,23 +53,24 @@ function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent 
       },
     },
     navigator: { userAgent },
+    document: { cookie },
   };
   vm.createContext(context);
   vm.runInContext(redirectScript(), context);
   return context.__replaced;
 }
 
-test('vercel.json has no user-agent redirect; only the host redirects remain', () => {
-  assert.equal(config.redirects.length, 2, 'the /download UA redirect must be gone');
+test('vercel.json keeps only host redirects and registers the root routing proxy', () => {
+  assert.equal(config.redirects.length, 2, 'the only redirects must be host-gated');
   for (const redirect of config.redirects) {
     assert.ok(
       (redirect.has || []).some((condition) => condition.type === 'host'),
-      'the only redirects left must be host-gated'
+      'the only redirects must be host-gated'
     );
     assert.notEqual(redirect.source, '/', 'no redirect may target the root path');
   }
-  const hosts = config.redirects.map((redirect) => redirect.destination);
-  assert.ok(hosts.includes('https://gsuconnect.com/$1'));
+  assert.equal(config.proxy?.entrypoint, 'proxy.js');
+  assert.deepEqual(config.proxy?.matcher, ['/'], 'the proxy must only match the root path');
 });
 
 test('the /download rewrite is registered before the SPA catch-all', () => {
@@ -84,21 +91,78 @@ test('the /download rewrite is registered before the SPA catch-all', () => {
   }
 });
 
-test('the redirect script is the first thing in <head> and stays under 400 bytes', () => {
+test('the fallback redirect script is the first thing in <head> and stays under 400 bytes', () => {
   assert.match(indexHtml, /<head>\s*<script>/, 'the script must sit at the very top of <head>');
   const bytes = Buffer.byteLength(redirectScript(), 'utf8');
   assert.ok(bytes < 400, `the script must stay under 400 bytes (is ${bytes})`);
 });
 
-test('plain Android Chrome on gsuconnect.com redirects; email links and other hosts do not', () => {
-  // The one case that redirects.
+test('root routing proxy: Android at / gets the landing page, everyone else gets the app', () => {
+  const base = { hostname: 'gsuconnect.com', pathname: '/' };
+
+  assert.deepEqual(decide({ ...base, userAgent: ANDROID_UA }), {
+    type: 'rewrite',
+    destination: '/download.html',
+  });
+
+  for (const userAgent of [IPHONE_UA, DESKTOP_UA]) {
+    assert.deepEqual(decide({ ...base, userAgent }), { type: 'next' }, `must pass through: ${userAgent}`);
+  }
+
+  // Installed app WebView and its local host never get the landing page.
+  assert.deepEqual(decide({ ...base, userAgent: ANDROID_WEBVIEW_UA }), { type: 'next' });
+  assert.deepEqual(
+    decide({ ...base, hostname: 'localhost', userAgent: ANDROID_UA }),
+    { type: 'next' }
+  );
+
+  // The web-version choice is remembered by a cookie, so the next visit is the app.
+  assert.deepEqual(
+    decide({ ...base, userAgent: ANDROID_UA, cookie: 'gsu_web=1' }),
+    { type: 'next' }
+  );
+  assert.deepEqual(
+    decide({ ...base, userAgent: ANDROID_UA, cookie: 'other=1; gsu_app=1' }),
+    { type: 'next' }
+  );
+
+  // The landing page's "Open the web version" link sets the cookie and cleans the URL.
+  const choice = decide({ ...base, userAgent: ANDROID_UA, search: '?web=1' });
+  assert.equal(choice.type, 'redirect');
+  assert.equal(choice.location, '/');
+  assert.match(choice.setCookie, /^gsu_web=1;/);
+  assert.match(choice.setCookie, /Max-Age=31536000/);
+
+  // Other paths, www (left to the host redirect), and previews behave.
+  assert.deepEqual(decide({ ...base, pathname: '/terms', userAgent: ANDROID_UA }), { type: 'next' });
+  assert.deepEqual(
+    decide({ ...base, hostname: 'www.gsuconnect.com', userAgent: ANDROID_UA }),
+    { type: 'next' }
+  );
+  assert.deepEqual(
+    decide({ ...base, hostname: 'gsu-connect-preview.vercel.app', userAgent: ANDROID_UA }),
+    { type: 'rewrite', destination: '/download.html' }
+  );
+});
+
+test('fallback redirect: plain Android Chrome on gsuconnect.com only', () => {
   assert.equal(
-    redirectTarget({
-      hostname: 'gsuconnect.com',
-      pathname: '/',
-      userAgent: ANDROID_UA,
-    }),
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_UA }),
     '/download'
+  );
+
+  // WebView, auth cookies and the web-version choice pass through to the app.
+  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'x=1; gsu_web=1']) {
+    assert.equal(
+      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_UA, cookie }),
+      undefined,
+      `cookie ${cookie} must not redirect`
+    );
+  }
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_WEBVIEW_UA }),
+    undefined,
+    'the native WebView must not redirect'
   );
 
   // Email links: the token is in the fragment, so these must never redirect.
@@ -154,9 +218,22 @@ test('plain Android Chrome on gsuconnect.com redirects; email links and other ho
   }
 });
 
-test('the download page points at the APK and keeps the install and non-affiliation copy', () => {
+test('the landing page points at the stable APK link and shows the real version', () => {
+  assert.ok(version, 'VERSION_NAME must exist in android/version.properties');
   assert.ok(page.includes(`href="${APK_URL}"`), 'the button must link to the latest APK asset');
+  assert.ok(
+    !/releases\/download\/android-v[\d.]+\/gsu-connect\.apk/.test(page),
+    'never hardcode a versioned release URL'
+  );
   assert.match(page, /Download GSU Connect for Android/);
+  assert.ok(page.includes(`Version ${version}`), `the page must show version ${version}`);
+  assert.match(page, /Android 7\.0/);
+  assert.match(page, /about 11 MB/);
+
+  // What it does: the four areas.
+  for (const label of ['Campus notices', 'Class and department chats', 'Resources and calendar', 'Market and rides']) {
+    assert.ok(page.includes(label), `missing feature: ${label}`);
+  }
 
   // The 4-step Android guide.
   assert.match(page, /Install it in 4 steps/);
@@ -181,13 +258,30 @@ test('the download page points at the APK and keeps the install and non-affiliat
   assert.match(page, /iPhone: use the web app, then Add to Home Screen/);
   assert.match(page, /Desktop: open the web app/);
 
-  // The independence line stays.
+  // The independence line and the quiet link row stay.
   assert.match(page, /independent and not affiliated with Gombe State University/);
+  for (const href of ['/privacy', '/terms', '/delete-account', 'mailto:support@gsuconnect.com']) {
+    assert.ok(page.includes(`href="${href}"`), `missing footer link: ${href}`);
+  }
 });
 
-test('the page reuses the app tokens, Instrument Sans and both themes', () => {
+test('the web-version path remembers the choice in a cookie and localStorage', () => {
+  assert.match(page, /data-web[^>]*href="\/\?web=1"/);
+  assert.match(page, /Open the web version/);
+  assert.match(page, /gsu_web=1/);
+  assert.match(page, /localStorage\.setItem\(['"]gsu_web_choice['"]/);
+});
+
+test('the landing page reuses the app tokens, Instrument Sans and both themes', () => {
   assert.match(page, /instrument-sans-latin-wght-normal\.woff2/);
   assert.match(page, /--brand:\s*#0a7a4f/i, 'light brand token must match tokens.css');
   assert.match(page, /--brand:\s*#4be0a0/i, 'dark brand token must match tokens.css');
+  assert.match(page, /--ds-mint:\s*#e8f2ed/i, 'mint token must match system.css');
+  assert.match(page, /--ds-hero-from:\s*#16553f/i, 'hero gradient start must match');
+  assert.match(page, /--ds-hero-to:\s*#0b3d2e/i, 'hero gradient end must match');
   assert.match(page, /prefers-color-scheme: dark/);
+
+  // Copy rules: no AI filler, no eyebrow label above the heading.
+  assert.doesNotMatch(page, /seamlessly|empower|effortless|unlock|elevate|journey/i);
+  assert.doesNotMatch(page, /class="eyebrow"/);
 });

@@ -1292,3 +1292,20 @@ No data, Supabase or copy changes.
 390x900. Captured by freezing the push at 0ms and 120ms and then letting it
 settle. In both themes the headline stayed at y=184.5, stats at y=386, member
 card at y=484 and the page height at 1725px for every frame after mount.
+
+## Piece 23 — Android landing page
+
+| Decision | Alternatives compared | Picked | Reason |
+| --- | --- | --- | --- |
+| Routing at `/` | `vercel.json` `has` header match vs Vercel Routing Middleware (`proxy.js`) | `vercel.json` `proxy` entrypoint with matcher `["/"]`, logic in `proxy.js` | Static `has` rules cannot express "Android UA and not WebView and no choice cookie"; the proxy can. It returns `next()` for every non-Android request so the app is unchanged. |
+| Landing vs redirect | 307 to `/download` vs rewrite to `/download.html` | Rewrite (URL stays `/`) | Faster, keeps the canonical link, and `/download` still works as a direct link. `www` stays with the host redirect. |
+| Installed app guard | Host only vs UA/cookie checks too | All three: `localhost` never reaches Vercel, UA `; wv)` / `Capacitor` is skipped, and `gsu_web=1` / `gsu_app=1` / `gsu_open=1` cookies are skipped | Capacitor serves the bundle from `https://localhost` (`capacitor.config.ts` has no `server.url`), so its requests never hit the proxy; the UA and cookie checks are a second guard. |
+| Email auth links | Let the proxy catch `/#access_token=…` vs forward | Landing page detects the token/error hash or query, sets a 5-minute `gsu_open=1` cookie, and replaces to `/{search}{hash}`; the proxy then passes it to the app | A server rewrite cannot see the URL fragment. Without the handoff, an Android signup or recovery link would land on the install page and break the flow. |
+| Web-version choice | Query only vs cookie only vs both | Link is `/?web=1`; proxy 307s to `/` with `gsu_web=1` (1 year) and the page also sets the cookie + localStorage before navigating | Works with JavaScript off, and the next root visit goes straight to the app. |
+| Phone preview | Stock photo / real screenshot vs drawn preview | Drawn from the real Campus screen with app tokens and Igwee's own icon paths (24 grid, 2px, round caps) | The existing screenshots carry fixture banners; a drawn preview is sharp at any DPR, adds zero image bytes, and cannot drift from the icon set. |
+| Hero layout | 720px single column vs two columns from 900px | Single column on phones, copy + phone side by side from 900px; 2×2 feature cards from 720px | Keeps the install button above the fold on a 390×844 phone with a fixed glass dock for thumb reach, and uses the desktop width without long lines. |
+| Glass | Full liquid-glass refraction vs app glass recipe | Sticky dock uses the app's `--glass-bar` fill, 22px blur, 1.4 saturation, inner rim and shadow, with opaque fallbacks | The landing has no fixed ambient layer to warp, and a slow Android phone benefits from one blur surface. It matches the app's bars, not Apple's full refraction engine. |
+| Icons | Lucide CDN vs inline SVG | Inline SVG symbols copied from `src/components/system/icons` (`megaphone`, `message`, `calendar`, `repeat`, `check`, `chevron-right`, `bell`, `radio`, `graduation`); `download` and `compass` drawn on the same grid | No CDN and no icon package on the page; one stroke weight and caps. No emoji, no SF Symbols. |
+
+Screenshots: `docs/design/shots/landing/` at 390×844, 768 and 1280, light and
+dark, plus 195px (200% zoom) and 320px checks.
