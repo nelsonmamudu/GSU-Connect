@@ -295,7 +295,7 @@ export function GlassSheet({
           if (Date.now() - mountedAtRef.current < 400) return;
           onClose();
         }}
-        className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-200 dark:bg-[rgba(0,0,0,0.68)]"
+        className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-[var(--gx-d-short)] dark:bg-[rgba(0,0,0,0.68)]"
         style={{
           opacity: shown ? Math.max(0.12, 1 - Math.max(0, dragY) / 320) : 0,
           transition: dragging ? 'none' : undefined,

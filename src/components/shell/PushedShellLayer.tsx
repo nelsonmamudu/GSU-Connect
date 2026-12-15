@@ -30,8 +30,26 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
 };
 
 const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
-const PUSH_EASING = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
-const POP_EASING = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
+/**
+ * The page/tab step of the one motion ladder in src/index.css. Read once per
+ * transition so the pushed page, the layer underneath and the pop all move on
+ * the same clock instead of the 420/360ms values this file used to hard-code.
+ */
+function readMotionLadder() {
+  const fallback = {
+    pageMs: 240,
+    pushEase: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
+    popEase: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  };
+  if (typeof window === 'undefined') return fallback;
+  const styles = getComputedStyle(document.documentElement);
+  const pageMs = parseFloat(styles.getPropertyValue('--gx-d-page'));
+  return {
+    pageMs: Number.isFinite(pageMs) && pageMs > 0 ? pageMs : fallback.pageMs,
+    pushEase: styles.getPropertyValue('--gx-ease-out').trim() || fallback.pushEase,
+    popEase: styles.getPropertyValue('--gx-ease').trim() || fallback.popEase,
+  };
+}
 
 function isPushedTab(tab: AppTab, activePostId: string | null): boolean {
   return (
@@ -113,13 +131,14 @@ export interface PushedShellLayerProps {
  * Final §3.5 / §4.3 pushed navigation host (lazy-loaded; zero entry-chunk cost).
  *
  * Owns every non-primary screen (header + PushedRoutes body) and keeps it alive
- * across pops so pop-out (360ms) can finish before unmounting — `App.tsx`
+ * across pops so the pop can finish before unmounting — `App.tsx`
  * previously unmounted pushed routes on the very frame Back was pressed.
  *
- * - Push 420ms `cubic-bezier(.2,.9,.25,1)`: incoming `100% -> 0`, previous screen
- *   `-26%` + `brightness(.9)` underneath (works from a primary tab AND nested
- *   pushes like Settings -> Appearance or Search -> Post).
- * - Pop 360ms: outgoing `0 -> 100%` above, revealed screen `-26% -> 0` + `1`.
+ * - Push and pop use the page step of the motion ladder (`--gx-d-page`, 240ms):
+ *   incoming `100% -> 0` with `--gx-ease-out`, previous screen `-26%` +
+ *   `brightness(.9)` underneath (works from a primary tab AND nested pushes
+ *   like Settings -> Appearance or Search -> Post).
+ * - Pop: outgoing `0 -> 100%` above, revealed screen `-26% -> 0` + `1`.
  * - Interactive left-edge swipe resumes from the exact finger lift-off offset.
  * - Every animation is fill:none WAAPI (or `.gx-push-enter` `backwards`), and
  *   frozen layers return to normal flow on finish, so `position: fixed` sheets
@@ -339,6 +358,7 @@ export function PushedShellLayer({
     const out = outgoingRef.current;
     const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 999px)').matches;
     const animate = !reducedMotion && narrow;
+    const { pageMs, pushEase, popEase } = readMotionLadder();
     let cancelled = false;
 
     if (motion.kind === 'idle-primary') {
@@ -368,7 +388,7 @@ export function PushedShellLayer({
         if (stage) stage.dataset.resting = 'true';
         return;
       }
-      // Keep the frozen stage painted underneath only for the 420ms flight.
+      // Keep the frozen stage painted underneath only for the page-step flight.
       freezeStage(motion.scrollY);
       const settle = () => {
         if (cancelled) return;
@@ -384,7 +404,7 @@ export function PushedShellLayer({
         setMotion({ kind: 'idle-pushed' });
       };
       // Hard settle even if WebView pauses animations before `finished` resolves.
-      const settleTimer = window.setTimeout(settle, 470);
+      const settleTimer = window.setTimeout(settle, pageMs + 50);
       if (stage) {
         stage.dataset.resting = 'false';
         const anim = stage.animate(
@@ -392,7 +412,7 @@ export function PushedShellLayer({
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             { transform: 'translate3d(-26%, 0, 0)', filter: 'brightness(0.9)' },
           ],
-          { duration: 420, easing: PUSH_EASING }
+          { duration: pageMs, easing: pushEase }
         );
         anim.finished.catch(() => undefined).then(settle);
       }
@@ -411,7 +431,7 @@ export function PushedShellLayer({
       };
       if (out && animate) {
         out.style.setProperty('--frozen-scroll', `${Math.round(motion.scrollY)}px`);
-        const settleTimer = window.setTimeout(settle, 470);
+        const settleTimer = window.setTimeout(settle, pageMs + 50);
         const anim = out.animate(
           [
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
@@ -420,7 +440,7 @@ export function PushedShellLayer({
               filter: 'brightness(0.9)',
             },
           ],
-          { duration: 420, easing: PUSH_EASING }
+          { duration: pageMs, easing: pushEase }
         );
         anim.finished.catch(() => undefined).then(settle);
         return () => {
@@ -439,11 +459,11 @@ export function PushedShellLayer({
       const p = motion.handoff?.progress ?? 0;
       const width = typeof window !== 'undefined' ? window.innerWidth : 390;
       const remainingMs = motion.handoff
-        ? Math.min(
-            320,
+        ?           Math.min(
+            pageMs,
             Math.max(130, Math.round(((1 - p) * width) / Math.max(1.1, motion.handoff.velocity)))
           )
-        : 360;
+        : pageMs;
 
       if (stage) {
         stage.getAnimations().forEach((a) => a.cancel());
@@ -483,7 +503,7 @@ export function PushedShellLayer({
               },
               { transform: 'translate3d(100%, 0, 0)', boxShadow: 'none' },
             ],
-            { duration: remainingMs, easing: POP_EASING }
+            { duration: remainingMs, easing: popEase }
           )
         );
       }
@@ -499,8 +519,8 @@ export function PushedShellLayer({
               { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             ],
             {
-              duration: motion.handoff ? remainingMs + 40 : 360,
-              easing: POP_EASING,
+              duration: motion.handoff ? remainingMs + 40 : pageMs,
+              easing: popEase,
             }
           )
         );

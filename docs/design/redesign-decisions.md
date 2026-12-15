@@ -1247,3 +1247,48 @@ following are described but not filmed:
 
 The earlier pass in this branch measured 200% on 16 real screens and 8 fixtures
 with no horizontal overflow, and those fixes are in this branch.
+
+## Piece 22 — Profile open motion
+
+### What was measured
+
+Chromium at 390x900 on the signed-in app, sampling `getBoundingClientRect` and
+`document.getAnimations()` every frame during the open, the save-close of Edit
+profile, Settings -> Back, and Back to the tab.
+
+- **Two clocks in the push/pop stack.**
+  `src/index.css` moved `.gx-push-enter` to `--gx-d-page` (240ms) in Piece 19,
+  but `PushedShellLayer` still hard-coded `420` for the layer under the pushed
+  page and `360` for Back. The Profile page finished sliding in 240ms while the
+  screen below kept moving for another 180ms, and the back step ran at 360ms.
+- **Profile (open and Back from Settings).** The activity panel swapped from a
+  174px skeleton to the 304.5px empty state after the page was on screen, so the
+  page height changed from 1592px to 1722px. Measured at 228ms into the open
+  and again at 369ms into the Back step.
+- **Profile, after Edit profile saved.** The inline `Profile updated.` message
+  joined the hero above the stats. The hero grew 311.5px -> 355px and the
+  stats, card, badges and activity all moved down 43.5px while the sheet was
+  closing, then up again 4s later.
+- **Hero slots.** The bio line was either a 44px button or a paragraph with no
+  reserved height, and the avatar wrapper had no explicit box until the image
+  or initials painted.
+- **Edit profile scrim.** The scrim faded at 200ms, not the 160ms state step.
+
+### Fixed
+
+| Screen | Reason | Fix |
+| --- | --- | --- |
+| Profile, and every pushed page (Notices, Settings, Search, Post, ...) | Push/pop ran on 420/360ms while the page CSS ran on 240ms | `PushedShellLayer` reads `--gx-d-page`, `--gx-ease-out` and `--gx-ease` from `src/index.css`; push, pop and the settle timers all use the page step (240ms). |
+| Profile | Activity skeleton was 130px shorter than the loaded state | Posts panel holds `min-h-[305px]` and moments panel `min-h-[326px]` while loading and after load. |
+| Profile, after Edit profile back step | Saved message pushed the hero and everything below it down 43.5px | The message floats above the dock in a fixed layer, the same words, and takes no space in the hero. |
+| Profile | Bio and avatar/name slots could grow when data arrived | Avatar wrapper is 120px square; name row, role row and bio slot keep their minimum heights. |
+| Profile, Edit profile sheet | Scrim used 200ms | Scrim uses `--gx-d-short` (160ms); the sheet stays on `--gx-d-sheet` (260ms). |
+
+No data, Supabase or copy changes.
+
+### Frames
+
+`docs/design/shots/piece22/profile-open-{light,dark}-{start,mid,end}.png` at
+390x900. Captured by freezing the push at 0ms and 120ms and then letting it
+settle. In both themes the headline stayed at y=184.5, stats at y=386, member
+card at y=484 and the page height at 1725px for every frame after mount.
