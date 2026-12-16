@@ -1532,8 +1532,21 @@ html[data-lite="on"] .gx-float-card {
   background: #12a56c;
 }
 
+/* Auth screens: the form/scroll column must never pan sideways. The 7px
+   gutter (added in formSafeAreaX) absorbs the ±7px invalid-credentials shake,
+   and the negative margin keeps content in its original position and width.
+   Nothing is clipped at rest, and every child fits or wraps. */
+.gx-auth-scroll {
+  max-width: calc(100% + 14px);
+  margin-inline: -7px;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
 .gx-inset-group {
   overflow: hidden;
+  max-width: 100%;
   border-radius: 22px;
   background: var(--surface);
   box-shadow: 0 0 0 0.5px var(--gx-hairline);
@@ -1544,6 +1557,8 @@ html[data-lite="on"] .gx-float-card {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 54px;
   padding: 0 16px;
 }
@@ -1563,16 +1578,21 @@ html[data-lite="on"] .gx-float-card {
 }
 
 .gx-inset-label {
-  width: 82px;
-  flex: none;
+  /* Grows with Android font scaling instead of spilling out of a fixed box
+     into the input; the default layout still starts at 82px. */
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 82px;
+  max-width: 60%;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 400px) {
   .gx-inset-label {
-    width: 90px;
+    min-width: 90px;
   }
 }
 
@@ -1883,59 +1903,60 @@ html.dark .policy-scrim {
   overflow: hidden;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: 38px;
   box-shadow: var(--gx-shadow-float);
   outline: 0;
-}
-
-@media (min-width: 640px) {
-  .policy-sheet {
-    border-radius: 20px;
-  }
 }
 
 .policy-head {
   flex: none;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
   align-items: center;
-  padding: 16px 18px 12px;
+  padding: 16px 16px 12px;
   border-bottom: 1px solid var(--color-line);
 }
 
 .policy-head h2 {
   margin: 0;
-  font: 700 18px/1.2 var(--font-display);
-  letter-spacing: -0.02em;
+  font: 700 17px/1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 .policy-head small {
-  grid-column: 1;
+  grid-column: 1 / -1;
+  grid-row: 2;
   font-size: 12px;
   color: var(--color-ink-muted);
 }
 
 .policy-x {
   grid-column: 2;
-  grid-row: 1 / 3;
+  grid-row: 1;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--color-line);
   background: var(--color-sunken);
   color: var(--color-ink);
-  font: 600 14px var(--font-sans);
+  font: 600 13px var(--font-sans);
   cursor: pointer;
 }
 
 .policy-body {
+  min-width: 0;
   overflow-y: auto;
-  padding: 16px 18px 24px;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  padding: 14px 16px 24px;
   font-size: 15px;
   line-height: 1.6;
   color: var(--color-ink-body);
+  overflow-wrap: anywhere;
 }
 
 /* Inline links keep a 44px vertical hit box like every other control
@@ -1946,16 +1967,119 @@ html.dark .policy-scrim {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  max-width: 100%;
   padding: 0 0.18em;
   margin: 0 -0.18em;
   vertical-align: middle;
+  text-align: left;
 }
 
 .policy-body b {
   color: var(--color-ink);
 }
 
-.policy-body p {
+/* Summary-first documents: three plain points, short titled sections, then
+   the complete legal wording in a native expander. */
+.policy-points {
+  margin: 0 0 16px;
+  padding: 14px 14px 14px 30px;
+  border-radius: 20px;
+  background: var(--tint-bg);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  list-style: disc outside;
+}
+
+.policy-points li + li {
+  margin-top: 8px;
+}
+
+.policy-points li {
+  padding-left: 2px;
+}
+
+.policy-points li::marker {
+  color: var(--brand);
+}
+
+.policy-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.policy-section {
+  padding: 13px 2px;
+  border-top: 1px solid var(--color-line);
+}
+
+.policy-section:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.policy-section h3 {
+  margin: 0 0 3px;
+  font: 650 15px/1.3 var(--font-sans);
+  letter-spacing: -0.005em;
+  color: var(--color-ink);
+}
+
+.policy-section p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-body);
+}
+
+.policy-full {
+  margin-top: 6px;
+  border-top: 1px solid var(--color-line);
+}
+
+.policy-full > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 2px;
+  list-style: none;
+  cursor: pointer;
+  font: 600 15px/1.3 var(--font-sans);
+  color: var(--brand);
+}
+
+.policy-full > summary::-webkit-details-marker {
+  display: none;
+}
+
+.policy-full > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.policy-full[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.policy-full > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.policy-legal {
+  padding: 4px 0 0;
+}
+
+.policy-body .policy-legal p {
   margin: 0 0 12px;
 }
 

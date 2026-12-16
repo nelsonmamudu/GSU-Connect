@@ -1620,6 +1620,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     paddingLeft: 'env(safe-area-inset-left, 0px)',
     paddingRight: 'env(safe-area-inset-right, 0px)',
   } as const;
+  // The auth form carries a 7px inner gutter for the error shake and pulls
+  // that gutter back with a negative margin, so content stays put and the
+  // shake never crosses the form's edge (no sideways scroll on Android).
+  const formSafeAreaX = {
+    paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 7px)',
+    paddingRight: 'calc(env(safe-area-inset-right, 0px) + 7px)',
+  } as const;
 
   const errorAlert = error ? (
     <Alert variant="error" className="!bg-danger-bg shadow-sm">{error}</Alert>
@@ -1774,10 +1781,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             ref={scrollContainerRef as React.RefObject<HTMLFormElement>}
             onSubmit={handleSubmit}
             noValidate
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(24px,env(safe-area-inset-bottom,0px))]"
-            style={safeAreaX}
+            className="gx-auth-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(24px,env(safe-area-inset-bottom,0px))]"
+            style={formSafeAreaX}
           >
-            <main className="flex shrink-0 flex-col pb-2 pt-1">
+            <main className="flex min-w-0 shrink-0 flex-col pb-2 pt-1">
               {mode === 'login' && (
                 <div className="auth-rise space-y-5">
                   {offlinePill}
@@ -1987,7 +1994,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               {mode === 'login' && (
                 <>
-                  <div className="-mx-1 empty:hidden">{challenge.widget}</div>
+                  <div className="w-full min-w-0 max-w-full empty:hidden">{challenge.widget}</div>
                   <Button
                     type="submit"
                     variant="primary"
@@ -2085,7 +2092,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <>
                   {step === 3 ? (
                     <>
-                      <div className="-mx-1 empty:hidden">{challenge.widget}</div>
+                      <div className="w-full min-w-0 max-w-full empty:hidden">{challenge.widget}</div>
                       <Button
                         type="submit"
                         variant="primary"
