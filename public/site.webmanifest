@@ -1,12 +1,18 @@
 {
+  "id": "/",
   "name": "GSU Connect",
   "short_name": "GSU Connect",
   "description": "An independent, student-built community for Gombe State University students.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
   "background_color": "#F2F4F1",
   "theme_color": "#0A7A4F",
+  "categories": ["education", "social"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon.png",

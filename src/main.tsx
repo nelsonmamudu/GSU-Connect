@@ -201,6 +201,13 @@ createRoot(document.getElementById('root')!).render(
 // After the first frame, so the bridge never competes with the entry bundle.
 const schedule = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
   .requestIdleCallback;
-const wire = () => void wireNativeShell().catch(() => undefined);
+const wire = () => {
+  void wireNativeShell().catch(() => undefined);
+  // The install worker, after the first frame. Dynamic so push.ts and its
+  // imports stay out of the first-load bundle; it is a no-op in the shell.
+  void import('./lib/push')
+    .then((m) => m.registerInstallWorker())
+    .catch(() => undefined);
+};
 if (typeof schedule === 'function') schedule(wire, { timeout: NATIVE_BRIDGE_TIMEOUT_MS });
 else window.setTimeout(wire, 200);

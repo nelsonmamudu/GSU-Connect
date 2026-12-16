@@ -22,6 +22,11 @@ const LazyRecoveryEmailPrompt = lazyChunk(() =>
 const LazyPushPrepGate = lazyChunk(() =>
   import('./components/PushPrepGate').then((m) => ({ default: m.PushPrepGate }))
 );
+// The install prompt (Android Chrome) and the one-time iOS add-to-home-screen
+// hint. Lazy so the sheet and banner stay out of the first-load bundle.
+const LazyPwaInstallGate = lazyChunk(() =>
+  import('./components/PwaInstallGate').then((m) => ({ default: m.PwaInstallGate }))
+);
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
 import { rememberReturningUser } from './lib/returningUser';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
@@ -3006,6 +3011,15 @@ function MainApp() {
           <LazyPushPrepGate signedIn />
         </React.Suspense>
       )}
+
+      {/* Install prompt and the iOS add-to-home-screen hint. Mounted for every
+          session, signed in or not, so the beforeinstallprompt listener is in
+          place before the browser fires it; the iOS hint itself waits for
+          sign-in inside the gate. Only a browser that can install the app ever
+          renders anything. */}
+      <React.Suspense fallback={null}>
+        <LazyPwaInstallGate signedIn={Boolean(currentUser)} />
+      </React.Suspense>
     </div>
   );
 }
