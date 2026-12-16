@@ -28,6 +28,7 @@
   },
   "exclude": [
     "dist",
+    "landing",
     "public",
     "android",
     "supabase/functions",

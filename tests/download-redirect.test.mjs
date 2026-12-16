@@ -218,70 +218,81 @@ test('fallback redirect: plain Android Chrome on gsuconnect.com only', () => {
   }
 });
 
-test('the landing page points at the stable APK link and shows the real version', () => {
+test('the landing page points at the stable APK link and shows the install routes', () => {
   assert.ok(version, 'VERSION_NAME must exist in android/version.properties');
-  assert.ok(page.includes(`href="${APK_URL}"`), 'the button must link to the latest APK asset');
+  assert.ok(page.includes(APK_URL), 'the page must link to the latest APK asset');
   assert.ok(
     !/releases\/download\/android-v[\d.]+\/gsu-connect\.apk/.test(page),
     'never hardcode a versioned release URL'
   );
-  assert.match(page, /Download GSU Connect for Android/);
-  assert.ok(page.includes(`Version ${version}`), `the page must show version ${version}`);
-  assert.match(page, /Android 7\.0/);
-  assert.match(page, /about 11 MB/);
+  assert.match(page, /Download for Android/);
 
-  // What it does: the four areas.
-  for (const label of ['Campus notices', 'Class and department chats', 'Resources and calendar', 'Market and rides']) {
-    assert.ok(page.includes(label), `missing feature: ${label}`);
-  }
+  // The fallback shown before (or without) the live GitHub release fetch.
+  assert.ok(page.includes(`version:"${version}"`), `the fallback version must match ${version}`);
+  assert.ok(page.includes('minAndroid:"7.0"'), 'the fallback minimum Android must be stated');
+  assert.ok(
+    !/about 11 MB/.test(page),
+    'the size must come from the release info, not fixed text'
+  );
 
   // The 4-step Android guide.
-  assert.match(page, /Install it in 4 steps/);
   assert.match(page, /Allow installs from this browser/);
-  assert.match(page, /Open the file/);
-  assert.match(page, /Tap Install/);
+  assert.match(page, /Open the file and scan if asked/);
+  assert.match(page, /Tap Install, then Open/);
 
   // The Google Play Protect step: an outside-Google-Play scan prompt is expected.
   assert.match(page, /Google Play Protect/);
-  assert.match(page, /If Android shows/);
   assert.match(page, /App scan recommended/);
   assert.match(page, /Scan app/);
-  assert.match(page, /continue\s+with/);
 
   // The unknown-app warning, expected outside Google Play, on first install and updates.
-  assert.match(page, /unknown-app warning/);
+  assert.match(page, /unknown app/);
   assert.match(page, /outside Google Play/);
-  assert.match(page, /same screen can appear/);
   assert.match(page, /later updates/);
 
   // iPhone and desktop routes.
-  assert.match(page, /iPhone: use the web app, then Add to Home Screen/);
-  assert.match(page, /Desktop: open the web app/);
+  assert.match(page, /Open gsuconnect\.com in Safari/);
+  assert.match(page, /Add to Home Screen/);
+  assert.match(page, /Open as Web App/);
+  assert.match(page, /Open it in a browser, or take it on your phone\./);
+  assert.match(page, /Install as desktop app/);
 
   // The independence line and the quiet link row stay.
-  assert.match(page, /independent and not affiliated with Gombe State University/);
-  for (const href of ['/privacy', '/terms', '/delete-account', 'mailto:support@gsuconnect.com']) {
-    assert.ok(page.includes(`href="${href}"`), `missing footer link: ${href}`);
+  assert.match(page, /Not affiliated with, endorsed by or operated by Gombe State University/);
+  for (const href of [
+    'https://gsuconnect.com/privacy',
+    'https://gsuconnect.com/terms',
+    'https://gsuconnect.com/delete-account',
+    'support@gsuconnect.com',
+  ]) {
+    assert.ok(page.includes(href), `missing footer link: ${href}`);
   }
 });
 
-test('the web-version path remembers the choice in a cookie and localStorage', () => {
-  assert.match(page, /data-web[^>]*href="\/\?web=1"/);
-  assert.match(page, /Open the web version/);
-  assert.match(page, /gsu_web=1/);
-  assert.match(page, /localStorage\.setItem\(['"]gsu_web_choice['"]/);
+test('the web-version path remembers the choice in a cookie', () => {
+  assert.ok(page.includes('gsu_web=1'), 'the page must set the gsu_web cookie');
+  assert.ok(
+    page.includes('https://gsuconnect.com/?web=1'),
+    'the web app link must carry ?web=1'
+  );
+  assert.match(page, /Open the web app/);
 });
 
-test('the landing page reuses the app tokens, Instrument Sans and both themes', () => {
-  assert.match(page, /instrument-sans-latin-wght-normal\.woff2/);
-  assert.match(page, /--brand:\s*#0a7a4f/i, 'light brand token must match tokens.css');
-  assert.match(page, /--brand:\s*#4be0a0/i, 'dark brand token must match tokens.css');
-  assert.match(page, /--ds-mint:\s*#e8f2ed/i, 'mint token must match system.css');
-  assert.match(page, /--ds-hero-from:\s*#16553f/i, 'hero gradient start must match');
-  assert.match(page, /--ds-hero-to:\s*#0b3d2e/i, 'hero gradient end must match');
-  assert.match(page, /prefers-color-scheme: dark/);
+test('the landing source keeps the sample-image workflow and documents the rebuild', () => {
+  const config = read('landing/src/lib/config.ts');
+  assert.match(config, /SHOW_PLACEHOLDER_TAGS = true/);
+  assert.match(config, /landingUrl: 'https:\/\/gsuconnect\.com\/download'/);
+  // The founder photo is real now, so it is no longer in the swap list.
+  assert.doesNotMatch(config, /sample-founder/);
 
-  // Copy rules: no AI filler, no eyebrow label above the heading.
+  const readme = read('landing/README.md');
+  assert.match(readme, /npm run build:page/);
+  assert.match(readme, /public\/download\.html/);
+
+  // The built page still carries the sample tags and the image-notes panel.
+  assert.ok(page.includes('Sample #'));
+  assert.ok(page.includes('Image notes'));
+
+  // Copy rules: no AI filler.
   assert.doesNotMatch(page, /seamlessly|empower|effortless|unlock|elevate|journey/i);
-  assert.doesNotMatch(page, /class="eyebrow"/);
 });

@@ -1,4 +1,12 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+/* The app's sources only. Without this, Tailwind's automatic detection also
+ * scans the standalone landing/ project and leaks its classes into the app
+ * stylesheet. The fixture and QA harness entries import this file directly,
+ * so they have to stay in the source list. */
+@source "./";
+@source "../index.html";
+@source "../tests/fixtures";
+@source "../qa-harness";
 @import "./styles/tokens.css";
 @import "./styles/glass.css";
 @import "./styles/system.css";
