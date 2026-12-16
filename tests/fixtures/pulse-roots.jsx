@@ -3,6 +3,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import '../../src/index.css';
 import {PulseView} from '../../src/components/shell/PulseView';
+import {ToastProvider} from '../../src/components/system/Toast';
 import {AppTimestamp} from '../../src/types';
 import {toggleEventRsvp} from '../../src/services/campusPhase4';
 const params=new URLSearchParams(location.search);
@@ -19,4 +20,4 @@ function Fixture(){
   <PulseView currentUser={me} approvedUsers={[]} chats={[]} announcements={params.has('empty')?[]:[notice]} calendarEvents={params.has('empty')?[]:[event]} confessions={params.has('empty')?[]:posts} isFounder={false} hasMoreConfessions={params.has('more')} loadingMoreConfessions={false} onLoadMoreConfessions={()=>setResult('Load older')} composeIntent={null} momentAddNonce={0} onOpenChat={id=>setResult('Chat '+id)} onOpenNotice={id=>setResult('Notice '+id)} onOpenCalendar={()=>setResult('Calendar')} onExplore={()=>setResult('Explore')} onOpenPost={id=>setResult('Post '+id)} onOpenOwnProfile={()=>setResult('Profile')} onToggleRsvp={params.has('no-rsvp')?undefined:toggleEventRsvp}/>
  </main>;
 }
-createRoot(document.getElementById('root')).render(<Fixture/>);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture/></ToastProvider>);

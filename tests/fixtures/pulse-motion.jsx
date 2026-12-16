@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../../src/index.css';
 import { applyDisplayPrefs } from '../../src/lib/displayPrefs';
 import { PulseView } from '../../src/components/shell/PulseView';
+import { ToastProvider } from '../../src/components/system/Toast';
 import { GlassSheet } from '../../src/components/ui/Glass';
 
 applyDisplayPrefs();
@@ -89,4 +90,4 @@ function Fixture() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<Fixture />);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture /></ToastProvider>);
