@@ -176,6 +176,30 @@ async function serviceWorkerRegistration(): Promise<ServiceWorkerRegistration> {
 }
 
 /**
+ * Register the worker once, when the web app starts, so the site is installable.
+ *
+ * Chrome only offers "Add to home screen" for a site whose service worker
+ * handles `fetch`, and push alone registers that worker only for a student who
+ * turns on notifications — the install prompt would be dead for everyone else.
+ * This reuses the exact registration above (same script URL and scope), so
+ * there is still one worker, and push simply gets the existing one back.
+ *
+ * Skipped inside the installed shell, which has no service worker, and best
+ * effort everywhere: an unsupported browser or a failed registration leaves the
+ * site uninstallable, which is an extra, never a reason to break the app.
+ */
+export async function registerInstallWorker(): Promise<void> {
+  if (isNativeShell() || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+  try {
+    await serviceWorkerRegistration();
+  } catch {
+    // Registration is best effort; push retries when it is enabled.
+  }
+}
+
+/**
  * Is native push actually usable on this install?
  *
  * Two separate faults, deliberately kept apart because they need different
