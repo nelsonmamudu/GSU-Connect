@@ -278,10 +278,14 @@ test('the web-version path remembers the choice in a cookie', () => {
   assert.match(page, /Open the web app/);
 });
 
-test('the landing source keeps the sample-image workflow and documents the rebuild', () => {
+test('the landing source keeps the placeholder list for later and documents the rebuild', () => {
   const config = read('landing/src/lib/config.ts');
-  assert.match(config, /SHOW_PLACEHOLDER_TAGS = true/);
+  assert.match(config, /SHOW_PLACEHOLDER_TAGS = false/);
   assert.match(config, /landingUrl: 'https:\/\/gsuconnect\.com\/download'/);
+  // The swap list stays in the file even with the tags off.
+  for (const n of [1, 2, 3, 5]) {
+    assert.ok(config.includes(`n: ${n},`), `placeholder #${n} must stay in the list`);
+  }
   // The founder photo is real now, so it is no longer in the swap list.
   assert.doesNotMatch(config, /sample-founder/);
 
@@ -289,9 +293,9 @@ test('the landing source keeps the sample-image workflow and documents the rebui
   assert.match(readme, /npm run build:page/);
   assert.match(readme, /public\/download\.html/);
 
-  // The built page still carries the sample tags and the image-notes panel.
-  assert.ok(page.includes('Sample #'));
-  assert.ok(page.includes('Image notes'));
+  // With the switch off, the tags and the image-notes panel are compiled out.
+  assert.ok(!page.includes('Sample #'), 'the sample tags must be off');
+  assert.ok(!page.includes('Image notes'), 'the image-notes panel must be off');
 
   // Copy rules: no AI filler.
   assert.doesNotMatch(page, /seamlessly|empower|effortless|unlock|elevate|journey/i);
