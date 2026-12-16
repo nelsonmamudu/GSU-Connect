@@ -43,8 +43,9 @@ test('the connect card genuinely rotates in 3D and swaps instantly under reduced
   assert.match(card, /reduceMotion \? \(/);
 });
 
-test('the connect card keeps its verified scan back, disclaimer and Share card action', () => {
-  assert.match(card, /Scan to connect\./);
+test('the connect card keeps its verified share back, disclaimer and Share card action', () => {
+  assert.match(card, /Share to connect\./);
+  assert.doesNotMatch(card, /Scan to connect\./, 'no scanner exists, so the card must not promise one');
   assert.match(card, /Not an official GSU ID\. Independent student-built community\./);
   assert.match(profile, /handleShareCard/);
   assert.match(profile, />\s*Share card\s*</);

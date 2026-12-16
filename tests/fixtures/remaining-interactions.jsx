@@ -9,6 +9,7 @@ import {SkeletonRows,OfflinePill} from '../../src/components/ui/DataState';
 import {StateBlock} from '../../src/components/ui/StateBlock';
 import {PostScreen} from '../../src/components/PostScreen';
 import {ConfessionsView} from '../../src/components/ConfessionsView';
+import {ToastProvider} from '../../src/components/system/Toast';
 import {MomentsStrip} from '../../src/components/MomentsStrip';
 import {NotificationsScreen} from '../../src/components/NotificationCentre';
 import {ReviewView} from '../../src/components/ReviewView';
@@ -33,4 +34,4 @@ function Fixture(){const [user,setUser]=useState(me),[result,setResult]=useState
 {screen==='empty'&&<StateBlock title="Nothing here yet" body="New campus posts will appear here."/>}
 {screen==='error'&&<StateBlock kind="error" title="Couldn’t load this" body="Check your connection and try again." actionLabel="Try again" onAction={()=>setResult('Retry requested')}/>}
 {screen==='review' &&<ReviewView currentUser={user} pendingUsers={[pending]} onDecided={(uid,decision)=>setResult(uid+' '+decision)}/>}
-</main></>};createRoot(document.getElementById('root')).render(<Fixture/>);
+</main></>};createRoot(document.getElementById('root')).render(<ToastProvider><Fixture/></ToastProvider>);

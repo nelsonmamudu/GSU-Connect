@@ -18,6 +18,7 @@ import { errorTextClass, focusRing } from './ui/styles';
 import { IconTile } from './ui/IconTile';
 import { BrandCap } from './ui/BrandCap';
 import { haptic } from '../lib/haptics';
+import { isReturningUser } from '../lib/returningUser';
 import { useDisplayPrefs } from '../lib/displayPrefs';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -33,6 +34,7 @@ import {
   Lock,
   Mail,
   Megaphone,
+  MessageCircle,
   Phone,
   ShieldCheck,
   WifiOff,
@@ -148,83 +150,46 @@ function StepProgress({ step }: { step: SignupStep }) {
 }
 
 /**
- * Welcome hero: the 92px brand mark (gold tassel) above three realistic campus
- * alerts — an official notice notification, a classmate chat bubble and a
- * timetable reminder. Cards sit in flex flow with alternating alignment so no
- * font scale or narrow viewport can ever make them collide.
+ * Welcome hero: the brand mark and the four things the app really does. No
+ * sample names, counts or timestamps: a new student reads only facts that stay
+ * true before anyone signs in.
  */
+const WELCOME_FEATURES = [
+  { icon: MessageCircle, label: 'Class chats' },
+  { icon: Megaphone, label: 'Campus notices' },
+  { icon: FileText, label: 'Course materials' },
+  { icon: Clock, label: 'Timetable' },
+] as const;
+
 function WelcomeStack() {
   return (
     <div
       aria-hidden="true"
       className="gx-welcome-stack mx-auto flex w-full max-w-[352px] select-none flex-col items-center lg:max-w-[420px]"
     >
-      <div className="gx-logo-mark lg:h-[100px] lg:w-[100px] lg:rounded-[32px]">
-        <BrandCap className="h-[62px] w-[62px] lg:h-[68px] lg:w-[68px]" />
+      <div className="flex items-center gap-3">
+        <div className="gx-logo-mark">
+          <BrandCap className="h-8 w-8 lg:h-10 lg:w-10" />
+        </div>
+        <span className="font-display text-[1.35rem] font-bold tracking-[-0.03em] text-ink lg:text-[1.5rem]">
+          GSU Connect
+        </span>
       </div>
 
-      <div className="mt-4 flex w-full flex-col gap-2.5 lg:mt-6 lg:gap-3">
-        {/* 1 · Official notice — lock-screen style notification */}
-        <div className="gx-float-card gx-notify-card w-[90%] max-w-[290px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[310px]">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-brand-fill text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]">
-            <Megaphone className="h-[18px] w-[18px]" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[12px] font-semibold text-ink-2">Notice · Faculty</span>
-              <span className="shrink-0 text-[11px] text-ink-3">now</span>
-            </div>
-            <p className="mt-0.5 text-[14.5px] font-bold leading-[1.2] text-ink">
-              CSC 205 moves to Lecture Hall B
-            </p>
-            <p className="mt-0.5 text-[12px] leading-snug text-ink-2">Room change · Monday 8:00 AM</p>
-          </div>
-        </div>
-
-        {/* 2 · Classmate chat — real speech bubble with tail + sender header */}
-        <div
-          className="gx-float-card w-[90%] max-w-[286px] rotate-1 self-end lg:max-w-[306px]"
-          style={{ animationDelay: '-2s' }}
-        >
-          <div className="gx-chat-card border border-line bg-surface shadow-raised">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f7c948] to-[#e5a00d] text-[12px] font-bold text-[#3a2a00]">
-              IS
+      <div className="gx-welcome-features mt-3 grid w-full grid-cols-2 gap-2 sm:gap-3 lg:mt-6">
+        {WELCOME_FEATURES.map(({ icon: Icon, label }) => (
+          <div
+            key={label}
+            className="flex min-h-[48px] items-center gap-2.5 rounded-[18px] border border-line bg-surface px-3 py-2 shadow-sm lg:min-h-[64px] lg:px-3.5"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-tint-bg text-brand lg:h-9 lg:w-9">
+              <Icon className="h-4 w-4 lg:h-[18px] lg:w-[18px]" />
             </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="flex items-center gap-1 truncate text-[12.5px] font-bold text-ink">
-                  Ibrahim
-                  <span className="font-medium text-brand">· Chats</span>
-                </span>
-                <span className="shrink-0 text-[11px] text-ink-3">2m ago</span>
-              </div>
-              <div className="gx-chat-bubble mt-1.5">
-                <p className="text-[13px] leading-[1.3] text-ink">See you at the library at 6.</p>
-                <span className="mt-0.5 flex items-center justify-end gap-0.5 text-[10.5px] text-ink-3">
-                  12:24
-                  <Check className="h-3 w-3 text-brand" strokeWidth={2.4} />
-                </span>
-              </div>
-            </div>
+            <span className="min-w-0 text-[13px] font-semibold leading-tight text-ink lg:text-[14px]">
+              {label}
+            </span>
           </div>
-        </div>
-
-        {/* 3 · Next class — timetable reminder notification */}
-        <div
-          className="gx-float-card gx-notify-card ml-3 w-[84%] max-w-[266px] -rotate-1 self-start border border-line bg-surface shadow-raised lg:max-w-[286px]"
-          style={{ animationDelay: '-4s' }}
-        >
-          <IconTile icon={Clock} tone="green" size="sm" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-[12px] font-semibold text-ink-2">Timetable</span>
-              <span className="shrink-0 rounded-full bg-brand-subtle px-2 py-0.5 text-[10.5px] font-semibold text-brand">
-                10:00
-              </span>
-            </div>
-            <p className="mt-0.5 text-[13.5px] font-bold leading-tight text-ink">ENV 203 · Lecture Hall 2</p>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );
@@ -237,9 +202,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   onSignupSessionState,
 }) => {
   useDisplayPrefs();
-  const [mode, setMode] = useState<AuthMode>(() =>
-    new URLSearchParams(location.search).has('invite') ? 'signup' : 'welcome',
-  );
+  const [mode, setMode] = useState<AuthMode>(() => {
+    if (new URLSearchParams(location.search).has('invite')) return 'signup';
+    // A returning student should land on sign-in, not the Welcome screen.
+    return isReturningUser() ? 'login' : 'welcome';
+  });
   const [step, setStep] = useState<SignupStep>(1);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -1226,7 +1193,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <p className="mt-0.5 text-[13px] leading-relaxed text-ink-2">
                 {staffPath === 'email'
                   ? 'We’ll email a confirmation link to your @gsu.edu.ng inbox after you create your account.'
-                  : 'After sign-in, ask a verified staff member in your department to confirm your affiliation.'}
+                  : 'After sign-in, ask an approved staff member in your department to confirm your affiliation.'}
               </p>
             </div>
           </div>
@@ -1651,53 +1618,70 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           >
             {offlinePill}
             <main className="shrink-0 lg:my-auto lg:grid lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12">
-              <div className="lg:order-2">
-                <WelcomeStack />
-              </div>
-              <div className="auth-rise mt-4 lg:order-1 lg:mt-0">
+              <div className="auth-rise lg:order-1">
                 <h1
                   ref={welcomeHeadingRef}
                   tabIndex={-1}
-                  className="font-display text-[2.5rem] font-bold leading-[1.05] tracking-[-0.035em] text-ink outline-none lg:text-[3.5rem]"
+                  className="break-words font-display text-[2rem] font-bold leading-[1.06] tracking-[-0.035em] text-ink outline-none lg:text-[3rem]"
                 >
-                  GSU Connect
+                  For GSU students and staff.
                 </h1>
-                <p className="mt-3 max-w-[36ch] text-[1rem] leading-[1.4] text-ink-2 lg:text-[1.125rem]">
-                  Notices, classmates and your timetable — for Gombe State University students and staff.
+                <p className="mt-2 max-w-[38ch] text-[1rem] leading-[1.4] text-ink-2 lg:text-[1.125rem]">
+                  Chat with classmates, follow campus notices and keep your timetable.
                 </p>
-                <p className="mt-2 max-w-[38ch] text-[0.9375rem] leading-[1.45] text-ink-2">
-                  Class conversations, trusted notices and study materials in one place.
+                <p className="mt-1 max-w-[38ch] text-[0.9375rem] leading-[1.45] text-ink-2">
+                  Share course materials and past questions with your class.
                 </p>
+              </div>
+              <div className="mt-4 lg:order-2 lg:mt-0">
+                <WelcomeStack />
               </div>
             </main>
 
-            <div className="mt-6 w-full shrink-0 pb-[max(20px,env(safe-area-inset-bottom,0px))] lg:mx-0 lg:mt-8 lg:max-w-[420px] lg:pb-0">
-              <div className="flex flex-col gap-3">
+            <div className="mt-4 w-full shrink-0 pb-[max(20px,env(safe-area-inset-bottom,0px))] lg:mx-0 lg:mt-8 lg:max-w-[420px] lg:pb-0">
+              <div className="flex flex-col gap-2.5">
                 <Button
                   type="button"
                   variant="primary"
                   size="lg"
                   full
-                  onClick={() => switchMode('signup')}
+                  onClick={() => switchMode('login')}
                   className="min-h-[56px] text-[17px]"
                 >
-                  Create account
+                  Continue with matric number
                 </Button>
                 <Button
                   type="button"
-                  variant="glass"
+                  variant="gray"
                   size="lg"
                   full
                   onClick={() => switchMode('login')}
-                  className="glass-pill min-h-[56px] text-[17px] text-ink"
+                  className="min-h-[48px] text-[15px]"
                 >
-                  Sign in
+                  Staff or lecturer sign in
                 </Button>
               </div>
 
+              <p className="mt-1 flex min-h-[44px] flex-wrap items-center justify-center gap-x-4 text-center text-[0.875rem] text-ink-2">
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
+                >
+                  Create account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
+                >
+                  Sign in with email
+                </button>
+              </p>
+
               <nav
                 aria-label="Policies and support before signup"
-                className="mt-2 text-center text-[0.8125rem] leading-relaxed text-ink-2"
+                className="mt-1 text-center text-[0.8125rem] leading-relaxed text-ink-2"
               >
                 <p className="flex flex-wrap items-center justify-center leading-[1.7]">
                   <span>By continuing you agree to the&nbsp;</span>

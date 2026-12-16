@@ -79,6 +79,7 @@ import { haptic } from '../lib/haptics';
 import { pluralise } from '../utils/pluralise';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
+import { useToast } from './system/Toast';
 import {
   fetchUnmaskLog,
   SAFETY_REASON_LABELS,
@@ -400,12 +401,13 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     [onOpenPost, hideScopeSwitcher],
   );
 
-  const showToastNote = useCallback((message: string) => {
-    setBannerNote(message);
-    window.setTimeout(() => {
-      setBannerNote((cur) => (cur === message ? null : cur));
-    }, 2600);
-  }, []);
+  const toast = useToast();
+  const showToastNote = useCallback(
+    (message: string) => {
+      toast.show(message, /^Could not/i.test(message) ? 'danger' : 'success');
+    },
+    [toast],
+  );
 
   const myPostIds = useMemo(
     () => new Set([...mySubmissions.map((p) => p.id)]),
@@ -630,14 +632,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       if (!live.current) return;
       setCreateOpen(false);
       resetComposer();
-      setBannerNote(
+      toast.show(
         postAs === 'anonymous'
           ? 'Whisper posted. It leaves the feed after 7 days.'
           : pollDraft
             ? 'Poll is live. One vote per student, counted for everyone.'
-            : 'Posted to Pulse with your name.'
+            : 'Posted to Pulse with your name.',
+        'success',
       );
-      window.setTimeout(() => setBannerNote(null), 5000);
       loadMySubmissions();
     } catch (err) {
       if (live.current) setFormError(err instanceof Error ? err.message : 'Could not publish post.');
@@ -657,8 +659,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       if (!live.current) return;
       setReportedIds((prev) => ({ ...prev, [reportTarget.id]: true }));
       setReportTarget(null);
-      setBannerNote('Report sent. A moderator will look at it.');
-      window.setTimeout(() => setBannerNote(null), 5000);
+      toast.show('Report sent. A moderator will look at it.', 'success');
     } catch (err) {
       if (live.current) setReportError('Could not send report. Please try again.');
     } finally {
@@ -746,8 +747,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       await reviewCampusPost(postId, decision);
       if (!live.current) return;
       setReports((prev) => prev.filter((r) => r.postId !== postId));
-      setBannerNote(decision === 'approve' ? 'Post restored to Campus.' : 'Post removed from Campus.');
-      window.setTimeout(() => setBannerNote(null), 4000);
+      toast.show(decision === 'approve' ? 'Post restored to Campus.' : 'Post removed from Campus.', 'success');
     } catch (err) {
       if (!live.current) return;
       setBannerError(err instanceof Error ? err.message : 'Could not review post.');
@@ -2196,7 +2196,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
               onClick={() => {
                 const url = `${WEB_APP_ORIGIN}/?post=${menuPost.id}`;
                 void (async () => {
-                  try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Post link copied.'); }
+                  try { await navigator.clipboard.writeText(url); if (live.current) showToastNote('Link copied'); }
                   catch { if (live.current) showToastNote('Could not copy link on this device.'); }
                 })();
                 setMenuPost(null);
@@ -2443,10 +2443,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         currentUser={currentUser}
         chats={chats}
         onClose={() => setShareTarget(null)}
-        onToast={(msg) => {
-          setBannerNote(msg);
-          window.setTimeout(() => setBannerNote((cur) => (cur === msg ? null : cur)), 3000);
-        }}
+        onToast={showToastNote}
       />
     </div>
   );

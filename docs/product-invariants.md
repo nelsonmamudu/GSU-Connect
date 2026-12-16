@@ -25,9 +25,10 @@ The flippable **connect card** is a permanent signature of GSU Connect.
    between:
    - **Front — your details:** deep-green Harmattan credential with name,
      verified badge, department · level, and member ID.
-   - **Back — scan mark:** white scan panel with the deterministic member mark,
-     `Scan to connect.`, verified member line, and the independent-community
-     disclaimer (`Not an official GSU ID. Independent student-built community.`).
+   - **Back — member mark:** white panel with the deterministic member mark,
+     `Share to connect.` (the real Share card action), verified member line when
+     the account is approved, and the independent-community disclaimer
+     (`Not an official GSU ID. Independent student-built community.`).
 4. **Reduced motion is honoured.** Under `prefers-reduced-motion: reduce`, flipping
    swaps front/back instantly with no 3D transition.
 5. **Shareable from the sheet.** The sheet keeps a **`Share card`** primary action

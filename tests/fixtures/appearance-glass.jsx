@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../../src/index.css';
 import { applyDisplayPrefs } from '../../src/lib/displayPrefs';
 import { SettingsView } from '../../src/components/SettingsView';
+import { ToastProvider } from '../../src/components/system/Toast';
 
 applyDisplayPrefs();
 
@@ -53,4 +54,4 @@ function Fixture() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<Fixture />);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture /></ToastProvider>);

@@ -32,7 +32,7 @@ test('Cross-screen integration and remaining actions',async t=>{
    return route.continue();
   });
   await p.goto(shell?base+path:base+'/tests/fixtures/integration.html'+query);
-  if(shell){await btn(p,'Sign in').click();await p.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('navigation',{name:'Primary navigation'}).or(btn(p,'Back to Pulse')).or(btn(p,'Back to chats')).first().waitFor();}
+  if(shell){await btn(p,'Continue with matric number').click();await p.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('navigation',{name:'Primary navigation'}).or(btn(p,'Back to Pulse')).or(btn(p,'Back to chats')).first().waitFor();}
   else await p.getByText(text,{exact:false}).first().waitFor();return {p,s};
  }
  async function share(p){await btn(p,'Share post').click();await sheet(p,'Share').waitFor();return sheet(p,'Share');}

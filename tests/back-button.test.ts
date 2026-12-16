@@ -328,6 +328,7 @@ test('auth Back walks signup steps before leaving signup', () => {
   assert.deepEqual(authBackDestination('signup', 3), { mode: 'signup', signupStep: 2 });
   assert.deepEqual(authBackDestination('signup', 2), { mode: 'signup', signupStep: 1 });
   assert.deepEqual(authBackDestination('login', 1), { mode: 'welcome', signupStep: 1 });
+  // A returning student still gets one tap back to Welcome from sign-in.
 });
 
 test('status-gate Back closes inline work before signing out', () => {

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import '../../src/index.css';
 import {UserProfileModal} from '../../src/components/UserProfileModal';
 import {ConfessionsView} from '../../src/components/ConfessionsView';
+import {ToastProvider} from '../../src/components/system/Toast';
 
 const me = {uid:'fixture-a', fullName:'Test Student', role:'student', status:'approved', level:'200', department:'Test', blockedUsers:[]};
 const peer = {...me,uid:'fixture-b',fullName:'Test Classmate'};
@@ -19,4 +20,4 @@ function Fixture() {
     {modal && <UserProfileModal currentUser={me} targetUser={peer} onClose={()=>setModal(false)} onMessage={()=>setMessage('message')} onVoiceCall={enabled?()=>setMessage('call'):undefined}/>}
   </main>;
 }
-createRoot(document.getElementById('root')).render(<Fixture/>);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture/></ToastProvider>);

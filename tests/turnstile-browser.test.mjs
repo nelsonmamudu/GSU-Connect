@@ -27,8 +27,8 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
     return route.abort();
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/class conversations, trusted notices and study materials in one place/i).waitFor();
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByText(/For GSU students and staff\./).waitFor();
+  await page.getByRole('button',{name:'Continue with matric number',exact:true}).click();
   await page.locator('#idNumber').fill('qa@example.test');await page.locator('#password').fill('1234567');
   await page.getByText('Rate-limited and encrypted connection',{exact:true}).waitFor();
   await page.locator('form button[type=submit]').click();await page.getByRole('alert').filter({hasText:/incorrect/i}).waitFor();

@@ -1370,3 +1370,60 @@ Screenshots: `docs/design/shots/piece24/` at 320 and 390 in light and dark
 (sign-in, Terms and Privacy summary and expanded, plus 200% text and the
 Turnstile forgot-password check).
 
+## Piece 25 — Welcome order, toast placement and false-claim copy
+
+### Welcome and returning students
+
+| Area | Decision | Reason |
+| --- | --- | --- |
+| Welcome hero | Remove Refined's sample notice, chat and timetable cards and its "1,204 students online" pill. Show the brand mark and four real feature labels: Class chats, Campus notices, Course materials, Timetable. | The cards invented a student name, a course move, clock times and a student count. A new student should read only facts that stay true before anyone signs in. |
+| Welcome order | Lead with "For GSU students and staff." and two honest lines about chats, notices, materials, past questions and timetable. Primary button: "Continue with matric number". Quieter second button: "Staff or lecturer sign in". Quiet links: "Create account" and "Sign in with email". | This keeps Refined's community-first order and its primary action, while keeping every other real entry path visible. The sign-in screen itself is unchanged from Piece 24. |
+| Returning students | Any real signed-in session stores `gsu_returning=1`. On the next signed-out mount, Welcome opens on sign-in directly, unless an invite, reset or notice overrides it. The back button still goes to Welcome. | Refined's order would make a returning student tap through a marketing block on every sign-out. First-run students and the staff path still see Welcome. |
+| Welcome at 200% | The heading is 32px on phones so "students" fits at 320px without splitting a word. Feature tiles become one column at `xl` and `ax1`–`ax5`. | At 2× text the two-column tiles caused 11–46px of sideways scroll inside the Welcome scroller. |
+
+At 320px normal text, all four action paths are on screen and only the policy
+footer scrolls. At 390px and 768px the whole Welcome screen fits. At 200% the
+screen scrolls vertically with no horizontal overflow (`scrollWidth` equals
+`clientWidth` at all three widths).
+
+### Toast placement: settled
+
+Toasts stay in the bottom tray above the floating dock and safe area, never at
+the top, one at a time, and the same event uses the same words everywhere it
+fires. This settles the placement question for good. Refined's top pill would
+sit under the status bar and cover the title, while the bottom tray is reachable
+with one hand and clears the dock.
+
+- `ToastProvider` now replaces the visible toast and its timer, so two messages
+  never stack. This supersedes Piece 24's "up to three".
+- The tray uses the shared `--gx-dock-clear` token, so it keeps the dock's 20px
+  gap and the home indicator. Measured on Profile at 390×844: toast bottom 736,
+  dock top 756, 20px gap in both themes.
+- Settings, Profile, Post and Confessions now use the shared toast instead of
+  local top or floating pills. Success uses the success tone and errors use the
+  danger tone. The inline Confessions Undo banner stays because Undo is an action
+  and a toast must not carry an action the student has to catch before it leaves.
+- Copy link now says "Link copied" in both the share sheet and the post menu.
+  Save, remove, reshare and share fallbacks already used one wording in both
+  places.
+
+### False-claim copy removed
+
+| Screen / file | Before | After | Why |
+| --- | --- | --- | --- |
+| Welcome | Invented notice, chat and timetable cards with names, times and counts | Four feature labels only | No fake data before sign-in |
+| Connect card back | "Scan to connect." over a decorative mark; "Back · Scan mark" | "Share to connect." and "Back · Member mark" | No scanner exists; the real Share card action does. The locked invariant in `docs/product-invariants.md` is updated to match. The verified line now shows only while the account is approved. |
+| Staff verification | "verified colleague", "verified staff member", "Choose verified staff" | "approved colleague", "approved staff member", "Choose approved staff" | Staff are approved through the real review, vouch or email flow; the app does not identity-verify them as a separate status. |
+| Class room notice, contact picker and market empty state | "verified members", "verified contacts", "verified GSU students" | "approved members", "approved contacts", "GSU students" | Match the real approval state and avoid an unearned label. |
+| Settings sign-out and NDPA copy | "verified email", "verified deletion request" | "email", "deletion request" | Sign-in accepts any account email, and the deletion flow asks for its own confirmation. |
+
+Kept because real data backs the word: Online and Last seen from real presence
+and `last_seen`, Verified member badges from `status === 'approved'`, recovery
+email `Verified` from the server RPC, "Poll is live" for an open 72-hour poll,
+and Live radar for real staff broadcasts.
+
+Screenshots: `docs/design/shots/piece25/` — Welcome first-run at 320, 390 and
+768 in light and dark, normal text and 200% text (200% has top and bottom
+scroller shots), returning-user and staff-path sign-in at 390 light and 320
+dark, and the real "Link copied" toast on Profile at 390 in light and dark.
+

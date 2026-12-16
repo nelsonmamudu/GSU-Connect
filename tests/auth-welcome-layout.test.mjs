@@ -24,7 +24,7 @@ test('brand cap uses shared gold tassel geometry in React and asset generator', 
   assert.match(gen, /BRAND_TASSEL_PATH/);
 });
 
-test('Welcome hero cards flow without overlap and CTAs never cover copy', () => {
+test('Welcome hero tiles flow without overlap and CTAs never cover copy', () => {
   const auth = read('src/components/AuthScreen.tsx');
   const css = read('src/index.css');
 
@@ -32,15 +32,34 @@ test('Welcome hero cards flow without overlap and CTAs never cover copy', () => 
     auth.indexOf('function WelcomeStack'),
     auth.indexOf('export const AuthScreen')
   );
-  assert.match(welcome, /flex w-full flex-col/);
-  assert.doesNotMatch(welcome, /\btop-\[/, 'cards must not be absolutely stacked');
-  assert.match(css, /\.gx-float-card \{\s*position: relative;/);
-  assert.doesNotMatch(css, /\.gx-float-card \{\s*position: absolute;/);
-  assert.match(css, /\.gx-chat-bubble::before/);
+  assert.match(welcome, /grid w-full grid-cols-2/);
+  assert.doesNotMatch(welcome, /\btop-\[/, 'tiles must not be absolutely stacked');
+  assert.doesNotMatch(welcome, /Ibrahim|CSC 205|2m ago|12:24|ENV 203/, 'no invented sample data on Welcome');
 
   assert.doesNotMatch(auth, /pb-\[248px\]/);
   assert.doesNotMatch(auth, /fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-\[460px\]/);
   assert.match(auth, /Privacy Policy\s*<\/a>\./, 'no stray space before the period');
+});
+
+test('Welcome leads with who it is for and keeps all sign-in paths reachable', () => {
+  const auth = read('src/components/AuthScreen.tsx');
+  const returning = read('src/lib/returningUser.ts');
+
+  assert.match(auth, /For GSU students and staff\./);
+  assert.ok(
+    auth.indexOf('For GSU students and staff.') < auth.indexOf('Continue with matric number'),
+    'community line must come before the primary action'
+  );
+  assert.ok(
+    auth.indexOf('Continue with matric number') < auth.indexOf('Staff or lecturer sign in'),
+    'student action comes before the quieter staff path'
+  );
+  assert.match(auth, /Create account/);
+  assert.match(auth, /Sign in with email/);
+  assert.match(auth, /Staff or lecturer sign in/);
+  assert.match(auth, /isReturningUser\(\) \? 'login' : 'welcome'/);
+  assert.match(returning, /const KEY = 'gsu_returning'/);
+  assert.match(read('src/App.tsx'), /rememberReturningUser\(\)/);
 });
 
 test('role segmented control and level choices are Apple pills', () => {

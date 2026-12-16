@@ -131,7 +131,7 @@ async function launchApp(t, handler) {
 
 async function signIn(page, base) {
   await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', {name: 'Continue with matric number'}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
@@ -174,7 +174,7 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
   await page.getByText('Not submitted — complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
 
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signOuts, 1, 'sign out reaches the auth server');
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace never rendered');
 });
@@ -196,7 +196,7 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   await page.getByText('Account rejected.').waitFor({state: 'visible', timeout: 5000});
 
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Suspended gate shows the reason, never exposes a moderator, and sign out leaves to authentication', async t => {
@@ -214,7 +214,7 @@ test('Suspended gate shows the reason, never exposes a moderator, and sign out l
   assert.equal(await page.getByRole('link', {name: /appeal/i}).count(), 0, 'the appeal is a button, not an identified moderator link');
 
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Expired alumni gate: the session is signed out and Back to Sign In lands on authentication', async t => {
@@ -227,7 +227,7 @@ test('Expired alumni gate: the session is signed out and Back to Sign In lands o
   await page.getByRole('heading', {name: 'Account expired'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Back to Sign In'}).click();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Unavailable account gate: sign out leaves to authentication', async t => {
@@ -240,7 +240,7 @@ test('Unavailable account gate: sign out leaves to authentication', async t => {
   await page.getByRole('heading', {name: 'Account not available'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Android back on a status gate is consumed by the gate and never enters the app shell', async t => {
@@ -258,7 +258,7 @@ test('Android back on a status gate is consumed by the gate and never enters the
     return mod.runBackHandlers();
   });
   assert.equal(handled, true, 'the gate must claim the back press');
-  await page.getByRole('heading', {name: 'GSU Connect'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'back from a gate must not open the workspace');
 });
 

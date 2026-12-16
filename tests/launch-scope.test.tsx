@@ -21,13 +21,13 @@ test('unready anonymous feed and voice calls are not exposed through the current
 
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  // The promise, as shipped: class conversations, trusted notices and study
-  // materials. Asserted on the three things the promise actually contains rather
-  // than one exact sentence, so tightening the wording does not fail the test
-  // while dropping a promise would.
-  assert.match(source, /class conversations/i);
-  assert.match(source, /notices/i);
-  assert.match(source, /study materials/i);
+  // The promise, as shipped: class chats, campus notices and course materials.
+  // Asserted on the three things the promise actually contains rather than one
+  // exact sentence, so tightening the wording does not fail the test while
+  // dropping a promise would.
+  assert.match(source, /chat with classmates/i);
+  assert.match(source, /campus notices/i);
+  assert.match(source, /course materials/i);
 });
 
 test('repository metadata and entry copy do not claim an official GSU relationship', () => {

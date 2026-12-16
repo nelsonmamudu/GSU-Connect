@@ -92,6 +92,7 @@ import {
 } from '../lib/displayPrefs';
 import { useTurnstile } from './Turnstile';
 import { GlassSegmented } from './ui/Glass';
+import { useToast } from './system/Toast';
 import { IconTile } from './ui/IconTile';
 import { ListGroup, ListRow, Toggle } from './ui/ListGroup';
 import { Button } from './ui/Button';
@@ -166,7 +167,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   onOpenStudyPartners,
 }) => {
   const live = useRef(true);
-  const toastTimer = useRef<number | null>(null);
   const notifLock = useRef(false);
   const mutationLocks = useRef(new Set<string>());
   const unblockLock = useRef(false);
@@ -177,24 +177,22 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [unstarBusy, setUnstarBusy] = useState<string | null>(null);
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
+  const toast = useToast();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutScope, setSignOutScope] = useState<'local' | 'global'>('local');
   const signOutRef = useRef<HTMLDivElement>(null);
   const passwordRef = useRef<HTMLDivElement>(null);
   const deleteRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { live.current = true; return () => { live.current = false; if (toastTimer.current) clearTimeout(toastTimer.current); }; }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const passwordModalTitleId = React.useId();
   const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
   const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
-  const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
 
   const showSavedToast = (message: string) => {
-    setSavedBannerText(message);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setSavedBannerText(null), 3800);
+    toast.show(message, 'success');
   };
 
   // Edit profile / photo pickers (opened from the Settings account row)
@@ -1940,16 +1938,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   return (
     <div data-shell-screen="settings" className="mx-auto w-full max-w-[720px]">
-      {savedBannerText && (
-        <p
-          role="status"
-          className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-2 text-[13px] font-semibold text-brand-ink"
-        >
-          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          {savedBannerText}
-        </p>
-      )}
-
       {actionError && <p role="alert" className="mb-3 rounded-[16px] bg-danger-bg p-3 text-[14px] text-danger">{actionError}</p>}
       {body}
 
@@ -1989,7 +1977,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             <h3 className="text-[17px] font-bold text-ink">{signOutScope === 'global' ? 'Sign out of all devices?' : 'Sign out of GSU Connect?'}</h3>
             <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
               {signOutScope === 'global' ? 'This signs you out here and ends your other sign-in sessions. ' : ''}Your saved library files stay on this device. You can sign back in with your matric
-              number, staff ID or verified email.
+              number, staff ID or email.
             </p>
             {logoutError && <p role="alert" className="mt-2 text-[14px] text-danger">{logoutError}</p>}
             <div className="mt-4 space-y-2">
@@ -2157,7 +2145,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                 <div className="rounded-[16px] bg-warn-bg p-3.5 text-warn">
                   Instant automated server erasure is not yet active on the backend, so we have not
                   removed your account yet. Under the <strong>Nigeria Data Protection Act (NDPA)</strong>,
-                  send a verified deletion request below and our team will erase your account and data promptly.
+                  send a deletion request below and our team will erase your account and data promptly.
                 </div>
                 <a
                   href={ndpaMailtoHref}

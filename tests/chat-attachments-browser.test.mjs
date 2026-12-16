@@ -68,7 +68,7 @@ test('attachment entry, honest capabilities, previews and scoped sends', async (
       { dark, xl }
     );
     await p.goto(base);
-    await p.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await p.getByRole('button', { name: 'Continue with matric number', exact: true }).click();
     await p.locator('#idNumber').fill('UG25/QAT/9101');
     await p.locator('#password').fill('Campus123');
     await p.locator('form button[type=submit]').click();
@@ -530,7 +530,7 @@ test('attachment entry, honest capabilities, previews and scoped sends', async (
         .waitFor();
       assert.equal(
         await contacts
-          .getByText('No matching verified contacts found.', { exact: true })
+          .getByText('No matching approved contacts found.', { exact: true })
           .count(),
         0
       );
@@ -539,7 +539,7 @@ test('attachment entry, honest capabilities, previews and scoped sends', async (
         .getByRole('button', { name: 'Retry search', exact: true })
         .click();
       await contacts
-        .getByText('No matching verified contacts found.', { exact: true })
+        .getByText('No matching approved contacts found.', { exact: true })
         .waitFor();
     }
   );

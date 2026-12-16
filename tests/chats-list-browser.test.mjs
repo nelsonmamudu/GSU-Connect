@@ -34,7 +34,7 @@ async function launchApp(t, handler) {
 
 async function signIn(page, base) {
   await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', {name: 'Continue with matric number'}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
@@ -165,8 +165,8 @@ test('Mute and pin persist across a reload; pin targets the row that was long-pr
   // Reload: the session persists, so the app boots straight into the shell.
   await page.reload();
   await page.waitForTimeout(2500);
-  if (await page.getByRole('button', {name: 'Sign in'}).isVisible().catch(() => false)) {
-    await page.getByRole('button', {name: 'Sign in'}).click();
+  if (await page.getByRole('button', {name: 'Continue with matric number'}).isVisible().catch(() => false)) {
+    await page.getByRole('button', {name: 'Continue with matric number'}).click();
     await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
     await page.locator('#password').fill('Campus123');
     await page.locator('form button[type=submit]').click();
@@ -209,7 +209,7 @@ test('Loading skeleton renders while chats load, then resolves to the list', asy
   state.chatDelayMs = 1500;
   const {page, base} = await launchApp(t, handler);
   await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', {name: 'Continue with matric number'}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();

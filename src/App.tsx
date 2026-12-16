@@ -23,6 +23,7 @@ const LazyPushPrepGate = lazyChunk(() =>
   import('./components/PushPrepGate').then((m) => ({ default: m.PushPrepGate }))
 );
 import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
+import { rememberReturningUser } from './lib/returningUser';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
 
@@ -581,6 +582,7 @@ function MainApp() {
     let previousUid: string | undefined;
     const unsub = subscribeToAuthState((event, session) => {
       const user = session?.user ?? null;
+      if (user) rememberReturningUser();
       if (user && holdSignupSessionRef.current) {
         deferredSignupUserRef.current = user;
         setAuthReady(true);

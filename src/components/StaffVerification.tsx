@@ -41,8 +41,8 @@ const STAFF_PATH_META: Record<
     tone: 'green',
   },
   vouch: {
-    hint: 'A verified colleague confirms you',
-    detail: 'After sign-in, ask a verified staff member in your department to confirm your affiliation.',
+    hint: 'An approved colleague confirms you',
+    detail: 'After sign-in, ask an approved staff member in your department to confirm your affiliation.',
     icon: Users,
     tone: 'green',
   },
@@ -199,11 +199,11 @@ export function StaffProofAction({
           <p className="text-[13px] font-medium text-ink-2">
             Request status: <span className="font-semibold text-ink">{state || 'Not requested'}</span>
           </p>
-          <Field label="Verified staff member" htmlFor="staff-vouch-person">
+          <Field label="Approved staff member" htmlFor="staff-vouch-person">
             <SheetPicker
               id="staff-vouch-person"
-              label="Verified staff member"
-              placeholder="Choose verified staff"
+              label="Approved staff member"
+              placeholder="Choose approved staff"
               value={w}
               options={choices.map((c) => ({ value: c.id, label: c.full_name }))}
               onChange={(next) => setW(next)}

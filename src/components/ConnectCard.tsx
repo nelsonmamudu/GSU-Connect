@@ -11,7 +11,7 @@ import { UserAvatar } from './UserAvatar';
  * It lives behind the hero's "My card" button inside the "My connect card"
  * sheet — never flattened into a static inline block on the Profile scroll —
  * and always rotates front <-> back in 3D on tap (instant swap under reduced
- * motion), with both identity and scan-mark faces kept intact.
+ * motion), with both identity and member-mark faces kept intact.
  */
 
 const DOT_TEXTURE: React.CSSProperties = {
@@ -98,11 +98,13 @@ export function ConnectCardBack({ user }: { user: AppUser }) {
         </div>
         <div className="min-w-0">
           <p className="font-display text-[16.5px] font-extrabold leading-tight tracking-[-0.02em] text-[#14181b] sm:text-[18px]">
-            Scan to connect.
+            Share to connect.
           </p>
           <p className="mt-1.5 text-[13px] font-semibold leading-snug text-[#14181b] min-[360px]:text-[13.5px]">
-            Verified {memberKind}{' '}
-            <BadgeCheck className="inline-block h-4 w-4 align-[-2px] text-[#0b6b4f]" aria-hidden="true" />
+            {user.status === 'approved' ? `Verified ${memberKind}` : memberKind}{' '}
+            {user.status === 'approved' && (
+              <BadgeCheck className="inline-block h-4 w-4 align-[-2px] text-[#0b6b4f]" aria-hidden="true" />
+            )}
           </p>
           <p className="mt-0.5 text-[12.5px] text-[#3d454d]">GSU Connect</p>
         </div>

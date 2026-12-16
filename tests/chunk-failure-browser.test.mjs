@@ -131,7 +131,7 @@ test('A blocked lazy chunk shows the retry screen instead of a stuck loading fra
   });
 
   await page.goto(base);
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', {name: 'Continue with matric number'}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
