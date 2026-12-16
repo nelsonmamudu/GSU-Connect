@@ -79,8 +79,8 @@ test('the publish step ships a versioned and a stable APK name', () => {
   assert.match(publish, /STABLE="gsu-connect\.apk"/);
   assert.match(publish, /gh release upload "\$TAG" "\$STABLE" --clobber/,
     'the stable alias must be the one replaced');
-  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE" --latest/,
-    'a new tag must carry both names and claim Latest explicitly');
+  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE" "\$MANIFEST" --latest/,
+    'a new tag must carry both names, the manifest, and claim Latest explicitly');
   assert.equal((publish.match(/gh release create/g) || []).length, 1,
     'exactly one create call, so --latest cannot be lost');
   // --latest is per release: `releases/latest/download/gsu-connect.apk` only
@@ -102,6 +102,30 @@ test('the publish step ships a versioned and a stable APK name', () => {
   assert.match(publish, /gh release view "\$TAG" --json assets/,
     'the existing assets are listed before uploading the versioned APK');
   assert.match(publish, /sha256sum/, 'the notes still pin the checksum');
+});
+
+test('the publish step ships an android-update.json manifest the app reads', () => {
+  // A release download does not use GitHub's keyless API quota (60/hour per
+  // address), so the app reads this manifest first and only falls back to the
+  // releases API. The manifest must therefore be published on the same tag as
+  // the APK, with the same SHA-256 the notes print.
+  const workflow = read('.github/workflows/android-apk-release.yml');
+  const publish = workflow.slice(workflow.indexOf('- name: Publish release'));
+
+  assert.match(publish, /MANIFEST="android-update\.json"/);
+  assert.match(publish, /python3/, 'the JSON is built with python3, so it is always valid');
+  assert.match(publish, /json\.dump/, 'the manifest is written through the json module');
+  for (const field of ['version', 'versionCode', 'url', 'sizeBytes', 'sha256', 'minVersion', 'notes', 'publishedAt']) {
+    assert.match(publish, new RegExp(`"${field}"`), `the manifest must carry ${field}`);
+  }
+  assert.match(publish, /releases\/latest\/download\/\$\{STABLE\}/,
+    'the manifest URL must be the permanent APK link');
+  assert.match(publish, /"\$SHA"/, 'the manifest checksum is the one sha256sum computed');
+  // The app reads /releases/latest/download/android-update.json, so the asset
+  // must be on the release GitHub calls Latest.
+  assert.match(publish, /gh release create "\$TAG" "\$APK" "\$STABLE" "\$MANIFEST" --latest/);
+  assert.match(publish, /gh release upload "\$TAG" "\$MANIFEST"/,
+    'a re-run must publish the manifest too');
 });
 
 test('the store copy fits Play limits and names the non-affiliation', () => {
