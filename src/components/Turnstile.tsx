@@ -74,13 +74,13 @@ function Challenge({
   return <div
     data-turnstile-slot
     data-interactive={visible ? 'true' : 'false'}
-    className={`turnstile-host w-full overflow-hidden rounded-[14px] border border-dashed transition-[max-height,opacity,padding] duration-200 ${
+    className={`turnstile-host w-full min-w-0 max-w-full overflow-hidden rounded-[14px] border border-dashed transition-[max-height,opacity,padding] duration-200 ${
       visible
         ? 'max-h-[68px] min-h-[68px] border-line bg-surface px-3 py-2 opacity-100'
         : 'pointer-events-none max-h-0 min-h-0 border-transparent px-3 py-0 opacity-0'
     }`}
   >
-    <div ref={host} className="w-full" />
+    <div ref={host} className="w-full min-w-0 max-w-full" />
     {status==='error' && <p role="status" className="text-[12px] leading-snug text-ink-muted">
       Couldn’t finish the quick security check. Check your connection, then{' '}
       <button type="button" className="hit-44 inline-flex items-center px-1 font-semibold text-brand underline cursor-pointer" onClick={()=>retry(n=>n+1)}>try again</button>.

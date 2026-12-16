@@ -122,3 +122,62 @@ test('auth and status screens reset scroll on screen change', () => {
   assert.doesNotMatch(gate, /break-all font-mono/);
   assert.doesNotMatch(gate, /-my-3/);
 });
+
+test('sign-in form contains the error shake and narrow-phone children without body clipping', () => {
+  const auth = read('src/components/AuthScreen.tsx');
+  const turnstile = read('src/components/Turnstile.tsx');
+  const css = read('src/index.css');
+
+  assert.match(auth, /gx-auth-scroll flex min-h-0 min-w-0 flex-1 flex-col/);
+  assert.match(auth, /formSafeAreaX/);
+  assert.match(auth, /paddingLeft: 'calc\(env\(safe-area-inset-left, 0px\) \+ 7px\)'/);
+  assert.doesNotMatch(auth, /-mx-1 empty:hidden/, 'Turnstile wrapper must not add 8px outside the form');
+  assert.ok(
+    (auth.match(/className="w-full min-w-0 max-w-full empty:hidden"/g) || []).length >= 2,
+    'both Turnstile slots must be width-bounded'
+  );
+  assert.match(turnstile, /className="w-full min-w-0 max-w-full"/);
+  assert.match(
+    css,
+    /\.gx-auth-scroll \{[\s\S]*?margin-inline: -7px;[\s\S]*?overflow-x: hidden;[\s\S]*?overflow-x: clip;/
+  );
+  const label = css.slice(css.indexOf('.gx-inset-label {'), css.indexOf('@media (min-width: 400px)', css.indexOf('.gx-inset-label {')));
+  assert.doesNotMatch(label, /^\s*width: 82px;/m, 'fixed label width clips large Android text');
+  assert.match(label, /min-width: 82px;/);
+  assert.match(label, /max-width: 60%;/);
+  assert.match(label, /overflow-wrap: anywhere;/);
+});
+
+test('Terms and Privacy sheets are summary-first and keep the full legal wording', () => {
+  const html = read('index.html');
+
+  assert.equal((html.match(/class="policy-points"/g) || []).length, 2);
+  assert.equal((html.match(/<details class="policy-full">/g) || []).length, 2);
+  assert.equal((html.match(/<summary>Read the full text<\/summary>/g) || []).length, 2);
+  for (const chunk of html.split('class="policy-points"').slice(1)) {
+    const list = chunk.slice(0, chunk.indexOf('</ul>'));
+    assert.equal((list.match(/<li>/g) || []).length, 3, 'three plain points per sheet');
+  }
+  const legal = html
+    .split('class="policy-legal"')
+    .slice(1)
+    .map((chunk) => chunk.slice(0, chunk.indexOf('</div>')));
+  assert.equal(legal.length, 2);
+  assert.equal((legal[0].match(/<p>/g) || []).length, 8, 'all 8 Privacy Policy paragraphs');
+  assert.equal((legal[1].match(/<p>/g) || []).length, 6, 'all 6 Terms of Use paragraphs');
+
+  for (const clause of [
+    'No date of birth is collected: we ask only for a yes/no confirmation that you are 18 or older.',
+    'Chats are access-controlled but are not end-to-end encrypted; authorised administrative moderation may occur.',
+    'failed cleanup or backups may affect actual deletion timing.',
+    'The app is not a substitute for qualified legal advice about your rights.',
+    'It has no official relationship with, and is not operated or endorsed by, Gombe State University.',
+    'Accounts are not created for anyone under 18.',
+    'The date and the policy version you accepted are recorded with your account.',
+    'This independent service is provided without a promise of uninterrupted access.',
+  ]) {
+    assert.ok(html.includes(clause), `legal wording must stay verbatim: ${clause}`);
+  }
+  assert.match(html, /button:not\(\[disabled\]\), summary/);
+  assert.match(html, /el\.tagName === 'SUMMARY' \|\| !details \|\| details\.open/);
+});

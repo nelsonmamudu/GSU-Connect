@@ -194,12 +194,15 @@ export async function testFunctionGrants() {
   await db.exec(rollback);
   const rolledBack = await snapshot(db);
   for (const [signature, row] of rolledBack) {
+    // Migrations after the allow-list added new functions that did not exist
+    // in the pre-allow-list snapshot. The rollback must leave those alone.
+    const expected = before.get(signature) ?? after.get(signature);
     assert.equal(
       row.authenticated,
-      before.get(signature).authenticated,
+      expected.authenticated,
       `${signature}: rollback must restore the chain's authenticated grant`
     );
-    assert.equal(row.anon, before.get(signature).anon, `${signature}: rollback must restore the chain's anon grant`);
+    assert.equal(row.anon, expected.anon, `${signature}: rollback must restore the chain's anon grant`);
   }
   await db.exec(migration);
   const reapplied = await snapshot(db);

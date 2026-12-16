@@ -1309,3 +1309,64 @@ card at y=484 and the page height at 1725px for every frame after mount.
 
 Screenshots: `docs/design/shots/landing/` at 390×844, 768 and 1280, light and
 dark, plus 195px (200% zoom) and 320px checks.
+
+## Piece 24 — Refined parity corrections (agreed direction)
+
+Refined is the base for every screen. These overrules were agreed by Igwee.
+Only the sign-in overflow fix and the policy-sheet rebuild are built in this
+PR; the rest are recorded here for the following PRs.
+
+### Built in this PR
+
+| Area | Refined / old choice | Overrule | Reason |
+| --- | --- | --- | --- |
+| Sign-in width | A vertical `overflow-y-auto` form, a `-mx-1` Turnstile wrapper, fixed 82px inset labels and a 400ms shake | The form is a clip container (`gx-auth-scroll`); the Turnstile wrapper has no negative margin; inset labels grow with the text; the shake stays inside the form padding | At 320/390 the page was not wider at rest, but the failed-sign-in shake widened the form by 7px and the Turnstile wrapper by 8px, and the fixed label spilled into the input at larger text. Refined has no Turnstile or Android font scaling, so this is an app fix. |
+| Terms and Privacy | No sheets in Refined; the app had 8 and 6 dense paragraphs | 3 plain bullets, short titled sections, then the exact legal wording under a native `Read the full text` expander; sheet corners follow the app's 38px sheet radius | A student should understand the document in under a minute; the full legal text stays verbatim, and the expander keeps every clause reachable without a wall of text. |
+
+### Kept app choices (overrule Refined)
+
+| Area | Kept | Reason |
+| --- | --- | --- |
+| Delete account | Typed DELETE confirmation | A single alert makes an irreversible deletion too easy to trigger by mistake. |
+| Account security | Real two-step verification | Refined has a Face ID stub; real 2FA protects the account on every device. |
+| Touch targets | 44px minimum for all controls | Refined uses 32px grade segments, 32px unit steppers and 40px icon buttons, which are too small for a phone. |
+| Toasts | Bottom tray above the tab bar, up to three, with a close button | A top pill at 54px sits under the status bar and covers the page title; the bottom tray stays reachable and dismissible. |
+| Liquid Glass setting | Bounded setting, not a 0–100 slider | A free-range slider lets a student make text unreadable, which contradicts Refined's own contrast note. |
+| Quiet hours | Editable start and end times | A fixed 10 pm–6 am window fails students with different schedules and during Ramadan. |
+| Search | Real recent searches, no fake Trending | Refined's “Trending on campus” is seeded demo data and turns search into a popularity board. |
+
+### Other agreed overrules
+
+| Area | Overrule | Reason |
+| --- | --- | --- |
+| Calendar | Week strip plus agenda by default, using the app's existing shared calendar and timetable data. This overrules the earlier month-grid decision kept from Original B. | On a phone a month of mostly empty cells buries the agenda; Apple Calendar leads with the agenda and keeps the month grid behind a toggle. |
+| Market, Rides, Listing | Keep behind `LAUNCH_SCOPE`; remove the Market and Rides segments from Explore until they ship. | No student should see a door that opens on nothing. |
+| Create sheet | Cut back to Refined's 10 tiles in 3 groups; no hint lines. Sell, Rides and Class radar stay behind their launch flags; the staff tile shows only to staff. | A shorter sheet is easier to scan, and options that are not live should not be advertised. |
+| Copy | Adopt the honest Refined lines, including “Moderators can still see who wrote it.” Reject “1,204 students online”, “Location verified · within 40 m”, “Changes every 30 seconds”, the prototype tip and any fixed “2 new posts”. | We must not claim data we do not have. |
+| Real-data exceptions | Whisper categories, Live Radar, Q&A and Gist stay. Extra Profile rows stay only where they open a real screen; delete the rest. | These carry real data or a real destination; the rest is decoration. |
+
+### Sign-in measurement
+
+At rest the sign-in form was never wider than the phone: 280/280 at 320 and
+350/350 at 390. There was no 100vw or fixed-width child in the form. Three
+real causes were found: the invalid-credentials shake (`translateX(±7px)`) made
+the scrolling form 7px wider for 400ms (287/280 at 320, 355/350 at 390); the
+Turnstile slot had `-mx-1`, 8px wider than the form on forgot-password; and the
+fixed 82px inset label spilled into the input at larger text (87px at 1.3x,
+133px at 2x for Password). The turnstile check does not run on login
+(`serverVerifiedScopes` excludes it) and no fixed or 100vw child was found.
+
+The fix is form-scoped, not a body overflow change: a 7px inner gutter with a
+-7px margin absorbs the shake so the form stays its own width and content does
+not move; Turnstile wrappers are width-bounded; inset labels grow with text
+(`min-width` keeps the default, `max-width: 60%` caps it). At 320 and 390 in
+Chromium mobile emulation with an Android WebView user agent, the form never
+widened during the error shake, the document and body never exceeded the
+viewport, labels fit at 150% and 200% text, and the Turnstile slot stayed
+inside the form. Real Android WebView and device font scaling were not run
+here.
+
+Screenshots: `docs/design/shots/piece24/` at 320 and 390 in light and dark
+(sign-in, Terms and Privacy summary and expanded, plus 200% text and the
+Turnstile forgot-password check).
+
