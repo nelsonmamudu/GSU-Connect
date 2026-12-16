@@ -14,6 +14,12 @@ import {
   readInstallHintState,
   writeInstallHintState,
 } from '../lib/pwaInstall';
+import {
+  hasPushPrepDecided,
+  wasPushPrepShownThisLaunch,
+  whenPushPrepDecided,
+  whenSheetsClosed,
+} from '../lib/sheetGate';
 
 /**
  * The install prompt, and the iOS fallback.
@@ -57,6 +63,11 @@ export const PwaInstallGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) =>
   // The iOS hint, once, after sign-in. iOS fires no install event, so this is
   // the only route there. A sign-out closes it: the banner must not survive
   // into the next student's session on a shared phone.
+  //
+  // It also yields to the push prep sheet, which asks at the same moment. If
+  // push already asked before this hint was due, the launch is push's and the
+  // hint waits for the next one; if push is asking now, the hint waits for its
+  // sheet to close and then shows. Either way only one sheet is ever open.
   useEffect(() => {
     if (!signedIn) {
       setPromptEvent(null);
@@ -65,17 +76,50 @@ export const PwaInstallGate: React.FC<{ signedIn: boolean }> = ({ signedIn }) =>
     }
     if (isNativeShell() || !isIosWebTarget()) return;
 
-    const store = installHintStore();
-    const decision = decideInstallHint({
-      ios: true,
-      signedIn: true,
-      state: readInstallHintState(store),
+    let cancelled = false;
+    let cancelClose: (() => void) | null = null;
+
+    const show = () => {
+      if (cancelled) return;
+      const store = installHintStore();
+      const decision = decideInstallHint({
+        ios: true,
+        signedIn: true,
+        state: readInstallHintState(store),
+      });
+      if (decision.show) {
+        // Recorded before the screen opens, so a remount cannot show it twice.
+        writeInstallHintState(store, { hintShown: true });
+        setIosHintOpen(true);
+      }
+    };
+
+    // Push asked before this hint was even due: do not stack a second sheet
+    // onto this launch. The hint's own flag is untouched, so it shows next time.
+    if (wasPushPrepShownThisLaunch()) return;
+
+    const cancelDecision = whenPushPrepDecided(() => {
+      if (cancelled) return;
+      if (!wasPushPrepShownThisLaunch()) {
+        show();
+        return;
+      }
+      cancelClose = whenSheetsClosed(show);
     });
-    if (decision.show) {
-      // Recorded before the screen opens, so a remount cannot show it twice.
-      writeInstallHintState(store, { hintShown: true });
-      setIosHintOpen(true);
-    }
+
+    // If the push gate never decides (its chunk failed, or it is not mounted),
+    // do not hold the install hint hostage for the whole launch.
+    const timer = window.setTimeout(() => {
+      if (cancelled || hasPushPrepDecided()) return;
+      show();
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cancelDecision();
+      cancelClose?.();
+    };
   }, [signedIn]);
 
   const install = useCallback(async () => {

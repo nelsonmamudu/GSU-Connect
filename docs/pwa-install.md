@@ -35,6 +35,16 @@ The rules are pure functions in `src/lib/pwaInstall.ts`; the UI is in
 `src/components/PwaInstallGate.tsx`. `tests/pwa-install.test.ts` pins both,
 including that the worker has a `fetch` handler and never touches the Cache API.
 
+## Not two sheets at once
+
+The push pre-prompt (`PushPrepGate`) asks at the same moment, so the two would
+otherwise stack. They share `src/lib/sheetGate.ts`: the push gate announces its
+decision either way and claims a shared slot while its sheet is open, and the
+install hint waits for that decision before showing. If the push sheet asks,
+the hint waits for it to close and then shows; if push asked before the hint
+was even due, the hint waits for the next app start. `tests/sheet-gate.test.ts`
+pins the coordinator.
+
 ## The manifest
 
 `public/site.webmanifest`: `id: "/"` (a stable identity across deploys),

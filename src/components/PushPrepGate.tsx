@@ -10,6 +10,7 @@ import {
 } from '../lib/push';
 import { isNativeShell } from '../lib/platform';
 import { getNativePushState, hasEnabledDevice } from '../lib/pushState';
+import { markPushPrepClosed, markPushPrepOpening, markPushPrepSkipping } from '../lib/sheetGate';
 import {
   browserStore,
   decidePrompt,
@@ -96,8 +97,17 @@ const pushConfigured = isNativeShell() ? nativePushConfigured() : pushConfigured
         shownThisLaunch,
       });
 
-      if (!alive || !verdict.show) return;
+      if (!alive) return;
+      if (!verdict.show) {
+        // Announce the decision either way, so the install hint does not wait
+        // for a sheet that is never coming.
+        markPushPrepSkipping();
+        return;
+      }
       shownThisLaunch = true;
+      // Claim the shared sheet slot before the sheet opens, so the install hint
+      // yields this launch rather than racing it.
+      markPushPrepOpening();
       setDecision(verdict.kind);
       setOpen(true);
     })();
@@ -106,6 +116,13 @@ const pushConfigured = isNativeShell() ? nativePushConfigured() : pushConfigured
       alive = false;
     };
   }, [signedIn, foreground]);
+
+  // Release the shared sheet slot when the sheet closes, so the install hint
+  // can follow it. (The sheet may close by backdrop or escape, not just a button.)
+  useEffect(() => {
+    if (open) return;
+    markPushPrepClosed();
+  }, [open]);
 
   const notNow = useCallback(() => {
     const store = browserStore();
