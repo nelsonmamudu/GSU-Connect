@@ -4255,7 +4255,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     <p className="mx-auto mb-3 mt-1 max-w-[260px] text-center text-[13px] leading-snug text-ink-2">
                       {isOfficialChat(activeChat)
                         ? 'Official channel · replies go to the Registry office.'
-                        : 'Messages in class rooms are visible to verified members of this class only.'}
+                        : 'Messages in class rooms are visible to approved members of this class only.'}
                     </p>
                   )}
                   {messages.map((msg, idx) => {

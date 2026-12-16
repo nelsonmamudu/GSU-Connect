@@ -128,7 +128,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           }
           body={
             isMarket
-              ? 'Books, calculators and lab coats, sold by verified GSU students. You meet on campus and pay after you inspect.'
+              ? 'Books, calculators and lab coats, sold by GSU students. You meet on campus and pay after you inspect.'
               : 'Share a ride into town or ask a coursemate for an errand. Agree the fare before you leave.'
           }
           actionLabel="Browse people"

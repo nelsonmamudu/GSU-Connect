@@ -40,6 +40,7 @@ import { StateBlock } from './ui/StateBlock';
 import { pluralise } from '../utils/pluralise';
 import { SkeletonRows } from './ui/DataState';
 import { haptic } from '../lib/haptics';
+import { useToast } from './system/Toast';
 
 interface PostScreenProps {
   currentUser: AppUser;
@@ -93,10 +94,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const live = useRef(true);
   const locks = useRef(new Set<string>());
   const repliesVersion = useRef(0);
-  const noteTimer = useRef<number | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
   const [replyLikesBusy, setReplyLikesBusy] = useState<Set<string>>(() => new Set());
-  useEffect(() => { live.current = true; return () => { live.current = false; repliesVersion.current += 1; if (noteTimer.current) clearTimeout(noteTimer.current); }; }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; repliesVersion.current += 1; }; }, []);
   const [fetchedPost, setFetchedPost] = useState<CampusConfession | null>(initialPost);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingPost, setLoadingPost] = useState(!initialPost);
@@ -112,7 +112,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const [replyError, setReplyError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const toast = useToast();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -204,9 +204,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const poll = pollPatch ?? post?.poll ?? null;
 
   const showNote = (message: string) => {
-    setNote(message);
-    if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = window.setTimeout(() => setNote(null), 2600);
+    toast.show(message, /^Could not/i.test(message) ? 'danger' : 'success');
   };
 
   const handleLike = async () => {
@@ -349,15 +347,6 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
 
   return (
     <div className={isNamed ? 'pb-28' : 'pb-8'}>
-      {note && (
-        <div
-          role="status"
-          className="mb-3 rounded-[16px] border border-success-line bg-brand-subtle px-3.5 py-2.5 text-[13px] font-medium text-brand-ink"
-        >
-          {note}
-        </div>
-      )}
-
       {/* Full untruncated post */}
       <article className="-mx-4 border-y border-line bg-surface px-4 pb-1.5 pt-4">
         <div className="flex items-start gap-2.5">

@@ -562,7 +562,7 @@ export const ChatAttachmentModals: React.FC<ChatAttachmentModalsProps> = ({
                 disabled={sendingContact}
                 value={contactSearch}
                 onChange={(e) => onContactSearchChange(e.target.value)}
-                placeholder="Search verified student or staff..."
+                placeholder="Search approved student or staff..."
                 className="min-h-[44px] min-w-0 w-full rounded-xl border border-line bg-sunken pl-10 pr-3 text-sm text-ink focus:border-brand focus:outline-none"
               />
             </div>
@@ -615,7 +615,7 @@ export const ChatAttachmentModals: React.FC<ChatAttachmentModalsProps> = ({
               !contactSearchPending &&
               !contactSearchFailed ? (
                 <p className="py-8 text-center text-xs text-ink-muted">
-                  No matching verified contacts found.
+                  No matching approved contacts found.
                 </p>
               ) : (
                 filteredContactCandidates.map((person) => (

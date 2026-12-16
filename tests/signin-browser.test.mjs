@@ -45,9 +45,9 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/class conversations, trusted notices and study materials in one place/i).waitFor({state:'visible'});
+  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
   await batch4Shot(page,'welcome');
-  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByRole('button', {name:'Continue with matric number'}).click();
   await batch4Shot(page,'signin');
 
   const identifier = page.getByLabel('Matric number, staff ID or email');
@@ -135,8 +135,8 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/class conversations, trusted notices and study materials in one place/i).waitFor({state:'visible'});
-  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
+  await page.getByRole('button', {name:'Continue with matric number'}).click();
   await page.getByRole('button', {name:'Forgot your password?'}).click();
 
   const send = page.locator('form button[type=submit]');
@@ -232,7 +232,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in attribute contract (360 x 640) ----------
-  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByRole('button', {name:'Continue with matric number'}).click();
   const idField = page.locator('#idNumber');
   assert.equal(await idField.getAttribute('autocomplete'),'username');
   assert.equal(await idField.getAttribute('autocapitalize'),'none');
@@ -359,7 +359,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
-  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByRole('button', {name:'Continue with matric number'}).click();
   const loginPw = page.locator('#password');
   await loginPw.click();
   await page.setViewportSize({width:360, height:320});
@@ -498,7 +498,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByRole('button', {name:'Continue with matric number'}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();

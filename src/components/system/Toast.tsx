@@ -43,40 +43,42 @@ const tones: Record<ToastTone, string> = {
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<ToastMessage[]>([]);
-  const timers = useRef(new Map<string, number>());
+  const [item, setItem] = useState<ToastMessage | null>(null);
+  const timer = useRef<number | null>(null);
+  const activeId = useRef<string | null>(null);
 
-  const dismiss = useCallback((id?: string) => {
-    setItems((prev) => (id ? prev.filter((item) => item.id !== id) : []));
-    if (id) {
-      const timer = timers.current.get(id);
-      if (timer) window.clearTimeout(timer);
-      timers.current.delete(id);
-    } else {
-      timers.current.forEach((timer) => window.clearTimeout(timer));
-      timers.current.clear();
+  const clearTimer = useCallback(() => {
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
     }
   }, []);
+
+  const dismiss = useCallback((id?: string) => {
+    if (id && activeId.current !== id) return;
+    activeId.current = null;
+    clearTimer();
+    setItem(null);
+  }, [clearTimer]);
 
   const show = useCallback(
     (text: string, tone: ToastTone = 'info', durationMs = 3200) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setItems((prev) => [...prev.slice(-2), { id, text, tone }]);
-      const timer = window.setTimeout(() => dismiss(id), durationMs);
-      timers.current.set(id, timer);
+      // One toast at a time: a new message replaces the one already showing.
+      clearTimer();
+      activeId.current = id;
+      setItem({ id, text, tone });
+      timer.current = window.setTimeout(() => {
+        if (activeId.current === id) dismiss(id);
+      }, durationMs);
     },
-    [dismiss],
+    [clearTimer, dismiss],
   );
 
-  useEffect(() => {
-    const map = timers.current;
-    return () => {
-      map.forEach((timer) => window.clearTimeout(timer));
-      map.clear();
-    };
-  }, []);
+  useEffect(() => clearTimer, [clearTimer]);
 
   const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
+  const Icon = icons[item?.tone ?? 'info'];
 
   return (
     <ToastContext.Provider value={api}>
@@ -84,40 +86,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <OverlayPortal>
         <div
           aria-live="polite"
-          aria-atomic="false"
+          aria-atomic="true"
           className="pointer-events-none fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-4"
           style={{
-            // Clears the 66px tab capsule and the home indicator on every phone.
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
+            // Clears the floating dock, its gap, and the home indicator.
+            bottom: 'var(--gx-dock-clear, calc(env(safe-area-inset-bottom, 0px) + 96px))',
           }}
         >
-          {items.map((item) => {
-            const Icon = icons[item.tone];
-            return (
-              <div
-                key={item.id}
-                role="status"
-                data-tone={item.tone}
-                className="ds-toast pointer-events-auto"
-                style={{
-                  animation: shouldReduceMotion() ? undefined : 'sheet-rise var(--gx-d-sheet) var(--gx-ease-out) both',
-                }}
+          {item && (
+            <div
+              key={item.id}
+              role="status"
+              data-tone={item.tone}
+              className="ds-toast pointer-events-auto"
+              style={{
+                animation: shouldReduceMotion() ? undefined : 'sheet-rise var(--gx-d-sheet) var(--gx-ease-out) both',
+              }}
+            >
+              <Icon className={`h-[18px] w-[18px] shrink-0 ${tones[item.tone]}`} />
+              <span className="min-w-0 flex-1">{item.text}</span>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Dismiss"
+                className="hit-44 -mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-fill"
               >
-                <Icon className={`h-[18px] w-[18px] shrink-0 ${tones[item.tone]}`} />
-                <span className="min-w-0 flex-1">{item.text}</span>
-                <button
-                  type="button"
-                  onClick={() => dismiss(item.id)}
-                  aria-label="Dismiss"
-                  className="hit-44 -mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-fill"
-                >
-                  <span aria-hidden="true" className="text-[17px] leading-none">
-                    ×
-                  </span>
-                </button>
-              </div>
-            );
-          })}
+                <span aria-hidden="true" className="text-[17px] leading-none">
+                  ×
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       </OverlayPortal>
     </ToastContext.Provider>

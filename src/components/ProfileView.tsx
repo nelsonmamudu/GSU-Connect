@@ -47,6 +47,7 @@ import { RotatingConnectCard } from './ConnectCard';
 import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
 import { ShareSheet } from './ShareSheet';
+import { useToast, type ToastTone } from './system/Toast';
 import type { Badge, BadgeFamily, PointsBreakdown, StreakState } from '../lib/engagement';
 import type { BoardState } from '../lib/campusEngagement';
 
@@ -106,12 +107,11 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
-  const [savedBannerText, setSavedBannerText] = useState<string | null>(null);
+  const toast = useToast();
   const live = useRef(true);
   const shareLock = useRef(false);
   const [sharingCard, setSharingCard] = useState(false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
-  const savedTimerRef = useRef<number | null>(null);
 
   const [myPosts, setMyPosts] = useState<CampusConfession[]>([]);
   const [myMoments, setMyMoments] = useState<Moment[]>([]);
@@ -121,12 +121,6 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const [activityNonce, setActivityNonce] = useState(0);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'saved'>('posts');
   const [savedVersion, setSavedVersion] = useState(0);
-
-  useEffect(() => {
-    return () => {
-      if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     const sync = () => setSavedVersion((v) => v + 1);
@@ -162,11 +156,9 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
     };
   }, [currentUser.uid, activityNonce]);
 
-  const showSavedToast = (message = 'Profile updated.') => {
+  const showSavedToast = (message = 'Profile updated.', tone: ToastTone = 'success') => {
     if (!live.current) return;
-    setSavedBannerText(message);
-    if (savedTimerRef.current) window.clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = window.setTimeout(() => setSavedBannerText(null), 4000);
+    toast.show(message, tone);
   };
 
   const openEditProfile = () => {
@@ -201,7 +193,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         showSavedToast('Connect card copied to share.');
       }
     } catch (err) {
-      if (!(err instanceof Error && err.name === 'AbortError')) showSavedToast('Could not share your card. Please try again.');
+      if (!(err instanceof Error && err.name === 'AbortError')) showSavedToast('Could not share your card. Please try again.', 'danger');
     } finally {
       shareLock.current = false;
       if (live.current) setSharingCard(false);
@@ -310,22 +302,6 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           </Button>
         </div>
 
-        {/* Confirmation floats above the dock instead of joining the hero:
-            when it sat under the buttons it pushed the stats, card and badges
-            down 43px as Edit profile closed, then up again 4s later. */}
-        {savedBannerText && (
-          <div
-            className="pointer-events-none fixed inset-x-0 z-[55] flex justify-center px-4"
-            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + var(--gx-dock-clear))' }}
-          >
-            <p
-              role="status"
-              className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink"
-            >
-              {savedBannerText}
-            </p>
-          </div>
-        )}
       </section>
 
       {/* Prototype §7.15: the three stats are one card split by hairlines, not
@@ -689,7 +665,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           />
           <div className="flex items-center justify-between gap-3">
             <p className="text-[13px] font-medium text-ink-2" aria-live="polite">
-              {cardFlipped ? 'Back · Scan mark' : 'Front · Your details'}
+              {cardFlipped ? 'Back · Member mark' : 'Front · Your details'}
             </p>
             <Button
               size="sm"
