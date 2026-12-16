@@ -71,6 +71,7 @@ jobs:
           npm run test:deploy-guard
           npm run test:release
           npm run test:native-update
+          npm run test:download
           npm run test:launch-scope
           npm run test:lite
           npm run test:focus-room
