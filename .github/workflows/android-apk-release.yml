@@ -222,6 +222,36 @@ jobs:
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
           test "$(sha256sum "$STABLE" | cut -d' ' -f1)" = "$SHA" \
             || { echo "::error::$STABLE and $APK differ"; exit 1; }
+          MANIFEST="android-update.json"
+          # The update manifest the app reads instead of the releases API. It
+          # is a release asset on the same tag, so a phone fetches it from
+          # /releases/latest/download/android-update.json — a release download,
+          # which does not use GitHub's keyless API quota (60/hour per address,
+          # shared by every student behind a campus NAT). Built with python3 so
+          # the text is always valid JSON.
+          SIZE=$(stat -c%s "$APK")
+          PUBLISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          python3 - "$MANIFEST" "$VERSION_NAME" "$VERSION_CODE" "$SIZE" "$SHA" "$PUBLISHED_AT" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${STABLE}" <<'PY'
+          import json, sys
+
+          path, version, version_code, size, sha, published_at, url = sys.argv[1:8]
+          manifest = {
+              "version": version,
+              "versionCode": int(version_code),
+              "url": url,
+              "sizeBytes": int(size),
+              "sha256": sha,
+              "minVersion": "1.0.0",
+              "notes": f"GSU Connect {version} for Android (versionCode {version_code}).",
+              "publishedAt": published_at,
+          }
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          print(f"wrote {path}")
+          PY
+          test -s "$MANIFEST" || { echo "::error::the update manifest was not written"; exit 1; }
           TAG="android-v${VERSION_NAME}"
           cat > notes.md <<EOF
           GSU Connect ${VERSION_NAME} for Android (versionCode ${VERSION_CODE}).
@@ -248,8 +278,15 @@ jobs:
             # The unversioned name is a moving alias, so it is replaced: this is
             # the only asset that gets --clobber.
             gh release upload "$TAG" "$STABLE" --clobber
+            # The manifest describes this release, so like the versioned APK it
+            # is only uploaded when this tag lacks it.
+            if printf '%s\n' "$EXISTING" | grep -qxF "$MANIFEST"; then
+              echo "::notice::$MANIFEST is already on $TAG - left as published"
+            else
+              gh release upload "$TAG" "$MANIFEST"
+            fi
           else
-            gh release create "$TAG" "$APK" "$STABLE" --latest --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
+            gh release create "$TAG" "$APK" "$STABLE" "$MANIFEST" --latest --title "GSU Connect ${VERSION_NAME} (Android)" --notes-file notes.md
           fi
 
       - name: Upload APK artifact

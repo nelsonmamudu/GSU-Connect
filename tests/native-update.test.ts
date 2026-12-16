@@ -1,6 +1,11 @@
-// The update check costs one GitHub request per launch, against a keyless quota
-// of 60 an hour per address. These pin the two things that keeps honest:
+// The update check costs one GitHub request per launch. The manifest is read
+// first because a release download does not use the keyless API quota of 60 an
+// hour per address; the releases API is only the fallback for older releases.
+// These pin the things that keep that honest:
 //
+//   * the manifest is parsed and mapped to an update, and the API is not
+//     asked when it answers,
+//   * a missing or unusable manifest falls back to the API unchanged,
 //   * a 403 or 429 is a silent back-off to the next launch, never an error, and
 //   * a check that got no answer does not start the six-hour timer.
 //
@@ -12,10 +17,12 @@ import {
   CHECK_INTERVAL_MS,
   CHECK_STORAGE_KEY,
   EXPECTED_PACKAGE,
+  MANIFEST_URL,
   createUpdateChecker,
   installUpdate,
   isNewerVersion,
   outcomeMessage,
+  parseApkManifest,
   publishedSha256,
   type ApkUpdate,
   type InstallDeps,
@@ -36,12 +43,58 @@ function release(version: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-/** Answers every request with `status` and `body`, counting the calls. */
+function manifest(version: string, extra: Record<string, unknown> = {}) {
+  return {
+    version,
+    versionCode: 15,
+    url: 'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk',
+    sizeBytes: 10545424,
+    sha256: 'd103a1d75bcc2f3ac14de783d3c579c59b1dbc932f37afe44179aaedffb478fd',
+    minVersion: '1.0.0',
+    notes: `GSU Connect ${version} for Android.`,
+    publishedAt: '2026-12-16T11:31:00Z',
+    ...extra,
+  };
+}
+
+/**
+ * Answers the releases API with `status` and `body`, counting the API calls.
+ * The manifest request is answered 404: a release published before the
+ * workflow wrote one has none, so these tests exercise the API fallback path.
+ * Only the API calls are counted — the manifest is a release download, and
+ * these tests are about the quota the API draws on.
+ */
 function stub(status: number, body: unknown = EMPTY_RELEASES) {
   const calls: string[] = [];
   const request = (async (input: string | URL | Request) => {
-    calls.push(String(input));
+    const url = String(input);
+    if (url === MANIFEST_URL) {
+      return new Response('not found', { status: 404 });
+    }
+    calls.push(url);
     return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  return { request, calls };
+}
+
+/**
+ * Answers the manifest request with `status` and `body` and the releases API
+ * with `apiStatus` and `apiBody`, counting the calls.
+ */
+function manifestStub(
+  status: number,
+  body: unknown,
+  apiStatus = 200,
+  apiBody: unknown = EMPTY_RELEASES
+) {
+  const calls: string[] = [];
+  const request = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    if (url === MANIFEST_URL) {
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(apiBody), { status: apiStatus, headers: { 'content-type': 'application/json' } });
   }) as typeof fetch;
   return { request, calls };
 }
@@ -80,6 +133,102 @@ test('junk versions are ignored rather than offered', () => {
   assert.equal(isNewerVersion('', '1.0.0'), false);
   assert.equal(isNewerVersion('nightly', '1.0.0'), false);
   assert.equal(isNewerVersion('1.0.1', 'dev'), false);
+});
+
+// ---------------------------------------------------------------------------
+// The update manifest.
+//
+// android-apk-release.yml writes android-update.json as a release asset; a
+// release download costs no keyless API quota, so the app reads it first.
+// ---------------------------------------------------------------------------
+
+const GOOD_SHA = 'd103a1d75bcc2f3ac14de783d3c579c59b1dbc932f37afe44179aaedffb478fd';
+
+test('a manifest is parsed into an ApkUpdate', () => {
+  const parsed = parseApkManifest(manifest('1.0.14'));
+  assert.deepEqual(parsed, {
+    version: '1.0.14',
+    url: 'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk',
+    sizeBytes: 10545424,
+    sha256: GOOD_SHA,
+  });
+});
+
+test('a manifest without a checksum is offered with null, so install fails closed', () => {
+  const parsed = parseApkManifest(manifest('1.0.14', { sha256: undefined }));
+  assert.equal(parsed?.sha256, null);
+  assert.equal(parsed?.version, '1.0.14');
+});
+
+test('a manifest with an upper-case checksum is normalised to lower case', () => {
+  assert.equal(parseApkManifest(manifest('1.0.14', { sha256: GOOD_SHA.toUpperCase() }))?.sha256, GOOD_SHA);
+});
+
+test('a manifest that is not a usable update is rejected', () => {
+  assert.equal(parseApkManifest(undefined), null);
+  assert.equal(parseApkManifest(null), null);
+  assert.equal(parseApkManifest('1.0.14'), null);
+  assert.equal(parseApkManifest([]), null);
+  assert.equal(parseApkManifest({ version: '1.0.14' }), null, 'no URL');
+  assert.equal(parseApkManifest({ version: 'nightly', url: 'https://example.test/a.apk' }), null);
+  assert.equal(parseApkManifest({ version: '1.0.14', url: 'http://example.test/a.apk' }), null,
+    'only https is a download URL');
+  assert.equal(parseApkManifest(manifest('1.0.14', { sizeBytes: -1 }))?.sizeBytes, 0);
+  assert.equal(parseApkManifest(manifest('1.0.14', { sha256: 'zzzz' }))?.sha256, null);
+});
+
+test('the manifest is read first and the API is not asked when it answers', async () => {
+  const { request, calls } = manifestStub(200, manifest('1.0.14'), 200, [release('9.9.9')]);
+  const checker = createUpdateChecker({ request, store: null, now: () => T0 });
+
+  const result = await checker.check('1.0.6');
+
+  assert.equal(result.status, 'update');
+  assert.equal(result.update?.version, '1.0.14');
+  assert.equal(result.update?.url, 'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk');
+  assert.deepEqual(calls, [MANIFEST_URL], 'a release download costs no API quota');
+});
+
+test('a manifest at or below the running version is current, with no API call', async () => {
+  const { request, calls } = manifestStub(200, manifest('1.0.6'), 200, [release('9.9.9')]);
+  const checker = createUpdateChecker({ request, store: null, now: () => T0 });
+
+  assert.equal((await checker.check('1.0.6')).status, 'current');
+  assert.deepEqual(calls, [MANIFEST_URL]);
+});
+
+test('a missing manifest (an older release) falls back to the API unchanged', async () => {
+  // 404 is what /releases/latest/download/android-update.json gives before the
+  // workflow published one. The API path below is the behaviour being kept.
+  const { request, calls } = manifestStub(404, 'not found', 200, [release('1.0.7')]);
+  const checker = createUpdateChecker({ request, store: null, now: () => T0 });
+
+  const result = await checker.check('1.0.6');
+
+  assert.equal(result.status, 'update');
+  assert.equal(result.update?.version, '1.0.7');
+  assert.deepEqual(calls, [MANIFEST_URL, 'https://api.github.com/repos/nelsonmamudu/GSU-Connect/releases?per_page=30']);
+});
+
+test('an unusable manifest (bad JSON, a 5xx, a rejected body) falls back to the API', async () => {
+  // A body that is not a usable update: the API decides.
+  const garbage = manifestStub(200, { not: 'an update' }, 200, [release('1.0.8')]);
+  const rejected = createUpdateChecker({ request: garbage.request, store: null, now: () => T0 });
+  const result = await rejected.check('1.0.6');
+  assert.equal(result.status, 'update');
+  assert.equal(result.update?.version, '1.0.8');
+
+  // A 5xx from the release host: not an answer, so the API is tried.
+  const serverError = manifestStub(500, {}, 200, [release('1.0.9')]);
+  const errored = createUpdateChecker({ request: serverError.request, store: null, now: () => T0 });
+  assert.equal((await errored.check('1.0.6')).update?.version, '1.0.9');
+
+  // Offline entirely: no answer, no stamp, no error.
+  const offline = (async () => {
+    throw new TypeError('Failed to fetch');
+  }) as typeof fetch;
+  const noNetwork = createUpdateChecker({ request: offline, store: null, now: () => T0 });
+  assert.equal((await noNetwork.check('1.0.6')).status, 'unavailable');
 });
 
 test('one launch costs exactly one request, even when the hook mounts twice', async () => {
@@ -198,8 +347,6 @@ test('drafts, prereleases, other tags and asset-less releases are not updates', 
 // Every branch of installUpdate() is driven through injected dependencies, so
 // the paths that used to fall back to Chrome are asserted rather than assumed.
 // ---------------------------------------------------------------------------
-
-const GOOD_SHA = 'd103a1d75bcc2f3ac14de783d3c579c59b1dbc932f37afe44179aaedffb478fd';
 
 function update(overrides: Partial<ApkUpdate> = {}): ApkUpdate {
   return {

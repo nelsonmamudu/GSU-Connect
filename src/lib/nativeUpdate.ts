@@ -6,17 +6,31 @@
 // notice a newer release itself and offer to install it.
 //
 // The releases are published by `.github/workflows/android-apk-release.yml` on
-// this repository, tagged `android-v<versionName>`. GitHub's release API answers
-// cross-origin and needs no key — and that is also its weakness: the keyless
-// quota is 60 requests an hour per *address*, not per phone, so a campus NAT or
-// a carrier's CGNAT is one address for everybody behind it. The app therefore
-// makes one request per launch at most, keeps six hours between answered
-// requests, and treats a 403 or 429 as "not this launch" rather than an error.
-// Nothing here is ever shown to the student except a newer version.
+// this repository, tagged `android-v<versionName>`. The app asks for the newest
+// one through a small manifest the workflow publishes as a release asset
+// (`android-update.json`): a release download is not a release API call, so it
+// does not use GitHub's keyless quota of 60 requests an hour per *address* —
+// the quota a campus NAT or a carrier's CGNAT would otherwise spend for
+// everybody behind it. The releases API is only the fallback, for releases
+// published before the workflow wrote a manifest. Either way the app makes one
+// check per launch at most, keeps six hours between answered requests, and
+// treats a 403 or 429 as "not this launch" rather than an error. Nothing here
+// is ever shown to the student except a newer version.
 import { useCallback, useEffect, useState } from 'react';
 import { isNativeShell } from './platform';
 
 const RELEASES_URL = 'https://api.github.com/repos/nelsonmamudu/GSU-Connect/releases?per_page=30';
+/**
+ * The update manifest, published as a release asset by
+ * `.github/workflows/android-apk-release.yml` on the same `android-v` tag.
+ *
+ * A release download is not a release API call: it does not use the keyless
+ * 60/hour quota, so a campus NAT no longer spends it. The app reads this
+ * first and only falls back to the API when the manifest is missing (a
+ * release published before the workflow wrote one) or unusable.
+ */
+export const MANIFEST_URL =
+  'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/android-update.json';
 const TAG_PREFIX = 'android-v';
 
 /**
@@ -99,6 +113,46 @@ export function isNewerVersion(published: string, installed: string): boolean {
   return false;
 }
 
+/**
+ * The manifest's fields, as written by the release workflow. Only the four
+ * that map to `ApkUpdate` are read here; `versionCode`, `minVersion`, `notes`
+ * and `publishedAt` are for humans and future checks.
+ */
+type ApkManifest = {
+  version?: unknown;
+  url?: unknown;
+  sizeBytes?: unknown;
+  sha256?: unknown;
+};
+
+/**
+ * A manifest body as an `ApkUpdate`, or null when it cannot be trusted.
+ *
+ * The bar is the same as the API path's: a version that parses and a download
+ * URL. A checksum is read when one is stated (and normalised to lower case);
+ * without one the update is offered but `downloadAndInstall` refuses it, so a
+ * manifest that omits it fails closed rather than installing unverified. A
+ * manifest that fails the bar is not an update at all — the caller falls back
+ * to the releases API, so a malformed file never becomes a broken install.
+ */
+export function parseApkManifest(body: unknown): ApkUpdate | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const manifest = body as ApkManifest;
+  if (typeof manifest.version !== 'string' || !versionParts(manifest.version)) return null;
+  if (typeof manifest.url !== 'string' || !manifest.url.startsWith('https://')) return null;
+  const sha256 =
+    typeof manifest.sha256 === 'string' && /^[0-9a-fA-F]{64}$/.test(manifest.sha256)
+      ? manifest.sha256.toLowerCase()
+      : null;
+  const sizeBytes =
+    typeof manifest.sizeBytes === 'number' &&
+    Number.isFinite(manifest.sizeBytes) &&
+    manifest.sizeBytes >= 0
+      ? manifest.sizeBytes
+      : 0;
+  return { version: manifest.version, url: manifest.url, sizeBytes, sha256 };
+}
+
 export type ThrottleStore = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** `localStorage`, or null where it is absent (Node) or blocked (private mode). */
@@ -146,13 +200,50 @@ export type ApkCheckResult =
   | { status: 'unavailable' };
 
 /**
- * One GET to the releases API: the newest published APK release that is newer
- * than `installed`, if any. Never throws; every failure is a status.
+ * One GET to the update manifest: the published APK, if it is newer than
+ * `installed`. Returns null when the manifest cannot be used — offline, a
+ * 404 from an older release, or a body that does not parse — so the caller
+ * falls back to the releases API. Never throws.
+ */
+async function checkManifestForApkUpdate(
+  installed: string,
+  request: typeof fetch
+): Promise<ApkCheckResult | null> {
+  let response: Response;
+  try {
+    response = await request(MANIFEST_URL, { cache: 'no-store' });
+  } catch {
+    return null;
+  }
+  if (!response.ok) return null;
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    return null;
+  }
+  const update = parseApkManifest(body);
+  if (!update) return null;
+  if (!isNewerVersion(update.version, installed)) return { status: 'current' };
+  return { status: 'update', update };
+}
+
+/**
+ * The newest published APK that is newer than `installed`, if any: the update
+ * manifest first, and the releases API only when the manifest is missing or
+ * unusable (a release published before the workflow wrote one). Never throws;
+ * every failure is a status.
  */
 export async function checkForApkUpdate(
   installed: string,
   request: typeof fetch = fetch
 ): Promise<ApkCheckResult> {
+  // The manifest first: it is a release download, not an API call, so it
+  // costs no keyless quota. Only when it is missing or unusable does the
+  // releases API below get asked — the path older releases still need.
+  const fromManifest = await checkManifestForApkUpdate(installed, request);
+  if (fromManifest) return fromManifest;
+
   let response: Response;
   try {
     response = await request(RELEASES_URL, {

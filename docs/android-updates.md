@@ -12,13 +12,22 @@ through Play, a new APK has to be handed out and installed by the app itself.
   `gsu-connect-<versionName>.apk` (what a phone downloads) and
   `gsu-connect.apk` (a moving alias, so
   `https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk`
-  always serves the newest build). A re-run of a version refreshes only the
-  alias: the versioned asset is never replaced once published, and both names
-  carry the SHA-256 printed in the release notes.
-- **Checking:** `src/lib/nativeUpdate.ts` asks the GitHub releases API for the
-  newest `android-v*` release, compares it with the installed version
-  (`App.getInfo().version`), and shows `NativeUpdateBanner` when it is newer.
-  One check per launch, never in a browser.
+  always serves the newest build). The same tag also carries
+  `android-update.json`, the manifest the app reads instead of the releases API
+  (`version`, `versionCode`, `url`, `sizeBytes`, `sha256`, `minVersion`,
+  `notes`, `publishedAt`, built with `python3` so the text is always valid
+  JSON). A re-run of a version refreshes only the alias: the versioned asset
+  and the manifest are never replaced once published, and both APK names carry
+  the SHA-256 printed in the release notes and in the manifest.
+- **Checking:** `src/lib/nativeUpdate.ts` reads the update manifest the
+  workflow publishes as a release asset (`android-update.json`) and compares its
+  `version` with the installed one (`App.getInfo().version`), showing
+  `NativeUpdateBanner` when it is newer. The manifest is fetched from
+  `https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/android-update.json`
+  — a *release download*, which does not use GitHub's keyless API quota. Only
+  when the manifest is missing (a release published before the workflow wrote
+  one) or unusable does the app fall back to the releases API, unchanged. One
+  check per launch, never in a browser.
 - **Quiet on failure:** 403 and 429 are how GitHub says "rate limited", and the
   app treats them as "not this launch": no banner, no message, no error and no
   retry until the app is next opened. Only an answer from GitHub starts the
@@ -86,17 +95,18 @@ a commit in `main` is worse than one more manual step.
 
 ## Limits worth knowing
 
-- One launch costs **one** request to `api.github.com`: the releases list is
-  fetched once and every `android-v*` release is read from that single answer.
-  Nothing else in the app calls GitHub. The 1.0.6 name fetches the APK itself,
-  which is a `github.com` download and not part of the API quota.
-- That request is unauthenticated, so it draws on a quota of 60 an hour per
-  **address**, not per phone. A campus NAT or a carrier's CGNAT is one address
-  for everyone behind it, so a few hundred launches in an hour can spend it.
-  Once it is spent, GitHub returns 403 and every check in that hour backs off
-  silently.
+- A launch that finds a manifest costs **no** request to `api.github.com`: the
+  manifest is a `github.com` release download, which is not part of the API
+  quota, and the APK itself is too. Only a release published before the
+  workflow wrote a manifest — or a manifest that fails to parse — makes the app
+  fall back to the releases API, and that fallback is unauthenticated and draws
+  on a quota of 60 an hour per **address**, not per phone. A campus NAT or a
+  carrier's CGNAT is one address for everyone behind it, so a few hundred
+  launches in an hour can spend it; once it is spent, GitHub returns 403 and
+  every check in that hour backs off silently.
 - The six-hour window keeps a single installed phone to at most four of those
-  sixty; the guard is the launch and the timer, not the network.
+  sixty even on the fallback path; the guard is the launch and the timer, not
+  the network.
 
 ## What would remove the quota entirely (not built)
 
