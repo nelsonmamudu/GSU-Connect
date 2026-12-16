@@ -28,7 +28,9 @@ npm run dev
 - `src/lib/config.ts` holds every link, number and switch. `SITE.fallback` is
   what the page shows if GitHub's release API is unreachable.
 - `SHOW_PLACEHOLDER_TAGS` controls the "Sample #n" tags and the floating
-  `Image notes` panel. Keep it `true` until the remaining photos are replaced.
+  `Image notes` panel. It is currently `false`, so neither shows. The
+  `PLACEHOLDERS` list stays in the file so the photos still to swap (library
+  papers, campus backdrop) remain tracked.
 - `src/lib/hooks.ts` fetches `SITE.releasesApi` for the live version and size.
   The page needs `https://api.github.com` in Vercel's `connect-src` (see
   `vercel.json`); without it the fetch is blocked and the fallback shows.

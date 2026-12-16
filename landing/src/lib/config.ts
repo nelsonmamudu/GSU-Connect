@@ -37,7 +37,7 @@ export const SITE = {
  * While true, every sample image carries a small "Sample image #n" tag that
  * matches the numbering in the PDF report. Set to false before launch.
  */
-export const SHOW_PLACEHOLDER_TAGS = true;
+export const SHOW_PLACEHOLDER_TAGS = false;
 
 /**
  * Every sample image on the page, and what to replace it with.
