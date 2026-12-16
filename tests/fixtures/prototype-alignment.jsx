@@ -3,6 +3,7 @@ import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import '../../src/index.css';
 import {ConfessionsView} from '../../src/components/ConfessionsView';
+import {ToastProvider} from '../../src/components/system/Toast';
 import {RepositoryView} from '../../src/components/RepositoryView';
 import {AppTimestamp} from '../../src/types';
 
@@ -33,4 +34,4 @@ function Fixture() {
     </main>
   </>;
 }
-createRoot(document.getElementById('root')).render(<Fixture/>);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture/></ToastProvider>);

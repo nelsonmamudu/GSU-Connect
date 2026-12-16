@@ -5,6 +5,7 @@ import '../../src/index.css';
 import {ProfileView} from '../../src/components/ProfileView';
 import {SettingsView} from '../../src/components/SettingsView';
 import {UserProfileModal} from '../../src/components/UserProfileModal';
+import {ToastProvider} from '../../src/components/system/Toast';
 import {supabase} from '../../src/lib/supabase';
 import {AppTimestamp} from '../../src/types';
 const q=new URLSearchParams(location.search);
@@ -25,4 +26,4 @@ function Fixture(){
  {page==='profile'?<ProfileView currentUser={user} stats={{connections:4}} confessions={posts} onProfileUpdated={updated} onComposePost={()=>setResult('Compose post')} onAddMoment={()=>setResult('Add moment')} onOpenPost={id=>setResult('Post '+id)} onOpenStudyPartners={()=>setResult('Study partners')}/>:page==='public'?<>{publicOpen?<UserProfileModal currentUser={user} targetUser={person} onClose={()=>setPublic(false)} onMessage={()=>setResult('Message '+person.uid)}/>:<button className="min-h-[44px] rounded-full bg-fill px-4" onClick={()=>setPublic(true)}>Open contact</button>}</>:<SettingsView page={page} currentUser={user} theme={theme==='dark'?'dark':'light'} themePreference={theme} onSelectTheme={setTheme} onToggleTheme={()=>{}} onNavigate={navigate} onProfileUpdated={updated} onOpenStudyPartners={()=>setResult('Study partners')} canReview={q.has('admin')} canAccessAdmin={q.has('admin')} canPublishNotice={q.has('admin')} onOpenReview={()=>setResult('Review')} onOpenAdminPanel={()=>setResult('Admin')} onComposeNotice={()=>setResult('Notice')} onOpenNotices={()=>setResult('Notices')} approvedUsers={[person,{...person,uid:'u-yusuf',fullName:'Yusuf Adamu'}]} confessions={posts} starredMessages={[{messageId:'m1',chatId:'c1',senderName:'Yusuf Adamu',chatName:'Study group',text:'Bring your notes tomorrow'}]} onJumpToMessage={(c,m)=>setResult('Message '+c+'/'+m)} onOpenPost={id=>setResult('Post '+id)}/>}
  </main>;
 }
-createRoot(document.getElementById('root')).render(<Fixture/>);
+createRoot(document.getElementById('root')).render(<ToastProvider><Fixture/></ToastProvider>);
