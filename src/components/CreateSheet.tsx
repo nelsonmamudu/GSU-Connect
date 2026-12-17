@@ -314,7 +314,7 @@ export const CreateSheet: React.FC<CreateSheetProps> = ({
               aria-modal="true"
               aria-labelledby="create-staff-lock-title"
               aria-describedby="create-staff-lock-body"
-              className="glass-sheet relative w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float"
+              className="glass-sheet relative w-full max-w-[272px] overflow-hidden rounded-[30px] px-[18px] pb-4 pt-[22px] text-center shadow-float"
             >
               <h3 id="create-staff-lock-title" className="text-[17px] font-bold text-ink">
                 Staff &amp; class reps only
