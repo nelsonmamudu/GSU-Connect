@@ -490,7 +490,7 @@ export function GlassSegmented<T extends string>({
               haptic('selection');
               onChange(item.key);
             }}
-            className={`gx-press relative z-10 inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] transition-colors ${
+            className={`hit-44 gx-press relative z-10 inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] px-3 text-[13px] transition-colors ${
               active
                 ? rect
                   ? 'font-semibold text-ink'

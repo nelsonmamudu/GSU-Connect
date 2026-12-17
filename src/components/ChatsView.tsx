@@ -46,6 +46,7 @@ import {
   SmilePlus,
   Square,
   Timer,
+  Target,
   Trash2,
   Volume2,
   ZoomIn,
@@ -3367,7 +3368,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         <div
           role="tablist"
           aria-label="Filter conversations"
-          className="no-scrollbar -mx-1 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-1 py-1"
+          className="no-scrollbar -mx-1 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-1 pt-0.5 pb-2.5"
           onKeyDown={(event) => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
             const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -3436,13 +3437,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               haptic('light');
               onSelectChat(liveRadarChat.id);
             }}
-            className="gx-press mx-4 flex w-[calc(100%-2rem)] items-center gap-2.5 rounded-[18px] bg-surface p-2.5 text-left shadow-[0_0_0_0.5px_var(--line)]"
+            className="gx-press my-2 flex w-full items-center gap-3 rounded-[20px] bg-surface px-3.5 py-3 text-left shadow-[0_0_0_0.5px_var(--line)]"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
-              <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#12A56C] text-white">
+              <Target className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px] font-semibold leading-snug text-ink">
+              <span className="block truncate text-[15px] font-semibold leading-snug text-ink">
                 {liveRadarChat.radarCourseCode ? `${liveRadarChat.radarCourseCode} · ` : ''}{RADAR_STATUS_LABELS[liveRadarChat.radarStatus!] || 'Class update'}
               </span>
               <span className="mt-0.5 block truncate text-[13px] text-ink-2">

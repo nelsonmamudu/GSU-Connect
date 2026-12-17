@@ -282,7 +282,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
 
       <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
         <GlassSegmented
-          className="w-max min-w-full"
+          className="gx-pulse-seg w-max min-w-full"
           label="Pulse sections"
           items={[
             { key: 'for-you', label: 'For you' },

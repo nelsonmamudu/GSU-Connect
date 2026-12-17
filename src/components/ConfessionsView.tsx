@@ -1156,7 +1156,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-nowrap items-center gap-1.5">
-                <p className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-tight text-ink">
+                <p className="min-w-0 max-w-[160px] flex-1 truncate text-[17px] font-semibold leading-tight text-ink">
                   {post.authorName || 'GSU Student'}
                 </p>
                 {authorRole ? (
@@ -1166,7 +1166,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     {post.category}
                   </span>
                 ) : null}
-                <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
+                <span className="ml-auto shrink-0 pl-1 text-[15px] text-ink-3">
                   · {formatShortTime(post.createdAt)}
                 </span>
                 {post.status !== 'approved' && (

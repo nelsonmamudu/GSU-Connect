@@ -1158,6 +1158,22 @@ html.dark .gx-tab-glide {
   border-radius: 12px;
   isolation: isolate;
 }
+
+/* Pulse keeps the zip's 40px visual segment while each tab retains a 44px hit area. */
+.gx-pulse-seg {
+  height: 40px;
+}
+.gx-pulse-seg::before {
+  inset: 0;
+}
+.gx-pulse-seg > button {
+  height: 40px;
+  min-height: 40px;
+}
+.gx-pulse-seg .gx-seg-thumb {
+  top: 4px;
+  bottom: 4px;
+}
 .gx-seg::before {
   content: "";
   position: absolute;
