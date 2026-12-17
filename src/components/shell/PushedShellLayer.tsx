@@ -1,6 +1,6 @@
 import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Settings, Upload } from 'lucide-react';
+import { Plus, Search, Settings, Upload } from 'lucide-react';
 import type { AppUser } from '../../types';
 import { formatCompactLevelLabel } from '../../types';
 import {
@@ -614,7 +614,7 @@ export function PushedShellLayer({
             postReturnTab={postReturnTab}
             pushReturnTab={pushReturnTab}
           />
-          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} />
+          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} onAddSchedule={onAddSchedule} />
         </div>
       )}
 
@@ -643,7 +643,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} frozen />
+            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} onAddSchedule={onAddSchedule} frozen />
           </div>
         </div>
       )}
@@ -675,7 +675,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} frozen />
+            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} onAddSchedule={onAddSchedule} frozen />
           </div>
         </div>
       )}
@@ -729,13 +729,17 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Notice board"
-        subtitle="For your faculty, department and level"
+        title="Notice Board"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel={`Back to ${noticeReturnTab === 'notifications' ? 'Notifications' : noticeReturnTab === 'search' ? 'Search' : noticeReturnTab === 'pulse' ? 'Pulse' : noticeReturnTab === 'settings' ? 'Settings' : 'Campus'}`}
+        actions={<div className="glass ds-header-capsule">
+          <button type="button" aria-label="Search notices" onClick={() => { haptic('light'); window.dispatchEvent(new Event('gsu:notice-search')); }} className="grid h-11 w-11 place-items-center rounded-full">
+            <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+          </button>
+        </div>}
       />
     );
   }

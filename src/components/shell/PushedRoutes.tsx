@@ -114,6 +114,7 @@ export interface PushedRoutesProps {
   onlineUserIds: Set<string>;
   onProfileUpdated: () => void;
   onNavigate: (tab: AppTab) => void;
+  onAddSchedule?: () => void;
   onShellBack: () => void;
   onOpenPost: (postId: string) => void;
   searchQuery: string;
@@ -179,6 +180,10 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           isFounder={p.isFounder}
           focusNoticeId={p.focusedNoticeId}
           composeNonce={p.noticeComposeNonce}
+          onNavigateTab={(tab) => p.onNavigate(tab)}
+          onAddSchedule={p.onAddSchedule}
+          onOpenChat={p.onStartDm}
+          chats={p.allChats}
         />
       </React.Suspense>
     );
