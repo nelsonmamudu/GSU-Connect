@@ -104,7 +104,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       drag.active = true;
       nav.dataset.dragging = 'true';
       nav.setPointerCapture(event.pointerId);
-      haptic('selection');
+      haptic('light');
     }
     event.preventDefault();
     const slot = (nav.clientWidth - 10) / PRIMARY_TAB_ITEMS.length;
@@ -130,7 +130,7 @@ export const TabBar: React.FC<TabBarProps> = ({
     suppressClickRef.current = true;
     window.setTimeout(() => { suppressClickRef.current = false; }, 120);
     if (PRIMARY_TAB_ITEMS[next]?.id !== activeTab) {
-      haptic('selection');
+      haptic('light');
       onSelect(PRIMARY_TAB_ITEMS[next].id);
     }
   };
@@ -157,7 +157,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px]'
-              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[68px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
           }`}
         >
           <GlassBend />
@@ -243,7 +243,7 @@ export const TabBar: React.FC<TabBarProps> = ({
           className={`glass live gx-create-fab gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px] w-[58px]'
-              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[68px] w-[68px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
           }`}
         >
           <Plus
