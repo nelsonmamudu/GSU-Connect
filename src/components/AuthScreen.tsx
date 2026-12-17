@@ -365,15 +365,33 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   // so an opening keyboard never causes a layout jump.
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
-    const reveal = () => {
+    const fieldFocused = () => {
       const el = document.activeElement;
-      if (el instanceof HTMLElement && el.matches('input, textarea, select, [contenteditable="true"]')) {
-        el.scrollIntoView({ block: 'nearest' });
+      return el instanceof HTMLElement && el.matches('input, textarea, select, [contenteditable="true"]')
+        ? el
+        : null;
+    };
+    const revealNow = () => {
+      const el = fieldFocused();
+      if (!el) return;
+      el.scrollIntoView({ block: 'nearest' });
+      const rect = el.getBoundingClientRect();
+      const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
+      if (rect.bottom > visibleHeight || rect.top < 0) {
+        el.scrollIntoView({ block: 'center' });
       }
     };
-    viewport.addEventListener('resize', reveal);
-    return () => viewport.removeEventListener('resize', reveal);
+    // Wait a frame so the shrunken layout is measured, then reveal the caret.
+    const reveal = () => {
+      if (!fieldFocused()) return;
+      window.requestAnimationFrame(revealNow);
+    };
+    viewport?.addEventListener('resize', reveal);
+    window.addEventListener('resize', reveal);
+    return () => {
+      viewport?.removeEventListener('resize', reveal);
+      window.removeEventListener('resize', reveal);
+    };
   }, []);
 
   // A quiet status line, not a blocking dialog: it appears when the device is
