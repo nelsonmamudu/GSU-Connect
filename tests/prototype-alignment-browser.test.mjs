@@ -103,13 +103,13 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
     await page.getByRole('button',{name:'All',exact:true}).click();
     await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
 
-    await page.getByRole('textbox',{name:'Search academic resources'}).fill('CSC 205');
+    await page.getByRole('searchbox',{name:'Search academic resources'}).fill('CSC 205');
     await page.getByRole('button',{name:'Clear resource search'}).waitFor();
     assert.equal(await page.getByText('ENV 203 Lab Manual',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Clear resource search'}).click();
     await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
 
-    await page.getByRole('textbox',{name:'Search academic resources'}).fill('no matching file');
+    await page.getByRole('searchbox',{name:'Search academic resources'}).fill('no matching file');
     await page.getByRole('heading',{name:'No files match',exact:true}).waitFor();
     await page.locator('.lib-empty').getByRole('button',{name:'Upload material',exact:true}).click();
     await page.getByRole('dialog',{name:'Share a file',exact:true}).waitFor();
