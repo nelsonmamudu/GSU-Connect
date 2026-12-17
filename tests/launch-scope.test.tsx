@@ -113,16 +113,24 @@ test('notification settings are backend-backed and present no dead toggles', () 
   assert.doesNotMatch(settings, /soundAlerts|announcementsAndTimetable/);
 });
 
-test('Explore keeps Market and Rides visible as Coming soon without mounting deferred views', () => {
+test('Explore uses its zip layout, preserves directory actions, and gates deferred views', () => {
   const explore = readFileSync(new URL('../src/components/shell/ExploreView.tsx', import.meta.url), 'utf8');
+  const people = readFileSync(new URL('../src/components/PeopleView.tsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   assert.match(explore, /key: 'people', label: 'People'/);
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
-  assert.match(explore, /Market opens soon/);
-  assert.match(explore, /Rides open soon/);
+  assert.match(explore, /Search people, notices, files/);
+  assert.match(explore, /Coming soon/);
+  assert.match(explore, /variant="zipExplore"/);
   assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
   assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
+  assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
+  assert.match(people, /setProfileModalUid\(person.uid\)/);
+  assert.match(people, /Edit courses/);
+  assert.doesNotMatch(`${explore}\n${people}`, /gx-(?:dir|buddy|search|press)/);
+  assert.doesNotMatch(styles, /\.gx-(?:dir|buddy|search-short)/);
 });
 
 test('Settings exposes a Language push with Hausa marked Coming soon and not selectable yet', () => {

@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Bike, Search, ShoppingBag } from 'lucide-react';
-import { LAUNCH_SCOPE } from '../../config/launchScope';
+import { Search, Sparkles } from 'lucide-react';
 import type { AppUser, ChatThread } from '../../types';
-import { GlassSegmented } from '../ui/Glass';
-import { StateBlock } from '../ui/StateBlock';
 import { PeopleView } from '../PeopleView';
 import { haptic } from '../../lib/haptics';
+import { LAUNCH_SCOPE } from '../../config/launchScope';
 
 export type ExploreSegment = 'people' | 'market' | 'rides';
 
@@ -22,15 +20,11 @@ interface ExploreViewProps {
   loadingMore: boolean;
   onLoadMore: () => void;
   onStartDm: (chatId: string) => void;
-  /** Header capsule Filters control (Final §4.2). */
   filtersOpen?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
   onActiveFiltersChange?: (active: boolean) => void;
-  /** Final §7.5: search bar sits above People / Market / Rides and pushes Search. */
   onOpenSearch?: () => void;
-  /** Study buddies `Edit courses` pushes Study partners (Final §7.9). */
   onOpenStudyPartners?: () => void;
-  /** Optional controlled segment (Create -> Sell an item / Offer a ride previews). */
   segment?: ExploreSegment;
   onSegmentChange?: (next: ExploreSegment) => void;
 }
@@ -41,12 +35,6 @@ const SEGMENTS: Array<{ key: ExploreSegment; label: string }> = [
   { key: 'rides', label: 'Rides' },
 ];
 
-/**
- * Final §7.5 Explore: search bar above the People / Market / Rides segmented
- * control, Study buddies rail + single-group Directory, header Filters sheet.
- * Market and Rides stay visible as honest Coming-soon previews while
- * LAUNCH_SCOPE keeps their tables and queries completely unmounted.
- */
 export const ExploreView: React.FC<ExploreViewProps> = ({
   onOpenSearch,
   onOpenStudyPartners,
@@ -69,71 +57,123 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       onActiveFiltersChange?.(false);
     }
   }, [segment, filtersOpen, onFiltersOpenChange, onActiveFiltersChange]);
+
   const isMarket = segment === 'market';
   const comingSoon =
     (isMarket && !LAUNCH_SCOPE.marketplace) ||
     (segment === 'rides' && !LAUNCH_SCOPE.ridesErrands);
 
   return (
-    <div className="space-y-3.5">
-      {onOpenSearch ? (
-        <button
-          type="button"
-          onClick={() => {
-            haptic('light');
-            onOpenSearch();
-          }}
-          className="ds-search gx-press w-full text-left !text-[15px] text-ink-3"
+    <div className="-mx-4 space-y-0">
+      {onOpenSearch && (
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onOpenSearch();
+            }}
+            className="flex h-[52px] w-full items-center gap-[10px] rounded-[14px] bg-fill px-4 text-left text-[17px] text-ink-3"
+          >
+            <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>Search people, notices, files</span>
+          </button>
+        </div>
+      )}
+
+      <div className="px-4 pb-3">
+        <div
+          role="tablist"
+          aria-label="Explore sections"
+          className="relative flex h-11 rounded-[14px] bg-fill p-[3px]"
         >
-          <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          <span className="gx-search-long">Name, department or course code</span>
-          <span className="gx-search-short">Search</span>
-        </button>
-      ) : null}
+          <span
+            aria-hidden="true"
+            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] dark:bg-[#3a413e]"
+            style={{ transform: `translateX(${SEGMENTS.findIndex((item) => item.key === segment) * 100}%)` }}
+          />
+          {SEGMENTS.map((item, index) => {
+            const active = segment === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  const next = event.key === 'Home' ? 0 : event.key === 'End' ? SEGMENTS.length - 1 : event.key === 'ArrowRight' ? (index + 1) % SEGMENTS.length : event.key === 'ArrowLeft' ? (index + SEGMENTS.length - 1) % SEGMENTS.length : -1;
+                  if (next < 0) return;
+                  event.preventDefault();
+                  haptic('selection');
+                  setSegment(SEGMENTS[next].key);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                }}
+                onClick={() => {
+                  haptic('selection');
+                  setSegment(item.key);
+                }}
+                className={`relative z-10 grid min-h-[44px] min-w-0 flex-1 place-items-center whitespace-nowrap px-2 text-[14px] font-semibold transition-colors ${active ? 'text-ink' : 'text-ink-2'}`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-      <GlassSegmented
-        label="Explore sections"
-        items={SEGMENTS}
-        value={segment}
-        onChange={(next) => {
-          haptic('selection');
-          if (next !== 'people') {
-            if (filtersOpen) onFiltersOpenChange?.(false);
-            onActiveFiltersChange?.(false);
-          }
-          setSegment(next);
-        }}
-      />
-
-      {segment === 'people' && (
+      {segment === 'people' ? (
         <PeopleView
           {...peopleProps}
           initialSegment="all"
-          hideSearch={Boolean(onOpenSearch)}
           onOpenStudyPartners={onOpenStudyPartners}
           filtersOpen={filtersOpen}
           onFiltersOpenChange={onFiltersOpenChange}
           onActiveFiltersChange={onActiveFiltersChange}
+          variant="zipExplore"
         />
-      )}
-
-      {segment !== 'people' && (
-        <StateBlock
-          kind="empty"
-          icon={isMarket ? ShoppingBag : Bike}
-          title={
-            isMarket
-              ? comingSoon ? 'Market opens soon' : 'No listings yet'
-              : comingSoon ? 'Rides open soon' : 'No rides yet'
-          }
-          body={
-            isMarket
-              ? 'Books, calculators and lab coats, sold by GSU students. You meet on campus and pay after you inspect.'
-              : 'Share a ride into town or ask a coursemate for an errand. Agree the fare before you leave.'
-          }
-          actionLabel="Browse people"
-          onAction={() => setSegment('people')}
-        />
+      ) : (
+        <section
+          aria-label={isMarket ? 'Campus market' : 'Rides and errands'}
+          className="mx-4 mt-[6px] overflow-hidden rounded-[22px] bg-surface px-5 py-5 text-center shadow-[0_0_0_0.5px_var(--line)]"
+        >
+          <div aria-hidden="true" className="mb-3.5 flex h-[84px] items-center justify-center gap-2.5 opacity-70 blur-[2.5px]">
+            {isMarket ? (
+              <>
+                <span className="h-[84px] w-[84px] rounded-[16px] bg-[linear-gradient(145deg,#7c9b83,#d6c19a)]" />
+                <span className="h-[84px] w-[84px] rounded-[16px] bg-[linear-gradient(145deg,#a8a6a0,#e5d9bd)]" />
+                <span className="h-[84px] w-[84px] rounded-[16px] bg-[linear-gradient(145deg,#718b9b,#d5dfdd)]" />
+              </>
+            ) : (
+              <>
+                <span className="h-[52px] w-[104px] rounded-[16px] bg-fill-2" />
+                <span className="h-[52px] w-[104px] rounded-[16px] bg-fill-2" />
+              </>
+            )}
+          </div>
+          <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-tint-bg px-2.5 text-[12px] font-semibold text-tint-text">
+            <Sparkles className="h-[13px] w-[13px]" aria-hidden="true" />
+            {comingSoon ? 'Coming soon' : isMarket ? 'No listings yet' : 'No rides yet'}
+          </span>
+          <h2 className="font-display text-[20px] font-semibold leading-[1.25] tracking-[-0.014em] text-ink">
+            {isMarket ? 'Campus market' : 'Rides & errands'}
+          </h2>
+          <p className="mx-auto mb-3.5 mt-1 max-w-[270px] text-[15px] leading-[1.32] text-ink-2">
+            {isMarket
+              ? 'We’re launching with notices, chats and study tools first. Buy and sell books, calculators and hostel gear with verified students.'
+              : 'We’re launching with notices, chats and study tools first. Share a ride to town or ask a classmate to pick something up.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              setSegment('people');
+            }}
+            className="hit-44 inline-flex h-9 w-auto items-center justify-center rounded-full bg-brand-fill px-4 text-[15px] font-semibold text-on-brand"
+          >
+            Browse people
+          </button>
+        </section>
       )}
     </div>
   );
