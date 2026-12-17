@@ -878,7 +878,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Study partners"
-        subtitle="Classmates reading the same courses"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}

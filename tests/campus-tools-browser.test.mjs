@@ -23,7 +23,7 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
   async function pageFor(t,{width=393,height=852,dark=false,xl=false,query=''}={}){
     state.gpaReadError=false;state.gpaSaveError=false;state.gpaDelayMs=0;state.toolDelayMs=0;state.toolWrites=[];state.dmError=null;state.dmDelayMs=0;
     state.gpa={courses:[{id:'c1',code:'ENV 203',units:3,grade:'A'},{id:'c2',code:'CSC 205',units:2,grade:'B'}],prior_units:'',prior_cgpa:'',target_cgpa:4.5,upcoming_units:''};
-    state.studyError=false;state.uploadError=false;state.uploadPending=true;state.rsvpError=false;state.rsvps=new Set();
+    state.studyError=false;state.studyInvites=new Set();state.uploadError=false;state.uploadPending=true;state.rsvpError=false;state.rsvps=new Set();
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
@@ -40,6 +40,11 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         if(request.method()==='GET') {if(state.gpaDelayMs)await new Promise(r=>setTimeout(r,state.gpaDelayMs));return state.gpaReadError?send(400,{message:'Injected GPA read failure'}):send(200,state.gpa);}
         const body=request.postDataJSON();state.toolWrites.push({path,body});if(state.toolDelayMs)await new Promise(r=>setTimeout(r,state.toolDelayMs));
         if(state.gpaSaveError)return send(400,{message:'Injected GPA save failure'});state.gpa=body;return send(200,null);
+      }
+      if(path.endsWith('/study_partner_invites')){
+        if(request.method()==='GET')return send(200,[...state.studyInvites].map(recipient_id=>({recipient_id})));
+        if(request.method()==='POST'){const body=request.postDataJSON();state.studyInvites.add(body.recipient_id);state.toolWrites.push({path,body});return send(201,{});}
+        if(request.method()==='DELETE'){const recipient=url.searchParams.get('recipient_id')?.replace('eq.','');state.studyInvites.delete(recipient);state.toolWrites.push({path,recipient});return send(204,{});}
       }
       if(path.endsWith('/profiles')&&request.method()==='PATCH'){
         const body=request.postDataJSON();state.toolWrites.push({path,body});if(state.toolDelayMs)await new Promise(r=>setTimeout(r,state.toolDelayMs));
@@ -82,11 +87,12 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         const page=await pageFor(t,{...settings,query:tool(name)});
         if(name==='gpa'){
           await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
+          const ring=page.locator('.gpa-screen .ring');assert.equal(await ring.evaluate(e=>getComputedStyle(e).boxShadow),'none');assert.ok(await ring.locator('.ring-copy').evaluate(e=>e.getBoundingClientRect().width<=112));
           const grades=page.getByRole('group',{name:'Course 1 grade'}).getByRole('button');
-          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.equal(boxes.length,6);assert.ok(boxes.every(([w,h])=>w===32&&h===32),'zip-sized round grade controls');
+          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.equal(boxes.length,6);assert.ok(boxes.every(([w,h])=>h>=40&&h<=44&&w>0),'full-height segmented grade controls');assert.ok(Math.max(...boxes.map(x=>x[0]))-Math.min(...boxes.map(x=>x[0]))<1,'six equal grade segments');
           assert.equal(await page.getByRole('button',{name:'Grade A (5 points) for course ENV 203',exact:true}).getAttribute('aria-pressed'),'true');
         }
-        if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByText('Study spot not shared',{exact:false}).count(),1);}
+        if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).count(),1);assert.ok(await page.getByText(/Environmental Management · 200L/).count()>=1);}
         if(name==='focus'){
           await focus(page).waitFor();await page.getByRole('button',{name:'Course for this focus session',exact:true}).click();
           const picker=page.getByRole('dialog',{name:'Course for this focus session',exact:true});await picker.getByRole('radio',{name:'CSC 205',exact:true}).click();await picker.waitFor({state:'detached'});
@@ -148,11 +154,9 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:"Open Yusuf Aliyu's profile",exact:true}).count(),0);await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');assert.equal(await tabs.getByRole('tab',{name:'My dept',exact:true}).getAttribute('aria-selected'),'true');assert.equal(await page.getByRole('button',{name:"Open Fatima Abdullahi's profile",exact:true}).count(),0);
   });
 
-  await t.test('partner DM failures retry, double-open is blocked and unmount prevents late navigation',async t=>{
-    const page=await pageFor(t,{query:tool('partners')});state.dmError='Injected DM failure';const message=page.getByRole('button',{name:'Message study buddy Ibrahim Sani',exact:true});await message.click();await page.getByRole('alert').filter({hasText:'Injected DM failure'}).waitFor();
-    state.dmError=null;state.dmDelayMs=800;await message.click();assert.equal(await page.getByRole('button',{name:/^Message study buddy Yusuf/}).isDisabled(),true);
-    await go(page,'library');await page.waitForTimeout(1000);assert.equal(await page.getByRole('status',{name:'Fixture result'}).count(),0);
-    await go(page,'partners');await page.getByRole('button',{name:'Message study buddy Ibrahim Sani',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'DM '}).waitFor();
+  await t.test('study partner invites persist in the directory and can be withdrawn',async t=>{
+    const page=await pageFor(t,{query:tool('partners')});await page.evaluate(()=>{window.__toastMessage=null;window.addEventListener('gsu:toast',e=>{window.__toastMessage=e.detail.text})});const invite=page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true});await invite.click();await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite sent to Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),true);
+    await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).click();await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite withdrawn from Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),false);
   });
 
   await t.test('focus modes, ring proportion, pause/resume/reset and leave confirmation',async t=>{
@@ -209,8 +213,8 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
 
   await t.test('partner loading/error/retry and empty states remain honest',async t=>{
     const page=await pageFor(t,{query:tool('partners')+'&error'});await page.getByRole('button',{name:'Try again',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Retry people'}).waitFor();
-    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&empty');await page.getByText('No matching members',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:/^Message study buddy /}).count(),0);
-    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&loading');assert.equal(await page.getByRole('button',{name:/^Message study buddy /}).count(),0);
+    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&empty');await page.getByText('No study partners yet',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:/^Invite /}).count(),0);
+    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&loading');assert.equal(await page.getByRole('button',{name:/^Invite /}).count(),0);
   });
 
   await t.test('leaving an unfinished focus session requires confirmation and records no completion',async t=>{

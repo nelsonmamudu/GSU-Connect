@@ -2146,6 +2146,40 @@ export async function saveMyGpaState(userId: string, state: StoredGpaState): Pro
   if (error) throw new Error(error.message);
 }
 
+export async function listOutgoingStudyPartnerInvites(userId: string): Promise<string[]> {
+  if (!userId) return [];
+  const { data, error } = await supabase
+    .from('study_partner_invites')
+    .select('recipient_id')
+    .eq('sender_id', userId);
+  if (error) throw new Error(error.message);
+  return (data || []).map((row: { recipient_id: string }) => row.recipient_id);
+}
+
+export async function setStudyPartnerInvite(
+  senderId: string,
+  recipientId: string,
+  invited: boolean
+): Promise<void> {
+  if (!senderId || !recipientId || senderId === recipientId) {
+    throw new Error('Choose another approved member to invite.');
+  }
+  if (invited) {
+    const { error } = await supabase.from('study_partner_invites').insert({
+      sender_id: senderId,
+      recipient_id: recipientId,
+    });
+    if (error && error.code !== '23505') throw new Error(error.message);
+    return;
+  }
+  const { error } = await supabase
+    .from('study_partner_invites')
+    .delete()
+    .eq('sender_id', senderId)
+    .eq('recipient_id', recipientId);
+  if (error) throw new Error(error.message);
+}
+
 export async function updateOwnStudyProfile(
   uid: string,
   rawCourses: string[],

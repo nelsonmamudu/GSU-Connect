@@ -94,7 +94,7 @@ test('GPA calculator clearly labels estimates as unofficial', () => {
   assert.match(source, /Sample figures only\. Always confirm results on the university portal\./);
 });
 
-test('Pushed Library and GPA headers use title-only copy and a capsule add action', () => {
+test('Pushed Library, GPA, and Study partners headers use title-only copy', () => {
   const source = readFileSync(new URL('../src/components/shell/PushedShellLayer.tsx', import.meta.url), 'utf8');
   const libraryStart = source.indexOf("if (tab === 'library' || tab === 'academics')");
   const gpaStart = source.indexOf("if (tab === 'gpa')", libraryStart);
@@ -106,6 +106,10 @@ test('Pushed Library and GPA headers use title-only copy and a capsule add actio
   assert.match(gpaHeader, /title="GPA calculator"/);
   assert.match(gpaHeader, /className="glass ds-header-capsule"/);
   assert.match(gpaHeader, /aria-label="Add course"/);
+  const partnersEnd = source.indexOf("if (tab === 'profile')", partnersStart);
+  const partnersHeader = source.slice(partnersStart, partnersEnd);
+  assert.match(partnersHeader, /title="Study partners"/);
+  assert.doesNotMatch(partnersHeader, /subtitle=/);
 });
 
 test('notification settings are backend-backed and present no dead toggles', () => {

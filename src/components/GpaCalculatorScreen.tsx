@@ -233,7 +233,7 @@ const GpaCalculatorBody: React.FC<GpaCalculatorScreenProps> = ({
             </svg>
             <div className="ring-copy">
               <strong>{metrics.semesterGpa.toFixed(2)}</strong>
-              <span>semester GPA · out of 5.00</span>
+              <span>semester GPA<br />out of 5.00</span>
             </div>
           </div>
           <div className="gpa-stats" aria-label="Cumulative results">

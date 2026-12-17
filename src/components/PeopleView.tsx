@@ -6,13 +6,16 @@ import {
   MapPin,
   MessageCircle,
   Plus,
+  Send,
   SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
 import {
   findDmChat,
+  listOutgoingStudyPartnerInvites,
   openOrCreateDmChat,
+  setStudyPartnerInvite,
   updateOwnStudyProfile,
 } from '../services/supabaseService';
 import {
@@ -117,6 +120,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const [myStudySpot, setMyStudySpot] = useState(currentUser.studySpot || '');
   const [savingStudyProfile, setSavingStudyProfile] = useState(false);
   const [studySavedBanner, setStudySavedBanner] = useState(false);
+  const [invitedUids, setInvitedUids] = useState<Set<string>>(new Set());
+  const [inviteBusyUid, setInviteBusyUid] = useState<string | null>(null);
 
   const [openingUid, setOpeningUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -147,7 +152,42 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   useEffect(() => {
     setOpeningUid(null); setSavingStudyProfile(false); setActionError(null);
     setProfileModalUid(null); setProfileModalSnapshot(null);
+    setInvitedUids(new Set());
   }, [currentUser.uid]);
+
+  useEffect(() => {
+    if (!isPartners) return;
+    let live = true;
+    listOutgoingStudyPartnerInvites(currentUser.uid)
+      .then((ids) => { if (live) setInvitedUids(new Set(ids)); })
+      .catch((error) => {
+        if (live) setActionError(error instanceof Error ? error.message : 'Could not load study invites.');
+      });
+    return () => { live = false; };
+  }, [isPartners, currentUser.uid]);
+
+  const toggleStudyInvite = async (person: AppUser) => {
+    const inviting = !invitedUids.has(person.uid);
+    setInviteBusyUid(person.uid);
+    setActionError(null);
+    try {
+      await setStudyPartnerInvite(currentUser.uid, person.uid, inviting);
+      setInvitedUids((existing) => {
+        const next = new Set(existing);
+        if (inviting) next.add(person.uid);
+        else next.delete(person.uid);
+        return next;
+      });
+      const firstName = person.fullName.trim().split(/\s+/)[0] || 'them';
+      window.dispatchEvent(new CustomEvent('gsu:toast', {
+        detail: { text: inviting ? `Invite sent to ${firstName}.` : `Invite withdrawn from ${firstName}.`, tone: 'success' },
+      }));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Could not update study invite.');
+    } finally {
+      setInviteBusyUid(null);
+    }
+  };
 
   const combinedDirectory = approvedUsers;
 
@@ -308,10 +348,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
   const studyPartnerTools = (
     <div className="space-y-3">
+          <div className="glass flex items-start gap-3 rounded-[18px] px-4 py-3.5 text-ink-2">
+            <Users className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+            <p className="text-[14px] leading-snug">Add your courses and study spot to your profile so classmates can find you. Shared courses help you match; invite someone to study together, and withdraw the invite anytime.</p>
+          </div>
           <form
             onSubmit={handleSaveStudyProfile}
             aria-label="My study courses"
-            className="space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line"
+            className="space-y-3 rounded-[22px] bg-surface p-4 shadow-[0_0_0_0.5px_var(--line)]"
           >
             <fieldset disabled={savingStudyProfile} className="min-w-0 space-y-3 border-0 p-0">
             <legend className="sr-only">Study courses and meeting spot</legend>
@@ -696,7 +740,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
 
       {loading && approvedUsers.length === 0 ? (
-        <SkeletonRows label="Loading campus directory…" rows={5} className={isZipExplore ? "mx-4" : "-mx-4"} />
+        <SkeletonRows label={isPartners ? 'Loading study partners…' : 'Loading campus directory…'} rows={isPartners ? 4 : 5} className={isZipExplore ? "mx-4" : "-mx-4"} />
       ) : error && approvedUsers.length === 0 ? (
         isZipExplore ? (
           <div role="alert" className="mx-4 mt-1 flex items-center gap-3 rounded-[14px] bg-danger-bg px-3.5 py-3 text-danger">
@@ -716,12 +760,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         <div className={`${isZipExplore ? 'mx-4' : ''} overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]`}>
           <StateBlock
             kind="empty"
-            icon={Users}
-            title="No matching members"
+            icon={isPartners ? BookOpen : Users}
+            title={isPartners ? 'No study partners yet' : 'No matching members'}
             body={
-              isPartners || segment === 'study'
-                ? 'Add your courses above or clear the course and level filters to meet more study partners.'
-                : 'Try another name, or change the faculty or role filter.'
+              isPartners
+                ? 'Add courses to your study profile or change your filters to find classmates to study with.'
+                : segment === 'study'
+                  ? 'Add your courses above or clear the course and level filters to meet more study partners.'
+                  : 'Try another name, or change the faculty or role filter.'
             }
             actionLabel="Clear filters"
             onAction={() => { setFacultyFilter('All'); setRoleFilter('All'); setStudyLevelFilter('All'); setStudyCourseFilter(''); setSegment('all'); }}
@@ -729,7 +775,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       ) : (
         <>
-        <div className={`${isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
+        <div className={`${isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : isPartners ? 'shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
           {filteredUsers.map((person, rowIndex) => {
             const lastSeenMs = person.lastSeen?.toMillis() ?? null;
             const diffMs = lastSeenMs !== null ? Math.max(0, nowMs - lastSeenMs) : null;
@@ -740,8 +786,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 ? `Offline · ${formatOfflineLastSeen(diffMs)}`
                 : 'Offline';
             const personCourses = person.studyCourses || [];
-
-            const sharedCourse = personCourses.find((c) => myCourseSet.has(c.toUpperCase()));
+            const sharedCourses = personCourses.filter((course) => myCourseSet.has(course.toUpperCase()));
+            const sharedCourse = sharedCourses[0];
 
             return (
               <div
@@ -793,9 +839,9 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
                     )}
                   </span>
-                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'break-words text-[14px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
+                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'break-words text-[13px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
-                      ? `${(personCourses.length ? personCourses.slice(0, 2) : [person.department || 'GSU']).join(' · ')} · ${person.studySpot || 'Study spot not shared'}`
+                      ? `${person.department || 'GSU'} · ${formatCompactLevelLabel(person.level, person.is_alumni)}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
                           recentlyActive
                             ? ' · Online'
@@ -804,22 +850,30 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                               : ''
                         }`}
                   </span>
+                  {isPartners && sharedCourses.length > 0 && (
+                    <span className="mt-1.5 flex flex-wrap gap-1" aria-label="Shared courses">
+                      {sharedCourses.slice(0, 3).map((course) => (
+                        <span key={course} className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-semibold text-ink-2">{course}</span>
+                      ))}
+                    </span>
+                  )}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => handleMessage(person)}
-                  disabled={openingUid !== null}
-                  aria-label={`${isZipExplore ? 'Connect with' : segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
-                  title={`${isZipExplore ? 'Connect with' : 'Message'} ${person.fullName}`}
-                  data-dir-message="true"
-                  className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold disabled:opacity-60 ${
-                    isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? 'min-h-[44px] col-start-2 justify-self-start bg-brand-soft px-3.5 text-[14px] text-brand-ink' : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
-                  }`}
-                >
-                  {!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
-                  {openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}
-                </button>
+                onClick={() => isPartners ? void toggleStudyInvite(person) : handleMessage(person)}
+                disabled={isPartners ? inviteBusyUid === person.uid : openingUid !== null}
+                aria-label={isPartners
+                  ? `${invitedUids.has(person.uid) ? 'Withdraw invite to' : 'Invite'} ${person.fullName}`
+                  : `${isZipExplore ? 'Connect with' : segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
+                title={`${isZipExplore ? 'Connect with' : isPartners ? (invitedUids.has(person.uid) ? 'Withdraw invite from' : 'Invite') : 'Message'} ${person.fullName}`}
+                data-dir-message={isPartners ? undefined : 'true'}
+                className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold disabled:opacity-60 ${
+                  isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? 'hit-44 h-9 min-h-[36px] min-w-[88px] col-start-2 justify-self-start bg-brand-fill px-3.5 text-[14px] text-on-brand' : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
+                }`}
+              >
+                {isPartners ? <>{invitedUids.has(person.uid) ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}{inviteBusyUid === person.uid ? '…' : invitedUids.has(person.uid) ? 'Invited' : 'Invite'}</> : <>{!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}{openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}</>}
+              </button>
               </div>
             );
           })}
