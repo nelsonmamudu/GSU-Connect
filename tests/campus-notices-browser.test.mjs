@@ -45,10 +45,12 @@ test('Campus and notice board production flows',async t=>{
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`Campus / board / detail geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);await page.getByRole('region',{name:'Up next',exact:true}).waitFor().catch(async error=>{if(process.env.CAPTURE_CAMPUS_DIR)await shot(page,`failure-up-next-${settings.width}`);throw error;});
+      await page.getByText('Good morning, Amina',{exact:true}).waitFor();
+      await page.getByText('2 classes today',{exact:true}).waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('dark')),Boolean(settings.dark));
       if(settings.xl)assert.equal(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--ts')),'1.25');
       await noOverflow(page);await shot(page,`campus-${settings.width}${settings.dark?'-dark-xl':''}`);
-      await page.getByRole('button',{name:/Notice board/}).click();
+      await page.getByRole('button',{name:/Notice board/i}).click();
       await openNotice(page).waitFor();await noOverflow(page);
       const summary=page.locator('[data-notice-summary="n-school"]');
       assert.equal(await summary.locator('.line-clamp-2').evaluate(e=>getComputedStyle(e).webkitLineClamp),'2');
@@ -126,11 +128,19 @@ test('Campus and notice board production flows',async t=>{
     assert.equal(await screen.getByRole('button',{name:'Approve',exact:true}).count(),1);assert.equal(await screen.getByRole('button',{name:'Decline',exact:true}).count(),1);
   });
 
+  await t.test('Campus week strip selects dates and only shows timetable classes for that date',async t=>{
+    const page=await pageFor(t);await page.getByRole('region',{name:'This week',exact:true}).waitFor();
+    await page.locator('button[aria-label^="Wednesday,"]').click();
+    await page.getByRole('heading',{name:'No classes on Wednesday',exact:true}).waitFor();
+    await page.locator('button[aria-label^="Thursday,"]').click();
+    await page.getByRole('heading',{name:'ENV 203 · Practical',exact:true}).waitFor();
+  });
+
   await t.test('Campus routes toolkit and real class chat, but never substitutes an unrelated room',async t=>{
     const page=await pageFor(t);await page.getByRole('button',{name:'Open class chat',exact:true}).click();
     assert.equal(await page.getByRole('status',{name:'Navigation result',exact:true}).textContent(),'class-chat');
     for(const [name,result] of [['Library','materials'],['GPA calculator','gpa'],['Study partners','partners'],['Calendar','calendar']]){
-      await page.getByRole('region',{name:'Your toolkit',exact:true}).getByRole('button',{name:new RegExp(name)}).click();assert.equal(await page.getByRole('status',{name:'Navigation result',exact:true}).textContent(),result);
+      await page.getByRole('region',{name:'Do more',exact:true}).getByRole('button',{name:new RegExp(name)}).click();assert.equal(await page.getByRole('status',{name:'Navigation result',exact:true}).textContent(),result);
     }
     await page.goto(base+'/tests/fixtures/campus-notices.html?no-class');await page.getByRole('region',{name:'Up next',exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Open class chat',exact:true}).count(),0);
