@@ -889,7 +889,7 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Profile"
+        title="Me"
         variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
@@ -931,7 +931,7 @@ function PushedHeader({
               : `${pendingCount} waiting`
             : undefined
         }
-        variant="compact"
+        variant={tab === 'settings' ? 'large' : 'compact'}
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar

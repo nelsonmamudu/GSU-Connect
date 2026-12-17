@@ -343,6 +343,17 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           resources.filter((r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved')
             .length
         }
+        filesDownloadedCount={
+          resources.filter((r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved')
+            .reduce((total, resource) => total + (resource.downloadCount || 0), 0)
+        }
+        onOpenLibrary={p.onOpenLibrary}
+        onOpenSettings={() => p.onNavigate('settings')}
+        onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
+        onOpenAdminPanel={p.onOpenAdminPanel}
+        canReview={p.canReview}
+        canAccessAdmin={p.canAccessAdmin}
+        reviewCount={pendingUsers.length}
       />
     );
   }

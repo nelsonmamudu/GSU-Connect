@@ -832,13 +832,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               <span className="t-body flex-1 font-semibold text-[var(--red)]">Sign out</span>
             </button>
           </ListGroup>
-          <button
-            type="button"
-            onClick={() => { setSignOutScope('global'); setLogoutError(''); setSignOutConfirmOpen(true); }}
-            className="mt-1 flex min-h-[44px] w-full items-center justify-center text-[13px] font-medium text-ink-3 hover:text-ink"
-          >
-            Sign out of all devices
-          </button>
           {logoutError && <p role="alert" className="mt-1 text-center text-[13px] text-danger">{logoutError}</p>}
           <p className="pt-3 text-center text-[13px] text-ink-2">GSU Connect is independent and not affiliated with Gombe State University.</p>
         </div>

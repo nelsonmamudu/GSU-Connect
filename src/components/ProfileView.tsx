@@ -12,8 +12,8 @@ import {
   QrCode,
   RotateCcw,
   Share2,
+  Settings,
   Sparkles,
-  Star,
   Trophy,
   Users,
 } from 'lucide-react';
@@ -66,11 +66,18 @@ interface ProfileViewProps {
   theme?: AppTheme;
   onToggleTheme?: () => void;
   onOpenAdminPanel?: () => void;
+  onOpenReview?: () => void;
+  onOpenSettings?: () => void;
+  onOpenLibrary?: () => void;
+  canReview?: boolean;
+  canAccessAdmin?: boolean;
+  reviewCount?: number;
   stats?: { connections?: number };
   engagement?: React.ReactNode;
   engagementData?: { streak: StreakState; points: PointsBreakdown; badges: Badge[] };
   leaderboard?: BoardState;
   filesSharedCount?: number;
+  filesDownloadedCount?: number;
   confessions?: CampusConfession[];
   chats?: ChatThread[];
   onOpenPost?: (postId: string) => void;
@@ -100,6 +107,14 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   onOpenStudyPartners,
   onProfileUpdated,
   stats,
+  filesDownloadedCount = 0,
+  onOpenSettings,
+  onOpenLibrary,
+  onOpenReview,
+  onOpenAdminPanel,
+  canReview = false,
+  canAccessAdmin = false,
+  reviewCount = 0,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
   const [profileSheet, setProfileSheet] = useState<'card' | 'league' | 'highlights' | null>(null);
@@ -121,6 +136,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const [activityNonce, setActivityNonce] = useState(0);
   const [meTab, setMeTab] = useState<'posts' | 'moments' | 'saved'>('posts');
   const [savedVersion, setSavedVersion] = useState(0);
+  const activityRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const sync = () => setSavedVersion((v) => v + 1);
@@ -202,12 +218,9 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
 
   const connections = stats?.connections ?? 0;
   const streakDays = engagementData?.streak.current ?? 0;
-  const deptPoints = engagementData?.points.total ?? 0;
   const allBadges = engagementData?.badges ?? [];
   const unlockedBadges = allBadges.filter((b) => b.unlocked);
   const nextBadge = allBadges.find((b) => !b.unlocked);
-  const compactPoints =
-    deptPoints >= 1000 ? `${(deptPoints / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(deptPoints);
   const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
 
   // Named posts only: whispers never attach to a member's public profile.
@@ -231,94 +244,47 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
 
   return (
     <div data-shell-screen="profile" className="mx-auto w-full max-w-[720px] space-y-6">
-      {/* Final §7.15 hero: plain 120px avatar + glass camera badge, blue seal, 2 actions */}
-      <section aria-label="Your profile" className="px-1 pb-1 pt-1 text-center">
-        <div className="relative inline-block h-[120px] w-[120px]">
+      <section aria-label="Your profile" className="px-1 pt-1 text-center">
+        <div className="mx-auto grid h-[104px] w-[104px] place-items-center rounded-full bg-brand/10 ring-1 ring-brand/20">
           <UserAvatar
             name={currentUser.fullName}
             photoURL={currentUser.photoURL}
             avatarId={currentUser.avatarId}
             size="2xl"
-            className="!h-[120px] !w-[120px] !text-[42px]"
+            className="!h-[92px] !w-[92px] !text-[34px] ring-2 ring-brand/35"
             fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
           />
-          <button
-            type="button"
-            onClick={openEditProfile}
-            aria-label="Change photo"
-            className="gx-press-sm absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full"
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-on-brand shadow-[0_2px_6px_rgba(18,105,76,0.35)]">
-              <Camera className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-          </button>
         </div>
-
-        <div className="mt-3 flex min-h-[36px] flex-wrap items-center justify-center gap-1.5">
-          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.02em] text-ink">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+          <h1 className="font-display text-[24px] font-bold leading-tight tracking-[-0.02em] text-ink">
             {currentUser.fullName}
           </h1>
-          {currentUser.status === 'approved' && (
-            <BadgeCheck className="h-[22px] w-[22px] shrink-0 text-[#0a84ff]" aria-label="Verified member" />
-          )}
+          {currentUser.status === 'approved' && <BadgeCheck className="h-5 w-5 text-[#0a84ff]" aria-label="Verified member" />}
         </div>
-
-        <div className="mt-1.5 flex min-h-[24px] flex-wrap items-center justify-center gap-2">
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
           <RoleBadge role={currentUser.role} showStudent founder={isFounder} />
-          <span className="text-[15px] text-ink-2">
-            {[currentUser.department, levelLabel].filter(Boolean).join(' · ')}
-          </span>
+          <span className="text-[14px] text-ink-2">{[currentUser.department, levelLabel].filter(Boolean).join(' · ')}</span>
         </div>
-
-        {/* The bio slot keeps the 44px height of the button, so a bio that
-            arrives or clears on refresh never moves the stats below it. */}
-        <div className="mt-1 flex min-h-[44px] items-center justify-center">
-          {currentUser.studyBio ? (
-            <p className="mx-auto max-w-[36ch] text-[17px] leading-snug text-ink-2">
-              “{currentUser.studyBio}”
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={openEditProfile}
-              className="mx-auto flex min-h-[44px] items-center rounded-full px-3 text-[16px] text-ink-3 hover:text-ink"
-            >
-              Add a short bio…
-            </button>
-          )}
+        {currentUser.studyBio ? (
+          <p className="mx-auto mt-2 max-w-[38ch] text-[14px] leading-snug text-ink-2">“{currentUser.studyBio}”</p>
+        ) : (
+          <button type="button" onClick={openEditProfile} className="mt-2 min-h-[44px] rounded-full px-3 text-[13px] text-ink-3 hover:text-ink">Add a short bio…</button>
+        )}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <Button size="sm" variant="secondary" onClick={openEditProfile}><PenLine className="h-4 w-4" aria-hidden="true" />Edit profile</Button>
+          <Button size="sm" variant="gray" onClick={() => setShareOpen(true)}><Share2 className="h-4 w-4" aria-hidden="true" />Share</Button>
         </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          {/* The prototype pairs these as two secondary buttons: neither is
-              the screen's single action, and a filled brand bar next to a grey
-              Share made Edit profile look like the only way forward. */}
-          <Button size="md" variant="secondary" onClick={openEditProfile}>
-            <PenLine className="h-4 w-4" aria-hidden="true" />
-            Edit profile
-          </Button>
-          <Button size="md" variant="gray" onClick={() => setShareOpen(true)}>
-            <Share2 className="h-4 w-4" aria-hidden="true" />
-            Share
-          </Button>
-        </div>
-
       </section>
 
-      {/* Prototype §7.15: the three stats are one card split by hairlines, not
-          three separate tiles. One card keeps them reading as a single summary
-          of the person, and gives the numbers room to be the loudest thing on
-          the row instead of competing with an icon each. */}
-      <div className="grid grid-cols-3 divide-x divide-line rounded-[22px] bg-surface py-3.5 ring-[0.5px] ring-line">
+      <div className="grid grid-cols-3 gap-2" aria-label="Profile statistics">
         {[
-          { label: 'Day streak', value: String(streakDays) },
-          { label: 'Files shared', value: String(filesSharedCount) },
-          { label: 'Dept points', value: compactPoints },
+          { label: 'Posts', value: String(namedPosts.length) },
+          { label: 'Connections', value: String(connections) },
+          { label: 'Files', value: String(filesSharedCount) },
         ].map(({ label, value }) => (
-          <div key={label} className="flex flex-col items-center px-1.5 text-center">
-            <p className="font-display text-[22px] font-bold leading-none text-ink tabular-nums">
-              {value}
-            </p>
-            <p className="mt-1.5 break-words text-[12px] text-ink-2">{label}</p>
+          <div key={label} className="rounded-[20px] bg-surface px-2 py-3 text-center ring-[0.5px] ring-line">
+            <p className="font-display text-[21px] font-bold leading-none text-ink tabular-nums">{value}</p>
+            <p className="mt-1.5 text-[12px] text-ink-2">{label}</p>
           </div>
         ))}
       </div>
@@ -397,30 +363,32 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
                     badge.unlocked ? '' : 'opacity-85'
                   }`}
                 >
-                  <IconTile
-                    icon={badge.unlocked ? (isVerified ? BadgeCheck : meta.icon) : Lock}
-                    tone={badge.unlocked ? (isVerified ? 'gold' : meta.tone) : 'gray'}
-                    size="lg"
-                    className="!h-12 !w-12 !rounded-full [&_svg]:!h-[22px] [&_svg]:!w-[22px]"
-                  />
-                  <span className="mt-2 line-clamp-2 w-full text-[12.5px] font-semibold leading-tight text-ink">
-                    {badge.name}
-                  </span>
                   <div
                     role="progressbar"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={pct}
                     aria-label={`${badge.name} progress`}
-                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-fill"
+                    className="relative grid h-[60px] w-[60px] place-items-center"
                   >
-                    <div
-                      className={`h-full rounded-full transition-[width] duration-300 ${
-                        badge.unlocked ? 'bg-brand-fill' : 'bg-gold-fill'
-                      }`}
-                      style={{ width: `${pct}%` }}
+                    <svg viewBox="0 0 52 52" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+                      <circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeWidth="3.5" className="text-fill" />
+                      <circle
+                        cx="26" cy="26" r="22" fill="none" stroke="currentColor" strokeWidth="3.5"
+                        strokeDasharray="138.23" strokeDashoffset={138.23 * (1 - pct / 100)}
+                        strokeLinecap="round" className={`transition-[stroke-dashoffset] duration-300 ${badge.unlocked ? 'text-brand-fill' : 'text-gold-fill'}`}
+                      />
+                    </svg>
+                    <IconTile
+                      icon={badge.unlocked ? (isVerified ? BadgeCheck : meta.icon) : Lock}
+                      tone={badge.unlocked ? (isVerified ? 'gold' : meta.tone) : 'gray'}
+                      size="md"
+                      className="!h-10 !w-10 !rounded-full [&_svg]:!h-5 [&_svg]:!w-5"
                     />
                   </div>
+                  <span className="mt-2 line-clamp-2 w-full text-[12.5px] font-semibold leading-tight text-ink">
+                    {badge.name}
+                  </span>
                 </div>
               );
             })}
@@ -433,8 +401,19 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         </section>
       )}
 
+      <section aria-label="Yours">
+        <SectionTitle>Yours</SectionTitle>
+        <ListGroup>
+          <ListRow icon={PenLine} tone="green" title="Posts" value={String(namedPosts.length)} chevron onClick={() => { setMeTab('posts'); activityRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+          <ListRow icon={Bookmark} tone="purple" title="Saved" value={String(savedPosts.length)} chevron onClick={() => { setMeTab('saved'); activityRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+          <ListRow icon={Camera} tone="orange" title="My Moments" value={String(myMoments.length)} chevron onClick={() => { setMeTab('moments'); activityRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+          <ListRow icon={FileText} tone="blue" title="My files" subtitle={`${filesSharedCount} uploads · ${filesDownloadedCount} downloads`} wrap chevron onClick={onOpenLibrary} />
+          <ListRow icon={Flame} tone="orange" title="Study streak" subtitle={`${streakDays} ${streakDays === 1 ? 'day' : 'days'} · longest ${engagementData?.streak.longest ?? 0}`} value={engagementData?.streak.activeToday ? 'Today' : undefined} wrap />
+        </ListGroup>
+      </section>
+
       {/* Final §7.15 inline Posts / Moments / Saved segmented */}
-      <section aria-label="Your activity" className="space-y-3">
+      <section ref={activityRef} aria-label="Your activity" className="space-y-3 scroll-mt-20">
         <GlassSegmented
           label="Profile sections"
           items={[
@@ -640,6 +619,21 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           </div>
         )}
       </section>
+
+      {(canReview || canAccessAdmin) && (
+        <section aria-label="Staff tools">
+          <SectionTitle>Staff tools</SectionTitle>
+          <ListGroup>
+            {canReview && onOpenReview && <ListRow icon={BadgeCheck} tone="gold" title="Verification queue" subtitle="Review pending member applications" value={reviewCount > 0 ? String(reviewCount) : undefined} wrap chevron onClick={onOpenReview} />}
+            {canAccessAdmin && onOpenAdminPanel && <ListRow icon={Lock} tone="purple" title="Admin workspace" subtitle="Reports, roles, groups & departments" wrap chevron onClick={onOpenAdminPanel} />}
+          </ListGroup>
+        </section>
+      )}
+      {onOpenSettings && (
+        <ListGroup>
+          <ListRow icon={Settings} tone="gray" title="Settings" subtitle="Account, privacy and app preferences" chevron onClick={onOpenSettings} />
+        </ListGroup>
+      )}
 
       {!engagementData && engagement ? <div>{engagement}</div> : null}
 
