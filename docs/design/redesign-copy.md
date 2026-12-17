@@ -8,7 +8,10 @@ later pieces stay in the same voice.
 
 | Screen | Before | Now | Why |
 | --- | --- | --- | --- |
-| Chats search | "Search chats, people, notices" | "Search chats and people" | The prototype names the redesigned control. Notices are not in the result set, so the old line promised more than the field does. |
+| Chats search | "Search chats and people" | "Search chats, people, notices" | The Refined control names the three real result groups. Batch 3 adds chat results to Search, so the label now matches what the field returns. |
+| Chats empty state | "Your class room is being set up." / "Open Explore" | "No chats yet" / "Join your class room or message a classmate to get started." / "Start a chat" | Refined's empty state names the real actions: join a class room or message a classmate. The old line claimed a setup step the student cannot see. |
+| Chats filter empty | "Nothing unread." / "No class rooms yet." / "No direct messages yet." / "No groups yet." | "All caught up" / "Nothing here" with short bodies and "Show all chats" | Refined's shorter heading and one "Show all chats" recovery work for every filter. |
+| Pulse composer | "Whisper something anonymously…" / "Whisper" button | "Say something anonymously…" / "Post" button | Refined marks the anonymous room in the prompt and keeps the submit verb consistent with the named composer. |
 
 The accessible name stays "Search chats by name, department, or matric number",
 because a screen reader benefits from the detail the placeholder drops.

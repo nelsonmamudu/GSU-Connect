@@ -820,7 +820,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
               inputRef.current?.click();
             }}
             aria-label="Add a moment"
-            className="gx-press group flex min-h-[88px] w-[68px] shrink-0 flex-col items-center text-center disabled:opacity-60"
+            className="gx-press group flex min-h-[88px] w-[72px] shrink-0 flex-col items-center text-center disabled:opacity-60"
             style={{ scrollSnapAlign: 'start' }}
             onClickCapture={(event) => {
               // Prototype Camera → Moment: open the viewfinder. The plain click

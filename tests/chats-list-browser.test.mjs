@@ -199,8 +199,9 @@ test('First open with no chats renders the empty state, never an error', async (
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
 
-  await page.getByText('Your class room is being set up.').waitFor({state: 'visible', timeout: 8000});
-  assert.equal(await page.getByRole('button', {name: 'Open Explore'}).count(), 1);
+  await page.getByText('No chats yet').waitFor({state: 'visible', timeout: 8000});
+  assert.equal(await page.getByText('Join your class room or message a classmate to get started.').count(), 1);
+  assert.equal(await page.getByRole('button', {name: 'Start a chat'}).count(), 1);
   assert.equal(await page.getByText('Could not load your chats').count(), 0);
 });
 

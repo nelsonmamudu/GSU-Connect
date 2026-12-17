@@ -35,6 +35,9 @@ interface PulseViewProps {
   announcements: Announcement[];
   calendarEvents: CalendarEvent[];
   confessions: CampusConfession[];
+  confessionsLoading?: boolean;
+  confessionsError?: string | null;
+  onRetryConfessions?: () => void;
   /** Approved directory, used for signed-post avatars & role pills. */
   approvedUsers?: AppUser[];
   isFounder: boolean;
@@ -74,6 +77,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
   announcements,
   calendarEvents,
   confessions,
+  confessionsLoading,
+  confessionsError,
+  onRetryConfessions,
   approvedUsers = [],
   isFounder,
   hasMoreConfessions,
@@ -241,13 +247,13 @@ export const PulseView: React.FC<PulseViewProps> = ({
             haptic('light');
             onOpenChat(liveRadarChat.id);
           }}
-          className="gx-press glass mb-3 flex w-full items-center gap-3 rounded-[22px] p-3 text-left"
+          className="gx-press glass mb-2.5 flex w-full items-center gap-2.5 rounded-[18px] p-2.5 text-left"
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
-            <Radio className="h-5 w-5" aria-hidden="true" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-fill text-on-brand">
+            <Radio className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-ink">
+            <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-snug text-ink">
               <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
                 <span className="absolute inset-0 animate-ping rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
                 <span className="relative h-2 w-2 rounded-full bg-brand-fill" />
@@ -277,8 +283,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
         hideHeader
       />
 
-      <div className="mb-3 mt-1">
+      <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
         <GlassSegmented
+          className="w-max min-w-full"
           label="Pulse sections"
           items={[
             { key: 'for-you', label: 'For you' },
@@ -297,6 +304,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
+          feedLoading={confessionsLoading}
+          feedError={confessionsError}
+          onRetryFeed={onRetryConfessions}
           isFounder={isFounder}
           hasMore={hasMoreConfessions}
           loadingMore={loadingMoreConfessions}
@@ -313,6 +323,9 @@ export const PulseView: React.FC<PulseViewProps> = ({
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
+          feedLoading={confessionsLoading}
+          feedError={confessionsError}
+          onRetryFeed={onRetryConfessions}
           isFounder={isFounder}
           hasMore={hasMoreConfessions}
           loadingMore={loadingMoreConfessions}
@@ -358,7 +371,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
 const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ notice, onOpen }) => (
   <article
     aria-label="Pinned official notice"
-    className="rounded-[22px] p-4"
+    className="rounded-[24px] p-4"
     style={{
       // Final §7.1 / prototype: a white card with only the green tint fading in
       // from the top, plus a 1px green hairline — never a fully green card.
@@ -388,8 +401,8 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       <h3 className="font-serif text-[22px] font-bold leading-[1.18] [text-wrap:wrap] text-ink">{notice.title}</h3>
     </button>
     <p className="mt-1.5 line-clamp-3 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
-    <div className="mt-3 flex items-center justify-between gap-2">
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-ink-2">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <span className="flex min-w-[5.5rem] flex-1 items-center gap-1.5 text-[12px] text-ink-2">
         <UserAvatar
           name={notice.authorName || 'GSU Connect'}
           size="xs"

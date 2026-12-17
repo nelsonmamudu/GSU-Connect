@@ -1427,3 +1427,72 @@ Screenshots: `docs/design/shots/piece25/` — Welcome first-run at 320, 390 and
 scroller shots), returning-user and staff-path sign-in at 390 light and 320
 dark, and the real "Link copied" toast on Profile at 390 in light and dark.
 
+
+## Piece 26 — Batch 3: Chats root, Campus hero, Pulse top
+
+Refined was the base for the three tab roots that still differed most. Each
+choice below was judged on its own with "what would Apple do"; where a
+prototype was weak, the difference is recorded as an overrule.
+
+### Chats root
+
+| Area | Decision | Reason |
+| --- | --- | --- |
+| Header and search | Kept the Refined header (`Chats`, unread count or "You're all caught up", compose/bell/avatar capsule). Search uses the Refined copy "Search chats, people, notices" and opens global Search. Search now returns a real Chats group (saved chats, DM peer name, last message) before People, Notices, Posts and Library. | The old line promised three things but chats were missing from the result set. The field now returns what its label says. Search stays a button, not an inline field, so the root keeps the Refined layout. |
+| Rail | Pinned and class chats appear in a compact Refined-style rail: up to 4 items, 76px tiles, 64px avatar/tile, unread badge, label with the level prefix stripped ("Environmental Management", not "200L Environmental Management"). The full list below still includes those same rooms and pinned chats. | **Overrule:** Refined treats the rail as the only home for pinned items. Removing them from the list would remove swipe Mute/Archive/Delete and long-press options for pinned rooms, which are shipped behaviour. The rail is a shortcut; the complete list keeps every action. A compact rail also shows more than the old 104px tiles without hiding labels. |
+| List rows | Kept unread counts, muted grey badges and muted count exclusion, 99+ cap, pin/radar dots, swipe colours, long-press options and the 44px options button. Long names wrap at 200% text; above the large-text breakpoint the time moves below the title so a name gets the full line. | No behaviour or colour changed. At 200% the scaled time left only a few letters for the title, so the title takes the line and the time follows it. |
+| Empty state | "No chats yet" / "Join your class room or message a classmate to get started." / "Start a chat" (opens the New chat sheet). | Follows Refined and replaces the old "Your class room is being set up" line, which described a setup step the student cannot see. Filter-empty uses Refined's short pair ("All caught up / No unread messages. Enjoy the quiet." or "Nothing here / No chats match this filter.") with "Show all chats". |
+| Gesture helper | **Overruled Refined:** removed the permanent footer line "Swipe a chat for Mute, Archive, Delete · long-press for more". The row options button remains visible on keyboard focus and hover, and swipe plus long-press still work. | A permanent instruction under every list is small print that never goes away. Apple teaches a gesture once or makes the same action available from an explicit control, which the 44px options button already is. |
+
+### Campus hero
+
+| Area | Decision | Reason |
+| --- | --- | --- |
+| Heading rhythm | 32px bold course code, 15px class · venue line, 13px lecturer line, clear spacing steps. The status pill sits top-left with the real start time top-right; both wrap above the large-text breakpoint. The header department/level line is now a wrapping pair (department, muted level) instead of one run-on string. | The old 28px course code did not lead the card. The real status and start time stay in the hero; no demo "ends in 19 min" copy. |
+| Community mark | The gold disc now carries the real GSU cap brand mark (`BrandCap`) in deep green instead of a plain gold circle. No stock photo or invented person is used. | Refined asks for a community photo or mark. The app has no real department/class photo source, so the existing brand mark is the honest choice. |
+| Quick actions | Kept Timetable, Chat (only when a real matching class room exists) and Check in, all at least 44px. They use a white tint with a 1px inner hairline on the green hero instead of `glass-dark`. | White-on-green glass is Refined's intent; a plain tint is clearer over the gradient, avoids stacking blurred layers, and keeps the bounded glass budget. Check in stays session-local with its existing honesty copy. |
+| Free day, loading, error, staff | Kept the real free-day card, loading skeleton, error card and staff view. No department or faculty page was invented; the existing class room, calls list and notices entry points are unchanged. The free-day status pill clears the gold disc at 320px. | These are real data states. A department/faculty drill-down does not exist in the app, so adding one would be a dead end or fake screen. |
+
+### Pulse top
+
+| Area | Decision | Reason |
+| --- | --- | --- |
+| Live Radar | Kept the app's real Live Radar banner only when a chat has a staff radar update; bordered radius tightened to 18px, icon 36px, text 14px. **Overruled Refined:** did not copy its fixed "ENV 203 · Practical 3 is on Thursday" alert glass pill. | Refined's pill is planted demo content. The app already has a real radar backed by class-rep/staff broadcasts, with no invented online count. |
+| Moments and segments | "Your moment" is 72px wide; the segmented control keeps For you / My dept / Whispers at 44px. At 200% text the segment strip scrolls sideways instead of clipping the third label; keyboard focus still scrolls the active tab into view. | Matches Refined's 72px item. Three 2x labels cannot fit a phone width, so a scrollable strip keeps every label reachable with no page overflow. |
+| Composer | Whispers prompt is "Say something anonymously…" and the submit pill always says "Post". The composer text uses `break-words` so a long word at 200% cannot run under the Post button. | Refined names the anonymous room in the prompt and uses one submit verb. The word break prevents overlap on narrow phones at 200%. |
+| First card spacing and cards | `renderFeedSlot(-1)` no longer adds a second top gap: the first official notice sits 12px under the composer via the parent `space-y-3` only. Official notice radius is 24px; its author/action row wraps so the button drops below the author at 200%. Empty state uses the 24px hairline card instead of a 28px shadow card. | The old slot wrapper added 24px between composer and first card; Refined uses the normal feed rhythm. The wrap fixes the author being covered by "Read in Campus" at 200%. |
+| Loading and error | Added real shell hydration/error state for confessions: a skeleton card while the first confessions load fails/succeeds, and a "Could not load Pulse" card with Try again on a confessions error. The feed no longer shows "Campus is quiet" while loading or after a failed load. | This was a real defect found in the state check: a failed confessions request rendered the empty state as if campus had no posts, and the shell error could be cleared by another table's refresh. The new state is separate from the generic workspace banner. |
+| Real sections | Kept feed, named Gist posts, Whispers/confessions, and Live Radar where they belong. **Overruled the brief's Q&A section:** the app has no Q&A feed or model; "Ask the class" only exists as a Create sheet door to the class room. No Q&A cards, Trending strip, online counts or fixed "new posts" number were invented. | A feed with no backing data would be a demo. The real entry point stays where it is. |
+
+### Checks and screenshots
+
+- No horizontal overflow (`scrollWidth <= innerWidth`) at 320, 390 and 768 in
+  light and dark, and at 200% text (`--ts: 2`, `data-text-scale="ax4"`) on all
+  three roots.
+- Dock: the main column keeps its `--gx-dock-clear` / 108px bottom pad on the
+  shell roots. The Pulse "Link copied" toast sits at bottom 736 above the dock
+  at 390×844 in light and dark (the dock top is 756, a 20px gap). Campus and
+  Chats were checked at the bottom of their lists; content clears the dock.
+- Screenshots inspected in `docs/design/shots/piece26/`:
+  - Chats: default 320/390/768 light and dark, default and long-name 200%,
+    empty 320/390 light and dark, loading, error light/dark, one chat, many
+    long names 320/390 light and dark, no-last-message, muted + unread, bottom
+    dock, and Chat search results.
+  - Campus: default 320/390/768 light and dark, 200% at 320/390 (fixture),
+    no class room, several class rooms, staff light/dark, loading, error
+    light/dark, empty 320/390, shell header 320/390/768, shell 200% at 320/390,
+    and bottom dock.
+  - Pulse: default 320/390/768 light and dark, 200% at 320/390, empty
+    light/dark/200%, one post, long text at 320/390 and 200%, Whispers shell,
+    shell loading, shell error light/dark, and the light/dark toast over the
+    dock.
+- Component fixture pages render with the DejaVu fallback font in this VM
+  because the fixture's `Instrument Sans` face fails to load outside the shell
+  HTML; shell screenshots use the real Instrument Sans. No layout overflow
+  occurred with either font.
+- Known failing browser tests reproduced with the same names on `origin/main`
+  (`a2119f0`): `receipt-load error is not mislabeled unread, and status retry
+  recovers` (the source has no "Retry acknowledgement status" button), the
+  prototype-core-parity rail-width assertion, and the prototype-messaging
+  anchored-menu/thread-header assertions. They are not addressed in this
+  batch.

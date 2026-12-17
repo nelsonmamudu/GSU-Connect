@@ -28,6 +28,7 @@ import { ListGroup, ListRow } from './ui/ListGroup';
 import { SkeletonRows } from './ui/DataState';
 import { GlassSheet } from './ui/Glass';
 import { StateBlock } from './ui/StateBlock';
+import { BrandCap } from './ui/BrandCap';
 import { haptic } from '../lib/haptics';
 import { pluralise } from '../utils/pluralise';
 import {
@@ -289,35 +290,37 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-[34px] -top-[44px] h-[132px] w-[132px] rounded-full opacity-95"
+          className="pointer-events-none absolute -right-[24px] -top-[32px] flex h-[104px] w-[104px] items-center justify-center rounded-full opacity-95"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
           }}
-        />
+        >
+          <BrandCap className="h-9 w-9" cap="#0B3D2E" tassel="#0B3D2E" />
+        </span>
         {upNext ? (
           <div className="relative z-[1]">
             {/* Prototype hero: small uppercase status, the course code as the
                 big line, then class name · room and the lecturer. */}
-            <div className="flex items-start justify-between gap-3">
-              <p className="max-w-[22ch] text-[13px] font-semibold uppercase leading-snug tracking-[0.06em] text-white/85">
+            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 pr-[68px]">
+              <span className="inline-flex min-h-[28px] max-w-full items-center rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold uppercase leading-snug tracking-[0.06em] text-white ring-1 ring-inset ring-white/25">
                 {heroContext(upNext)}
-              </p>
+              </span>
               {upNext.event.startTime && (
-                <span className="shrink-0 text-[15px] font-bold tabular-nums">
+                <span className="shrink-0 pt-1 text-[16px] font-bold leading-none tabular-nums">
                   {formatTime12(upNext.event.startTime)}
                 </span>
               )}
             </div>
-            <p data-campus-course className="mt-2 break-words text-[28px] font-bold leading-[1.05] tracking-[-0.02em]">
+            <p data-campus-course className="mt-3 break-words text-[32px] font-bold leading-[1.02] tracking-[-0.025em]">
               {upNext.event.courseCode || upNext.event.title}
             </p>
-            <p className="mt-1 break-words text-[15px] leading-snug text-white/90">
+            <p className="mt-1.5 break-words text-[15px] leading-snug text-white/90">
               {[upNext.event.courseCode ? upNext.event.title : '', upNext.event.venue || 'Venue TBA']
                 .filter(Boolean)
                 .join(' · ')}
             </p>
             {!upNext.event.personal && upNext.event.authorName && (
-              <p className="mt-0.5 break-words text-[13px] leading-snug text-white/70">
+              <p className="mt-1 break-words text-[13px] leading-snug text-white/70">
                 {upNext.event.authorName}
               </p>
             )}
@@ -328,7 +331,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   haptic('light');
                   onOpenAcademics('timetable');
                 }}
-                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
+                className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/15 px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/25"
               >
                 <CalendarDaysIcon className="h-4 w-4" aria-hidden="true" />
                 Timetable
@@ -341,7 +344,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                     onOpenChat(classChat.id);
                   }}
                   aria-label="Open class chat"
-                  className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
+                  className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/15 px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/25"
                 >
                   <MessageCircleIcon className="h-4 w-4" aria-hidden="true" />
                   Chat
@@ -355,7 +358,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 }}
                 aria-label={`Check in${upNext.event.courseCode ? ` to ${upNext.event.courseCode}` : ''}`}
                 title="Class check-in"
-                className="gx-press glass-dark inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold text-white"
+                className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/15 px-3 text-[14px] font-semibold text-white ring-1 ring-inset ring-white/25"
               >
                 {checkedAt ? (
                   <CheckIcon className="h-4 w-4" aria-hidden="true" />
@@ -367,12 +370,14 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="relative z-[1] max-w-[30ch] xl:max-w-[52ch]">
-            <span className="glass-dark inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold text-white">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              Nothing scheduled ahead
-            </span>
-            <p className="mt-3 text-[28px] font-medium leading-[1.15]">
+          <div className="relative z-[1] max-w-[30ch] pr-10 xl:max-w-[52ch] xl:pr-0">
+            <div className="pr-5 xl:pr-0">
+              <span className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold text-white ring-1 ring-inset ring-white/25">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Nothing scheduled ahead
+              </span>
+            </div>
+            <p className="mt-3 break-words text-[32px] font-bold leading-[1.05] tracking-[-0.025em]">
               Your week is wide open.
             </p>
             <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-white/85 xl:max-w-[46ch]">
@@ -384,7 +389,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 haptic('light');
                 onOpenAcademics('timetable');
               }}
-              className="gx-press glass-dark mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white"
+              className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/15 px-4 text-[15px] font-semibold text-white ring-1 ring-inset ring-white/25"
             >
               <PlusIcon className="h-4 w-4" aria-hidden="true" />
               Add to schedule

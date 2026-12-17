@@ -64,7 +64,7 @@ test('prototype messaging actions, device deletion and root Search ownership',as
 
   await t.test('Chats Search pushes global Search and Back retains Chats filter ownership',async t=>{
     const p=await pageFor(t);const filters=p.getByRole('tablist',{name:'Filter conversations'});await filters.getByRole('tab',{name:/Unread/}).click();
-    await p.getByRole('button',{name:'Search chats and people',exact:true}).click();await p.getByRole('searchbox',{name:'Search campus',exact:true}).fill('Ibrahim');
+    await p.getByRole('button',{name:'Search chats, people, notices',exact:true}).click();await p.getByRole('searchbox',{name:'Search campus',exact:true}).fill('Ibrahim');
     await p.getByRole('region',{name:'People results',exact:true}).waitFor();await p.getByRole('button',{name:'Back',exact:true}).click();await filters.waitFor();assert.equal(await filters.getByRole('tab',{name:/Unread/}).getAttribute('aria-selected'),'true');
     assert.equal(await p.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).getAttribute('aria-current'),'page');
   });

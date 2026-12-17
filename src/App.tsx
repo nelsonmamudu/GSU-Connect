@@ -440,6 +440,8 @@ function MainApp() {
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(() => new Set());
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [workspaceErrorScope, setWorkspaceErrorScope] = useState<WorkspaceErrorScope | null>(null);
+  const [confessionsHydrated, setConfessionsHydrated] = useState(false);
+  const [confessionsError, setConfessionsError] = useState<string | null>(null);
   const [paginationState, setPaginationState] =
     useState<WorkspacePaginationState>(DEFAULT_PAGINATION_STATE);
   const [loadingMoreKey, setLoadingMoreKey] =
@@ -1120,6 +1122,8 @@ function MainApp() {
       setCalendarEvents([]);
       setRideErrands([]);
       setConfessions([]);
+      setConfessionsHydrated(false);
+      setConfessionsError(null);
       setRadarToast(null);
       seenRadarMapRef.current.clear();
       setStarredMessages([]);
@@ -1140,6 +1144,8 @@ function MainApp() {
     setChatsHydrated(false);
     setApprovedUsersHydrated(false);
     setPendingUsersHydrated(false);
+    setConfessionsHydrated(false);
+    setConfessionsError(null);
 
     // Hydrate local read receipt floor for instant 0ms badge clearing (works offline too)
     try {
@@ -1177,7 +1183,11 @@ function MainApp() {
         // Student updates became Moments; nothing renders this lane now.
         onStatuses: () => undefined,
         onRideErrands: setRideErrands,
-        onConfessions: setConfessions,
+        onConfessions: (items) => {
+          setConfessions(items);
+          setConfessionsHydrated(true);
+          setConfessionsError(null);
+        },
         onStarredMessages: setStarredMessages,
         onUnreadCounts: (counts, readFloors) => {
           setRawUnreadCounts(counts);
@@ -1186,6 +1196,7 @@ function MainApp() {
         onReports: setReports,
         onPaginationState: setPaginationState,
         onError: (message, scope) => {
+          if (scope === 'confessions') setConfessionsError(message);
           setWorkspaceError(message);
           setWorkspaceErrorScope(message ? scope ?? null : null);
         },
@@ -2442,9 +2453,17 @@ function MainApp() {
             title="Campus"
             eyebrow={todayLine}
             subtitle={
-              currentUser.department
-                ? `${currentUser.department} · ${formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}`
-                : 'Your classes, notices and study tools'
+              currentUser.department ? (
+                <span className="block break-words leading-snug">
+                  {currentUser.department}
+                  <span className="text-ink-3">
+                    {' · '}
+                    {formatCompactLevelLabel(currentUser.level, currentUser.is_alumni)}
+                  </span>
+                </span>
+              ) : (
+                'Your classes, notices and study tools'
+              )
             }
             user={currentUser}
             onOpenProfile={openProfile}
@@ -2683,6 +2702,9 @@ function MainApp() {
                   announcements={myAnnouncements}
                   calendarEvents={mergedCalendarEvents}
                   confessions={confessions}
+                  confessionsLoading={!confessionsHydrated && !confessionsError}
+                  confessionsError={confessionsError}
+                  onRetryConfessions={retryWorkspace}
                   onPostUpvoteChange={(postId, upvoted, upvoteCount) =>
                     setConfessions((prev) =>
                       prev.map((post) =>
