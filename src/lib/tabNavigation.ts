@@ -27,7 +27,8 @@ export type SettingsSubpage =
   | 'security'
   | 'blocked'
   | 'saved'
-  | 'help';
+  | 'help'
+  | 'about';
 
 export type AppTab =
   | PrimaryTab

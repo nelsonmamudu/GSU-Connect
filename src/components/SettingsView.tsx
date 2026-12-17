@@ -764,7 +764,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     ] as const;
     const aboutRows = [
       { title: 'Help & FAQ', icon: Info, color: '#8E8E93', destination: 'settings/help' },
-      { title: 'About GSU Connect', subtitle: `Version ${APP_VERSION}`, icon: Shield, color: '#8E8E93', destination: 'settings/help' },
+      { title: 'About GSU Connect', subtitle: `Version ${APP_VERSION}`, icon: Shield, color: '#8E8E93', destination: 'settings/about' },
     ] as const;
 
     body = (
@@ -1808,59 +1808,87 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   } else if (page === 'help') {
     body = (
       <div className="space-y-5">
-        <ListGroup>
-          <ListRow
-            icon={Mail}
-            tone="blue"
-            title="Help & support"
-            subtitle={SUPPORT_EMAIL}
-            wrap
-            onClick={() => {
-              window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                `GSU Connect Support — ${currentUser.idNumber}`
-              )}`;
-            }}
-          />
-          <ListRow
-            icon={FileText}
-            tone="gray"
-            title="Terms of use"
-            chevron
-            dataSheet="terms"
-          />
-          <ListRow
-            icon={Lock}
-            tone="green"
-            title="Privacy policy"
-            chevron
-            dataSheet="privacy"
-          />
-        </ListGroup>
+        <section>
+          <GroupLabel>Frequently asked questions</GroupLabel>
+          <ListGroup>
+            <details className="gx-list-row block px-4 py-3.5">
+              <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-semibold text-ink">
+                Is GSU Connect an official university app?
+              </summary>
+              <p className="pb-1 text-[14px] leading-relaxed text-ink-2">
+                No. GSU Connect is independent and student-built. A notice is official only when
+                it carries a verified source badge.
+              </p>
+            </details>
+            <details className="gx-list-row block px-4 py-3.5">
+              <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-semibold text-ink">
+                How is an account verified?
+              </summary>
+              <p className="pb-1 text-[14px] leading-relaxed text-ink-2">
+                Sign-ups are reviewed by authorised staff or student representatives using the
+                registration evidence provided with the application.
+              </p>
+            </details>
+            <details className="gx-list-row block px-4 py-3.5">
+              <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-semibold text-ink">
+                Why can’t I leave a class room?
+              </summary>
+              <p className="pb-1 text-[14px] leading-relaxed text-ink-2">
+                Eligible members are kept in their department and level rooms so they can receive
+                class notices. You can mute a room from its info page.
+              </p>
+            </details>
+          </ListGroup>
+        </section>
 
         <section>
-          <GroupLabel>About</GroupLabel>
-          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-fill text-on-brand">
-                <GraduationCap className="h-[26px] w-[26px]" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[17px] font-bold text-ink">GSU Connect</p>
-                <p className="text-[13px] leading-snug text-ink-2">
-                  Version {APP_VERSION} · Built for Gombe State University students and staff
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-[15px] leading-[1.45] text-ink-2">
-              GSU Connect is run by a small team of students and staff volunteers. Every account is
-              reviewed by a person before joining. We don&apos;t sell your data.
-            </p>
-            <p className="mt-2 text-[13px] leading-snug text-ink-3">
-              Independent and student-built. Not affiliated with, endorsed by, or operated by
-              Gombe State University.
-            </p>
-          </div>
+          <GroupLabel>Contact</GroupLabel>
+          <ListGroup>
+            <ListRow
+              icon={Mail}
+              tone="blue"
+              title="Help & support"
+              subtitle={SUPPORT_EMAIL}
+              wrap
+              onClick={() => {
+                window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+                  `GSU Connect Support — ${currentUser.idNumber}`
+                )}`;
+              }}
+            />
+          </ListGroup>
         </section>
+      </div>
+    );
+  } else if (page === 'about') {
+    body = (
+      <div className="space-y-5">
+        <div className="rounded-[22px] bg-surface p-5 ring-[0.5px] ring-line">
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-fill text-on-brand">
+              <GraduationCap className="h-[26px] w-[26px]" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[17px] font-bold text-ink">GSU Connect</p>
+              <p className="text-[13px] leading-snug text-ink-2">
+                Version {APP_VERSION} · Built for Gombe State University students and staff
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-[15px] leading-[1.45] text-ink-2">
+            GSU Connect is run by a small team of students and staff volunteers. Every account is
+            reviewed by a person before joining. We don&apos;t sell your data.
+          </p>
+          <p className="mt-2 text-[13px] leading-snug text-ink-3">
+            Independent and student-built. Not affiliated with, endorsed by, or operated by
+            Gombe State University.
+          </p>
+        </div>
+
+        <ListGroup>
+          <ListRow icon={FileText} tone="gray" title="Terms of use" chevron dataSheet="terms" />
+          <ListRow icon={Lock} tone="green" title="Privacy policy" chevron dataSheet="privacy" />
+        </ListGroup>
       </div>
     );
   }

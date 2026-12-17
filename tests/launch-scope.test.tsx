@@ -163,6 +163,34 @@ test('Settings exposes a Language push with Hausa marked Coming soon and not sel
   assert.doesNotMatch(settings, /i18n\.changeLanguage|setLocale\(['"]ha['"]\)/);
 });
 
+test('Settings routes About separately, keeps the account-session action scoped, and uses pushed large headers', () => {
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../src/components/shell/PushedShellLayer.tsx', import.meta.url), 'utf8');
+  const aboutRowsStart = settings.indexOf("const aboutRows = [");
+  const settingsRoot = settings.slice(aboutRowsStart, settings.indexOf("body = (", aboutRowsStart));
+  assert.match(settingsRoot, /title: 'About GSU Connect'[^\n]*destination: 'settings\/about'/);
+  assert.match(settings, /page === 'about'/);
+  assert.match(settings, /Version \{APP_VERSION\}/);
+  assert.match(settings, /Independent and student-built[\s\S]*?Gombe State University/);
+  assert.match(settings, /Terms of use[\s\S]*?Privacy policy/);
+  assert.match(settings, /Sign out of all devices/);
+  const security = settings.slice(settings.indexOf("page === 'security'"), settings.indexOf("page === 'data'"));
+  assert.match(security, /Sign out of all devices/);
+  assert.match(navigation, /tab === 'settings' \|\| tab\.startsWith\('settings\/'\) \? 'large' : 'compact'/);
+  assert.match(navigation, /about: 'About'/);
+});
+
+test('Pushed Search keeps recents clearable, offers campus trend chips and shows four result skeleton rows', () => {
+  const search = readFileSync(new URL('../src/components/SearchScreen.tsx', import.meta.url), 'utf8');
+  assert.match(search, /aria-label="Clear recent searches"/);
+  assert.match(search, /Trending on campus/);
+  assert.match(search, /Registration deadline/);
+  assert.match(search, /Array\.from\(\{ length: 4 \}/);
+  assert.match(search, /onOpenNotice\(n\.id\)/);
+  assert.match(search, /onOpenPost\(p\.id\)/);
+  assert.match(search, /setPreviewResource\(f\)/);
+});
+
 test('Focus Room records real streak activity, handles Android back, and ships no prototype people', () => {
   const room = readFileSync(new URL('../src/components/FocusRoomScreen.tsx', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');

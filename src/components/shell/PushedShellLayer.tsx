@@ -26,7 +26,8 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   security: 'Account security',
   blocked: 'Blocked people',
   saved: 'Saved',
-  help: 'Help & who runs this',
+  help: 'Help & FAQ',
+  about: 'About',
 };
 
 const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
@@ -931,7 +932,7 @@ function PushedHeader({
               : `${pendingCount} waiting`
             : undefined
         }
-        variant={tab === 'settings' ? 'large' : 'compact'}
+        variant={tab === 'settings' || tab.startsWith('settings/') ? 'large' : 'compact'}
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar

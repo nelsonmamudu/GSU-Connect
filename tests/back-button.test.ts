@@ -355,7 +355,7 @@ test('Phase 5 Settings drill-downs are pushes: subpage -> Settings -> Profile ->
   assert.equal(owningPrimaryTab('review'), null);
   for (const sub of [
     'settings/appearance', 'settings/notifications', 'settings/language', 'settings/data',
-    'settings/privacy', 'settings/security', 'settings/blocked', 'settings/saved', 'settings/help',
+    'settings/privacy', 'settings/security', 'settings/blocked', 'settings/saved', 'settings/help', 'settings/about',
   ] as const) {
     assert.deepEqual(stepShellBack(baseShell({ activeTab: sub })), { activeTab: 'settings' });
   }
