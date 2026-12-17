@@ -339,7 +339,7 @@ function ExploreScreen() {
 export function AppScreen({ screen }: { screen: ScreenKey }) {
   const shot = findShot(screen);
   if (shot) {
-    return <img src={shot} alt={`GSU Connect ${screen} screen`} className="h-full w-full object-cover object-top" />;
+    return <img src={shot} alt={`GSU Connect ${screen} screen`} width={SCREEN_W} height={SCREEN_H} className="h-full w-full object-cover object-top" />;
   }
   return (
     <div className="relative h-full w-full overflow-hidden bg-paper text-ink">

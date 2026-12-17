@@ -254,15 +254,12 @@ function AndroidPanel({ apk, phoneScale, run }: { apk: ApkInfo; phoneScale: numb
             <Download size={20} className="transition-transform group-hover:translate-y-0.5" />
             Download for Android
           </a>
-          <a href={SITE.webAppUrl} onClick={markWebChoice} className={btnGhost}>
-            <Globe size={19} /> Use web app instead
-          </a>
         </div>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[13.5px] font-medium text-ink-3">
           <span>Version {apk.version}</span>
           <span>Android {SITE.fallback.minAndroid} or newer</span>
           <span>about {apk.sizeMb} MB</span>
-          <a href={SITE.releasesPage} target="_blank" rel="noreferrer" className="text-brand underline-offset-4 hover:underline">
+          <a href={SITE.releasesPage} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center text-brand underline-offset-4 hover:underline">
             SHA-256 on GitHub
           </a>
         </div>
@@ -304,7 +301,7 @@ function IosScreen({ step }: { step: number }) {
                 <AppIcon size={70} />
                 <div className="mt-4 text-[22px] font-semibold tracking-tight">GSU Connect</div>
                 <div className="mt-1 text-[12px] text-ink-3">Campus life, finally in one place.</div>
-                <div className="mt-5 rounded-full bg-brand px-5 py-2 text-[12px] font-semibold text-white">Open web app</div>
+                <div className="mt-5 rounded-full bg-brand px-5 py-2 text-[12px] font-semibold text-white">Add to Home Screen</div>
               </div>
 
               {/* Safari bar */}
@@ -447,16 +444,14 @@ function IosPanel({ phoneScale, run }: { phoneScale: number; run: boolean }) {
           <div className="mb-5 flex gap-3 rounded-[22px] bg-coral/10 p-4 text-[14px] leading-relaxed text-[#b42318]">
             <Info size={20} className="mt-0.5 shrink-0" />
             <p>
-              <b>You’re inside an in-app browser.</b> Tap ••• and “Open in Safari” before adding to your Home Screen.
+              <b>Add to Home Screen only works in Safari.</b> You’re in WhatsApp or Instagram’s browser — tap ••• and open
+              this link in Safari first.
             </p>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <a href={SITE.webAppUrl} onClick={markWebChoice} className={btnPrimary}>
-            <Globe size={19} /> Open the web app
-          </a>
-          <button onClick={copy} className={btnGhost}>
-            {copied ? <Check size={18} className="text-brand" /> : <Copy size={18} />}
+          <button onClick={copy} className={btnPrimary}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
             {copied ? 'Link copied' : 'Copy link for Safari'}
           </button>
         </div>
@@ -605,7 +600,7 @@ export function Install({
                 key={t.k}
                 onClick={() => setPlatform(t.k)}
                 className={cx(
-                  'flex flex-col items-center gap-1 rounded-2xl py-3 text-[13px] font-semibold transition-all',
+                  'flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-2xl py-3 text-[13px] font-semibold transition-all',
                   platform === t.k ? 'bg-brand text-white shadow-lg shadow-brand/30' : 'bg-paper text-ink-2',
                 )}
               >

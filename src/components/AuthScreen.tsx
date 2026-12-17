@@ -55,7 +55,7 @@ import {
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
 import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
-import { SUPPORT_MAILTO } from '../lib/constants';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
 import { prepareReviewProof } from '../utils/prepareReviewProof';
@@ -103,6 +103,87 @@ const FIELD_ELEMENT_ID: Record<FieldName, string> = {
   confirmPassword: 'confirmPassword',
   forgotIdentifier: 'forgotIdentifier',
 };
+
+const AUTH_TITLES: Record<AuthMode, string> = {
+  welcome: 'GSU Connect',
+  login: 'Sign in — GSU Connect',
+  signup: 'Create account — GSU Connect',
+  forgot: 'Reset password — GSU Connect',
+};
+
+const AUTH_STEP_PARAM: Record<AuthMode, string> = {
+  welcome: '',
+  login: 'signin',
+  signup: 'signup',
+  forgot: 'forgot',
+};
+
+/** The screen a shareable ?step= URL asks for, or null for the plain root URL. */
+function readAuthMode(): AuthMode | null {
+  const step = new URLSearchParams(location.search).get('step');
+  if (step === 'signin' || step === 'login') return 'login';
+  if (step === 'signup') return 'signup';
+  if (step === 'forgot') return 'forgot';
+  return null;
+}
+
+/** URL for one auth screen, keeping other query params such as invite tokens. */
+function authModeUrl(mode: AuthMode): string {
+  const params = new URLSearchParams(location.search);
+  if (mode === 'welcome') params.delete('step');
+  else params.set('step', AUTH_STEP_PARAM[mode]);
+  const query = params.toString();
+  return `${location.pathname}${query ? `?${query}` : ''}${location.hash}`;
+}
+
+/** mailto link plus an honest copy action for people with no mail client. */
+function SupportContact() {
+  const [copied, setCopied] = useState(false);
+  const copyAddress = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = SUPPORT_EMAIL;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* Clipboard can be blocked; the mailto link is still there. */
+    }
+  };
+  return (
+    <span className="inline-flex min-h-[44px] flex-wrap items-center justify-center gap-x-1">
+      <a
+        href={SUPPORT_MAILTO}
+        className={`inline-flex min-h-[44px] items-center px-1.5 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
+      >
+        Contact support
+      </a>
+      <span aria-hidden="true" className="text-ink-3">
+        ·
+      </span>
+      <button
+        type="button"
+        onClick={() => void copyAddress()}
+        className={`inline-flex min-h-[44px] items-center px-1.5 font-medium text-brand underline-offset-2 hover:underline cursor-pointer ${focusRing}`}
+      >
+        {copied ? 'Address copied' : 'Copy address'}
+      </button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? `${SUPPORT_EMAIL} copied` : ''}
+      </span>
+    </span>
+  );
+}
 
 // Mixed login/reset fields also accept email. Keep ambiguous text verbatim until blur.
 /**
@@ -203,6 +284,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 }) => {
   useDisplayPrefs();
   const [mode, setMode] = useState<AuthMode>(() => {
+    // A shared or reloaded ?step= URL always wins over local history.
+    const fromUrl = readAuthMode();
+    if (fromUrl) return fromUrl;
     if (new URLSearchParams(location.search).has('invite')) return 'signup';
     // A returning student should land on sign-in, not the Welcome screen.
     return isReturningUser() ? 'login' : 'welcome';
@@ -306,12 +390,49 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (startInForgot) {
       setMode('forgot');
       setForgotIdentifier(prefillResetIdentifier());
+      try {
+        history.replaceState({ gsuAuthStep: 'forgot', gsuCanBack: false }, '', authModeUrl('forgot'));
+      } catch { /* history unavailable */ }
     } else if (notice) {
       setMode('login');
       setSignupNotice(notice);
+      try {
+        history.replaceState({ gsuAuthStep: 'login', gsuCanBack: false }, '', authModeUrl('login'));
+      } catch { /* history unavailable */ }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Each auth screen keeps its own URL, history entry and tab title.
+  useEffect(() => {
+    const state = (history.state || {}) as { gsuAuthStep?: AuthMode; gsuCanBack?: boolean };
+    try {
+      if (!state.gsuAuthStep) {
+        history.replaceState(
+          { ...state, gsuAuthStep: mode, gsuCanBack: false },
+          '',
+          authModeUrl(mode),
+        );
+      }
+    } catch { /* history unavailable */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      applyMode(readAuthMode() ?? 'welcome');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(
+    () => () => {
+      document.title = 'GSU Connect';
+    },
+    [],
+  );
 
   // Focus follows the screen, once per change: the incoming heading is the
   // predictable landing point for a keyboard, switch or screen-reader user.
@@ -327,6 +448,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             ? forgotHeadingRef.current
             : signupHeadingRef.current;
     target?.focus({ preventScroll: true });
+    document.title = AUTH_TITLES[mode];
+    // On a mouse or trackpad, put the caret in the first field too. Phones keep
+    // the calm, keyboard-down start (no unsolicited keyboard pop).
+    if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+      const firstField =
+        mode === 'login'
+          ? 'idNumber'
+          : mode === 'forgot'
+            ? 'forgotIdentifier'
+            : mode === 'signup' && step === 1 && !signupComplete
+              ? 'fullName'
+              : null;
+      if (firstField) {
+        window.requestAnimationFrame(() => document.getElementById(firstField)?.focus({ preventScroll: true }));
+      }
+    }
   }, [mode]);
 
   // Moving between steps is a new step, not a new screen: the incoming step
@@ -376,6 +513,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     // An explicit entry intent wins over a restored draft: a leftover signup
     // must never hijack the reset-password flow or the post-reset sign-in notice.
     if (startInForgot || notice) return;
+    const urlMode = readAuthMode();
+    if (urlMode && urlMode !== 'signup') return;
     const draft = readSignupDraft();
     if (!draft) return;
     if (draft.fullName) setFullName(draft.fullName);
@@ -387,6 +526,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     if (draft.accountType === 'staff') setAccountType('staff');
     setStep(draft.step === 2 ? 2 : 1);
     setMode('signup');
+    try {
+      history.replaceState(
+        { ...(history.state || {}), gsuAuthStep: 'signup' },
+        '',
+        authModeUrl('signup'),
+      );
+    } catch { /* history unavailable */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -579,13 +725,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     idNumber: () => {
       if (duplicateIdError && mode === 'signup') return duplicateIdError;
       if (idNumber.trim().length >= 3) return undefined;
-      if (mode === 'login') return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
+      if (mode === 'login') return 'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.';
       if (mode === 'forgot') {
-        return 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.';
+        return 'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.';
       }
       return accountType === 'staff'
         ? 'Enter your Staff ID (e.g. GSU/STF/1042).'
-        : 'Enter your Matric Number (e.g. UG21/CS/1001).';
+        : 'Enter your Matric Number (e.g. UG25/QAT/9101).';
     },
     department: () =>
       department.trim().length < 2
@@ -615,7 +761,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       password !== confirmPassword ? 'Passwords do not match.' : undefined,
     forgotIdentifier: () =>
       forgotIdentifier.trim().length < 3
-        ? 'Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email.'
+        ? 'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.'
         : undefined,
   };
 
@@ -900,7 +1046,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const switchMode = (next: AuthMode) => {
+  const applyMode = (next: AuthMode) => {
     setShake(false);
     if (next === 'signup') setIdNumber(v => v.toUpperCase());
     // Credential hygiene: leaving a password and its revealed state in memory is
@@ -920,6 +1066,19 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setStep(1);
     setFieldErrors({});
     setTouched({});
+  };
+
+  const switchMode = (next: AuthMode) => {
+    applyMode(next);
+    // One history entry per screen so browser and Android Back walk the flow
+    // instead of leaving the site. `gsuCanBack` marks entries we pushed.
+    try {
+      history.pushState(
+        { gsuAuthStep: next, gsuCanBack: true },
+        '',
+        authModeUrl(next),
+      );
+    } catch { /* history unavailable in a sandboxed frame */ }
   };
 
   const handleContinue = () => {
@@ -944,7 +1103,21 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       setError(null);
       return;
     }
-    switchMode(destination.mode);
+    // The on-screen arrow and the browser/Android Back button take the same
+    // path: step back through our own history entry when one exists.
+    const state = history.state as { gsuCanBack?: boolean } | null;
+    if (state?.gsuCanBack && !isNativeShell()) {
+      history.back();
+      return;
+    }
+    applyMode(destination.mode);
+    try {
+      history.replaceState(
+        { gsuAuthStep: destination.mode, gsuCanBack: false },
+        '',
+        authModeUrl(destination.mode),
+      );
+    } catch { /* history unavailable */ }
   };
 
   // Capacitor has no browser-history entry for these React states. Claim Back
@@ -1266,7 +1439,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               setIdNumber(entryIdentifier(e.target.value, true, true));
               touchField('idNumber');
             }}
-            placeholder={isStaff ? 'GSU/STF/1042' : 'UG21/CS/1001'}
+            placeholder={isStaff ? 'GSU/STF/1042' : 'UG25/QAT/9101'}
           />
         </Field>
 
@@ -1460,7 +1633,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             enterKeyHint="next"
             onChange={(e) => setPassword(e.target.value)}
             onBlur={() => touchField('password')}
-            placeholder="8+ chars"
             trailing={
               <button
                 type="button"
@@ -1602,7 +1774,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
       <div
-        className={`mx-auto flex h-[100dvh] w-full flex-col bg-transparent px-5 sm:px-6 ${
+        className={`mx-auto flex min-h-[100dvh] w-full flex-col bg-transparent px-5 sm:px-6 ${
           mode === 'welcome'
             ? 'max-w-[460px] lg:max-w-[1080px] lg:px-10'
             : 'max-w-[480px]'
@@ -1613,7 +1785,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         {mode === 'welcome' ? (
           <div
             ref={scrollContainerRef as React.RefObject<HTMLDivElement>}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-safe-3 lg:overflow-visible lg:pb-10 lg:pt-6"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-safe-3 lg:overflow-visible lg:pb-10 lg:pt-6"
             style={safeAreaX}
           >
             {offlinePill}
@@ -1638,7 +1810,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
             </main>
 
-            <div className="mt-4 w-full shrink-0 pb-[max(20px,env(safe-area-inset-bottom,0px))] lg:mx-0 lg:mt-8 lg:max-w-[420px] lg:pb-0">
+            <div className="mt-[clamp(0.75rem,4vh,2.5rem)] w-full shrink-0 lg:mx-0 lg:mt-8 lg:max-w-[420px]">
               <div className="flex flex-col gap-2.5">
                 <Button
                   type="button"
@@ -1661,6 +1833,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   Staff or lecturer sign in
                 </Button>
               </div>
+
+              <p className="mt-2 text-center text-[0.8125rem] leading-snug text-ink-2">
+                Free, no ads. A person reviews every new account before you can join.
+              </p>
 
               <p className="mt-1 flex min-h-[44px] flex-wrap items-center justify-center gap-x-4 text-center text-[0.875rem] text-ink-2">
                 <button
@@ -1700,12 +1876,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </a>.
                 </p>
                 <p className="flex min-h-[44px] items-center justify-center">
-                  <a
-                    href={SUPPORT_MAILTO}
-                    className={`inline-flex min-h-[44px] items-center px-2 font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
-                  >
-                    Contact support
-                  </a>
+                  <SupportContact />
                 </p>
               </nav>
 
@@ -1753,9 +1924,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </Button>
                 <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.8125rem] leading-relaxed text-ink-2">
                   <span>Need help?</span>
-                  <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
-                    Contact support
-                  </a>
+                  <SupportContact />
                 </p>
               </div>
             </div>
@@ -1798,7 +1967,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       <Field
                         label="Matric Number, Staff ID or email"
-                        insetLabel="ID"
+                        insetLabel="Matric no., Staff ID or email"
                         htmlFor="idNumber"
                         error={fieldErrors.idNumber}
                       >
@@ -1844,7 +2013,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           enterKeyHint="go"
                           onChange={(e) => setPassword(e.target.value)}
                           onBlur={() => touchField('password')}
-                          placeholder="Required"
                           trailing={
                             <button
                               type="button"
@@ -1893,9 +2061,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     </p>
                     <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center mt-5 text-[0.8125rem] text-ink-2">
                       <span>Can’t reach that email?</span>
-                      <a href={SUPPORT_MAILTO} className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand underline underline-offset-2 ${focusRing}`}>
-                        Contact support
-                      </a>
+                      <SupportContact />
                     </p>
                   </div>
                 ) : (
@@ -1910,7 +2076,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         Reset password
                       </h1>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-                        Enter your Matric Number (e.g. UG21/CS/1001), Staff ID or email. We’ll send a link to the recovery email on your account.
+                        Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email. We’ll send a link to the recovery email on your account.
                       </p>
                     </div>
 
@@ -1920,7 +2086,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       <Field
                         label="Matric Number, Staff ID or email"
-                        insetLabel="ID"
+                        insetLabel="Matric no., Staff ID or email"
                         htmlFor="forgotIdentifier"
                         error={fieldErrors.forgotIdentifier}
                       >
