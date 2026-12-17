@@ -115,6 +115,7 @@ export interface PushedRoutesProps {
   onProfileUpdated: () => void;
   onNavigate: (tab: AppTab) => void;
   onAddSchedule?: () => void;
+  onOpenFocusRoom?: () => void;
   onShellBack: () => void;
   onOpenPost: (postId: string) => void;
   searchQuery: string;
@@ -204,6 +205,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           composeNonce={p.scheduleComposeNonce}
           chats={p.allChats}
           onOpenChat={p.onStartDm}
+          onOpenFocusRoom={p.onOpenFocusRoom}
           onToggleRsvp={p.onToggleRsvp}
         />
       </React.Suspense>

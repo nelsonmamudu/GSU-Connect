@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bookmark,
+  Bell,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
+  GraduationCap,
   MessageCircle,
   Pencil,
   Plus,
@@ -29,12 +31,12 @@ import {
   type CalendarLevel,
   type ChatThread,
   type DepartmentItem,
+  formatCompactLevelLabel,
   isAdminUser,
 } from '../types';
 import { usePermissions } from '../config/permissions';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
-import { ListGroup, ListRow } from './ui/ListGroup';
-import { SectionTitle } from './ui/SectionTitle';
+import './timetable.css';
 import { SheetPicker } from './ui/SheetPicker';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
@@ -55,6 +57,7 @@ export interface CalendarViewProps {
   /** Incremented by the header `+` / Create → Timetable to open Add to schedule. */
   composeNonce?: number;
   onOpenChat?: (chatId: string) => void;
+  onOpenFocusRoom?: () => void;
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
 }
 
@@ -77,19 +80,28 @@ const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
 ];
 
 const WEEKDAYS = [
-  { key: '1', day: 1, label: 'Mon' },
-  { key: '2', day: 2, label: 'Tue' },
-  { key: '3', day: 3, label: 'Wed' },
-  { key: '4', day: 4, label: 'Thu' },
-  { key: '5', day: 5, label: 'Fri' },
+  { key: '1', day: 1, label: 'Mon', fullName: 'Monday', letter: 'M' },
+  { key: '2', day: 2, label: 'Tue', fullName: 'Tuesday', letter: 'T' },
+  { key: '3', day: 3, label: 'Wed', fullName: 'Wednesday', letter: 'W' },
+  { key: '4', day: 4, label: 'Thu', fullName: 'Thursday', letter: 'T' },
+  { key: '5', day: 5, label: 'Fri', fullName: 'Friday', letter: 'F' },
+  { key: '6', day: 6, label: 'Sat', fullName: 'Saturday', letter: 'S' },
+  { key: '7', day: 7, label: 'Sun', fullName: 'Sunday', letter: 'S' },
 ];
 
-/** Next occurrence of a Mon–Fri weekday (1=Mon … 5=Fri) from today. */
+/** Next occurrence of a weekday (1=Mon … 7=Sun) from today. */
 function dateForWeekday(targetDay: number): string {
   const d = new Date();
   const delta = (targetDay - weekdayOf(localDateKey(d)) + 7) % 7;
   d.setDate(d.getDate() + delta);
   return localDateKey(d);
+}
+
+function dateForCurrentWeek(targetDay: number, todayKey: string): string {
+  const [year, month, date] = todayKey.split('-').map(Number);
+  const result = new Date(year, month - 1, date);
+  result.setDate(result.getDate() + targetDay - weekdayOf(todayKey));
+  return localDateKey(result);
 }
 
 function toEventType(kind: PersonalKind): CalendarEventType {
@@ -152,7 +164,7 @@ function readReminders(uid: string): Set<string> {
 }
 
 /**
- * Final §7.6 Timetable (Mon–Fri timeline) and §7.7 month Calendar, sharing one
+ * Timetable (Mon–Sun timeline) and month Calendar share one
  * Add-to-schedule sheet: personal blocks go to `personal_schedule_entries`
  * (20261245); timetable editors can also publish scoped department events.
  */
@@ -169,6 +181,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
   onLoadMore,
   composeNonce = 0,
   onOpenChat,
+  onOpenFocusRoom,
   onToggleRsvp,
 }) => {
   const live = useRef(true);
@@ -186,7 +199,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
   const [viewYear, setViewYear] = useState(() => Number(todayKey.slice(0, 4)));
   const [viewMonth, setViewMonth] = useState(() => Number(todayKey.slice(5, 7)) - 1);
   const [selectedDate, setSelectedDate] = useState(todayKey);
-  const [day, setDay] = useState<number>(todayWeekday <= 5 ? todayWeekday : 1);
+  const [day, setDay] = useState<number>(todayWeekday);
   const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [reminders, setReminders] = useState<Set<string>>(() => readReminders(currentUser.uid));
   const [note, setNote] = useState<string | null>(null);
@@ -314,6 +327,16 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     }
     return out.sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [events, day, todayKey]);
+
+  const weekdaysWithClasses = useMemo(() => {
+    const result = new Set<number>();
+    for (const ev of events) {
+      if (ev.eventType !== 'campus_event' && !ev.personal) continue;
+      if (Math.abs(diffDays(todayKey, ev.date)) > 35) continue;
+      result.add(weekdayOf(ev.date));
+    }
+    return result;
+  }, [events, todayKey]);
 
   const upcomingAssessments = useMemo(
     () =>
@@ -444,7 +467,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
       }
       setSelectedDate(date);
       const savedWeekday = weekdayOf(date);
-      if (mode === 'timetable' && savedWeekday <= 5) setDay(savedWeekday);
+      if (mode === 'timetable' && savedWeekday <= 7) setDay(savedWeekday);
       setModalOpen(false);
     } catch (err) {
       if (live.current) setFormError(err instanceof Error ? err.message : 'Could not save this entry.');
@@ -543,7 +566,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[16px] text-ink outline-none placeholder:text-ink-2 focus:ring-2 focus:ring-brand/40';
 
   return (
-    <div className="space-y-4 pb-6">
+    <div className={mode === 'timetable' ? 'tt-screen' : 'space-y-4 pb-6'}>
       {error && events.length === 0 && (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
@@ -752,138 +775,128 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
         </>
       ) : (
         <>
-          {/* Final §7.6 Timetable: Mon–Fri segmented switch + `.tl` timeline */}
-          <GlassSegmented
-            label="Weekday"
-            items={WEEKDAYS.map((d) => ({ key: d.key, label: d.label }))}
-            value={String(day)}
-            onChange={(next) => {
-              haptic('selection');
-              setDay(Number(next));
-            }}
-          />
+          <div className="week" role="tablist" aria-label="Choose a day this week">
+            {WEEKDAYS.map((weekday) => {
+              const selected = day === weekday.day;
+              const dateKey = dateForCurrentWeek(weekday.day, todayKey);
+              const dateNumber = Number(dateKey.slice(-2));
+              const hasClasses = weekdaysWithClasses.has(weekday.day);
+              return (
+                <button
+                  key={weekday.key}
+                  type="button"
+                  className={`week-day hit-44${selected ? ' is-selected' : ''}`}
+                  role="tab"
+                  aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
+                  aria-label={`${weekday.fullName}, ${dateNumber}${hasClasses ? ', has classes' : ''}`}
+                  onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+                  onKeyDown={(event) => {
+                    const currentIndex = WEEKDAYS.findIndex((item) => item.day === day);
+                    const nextIndex = event.key === 'Home' ? 0
+                      : event.key === 'End' ? WEEKDAYS.length - 1
+                        : event.key === 'ArrowRight' ? (currentIndex + 1) % WEEKDAYS.length
+                          : event.key === 'ArrowLeft' ? (currentIndex + WEEKDAYS.length - 1) % WEEKDAYS.length
+                            : -1;
+                    if (nextIndex < 0) return;
+                    event.preventDefault();
+                    setDay(WEEKDAYS[nextIndex].day);
+                    (event.currentTarget.parentElement?.children[nextIndex] as HTMLElement | undefined)?.focus();
+                  }}
+                  onClick={() => {
+                    haptic('selection');
+                    setDay(weekday.day);
+                  }}
+                >
+                  <span className="week-letter">{weekday.letter}</span>
+                  <span className="week-number">{dateNumber}</span>
+                  {hasClasses ? <span className="dt2" aria-hidden="true" /> : <span className="dt2-space" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
 
           {error && events.length === 0 ? null : dayClasses.length === 0 ? (
-            <div className="rounded-[22px] bg-surface px-5 py-7 text-center ring-[0.5px] ring-line">
-              <p className="text-[28px] font-medium leading-tight text-ink">
-                A free day.
-              </p>
-              <p className="mx-auto mt-2 max-w-[30ch] text-[15px] leading-snug text-ink-2">
-                Nothing scheduled. A good day to get ahead.
-              </p>
-              <button
-                type="button"
-                onClick={() => openCreateModal(dateForWeekday(day), 'personal')}
-                className="gx-press mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add a study block
-              </button>
+            <div className="tt-empty">
+              <h2>No classes on {WEEKDAYS.find((weekday) => weekday.day === day)?.fullName}</h2>
+              <p>Enjoy the free time. Study in the library or join a Focus room.</p>
+              <div className="tt-empty-actions">
+                {onOpenFocusRoom && (
+                  <button type="button" className="btn sm btn-tinted hit-44" onClick={() => { haptic('light'); onOpenFocusRoom(); }}>
+                    <span>Start a focus sprint</span>
+                  </button>
+                )}
+                <button type="button" className="btn sm btn-glass hit-44" onClick={() => openCreateModal(dateForWeekday(day), 'personal')}>
+                  <Plus aria-hidden="true" />
+                  <span>Add a study block</span>
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="gx-tl">
+            <div className="tl" aria-label={`${WEEKDAYS.find((weekday) => weekday.day === day)?.fullName} classes`}>
               {dayClasses.map((ev) => {
-                const isToday = ev.date === todayKey;
-                const now = new Date();
-                const nowMin = now.getHours() * 60 + now.getMinutes();
-                const start = toMinutes(ev.startTime) ?? 0;
-                const parsedEnd = toMinutes(ev.endTime);
-                const end = parsedEnd !== null && parsedEnd > start ? parsedEnd : start + 60;
-                const isDone = isToday && nowMin >= end;
-                const isNow = isToday && nowMin >= start && nowMin < end;
                 const reminderOn = reminders.has(`${ev.courseCode || ev.title}|${ev.startTime}`);
+                const startTime = formatTime12(ev.startTime).replace(/\s?(?:AM|PM)$/i, '');
+                const endTime = ev.endTime
+                  ? formatTime12(ev.endTime).replace(/\s?(?:AM|PM)$/i, '')
+                  : '';
+                const levelLabel = formatCompactLevelLabel(ev.level || currentUser.level, currentUser.is_alumni);
                 return (
-                  <div
-                    key={ev.id}
-                    data-schedule-entry={ev.id}
-                    className={`gx-tl-item ${
-                      isDone ? 'gx-tl-done' : isNow ? 'gx-tl-now' : ''
-                    }`}
-                  >
-                    {/* Prototype timetable card: the time range sits on its own
-                        grey line, the course code is the big line, then the class
-                        name · room, then the lecturer. */}
-                    <div className="flex items-start justify-between gap-3">
-                      <span className={`text-[12.5px] font-medium tabular-nums ${isNow ? 'font-semibold text-brand' : 'text-ink-2'}`}>
-                        {shortTime(ev.startTime)}
-                        {ev.endTime ? ` – ${shortTime(ev.endTime)}` : ''}
-                      </span>
-                      {isNow && (
-                        <span className="shrink-0 rounded-full bg-brand-fill px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-on-brand">
-                          Now
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 break-words text-[20px] font-bold leading-tight text-ink">
-                      {ev.courseCode || ev.title}
-                    </p>
-                    <p className="mt-0.5 break-words text-[15px] leading-snug text-ink-2">
-                      {[ev.courseCode ? ev.title : '', ev.venue || 'Venue TBA']
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                    <p className="mt-0.5 break-words text-[13px] leading-snug text-ink-2">
-                      {ev.personal ? 'Personal entry' : ev.authorName}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <article key={ev.id} data-schedule-entry={ev.id} className="ev">
+                    <p className="t-cap">{startTime}{endTime ? ` - ${endTime}` : ''}</p>
+                    <h2 className="t-t3">{entryTitle(ev)}</h2>
+                    <p className="t-sub">{[ev.venue || 'Venue TBA', levelLabel].filter(Boolean).join(' · ')}</p>
+                    <div className="tt-actions">
                       {classChat && onOpenChat && (
                         <button
                           type="button"
-                          onClick={() => {
-                            haptic('light');
-                            onOpenChat(classChat.id);
-                          }}
-                          className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-tint-bg px-3.5 text-[13px] font-bold text-brand"
+                          className="btn sm btn-tinted hit-44"
+                          onClick={() => { haptic('light'); onOpenChat(classChat.id); }}
                         >
-                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          Class chat
+                          <MessageCircle aria-hidden="true" />
+                          <span>Class chat</span>
                         </button>
                       )}
                       <button
                         type="button"
+                        className={`btn sm hit-44 ${reminderOn ? 'btn-reminder-on' : 'btn-glass'}`}
                         aria-pressed={reminderOn}
                         onClick={() => toggleReminder(ev)}
-                        className={`gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ${
-                          reminderOn ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
-                        }`}
                       >
-                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                        {/* Kept as “Mark class”: the browser tests click this
-                            button by its name. */}
-                        {reminderOn ? 'Marked' : 'Mark class'}
+                        <Bell aria-hidden="true" />
+                        <span>{reminderOn ? 'Reminder on' : 'Remind me'}</span>
                       </button>
-                      <div className="ml-auto shrink-0">{renderEntryActions(ev)}</div>
+                      <div className="tt-entry-actions">{renderEntryActions(ev)}</div>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
           )}
 
           {upcomingAssessments.length > 0 && (
-            <section aria-label="Upcoming exams and deadlines" className="pt-2">
-              <SectionTitle size="sm">Deadlines &amp; exams</SectionTitle>
-              <ListGroup plain>
-                {upcomingAssessments.map((ev) => (
-                  <ListRow
-                    key={ev.id}
-                    leading={
-                      <span
-                        className="h-9 w-1.5 rounded-full"
-                        style={{ background: KIND_BAR[ev.eventType] }}
-                        aria-hidden="true"
-                      />
-                    }
-                    title={entryTitle(ev)}
-                    subtitle={`${new Date(`${ev.date}T00:00:00`).toLocaleDateString('en-GB', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                    })} · ${formatTime12(ev.startTime)}`}
-                    trailing={renderEntryActions(ev)}
-                  />
-                ))}
-              </ListGroup>
+            <section className="tt-upcoming" aria-label="Upcoming exams and deadlines">
+              <div className="sect"><h2>Upcoming</h2></div>
+              <div className="grp">
+                {upcomingAssessments.map((ev) => {
+                  const deadline = ev.eventType === 'deadline';
+                  const dateLabel = new Date(`${ev.date}T00:00:00`).toLocaleDateString('en-GB', {
+                    weekday: 'short', day: 'numeric', month: 'short',
+                  });
+                  return (
+                    <div key={ev.id} className="grp-row">
+                      <span className={`grp-icon${deadline ? ' is-deadline' : ' is-exam'}`} aria-hidden="true">
+                        {deadline ? <CalendarDays /> : <GraduationCap />}
+                      </span>
+                      <span className="grp-copy">
+                        <span className="t-sub">{entryTitle(ev)}</span>
+                        <span className="grp-meta">{dateLabel} · {formatTime12(ev.startTime)}</span>
+                      </span>
+                      <span className="grp-actions">{renderEntryActions(ev)}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
         </>

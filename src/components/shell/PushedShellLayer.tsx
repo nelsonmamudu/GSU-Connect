@@ -2,7 +2,6 @@ import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Search, Settings, Upload } from 'lucide-react';
 import type { AppUser } from '../../types';
-import { formatCompactLevelLabel } from '../../types';
 import {
   PRIMARY_TABS,
   owningPrimaryTab,
@@ -116,6 +115,7 @@ export interface PushedShellLayerProps {
   onShellBack: () => void;
   onNavigateTab: (tab: AppTab) => void;
   onAddSchedule: () => void;
+  onOpenFocusRoom: () => void;
   onShareMaterials: () => void;
   onAddCourse: () => void;
   pendingCount: number;
@@ -153,6 +153,7 @@ export function PushedShellLayer({
   onShellBack,
   onNavigateTab,
   onAddSchedule,
+  onOpenFocusRoom,
   onShareMaterials,
   onAddCourse,
   pendingCount,
@@ -614,7 +615,7 @@ export function PushedShellLayer({
             postReturnTab={postReturnTab}
             pushReturnTab={pushReturnTab}
           />
-          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} onAddSchedule={onAddSchedule} />
+          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} />
         </div>
       )}
 
@@ -643,7 +644,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} onAddSchedule={onAddSchedule} frozen />
+            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
           </div>
         </div>
       )}
@@ -675,7 +676,7 @@ export function PushedShellLayer({
               postReturnTab={postReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} onAddSchedule={onAddSchedule} frozen />
+            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
           </div>
         </div>
       )}
@@ -763,33 +764,25 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Timetable"
-        subtitle={
-          currentUser.department
-            ? `${currentUser.department} · ${formatCompactLevelLabel(
-                currentUser.level,
-                currentUser.is_alumni
-              )}`
-            : 'Your weekly classes'
-        }
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onAddSchedule();
-            }}
-            aria-label="Add to schedule"
-            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onAddSchedule();
+              }}
+              aria-label="Add to schedule"
+              className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
               <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-            </span>
-          </button>
+            </button>
+          </div>
         }
       />
     );

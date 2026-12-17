@@ -2148,47 +2148,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 .dark .gx-who-4 { color: #5fd3e6; }
 .dark .gx-who-5 { color: #4be0a0; }
 
-.gx-tl {
-  position: relative;
-  padding-left: 22px;
-}
-.gx-tl::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
-  background: var(--line);
-}
-.gx-tl-item {
-  position: relative;
-  margin-bottom: 10px;
-  border-radius: 18px;
-  background: var(--surface);
-  padding: 12px 14px;
-  box-shadow: 0 0 0 0.5px var(--line);
-}
-.gx-tl-item::before {
-  content: "";
-  position: absolute;
-  left: -22px;
-  top: 18px;
-  width: 12px;
-  height: 12px;
-  border-radius: 9999px;
-  background: var(--bg);
-  border: 2.5px solid var(--ink-3, var(--line));
-}
-.gx-tl-item.gx-tl-now::before {
-  border-color: var(--tint-2);
-  background: var(--tint-2);
-  box-shadow: 0 0 0 5px var(--tint-bg);
-}
-.gx-tl-item.gx-tl-done {
-  opacity: 0.55;
-}
-
 /* Explicit user setting: Settings → Appearance → Reduce motion. */
 html[data-reduce-motion="true"] *,
 html[data-reduce-motion="true"] *::before,

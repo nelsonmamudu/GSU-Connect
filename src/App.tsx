@@ -2900,6 +2900,7 @@ function MainApp() {
           onShellBack={() => applyShellPatch(shellBackPatch)}
           onNavigateTab={(tab) => setActiveTab(tab)}
           onAddSchedule={() => setScheduleComposeNonce(nextNonce())}
+          onOpenFocusRoom={openFocusRoom}
           onShareMaterials={() =>
             setAcademicsRequest({ section: 'materials', compose: true, nonce: nextNonce() })
           }
