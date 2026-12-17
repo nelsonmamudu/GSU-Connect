@@ -26,6 +26,8 @@ interface PostActionsBarProps {
   zeroReplyLabel?: string;
   /** Near-black Whisper card (white/75 actions). */
   dark?: boolean;
+  /** Zip Pulse's inset, 320px action row. */
+  zipPulse?: boolean;
   /** Like / Unlike aria-labels used by the click audit & screen readers. */
   likeAriaLabel?: string;
 }
@@ -48,6 +50,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   showReplies = true,
   zeroReplyLabel,
   dark = false,
+  zipPulse = false,
   likeAriaLabel,
 }) => {
   const { saved, reposted, toggleSave, toggleRepost } = usePostEngagement(
@@ -57,7 +60,10 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   const idle = dark ? 'text-white/75 hover:bg-white/10' : 'text-ink-2 hover:bg-fill';
 
   return (
-    <div className={`-mx-1 flex items-center justify-between gap-0.5 pt-1 ${dark ? 'text-white/75' : 'text-ink-2'}`}>
+    <div
+      className={`${zipPulse ? 'flex w-full max-w-[320px] items-center justify-between gap-0' : '-mx-1 flex items-center justify-between gap-0.5 pt-1'} ${dark ? 'text-white/75' : 'text-ink-2'}`}
+      style={zipPulse ? { padding: '8px 0 4px 54px' } : undefined}
+    >
       {showReplies ? (
         <button
           type="button"
@@ -72,7 +78,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
                 ? 'Reply'
                 : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
           }
-          className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${idle}`}
+          className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums ${idle}`}
         >
           <MessageCircle className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           {replyCount === 0 && zeroReplyLabel ? (
@@ -119,12 +125,12 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           haptic('light');
           onToggleLike();
         }}
-        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums disabled:opacity-60 ${
-          liked ? (dark ? 'bg-white/10 text-[#ff8fa8]' : 'text-pink-ink hover:bg-pink-soft') : idle
+        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums disabled:opacity-60 ${
+          liked ? (dark ? 'bg-white/10 text-[#ff8fa8]' : zipPulse ? 'text-[#ff2d55]' : 'text-pink-ink hover:bg-pink-soft') : idle
         }`}
       >
         <Heart
-          className={`h-5 w-5 ${liked ? 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
+          className={`h-5 w-5 ${liked ? zipPulse ? 'fill-[#ff2d55] text-[#ff2d55]' : 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
           strokeWidth={1.8}
           aria-hidden="true"
         />

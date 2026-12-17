@@ -68,7 +68,7 @@ import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
-import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
+import { ScreenHeader } from './components/shell/ScreenHeader';
 import { ToastProvider } from './components/system/Toast';
 import { useFocusMode } from './hooks/useFocusMode';
 // Only mounted while a focus session runs; kept out of the first-load bundle.
@@ -2207,7 +2207,6 @@ function MainApp() {
     }
   };
 
-  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'there';
   const todayLine = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
@@ -2404,7 +2403,6 @@ function MainApp() {
               {stageTab === 'pulse' ? (
           <ScreenHeader
             title="Pulse"
-            eyebrow={`${greetingForHour()}, ${firstName}`}
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
