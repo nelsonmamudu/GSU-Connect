@@ -133,7 +133,7 @@ function Door({
   return (
     <button
       type="button"
-      className="door min-h-[94px]"
+      className="door min-h-[116px]"
       onClick={() => {
         haptic('light');
         onClick();
@@ -144,7 +144,6 @@ function Door({
         <span className="door-title">{title}</span>
         {subtitle && <span className="door-subtitle">{subtitle}</span>}
       </span>
-      <ChevronRight className="door-chevron" aria-hidden="true" />
     </button>
   );
 }
@@ -281,12 +280,6 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
       {!hideHeader && (
         <div className="campus-local-header">
           <h1>Campus</h1>
-          {onOpenFocusRoom && (
-            <button type="button" className="campus-header-streak min-h-[44px]" onClick={onOpenFocusRoom} aria-label="Open Focus room">
-              <Flame aria-hidden="true" />
-              <span>{streakDays}</span>
-            </button>
-          )}
         </div>
       )}
 
@@ -312,7 +305,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
             <p className="hero-class-count">{scheduleMessage}</p>
           </div>
 
-          <div className="hero-class-panel glass-strong">
+          <div className="hero-class-panel">
             <div className="hero-status">
               <span className="hero-pulse" aria-hidden="true" />
               <span>
@@ -352,7 +345,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                 }}
               >
                 <QrCode aria-hidden="true" />
-                Check in
+                <span className="hero-action-label">Check in</span>
               </button>
               {classChat && onOpenChat && (
                 <button
@@ -365,7 +358,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
                   }}
                 >
                   <MessageCircle aria-hidden="true" />
-                  Class chat
+                  <span className="hero-action-label">Class chat</span>
                 </button>
               )}
             </div>
@@ -377,7 +370,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         <div className="sect">
           <h2>This week</h2>
           <button type="button" onClick={() => { haptic('light'); onOpenAcademics('timetable'); }}>
-            See timetable <ChevronRight aria-hidden="true" />
+            See timetable
           </button>
         </div>
         <div className="week" role="group" aria-label="Choose a day this week">
@@ -460,7 +453,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           <span className="focus-icon"><Timer aria-hidden="true" /></span>
           <span className="focus-copy">
             <span className="focus-title">Focus room</span>
-            <span className="focus-subtitle">Pomodoro timer · track your study streak</span>
+            <span className="focus-subtitle">25-minute study sprints.</span>
           </span>
           <ChevronRight className="focus-chevron" aria-hidden="true" />
         </button>
@@ -471,7 +464,6 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
         <div className="streak-main">
           <div className="streak-heading">
             <h2>{streakDays}-day study streak</h2>
-            <span>{streakDays} {streakDays === 1 ? 'day' : 'days'}</span>
           </div>
           <div
             className="prog"
