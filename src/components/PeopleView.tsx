@@ -3,9 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
-  MapPin,
   MessageCircle,
-  Plus,
   Send,
   SlidersHorizontal,
   Users,
@@ -16,7 +14,6 @@ import {
   listOutgoingStudyPartnerInvites,
   openOrCreateDmChat,
   setStudyPartnerInvite,
-  updateOwnStudyProfile,
 } from '../services/supabaseService';
 import {
   AppUser,
@@ -31,11 +28,9 @@ import { useFounderAccount } from '../hooks/useFounder';
 import { formatOnlineCount } from '../utils/pluralise';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
-import { IconTile } from './ui/IconTile';
 import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
 import { GlassSheet } from './ui/Glass';
-import { SheetPicker } from './ui/SheetPicker';
 import { haptic } from '../lib/haptics';
 
 interface PeopleViewProps {
@@ -96,6 +91,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const isZipExplore = variant === 'zipExplore';
   const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>(initialSegment);
   const [studyCourseFilter, setStudyCourseFilter] = useState('');
+  const [partnerFilter, setPartnerFilter] = useState<'all' | 'online' | 'invited'>('all');
   const [studyLevelFilter, setStudyLevelFilter] = useState<string>('All');
   // Directory filters use profile attributes only; no ID-number queries or columns.
   const [facultyFilter, setFacultyFilter] = useState('All');
@@ -115,11 +111,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     onActiveFiltersChange?.(filtersActive);
   }, [filtersActive, onActiveFiltersChange]);
 
-  const [myCourses, setMyCourses] = useState<string[]>(currentUser.studyCourses || []);
-  const [newCourseInput, setNewCourseInput] = useState('');
-  const [myStudySpot, setMyStudySpot] = useState(currentUser.studySpot || '');
-  const [savingStudyProfile, setSavingStudyProfile] = useState(false);
-  const [studySavedBanner, setStudySavedBanner] = useState(false);
   const [invitedUids, setInvitedUids] = useState<Set<string>>(new Set());
   const [inviteBusyUid, setInviteBusyUid] = useState<string | null>(null);
 
@@ -127,9 +118,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [profileModalUid, setProfileModalUid] = useState<string | null>(null);
   const [profileModalSnapshot, setProfileModalSnapshot] = useState<AppUser | null>(null);
-  const studyTimerRef = useRef<number | null>(null);
   const dmBusyRef = useRef(false);
-  const studyBusyRef = useRef(false);
   const activeRef = useRef(true);
   const actorRef = useRef(currentUser.uid);
   actorRef.current = currentUser.uid;
@@ -138,19 +127,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     activeRef.current = true;
     return () => {
       activeRef.current = false;
-      if (studyTimerRef.current) window.clearTimeout(studyTimerRef.current);
     };
   }, []);
 
   useEffect(() => {
-    setMyCourses(currentUser.studyCourses || []);
-    setMyStudySpot(currentUser.studySpot || '');
-    setNewCourseInput('');
-    setStudySavedBanner(false);
-  }, [currentUser.uid, currentUser.studyCourses, currentUser.studySpot]);
-
-  useEffect(() => {
-    setOpeningUid(null); setSavingStudyProfile(false); setActionError(null);
+    setOpeningUid(null); setActionError(null);
     setProfileModalUid(null); setProfileModalSnapshot(null);
     setInvitedUids(new Set());
   }, [currentUser.uid]);
@@ -180,7 +161,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       });
       const firstName = person.fullName.trim().split(/\s+/)[0] || 'them';
       window.dispatchEvent(new CustomEvent('gsu:toast', {
-        detail: { text: inviting ? `Invite sent to ${firstName}.` : `Invite withdrawn from ${firstName}.`, tone: 'success' },
+        detail: { text: inviting ? `Study invite sent to ${firstName}` : 'Invite withdrawn', tone: 'success' },
       }));
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Could not update study invite.');
@@ -220,6 +201,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           if (u.accountType === 'staff' && (!u.studyCourses || u.studyCourses.length === 0)) {
             return false;
           }
+          if (isPartners && !(u.studyCourses || []).some((course) => myCourseSet.has(course.toUpperCase()))) return false;
           if (studyLevelFilter !== 'All' && u.level !== studyLevelFilter) {
             return false;
           }
@@ -285,6 +267,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     [filteredUsers, onlineUserIds, nowMs]
   );
 
+  const partnerUsers = useMemo(() => {
+    if (!isPartners || partnerFilter === 'all') return filteredUsers;
+    if (partnerFilter === 'online') return filteredUsers.filter(checkOnline);
+    return filteredUsers.filter((person) => invitedUids.has(person.uid));
+  }, [filteredUsers, isPartners, partnerFilter, invitedUids, onlineUserIds, nowMs]);
+
   const handleMessage = async (target: AppUser) => {
     if (dmBusyRef.current) return;
     dmBusyRef.current = true;
@@ -305,202 +293,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   };
 
 
-  const handleAddCourseChip = () => {
-    const clean = newCourseInput.trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 20);
-    if (clean.length < 2) return;
-    if (myCourses.includes(clean) || myCourses.length >= 8) {
-      setNewCourseInput('');
-      return;
-    }
-    setMyCourses((prev) => [...prev, clean]);
-    setNewCourseInput('');
-  };
-
-  const handleSaveStudyProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (studyBusyRef.current) return;
-    studyBusyRef.current = true;
-    const actor = currentUser.uid;
-    setActionError(null);
-    const pendingClean = newCourseInput.trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 20);
-    const finalCourses =
-      pendingClean.length >= 2 && !myCourses.includes(pendingClean) && myCourses.length < 8
-        ? [...myCourses, pendingClean]
-        : myCourses;
-    setSavingStudyProfile(true);
-    try {
-      await updateOwnStudyProfile(currentUser.uid, finalCourses, myStudySpot);
-      if (!activeRef.current || actorRef.current !== actor) return;
-      if (pendingClean.length >= 2) setNewCourseInput('');
-      setMyCourses(finalCourses);
-      setStudySavedBanner(true);
-      if (studyTimerRef.current) window.clearTimeout(studyTimerRef.current);
-      studyTimerRef.current = window.setTimeout(() => setStudySavedBanner(false), 3000);
-    } catch (err) {
-      if (activeRef.current && actorRef.current === actor) setActionError(
-        err instanceof Error ? err.message : 'Unable to save study profile.'
-      );
-    } finally {
-      studyBusyRef.current = false;
-      if (activeRef.current && actorRef.current === actor) setSavingStudyProfile(false);
-    }
-  };
-
-  const studyPartnerTools = (
-    <div className="space-y-3">
-          <div className="glass flex items-start gap-3 rounded-[18px] px-4 py-3.5 text-ink-2">
-            <Users className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-            <p className="text-[14px] leading-snug">Add your courses and study spot to your profile so classmates can find you. Shared courses help you match; invite someone to study together, and withdraw the invite anytime.</p>
-          </div>
-          <form
-            onSubmit={handleSaveStudyProfile}
-            aria-label="My study courses"
-            className="space-y-3 rounded-[22px] bg-surface p-4 shadow-[0_0_0_0.5px_var(--line)]"
-          >
-            <fieldset disabled={savingStudyProfile} className="min-w-0 space-y-3 border-0 p-0">
-            <legend className="sr-only">Study courses and meeting spot</legend>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <IconTile icon={BookOpen} tone="green" size="sm" />
-                <h3 className="text-[17px] font-semibold text-ink">My study courses</h3>
-                <span className="rounded-full bg-tint-bg px-2.5 py-0.5 text-[12px] font-bold text-brand">
-                  {myCourses.length}/8
-                </span>
-              </div>
-              {studySavedBanner && (
-                <span role="status" className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand">
-                  <Check className="w-4 h-4" />
-                  <span>Saved</span>
-                </span>
-              )}
-            </div>
-            <p className="text-[13px] leading-snug text-ink-2">
-              Add the courses you’re reading (max 8) so classmates can match with you.
-            </p>
-
-            {myCourses.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {myCourses.map((course) => (
-                  <span
-                    key={course}
-                    className="chip-selected inline-flex min-h-[44px] items-center gap-0.5 rounded-full pl-3.5 pr-0.5 text-[14px] font-semibold"
-                  >
-                    <span>{course}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMyCourses((prev) => prev.filter((c) => c !== course))
-                      }
-                      aria-label={`Remove ${course}`}
-                      className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/15"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <div className="sm:col-span-5 flex gap-1.5">
-                <input
-                  type="text"
-                  maxLength={20}
-                  value={newCourseInput}
-                  onChange={(e) => setNewCourseInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddCourseChip();
-                    }
-                  }}
-                  aria-label="Add study course"
-                  placeholder="Add course (e.g. CHM 201)"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-[14px] bg-fill px-3 text-[14px] font-semibold uppercase text-ink placeholder:normal-case placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddCourseChip}
-                  disabled={myCourses.length >= 8}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-fill px-3.5 text-[14px] font-semibold text-ink disabled:opacity-50"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
-
-              <div className="sm:col-span-5 relative">
-                <MapPin className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  maxLength={80}
-                  value={myStudySpot}
-                  onChange={(e) => setMyStudySpot(e.target.value)}
-                  aria-label="Study spot"
-                  placeholder="Spot (e.g. Library, 2nd floor)"
-                  className="min-h-[44px] w-full rounded-[14px] bg-fill pl-8 pr-3 text-[14px] text-ink placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <button
-                  type="submit"
-                  disabled={savingStudyProfile}
-                  className="min-h-[44px] w-full rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand disabled:opacity-60"
-                >
-                  {savingStudyProfile ? 'Saving…' : 'Save'}
-                </button>
-              </div>
-            </div>
-            <p className="text-[12px] leading-snug text-ink-2">Your courses and study spot are visible to other members. Save to update your matches.</p>
-            </fieldset>
-          </form>
-
-          <div
-            className={`flex flex-col gap-3 rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line sm:flex-row sm:items-center ${isPartners ? 'hidden' : ''}`}
-          >
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                value={studyCourseFilter}
-                onChange={(e) => setStudyCourseFilter(e.target.value)}
-                placeholder="Filter by course code (e.g. CSC 301)"
-                className="min-h-[44px] w-full rounded-[14px] bg-fill pl-3.5 pr-10 text-[14px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-2 focus:outline-none focus:ring-2 focus:ring-brand/40"
-              />
-              {studyCourseFilter && (
-                <button
-                  type="button"
-                  onClick={() => setStudyCourseFilter('')}
-                  aria-label="Clear course code filter"
-                  className="h-11 w-11 rounded-full flex items-center justify-center text-ink-3 hover:text-ink absolute right-0.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(['All', ...STUDENT_LEVELS] as string[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setStudyLevelFilter(lvl)}
-                  className={`min-h-[44px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
-                    studyLevelFilter === lvl
-                      ? 'chip-selected'
-                      : 'bg-sunken border-line text-ink-2'
-                  }`}
-                >
-                  {lvl === 'All' ? 'Any level' : `${lvl}L`}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-  );
-
   return (
     <div className={isZipExplore ? "space-y-3" : "space-y-4"}>
-      {isPartners && studyPartnerTools}
       {actionError && (
         <div
           role="alert"
@@ -518,6 +312,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       )}
 
+      {!isPartners && <>
       {facultyFilter !== 'All' && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-tint-bg pl-3.5 pr-0.5 text-[13px] font-semibold text-brand">
@@ -669,35 +464,46 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           <p className="text-[12px] leading-snug text-ink-2">Filters apply immediately to the loaded directory.</p>
         </div>
       </GlassSheet>
+      </>}
 
       {isPartners && (
-        <div className="mb-1 flex items-center justify-between gap-2 px-1">
-          <span className="text-[17px] font-semibold text-ink">Matches</span>
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
-            <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill' : 'bg-line-strong'}`} />
-            {formatOnlineCount(onlineCount)}
-          </span>
-        </div>
+        <>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Matches</h2>
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2" aria-live="polite">
+              <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill animate-pulse' : 'bg-line-strong'}`} />
+              {formatOnlineCount(onlineCount)}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 rounded-[18px] bg-tint-bg px-4 py-3.5 text-tint-text">
+            <Users className="h-[22px] w-[22px] shrink-0" aria-hidden="true" />
+            <p className="text-[14px] font-medium leading-snug">People in your courses who opened their study profile. Say hi and set a time.</p>
+          </div>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Filter study partners">
+            {([
+              { id: 'all', label: 'All', count: filteredUsers.length },
+              { id: 'online', label: 'Online', count: onlineCount },
+              { id: 'invited', label: 'Invited', count: filteredUsers.filter((person) => invitedUids.has(person.uid)).length },
+            ] as const).map((filter) => (
+              <button key={filter.id} type="button" role="tab" aria-selected={partnerFilter === filter.id} tabIndex={partnerFilter === filter.id ? 0 : -1} onClick={() => { haptic('light'); setPartnerFilter(filter.id); }} className={`hit-44 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-[15px] text-[14px] font-semibold ${partnerFilter === filter.id ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'}`}>
+                {filter.label}<span className="text-[12px] opacity-75">{filter.count}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
-      <div
+      {!isPartners && <div
         className={isZipExplore ? "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2" : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5"}
         role={isZipExplore ? "group" : "tablist"}
         aria-label="Directory sections"
       >
-          {(isPartners
-            ? [
-                { id: 'all', label: 'All', active: (segment === 'all' || segment === 'study') && roleFilter !== 'class_rep', pick: () => { setSegment('all'); setRoleFilter('All'); } },
-                { id: 'dept', label: 'My dept', active: segment === 'dept', pick: () => { setSegment('dept'); setRoleFilter('All'); } },
-                { id: 'reps', label: 'Class reps', active: roleFilter === 'class_rep', pick: () => { setSegment('all'); setRoleFilter('class_rep'); } },
-              ]
-            : [
+          {[
                 { id: 'all', label: 'All', active: segment === 'all' && roleFilter !== 'class_rep', pick: () => { setSegment('all'); setRoleFilter('All'); } },
                 { id: 'dept', label: 'My dept', active: segment === 'dept', pick: () => { setSegment('dept'); setRoleFilter('All'); } },
                 { id: 'reps', label: 'Class reps', active: segment === 'all' && roleFilter === 'class_rep', pick: () => { setSegment('all'); setRoleFilter('class_rep'); } },
                 { id: 'staff', label: 'Lecturers', active: segment === 'staff', pick: () => { setSegment('staff'); setRoleFilter('All'); } },
                 { id: 'study', label: 'Study buddies', active: segment === 'study', pick: () => { setSegment('study'); setRoleFilter('All'); } },
-              ]
-          ).map((chip) => (
+              ].map((chip) => (
             <button
               key={chip.id}
               type="button"
@@ -737,7 +543,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               Edit courses
             </button>
           )}
-        </div>
+        </div>}
 
       {loading && approvedUsers.length === 0 ? (
         <SkeletonRows label={isPartners ? 'Loading study partners…' : 'Loading campus directory…'} rows={isPartners ? 4 : 5} className={isZipExplore ? "mx-4" : "-mx-4"} />
@@ -756,7 +562,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             <StateBlock kind="error" title="Could not load campus directory" body={error} actionLabel={onRetry ? 'Try again' : undefined} onAction={onRetry} />
           </div>
         )
-      ) : filteredUsers.length === 0 ? (
+      ) : partnerUsers.length === 0 ? (
         <div className={`${isZipExplore ? 'mx-4' : ''} overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]`}>
           <StateBlock
             kind="empty"
@@ -764,7 +570,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             title={isPartners ? 'No study partners yet' : 'No matching members'}
             body={
               isPartners
-                ? 'Add courses to your study profile or change your filters to find classmates to study with.'
+                ? 'People who share your courses and opened their study profile will appear here.'
                 : segment === 'study'
                   ? 'Add your courses above or clear the course and level filters to meet more study partners.'
                   : 'Try another name, or change the faculty or role filter.'
@@ -775,8 +581,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       ) : (
         <>
-        <div className={`${isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : isPartners ? 'shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
-          {filteredUsers.map((person, rowIndex) => {
+        <div className={`${isPartners ? 'grp people-partners shadow-[0_0_0_0.5px_var(--line)]' : isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
+          {partnerUsers.map((person, rowIndex) => {
             const lastSeenMs = person.lastSeen?.toMillis() ?? null;
             const diffMs = lastSeenMs !== null ? Math.max(0, nowMs - lastSeenMs) : null;
             const recentlyActive = checkOnline(person);
@@ -792,7 +598,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             return (
               <div
                 key={person.uid}
-                className={`${isPartners ? 'grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-1 sm:flex min-h-[68px] px-3.5 py-2.5' : 'relative flex min-h-[72px] gap-3 px-4 py-3'} ${isZipExplore && rowIndex > 0 ? 'before:absolute before:left-[60px] before:right-0 before:top-0 before:h-[0.5px] before:bg-line' : ''} items-center transition-colors hover:bg-fill/60`}
+                className={`${isPartners ? 'grp-row relative flex min-h-[52px] items-center gap-3 px-4 py-3' : 'relative flex min-h-[72px] gap-3 px-4 py-3'} ${rowIndex > 0 ? 'before:absolute before:left-4 before:right-4 before:top-0 before:h-px before:bg-line' : ''} transition-colors hover:bg-fill/60`}
               >
                 <button
                   type="button"
@@ -801,7 +607,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                     setProfileModalUid(person.uid);
                   }}
                   aria-label={`Open ${person.fullName}'s profile`}
-                  className={isZipExplore ? "relative grid h-12 w-12 shrink-0 place-items-center rounded-full" : "relative -m-1 grid min-h-[52px] min-w-[52px] shrink-0 place-items-center rounded-full p-0.5"}
+                  className={isPartners || isZipExplore ? "relative grid h-12 w-12 shrink-0 place-items-center rounded-full" : "relative -m-1 grid min-h-[52px] min-w-[52px] shrink-0 place-items-center rounded-full p-0.5"}
                 >
                   <span className="relative block">
                     <UserAvatar
@@ -832,14 +638,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   className="min-h-[44px] min-w-0 flex-1 py-0.5 text-left"
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className={`min-w-0 leading-tight text-ink ${isZipExplore ? 'block truncate whitespace-nowrap text-[17px] font-semibold' : isPartners ? 'text-[16px] font-semibold' : 'text-[17px] font-semibold'}`}>
+                    <span className={`min-w-0 leading-tight text-ink ${isZipExplore ? 'block truncate whitespace-nowrap text-[17px] font-semibold' : isPartners ? 't-head text-[15px] font-semibold' : 'text-[17px] font-semibold'}`} style={isPartners ? { fontSize: '15px', fontWeight: 600 } : undefined}>
                       {person.fullName}
                     </span>
-                    {isPartners && (
-                      <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
-                    )}
+                    {!isPartners && <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />}
                   </span>
-                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'break-words text-[13px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
+                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'l2 t-foot break-words' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
                       ? `${person.department || 'GSU'} · ${formatCompactLevelLabel(person.level, person.is_alumni)}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
@@ -851,9 +655,9 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         }`}
                   </span>
                   {isPartners && sharedCourses.length > 0 && (
-                    <span className="mt-1.5 flex flex-wrap gap-1" aria-label="Shared courses">
-                      {sharedCourses.slice(0, 3).map((course) => (
-                        <span key={course} className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-semibold text-ink-2">{course}</span>
+                    <span className="mt-1 flex flex-wrap gap-1" aria-label="Shared courses">
+                      {sharedCourses.map((course) => (
+                        <span key={course} className="t-cap inline-flex h-[22px] items-center rounded-[11px] bg-tint-bg px-2 font-semibold text-tint-text">{course}</span>
                       ))}
                     </span>
                   )}
@@ -869,8 +673,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 title={`${isZipExplore ? 'Connect with' : isPartners ? (invitedUids.has(person.uid) ? 'Withdraw invite from' : 'Invite') : 'Message'} ${person.fullName}`}
                 data-dir-message={isPartners ? undefined : 'true'}
                 className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold disabled:opacity-60 ${
-                  isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? 'hit-44 h-9 min-h-[36px] min-w-[88px] col-start-2 justify-self-start bg-brand-fill px-3.5 text-[14px] text-on-brand' : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
-                }`}
+                  isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? `hit-44 t-sub h-9 min-h-[36px] px-3.5 ${invitedUids.has(person.uid) ? 'bg-brand-fill text-on-brand' : 'bg-tint-bg text-tint-text'}` : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
+                }`} style={isPartners ? { fontSize: '14px' } : undefined}
               >
                 {isPartners ? <>{invitedUids.has(person.uid) ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}{inviteBusyUid === person.uid ? '…' : invitedUids.has(person.uid) ? 'Invited' : 'Invite'}</> : <>{!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}{openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}</>}
               </button>
