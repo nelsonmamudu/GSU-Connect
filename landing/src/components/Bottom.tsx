@@ -540,7 +540,7 @@ export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk:
           className="fixed inset-x-3 bottom-3 z-40 md:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="glass flex items-center gap-3 rounded-[26px] p-2.5 pr-2.5">
+          <div className="glass lg-lit relative flex items-center gap-3 rounded-[26px] p-2.5 pr-2.5">
             <AppIcon size={44} />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-[15px] font-bold">GSU Connect</div>

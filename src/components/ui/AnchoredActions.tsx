@@ -31,7 +31,8 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
       const originX = viewport?.offsetLeft ?? 0;
       const originY = viewport?.offsetTop ?? 0;
       const source = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
-      const box = dialog.getBoundingClientRect();
+      // Layout size, not the painted rect: the pop-in animation scales the menu.
+      const box = { width: dialog.offsetWidth, height: dialog.offsetHeight };
       const sent = Boolean(anchor?.classList.contains('gx-bubble-me'));
       const preferredLeft = source ? (!dim || sent ? source.right - originX - box.width : source.left - originX) : 12;
       const left = Math.max(12, Math.min(width - box.width - 12, preferredLeft));
@@ -40,6 +41,13 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
           : Math.max(70, source.top - originY - box.height - 8) : 70;
       const top = Math.max(12, Math.min(height - box.height - 12, preferredTop));
       setPosition({left:originX + left, top:originY + top});
+      // The menu grows out of the control that opened it (Liquid Glass "pop").
+      if (source) {
+        const ox = Math.max(0, Math.min(box.width, source.left + source.width / 2 - originX - left));
+        const oy = source.top - originY > top ? '100%' : '0%';
+        dialog.style.setProperty('--lg-ox', `${Math.round(ox)}px`);
+        dialog.style.setProperty('--lg-oy', oy);
+      }
     };
     place();
     const observer = new ResizeObserver(place);
@@ -60,7 +68,7 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
       <div className="absolute inset-0" aria-hidden="true" onClick={onClose} />
       <div ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
         data-context-menu="true"
-        className={`fixed flex ${dim ? 'w-[288px]' : 'w-[250px]'} max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-[20px] outline-none`}
+        className={`fixed flex ${dim ? 'w-[288px]' : 'w-[250px]'} max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-[20px] outline-none lg-pop`}
         style={{left:position.left, top:position.top}}>
         {children}
       </div>

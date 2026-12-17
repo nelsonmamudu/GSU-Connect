@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import App from './App.tsx';
 // Tokens, solid content surfaces, and budgeted Liquid Glass chrome (via index.css).
 import './index.css';
+import { installLiquidGlass } from './lib/liquidGlass';
 import { handleNativeAuthLink } from './lib/nativeAuthLinks';
 import { installCrashReporting } from './lib/crash';
 import { retryPendingPushTeardown } from './lib/pushState';
@@ -188,6 +189,8 @@ void retryPendingPushTeardown();
 const LazyNativeUpdateBanner = lazy(() =>
   import('./components/NativeUpdateBanner').then((m) => ({ default: m.NativeUpdateBanner }))
 );
+
+installLiquidGlass();
 
 createRoot(document.getElementById('root')!).render(
   <>

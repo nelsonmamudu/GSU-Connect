@@ -44,6 +44,15 @@ export const TabBar: React.FC<TabBarProps> = ({
 }) => {
   const [minimised, setMinimised] = useState(false);
   const activeIndex = PRIMARY_TAB_ITEMS.findIndex((item) => item.id === activeTab);
+  // How far the thumb travelled on the last change: drives how much it
+  // stretches as it lands (styles/liquid.css, `lg-glide`). Derived during
+  // render from the previous index, the supported alternative to an effect.
+  const [glide, setGlide] = useState({ index: activeIndex, dist: 1 });
+  if (glide.index !== activeIndex) {
+    setGlide({ index: activeIndex, dist: Math.max(1, Math.abs(activeIndex - glide.index)) });
+  }
+  // Collapse to the current tab only when there is a current tab to keep.
+  const collapsed = minimised && activeIndex >= 0;
 
   useEffect(() => {
     if (hidden) {
@@ -88,7 +97,9 @@ export const TabBar: React.FC<TabBarProps> = ({
           aria-label="Primary navigation"
           data-ds="tabbar"
           data-minimised={minimised || undefined}
-          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${
+          data-collapsed={collapsed || undefined}
+          onClick={collapsed ? () => { haptic('light'); setMinimised(false); } : undefined}
+          className={`glass gx-tabbar pointer-events-auto absolute left-[14px] ${collapsed ? 'right-[calc(100%_-_82px)]' : 'right-[86px]'} rounded-[33px] p-[5px] transition-[height,bottom,right] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px]'
               : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
@@ -97,11 +108,12 @@ export const TabBar: React.FC<TabBarProps> = ({
           <GlassBend />
           <span
             aria-hidden="true"
-            className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease)] motion-reduce:transition-none ${
+            className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity,width] duration-[var(--lg-d-spring)] [transition-timing-function:var(--lg-spring)] motion-reduce:transition-none ${
               activeIndex < 0 ? 'opacity-0' : 'opacity-100'
             }`}
             style={{
-              transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              transform: `translateX(${collapsed ? 0 : Math.max(0, activeIndex) * 100}%)`,
+              width: collapsed ? 'calc(100% - 10px)' : undefined,
             }}
           >
             {/* Liquid settle: the highlight stretches once as it lands, then
@@ -110,6 +122,7 @@ export const TabBar: React.FC<TabBarProps> = ({
             <span
               key={activeIndex}
               aria-hidden="true"
+              style={{ '--lg-dist': glide.dist } as React.CSSProperties}
               className="gx-glide-pop block h-full w-full rounded-[28px]"
             />
           </span>
@@ -124,7 +137,10 @@ export const TabBar: React.FC<TabBarProps> = ({
                 type="button"
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
+                inert={collapsed && !active}
                 onClick={() => {
+                  // Folded dock: the first tap only unfolds it (nav handler).
+                  if (collapsed) return;
                   if (!active) haptic('light');
                   onSelect(item.id);
                 }}
@@ -168,7 +184,7 @@ export const TabBar: React.FC<TabBarProps> = ({
             onCreate();
           }}
           aria-label="Create"
-          className={`gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
+          className={`gx-press lg-lit pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
             minimised
               ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px] w-[52px]'
               : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'

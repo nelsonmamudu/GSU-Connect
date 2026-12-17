@@ -1,0 +1,244 @@
+/*
+ * GSU Connect — Liquid Glass motion & material layer (design/liquid-glass-pass).
+ *
+ * This file ADDS to glass.css / system.css. It never declares a backdrop-filter
+ * (check:perf keeps every blur in glass.css) and never puts glass on a content
+ * card. Every effect here is a gradient, a shadow or a transform, so it costs no
+ * extra blur pass and degrades to nothing under the existing fallbacks.
+ *
+ * What each block is for, in Apple's words (WWDC25 "Meet Liquid Glass", 219):
+ *   1. Springs ........ "behaves and moves organically ... like a lightweight liquid"
+ *   2. Illumination ... "the material illuminates from within ... starting right
+ *                        under your fingertips, the glow spreads"
+ *   3. Specular rim ... "light sources ... produce highlights that respond to geometry"
+ *   4. Lift ........... "elements can even lift up into Liquid Glass ... when you
+ *                        interact with a component"
+ *   5. Scroll edge .... "scroll edge effects ... gently dissolve the content into the
+ *                        background" (soft style, no mask: Android WebView drops
+ *                        sticky+mask+backdrop-filter layers, see glass.css)
+ *   6. Menu pop ....... "the bubble simply pops open ... right where you just tapped"
+ *   7. Collapsed dock . iOS 26 tab bars "shrink to bring focus to the content"
+ */
+
+/* 1 -- Springs ---------------------------------------------------------------
+   Real damped-spring curves as CSS linear() (Chrome 113+, Safari 17.2+,
+   Android WebView 113+). Engines without it keep the cubic-bezier fallback,
+   which already overshoots a little. */
+:root {
+  --lg-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --lg-spring-soft: cubic-bezier(0.3, 1.2, 0.5, 1);
+  --lg-d-spring: 460ms;
+  --lg-d-pop: 340ms;
+
+  /* Specular light: one key light from the top-left, a faint rim bounce from
+     the bottom-right (never pure black: glass scatters, it does not absorb). */
+  --lg-rim-key: rgba(255, 255, 255, 0.62);
+  --lg-rim-fill: rgba(255, 255, 255, 0.26);
+  --lg-rim-shade: rgba(20, 40, 32, 0.07);
+  --lg-glow: rgba(255, 255, 255, 0.62);
+  --lg-glow-soft: rgba(255, 255, 255, 0.2);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lg-spring: linear(0, 0.0789, 0.258, 0.4697, 0.6696, 0.8338, 0.9535, 1.0299, 1.07, 1.0833, 1.0789, 1.065, 1.0475, 1.0304, 1.0161, 1.0054, 0.9984, 0.9946, 0.9931, 0.9933, 0.9943, 0.9958, 0.9972, 0.9985, 0.9994, 1, 1);
+    --lg-spring-soft: linear(0, 0.1128, 0.3322, 0.5517, 0.7282, 0.8527, 0.9319, 0.9772, 1, 1.0092, 1.0111, 1.0097, 1.0072, 1.0048, 1.0029, 1.0016, 1.0007, 1.0002, 1, 0.9999, 1);
+  }
+}
+
+html.dark {
+  --lg-rim-key: rgba(255, 255, 255, 0.3);
+  --lg-rim-fill: rgba(255, 255, 255, 0.1);
+  --lg-rim-shade: rgba(0, 0, 0, 0.34);
+  --lg-glow: rgba(255, 255, 255, 0.3);
+  --lg-glow-soft: rgba(255, 255, 255, 0.09);
+}
+
+/* 2 -- Illumination from within ----------------------------------------------
+   src/lib/liquidGlass.ts writes --lg-x / --lg-y (px inside the control) and
+   data-lg-down while a finger or pointer is held on one of these surfaces. */
+.gx-tabbar,
+.ds-header-capsule,
+.lg-lit {
+  --lg-x: 50%;
+  --lg-y: 50%;
+}
+
+.gx-tabbar::after,
+.ds-header-capsule::after,
+.lg-lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 74px at var(--lg-x) var(--lg-y),
+    var(--lg-glow),
+    var(--lg-glow-soft) 52%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 520ms var(--ds-ease-out, ease-out);
+}
+
+.gx-tabbar[data-lg-down]::after,
+.ds-header-capsule[data-lg-down]::after,
+.lg-lit[data-lg-down]::after {
+  opacity: 1;
+  transition-duration: 70ms;
+}
+
+/* The glow is paint only, so Lite and perf-low keep it; the user's explicit
+   contrast and transparency choices remove it. */
+html[data-increase-contrast="true"] :is(.gx-tabbar, .ds-header-capsule, .lg-lit)::after,
+html[data-reduce-transparency="true"] :is(.gx-tabbar, .ds-header-capsule, .lg-lit)::after {
+  display: none;
+}
+
+/* 3 -- Directional specular rim ------------------------------------------------
+   Replaces the symmetric hairline with a key light (top-left) and a soft
+   bounce (bottom-right), which is what makes the capsule read as a lens
+   instead of a frosted rectangle. Same property, one extra pair of shadows. */
+.glass.gx-tabbar,
+.glass.ds-header-capsule {
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1.5px 1px var(--glass-top),
+    inset 2px 1.5px 2px -1px var(--lg-rim-key),
+    inset -2px -2px 3px -2px var(--lg-rim-fill),
+    inset 0 -1px 1px var(--lg-rim-shade),
+    var(--glass-shadow);
+}
+
+html[data-perf="low"] .glass.gx-tabbar,
+html[data-perf="low"] .glass.ds-header-capsule,
+html[data-reduce-transparency="true"] .glass.gx-tabbar,
+html[data-reduce-transparency="true"] .glass.ds-header-capsule,
+html[data-increase-contrast="true"] .glass.gx-tabbar,
+html[data-increase-contrast="true"] .glass.ds-header-capsule {
+  box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)), var(--sh-card, none);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass.gx-tabbar,
+  .glass.ds-header-capsule {
+    box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)), var(--sh-card, none);
+  }
+}
+
+/* 4 -- The thumb lifts into glass while it is held ------------------------------
+   Only the current tab's thumb lifts (that is the one under the finger). */
+.gx-tabbar:has(button[aria-current="page"]:active) .gx-glide-pop {
+  transform: scale(1.09, 1.06);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 6px 16px -6px rgba(10, 80, 54, 0.4);
+  animation: none;
+}
+
+.gx-tabbar .gx-glide-pop {
+  transition:
+    transform var(--lg-d-spring) var(--lg-spring),
+    box-shadow 260ms var(--ds-ease-out, ease-out);
+}
+
+/* The settle after a tab change stretches in proportion to how far the thumb
+   travelled and squashes vertically by the same amount (volume is kept), so a
+   hop across three tabs reads as a longer, thinner droplet than a hop of one. */
+@keyframes lg-glide {
+  0% {
+    transform: scale(1, 1);
+  }
+  42% {
+    transform: scale(calc(1 + 0.045 * var(--lg-dist, 1)), calc(1 - 0.03 * var(--lg-dist, 1)));
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.gx-tabbar .gx-glide-pop {
+  animation: lg-glide 520ms var(--lg-spring-soft);
+}
+
+/* 5 -- Scroll-edge effect (soft) -------------------------------------------------
+   A paper-coloured gradient under the collapsing title bar, so content
+   dissolves into the bar instead of meeting a hairline. Paint only. */
+.lg-scroll-edge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 22px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--glass-bar-fill), transparent);
+  opacity: 0.9;
+}
+
+html[data-increase-contrast="true"] .lg-scroll-edge::after,
+html[data-reduce-transparency="true"] .lg-scroll-edge::after {
+  display: none;
+}
+
+/* 6 -- Menu pop-open from the tapped control -------------------------------------
+   AnchoredActions sets --lg-ox / --lg-oy to the anchor's position inside the
+   popover, so the menu grows out of the thing you pressed. */
+@keyframes lg-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.lg-pop {
+  transform-origin: var(--lg-ox, 50%) var(--lg-oy, 0%);
+  animation: lg-pop-in var(--lg-d-pop) var(--lg-spring-soft) both;
+}
+
+/* 7 -- Collapsed dock --------------------------------------------------------------
+   Scrolling down folds the dock to the current tab (iOS 26, WhatsApp Android,
+   Instagram). The other tabs stay in the DOM, inert, so the layout animates
+   from real flex values instead of mount/unmount. */
+.gx-tabbar {
+  display: flex;
+}
+
+.gx-tabbar > button {
+  flex: 1 1 0;
+  transition:
+    flex-grow var(--lg-d-spring) var(--lg-spring-soft),
+    min-width var(--lg-d-spring) var(--lg-spring-soft),
+    opacity 220ms var(--ds-ease-out, ease-out),
+    color 160ms var(--ds-ease-out, ease-out),
+    transform 100ms var(--ds-ease-out, ease-out);
+}
+
+.gx-tabbar[data-collapsed] > button:not([aria-current="page"]) {
+  flex-grow: 0;
+  min-width: 0;
+  width: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-native-shell="true"]) .lg-pop {
+    animation: none;
+  }
+}
+
+html[data-reduce-motion="true"] .lg-pop {
+  animation: none;
+}

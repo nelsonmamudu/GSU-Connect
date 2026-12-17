@@ -139,7 +139,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     <>
               <div
           className={`sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] transition-[background-color,box-shadow] duration-200 ${
-            barSolid ? 'glass-bar' : 'bg-transparent'
+            barSolid ? 'glass-bar lg-scroll-edge' : 'bg-transparent'
           }`}
         >
           {barSolid ? <GlassBend /> : null}

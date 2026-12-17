@@ -84,6 +84,18 @@
   100% { transform: scale(2.1); opacity: 0; }
 }
 
+/* Damped-spring curves as linear() with a cubic-bezier fallback. */
+:root {
+  --lg-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --lg-spring-soft: cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --lg-spring: linear(0, 0.0789, 0.258, 0.4697, 0.6696, 0.8338, 0.9535, 1.0299, 1.07, 1.0833, 1.0789, 1.065, 1.0475, 1.0304, 1.0161, 1.0054, 0.9984, 0.9946, 0.9931, 0.9933, 0.9943, 0.9958, 0.9972, 0.9985, 0.9994, 1, 1);
+    --lg-spring-soft: linear(0, 0.1128, 0.3322, 0.5517, 0.7282, 0.8527, 0.9319, 0.9772, 1, 1.0092, 1.0111, 1.0097, 1.0072, 1.0048, 1.0029, 1.0016, 1.0007, 1.0002, 1, 0.9999, 1);
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -124,17 +136,56 @@
       radial-gradient(70% 55% at 0% 0%, rgba(10, 122, 79, 0.16), transparent 62%),
       radial-gradient(55% 45% at 100% 0%, rgba(246, 185, 26, 0.2), transparent 62%);
   }
+  /* Liquid Glass, web edition. A translucent lens with a directional specular
+     rim (key light top-left, soft bounce bottom-right) instead of a flat
+     white blur. Opaque fallbacks follow below. */
   .glass {
-    background: rgba(255, 255, 255, 0.88);
-    -webkit-backdrop-filter: saturate(160%) blur(18px);
-    backdrop-filter: saturate(160%) blur(18px);
-    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), 0 8px 26px rgba(10, 40, 25, 0.12);
+    background-color: rgba(255, 255, 255, 0.8);
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 42%);
+    -webkit-backdrop-filter: saturate(185%) blur(22px);
+    backdrop-filter: saturate(185%) blur(22px);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+      inset 2px 1.5px 2px -1px rgba(255, 255, 255, 0.7),
+      inset -2px -2px 3px -2px rgba(255, 255, 255, 0.3),
+      inset 0 -1px 1px rgba(10, 40, 25, 0.06),
+      0 10px 30px -8px rgba(10, 40, 25, 0.16);
   }
   .glass-dark {
-    background: rgba(20, 26, 23, 0.55);
-    -webkit-backdrop-filter: saturate(160%) blur(18px);
-    backdrop-filter: saturate(160%) blur(18px);
-    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 16px 40px rgba(0, 0, 0, 0.35);
+    background-color: rgba(20, 26, 23, 0.5);
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 45%);
+    -webkit-backdrop-filter: saturate(170%) blur(22px);
+    backdrop-filter: saturate(170%) blur(22px);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.18),
+      inset 0 1px 1px rgba(255, 255, 255, 0.22),
+      inset 2px 1.5px 2px -1px rgba(255, 255, 255, 0.28),
+      0 16px 40px rgba(0, 0, 0, 0.35);
+  }
+  /* Fingertip illumination: liquidGlass.ts sets --lg-x/--lg-y and data-lg-down. */
+  .lg-lit { --lg-x: 50%; --lg-y: 50%; }
+  .lg-lit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle 90px at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2) 52%, transparent 100%);
+    opacity: 0;
+    transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lg-lit[data-lg-down]::after { opacity: 1; transition-duration: 70ms; }
+  /* Press: shrinks at once, springs back past 1 on release. */
+  .lg-press {
+    transition:
+      transform 460ms var(--lg-spring),
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+  .lg-press:active {
+    transform: scale(0.955);
+    transition-duration: 90ms;
   }
   /* Exercise-book paper: faint ruled lines and a margin. */
   .ruled {
@@ -184,4 +235,23 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Accessibility tiers for the glass utilities (kept outside @layer so they win). */
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background-color: #fff; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-dark { background-color: #151b18; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lg-lit::after { display: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background-color: rgba(255, 255, 255, 0.95); background-image: none; }
+  .glass-dark { background-color: rgba(20, 26, 23, 0.94); background-image: none; }
+}
+@media (prefers-contrast: more) {
+  .glass { background-color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-dark { background-color: #101512; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-press, .lg-press:active { transition: none; transform: none; }
+  .lg-lit::after { transition: none; }
 }

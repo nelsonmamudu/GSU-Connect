@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GSU Connect · Liquid Glass design pass</title>
+<style>
+:root{--brand:#0a7a4f;--brand2:#12a56c;--deep:#0b3d2e;--gold:#f6b91a;--paper:#f5f2ea;--ink:#101612;--ink2:#39403a;--ink3:#5a625b;--line:rgba(16,22,18,.12);
+--spring:cubic-bezier(.34,1.45,.5,1);--spring-soft:cubic-bezier(.3,1.2,.5,1)}
+@supports (transition-timing-function:linear(0,1)){:root{
+--spring:linear(0,.0789,.258,.4697,.6696,.8338,.9535,1.0299,1.07,1.0833,1.0789,1.065,1.0475,1.0304,1.0161,1.0054,.9984,.9946,.9931,.9933,.9943,.9958,.9972,.9985,.9994,1,1);
+--spring-soft:linear(0,.1128,.3322,.5517,.7282,.8527,.9319,.9772,1,1.0092,1.0111,1.0097,1.0072,1.0048,1.0029,1.0016,1.0007,1.0002,1,.9999,1)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+header.top{position:sticky;top:10px;z-index:50;display:flex;justify-content:center;padding:0 12px}
+header.top nav{display:flex;gap:2px;align-items:center;overflow-x:auto;max-width:100%;padding:6px;border-radius:999px;background:rgba(255,255,255,.78);backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),inset 0 1.5px 1px #fff,0 10px 30px -8px rgba(10,40,25,.2)}
+header.top nav a{white-space:nowrap;text-decoration:none;color:var(--ink2);font-size:13.5px;font-weight:600;padding:8px 13px;border-radius:999px;transition:background .2s,color .2s}
+header.top nav a:hover,header.top nav a.on{background:rgba(10,122,79,.11);color:var(--brand)}
+.hero{padding:56px 20px 34px;max-width:1040px;margin:0 auto}
+.eyebrow{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 14px}
+h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.025em;line-height:1.1;margin:0 0 10px}
+h3{font-size:19px;margin:26px 0 8px;letter-spacing:-.01em}
+.lead{font-size:19px;color:var(--ink2);max-width:760px}
+main section{max-width:1040px;margin:0 auto;padding:54px 20px;border-top:1px solid var(--line)}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 0 0 .5px var(--line)}
+.card b{display:block;margin-bottom:4px}
+.pill{display:inline-block;font:600 11.5px/1 ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:99px;background:rgba(10,122,79,.1);color:var(--brand);margin:0 4px 4px 0}
+.pill.gold{background:rgba(246,185,26,.22);color:#7a5200}.pill.red{background:rgba(255,59,48,.12);color:#b3261e}.pill.gray{background:rgba(16,22,18,.07);color:var(--ink3)}
+.tw{overflow-x:auto;border-radius:18px;box-shadow:0 0 0 .5px var(--line);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th,td{padding:11px 13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);background:#faf8f3;position:sticky;top:0}
+tr:last-child td{border-bottom:0}td.w{background:rgba(10,122,79,.07);font-weight:600}
+code{font:12.5px ui-monospace,Menlo,monospace;background:rgba(16,22,18,.06);padding:2px 6px;border-radius:6px}
+pre{background:#0b1410;color:#d7efe3;padding:16px;border-radius:16px;overflow:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+ul.tick{list-style:none;padding:0}ul.tick li{padding:3px 0 3px 26px;position:relative}ul.tick li:before{content:"✓";position:absolute;left:0;color:var(--brand);font-weight:800}
+ul.todo li:before{content:"→";color:#b07a00}
+.note{border-left:4px solid var(--gold);background:#fff8e1;padding:12px 16px;border-radius:0 14px 14px 0;margin:16px 0;font-size:14.5px}
+img.shot{width:100%;border-radius:18px;box-shadow:0 0 0 .5px var(--line),0 20px 50px -20px rgba(0,0,0,.35)}
+figcaption{font-size:13px;color:var(--ink3);margin-top:6px}
+/* ===== live lab ===== */
+.lab{display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:28px;align-items:start}
+@media(max-width:820px){.lab{grid-template-columns:1fr}}
+.phone{position:relative;width:340px;max-width:100%;height:640px;border-radius:46px;background:#f2f4f1;overflow:hidden;box-shadow:0 0 0 8px #101512,0 30px 60px -20px rgba(0,0,0,.5);margin:0 auto;isolation:isolate}
+.phone.dark{background:#070a08;color:#f5f8f6}
+.phone .wash{position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 46% at 0 0,rgba(10,122,79,.2),transparent 70%),radial-gradient(90% 40% at 100% 0,rgba(246,185,26,.25),transparent 70%)}
+.phone.dark .wash{background:radial-gradient(120% 46% at 0 0,rgba(10,122,79,.3),transparent 70%),radial-gradient(90% 40% at 100% 0,rgba(246,185,26,.12),transparent 70%)}
+.scroller{position:absolute;inset:0;overflow-y:auto;padding:58px 14px 120px;scrollbar-width:none}.scroller::-webkit-scrollbar{display:none}
+.scroller h4{font-size:32px;letter-spacing:-.025em;margin:0 6px 12px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 14px;background:#fff;border-radius:0;border-bottom:.5px solid rgba(60,60,67,.13)}
+.phone.dark .row{background:#151917}
+.row:first-of-type{border-radius:20px 20px 0 0}.row:last-of-type{border-radius:0 0 20px 20px;border:0}
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+.row small{display:block;color:#6b736e;font-size:13px}.row b{font-size:16px}
+.glass{position:relative;background-color:rgba(255,255,255,.52);background-image:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%);backdrop-filter:blur(22px) saturate(1.8);-webkit-backdrop-filter:blur(22px) saturate(1.8);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),inset 0 1.5px 1px rgba(255,255,255,.95),var(--rim,inset 0 0 0 0 transparent),0 10px 30px -8px rgba(10,40,25,.25)}
+.phone.dark .glass{background-color:rgba(38,44,41,.5);background-image:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1.5px 1px rgba(255,255,255,.22),var(--rim,inset 0 0 0 0 transparent),0 10px 30px -8px rgba(0,0,0,.5)}
+.lab.rim .glass{--rim:inset 2px 1.5px 2px -1px rgba(255,255,255,.62),inset -2px -2px 3px -2px rgba(255,255,255,.26),inset 0 -1px 1px rgba(20,40,32,.07)}
+.lab.rim .phone.dark .glass{--rim:inset 2px 1.5px 2px -1px rgba(255,255,255,.3),inset -2px -2px 3px -2px rgba(255,255,255,.1)}
+.lab.ro .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff;background-image:none}
+.phone.dark.ro .glass{background:#1d2220}
+.dock{position:absolute;left:14px;bottom:22px;height:66px;width:calc(100% - 100px);border-radius:33px;display:flex;padding:5px;transition:height .3s,bottom .3s,width var(--spring-soft) .46s}
+.dock.min{height:52px;bottom:30px}.dock.fold{width:68px}
+.thumb{position:absolute;top:5px;bottom:5px;left:5px;border-radius:28px;background:rgba(10,122,79,.12);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7);transition:transform .46s var(--spring),width .46s var(--spring)}
+.phone.dark .thumb{background:rgba(75,224,160,.16)}
+.thumb i{display:block;height:100%;border-radius:28px;transition:transform .46s var(--spring),box-shadow .26s}
+.thumb i.pop{animation:glide .52s var(--spring-soft)}
+.dock.lift .thumb i{transform:scale(1.09,1.06);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04));box-shadow:inset 0 0 0 .5px #fff,0 6px 16px -6px rgba(10,80,54,.4);animation:none}
+@keyframes glide{0%{transform:scale(1)}42%{transform:scale(calc(1 + .045*var(--d,1)),calc(1 - .03*var(--d,1)))}100%{transform:scale(1)}}
+.dock button{flex:1 1 0;border:0;background:none;position:relative;z-index:2;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;font:600 11px -apple-system,system-ui,sans-serif;color:#39403a;cursor:pointer;transition:flex-grow .46s var(--spring-soft),opacity .22s,color .16s;border-radius:28px;padding:0;min-width:44px}
+.phone.dark .dock button{color:#b4bbb7}
+.dock button svg{width:24px;height:24px}
+.dock button[aria-current=page]{color:var(--brand)}.phone.dark .dock button[aria-current=page]{color:#4be0a0}
+.dock.fold button:not([aria-current=page]){flex-grow:0;min-width:0;width:0;opacity:0;pointer-events:none;overflow:hidden}
+.dock.min button span{display:none}
+.glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .52s;background:radial-gradient(circle 74px at var(--x,50%) var(--y,50%),rgba(255,255,255,.7),rgba(255,255,255,.2) 52%,transparent)}
+.glow.on{opacity:1;transition-duration:.07s}.lab.noglow .glow{display:none}
+.fab{position:absolute;right:14px;bottom:22px;width:66px;height:66px;border-radius:50%;border:0;color:#fff;background:linear-gradient(145deg,#12a56c,#0a7a4f 60%,#0b3d2e);box-shadow:0 12px 28px rgba(10,122,79,.4),inset 0 1.5px 0 rgba(255,255,255,.5);display:grid;place-items:center;cursor:pointer;transition:all .3s var(--spring-soft)}
+.fab.min{width:52px;height:52px;bottom:30px}
+.menu{position:absolute;z-index:5;right:16px;top:98px;width:210px;border-radius:20px;padding:6px;transform-origin:calc(100% - 22px) 0;display:none}
+.menu.show{display:block;animation:pop .34s var(--spring-soft) both}
+@keyframes pop{0%{opacity:0;transform:scale(.78)}35%{opacity:1}100%{opacity:1;transform:scale(1)}}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 14px;border-radius:14px;font:500 15px system-ui;color:inherit;cursor:pointer}.menu button:hover{background:rgba(10,122,79,.1)}
+.topbtn{position:absolute;top:12px;right:14px;z-index:6;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:inherit}
+.bar{position:absolute;top:0;left:0;right:0;height:56px;z-index:4;display:flex;align-items:center;justify-content:center;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;background:linear-gradient(to bottom,rgba(242,244,241,.95),rgba(242,244,241,.6))}
+.phone.dark .bar{background:linear-gradient(to bottom,rgba(7,10,8,.95),rgba(7,10,8,.6))}
+.bar.on{opacity:1}
+.bar:after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;background:linear-gradient(to bottom,rgba(242,244,241,.9),transparent);display:none}.lab.edge .bar:after{display:block}.phone.dark .bar:after{background:linear-gradient(to bottom,rgba(7,10,8,.9),transparent)}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.ctl label{display:flex;align-items:center;gap:10px;background:#fff;padding:12px 14px;border-radius:16px;box-shadow:0 0 0 .5px var(--line);cursor:pointer;font-weight:600;font-size:14.5px}
+.ctl small{display:block;font-weight:400;color:var(--ink3);font-size:12.5px}
+.ctl input{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.curve{background:#fff;border-radius:18px;padding:14px;box-shadow:0 0 0 .5px var(--line)}
+footer{max-width:1040px;margin:0 auto;padding:40px 20px 80px;color:var(--ink3);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="top"><nav aria-label="Sections">
+<a href="#summary">Summary</a><a href="#research">Liquid Glass</a><a href="#apps">13 apps</a><a href="#compare">A · B · Refined</a><a href="#shipped">Shipped</a><a href="#lab">Live lab</a><a href="#next">Next</a><a href="#sources">Sources</a></nav></header>
+
+<div class="hero">
+<div class="eyebrow">GSU Connect · design pass · branch <code>design/liquid-glass-pass</code></div>
+<h1>Liquid Glass, studied, compared, and built into your app.</h1>
+<p class="lead">I read Apple’s Liquid Glass material for the web and for native, looked at how thirteen social apps handled iOS 26, then went through your three prototypes (A, B, Refined) against the app as it is today. Where the app already had the best answer, I left it alone. Where a prototype or Apple had a better one, it’s in the branch. Where nobody did, I went to the research.</p>
+</div>
+
+<main>
+<section id="summary">
+<h2>Summary</h2>
+<div class="grid g3">
+<div class="card"><b>What your app already did well</b>SVG warp glass, a wash instead of per-tab colours, solid content with glass only on floating controls, five fallback tiers, a gliding tab thumb, and spring tokens. I kept all of it. It is further along than any of the three prototypes.</div>
+<div class="card"><b>What was missing</b>Glass that reacts to touch. A tab bar that folds on scroll. Menus that grow out of the tapped control. A directional light on the glass rim. Content that dissolves under the header. Real spring curves.</div>
+<div class="card"><b>What changed</b>7 additions to the app, a rebuilt glass material and nav on the landing page, and this guide. No backend, auth or security files touched. No new blur passes. Bundle: first-load JS and CSS still inside budget.</div>
+</div>
+<h3>How to review</h3>
+<pre>git fetch origin
+git checkout design/liquid-glass-pass
+git diff main --stat          # every file I changed
+npm ci &amp;&amp; npm run dev         # app
+cd landing &amp;&amp; npm ci &amp;&amp; npm run dev   # landing page</pre>
+<div class="note"><b>Honest scope.</b> I read the three prototypes’ source, CSS values and your PDFs/docs and compared them feature by feature, then verified my changes with the repo’s own guards, unit tests, a production build and headless-Chromium browser tests. I have not tapped through every screen of all three prototypes by hand, and I have not run the app on a physical iPhone or Android phone. The matrix below says which rows are code-verified and which are judgement.</div>
+</section>
+
+<section id="research">
+<h2>1 · What Liquid Glass actually is</h2>
+<p class="lead">From Apple’s WWDC25 sessions 219 (<em>Meet Liquid Glass</em>), 356, 310 and the June 2025 newsroom post. Each rule is paired with what GSU Connect does about it.</p>
+<div class="tw"><table>
+<tr><th>Apple principle</th><th>In Apple’s words (short)</th><th>GSU Connect</th></tr>
+<tr><td><b>Lensing</b></td><td>It “bends, shapes, and concentrates light”, unlike older materials that only scatter it.</td><td>Safari gets the real warp through <code>#gx-glass-warp</code>. Chromium can’t bend a backdrop, so <code>GlassBend</code> paints a warped copy. Already shipped.</td></tr>
+<tr><td><b>Fluid, not fading</b></td><td>Objects “materialize” by modulating light bending, and “flex and energize” on touch.</td><td><span class="pill">new</span> thumb lift, stretch-by-distance, fingertip glow, spring curves.</td></tr>
+<tr><td><b>Illuminates from within</b></td><td>“Starting right under your fingertips, the glow spreads.”</td><td><span class="pill">new</span> <code>liquidGlass.ts</code> + <code>.lg-lit</code>.</td></tr>
+<tr><td><b>Morphing</b></td><td>Controls shape-shift between contexts; menus “pop open” in place; tab bars shrink on scroll.</td><td><span class="pill">new</span> folding dock, menu pop from the tapped control.</td></tr>
+<tr><td><b>Functional layer only</b></td><td>Navigation and controls float over content. Don’t put glass on content. <b>Never glass on glass.</b></td><td>Enforced by <code>check:perf</code>. Content rows, posts and notices stay solid.</td></tr>
+<tr><td><b>Regular vs Clear</b></td><td>Regular is adaptive and legible. Clear only over rich media <em>with</em> a dimming layer.</td><td>Regular everywhere; <code>glass-dark</code> (clear + dim) only over photos/video.</td></tr>
+<tr><td><b>Scroll edge effect</b></td><td>Content dissolves under floating controls; soft or hard style.</td><td><span class="pill">new</span> soft edge under the collapsing header.</td></tr>
+<tr><td><b>Size changes material</b></td><td>Bigger glass: deeper shadow, stronger lensing, softer scatter.</td><td>Sheets use the 38px blur, 2.0 saturation, 18px/48px shadow. Already shipped.</td></tr>
+<tr><td><b>Sheets</b></td><td>Partial sheets inset and glassy; full height becomes opaque.</td><td>Kept: 38px radius sheet with pull-dismiss. Opaque-at-full is on the next list.</td></tr>
+<tr><td><b>Accessibility modifiers</b></td><td>Reduced transparency = frostier; increased contrast = border; reduced motion = no elastic.</td><td>Every new effect is wired to <code>data-reduce-transparency</code>, <code>data-increase-contrast</code>, <code>data-perf</code>, reduced-motion.</td></tr>
+</table></div>
+<div class="note"><b>Web is not native.</b> Apple’s renderer samples and refracts live content. CSS can approximate it with blur, saturation, rims and an SVG displacement. Your own docs already say not to claim the CSS is Apple’s renderer. I kept that line.</div>
+</section>
+
+<section id="apps">
+<h2>2 · Thirteen apps, what each one teaches</h2>
+<p class="lead">Compiled from your <code>docs/ios-design-research.md</code> (primary sources) plus fresh reporting on iOS 26 rollouts. Confidence is about the <em>source</em>, not the idea.</p>
+<div class="tw"><table>
+<tr><th>App</th><th>What it did with iOS 26 / Liquid Glass</th><th>Taken for GSU Connect</th><th>Source quality</th></tr>
+<tr><td><b>iMessage / Messages</b></td><td>Search moved to the bottom; filtering became a pop-up; conversation wallpapers; group typing indicators; polls. Tapbacks attach to the message.</td><td>Reactions stay attached to the bubble; menu acts on the selected message; pop-from-source.</td><td><span class="pill">Apple docs</span></td></tr>
+<tr><td><b>WhatsApp</b></td><td>Rolled Liquid Glass out gradually: floating translucent tab bar, glass chat bar, transparent nav bar, glass reaction tray/menu, rounder bubbles, frameless media. Android folds the bar into a pill on scroll; iOS beta drops labels.</td><td>Folding dock; floating composer; keep labels (your Campus/Explore names need them) but hide them when compact.</td><td><span class="pill gold">trade press, WABetaInfo</span></td></tr>
+<tr><td><b>Instagram</b></td><td>Custom glass pill tab bar (not Apple’s native control), shrinks while scrolling; progressive blur at top of chats; gradual A/B rollout; community says it feels less “real” than Threads.</td><td>Lesson: a custom dock is fine <em>if</em> it behaves like glass (touch response). Static blur alone reads as fake.</td><td><span class="pill gold">trade press, forum</span></td></tr>
+<tr><td><b>Threads</b></td><td>Reported as using the native tab bar and glass buttons.</td><td>Quiet rows, selected scope, position preserved on return.</td><td><span class="pill gray">community reports</span></td></tr>
+<tr><td><b>Facebook</b></td><td>Dec 2025: less cluttered feed, standard photo grids, double-tap like. Liquid Glass reported partial/inconsistent.</td><td>Full-bleed Pulse rows with hairlines; no glass on posts.</td><td><span class="pill">Meta newsroom</span></td></tr>
+<tr><td><b>Telegram</b></td><td>Own implementation of Liquid Glass (nav bar, keyboard, sticker panel) shipped even on pre-iOS 26; full pass Jan 2026. Critics: half-baked when old chrome sits next to new.</td><td>Don’t half-adopt: glass chrome + old flat controls beside it look wrong. The landing nav and app dock now share one material.</td><td><span class="pill">Telegram + 9to5Mac</span></td></tr>
+<tr><td><b>X</b></td><td>Repost/quote semantics and reversible states documented; no verified glass rollout.</td><td>Action semantics only. Nothing invented about its animations.</td><td><span class="pill">Help Center</span></td></tr>
+<tr><td><b>Snapchat</b></td><td>Camera/chat/watch reorganisation tested in 2024.</td><td>Immersive viewer with clear exit; no tab clone.</td><td><span class="pill gray">historical</span></td></tr>
+<tr><td><b>YouTube</b></td><td>Resizable mini-player, finer scrubbing. Reported with some glass. No official Liquid Glass spec.</td><td>Predictable media state and accessible scrubbing. No autoplay.</td><td><span class="pill gold">official blog + reports</span></td></tr>
+<tr><td><b>TikTok</b></td><td>Official docs cover accessibility and reduced motion. Adoption trackers list it as not adopted.</td><td>Swipe alternatives and reduced-motion respect.</td><td><span class="pill gray">limited</span></td></tr>
+<tr><td><b>LinkedIn</b></td><td>Task tabs and strong identity hierarchy; screen-reader docs; Liquid Glass rollout not established.</td><td>Role badges and clear control names.</td><td><span class="pill gray">limited</span></td></tr>
+<tr><td><b>Apple’s own apps</b></td><td>Search tab becomes a circle that morphs into a field; tab bars shrink on scroll; toolbar buttons grouped on shared glass.</td><td>Dock fold + detached Create button (you already had this layout).</td><td><span class="pill">Apple</span></td></tr>
+<tr><td><b>Third-party “glass” apps</b></td><td>Apple’s gallery stresses tab bars, nav buttons, pop-out menus and separate search.</td><td>Keep Search as a header action; do not hijack tabs for actions.</td><td><span class="pill">Apple gallery, MacRumors</span></td></tr>
+</table></div>
+<div class="note">I could not use the other apps on a device. Where a source is trade press or a community post, it is marked. Rollouts are staged and A/B tested, so two people can see different versions of the same app.</div>
+</section>
+
+<section id="compare">
+<h2>3 · Prototype A vs B vs Refined vs your app</h2>
+<p class="lead">A = <code>original-a.html</code> (“GSU Glass” Final prototype). B = <code>original-b.html</code> (2.0 redesign + blueprint). Refined = the React prototype in <code>src/proto</code>. “Current” is <code>main</code> before this branch. Green cell = chosen.</p>
+<div class="tw"><table>
+<tr><th>Scenario</th><th>A</th><th>B</th><th>Refined</th><th>Current app</th><th>Decision</th></tr>
+<tr><td><b>Glass material</b></td><td>blur 24–40, sat 180–190%</td><td>blur 22, sat 1.8–1.6</td><td>blur 26 sat 190 + brightness, moving highlight, 5-layer rim</td><td>blur 22 sat 1.8 + SVG warp + 5 fallback tiers</td><td class="w">Keep current + add directional rim (Refined’s idea, as pure shadow, no extra blur). <em>code-verified</em></td></tr>
+<tr><td><b>Touch response</b></td><td>scale on press</td><td>scale .95 + opacity</td><td>spring scale .94 + pointer highlight</td><td>scale .975, 100 ms</td><td class="w">Keep scale; add fingertip glow (Apple’s “illuminates from within”). Refined highlight needs per-move style writes on every glass node, so I used one delegated listener instead.</td></tr>
+<tr><td><b>Tab thumb move</b></td><td>transform .3s</td><td>basic slide</td><td>.55s spring + squash keyframe</td><td>240 ms slide + fixed 7% stretch</td><td class="w">Refined feel, improved: stretch scales with distance travelled, true damped spring.</td></tr>
+<tr><td><b>Tab bar on scroll</b></td><td>height shrink</td><td>height shrink</td><td>folds to the current tab only, tap to unfold</td><td>height shrink, labels hide</td><td class="w">Refined’s fold. Falls back to height-only when no tab is active (pushed screens).</td></tr>
+<tr><td><b>Holding a control</b></td><td>–</td><td>–</td><td>–</td><td>–</td><td class="w">None had it. From research: thumb lifts into glass while held.</td></tr>
+<tr><td><b>Menu / popover</b></td><td>scale from top</td><td>pop</td><td>.3s spring pop, origin at tap point</td><td>no entrance animation</td><td class="w">Refined, with origin measured from the real anchor. Uses layout size (not painted rect) so placement isn’t shrunk mid-animation.</td></tr>
+<tr><td><b>Header on scroll</b></td><td>glass bar</td><td>collapsing title</td><td>gradient scrim + mask</td><td>glass bar, hairline</td><td class="w">Soft scroll-edge gradient. No mask: your own notes say Android WebView drops mask+sticky+blur layers.</td></tr>
+<tr><td><b>Push / pop</b></td><td>.42s (.2,.9,.25,1)</td><td>.46s ease-out-soft</td><td>.42s push, .36s pop</td><td class="w">240 ms page step on the shared ladder</td><td class="w">Keep current. Faster, matches your motion ladder and tests. Frequent actions shouldn’t be a show (Apple HIG Motion).</td></tr>
+<tr><td><b>Sheet</b></td><td>spring up, blur 40</td><td>.46s ease-out</td><td>.5s with 8% overshoot</td><td class="w">38px, pull-dismiss ≥110pt, 260 ms</td><td class="w">Keep current. Overshoot on a sheet fights the drag-to-dismiss.</td></tr>
+<tr><td><b>Colour / wash</b></td><td>one wash</td><td>per-tab accents (v2)</td><td>one wash</td><td>one wash</td><td class="w">One wash (A, Refined, current agree).</td></tr>
+<tr><td><b>Type</b></td><td>SF Pro, serif for notices</td><td>Bricolage + DM Sans</td><td>SF Pro</td><td>SF-first, serif notices only</td><td class="w">Current.</td></tr>
+<tr><td><b>Tab labels</b></td><td>shown</td><td>shown</td><td>hidden when folded</td><td>shown, hidden when compact</td><td class="w">Keep labels. WhatsApp removed them on iOS, but your four tabs (Pulse, Campus…) are less obvious than WhatsApp’s.</td></tr>
+<tr><td><b>Landing nav</b></td><td>–</td><td>–</td><td>–</td><td>static pill, flat white blur</td><td class="w">New glass material; condenses on scroll; active-section pill glides (Apple: controls shape-shift).</td></tr>
+<tr><td><b>Chat bubbles, reactions, Connect card, welcome, gates</b></td><td>✓</td><td>✓</td><td>✓</td><td>✓ (passes 1–5 already aligned)</td><td class="w">Left as is. Already matched to Refined in your last commits.</td></tr>
+</table></div>
+<div class="note"><b>One pre-existing test failure.</b> <code>test:chat-thread</code> expects a 20px bubble radius, the app now paints <code>22px 22px 8px</code> (tail corner). It isn’t related to this branch. It’s a stale assertion from the last Chats commit; I did not edit tests to hide it.</div>
+</section>
+
+<section id="shipped">
+<h2>4 · What’s in the branch</h2>
+<div class="grid g2">
+<div class="card"><b>App</b>
+<ul class="tick"><li><code>src/styles/liquid.css</code> (new): springs, glow, rim, lift, scroll-edge, menu pop, folded dock.</li>
+<li><code>src/lib/liquidGlass.ts</code> (new): one delegated pointer listener, ~1 KB, no re-renders.</li>
+<li><code>TabBar.tsx</code>: fold-to-current-tab, distance-aware stretch, spring thumb, <code>inert</code> on hidden tabs, tap folded dock to unfold.</li>
+<li><code>AnchoredActions.tsx</code>: menu grows from the tapped control.</li>
+<li><code>ScreenHeader.tsx</code>: soft scroll-edge under the title bar.</li></ul></div>
+<div class="card"><b>Landing page</b>
+<ul class="tick"><li>New <code>.glass</code> / <code>.glass-dark</code> material with directional rim.</li>
+<li>Nav condenses to a capsule on scroll with a spring; sliding active-section pill.</li>
+<li><code>.lg-press</code> spring press on nav buttons; glow on nav and mobile sticky bar.</li>
+<li>Opaque fallbacks: reduced transparency, high contrast, no <code>backdrop-filter</code>.</li></ul></div>
+</div>
+<div class="grid g3" style="margin-top:14px">
+<figure><img class="shot" src="shots/land-scrolled.png" alt="Landing nav over a dark section"><figcaption>Landing: condensed glass nav over the dark hero. Pill is on “Why”.</figcaption></figure>
+<figure><img class="shot" src="shots/land-light.png" alt="Landing nav with active pill"><figcaption>Active-section pill moved to “The app”.</figcaption></figure>
+<figure><img class="shot" src="shots/land-mobile.png" alt="Landing on a phone"><figcaption>390 px wide.</figcaption></figure>
+</div>
+<h3>Checks run</h3>
+<ul class="tick"><li><code>tsc --noEmit</code>, <code>check:perf</code> (no blur outside glass.css), <code>check:targets</code>, <code>check:type</code>, <code>lint:hooks</code>: pass.</li>
+<li><code>test:liquid-glass</code> 8/8, <code>test:phase7</code> 7/7, <code>test:design-guards</code> 5/5, <code>test:palette</code> 17/17, <code>test:launch-scope</code> 13/13.</li>
+<li>Browser (headless Chromium): <code>test:touch-targets</code> 4/4, <code>test:reduced-motion</code> 2/2, <code>test:prototype-alignment</code> 11/11, <code>test:chats-list</code> (menus) see log in the PR notes.</li>
+<li>Production build + bundle budget: first-load JS 140.8 KB of 200; CSS 34.1 KB of 40.</li></ul>
+</section>
+
+<section id="lab">
+<h2>5 · Live lab</h2>
+<p class="lead">This is the same CSS and spring curves as the branch, in a demo phone. Scroll the list down to fold the dock, press and hold the tab bar, switch tabs, open the menu, flip the accessibility switches.</p>
+<div class="lab rim edge" id="lab">
+<div class="phone" id="ph">
+<div class="wash"></div>
+<div class="bar" id="bar">Pulse</div>
+<button class="glass topbtn" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+<div class="menu glass" id="menu"><button>Mark all read</button><button>Pin to top</button><button>Mute 8 hours</button></div>
+<div class="scroller" id="sc"><h4 id="ttl">Pulse</h4><div id="rows"></div></div>
+<nav class="glass dock" id="dock" aria-label="Demo tabs"><span class="thumb" id="thumb"><i id="thumbI"></i></span><span class="glow" id="glow"></span></nav>
+<button class="glass fab" aria-label="Create" id="fab" style="color:#fff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div class="ctl">
+<label><input type="checkbox" id="cDark"><span>Dark mode<small>Rim and glow retune; glass flips tone.</small></span></label>
+<label><input type="checkbox" id="cRim" checked><span>Directional specular rim<small>Key light top-left, soft bounce bottom-right.</small></span></label>
+<label><input type="checkbox" id="cGlow" checked><span>Fingertip illumination<small>Press and drag across the dock.</small></span></label>
+<label><input type="checkbox" id="cEdge" checked><span>Scroll-edge fade<small>Header dissolves content, no hairline.</small></span></label>
+<label><input type="checkbox" id="cRT"><span>Reduce transparency<small>Opaque surfaces, no blur, no glow.</small></span></label>
+<div class="curve"><b style="font-size:14px">Curves</b><small style="display:block;color:#5a625b;margin-bottom:6px">Green: the new damped spring (≈8% overshoot). Grey: the old ease-out. Gold: soft spring for menus.</small>
+<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Spring curves"><path d="M10 100H290" stroke="#ddd"/><path d="M10 28H290" stroke="#eee" stroke-dasharray="3 4"/><path id="pOld" fill="none" stroke="#999" stroke-width="2"/><path id="pSoft" fill="none" stroke="#f6b91a" stroke-width="2.2"/><path id="pSpring" fill="none" stroke="#0a7a4f" stroke-width="2.6"/></svg></div>
+</div>
+</div>
+</section>
+
+<section id="next">
+<h2>6 · What I didn’t do, and what I’d do next</h2>
+<ul class="tick todo">
+<li><b>Sheets become opaque at full height</b> (Apple: glass recedes as the sheet deepens). Needs the <code>GlassSheet</code> drag state; I held back because a sheet test file pins its drag logic.</li>
+<li><b>Drag-to-scrub across the dock</b> (iOS 26 lets you slide a finger across tabs). Pointer-capture conflicts with edge-back, so it needs a device pass.</li>
+<li><b>Adaptive light/dark flip</b> of the dock by what’s underneath. Needs luminance sampling; costs a layer per frame on low-end Android.</li>
+<li><b>Physical-device review</b> on one iPhone (Safari) and one low-RAM Android. Everything here is verified in headless Chromium plus repo guards only.</li>
+<li><b>Fix the stale bubble-radius assertion</b> in <code>chat-thread-browser.test.mjs</code> (20px vs 22 22 8).</li>
+<li>Landing: the iPhone mock-ups inside the page are images of the old chrome; re-shoot them from the new dock.</li>
+</ul>
+<h3>About your keys</h3>
+<p>I only needed the GitHub token (clone + push the branch). I didn’t use or store the Supabase, Vercel, Cloudflare, Backblaze or Brevo keys, because this was design-only and nothing here touches them. Since the keys were pasted in a chat, rotate all of them anyway, including the GitHub one.</p>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://developer.apple.com/videos/play/wwdc2025/219/">WWDC25 · Meet Liquid Glass (219)</a></li>
+<li><a href="https://developer.apple.com/videos/play/wwdc2025/356/">WWDC25 · Get to know the new design system (356)</a></li>
+<li><a href="https://developer.apple.com/videos/play/wwdc2025/310/">WWDC25 · Build an AppKit app with the new design (310)</a></li>
+<li><a href="https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/">Apple Newsroom · new software design</a></li>
+<li><a href="https://developer.apple.com/design/human-interface-guidelines/materials">HIG · Materials</a> · <a href="https://developer.apple.com/design/human-interface-guidelines/motion">HIG · Motion</a></li>
+<li>WABetaInfo (WhatsApp iOS Liquid Glass rollouts, tab bar), Digital Trends, PiunikaWeb (Instagram), 9to5Mac / Neowin (Telegram), MacRumors (Apple gallery, Messages), liquidglassradar.com (adoption tracker), Ryan Wesley “iOS 26 tab bar” essay.</li>
+<li>Repo: <code>docs/ios-design-research.md</code>, <code>design-final-alignment.md</code>, <code>prototype-fidelity-plan.md</code>, <code>design/redesign-*.md</code>, <code>interface-tour.pdf</code>, the two zips in <code>Temp</code>.</li>
+</ul>
+</section>
+</main>
+<footer>Generated for the <code>design/liquid-glass-pass</code> branch. All demo curves and glass values above are the ones in <code>src/styles/liquid.css</code>.</footer>
+
+<script>
+const $=id=>document.getElementById(id),ph=$('ph'),lab=$('lab'),dock=$('dock'),thumb=$('thumb'),thumbI=$('thumbI'),sc=$('sc');
+const tabs=[['Pulse','M3 12h4l3-8 4 16 3-8h4'],['Chats','M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'],['Campus','M3 9l9-5 9 5-9 5-9-5zM7 12v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5'],['Explore','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5 5-2z']];
+const names=['Amina Yusuf','CSC 300 · Class','Dept. Notices','Musa Abubakar','Hostel B · Block 2','MTH 301 study','Zainab Ali','Library desk','Campus radar','Fatima Bello','Registration help','Class of 2024'];
+const cols=['#0a7a4f','#c2185b','#2b5bd7','#a35a0a','#6d28d9','#16758f'];
+$('rows').innerHTML=names.map((n,i)=>`<div class="row"><div class="av" style="background:${cols[i%6]}">${n[0]}</div><div><b>${n}</b><small>Last message preview goes here…</small></div></div>`).join('');
+let cur=0,min=false,fold=false,prev=0;
+dock.insertAdjacentHTML('beforeend',tabs.map((t,i)=>`<button data-i="${i}" ${i==0?'aria-current="page"':''} aria-label="${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${t[1]}"/></svg><span>${t[0]}</span></button>`).join(''));
+const btns=[...dock.querySelectorAll('button')];
+function layout(){const w=ph.clientWidth-100-10;thumb.style.width=fold?'58px':w/4+'px';thumb.style.transform=`translateX(${fold?0:cur*w/4}px)`}
+function setTab(i){if(i===cur)return;const d=Math.abs(i-cur);cur=i;btns.forEach((b,k)=>k===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));thumbI.classList.remove('pop');void thumbI.offsetWidth;thumbI.style.setProperty('--d',d);thumbI.classList.add('pop');$('ttl').textContent=tabs[i][0];$('bar').textContent=tabs[i][0];layout()}
+btns.forEach(b=>b.addEventListener('click',e=>{if(fold){return}setTab(+b.dataset.i)}));
+dock.addEventListener('click',()=>{if(fold){fold=false;min=false;apply()}});
+function apply(){dock.classList.toggle('min',min);dock.classList.toggle('fold',fold);$('fab').classList.toggle('min',min);requestAnimationFrame(layout);setTimeout(layout,60)}
+let last=0;sc.addEventListener('scroll',()=>{const y=sc.scrollTop;$('bar').classList.toggle('on',y>40);const d=y-last;if(Math.abs(d)>6){const m=y>90&&d>0;if(m!==min){min=m;fold=m;apply()}last=y}else if(y<=90&&min){min=false;fold=false;apply()}},{passive:true});
+// glow + lift
+const glow=$('glow');
+function aim(e){const r=dock.getBoundingClientRect();glow.style.setProperty('--x',e.clientX-r.left+'px');glow.style.setProperty('--y',e.clientY-r.top+'px')}
+dock.addEventListener('pointerdown',e=>{aim(e);glow.classList.add('on');if(e.target.closest('button[aria-current=page]'))dock.classList.add('lift')});
+dock.addEventListener('pointermove',e=>{if(glow.classList.contains('on'))aim(e)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>dock.addEventListener(t,()=>{glow.classList.remove('on');dock.classList.remove('lift')}));
+// menu
+const menu=$('menu');$('menuBtn').addEventListener('click',e=>{e.stopPropagation();const was=menu.classList.contains('show');menu.classList.remove('show');if(!was){void menu.offsetWidth;menu.classList.add('show')}});
+document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.classList.remove('show')});
+menu.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>menu.classList.remove('show')));
+// toggles
+$('cDark').onchange=e=>ph.classList.toggle('dark',e.target.checked);
+$('cRim').onchange=e=>lab.classList.toggle('rim',e.target.checked);
+$('cGlow').onchange=e=>lab.classList.toggle('noglow',!e.target.checked);
+$('cEdge').onchange=e=>lab.classList.toggle('edge',e.target.checked);
+$('cRT').onchange=e=>{lab.classList.toggle('ro',e.target.checked);ph.classList.toggle('ro',e.target.checked)};
+layout();addEventListener('resize',layout);
+// curves
+function path(f,id){let d='';for(let i=0;i<=100;i++){const t=i/100;const y=f(t);d+=(i?'L':'M')+(10+t*280).toFixed(1)+' '+(100-y*72).toFixed(1)}$(id).setAttribute('d',d)}
+function spring(z,hz,T){const w=2*Math.PI*hz,wd=w*Math.sqrt(1-z*z);return t=>{t*=T;return 1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t))}}
+path(spring(.62,1.9,.95),'pSpring');path(spring(.82,2.2,.8),'pSoft');
+path(t=>{let x=t;for(let i=0;i<24;i++){const bx=3*(1-x)*(1-x)*x*.22+3*(1-x)*x*x*.36+x*x*x;if(bx<t)x+=.5/2**i;else x-=.5/2**i}return 3*(1-x)*(1-x)*x*1+3*(1-x)*x*x*1+x*x*x},'pOld');
+// active nav
+const secs=[...document.querySelectorAll('main section')],links=[...document.querySelectorAll('header.top nav a')];
+new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'}).observe&&secs.forEach(s=>new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'}).observe(s));
+</script>
+</body>
+</html>
