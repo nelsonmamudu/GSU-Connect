@@ -85,7 +85,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         <div
           role="tablist"
           aria-label="Explore sections"
-          className="relative flex h-11 rounded-[14px] bg-fill p-[3px]"
+          className="relative flex h-10 rounded-[14px] bg-fill p-[3px]"
         >
           <span
             aria-hidden="true"
@@ -113,7 +113,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   haptic('selection');
                   setSegment(item.key);
                 }}
-                className={`relative z-10 grid min-h-[44px] min-w-0 flex-1 place-items-center whitespace-nowrap px-2 text-[14px] font-semibold transition-colors ${active ? 'text-ink' : 'text-ink-2'}`}
+                className={`hit-44 relative z-10 grid h-full min-h-0 min-w-0 flex-1 place-items-center whitespace-nowrap px-2 text-[14px] font-semibold transition-colors ${active ? 'text-ink' : 'text-ink-2'}`}
               >
                 {item.label}
               </button>

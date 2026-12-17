@@ -672,8 +672,10 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                 haptic('light');
                 chip.pick();
               }}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-[15px] text-[15px] font-semibold transition-colors ${
-                chip.active ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'
+              className={`shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-[15px] font-semibold transition-colors ${
+                isZipExplore
+                  ? `hit-44 inline-flex h-9 min-h-9 px-[15px] ${chip.active ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'}`
+                  : `inline-flex min-h-[44px] px-[15px] ${chip.active ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'}`
               }`}
             >
               {chip.label}
@@ -784,14 +786,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   className="min-h-[44px] min-w-0 flex-1 py-0.5 text-left"
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className={`min-w-0 leading-tight text-ink ${isZipExplore ? 'block truncate whitespace-nowrap text-[16px] font-semibold' : isPartners ? 'text-[16px] font-semibold' : 'text-[17px] font-semibold'}`}>
+                    <span className={`min-w-0 leading-tight text-ink ${isZipExplore ? 'block truncate whitespace-nowrap text-[17px] font-semibold' : isPartners ? 'text-[16px] font-semibold' : 'text-[17px] font-semibold'}`}>
                       {person.fullName}
                     </span>
                     {isPartners && (
                       <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
                     )}
                   </span>
-                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[12px] leading-[1.3]' : isPartners ? 'break-words text-[14px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
+                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'break-words text-[14px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
                       ? `${(personCourses.length ? personCourses.slice(0, 2) : [person.department || 'GSU']).join(' · ')} · ${person.studySpot || 'Study spot not shared'}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
@@ -811,8 +813,8 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   aria-label={`${isZipExplore ? 'Connect with' : segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
                   title={`${isZipExplore ? 'Connect with' : 'Message'} ${person.fullName}`}
                   data-dir-message="true"
-                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold disabled:opacity-60 ${
-                    isZipExplore ? 'w-[86px] px-2 bg-tint-bg text-tint-text' : isPartners ? 'col-start-2 justify-self-start bg-brand-soft px-3.5 text-brand-ink' : 'bg-tint-bg px-3.5 text-tint-text'
+                  className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold disabled:opacity-60 ${
+                    isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? 'min-h-[44px] col-start-2 justify-self-start bg-brand-soft px-3.5 text-[14px] text-brand-ink' : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
                   }`}
                 >
                   {!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
