@@ -334,11 +334,9 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         confessions={confessions}
         chats={chats}
         onOpenPost={p.onOpenPost}
-        onComposePost={p.onComposePost}
         onAddMoment={p.onAddMoment}
         onOpenStudyPartners={p.onOpenStudyPartners}
         engagementData={p.engagementData}
-        leaderboard={p.leaderboard ?? undefined}
         filesSharedCount={
           resources.filter((r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved')
             .length

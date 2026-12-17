@@ -152,7 +152,9 @@ test('Explore uses its zip layout, preserves directory actions, and gates deferr
 
 test('Settings exposes a Language push with Hausa marked Coming soon and not selectable yet', () => {
   const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
-  assert.match(settings, /onNavigate\('settings\/language'\)/);
+  const appRows = settings.match(/const appRows = \[([\s\S]*?)\] as const;/)?.[1] ?? '';
+  assert.match(appRows, /title: 'Language'[^}]*destination: 'settings\/language'/);
+  assert.match(settings, /onNavigate\(row\.destination\)/);
   assert.match(settings, /page === 'language'/);
   assert.match(settings, /Hausa/);
   assert.match(settings, /Coming soon/);

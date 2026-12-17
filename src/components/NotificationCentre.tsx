@@ -1,7 +1,7 @@
-import { matchesNotificationFilter, notificationGroup, notificationTimeLabel, storedNotificationFilter, type NotificationFilter } from '../lib/notificationPresentation';
+import { notificationGroup, notificationTimeLabel } from '../lib/notificationPresentation';
 import { parseNotificationLink } from '../lib/deepLink';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, BellRing, CheckCheck, Megaphone, MessageSquare, Shield } from 'lucide-react';
+import { Bell, BellRing, Megaphone, MessageSquare, Shield } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   fetchNotifications,
@@ -14,26 +14,21 @@ import { haptic } from '../lib/haptics';
 import type { AppUser } from '../types';
 import { SkeletonRows } from './ui/DataState';
 import { StateBlock } from './ui/StateBlock';
-import { IconTile, type IconTileTone } from './ui/IconTile';
-import { Button } from './ui/Button';
 import { focusRing } from './ui/styles';
 import { topModal } from '../lib/dialogFocus';
-import { GlassSegmented } from './ui/Glass';
 import { ScreenHeader } from './shell/ScreenHeader';
 
 const KIND_META: Record<
   AppNotification['kind'],
-  { icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>; tone: IconTileTone }
+  { icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>; color: string }
 > = {
-  notice: { icon: Megaphone, tone: 'orange' },
-  chat: { icon: MessageSquare, tone: 'green' },
-  moderation: { icon: Shield, tone: 'gold' },
-  system: { icon: Bell, tone: 'blue' },
+  notice: { icon: Megaphone, color: '#ff9f0a' },
+  chat: { icon: MessageSquare, color: '#0a7a4f' },
+  moderation: { icon: Shield, color: '#af52de' },
+  system: { icon: Bell, color: '#0a84ff' },
 };
 
-const FILTERS: {id: NotificationFilter; label: string}[] = [
-  {id:'all', label:'All'}, {id:'mentions',label:'Mentions'}, {id:'notices',label:'Notices'},
-];
+
 
 /**
  * Owns the inbox data + realtime unread count. Exactly one consumer is mounted
@@ -226,12 +221,6 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
 }) => {
   const { items, unread, loading, error, readBusy, actionNotice, retry, openItem, markAll } =
     useNotifications(user.uid, onOpenLink);
-  const [filter, setFilter] = useState<NotificationFilter>(() => storedNotificationFilter(user.uid));
-  const filtered = items.filter(item => matchesNotificationFilter(item, filter));
-  const chooseFilter = (next: NotificationFilter) => {
-    setFilter(next);
-    try { sessionStorage.setItem(`gsu_notification_filter_${user.uid}`, next); } catch { /* In-memory selection remains usable. */ }
-  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -248,36 +237,31 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
     <>
       <ScreenHeader
         title="Notifications"
-        subtitle={unread > 0 ? `${unread} unread` : 'You’re all caught up'}
         user={user}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onBack}
         backLabel="Back"
         actions={
-          <Button
-              size="sm"
-              variant="secondary"
-              disabled={readBusy || loading || unread === 0}
-              onClick={() => void markAll()}
-              className="gap-1.5 px-3.5 text-[13px]"
-            >
-              <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              Mark all read
-            </Button>
+          <button
+            type="button"
+            aria-label="Mark all read"
+            disabled={readBusy || loading || unread === 0}
+            onClick={() => {
+              haptic('light');
+              void markAll();
+            }}
+            className="glass gx-press inline-flex h-11 min-h-[44px] items-center justify-center rounded-[22px] px-3.5 text-[13px] font-semibold text-brand disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Mark all read
+          </button>
         }
       />
       <div className="mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12">
         {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
 
-        {!loading && !error && (
-          <GlassSegmented label="Filter notifications" value={filter}
-            items={FILTERS.map(f => ({key:f.id,label:f.label}))}
-            onChange={chooseFilter} className="mb-[14px]" />
-        )}
-
         {loading ? (
-          <SkeletonRows label="Loading notifications…" rows={4} className="-mx-4" />
+          <SkeletonRows label="Loading notifications…" rows={5} className="-mx-4" />
         ) : error ? (
           <StateBlock
             kind="error"
@@ -289,66 +273,59 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
         ) : items.length === 0 ? (
           <StateBlock
             icon={Bell}
-            title="No notifications yet"
-            body="When classmates and lecturers reach out, you’ll see it here."
-          />
-        ) : filtered.length === 0 ? (
-          <StateBlock
-            icon={Bell}
-            title="Nothing here"
-            body="Mentions and notices will show up here."
+            title="You're all caught up"
+            body="New notices, replies and reminders will show here."
           />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {(['Today', 'Earlier'] as const).map((group) => {
-              const grouped = filtered.filter(item => notificationGroup(item.createdAt) === group);
+              const grouped = items.filter(item => notificationGroup(item.createdAt) === group);
               if (grouped.length === 0) return null;
               return (
                 <section key={group} aria-label={`${group} notifications`}>
-                  <h2 className="mb-2 px-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
-                    {group}
-                  </h2>
-                  <ul className="gx-list-group">
+                  <div className="sect mb-2 mt-1 px-1"><h2>{group}</h2></div>
+                  <div className="gx-list-group grp">
                     {grouped.map((item) => {
                       const meta = KIND_META[item.kind] ?? KIND_META.system;
                       const isUnread = !item.readAt;
                       return (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            disabled={readBusy}
-                            onClick={() => {
-                              haptic('light');
-                              void openItem(item);
-                            }}
-                            className={`gx-list-row cursor-pointer items-center disabled:opacity-60 ${focusRing}`}
-                            style={{ '--row-sep-left': '72px' } as React.CSSProperties}
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={readBusy}
+                          onClick={() => {
+                            haptic('light');
+                            void openItem(item);
+                          }}
+                          className={`gx-list-row gx-press min-h-[52px] items-start text-left disabled:opacity-60 ${focusRing}`}
+                          style={{ '--row-sep-left': '68px' } as React.CSSProperties}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-white"
+                            style={{ backgroundColor: meta.color }}
                           >
-                            <IconTile icon={meta.icon} tone={meta.tone} size="lg" />
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[15px] font-semibold leading-[1.25] text-ink">{item.title}</span>
-                              {item.body && (
-                                <span className="mt-0.5 block text-[13px] leading-snug text-ink-2">
-                                  {item.body}
-                                </span>
-                              )}
+                            <meta.icon className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className={`t-sub block ${isUnread ? 'font-semibold' : 'font-medium'} text-ink`}>
+                              {item.title}
                             </span>
-                            <span className="flex shrink-0 flex-col items-end gap-1.5">
-                              <span className="text-[12px] tabular-nums text-ink-2">{notificationTimeLabel(item.createdAt)}</span>
-                              {isUnread && <span aria-label="Unread" className="h-[9px] w-[9px] rounded-full bg-brand-fill" />}
-                            </span>
-                          </button>
-                        </li>
+                            {item.body && <span className="l2 t-foot line-clamp-2 break-words text-ink-2">{item.body}</span>}
+                          </span>
+                          <span className="flex shrink-0 flex-col items-end gap-1.5">
+                            <span className="l3 t-cap whitespace-nowrap text-ink-3">{notificationTimeLabel(item.createdAt)}</span>
+                            {isUnread && <span aria-label="Unread" className="h-[9px] w-[9px] rounded-full" style={{ backgroundColor: 'var(--tint2)' }} />}
+                          </span>
+                        </button>
                       );
                     })}
-                  </ul>
+                  </div>
                 </section>
               );
             })}
           </div>
         )}
-        {filter === 'mentions' && !loading && !error && <p className="mt-4 text-[13px] leading-snug text-ink-2">Message and post activity. Tagged mentions are not separately identified.</p>}
-        {items.length >= 30 && <p className="mt-4 text-[13px] text-ink-2">Showing the latest 30 notifications. Older notifications are not loaded.</p>}
       </div>
     </>
   );

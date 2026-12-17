@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 /**
  * Locked product invariant (docs/product-invariants.md §1):
  * the rotating connect card must never be removed or flattened in a redesign.
- * It lives behind Profile -> My card in the "My connect card" sheet, rotates in
- * 3D between front and back, honours reduced motion, and stays shareable.
+ * It opens from the member card and "Open connect card" action, rotates in 3D
+ * between front and back, honours reduced motion, and stays shareable.
  */
 
 const profile = readFileSync(new URL('../src/components/ProfileView.tsx', import.meta.url), 'utf8');
@@ -14,11 +14,15 @@ const card = readFileSync(new URL('../src/components/ConnectCard.tsx', import.me
 const invariantsDoc = readFileSync(new URL('../docs/product-invariants.md', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
-test('Profile inline Member card hero and My card open the 3D My connect card sheet', () => {
+test('Profile member card and Open connect card action open the 3D sheet', () => {
   assert.match(profile, /import \{ RotatingConnectCard \} from '\.\/ConnectCard';/);
   assert.match(profile, /setProfileSheet\('card'\)/);
-  assert.match(profile, /action="My card"/);
-  assert.match(profile, /aria-label="Open My connect card"/);
+  assert.doesNotMatch(profile, /action="My card"/);
+  assert.match(profile, /Open connect card/);
+  const memberCard = profile.indexOf('aria-label="Member card"');
+  const openCardAction = profile.indexOf('Open connect card', memberCard);
+  const stats = profile.indexOf('aria-label="Profile statistics"');
+  assert.ok(memberCard >= 0 && openCardAction > memberCard && stats > openCardAction);
   assert.match(profile, /open=\{profileSheet === 'card'\}/);
   assert.match(profile, /title="My connect card"/);
   assert.match(profile, /<RotatingConnectCard/);
