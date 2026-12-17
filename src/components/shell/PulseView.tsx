@@ -60,17 +60,13 @@ interface PulseViewProps {
   onOpenPost?: (postId: string) => void;
   /** Keeps the feed's own post list in sync after a like. */
   onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
-  /** Final §7.1: RSVP on an inline campus event toggles Going in Calendar. */
+  /** RSVP on an inline campus event toggles Going in Calendar. */
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
   replyCounts?: Record<string, number>;
   onReplyCountsChange?: (patch: Record<string, number>) => void;
 }
 
-/**
- * Pulse (Final Blueprint §7.1): Moments rail → For you / My dept / Whispers →
- * composer row → full-bleed feed (pinned Official notice, signed posts, polls,
- * inline event RSVP) in one centred ≤720pt column on every viewport (§4.4).
- */
+/** Pulse feed: stories, audience segments, composer, and the live campus stream. */
 export const PulseView: React.FC<PulseViewProps> = ({
   currentUser,
   chats,
@@ -276,12 +272,14 @@ export const PulseView: React.FC<PulseViewProps> = ({
         </button>
       )}
 
-      <MomentsStrip
-        currentUserId={currentUser.uid}
-        currentUser={currentUser}
-        addNonce={momentAddNonce}
-        hideHeader
-      />
+      {segment !== 'whispers' && (
+        <MomentsStrip
+          currentUserId={currentUser.uid}
+          currentUser={currentUser}
+          addNonce={momentAddNonce}
+          hideHeader
+        />
+      )}
 
       <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
         <GlassSegmented
@@ -373,8 +371,6 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
     aria-label="Pinned official notice"
     className="rounded-[24px] p-4"
     style={{
-      // Final §7.1 / prototype: a white card with only the green tint fading in
-      // from the top, plus a 1px green hairline — never a fully green card.
       background: 'linear-gradient(180deg, var(--tint-bg), transparent 160%), var(--surface)',
       boxShadow: 'inset 0 0 0 1px rgba(10, 122, 79, 0.22)',
     }}
@@ -470,8 +466,7 @@ const EventSlot: React.FC<{
 
   return (
     <article className="rounded-[18px] bg-surface p-3 shadow-[inset_0_0_0_0.5px_var(--line)]">
-      {/* Final §7.1 / prototype: green date tile, then title, when · where and
-          the going count, with the RSVP pill at the trailing edge. */}
+      {/* Calendar event card with the live RSVP action. */}
       <div className="flex items-center gap-3">
         <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] bg-[linear-gradient(160deg,var(--tint-2),var(--brand-deep))] text-white">
           <span className="text-[11px] font-bold uppercase leading-none opacity-80">{month}</span>
@@ -490,9 +485,7 @@ const EventSlot: React.FC<{
             <span className="w-full truncate text-[12px] text-ink-2">
               {[formatTime12(event.startTime), event.venue].filter(Boolean).join(' · ')}
             </span>
-            {/* The prototype prints a fixed "N going" count. This app has no
-                attendance count for feed events, so it shows the real
-                department line instead of an invented number. */}
+            {/* Show real calendar context; attendance totals are not available. */}
             <span className="w-full truncate text-[12px] text-ink-2">
               {going ? "You're going · Campus calendar" : event.department ? `${event.department} · Campus calendar` : 'Campus calendar'}
             </span>

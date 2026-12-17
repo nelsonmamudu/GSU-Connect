@@ -117,7 +117,7 @@ interface ConfessionsViewProps {
   } | null;
   /**
    * Pulse room (§07): 'named' shows signed campus posts/polls, 'anonymous'
-   * shows the Whispers room, 'all' shows the prototype's mixed For you feed.
+   * shows the Whispers room, and 'all' shows the mixed For you feed.
    */
   room?: 'all' | 'named' | 'anonymous';
   /** Exact server-stamped author_department === currentUser.department (My dept). */
@@ -261,7 +261,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [category, setCategory] = useState<ConfessionCategory>('Confession');
   const [text, setText] = useState('');
   const [postAs, setPostAs] = useState<'anonymous' | 'named'>('anonymous');
-  /** Prototype composer chips: who the post is addressed to. Persisted. */
+  /** Composer audience chips; the selection is persisted on the post. */
   const [audience, setAudience] = useState<PostAudience>('everyone');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -1057,7 +1057,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-whisper={post.id}
-          className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[22px] bg-[linear-gradient(160deg,#1c2220,#101412)] p-4 text-white`}
+          className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[26px] bg-[radial-gradient(120%_90%_at_20%_0%,#3a2a66,#14101f_70%)] px-5 pb-[14px] pt-[22px] text-[#f3eeff] shadow-[0_12px_30px_rgba(40,20,90,0.3)]`}
         >
           <span
             aria-hidden="true"
@@ -1125,7 +1125,6 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       );
     }
 
-    // Final §7.1 Pulse signed post: full-bleed surface row separated by hairlines.
     if (hideScopeSwitcher && !isAnonymous && room !== 'anonymous') {
       return (
         <article
@@ -1150,8 +1149,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
                     {post.category}
                   </span>
                 )}
-                {/* Final §7.1 / prototype: the time sits at the trailing edge of
-                    the name row; the dept · level line stays below it. */}
+
                 <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
                   {formatShortTime(post.createdAt)}
                 </span>
@@ -1600,18 +1598,18 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     <div className="space-y-3">
       {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
-      {/* Final §7.1 `.compose` row under the segment for both Pulse & Whispers. */}
+      {/* Zip Pulse composer row: avatar, campus prompt, and media shortcut in a full-width surface row. */}
       {viewMode === 'feed' && (
-        <div className="flex min-h-[58px] w-full items-center gap-1 rounded-full bg-surface px-1.5 py-1 ring-[0.5px] ring-line">
+        <div className="flex min-h-[60px] w-full items-center gap-3 border-y-[0.5px] border-line bg-surface px-4 py-2.5">
           <button type="button" aria-label={onOpenOwnProfile ? "Open your profile" : "Open composer"} onClick={onOpenOwnProfile ?? openComposer} className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[34px] !w-[34px]" />
+            <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[38px] !w-[38px]" />
           </button>
-          <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full text-left">
-            <span className="min-w-0 flex-1 break-words text-[16px] [line-height:normal] text-ink-2">
+          <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left">
+            <span className="min-w-0 flex-1 truncate text-[15px] text-ink-2">
               {room === 'anonymous' ? 'Say something anonymously…' : "What's happening on campus?"}
             </span>
-            <span className="mr-1 inline-flex h-[32px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[13px] font-semibold text-on-brand">
-              Post
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brand" aria-hidden="true">
+              <ImagePlus className="h-5 w-5" />
             </span>
           </button>
         </div>
@@ -1887,7 +1885,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         </div>
       )}
 
-      {/* Composer sheet — Final §7.16: [Submit][X] header, author/banner, live counter, chips, Photo · Poll */}
+      {/* Composer sheet for signed posts and anonymous whispers. */}
       <GlassSheet
         open={createOpen}
         onClose={() => !submitting && setCreateOpen(false)}
@@ -1955,9 +1953,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             </div>
           )}
 
-          {/* Prototype composer: the audience is a choice, not a sentence. The
-              copy above already promised what would happen; these chips let the
-              student actually decide it, and the choice is stored on the post. */}
+          {/* Persist the selected audience as part of the signed post. */}
           {postAs === 'named' && (
             <div role="group" aria-label="Post audience" className="mt-3 flex flex-wrap gap-2">
               {(
