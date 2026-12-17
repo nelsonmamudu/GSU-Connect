@@ -20,6 +20,7 @@ import { SkeletonRows } from '../ui/DataState';
 import { ProfileView } from '../ProfileView';
 import { SettingsView, type SettingsViewProps, type ThemePreference } from '../SettingsView';
 import { ReviewView } from '../ReviewView';
+import { PersonProfileScreen } from '../PersonProfileScreen';
 
 const LazyAnnouncementsView = lazyChunk(() =>
   import('../AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
@@ -109,6 +110,7 @@ export interface PushedRoutesProps {
   canReview: boolean;
   canAccessAdmin: boolean;
   activePostId: string | null;
+  activePerson: AppUser | null;
   postReplyCounts: Record<string, number>;
   presenceNowMs: number;
   onlineUserIds: Set<string>;
@@ -130,6 +132,7 @@ export interface PushedRoutesProps {
   onComposeNotice: () => void;
   onOpenAdminPanel?: () => void;
   onStartDm: (chatId: string) => void;
+  onOpenPerson: (uid: string) => void;
   onGroupCreated: (chatId: string) => void;
   frozen?: boolean;
   onJumpToMessage: (chatId: string, messageId: string) => void;
@@ -270,6 +273,24 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     );
   }
 
+  if (activeTab === 'person' && !p.activePerson) {
+    return <Fallback label="Loading member profile…" />;
+  }
+
+  if (activeTab === 'person' && p.activePerson) {
+    return (
+      <PersonProfileScreen
+        key={p.activePerson.uid}
+        currentUser={currentUser}
+        person={p.activePerson}
+        posts={confessions}
+        nowMs={p.presenceNowMs}
+        onOpenPost={p.onOpenPost}
+        onOpenChat={p.onStartDm}
+      />
+    );
+  }
+
   if (activeTab === 'post' && p.activePostId) {
     return (
       <React.Suspense fallback={<Fallback label="Loading post…" />}>
@@ -305,6 +326,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           onOpenLibrary={p.onOpenLibrary}
           onStartDm={p.onStartDm}
           onOpenChat={p.onStartDm}
+          onOpenPerson={p.onOpenPerson}
         />
       </React.Suspense>
     );

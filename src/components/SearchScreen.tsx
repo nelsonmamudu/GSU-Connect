@@ -7,6 +7,7 @@ import {
   Megaphone,
   MessageCircle,
   Search,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import {
@@ -76,6 +77,7 @@ interface SearchScreenProps {
   onStartDm: (chatId: string) => void;
   /** Open an existing chat row. Falls back to the DM opener when absent. */
   onOpenChat?: (chatId: string) => void;
+  onOpenPerson?: (uid: string) => void;
 }
 
 /** Final §7.13 pushed Search: one field across People, Notices, Posts and Library. */
@@ -96,6 +98,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   onOpenLibrary,
   onStartDm,
   onOpenChat,
+  onOpenPerson,
 }) => {
   const [query, setRawQuery] = useState(initialQuery.slice(0, 200));
   const setQuery = (value: string) => {
@@ -113,7 +116,11 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const liveRef = useRef(true);
   const selectionRef = useRef(0);
-  const selectUser = (user: AppUser | null) => { selectionRef.current += 1; setSelectedUser(user); };
+  const selectUser = (user: AppUser | null) => {
+    selectionRef.current += 1;
+    if (user && onOpenPerson) { setSelectedUser(null); onOpenPerson(user.uid); return; }
+    setSelectedUser(user);
+  };
   useEffect(() => { liveRef.current = true; return () => { liveRef.current = false; selectionRef.current += 1; }; }, []);
 
   useEffect(() => {
@@ -265,7 +272,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                 maxLength={200}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, post or course"
+                placeholder="Search people, notices, files, posts"
                 aria-label="Search campus"
                 onKeyDown={(e) => {
                   // Recents should reflect what a student actually looked for,
@@ -366,7 +373,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                     onClick={() => setQuery(term)}
                     className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink-2 ring-1 ring-line"
                   >
-                    <span aria-hidden="true" className="text-brand">↗</span>
+                    <TrendingUp className="h-[15px] w-[15px] shrink-0 text-brand" aria-hidden="true" />
                     {term}
                   </button>
                 ))}

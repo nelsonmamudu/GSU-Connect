@@ -250,7 +250,7 @@ export const GroupInfoDrawer: React.FC<GroupInfoDrawerProps> = ({
             className={`${page ? '' : 'mx-auto'} grid h-[84px] w-[84px] place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-deep))] text-[28px] font-bold tracking-[-0.02em] text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.4)]`}
             aria-hidden="true"
           >
-            {/* Prototype: a green gradient squircle with the room's initials. */}
+            {/* Room identity tile uses initials when no uploaded group artwork exists. */}
             {displayTitle.split(/\s+/).filter((w) => /^[a-z]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'G'}
           </span>}
           <h3 className="mt-3 break-words text-[22px] font-bold leading-tight text-ink">

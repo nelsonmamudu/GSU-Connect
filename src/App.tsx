@@ -327,9 +327,11 @@ function MainApp() {
   const [createOpen, setCreateOpen] = useState(false);
   const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [activePerson, setActivePerson] = useState<AppUser | null>(null);
+  const [personReturnTab, setPersonReturnTab] = useState<AppTab>('chats');
   const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
   const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
-  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved'>('pulse');
+  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person'>('pulse');
   const [chatSettingsEntry, setChatSettingsEntry] = useState<{uid: string; chatId: string; page: 'settings/saved' | 'settings/privacy'} | null>(null);
   useEffect(() => { if (activeTab === 'chats') setChatSettingsEntry(null); }, [activeTab]);
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
@@ -812,13 +814,26 @@ function MainApp() {
     if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(null, '', next);
   }, []);
 
-  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' = 'pulse') => {
+  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' | 'person' = 'pulse') => {
     haptic('light');
     setAdminPanelOpen(false);
     setActivePostId(postId);
     setPostReturnTab(from);
     setActiveTab('post');
   }, []);
+
+  const openPerson = useCallback((personUid: string) => {
+    const candidate = approvedUsers.find((user) => user.uid === personUid);
+    if (candidate) setActivePerson(candidate as AppUser);
+    else setActivePerson(null);
+    setPersonReturnTab(activeTab);
+    setActiveTab('person');
+    if (!candidate) {
+      void import('./services/supabaseService').then(({ fetchProfileById }) => fetchProfileById(personUid))
+        .then((user) => { if (user) setActivePerson(user); })
+        .catch(() => undefined);
+    }
+  }, [approvedUsers, activeTab]);
 
   const openSearch = useCallback(() => {
     setSearchDraft({uid:actionAccountRef.current ?? '',query:''});
@@ -874,7 +889,7 @@ function MainApp() {
       } else {
         const patch = stepShellBack({
           createOpen:false,drawerOpen:false,adminOpen:false,activeChatId,activeTab,
-          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,
+          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,personReturnTab,
         });
         if (patch?.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
         if (patch?.activeTab !== undefined) setActiveTab(patch.activeTab);
@@ -1562,6 +1577,7 @@ function MainApp() {
     postReturnTab,
     noticeReturnTab,
     pushReturnTab,
+    personReturnTab,
     chatSettingsReturn: chatSettingsOwned,
     chatReturnTab: notificationChatEntry?.uid === uid && notificationChatEntry?.chatId === activeChatId ? 'notifications' : undefined,
   });
@@ -2315,6 +2331,7 @@ function MainApp() {
     canReview: hasAdminTab,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
     activePostId: activePostId,
+    activePerson,
     postReplyCounts: postReplyCounts,
     presenceNowMs: presenceNowMs,
     onlineUserIds: onlineUserIds,
@@ -2325,7 +2342,7 @@ function MainApp() {
       setActiveTab(tab);
     },
     onShellBack: () => applyShellPatch(shellBackPatch),
-    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : 'pulse'),
+    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : activeTab === 'person' ? 'person' : 'pulse'),
     searchQuery: searchDraft.uid === uid ? searchDraft.query : '',
     onSearchQueryChange: (query) => setSearchDraft({uid:uid ?? '',query}),
     onOpenSearchPost: (postId) => openPost(postId, 'search'),
@@ -2341,6 +2358,7 @@ function MainApp() {
     onComposeNotice: () => handleCreatePick('notice'),
     onOpenAdminPanel: hasAdminTab ? () => setAdminPanelOpen(true) : undefined,
     onStartDm: openChat,
+    onOpenPerson: openPerson,
     onGroupCreated: (chatId) => {
       if (groupRouteContextRef.current.uid !== currentUser.uid || groupRouteContextRef.current.activeTab !== 'new-group') return;
       void import('./services/supabaseService').then(m => m.refreshChatsNow()).catch(() => undefined);
@@ -2802,6 +2820,7 @@ function MainApp() {
                   onOpenAnnouncements={(scope) => openNoticeBoard(null, scope)}
                   composeIntent={chatComposeIntent}
                   onOpenProfile={openProfile}
+                  onOpenPerson={openPerson}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   hideListHeader={!inChatThread}
                   onInfoPageChange={setChatInfoPageOpen}
@@ -2910,6 +2929,7 @@ function MainApp() {
           postReturnTab={postReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}
+          personReturnTab={personReturnTab}
           chatSettingsReturn={chatSettingsOwned}
           stageRef={primaryStageRef}
           getStageScroll={() => {

@@ -235,6 +235,7 @@ interface ChatsViewProps {
   composeIntent?: { kind: 'chat' | 'group' | 'radar'; nonce: number } | null;
   /** Top-right avatar opens Profile (never a bottom tab). */
   onOpenProfile?: () => void;
+  onOpenPerson?: (uid: string) => void;
   /** Empty/search states hand off to Explore › People. */
   onExplore?: () => void;
   /** The shared shell owns the Chats title and primary actions. */
@@ -292,6 +293,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   chatBackLabel = 'Back to chats',
   onBrowsePeople,
   onOpenAnnouncements,
+  onOpenPerson,
   onStartVoiceCall,
   composeIntent = null,
   onExplore,
@@ -586,6 +588,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   }, [chats, currentUser.uid, userMap]);
 
   const openUserProfile = (uidToOpen: string) => {
+    if (onOpenPerson) { onOpenPerson(uidToOpen); return; }
     const found =
       uidToOpen === currentUser.uid ? currentUser : userMap.get(uidToOpen) || null;
     if (found) setProfileModalSnapshot(found);

@@ -1,6 +1,6 @@
 import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Search, Settings, Upload } from 'lucide-react';
+import { MoreHorizontal, Plus, Search, Settings, Upload } from 'lucide-react';
 import type { AppUser } from '../../types';
 import {
   PRIMARY_TABS,
@@ -68,9 +68,10 @@ function isBackStep(
   returns: {
     profileReturnTab: PrimaryTab;
     noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-    postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+    postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
     pushReturnTab?: 'campus' | 'explore';
     chatSettingsReturn?: boolean;
+    personReturnTab?: AppTab;
   }
 ): boolean {
   return (
@@ -121,9 +122,10 @@ export interface PushedShellLayerProps {
   onAddCourse: () => void;
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
   pushReturnTab: 'campus' | 'explore';
   profileReturnTab: PrimaryTab;
+  personReturnTab: AppTab;
   chatSettingsReturn?: boolean;
   stageRef: React.RefObject<HTMLDivElement | null>;
   getStageScroll: () => number;
@@ -162,6 +164,7 @@ export function PushedShellLayer({
   noticeReturnTab,
   pushReturnTab,
   profileReturnTab,
+  personReturnTab,
   chatSettingsReturn,
   stageRef,
   getStageScroll,
@@ -192,8 +195,8 @@ export function PushedShellLayer({
   const displayedRef = useRef<Frame | null>(displayed);
   displayedRef.current = displayed;
 
-  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn });
-  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn };
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, personReturnTab });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, personReturnTab };
   const routesRef = useRef(routes);
   routesRef.current = routes;
 
@@ -298,6 +301,7 @@ export function PushedShellLayer({
         noticeReturnTab,
         pushReturnTab,
         chatSettingsReturn,
+        personReturnTab,
       });
       setOutgoing(prevFrame);
       setDisplayed({ tab: activeTab, routes });
@@ -603,6 +607,7 @@ export function PushedShellLayer({
         >
           <PushedHeader
             tab={displayed.tab}
+            personName={displayed.routes.activePerson?.fullName ?? 'Profile'}
             currentUser={currentUser}
             onOpenProfile={onOpenProfile}
             onOpenLink={onOpenLink}
@@ -632,6 +637,7 @@ export function PushedShellLayer({
             <PushedHeader
               frozen
               tab={underPreview.tab}
+              personName={underPreview.routes.activePerson?.fullName ?? 'Profile'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -664,6 +670,7 @@ export function PushedShellLayer({
             <PushedHeader
               frozen
               tab={outgoing.tab}
+              personName={outgoing.routes.activePerson?.fullName ?? 'Profile'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -696,6 +703,7 @@ function bodyClass(tab: AppTab): string {
 
 interface PushedHeaderProps {
   tab: AppTab;
+  personName: string;
   frozen?: boolean;
   currentUser: AppUser;
   onOpenProfile: () => void;
@@ -707,7 +715,7 @@ interface PushedHeaderProps {
   onAddCourse: () => void;
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
   pushReturnTab: 'campus' | 'explore';
 }
 
@@ -726,6 +734,7 @@ function PushedHeader({
   postReturnTab,
   noticeReturnTab,
   pushReturnTab,
+  personName,
 }: PushedHeaderProps) {
   if (tab === 'announcements') {
     return (
@@ -745,6 +754,9 @@ function PushedHeader({
       />
     );
   }
+  if (tab === 'person') {
+    return <ScreenHeader shellBackAttr={!frozen} title={personName} variant="compact" user={currentUser} onOpenProfile={onOpenProfile} hideAvatar onOpenLink={onOpenLink} onBack={onShellBack} backLabel="Back to previous screen" actions={<button type="button" onClick={() => window.dispatchEvent(new Event('gsu:person-more'))} aria-label="More profile actions" className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>} />;
+  }
   if (tab === 'post') {
     return (
       <ScreenHeader
@@ -756,7 +768,7 @@ function PushedHeader({
         hideAvatar
         onOpenLink={onOpenLink}
         onBack={onShellBack}
-        backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+        backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'person' ? 'Back to person' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
       />
     );
   }

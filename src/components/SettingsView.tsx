@@ -212,7 +212,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [notifNotice, setNotifNotice] = useState<string | null>(null);
   const [pushState, setPushState] = useState<PushState>(currentPushState());
   const [quietStart, setQuietStart] = useState('22:00');
-  const [quietEnd, setQuietEnd] = useState('07:00');
+  const [quietEnd, setQuietEnd] = useState('06:30');
   const [hapticsOn, setHapticsState] = useState(isHapticsEnabled());
 
   useEffect(() => {
@@ -227,7 +227,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
         if (!alive) return;
         setNotifPrefs(prefs);
         setQuietStart(prefs.quietHoursStart ?? '22:00');
-        setQuietEnd(prefs.quietHoursEnd ?? '07:00');
+        setQuietEnd(prefs.quietHoursEnd ?? '06:30');
       })
       .catch(() => {
         if (alive) { setNotifLoadError(true); setNotifNotice('Notification settings could not be loaded.'); }
@@ -1165,7 +1165,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                   subtitle={
                     quietActive
                       ? `${notifPrefs?.quietHoursStart} – ${notifPrefs?.quietHoursEnd} · inbox still fills silently`
-                      : '22:00 – 07:00 · no push between these times'
+                      : '10:00 pm – 6:30 am · no push between these times'
                   }
                   wrap
                   trailing={
@@ -1175,7 +1175,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                       onChange={(on) =>
                         void applyNotificationPrefs(
                           on
-                            ? { quietHoursStart: quietStart || '22:00', quietHoursEnd: quietEnd || '07:00' }
+                            ? { quietHoursStart: quietStart || '22:00', quietHoursEnd: quietEnd || '06:30' }
                             : { clearQuietHours: true },
                           'quiet'
                         )
@@ -1252,7 +1252,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       </div>
     );
   } else if (page === 'language') {
-    const comingSoon = ['Hausa', 'Yoruba', 'Igbo', 'Naija Pidgin'];
+    const comingSoon = ['Hausa'];
     body = (
       <div className="space-y-3">
         <div role="radiogroup" aria-label="App language">
@@ -1843,37 +1843,28 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
         <section>
           <GroupLabel>Contact</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={Mail}
-              tone="blue"
-              title="Help & support"
-              subtitle={SUPPORT_EMAIL}
-              wrap
-              onClick={() => {
-                window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                  `GSU Connect Support — ${currentUser.idNumber}`
-                )}`;
-              }}
-            />
-          </ListGroup>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`GSU Connect Support — ${currentUser.idNumber}`)}`}
+            className="gx-press flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand shadow-sm"
+          >
+            <Mail className="h-[18px] w-[18px]" aria-hidden="true" />
+            Email support
+          </a>
         </section>
       </div>
     );
   } else if (page === 'about') {
     body = (
       <div className="space-y-5">
-        <div className="rounded-[22px] bg-surface p-5 ring-[0.5px] ring-line">
-          <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-fill text-on-brand">
-              <GraduationCap className="h-[26px] w-[26px]" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[17px] font-bold text-ink">GSU Connect</p>
-              <p className="text-[13px] leading-snug text-ink-2">
-                Version {APP_VERSION} · Built for Gombe State University students and staff
-              </p>
-            </div>
+        <div className="rounded-[22px] bg-surface p-5 text-center ring-[0.5px] ring-line">
+          <span className="mx-auto grid h-[84px] w-[84px] place-items-center rounded-[26px] bg-brand-fill text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,.35)]">
+            <GraduationCap className="h-[42px] w-[42px]" aria-hidden="true" />
+          </span>
+          <div className="mt-3 min-w-0">
+            <p className="text-[20px] font-bold text-ink">GSU Connect</p>
+            <p className="text-[13px] leading-snug text-ink-2">
+              Version {APP_VERSION} · Built for Gombe State University students and staff
+            </p>
           </div>
           <p className="mt-3 text-[15px] leading-[1.45] text-ink-2">
             GSU Connect is run by a small team of students and staff volunteers. Every account is
