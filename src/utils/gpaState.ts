@@ -16,8 +16,6 @@ export const EMPTY_GPA_STATE: StoredGpaState = {
   upcomingUnits: '',
 };
 
-const VALID_TARGETS = [4.5, 3.5, 2.4];
-
 function isLegacySeededDemo(parsed: Partial<StoredGpaState>): boolean {
   if (!Array.isArray(parsed.courses) || parsed.courses.length !== 4) return false;
   const sig = parsed.courses.map((c) => `${c.id}:${c.code}:${c.units}:${c.grade}`).join('|');
@@ -59,8 +57,8 @@ export function normalizeGpaState(raw: unknown): StoredGpaState {
     priorCgpa:
       typeof parsed.priorCgpa === 'string' && parsed.priorCgpa !== '0' ? parsed.priorCgpa : '',
     targetCgpa:
-      typeof parsed.targetCgpa === 'number' && VALID_TARGETS.includes(parsed.targetCgpa)
-        ? parsed.targetCgpa
+      typeof parsed.targetCgpa === 'number' && Number.isFinite(parsed.targetCgpa) && parsed.targetCgpa >= 1 && parsed.targetCgpa <= 5
+        ? Math.round(parsed.targetCgpa * 10) / 10
         : 4.5,
     upcomingUnits: typeof parsed.upcomingUnits === 'string' ? parsed.upcomingUnits : '',
   };

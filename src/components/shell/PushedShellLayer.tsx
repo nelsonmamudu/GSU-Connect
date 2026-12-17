@@ -821,7 +821,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Library"
-        subtitle="Past questions, handouts, lab manuals and study notes"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
@@ -851,26 +850,25 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="GPA calculator"
-        subtitle="GSU 5.0 scale"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onAddCourse();
-            }}
-            aria-label="Add course"
-            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onAddCourse();
+              }}
+              aria-label="Add course"
+              className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
+            >
               <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-            </span>
-          </button>
+            </button>
+          </div>
         }
       />
     );

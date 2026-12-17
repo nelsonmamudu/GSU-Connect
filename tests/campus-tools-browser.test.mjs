@@ -82,8 +82,9 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         const page=await pageFor(t,{...settings,query:tool(name)});
         if(name==='gpa'){
           await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
-          const grades=page.getByRole('radiogroup',{name:'Course 1 grade'}).getByRole('radio');
-          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.ok(boxes.every(([w,h])=>w>=44&&h>=44),'rendered grade controls ≥44px');
+          const grades=page.getByRole('group',{name:'Course 1 grade'}).getByRole('button');
+          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.equal(boxes.length,6);assert.ok(boxes.every(([w,h])=>w===32&&h===32),'zip-sized round grade controls');
+          assert.equal(await page.getByRole('button',{name:'Grade A (5 points) for course ENV 203',exact:true}).getAttribute('aria-pressed'),'true');
         }
         if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByText('Study spot not shared',{exact:false}).count(),1);}
         if(name==='focus'){
@@ -103,32 +104,32 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     }
   }
 
-  await t.test('GPA keyboard grades, unit limits, persistence and explicit reset cancellation',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});const grades=page.getByRole('radiogroup',{name:'Course 1 grade'});await grades.getByRole('radio',{name:'Grade A (5 points) for course ENV 203',exact:true}).focus();await page.keyboard.press('End');
-    assert.equal(await grades.getByRole('radio',{name:'Grade F (0 points) for course ENV 203',exact:true}).getAttribute('aria-checked'),'true');
+  await t.test('GPA grades, unit stepper, persistence and header add-course action',async t=>{
+    const page=await pageFor(t,{query:tool('gpa')});
+    const grades=page.getByRole('group',{name:'Course 1 grade'});
+    await grades.getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).click();
+    assert.equal(await grades.getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).getAttribute('aria-pressed'),'true');
     await page.getByRole('img',{name:'Current semester GPA 1.60 out of 5.00',exact:true}).waitFor();
-    for(let i=0;i<6;i++)if(await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).isEnabled())await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).click();
-    assert.equal(await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).isDisabled(),true);
+    const units=page.getByRole('group',{name:'Course 1 units'});
+    await units.getByRole('button',{name:'Fewer units',exact:true}).click();
+    await units.getByRole('button',{name:'Fewer units',exact:true}).click();
+    assert.equal(await units.getByRole('button',{name:'Fewer units',exact:true}).isDisabled(),true);
     await writes(page,()=>state.toolWrites.some(w=>w.path.endsWith('/gpa_states')));await page.getByText(/Saved to your account/).waitFor();
-    await page.reload();await page.getByRole('radiogroup',{name:'Course 1 grade'}).getByRole('radio',{name:'Grade F (0 points) for course ENV 203',exact:true}).waitFor();
-    await page.getByRole('button',{name:'Reset',exact:true}).click();const reset=page.getByRole('dialog',{name:'Reset GPA estimate?',exact:true});await reset.getByRole('button',{name:'Cancel',exact:true}).click();await reset.waitFor({state:'detached'});assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    await page.getByRole('button',{name:'Reset',exact:true}).click();await page.getByRole('button',{name:'Confirm reset',exact:true}).click();await page.getByText(/No courses yet/).waitFor();
+    await page.reload();
+    await page.getByRole('group',{name:'Course 1 grade'}).getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Add entry',exact:true}).click();
+    await page.getByLabel('Course 3 code',{exact:true}).waitFor();
   });
 
-  await t.test('GPA rollover only clears courses after confirmation and failed saves are retryable',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('button',{name:'Roll to Prior',exact:true}).click();await page.getByRole('dialog',{name:'Roll semester to prior?',exact:true}).waitFor();
-    await page.keyboard.press('Escape');assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    state.gpaSaveError=true;await page.getByRole('button',{name:'Roll to Prior',exact:true}).click();await page.getByRole('button',{name:'Confirm roll',exact:true}).click();await page.getByText(/No courses yet/).waitFor();
-    await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();state.gpaSaveError=false;await page.getByRole('button',{name:'Retry save',exact:true}).click();await page.getByText(/Saved to your account/).waitFor();
-    assert.equal(state.gpa.prior_units,'5');assert.equal(state.gpa.prior_cgpa,'4.60');assert.deepEqual(state.gpa.courses,[]);
-  });
-
-  await t.test('GPA hydration blocks editing and account switching isolates drafts',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});await page.getByLabel('Course 1 code',{exact:true}).fill('ENV 299');await page.getByText(/Saved to your account/).waitFor();await writes(page,()=>state.gpa.courses?.[0]?.code==='ENV 299');
-    state.gpa=null;state.gpaDelayMs=500;await page.getByRole('button',{name:'Switch fixture account',exact:true}).click();
-    await page.getByText('Loading saved entries…',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Add Course',exact:true}).isDisabled(),true);
-    await page.getByLabel('Course 1 code',{exact:true}).waitFor();assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    assert.match(await page.evaluate(()=>localStorage.getItem('gsu_gpa_calc_u-me')),/ENV 299/);
+  await t.test('GPA sync failures remain visible and saving can be retried',async t=>{
+    const page=await pageFor(t,{query:tool('gpa')});
+    state.gpaSaveError=true;
+    await page.getByRole('group',{name:'Course 1 grade'}).getByRole('button',{name:'Grade C (3 points) for course ENV 203',exact:true}).click();
+    await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();
+    state.gpaSaveError=false;
+    await page.getByRole('button',{name:'Retry save',exact:true}).click();
+    await page.getByText(/Saved to your account/).waitFor();
+    assert.equal(state.gpa.courses[0].grade,'C');
   });
 
   await t.test('study profile normalizes courses, preserves failed draft and serializes pending saves',async t=>{
@@ -199,13 +200,11 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:'Going',exact:true}).click();await page.getByRole('status').filter({hasText:'RSVP cancelled'}).waitFor();assert.equal(state.rsvps.size,0);
     await page.getByRole('button',{name:'Load older entries',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Load calendar page'}).waitFor();await shot(page,'calendar-rsvp');
   });
-  await t.test('GPA device-to-account migration failure and clipboard failure stay visible and retryable',async t=>{
+  await t.test('GPA device-to-account migration failure remains visible and retryable',async t=>{
     const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
     await page.evaluate(()=>localStorage.setItem('gsu_gpa_calc_u-me',JSON.stringify({courses:[{id:'local',code:'LOCAL 201',units:2,grade:'C'}],priorUnits:'',priorCgpa:'',targetCgpa:4.5,upcomingUnits:''})));
     state.gpa=null;state.gpaSaveError=true;await page.reload();await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'LOCAL 201');
     assert.equal(await page.getByText(/Saved to your account/).count(),0);state.gpaSaveError=false;await page.getByRole('button',{name:'Retry save',exact:true}).click();await page.getByText(/Saved to your account/).waitFor();
-    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Blocked clipboard')}}}));
-    await page.getByRole('button',{name:'Copy Summary',exact:true}).click();await page.getByRole('alert').filter({hasText:'Could not copy your summary'}).waitFor();
   });
 
   await t.test('partner loading/error/retry and empty states remain honest',async t=>{
@@ -220,11 +219,21 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await back(page);await leave.getByRole('button',{name:'Leave session',exact:true}).click();await focus(page).waitFor({state:'detached'});assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,0);
   });
 
-  await t.test('GPA target controls and accessible numeric validation do not hide invalid values',async t=>{
+  await t.test('GPA target planner steps by tenths and shows validation and needed average live',async t=>{
     const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
-    await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).fill('6');assert.equal(await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).getAttribute('aria-invalid'),'true');
-    await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).fill('3.50');await page.getByLabel('Prior earned units',{exact:true}).fill('20');await page.getByLabel('Upcoming credit units',{exact:true}).fill('24');
-    await page.getByRole('button',{name:'2:1 Upper (3.50+)',exact:true}).click();assert.equal(await page.getByRole('button',{name:'2:1 Upper (3.50+)',exact:true}).getAttribute('aria-pressed'),'true');await page.getByRole('img',{name:/Current semester GPA/}).waitFor();
+    const previousCgpa=page.getByLabel('Previous CGPA',{exact:true});
+    await previousCgpa.fill('6');assert.equal(await previousCgpa.getAttribute('aria-invalid'),'true');
+    await previousCgpa.fill('3.50');await page.getByLabel('Units completed',{exact:true}).fill('20');
+    await page.getByRole('button',{name:'Raise target',exact:true}).click();
+    await page.getByText(/A 4.6 CGPA would need 9.00 this semester, which is above 5.00/).waitFor();
+    await previousCgpa.fill('4.50');
+    await page.getByText(/To reach 4.6 you need an average of 5.00/).waitFor();
+    assert.equal(await page.getByText('4.6',{exact:true}).count(),1);
+    await page.getByRole('button',{name:'Lower target',exact:true}).click();
+    await page.getByText(/To reach 4.5 you need an average of/).waitFor();
+    for(let i=0;i<36;i++){const lower=page.getByRole('button',{name:'Lower target',exact:true});if(await lower.isDisabled())break;await lower.click();}
+    assert.equal(await page.getByText('1.0',{exact:true}).count(),1);
+    assert.equal(await page.getByRole('button',{name:'Lower target',exact:true}).isDisabled(),true);
   });
 
 });

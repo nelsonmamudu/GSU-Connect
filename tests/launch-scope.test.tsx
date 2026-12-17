@@ -91,8 +91,21 @@ test('pre-signup privacy copy explains independent operation and data handling',
 
 test('GPA calculator clearly labels estimates as unofficial', () => {
   const source = readFileSync(new URL('../src/components/GpaCalculatorScreen.tsx', import.meta.url), 'utf8');
-  assert.match(source, /Estimate only\.<\/b> This isn’t an official GSU result or transcript/);
-  assert.match(source, /Check your grades\s+and credit units against your department’s records/);
+  assert.match(source, /Sample figures only\. Always confirm results on the university portal\./);
+});
+
+test('Pushed Library and GPA headers use title-only copy and a capsule add action', () => {
+  const source = readFileSync(new URL('../src/components/shell/PushedShellLayer.tsx', import.meta.url), 'utf8');
+  const libraryStart = source.indexOf("if (tab === 'library' || tab === 'academics')");
+  const gpaStart = source.indexOf("if (tab === 'gpa')", libraryStart);
+  const partnersStart = source.indexOf("if (tab === 'partners')", gpaStart);
+  const libraryHeader = source.slice(libraryStart, gpaStart);
+  const gpaHeader = source.slice(gpaStart, partnersStart);
+  assert.match(libraryHeader, /title="Library"/);
+  assert.doesNotMatch(libraryHeader, /subtitle=/);
+  assert.match(gpaHeader, /title="GPA calculator"/);
+  assert.match(gpaHeader, /className="glass ds-header-capsule"/);
+  assert.match(gpaHeader, /aria-label="Add course"/);
 });
 
 test('notification settings are backend-backed and present no dead toggles', () => {
