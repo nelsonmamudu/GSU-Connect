@@ -136,6 +136,21 @@ function authModeUrl(mode: AuthMode): string {
   return `${location.pathname}${query ? `?${query}` : ''}${location.hash}`;
 }
 
+/** Leaving auth for the app drops only ?step, keeping params such as ?keep=1. */
+function clearAuthStepUrl() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('step')) return;
+    params.delete('step');
+    const query = params.toString();
+    history.replaceState(
+      { ...(history.state || {}), gsuAuthStep: undefined, gsuCanBack: false },
+      '',
+      `${location.pathname}${query ? `?${query}` : ''}${location.hash}`,
+    );
+  } catch { /* history unavailable */ }
+}
+
 /** mailto link plus an honest copy action for people with no mail client. */
 function SupportContact() {
   const [copied, setCopied] = useState(false);
@@ -430,6 +445,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   useEffect(
     () => () => {
       document.title = 'GSU Connect';
+      clearAuthStepUrl();
     },
     [],
   );
@@ -1774,10 +1790,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div className="app-shell relative min-h-[100dvh] overflow-x-clip bg-transparent">
       <div
-        className={`mx-auto flex min-h-[100dvh] w-full flex-col bg-transparent px-5 sm:px-6 ${
+        className={`mx-auto flex w-full flex-col bg-transparent px-5 sm:px-6 ${
           mode === 'welcome'
-            ? 'max-w-[460px] lg:max-w-[1080px] lg:px-10'
-            : 'max-w-[480px]'
+            ? 'min-h-[100dvh] max-w-[460px] lg:max-w-[1080px] lg:px-10'
+            : 'h-[100dvh] max-w-[480px]'
         }`}
       >
         {header}
