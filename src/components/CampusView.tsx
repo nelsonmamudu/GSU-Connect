@@ -29,6 +29,7 @@ import {
   toMinutes,
 } from '../lib/campusSchedule';
 import './campus.css';
+import { listActiveFocusParticipants, subscribeToFocusPresence } from '../services/focusPresenceService';
 
 export type CampusToolSection = 'timetable' | 'materials' | 'gpa' | 'partners';
 
@@ -169,6 +170,19 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
   const [checkinOpen, setCheckinOpen] = useState(false);
   const [checkinStorageFailed, setCheckinStorageFailed] = useState(false);
   const [checkins, setCheckins] = useState<Record<string, string>>(() => readCheckins(currentUser.uid));
+  const [focusClassmates, setFocusClassmates] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void listActiveFocusParticipants().then((people) => {
+        if (active) setFocusClassmates(people.filter((person) => person.uid !== currentUser.uid).length);
+      }).catch(() => { if (active) setFocusClassmates(0); });
+    };
+    refresh();
+    const unsubscribe = subscribeToFocusPresence(refresh);
+    return () => { active = false; unsubscribe(); };
+  }, [currentUser.uid]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -453,7 +467,7 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
           <span className="focus-icon"><Timer aria-hidden="true" /></span>
           <span className="focus-copy">
             <span className="focus-title">Focus room</span>
-            <span className="focus-subtitle">25-minute study sprints.</span>
+            <span className="focus-subtitle">25-minute study sprints.{focusClassmates > 0 ? ` ${focusClassmates} ${focusClassmates === 1 ? 'classmate' : 'classmates'} focusing now` : ''}</span>
           </span>
           <ChevronRight className="focus-chevron" aria-hidden="true" />
         </button>

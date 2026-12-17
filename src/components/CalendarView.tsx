@@ -37,6 +37,7 @@ import {
 import { usePermissions } from '../config/permissions';
 import { GlassSegmented, GlassSheet } from './ui/Glass';
 import './timetable.css';
+import './calendar.css';
 import { SheetPicker } from './ui/SheetPicker';
 import { StateBlock } from './ui/StateBlock';
 import { Button } from './ui/Button';
@@ -129,17 +130,14 @@ function diffDays(a: string, b: string): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
 }
 
-function monthGridCells(year: number, month: number): Array<string | null> {
+function monthGridCells(year: number, month: number): string[] {
   const first = new Date(year, month, 1);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const lead = (first.getDay() + 6) % 7; // Mon-first blanks
-  const cells: Array<string | null> = Array.from({ length: lead }, () => null);
-  for (let d = 1; d <= daysInMonth; d += 1) {
-    cells.push(
-      `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
-    );
-  }
-  return cells;
+  const lead = (first.getDay() + 6) % 7;
+  const start = new Date(year, month, 1 - lead);
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
 }
 
 function shortTime(hhmm?: string | null): string {
@@ -199,6 +197,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
   const [viewYear, setViewYear] = useState(() => Number(todayKey.slice(0, 4)));
   const [viewMonth, setViewMonth] = useState(() => Number(todayKey.slice(5, 7)) - 1);
   const [selectedDate, setSelectedDate] = useState(todayKey);
+  const [monthDirection, setMonthDirection] = useState<'next' | 'previous'>('next');
   const [day, setDay] = useState<number>(todayWeekday);
   const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [reminders, setReminders] = useState<Set<string>>(() => readReminders(currentUser.uid));
@@ -257,7 +256,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     if (!composeNonce || composeNonce === lastComposeNonceRef.current) return;
     lastComposeNonceRef.current = composeNonce;
     openCreateModal(
-      mode === 'timetable' ? dateForWeekday(day) : selectedDate,
+      mode === 'timetable' ? dateForWeekday(day) : (selectedDate || todayKey),
       canManage ? 'department' : 'personal',
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -357,6 +356,8 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
 
   const shiftMonth = (delta: number) => {
     haptic('selection');
+    setMonthDirection(delta > 0 ? 'next' : 'previous');
+    setSelectedDate('');
     const next = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
@@ -566,7 +567,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[16px] text-ink outline-none placeholder:text-ink-2 focus:ring-2 focus:ring-brand/40';
 
   return (
-    <div className={mode === 'timetable' ? 'tt-screen' : 'space-y-4 pb-6'}>
+    <div className={mode === 'timetable' ? 'tt-screen' : 'cal-screen'}>
       {error && events.length === 0 && (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
@@ -594,180 +595,72 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
 
       {mode === 'calendar' ? (
         <>
-          {/* Final §7.7 month grid inside a 22px hairline card */}
-          <section
-            aria-label="Month calendar"
-            className="rounded-[22px] bg-surface px-2 pb-2.5 pt-1.5 ring-[0.5px] ring-line max-[359px]:-mx-4 max-[359px]:px-0"
-          >
-            <div className="mb-1 flex items-center justify-between px-1">
-              <button
-                type="button"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-                className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-              <p className="text-[16px] font-bold text-ink">{monthLabel}</p>
-              <button
-                type="button"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-                className="gx-press grid h-11 w-11 place-items-center rounded-full text-ink-2 hover:bg-fill"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
+          <section className="cal-card" aria-label="Month calendar">
+            <div className="cal-month-bar">
+              <h2 className="t-head">{monthLabel}</h2>
+              <div className="cal-month-actions">
+                <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month" className="cal-month-arrow hit-44">
+                  <ChevronLeft aria-hidden="true" />
+                </button>
+                <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month" className="cal-month-arrow hit-44">
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-7 text-center text-[12px] font-semibold text-ink-2">
-              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-                <span key={i} className="py-1.5">
-                  {d}
-                </span>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-y-0.5">
-              {cells.map((key, i) => {
-                if (!key) return <span key={`blank-${i}`} className="h-11" />;
-                const dayNum = Number(key.slice(8, 10));
-                const isToday = key === todayKey;
-                const isSel = key === selectedDate;
-                const hasEv = eventsByDate.has(key);
-                return (
-                  <div key={key} className="flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        haptic('selection');
-                        setSelectedDate(key);
-                      }}
-                      aria-label={`${new Date(`${key}T00:00:00`).toLocaleDateString('en-GB', {
-                        weekday: 'long',
-                        day: 'numeric',
-                        month: 'long',
-                      })}${hasEv ? ', has entries' : ''}`}
-                      aria-pressed={isSel}
-                      aria-current={isToday ? 'date' : undefined}
-                      className={`gx-cal-day gx-press relative flex h-11 w-11 flex-col items-center justify-center rounded-full text-[16px] tabular-nums ${
-                        isSel
-                          ? 'bg-brand-fill font-bold text-white'
-                          : isToday
-                            ? 'bg-tint-bg font-bold text-brand'
-                            : 'font-medium text-ink hover:bg-fill'
-                      }`}
-                    >
-                      {dayNum}
-                      {hasEv && !isSel && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute bottom-[4px] h-[5px] w-[5px] rounded-full bg-gold"
-                        />
-                      )}
+            <div className="cal" role="grid" aria-label={monthLabel}>
+              {WEEKDAYS.map((weekday) => <span key={weekday.key} className="h" role="columnheader">{weekday.label}</span>)}
+              <div key={`${viewYear}-${viewMonth}-${monthDirection}`} className={`cal-grid-animate ${monthDirection === 'previous' ? 'from-previous' : ''}`}>
+                {cells.map((key) => {
+                  const inMonth = Number(key.slice(5, 7)) === viewMonth + 1 && Number(key.slice(0, 4)) === viewYear;
+                  const dayNum = Number(key.slice(8, 10));
+                  const isToday = key === todayKey;
+                  const isSel = key === selectedDate;
+                  const dayEvents = eventsByDate.get(key) ?? [];
+                  const dots = [...new Set(dayEvents.map((event) => KIND_BAR[event.eventType] || 'var(--tint-2)'))].slice(0, 3);
+                  if (!inMonth) return <span key={key} className="mute" aria-hidden="true">{dayNum}</span>;
+                  return (
+                    <button key={key} type="button" role="gridcell" onClick={() => { haptic('selection'); setSelectedDate(key); }}
+                      aria-label={`${new Date(`${key}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${dayEvents.length ? `, ${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'}` : ''}`}
+                      aria-pressed={isSel} aria-current={isToday ? 'date' : undefined}
+                      className={`day hit-44${isToday ? ' today' : ''}${isSel ? ' selected' : ''}`}>
+                      <span>{dayNum}</span>
+                      <span className="ds" aria-hidden="true">{dots.map((color, index) => <i key={`${color}-${index}`} className="ds-dot" style={{ background: isSel ? '#fff' : color }} />)}</span>
                     </button>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </section>
 
-          {/* Prototype calendar: the colour key gets its own line between the
-              month grid and the day's list. Inline in the header it wrapped and
-              read as part of the date, which is not where a legend belongs. */}
-          <div className="mt-1.5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-2">
-            {LEGEND.map((l) => (
-              <span key={l.key} className="inline-flex items-center gap-1">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ background: l.color }}
-                  aria-hidden="true"
-                />
-                {l.label}
-              </span>
-            ))}
+          <div className="cal-legend" aria-label="Calendar event types">
+            {LEGEND.map((item) => <span key={item.key} className="cal-legend-item"><i className="cal-legend-dot" style={{ background: item.color }} aria-hidden="true" />{item.label}</span>)}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
-            <h2 className="text-[17px] font-semibold text-ink">
-              {selectedDate === todayKey
-                ? 'Today'
-                : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
-            </h2>
-            <span className="text-[15px] text-ink-2">
-              {selectedEvents.length} {selectedEvents.length === 1 ? 'entry' : 'entries'}
-            </span>
+          <div className="sect">
+            <h2>{selectedDate ? (selectedDate === todayKey ? 'Today' : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) : 'Select a day'}</h2>
           </div>
 
           {error && events.length === 0 ? null : selectedEvents.length === 0 ? (
-            <div className="rounded-[22px] bg-surface px-5 py-8 text-center ring-[0.5px] ring-line">
-              <p className="text-[15px] text-ink-2">Nothing on this day.</p>
-              <button
-                type="button"
-                onClick={() => openCreateModal(selectedDate, 'personal')}
-                className="gx-press mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-fill px-4 text-[14px] font-semibold text-ink"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add to schedule
-              </button>
+            <div className="cal-empty">
+              <p>Nothing scheduled.</p>
+              <button type="button" className="btn hit-44" onClick={() => openCreateModal(selectedDate || todayKey, 'personal')}><Plus aria-hidden="true" />Add to schedule</button>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="grp">
               {selectedEvents.map((ev) => {
-                const canRsvp =
-                  !ev.personal &&
-                  Boolean(onToggleRsvp) &&
-                  (ev.eventType === 'seminar' || ev.eventType === 'campus_event');
+                const reminderOn = reminders.has(`${ev.courseCode || ev.title}|${ev.startTime}`);
+                const canRsvp = !ev.personal && Boolean(onToggleRsvp) && (ev.eventType === 'seminar' || ev.eventType === 'campus_event');
                 return (
-                  <div
-                    key={ev.id}
-                    className="grid grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[22px] bg-surface px-3.5 py-3 ring-[0.5px] ring-line sm:flex sm:gap-3"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="col-start-1 row-span-2 row-start-1 w-1.5 shrink-0 self-stretch rounded-full"
-                      style={{ background: KIND_BAR[ev.eventType] || 'var(--tint-2)' }}
-                    />
-                    <div className="col-span-2 col-start-2 min-w-0 flex-1">
-                      <p className="break-words text-[16px] font-semibold leading-snug text-ink">
-                        {entryTitle(ev)}
-                      </p>
-                      <p className="break-words text-[13px] text-ink-2">
-                        {Array.from(
-                          new Set(
-                            [
-                              `${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}`,
-                              ev.venue || 'Venue TBA',
-                              ev.personal ? 'Personal' : ev.department,
-                              ev.personal ? '' : ev.authorName,
-                            ].filter(
-                              (part) => part && !(part === ev.department && (ev.venue || '').includes(part)),
-                            ),
-                          ),
-                        ).join(' · ')}
-                      </p>
-                    </div>
-                    {canRsvp && (
-                      <button
-                        type="button"
-                        disabled={rsvpBusyId !== null}
-                        aria-pressed={Boolean(ev.rsvpGoing)}
-                        onClick={() => void handleRsvp(ev)}
-                        className={`gx-press col-start-2 row-start-2 inline-flex min-h-[44px] shrink-0 items-center justify-self-start gap-1 rounded-full px-3.5 text-[13px] font-bold ${
-                          ev.rsvpGoing ? 'bg-fill text-ink' : 'bg-brand-fill text-on-brand'
-                        }`}
-                      >
-                        {ev.rsvpGoing ? (
-                          <>
-                            Going <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          </>
-                        ) : (
-                          'RSVP'
-                        )}
-                      </button>
-                    )}
+                  <article key={ev.id} className="grp-row">
+                    <span className="grp-bar" style={{ background: KIND_BAR[ev.eventType] || 'var(--tint-2)' }} aria-hidden="true" />
+                    <span className="grp-copy">
+                      <span className="t-head">{entryTitle(ev)}</span>
+                      <span className="l2">{`${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}${ev.venue ? ` · ${ev.venue}` : ''}`}</span>
+                    </span>
+                    {canRsvp && <button type="button" className="cal-remind hit-44" aria-pressed={Boolean(ev.rsvpGoing)} disabled={rsvpBusyId !== null} onClick={() => void handleRsvp(ev)}>{ev.rsvpGoing ? 'Going' : 'RSVP'}</button>}
+                    <button type="button" className="cal-remind hit-44" aria-pressed={reminderOn} onClick={() => toggleReminder(ev)}><Bell aria-hidden="true" />{reminderOn ? 'Reminder on' : 'Remind me'}</button>
                     {renderEntryActions(ev)}
-                  </div>
+                  </article>
                 );
               })}
             </div>

@@ -2,9 +2,7 @@ import { DIRECTORY_ROLE_FILTERS, matchesDirectoryRole } from '../lib/directoryFi
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
-  Check,
   MessageCircle,
-  Send,
   SlidersHorizontal,
   Users,
   X,
@@ -25,7 +23,6 @@ import {
 } from '../types';
 import { RoleBadge } from './RoleBadge';
 import { useFounderAccount } from '../hooks/useFounder';
-import { formatOnlineCount } from '../utils/pluralise';
 import { UserAvatar } from './UserAvatar';
 import { UserProfileModal } from './UserProfileModal';
 import { SkeletonRows } from './ui/DataState';
@@ -91,7 +88,6 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const isZipExplore = variant === 'zipExplore';
   const [segment, setSegment] = useState<'all' | 'dept' | 'staff' | 'study'>(initialSegment);
   const [studyCourseFilter, setStudyCourseFilter] = useState('');
-  const [partnerFilter, setPartnerFilter] = useState<'all' | 'online' | 'invited'>('all');
   const [studyLevelFilter, setStudyLevelFilter] = useState<string>('All');
   // Directory filters use profile attributes only; no ID-number queries or columns.
   const [facultyFilter, setFacultyFilter] = useState('All');
@@ -113,6 +109,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
   const [invitedUids, setInvitedUids] = useState<Set<string>>(new Set());
   const [inviteBusyUid, setInviteBusyUid] = useState<string | null>(null);
+  const lastPartnerLoadCountRef = useRef(-1);
 
   const [openingUid, setOpeningUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -193,15 +190,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     const list = combinedDirectory
       .filter((u) => u.uid !== currentUser.uid)
       .filter((u) => {
+        if (isPartners) return (u.studyCourses?.length ?? 0) > 0;
         if (segment === 'dept') return u.department === currentUser.department;
-        if (!isPartners && segment === 'staff') {
+        if (segment === 'staff') {
           return u.role === 'lecturer';
         }
-        if (isPartners || segment === 'study') {
-          if (u.accountType === 'staff' && (!u.studyCourses || u.studyCourses.length === 0)) {
-            return false;
-          }
-          if (isPartners && !(u.studyCourses || []).some((course) => myCourseSet.has(course.toUpperCase()))) return false;
+        if (segment === 'study') {
           if (studyLevelFilter !== 'All' && u.level !== studyLevelFilter) {
             return false;
           }
@@ -216,6 +210,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         return true;
       })
       .filter((u) => {
+        if (isPartners) return true;
         if (facultyFilter !== 'All' && (u.faculty || '') !== facultyFilter) return false;
         if (!matchesDirectoryRole(u, roleFilter)) return false;
         // Level applies to the whole directory, not only the study-partners
@@ -259,19 +254,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
   const checkOnline = (u: AppUser) =>
     onlineUserIds ? onlineUserIds.has(u.uid) : isUserOnline(u.lastSeen, nowMs);
 
-  const onlineCount = useMemo(
-    () =>
-      filteredUsers.filter((u) =>
-        onlineUserIds ? onlineUserIds.has(u.uid) : isUserOnline(u.lastSeen, nowMs)
-      ).length,
-    [filteredUsers, onlineUserIds, nowMs]
-  );
+  useEffect(() => {
+    if (!isPartners || !hasMore || loadingMore || approvedUsers.length <= lastPartnerLoadCountRef.current) return;
+    lastPartnerLoadCountRef.current = approvedUsers.length;
+    onLoadMore?.();
+  }, [isPartners, hasMore, loadingMore, approvedUsers.length, onLoadMore]);
 
-  const partnerUsers = useMemo(() => {
-    if (!isPartners || partnerFilter === 'all') return filteredUsers;
-    if (partnerFilter === 'online') return filteredUsers.filter(checkOnline);
-    return filteredUsers.filter((person) => invitedUids.has(person.uid));
-  }, [filteredUsers, isPartners, partnerFilter, invitedUids, onlineUserIds, nowMs]);
 
   const handleMessage = async (target: AppUser) => {
     if (dmBusyRef.current) return;
@@ -294,7 +282,13 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
 
 
   return (
-    <div className={isZipExplore ? "space-y-3" : "space-y-4"}>
+    <div className={isPartners ? "pad partners-screen" : isZipExplore ? "space-y-3" : "space-y-4"}>
+      {isPartners && (
+        <div className="partners-banner flex items-center gap-3 rounded-[18px] bg-tint-bg px-4 py-3.5 text-tint-text" style={{ margin: '-4px 0 12px' }}>
+          <Users className="h-[22px] w-[22px] shrink-0" aria-hidden="true" />
+          <p className="text-[14px] font-medium leading-snug">People in your courses who opened their study profile. Say hi and set a time.</p>
+        </div>
+      )}
       {actionError && (
         <div
           role="alert"
@@ -311,6 +305,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           </button>
         </div>
       )}
+
 
       {!isPartners && <>
       {facultyFilter !== 'All' && (
@@ -466,32 +461,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       </GlassSheet>
       </>}
 
-      {isPartners && (
-        <>
-          <div className="flex items-center justify-between gap-2 px-1">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Matches</h2>
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2" aria-live="polite">
-              <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-brand-fill animate-pulse' : 'bg-line-strong'}`} />
-              {formatOnlineCount(onlineCount)}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 rounded-[18px] bg-tint-bg px-4 py-3.5 text-tint-text">
-            <Users className="h-[22px] w-[22px] shrink-0" aria-hidden="true" />
-            <p className="text-[14px] font-medium leading-snug">People in your courses who opened their study profile. Say hi and set a time.</p>
-          </div>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="Filter study partners">
-            {([
-              { id: 'all', label: 'All', count: filteredUsers.length },
-              { id: 'online', label: 'Online', count: onlineCount },
-              { id: 'invited', label: 'Invited', count: filteredUsers.filter((person) => invitedUids.has(person.uid)).length },
-            ] as const).map((filter) => (
-              <button key={filter.id} type="button" role="tab" aria-selected={partnerFilter === filter.id} tabIndex={partnerFilter === filter.id ? 0 : -1} onClick={() => { haptic('light'); setPartnerFilter(filter.id); }} className={`hit-44 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-[15px] text-[14px] font-semibold ${partnerFilter === filter.id ? 'bg-brand-fill text-on-brand' : 'bg-fill text-ink-2'}`}>
-                {filter.label}<span className="text-[12px] opacity-75">{filter.count}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+
       {!isPartners && <div
         className={isZipExplore ? "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2" : "no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5"}
         role={isZipExplore ? "group" : "tablist"}
@@ -545,7 +515,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
           )}
         </div>}
 
-      {loading && approvedUsers.length === 0 ? (
+      {(loading && approvedUsers.length === 0) || (isPartners && loadingMore && filteredUsers.length === 0) ? (
         <SkeletonRows label={isPartners ? 'Loading study partners…' : 'Loading campus directory…'} rows={isPartners ? 4 : 5} className={isZipExplore ? "mx-4" : "-mx-4"} />
       ) : error && approvedUsers.length === 0 ? (
         isZipExplore ? (
@@ -562,7 +532,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             <StateBlock kind="error" title="Could not load campus directory" body={error} actionLabel={onRetry ? 'Try again' : undefined} onAction={onRetry} />
           </div>
         )
-      ) : partnerUsers.length === 0 ? (
+      ) : filteredUsers.length === 0 ? (
         <div className={`${isZipExplore ? 'mx-4' : ''} overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]`}>
           <StateBlock
             kind="empty"
@@ -570,19 +540,19 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
             title={isPartners ? 'No study partners yet' : 'No matching members'}
             body={
               isPartners
-                ? 'People who share your courses and opened their study profile will appear here.'
+                ? 'People who opened their study profile will appear here.'
                 : segment === 'study'
                   ? 'Add your courses above or clear the course and level filters to meet more study partners.'
                   : 'Try another name, or change the faculty or role filter.'
             }
-            actionLabel="Clear filters"
-            onAction={() => { setFacultyFilter('All'); setRoleFilter('All'); setStudyLevelFilter('All'); setStudyCourseFilter(''); setSegment('all'); }}
+            actionLabel={!isPartners ? "Clear filters" : undefined}
+            onAction={!isPartners ? () => { setFacultyFilter('All'); setRoleFilter('All'); setStudyLevelFilter('All'); setStudyCourseFilter(''); setSegment('all'); } : undefined}
           />
         </div>
       ) : (
         <>
         <div className={`${isPartners ? 'grp people-partners shadow-[0_0_0_0.5px_var(--line)]' : isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
-          {partnerUsers.map((person, rowIndex) => {
+          {filteredUsers.map((person, rowIndex) => {
             const lastSeenMs = person.lastSeen?.toMillis() ?? null;
             const diffMs = lastSeenMs !== null ? Math.max(0, nowMs - lastSeenMs) : null;
             const recentlyActive = checkOnline(person);
@@ -645,7 +615,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   </span>
                   <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'l2 t-foot break-words' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
-                      ? `${person.department || 'GSU'} · ${formatCompactLevelLabel(person.level, person.is_alumni)}`
+                      ? `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
                           recentlyActive
                             ? ' · Online'
@@ -676,14 +646,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   isZipExplore ? 'hit-44 h-9 min-h-9 w-[86px] px-2 text-[15px] bg-tint-bg text-tint-text' : isPartners ? `hit-44 t-sub h-9 min-h-[36px] px-3.5 ${invitedUids.has(person.uid) ? 'bg-brand-fill text-on-brand' : 'bg-tint-bg text-tint-text'}` : 'min-h-[44px] bg-tint-bg px-3.5 text-[14px] text-tint-text'
                 }`} style={isPartners ? { fontSize: '14px' } : undefined}
               >
-                {isPartners ? <>{invitedUids.has(person.uid) ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}{inviteBusyUid === person.uid ? '…' : invitedUids.has(person.uid) ? 'Invited' : 'Invite'}</> : <>{!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}{openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}</>}
+                {isPartners ? (inviteBusyUid === person.uid ? '…' : invitedUids.has(person.uid) ? 'Invited' : 'Invite') : <>{!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}{openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}</>}
               </button>
               </div>
             );
           })}
         </div>
 
-        {hasMore && onLoadMore && (
+        {!isPartners && hasMore && onLoadMore && (
           <div className="flex justify-center pt-1">
             <button
               type="button"

@@ -792,7 +792,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Calendar"
-        subtitle="Classes, exams, deadlines and campus events"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
