@@ -2975,6 +2975,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             icon: <Pin className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`} aria-hidden="true" />,
             onClick: () => void handleTogglePinChat(chat.id),
           },
+          {
+            key: 'read',
+            label: activeUnread ? 'Read' : 'Unread',
+            tone: 'default',
+            icon: <CheckCheck className="h-4 w-4" aria-hidden="true" />,
+            onClick: () => void handleListRead(chat.id),
+          },
         ]}
         actions={[
           {
@@ -3053,7 +3060,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             {radarLabel && (
               <span className="mt-1 flex min-w-0">
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-coral-soft px-2 py-0.5 text-[12px] font-semibold text-coral-ink">
-                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-coral-fill" />
+                  <span className="h-1.5 w-1.5 shrink-0 gx-pulse-dot rounded-full bg-coral-fill" />
                   <span className="truncate">{radarLabel}</span>
                 </span>
               </span>
@@ -3411,7 +3418,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               >
                 {isRadar && (
                   <span
-                    className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'animate-pulse bg-coral-fill'}`}
+                    className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'gx-pulse-dot bg-coral-fill'}`}
                     aria-hidden="true"
                   />
                 )}
@@ -3568,10 +3575,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           <div className="space-y-1 overflow-hidden rounded-card border border-line bg-surface" aria-label="Loading chats">
             {Array.from({ length: 8 }, (_, i) => (
               <div key={i} className="flex items-center gap-3 border-b border-line p-4 last:border-b-0" aria-hidden="true">
-                <div className="h-[54px] w-[54px] shrink-0 animate-pulse rounded-full bg-sunken" />
+                <div className="h-[54px] w-[54px] shrink-0 gx-shimmer rounded-full bg-sunken" />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sunken" />
-                  <div className="h-3 w-4/5 animate-pulse rounded-full bg-sunken" />
+                  <div className="h-3.5 w-2/5 gx-shimmer rounded-full bg-sunken" />
+                  <div className="h-3 w-4/5 gx-shimmer rounded-full bg-sunken" />
                 </div>
               </div>
             ))}
@@ -3735,7 +3742,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           activeChatId ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
               <div
-                className="h-12 w-12 animate-spin rounded-full border-2 border-line border-t-brand"
+                className="h-12 w-12 gx-spin rounded-full border-2 border-line border-t-brand"
                 aria-hidden="true"
               />
               <h3 className="text-[19px] font-medium text-ink">Opening conversation…</h3>
@@ -3892,7 +3899,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   >
                     <Radio className="h-5 w-5" aria-hidden="true" />
                     {activeChat.radarStatus && (
-                      <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-coral-fill" />
+                      <span className="absolute right-2 top-2 h-2 w-2 gx-pulse-dot rounded-full bg-coral-fill" />
                     )}
                   </button>
                 )}
@@ -4189,7 +4196,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   {[false, true, false, true, false].map((mine, i) => (
                     <div key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`} aria-hidden="true">
                       <div
-                        className={`h-12 animate-pulse rounded-[22px] bg-sunken ${
+                        className={`h-12 gx-shimmer rounded-[22px] bg-sunken ${
                           i % 2 === 0 ? 'w-3/5' : 'w-2/5'
                         }`}
                       />
@@ -5335,7 +5342,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       timer, which reads as a rendering fault rather than a
                       deliberate label. */}
                   <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-semibold text-coral-ink">
-                    <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-coral-fill" aria-hidden="true" />
+                    <span className="h-2 w-2 shrink-0 gx-pulse-dot rounded-full bg-coral-fill" aria-hidden="true" />
                     <span className="sr-only">Recording</span>
                     <span className="hidden truncate sm:inline" aria-hidden="true">Recording…</span>
                   </span>

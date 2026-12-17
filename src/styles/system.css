@@ -108,21 +108,7 @@
   --ds-material-highlight: var(--glass-top);
   --ds-material-blur: 22px;
 
-  /*
-   * Motion primitives. One spring for anything that lands, one ease for
-   * anything that informs. Nothing here exceeds 420ms.
-   */
-  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ds-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ds-ease-liquid: cubic-bezier(0.3, 1.2, 0.5, 1);
-  --ds-ease-push: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --ds-dur-instant: 120ms;
-  --ds-dur-quick: 180ms;
-  --ds-dur-base: 260ms;
-  --ds-dur-settle: 340ms;
-  --ds-dur-push: 420ms;
-  --ds-spring-land: 420ms var(--ds-ease-liquid);
-  --ds-spring-settle: 260ms var(--ds-ease-out);
+
 }
 
 html.dark {
@@ -291,7 +277,7 @@ html.dark {
   padding: 10px 16px;
   text-align: left;
   background: transparent;
-  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+  transition: background-color 200ms var(--out);
 }
 
 .ds-row:active {
@@ -357,46 +343,7 @@ html.dark {
   left: 78px;
 }
 
-/* ---- Motion ------------------------------------------------------------- */
-
-/* A message arrives: a short rise and settle, never a slide across the feed. */
-[data-chat-bubble] {
-  animation: ds-msg-in 220ms var(--ds-ease-out) both;
-}
-
-@keyframes ds-msg-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* A conversation appears in the list: rows fade up in reading order. */
-.ds-sep-list > * {
-  animation: ds-row-in 200ms var(--ds-ease-out) both;
-}
-
-@keyframes ds-row-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-chat-bubble],
-  .ds-sep-list > * {
-    animation: none;
-  }
-}
+/* List/message transitions are owned by their individual zip motion handlers. */
 
 /* ---- Rail tiles --------------------------------------------------------- */
 
@@ -415,7 +362,7 @@ html.dark {
   background: var(--surface);
   box-shadow: 0 0 0 0.5px var(--line);
   text-align: center;
-  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+  transition: background-color 200ms var(--out);
 }
 
 .ds-tile:active {
@@ -476,9 +423,9 @@ html.dark {
   font-weight: 500;
   white-space: nowrap;
   transition:
-    background-color var(--ds-dur-quick) var(--ds-ease-out),
-    border-color var(--ds-dur-quick) var(--ds-ease-out),
-    color var(--ds-dur-quick) var(--ds-ease-out);
+    background-color 200ms var(--out),
+    border-color 200ms var(--out),
+    color 200ms var(--out);
 }
 
 .ds-chip.ds-chip-compact {
@@ -511,7 +458,7 @@ html.dark {
   border-radius: var(--ds-radius-pill);
   background: var(--fill);
   color: var(--ink);
-  transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+  transition: background-color 200ms var(--out);
 }
 
 .ds-search.ds-search-zip {
@@ -561,8 +508,8 @@ html.dark {
   border-radius: var(--ds-radius-pill);
   color: var(--ink);
   transition:
-    background-color var(--ds-dur-quick) var(--ds-ease-out),
-    color var(--ds-dur-quick) var(--ds-ease-out);
+    background-color 200ms var(--out),
+    color 200ms var(--out);
 }
 
 .ds-header-action[aria-current="page"],
@@ -587,33 +534,6 @@ html.dark {
   color: var(--ink);
   font-size: var(--ds-text-body);
   line-height: 1.35;
-}
-
-/*
- * Reduced motion. The global rule in index.css already collapses every
- * animation and transition. These tokens keep the intent readable to a screen
- * that asks: under reduce, land immediately and change opacity only.
- */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --ds-dur-instant: 1ms;
-    --ds-dur-quick: 1ms;
-    --ds-dur-base: 1ms;
-    --ds-dur-settle: 1ms;
-    --ds-dur-push: 1ms;
-    --ds-spring-land: 1ms linear;
-    --ds-spring-settle: 1ms linear;
-  }
-}
-
-html[data-reduce-motion="true"] {
-  --ds-dur-instant: 1ms;
-  --ds-dur-quick: 1ms;
-  --ds-dur-base: 1ms;
-  --ds-dur-settle: 1ms;
-  --ds-dur-push: 1ms;
-  --ds-spring-land: 1ms linear;
-  --ds-spring-settle: 1ms linear;
 }
 
 /* Final prototype type ladder. Kept alongside the app's semantic ds-* classes
@@ -650,10 +570,7 @@ html[data-reduce-motion="true"] {
   text-overflow: ellipsis;
 }
 
-@keyframes final-toast-in {
-  from { opacity: 0; transform: translate3d(0, -30px, 0) scale(0.8); }
-  to { opacity: 1; transform: none; }
-}
+
 
 /* Final prototype compact dock: collapse to the active tab while the create
    control stays detached at the trailing edge. */

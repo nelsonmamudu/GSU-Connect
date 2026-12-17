@@ -199,15 +199,6 @@
   --r-inner: 16px;
   --r-sheet: 38px;
 
-  /* Motion (Final push .42s cubic-bezier(.2,.9,.25,1), pop .36s, spring .3,1.2,.5,1). */
-  --ease-liquid: cubic-bezier(0.3, 1.2, 0.5, 1);
-  --ease-push: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --dur-liquid: 300ms;
-  --dur-push-in: 420ms;
-  --dur-push-out: 360ms;
-  --dur-sheet-in: 380ms;
-  --dur-sheet-out: 240ms;
-
   /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
   --sh-card: 0 0 0 0.5px var(--line);
   --sh-hero: 0 18px 36px rgba(11, 61, 46, 0.3);

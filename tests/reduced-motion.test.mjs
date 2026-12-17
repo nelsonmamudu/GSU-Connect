@@ -44,9 +44,9 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
 
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/touch-targets.html`);
   await page.waitForSelector('[role="tab"]');
-  // Add the classes that were escaping, so the assertion covers them by name.
+  // Exercise the retained zip motion primitives and transitions directly.
   await page.evaluate(() => {
-    for (const cls of ['gx-glide-pop', 'gx-pill-in', 'gx-seg-pop', 'page-enter', 'sheet-rise', 'neo-rise']) {
+    for (const cls of ['gx-pulse-dot', 'gx-menu-pop', 'gx-heart-pop', 'gx-shimmer', 'gx-sheet-enter', 'gx-cover-panel']) {
       const el = document.createElement('div');
       el.className = cls;
       el.textContent = cls;
@@ -76,6 +76,15 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
   });
 
   assert.deepEqual(slow, [], `still animating under reduce: ${slow.map((s) => `${s.cls} ${s.ms}ms`).join(', ')}`);
+  await page.evaluate(() => document.documentElement.setAttribute('data-native-shell', 'true'));
+  const nativeSlow = await page.evaluate(() => Array.from(document.querySelectorAll('*')).flatMap((el) => {
+    const cs = getComputedStyle(el);
+    const anim = cs.animationName !== 'none' ? parseFloat(cs.animationDuration) * 1000 : 0;
+    const trans = cs.transitionProperty !== 'none' ? parseFloat(cs.transitionDuration) * 1000 : 0;
+    const ms = Math.max(anim, trans);
+    return ms > 5 ? [{ cls: (el.className || el.tagName).toString().slice(0, 40), ms: Math.round(ms) }] : [];
+  }));
+  assert.deepEqual(nativeSlow, [], `native shell still animating under OS reduce: ${JSON.stringify(nativeSlow)}`);
 
   // And the same page without the preference really does animate, so the test is
   // not passing because nothing was ever animating in the first place.
@@ -85,16 +94,16 @@ test('OS prefers-reduced-motion leaves nothing animating', async (t) => {
   await normal.waitForSelector('[role="tab"]');
   await normal.evaluate(() => {
     const el = document.createElement('div');
-    el.className = 'gx-glide-pop';
+    el.className = 'gx-menu-pop';
     el.textContent = 'glide';
     document.body.appendChild(el);
   });
   const active = await normal.evaluate(() => {
-    const el = document.querySelector('.gx-glide-pop');
+    const el = document.querySelector('.gx-menu-pop');
     const cs = getComputedStyle(el);
     return { name: cs.animationName, ms: parseFloat(cs.animationDuration) * 1000 };
   });
-  assert.notEqual(active.name, 'none', 'the glide must animate when motion is allowed');
+  assert.equal(active.name, 'menuPop', 'the menu pop must animate when motion is allowed');
   assert.ok(active.ms > LIMIT_MS, `expected a real duration, got ${active.ms}ms`);
 });
 
@@ -129,7 +138,7 @@ test('in-app html[data-reduce-motion="true"] collapses animations on Pulse WITHO
   await page.goto(`http://127.0.0.1:${port}/tests/fixtures/pulse-motion.html`);
   await page.getByRole('tablist', { name: 'Pulse sections' }).waitFor();
 
-  // Converse first: without data-reduce-motion="true", .gx-press has its normal duration (~100ms).
+  // Converse first: without data-reduce-motion="true", .gx-press keeps its zip duration.
   const normalPressMs = await page.evaluate(() => {
     document.documentElement.removeAttribute('data-reduce-motion');
     const el = document.querySelector('.gx-press');

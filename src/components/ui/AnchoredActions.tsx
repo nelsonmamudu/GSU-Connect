@@ -17,7 +17,7 @@ interface Props {
  * Large text and short landscape viewports scroll the menu, not the page. */
 export function AnchoredActions({open, label, anchor, children, dim = true, onClose}: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({left:12, top:70});
+  const [position, setPosition] = useState({left:12, top:70, originX:125, originY:0});
   useSheetOpen(open, onClose, ref);
   useDialogFocus(open, ref);
   useLayoutEffect(() => {
@@ -39,7 +39,9 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
         : source.bottom - originY + 8 + box.height <= height - 30 ? source.bottom - originY + 8
           : Math.max(70, source.top - originY - box.height - 8) : 70;
       const top = Math.max(12, Math.min(height - box.height - 12, preferredTop));
-      setPosition({left:originX + left, top:originY + top});
+      const originXInMenu = source ? Math.max(0, Math.min(box.width, source.left + source.width / 2 - (originX + left))) : box.width / 2;
+      const originYInMenu = source ? Math.max(0, Math.min(box.height, source.top + source.height / 2 - (originY + top))) : 0;
+      setPosition({left:originX + left, top:originY + top, originX:originXInMenu, originY:originYInMenu});
     };
     place();
     const observer = new ResizeObserver(place);
@@ -60,8 +62,8 @@ export function AnchoredActions({open, label, anchor, children, dim = true, onCl
       <div className="absolute inset-0" aria-hidden="true" onClick={onClose} />
       <div ref={ref} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
         data-context-menu="true"
-        className={`fixed flex ${dim ? 'w-[288px]' : 'w-[250px]'} max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-[20px] outline-none`}
-        style={{left:position.left, top:position.top}}>
+        className={`gx-menu-pop fixed flex ${dim ? 'w-[288px]' : 'w-[250px]'} max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] flex-col gap-2 overflow-y-auto overscroll-contain rounded-[20px] outline-none`}
+        style={{left:position.left, top:position.top, transformOrigin:`${position.originX}px ${position.originY}px`}}>
         {children}
       </div>
     </div>

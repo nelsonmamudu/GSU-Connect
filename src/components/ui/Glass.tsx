@@ -47,16 +47,25 @@ export function usePrefersReducedMotion(): boolean {
   return reduce;
 }
 
-/** Pop the highlight once per tab change, so the travel and the settle read apart. */
-function usePopOnChange(value: unknown, reduce: boolean): boolean {
-  const [pop, setPop] = useState(false);
-  useEffect(() => {
-    if (reduce) return;
-    setPop(true);
-    const timer = window.setTimeout(() => setPop(false), 460);
-    return () => window.clearTimeout(timer);
-  }, [value, reduce]);
-  return pop;
+function animateGlideStretch(node: HTMLElement | null, distance: number, reduce: boolean) {
+  if (!node || reduce || distance <= 0) return;
+  const amount = 1 + Math.min(0.7, distance / 170);
+  const easing = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim() || 'cubic-bezier(.34,1.45,.5,1)';
+  node.getAnimations().forEach((animation) => animation.cancel());
+  if (typeof node.animate === 'function') {
+    node.animate(
+      [
+        { transform: 'scale(1,1)' },
+        { transform: `scale(${amount},.9)`, offset: 0.35, easing },
+        { transform: 'scale(1,1)' },
+      ],
+      { duration: 560, easing, fill: 'none' },
+    );
+    return;
+  }
+  node.style.transition = `transform 560ms ${easing}`;
+  node.style.transform = `scale(${amount},.9)`;
+  window.setTimeout(() => { node.style.transform = 'scale(1,1)'; }, 200);
 }
 
 /**
@@ -77,9 +86,18 @@ export function TabGlide({
   className?: string;
 }) {
   const reduce = usePrefersReducedMotion();
-  const pop = usePopOnChange(index, reduce);
+  const innerRef = useRef<HTMLSpanElement | null>(null);
+  const previousIndex = useRef<number | null>(null);
   const safeCount = Math.max(1, count);
   const safeIndex = Math.min(Math.max(0, index), safeCount - 1);
+
+  useEffect(() => {
+    const old = previousIndex.current;
+    previousIndex.current = safeIndex;
+    if (old === null || old === safeIndex) return;
+    const width = innerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+    animateGlideStretch(innerRef.current, Math.abs(safeIndex - old) * width, reduce);
+  }, [safeIndex, reduce]);
 
   return (
     <span
@@ -89,10 +107,10 @@ export function TabGlide({
         left: `${inset}px`,
         width: `calc((100% - ${inset * 2}px) / ${safeCount})`,
         transform: `translate3d(${safeIndex * 100}%, 0, 0)`,
-        transition: reduce ? 'none' : 'transform var(--gx-d-page) var(--gx-ease)',
+        transition: reduce ? 'none' : 'transform 550ms var(--spring)',
       }}
     >
-      <span className={pop ? 'gx-glide-pop block h-full w-full rounded-full' : 'block h-full w-full'} />
+      <span ref={innerRef} className="block h-full w-full rounded-full" />
     </span>
   );
 }
@@ -205,13 +223,11 @@ export function GlassSheet({
       return () => cancelAnimationFrame(frame);
     }
     setShown(false);
-    // Final §3.5 exit is 300ms (150ms fade under reduced motion): a 240ms timer
-    // used to unmount mid-slide. `onTransitionEnd` unmounts exactly on finish;
-    // this timer is only the fallback when no transition event fires.
+    // Fallback in case a WebView drops the transform transition event.
     const timer = window.setTimeout(() => {
       setMounted(false);
       setDragY(0);
-    }, reduce ? 170 : 330);
+    }, reduce ? 120 : 480);
     return () => window.clearTimeout(timer);
   }, [open, reduce]);
 
@@ -279,7 +295,6 @@ export function GlassSheet({
     }
     setSettlingBack(true);
     setDragY(0);
-    window.setTimeout(() => setSettlingBack(false), 200);
   };
 
   if (!mounted) return null;
@@ -295,7 +310,7 @@ export function GlassSheet({
           if (Date.now() - mountedAtRef.current < 400) return;
           onClose();
         }}
-        className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-[var(--gx-d-short)] dark:bg-[rgba(0,0,0,0.68)]"
+        className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-[260ms] dark:bg-[rgba(0,0,0,0.68)]"
         style={{
           opacity: shown ? Math.max(0.12, 1 - Math.max(0, dragY) / 320) : 0,
           transition: dragging ? 'none' : undefined,
@@ -309,6 +324,9 @@ export function GlassSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && event.propertyName === 'transform' && settlingBack) {
+            setSettlingBack(false);
+          }
           if (
             !open &&
             event.target === event.currentTarget &&
@@ -322,18 +340,17 @@ export function GlassSheet({
         style={{
           height: size === 'tall' ? '90dvh' : 'auto',
           maxHeight: 'calc(100dvh - 24px)',
-          transform:
-            reduce || shown ? `translate3d(0, ${dragY}px, 0)` : 'translate3d(0, 100%, 0)',
+          transform: reduce || shown
+            ? `translate3d(0, ${dragY}px, 0)`
+            : open ? 'translate3d(0, 100%, 0)' : 'translate3d(0, 105%, 0)',
           opacity: reduce ? (shown ? 1 : 0) : 1,
           transition: dragging
             ? 'none'
             : reduce
-              ? 'opacity 150ms ease-out'
+              ? 'opacity 120ms ease-out, transform 120ms ease-out'
               : settlingBack
-                ? 'transform var(--gx-d-short) var(--gx-ease)'
-                : shown
-                  ? 'transform var(--gx-d-sheet) var(--gx-ease-out)'
-                  : 'transform var(--gx-d-sheet) cubic-bezier(0.4, 0, 1, 1)',
+                ? 'transform 560ms var(--spring)'
+                : 'transform 430ms var(--out)',
         }}
       >
         <div
@@ -421,7 +438,8 @@ export function GlassSegmented<T extends string>({
   const reduce = usePrefersReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [rect, setRect] = useState<{ left: number; width: number } | null>(null);
-  const pop = usePopOnChange(value, reduce);
+  const thumbInnerRef = useRef<HTMLSpanElement | null>(null);
+  const previousRect = useRef<{ left: number; width: number } | null>(null);
 
   const measure = useCallback(() => {
     const track = trackRef.current;
@@ -445,6 +463,14 @@ export function GlassSegmented<T extends string>({
     return () => observer.disconnect();
   }, [measure, items.length]);
 
+  useEffect(() => {
+    if (!rect) return;
+    const old = previousRect.current;
+    previousRect.current = rect;
+    if (!old) return;
+    animateGlideStretch(thumbInnerRef.current, Math.abs(rect.left - old.left), reduce);
+  }, [rect, reduce]);
+
   return (
     <div
       ref={trackRef}
@@ -455,15 +481,17 @@ export function GlassSegmented<T extends string>({
       {rect && (
         <span
           aria-hidden="true"
-          className={`gx-seg-thumb ${pop ? 'gx-seg-pop' : ''}`}
+          className="gx-seg-thumb"
           style={{
             left: rect.left,
             width: rect.width,
             transition: reduce
               ? 'none'
-              : 'left var(--gx-d-sheet) var(--gx-ease), width var(--gx-d-sheet) var(--gx-ease)',
+              : 'left 500ms var(--spring), width 500ms var(--spring)',
           }}
-        />
+        >
+          <span ref={thumbInnerRef} aria-hidden="true" className="block h-full w-full rounded-[inherit]" />
+        </span>
       )}
       {items.map((item) => {
         const active = item.key === value;

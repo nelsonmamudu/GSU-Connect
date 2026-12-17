@@ -235,7 +235,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                 <div
                   role="group"
                   aria-label="React to message"
-                  className="glass-pop flex w-full items-center justify-between rounded-[26px] p-1.5 text-ink"
+                  className="gx-emoji-pop glass-pop flex w-full items-center justify-between rounded-[26px] p-1.5 text-ink"
                 >
                   {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                     const selected = myReaction === emoji;

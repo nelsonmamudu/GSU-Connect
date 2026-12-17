@@ -46,6 +46,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [item, setItem] = useState<ToastMessage | null>(null);
   const timer = useRef<number | null>(null);
   const activeId = useRef<string | null>(null);
+  const exitTimer = useRef<number | null>(null);
+  const [exiting, setExiting] = useState(false);
 
   const clearTimer = useCallback(() => {
     if (timer.current) {
@@ -58,14 +60,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     if (id && activeId.current !== id) return;
     activeId.current = null;
     clearTimer();
-    setItem(null);
-  }, [clearTimer]);
+    if (exitTimer.current) window.clearTimeout(exitTimer.current);
+    if (!item) return;
+    setExiting(true);
+    exitTimer.current = window.setTimeout(() => {
+      setItem(null);
+      setExiting(false);
+      exitTimer.current = null;
+    }, shouldReduceMotion() ? 0 : 300);
+  }, [clearTimer, item]);
 
   const show = useCallback(
     (text: string, tone: ToastTone = 'info', durationMs = 3200) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       // One toast at a time: a new message replaces the one already showing.
       clearTimer();
+      if (exitTimer.current) window.clearTimeout(exitTimer.current);
+      exitTimer.current = null;
+      setExiting(false);
       activeId.current = id;
       setItem({ id, text, tone });
       timer.current = window.setTimeout(() => {
@@ -75,7 +87,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [clearTimer, dismiss],
   );
 
-  useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => () => { clearTimer(); if (exitTimer.current) window.clearTimeout(exitTimer.current); }, [clearTimer]);
+  useEffect(() => {
+    const onToast = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string; tone?: ToastTone }>).detail;
+      if (detail?.text) show(detail.text, detail.tone ?? 'info');
+    };
+    window.addEventListener('gsu:toast', onToast);
+    return () => window.removeEventListener('gsu:toast', onToast);
+  }, [show]);
 
   const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
   const Icon = icons[item?.tone ?? 'info'];
@@ -97,7 +117,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               data-tone={item.tone}
               className="ds-toast glass-strong pointer-events-auto"
               style={{
-                animation: shouldReduceMotion() ? undefined : 'final-toast-in 500ms var(--spring) both',
+                animation: shouldReduceMotion() ? undefined : exiting
+                  ? 'toastOut 300ms ease-in both'
+                  : 'toastIn 500ms var(--spring) both',
               }}
             >
               <Icon className={`h-[18px] w-[18px] shrink-0 ${tones[item.tone]}`} />

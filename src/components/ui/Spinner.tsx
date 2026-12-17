@@ -9,7 +9,7 @@ export function Spinner({ className = 'w-4 h-4', label }: SpinnerProps) {
     <span role="status" className="inline-flex items-center gap-2">
       <span
         aria-hidden="true"
-        className={`inline-block rounded-full border-2 border-current border-t-transparent animate-spin ${className}`}
+        className={`inline-block rounded-full border-2 border-current border-t-transparent gx-spin ${className}`}
       />
       {label && <span className="sr-only">{label}</span>}
     </span>

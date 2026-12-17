@@ -87,7 +87,7 @@ export const SignedChatImage: React.FC<
     return (
       <div
         aria-label={alt || 'Loading image'}
-        className={`${rest.className || ''} min-h-[120px] min-w-[160px] animate-pulse bg-sunken/70 dark:bg-sunken/80`}
+        className={`${rest.className || ''} min-h-[120px] min-w-[160px] gx-shimmer bg-sunken/70 dark:bg-sunken/80`}
       />
     );
   }

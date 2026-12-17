@@ -90,20 +90,8 @@
 
 }
 
-@theme inline {
-  --animate-typing: typing 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
 
-@keyframes typing {
-  0%,
-  60%,
-  100% {
-    opacity: 0.3;
-  }
-  30% {
-    opacity: 1;
-  }
-}
+
 
 @layer base {
   html,
@@ -424,23 +412,6 @@
   --gx-r-xl: 20px;
   --gx-r-pill: 999px;
 
-  /* One spring for anything delightful, one ease for anything informational.
-     Timings stay between 150 and 340ms — see the motion table in the spec. */
-  --gx-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gx-ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --gx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* One ladder for the whole app. Nothing may use a duration outside it.
-     press: the finger must see the answer at once.
-     short: a small state change (toggle, chip, tab).
-     sheet: a sheet or dialog opening or closing.
-     page: a tab switch or a pushed screen. */
-  --gx-d-press: 100ms;
-  --gx-d-short: 160ms;
-  --gx-d-sheet: 260ms;
-  --gx-d-page: 240ms;
-  --gx-press: var(--gx-d-press);
-  --gx-enter: var(--gx-d-page);
-
   /* Surfaces. Glass tokens (--glass-fill, --glass-top, --glass-shadow, …)
      are owned by styles/tokens.css and must NOT be flattened to opaque paint
      here — doing so leaves glass blurring solid white with no shadow. */
@@ -587,7 +558,7 @@ html.dark {
   gap: 12px;
   padding: 12px 16px;
   text-align: left;
-  transition: background-color 150ms var(--gx-ease);
+  transition: background-color 150ms var(--spring);
 }
 
 .gx-list-row:active {
@@ -631,9 +602,9 @@ html.dark {
 /* A card you can press. */
 .glass-lift {
   transition:
-    transform 180ms var(--gx-ease),
-    box-shadow 180ms var(--gx-ease),
-    border-color 180ms var(--gx-ease);
+    transform 180ms var(--spring),
+    box-shadow 180ms var(--spring),
+    border-color 180ms var(--spring);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -741,8 +712,8 @@ html.dark {
   font-weight: 700;
   color: var(--color-ink-muted);
   transition:
-    color 150ms var(--gx-ease),
-    background-color 150ms var(--gx-ease);
+    color 150ms var(--spring),
+    background-color 150ms var(--spring);
 }
 
 .gx-action:hover {
@@ -975,8 +946,8 @@ textarea::placeholder {
   background: var(--color-surface);
   box-shadow: var(--gx-shadow);
   transition:
-    transform 220ms var(--gx-ease),
-    width 220ms var(--gx-ease);
+    transform 220ms var(--spring),
+    width 220ms var(--spring);
 }
 
 /* ---- Grouped lists ------------------------------------------------------ */
@@ -999,7 +970,7 @@ textarea::placeholder {
   padding: 0.75rem 0.875rem;
   text-align: left;
   border-radius: 12px;
-  transition: background-color 160ms var(--gx-ease);
+  transition: background-color 160ms var(--spring);
 }
 
 .gx-row:hover {
@@ -1042,20 +1013,38 @@ html[data-rail] .app-rail,
   border-radius: 22px;
 }
 
-/* Press feedback: transform only, and only when motion is allowed. */
-.gx-press {
-  transition:
-    transform var(--gx-d-press) var(--gx-ease),
-    background-color var(--gx-d-short) var(--gx-ease),
-    border-color var(--gx-d-short) var(--gx-ease);
+/* Zip press feedback for every interactive control. */
+.gx-press,
+.gx-press-sm,
+.press,
+.pr {
+  transition: transform .3s var(--spring), opacity .2s, background .2s;
+}
+.gx-press:active,
+.gx-press-sm:active,
+.press:active,
+.pr:active {
+  transform: scale(.965);
+  opacity: .86;
+}
+.glass.live:active,
+.glass.live.touching {
+  transform: scale(1.055);
+  box-shadow: inset 0 0 0 .6px rgba(var(--rim),.6), inset 0 1.6px 1px -.4px #fff, inset 0 0 22px rgba(255,255,255,.28), 0 18px 40px rgba(var(--shadow-rgb),.22), 0 2px 8px rgba(var(--shadow-rgb),.1);
 }
 
-.gx-press:active {
-  transform: scale(0.975);
+.gx-dock-motion {
+  transition: transform .5s var(--spring), opacity .3s ease-out;
 }
-
-.gx-press-sm:active {
-  transform: scale(0.95);
+.gx-fab-motion {
+  transition: width .45s var(--spring), height .45s var(--spring), bottom .45s var(--spring);
+}
+.gx-post-action {
+  transition: transform .35s var(--spring), color .2s;
+}
+.gx-post-action:active { transform: scale(.88); }
+.glass.live.gx-create-fab:active {
+  transition: transform var(--d-spring) var(--spring), opacity .2s, background .2s;
 }
 
 /* Invisible 44×44 touch-target expander for compact inline actions where visual
@@ -1095,55 +1084,12 @@ html.dark .gx-tab-glide {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-/* Settle after the glide: a small stretch, transform only. */
-@keyframes gx-glide-pop {
-  0% {
-    transform: scaleX(1);
-  }
-  50% {
-    transform: scaleX(1.07);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-.gx-glide-pop {
-  animation: gx-glide-pop 440ms var(--gx-ease);
-  transform-origin: center;
-}
-
-@keyframes gx-seg-pop {
-  0% {
-    transform: scaleX(1);
-  }
-  55% {
-    transform: scaleX(1.045);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-.gx-seg-pop {
-  animation: gx-seg-pop 340ms var(--gx-ease);
-  transform-origin: center;
-}
-
-/* Selected pill on a soft track: fade and a short rise, no layout animation. */
-@keyframes gx-pill-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
+/* Selected pills use a short opacity/scale transition rather than legacy keyframes. */
 .gx-pill-in {
-  animation: gx-pill-in 200ms var(--gx-ease);
+  transition: opacity 260ms ease-out, transform 260ms ease-out;
+}
+@starting-style {
+  .gx-pill-in { opacity: 0; transform: scale(.985); }
 }
 
 /* ---- Segmented control -------------------------------------------------- */
@@ -1187,13 +1133,15 @@ html.dark .gx-tab-glide {
   top: 6px;
   bottom: 6px;
   border-radius: 10px;
+}
+.gx-seg-thumb > span {
   background: var(--surface);
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.14),
     0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 
-html.dark .gx-seg-thumb {
+html.dark .gx-seg-thumb > span {
   background: #3a413e;
   box-shadow:
     0 2px 6px rgba(0, 0, 0, 0.35),
@@ -1214,13 +1162,10 @@ html.dark .chip-selected {
   border-radius: 10px;
   background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);
   background-size: 400% 100%;
-  animation: gx-shimmer 1.4s linear infinite;
+  animation: shimmer 1.4s linear infinite;
 }
 
-@keyframes gx-shimmer {
-  0% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
+
 
 .gx-hero-fade::after {
   content: "";
@@ -1265,8 +1210,8 @@ html.dark .chip-selected {
   border: 1px solid var(--color-line);
   box-shadow: none;
   transition:
-    transform 160ms var(--gx-ease),
-    border-color 160ms var(--gx-ease);
+    transform 160ms var(--spring),
+    border-color 160ms var(--spring);
   cursor: pointer;
   overflow: hidden;
 }
@@ -1297,53 +1242,47 @@ html.dark .chip-selected {
   border-radius: 9999px;
 }
 
-/* ---- Scrims and transitions --------------------------------------------- */
-
+/* Overlay fades and mount transitions use the zip motion timings. */
 .scrim,
 .scrim-soft {
   position: fixed;
   inset: 0;
   z-index: 50;
   background: rgba(16, 14, 11, 0.45);
-  animation: scrim-in var(--gx-d-short) var(--gx-ease) both;
+  opacity: 1;
+  transition: opacity 260ms ease-out;
+}
+.scrim-soft { background: rgba(16, 14, 11, 0.3); }
+html.dark .scrim { background: rgba(0, 0, 0, 0.68); }
+html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
+@starting-style {
+  .scrim, .scrim-soft { opacity: 0; }
 }
 
-.scrim-soft {
-  background: rgba(16, 14, 11, 0.3);
+/* Full-screen covers fade the scrim and lift from below with a soft oversized radius. */
+.gx-cover-scrim { transition: opacity 260ms ease-out; }
+@starting-style { .gx-cover-scrim { opacity: 0; } }
+.gx-cover-panel { will-change: transform, border-radius; }
+
+/* Mounted bottom sheets enter from below; GlassSheet owns interactive drag/exit. */
+.gx-sheet-enter {
+  transform: none;
+  transition: transform var(--d-push) var(--out);
+}
+@starting-style {
+  .gx-sheet-enter { transform: translateY(100%); }
 }
 
-html.dark .scrim {
-  background: rgba(0, 0, 0, 0.68);
+.gx-pane-enter {
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms ease-out, transform 260ms ease-out;
+}
+@starting-style {
+  .gx-pane-enter { opacity: 0; transform: scale(.985); }
 }
 
-html.dark .scrim-soft {
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.sheet-rise {
-  animation: sheet-rise var(--gx-d-sheet) var(--gx-ease) both;
-}
-
-.page-enter {
-  /* `backwards`, not `both`: a filled-forward transform would leave the page
-     element as the containing block for fixed overlays. */
-  animation: page-in var(--gx-d-page) var(--gx-ease) backwards;
-}
-
-/* Final §4.3: pushed drill-down slides in from the trailing edge (420ms).
-   `backwards` only — once settled there is no transform containing block. */
-@keyframes gx-push-in {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: none;
-  }
-}
-
-.gx-push-enter {
-  animation: gx-push-in var(--gx-d-page) var(--gx-ease-out) backwards;
-}
+.gx-push-enter { will-change: transform; }
 
 /* Final §3.5 push/pop parallax layers. Only active during flight or an edge
    swipe: at rest neither the primary stage nor the pushed screen keeps a
@@ -1404,9 +1343,6 @@ html.dark .scrim-soft {
     transform: translate3d(0, calc(-1px * var(--list-scroll, 0px)), 0);
   }
 
-  .gx-thread-enter {
-    animation: gx-push-in var(--gx-d-page) var(--gx-ease-out) backwards;
-  }
 }
 
 [data-push-motion='push-stage'] > .gx-push-enter,
@@ -1509,7 +1445,7 @@ html.dark .scrim-soft {
   height: 4px;
   border-radius: 2px;
   background: var(--fill-2);
-  transition: background-color 220ms var(--gx-ease);
+  transition: background-color 220ms var(--spring);
 }
 
 .gx-step-bar > span[data-on="true"] {
@@ -1624,20 +1560,9 @@ html.dark .scrim-soft {
   background: rgba(255, 59, 48, 0.05);
 }
 
-.gx-shake {
-  animation: gx-shake 400ms ease-in-out;
-}
 
-@keyframes gx-shake {
-  20%,
-  60% {
-    transform: translateX(-7px);
-  }
-  40%,
-  80% {
-    transform: translateX(7px);
-  }
-}
+
+
 
 /* Status gate hero card: 14% semantic wash + solid 56px icon squircle. */
 .gx-gate-hero {
@@ -1746,87 +1671,10 @@ html.dark .scrim-soft {
   background: #3a413e;
 }
 
-.auth-rise {
-  animation: page-in var(--gx-d-page) var(--gx-ease) backwards;
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+.auth-rise { animation: rise 430ms var(--out) both; }
 
 @media (hover: hover) and (pointer: fine) {
-  .glass-sheen {
-    overflow: hidden;
-  }
-}
-
-@keyframes sheet-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes scrim-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* A spring on a list entering a screen. Transform and opacity only. */
-@keyframes neo-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.neo-stagger > * {
-  animation: neo-rise var(--gx-d-page) var(--gx-ease) backwards;
-}
-
-.neo-stagger > *:nth-child(2) {
-}
-.neo-stagger > *:nth-child(3) {
-}
-.neo-stagger > *:nth-child(4) {
-}
-.neo-stagger > *:nth-child(5) {
-}
-.neo-stagger > *:nth-child(6) {
-}
-
-@keyframes drawer-in {
-  from {
-    opacity: 0;
-    transform: translate3d(-14px, 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.drawer-in {
-  animation: drawer-in 200ms var(--gx-ease) both;
+  .glass-sheen { overflow: hidden; }
 }
 
 /* Turnstile mounts here: with `interaction-only` it renders nothing until a tap,
@@ -2074,8 +1922,8 @@ html.dark .policy-scrim {
  *
  * The spec is absolute: the media query "collapses all springs". The previous
  * version named seven classes by hand, which meant every animation added later
- * silently escaped it — gx-pill-in and gx-glide-pop were both still running
- * under reduce, and the glide is the most springy thing in the app.
+ * could silently escape it when a new motion class was added, so this global
+ * rule covers both existing animations and future motion primitives.
  *
  * So this stops animation everywhere, then makes exceptions rather than keeping
  * a list in sync. Durations go to a hair above zero instead of `none` so a
@@ -2083,8 +1931,8 @@ html.dark .policy-scrim {
  * `none` can leave an exit handler waiting for transitionend that never fires.
  *
  * Explicit Settings → Appearance → Reduce motion (`html[data-reduce-motion="true"]`)
- * applies everywhere — including inside the native Android shell, where OS
- * `prefers-reduced-motion: reduce` is ignored because Battery Saver forces it on.
+ * applies everywhere, and the OS `prefers-reduced-motion: reduce` preference is
+ * honoured on both web and native Android.
  */
 html[data-reduce-motion="true"],
 html[data-reduce-motion="true"] *,
@@ -2106,10 +1954,10 @@ html[data-reduce-motion="true"] .glass-lift:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-native-shell="true"]),
-  :root:not([data-native-shell="true"]) *,
-  :root:not([data-native-shell="true"]) *::before,
-  :root:not([data-native-shell="true"]) *::after {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
@@ -2118,14 +1966,14 @@ html[data-reduce-motion="true"] .glass-lift:hover {
     animation-timing-function: linear !important;
     transition-timing-function: linear !important;
   }
-  :root:not([data-native-shell="true"]),
-  :root:not([data-native-shell="true"]) *,
-  :root:not([data-native-shell="true"]) *::before,
-  :root:not([data-native-shell="true"]) *::after {
+  :root,
+  :root *,
+  :root *::before,
+  :root *::after {
     scroll-behavior: auto !important;
   }
-  :root:not([data-native-shell="true"]) :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
-  :root:not([data-native-shell="true"]) .glass-lift:hover {
+  :root :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
+  :root .glass-lift:hover {
     transform: none;
   }
 }
@@ -2189,56 +2037,35 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   }
 }
 
-/* ───────────────────────────────────────────────
-   GSU Connect 2.0 Motion & Utilities
-   ─────────────────────────────────────────────── */
-.noscroll {
-  scrollbar-width: none;
-}
-.noscroll::-webkit-scrollbar {
-  display: none;
-}
+/* Zip motion primitives. These are the only named keyframes in the app. */
+@keyframes shimmer { from { background-position: -200px 0; } to { background-position: 200px 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes squash { 0% { transform: scale(1); } 30% { transform: scaleX(1.2) scaleY(.86); } 60% { transform: scaleX(.94) scaleY(1.06); } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(12px,-16px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes heart { 0% { transform: scale(0) rotate(-12deg); opacity: 0; } 20% { transform: scale(1.25) rotate(4deg); opacity: 1; } 45% { transform: scale(.95); } 70% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+@keyframes menuPop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-30px) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-18px) scale(.9); } }
+@keyframes pulseDot { 0% { box-shadow: 0 0 0 0 rgba(75,224,160,.6); } 70%,100% { box-shadow: 0 0 0 7px rgba(75,224,160,0); } }
+@keyframes bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-@keyframes sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes pop-in {
-  0% { transform: scale(0.6); opacity: 0; }
-  70% { transform: scale(1.08); opacity: 1; }
-  100% { transform: scale(1); }
-}
-@keyframes slide-in-right {
-  from { transform: translateX(28px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-@keyframes rise {
-  from { transform: translateY(10px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-@keyframes flame {
-  0%, 100% { transform: scale(1) rotate(-3deg); }
-  50% { transform: scale(1.12) rotate(3deg); }
-}
-@keyframes float-y {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
+.gx-shimmer { background-image: linear-gradient(90deg,var(--fill) 25%,var(--fill-2) 37%,var(--fill) 63%); background-size: 400% 100%; animation: shimmer 1.4s linear infinite; }
+.gx-pulse-dot { animation: pulseDot 1.2s ease-out infinite; }
+.gx-spin { animation: spin .8s linear infinite; }
+.gx-shake { animation: shake .45s var(--out); }
+.gx-typing-pulse { animation: pulseDot 1.2s ease-out infinite; }
+.gx-heart-pop { animation: heart 900ms var(--out) both; transform-origin: center; }
+.gx-menu-pop { animation: menuPop 420ms var(--spring) both; }
+.gx-emoji-pop { animation: menuPop 450ms var(--spring) both; }
+.gx-alert-pop { animation: menuPop 450ms var(--spring) both; transform-origin: center; }
+.gx-toast-enter { animation: toastIn 500ms var(--spring) both; }
+.gx-toast-exit { animation: toastOut 300ms ease-in both; }
+.press { transition: transform .3s var(--spring), opacity .2s, background .2s; }
 
-.anim-sheet { animation: sheet-up var(--gx-d-sheet) var(--gx-ease); }
-.anim-fade { animation: fade-in var(--gx-d-short) ease-out; }
-.anim-pop { animation: pop-in var(--gx-d-sheet) var(--gx-ease); }
-.anim-slide { animation: slide-in-right var(--gx-d-page) var(--gx-ease-out); }
-.anim-rise { animation: rise var(--gx-d-sheet) var(--gx-ease) both; }
-.anim-flame { animation: flame 1.6s ease-in-out infinite; transform-origin: 50% 80%; }
-.anim-float { animation: float-y 4s ease-in-out infinite; }
-
-.press { transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.press:active { transform: scale(0.95); }
+.noscroll { scrollbar-width: none; }
+.noscroll::-webkit-scrollbar { display: none; }
 
 .ring-moment { background: conic-gradient(var(--gold), var(--tint-2), var(--gold)); }
 .ring-seen { background: var(--line); }
@@ -2253,15 +2080,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   padding: 0 0.08em;
 }
 
-
-/* §08: typing indicator in the thread header pulses opacity (never layout). */
-@keyframes gx-typing-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-.gx-typing-pulse {
-  animation: gx-typing-pulse 1.4s ease-in-out infinite;
-}
 
 /* ---- Whispers: deliberately a different room (Blueprint §07) -------------
  * Scoped semantic tokens switch every post card, chip and caption inside the
@@ -2293,31 +2111,6 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
   --color-sky-soft: rgba(45, 140, 255, 0.18);
   --color-sky-ink: #8dc0ff;
   --gx-shadow: none;
-}
-
-/* Double-tap appreciation burst (§07 Story & post media). */
-@keyframes gx-heart-pop {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-  35% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.12);
-  }
-  70% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -58%) scale(1.04);
-  }
-}
-
-.gx-heart-pop {
-  /* Collapsed globally to 0.01ms by the prefers-reduced-motion rule above. */
-  animation: gx-heart-pop 750ms var(--gx-ease) both;
 }
 
 /* ===== Phase 4: Final §7.2 chat bubbles & §7.4 Campus timeline ===== */
@@ -2408,9 +2201,6 @@ html[data-reduce-motion="true"] *::after {
   animation-timing-function: linear !important;
   transition-timing-function: linear !important;
   scroll-behavior: auto !important;
-}
-html[data-reduce-motion="true"] .gx-push-enter {
-  animation: none !important;
 }
 html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab):active,
 html[data-reduce-motion="true"] .glass-lift:hover {

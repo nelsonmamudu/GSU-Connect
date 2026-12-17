@@ -1792,15 +1792,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       ) : viewMode === 'feed' && feedLoading && visiblePosts.length === 0 ? (
         <div role="status" aria-label="Loading Pulse posts" className="rounded-[24px] bg-surface p-5 ring-[0.5px] ring-line">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+            <div className="h-11 w-11 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
             <div className="flex-1 space-y-2">
-              <div className="h-3.5 w-28 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
-              <div className="h-3 w-20 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+              <div className="h-3.5 w-28 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
+              <div className="h-3 w-20 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
             </div>
           </div>
           <div className="mt-4 space-y-2">
-            <div className="h-3.5 w-full animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
-            <div className="h-3.5 w-4/5 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+            <div className="h-3.5 w-full gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
+            <div className="h-3.5 w-4/5 gx-shimmer rounded-full bg-fill motion-reduce:animate-none" />
           </div>
         </div>
       ) : viewMode === 'feed' && feedError && visiblePosts.length === 0 ? (

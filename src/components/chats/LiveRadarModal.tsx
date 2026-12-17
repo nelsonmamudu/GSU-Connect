@@ -82,7 +82,7 @@ export const LiveRadarModal: React.FC<LiveRadarModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="sheet-rise max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] border border-line bg-surface p-5 shadow-overlay sm:max-w-lg sm:rounded-[32px] sm:p-6"
+        className="gx-sheet-enter max-h-[92dvh] w-full space-y-4 overflow-y-auto rounded-t-[40px] border border-line bg-surface p-5 shadow-overlay sm:max-w-lg sm:rounded-[32px] sm:p-6"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">

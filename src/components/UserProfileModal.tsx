@@ -255,7 +255,7 @@ const UserProfileModalBody: React.FC<UserProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet bg-surface/90 sheet-rise rounded-t-2xl sm:rounded-2xl shadow-overlay"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto glass-sheet bg-surface/90 gx-sheet-enter rounded-t-2xl sm:rounded-2xl shadow-overlay"
       >
         {/* Top Bar */}
         <div className="glass-bar sticky top-0 z-10 flex items-center justify-between border-b border-line px-5 py-3.5">

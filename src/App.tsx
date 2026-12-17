@@ -1719,6 +1719,23 @@ function MainApp() {
    * it; pushed screens keep their own scroll position where it was.
    */
   const stageScrollRef = useRef<HTMLDivElement | null>(null);
+  const previousMotionTabRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = previousMotionTabRef.current;
+    previousMotionTabRef.current = activeTab;
+    if (previous === null || previous === activeTab || !activeTab) return;
+    const reduced = document.documentElement.dataset.reduceMotion === 'true' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    const activePane = stageScrollRef.current;
+    if (!activePane || typeof activePane.animate !== 'function') return;
+    activePane.getAnimations().forEach((animation) => animation.cancel());
+    const animation = activePane.animate(
+      [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'ease-out', fill: 'none' },
+    );
+    return () => animation.cancel();
+  }, [activeTab]);
   const pullToRefresh = usePullToRefresh({
     // Root tabs only: a pushed screen keeps its own scroll state, and the chat
     // thread has its own bottom-anchored scroller.
@@ -2243,6 +2260,7 @@ function MainApp() {
     ? null
     : (activePrimaryTab ?? profileReturnTab);
 
+
   const retryWorkspace = () => {
     setWorkspaceError(null);
     workspaceHandleRef.current?.retryAll();
@@ -2390,13 +2408,22 @@ function MainApp() {
       >
         <div
           ref={stageScrollRef}
-          className="gx-stage-scroll flex w-full flex-1 flex-col"
+          className="gx-stage-scroll relative flex w-full flex-1 flex-col"
+          style={{
+            transform: pullToRefresh.distance > 0
+              ? `translateY(${Math.min(pullToRefresh.distance * 0.35, 56)}px)`
+              : 'translateY(0)',
+            transition: pullToRefresh.distance > 0 && !pullToRefresh.refreshing
+              ? 'none'
+              : 'transform 560ms var(--spring)',
+          }}
           {...pullToRefresh.bind}
         >
           <PullToRefreshIndicator
             distance={pullToRefresh.distance}
             armed={pullToRefresh.armed}
             refreshing={pullToRefresh.refreshing}
+            tilt={pullToRefresh.tilt}
           />
           {stageTab ? (
             <>
@@ -2508,7 +2535,7 @@ function MainApp() {
                 aria-label="Loading focus mode…"
                 className="mx-auto flex h-11 w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6 lg:px-8"
               >
-                <div className="h-4 w-28 animate-pulse rounded-full bg-fill" />
+                <div className="h-4 w-28 gx-shimmer rounded-full bg-fill" />
               </div>
             }
           >
@@ -2597,7 +2624,7 @@ function MainApp() {
             className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] text-ink"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <Radio className="h-4 w-4 shrink-0 animate-pulse text-coral-ink" aria-hidden="true" />
+              <Radio className="h-4 w-4 shrink-0 gx-pulse-dot text-coral-ink" aria-hidden="true" />
               <p className="truncate">
                 <span className="font-bold text-coral-ink">
                   {radarToast.chatName} · {radarToast.statusLabel}:
@@ -2961,7 +2988,7 @@ function MainApp() {
               <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-fill" />
               <div className="grid grid-cols-2 gap-2.5">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-[22px] bg-fill" />
+                  <div key={i} className="h-24 gx-shimmer rounded-[22px] bg-fill" />
                 ))}
               </div>
             </div>

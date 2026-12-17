@@ -41,7 +41,7 @@
   mix-blend-mode: soft-light;
   transform: translate3d(0, var(--gx-bend-shift, 0px), 0) scale(1.03);
   will-change: transform;
-  transition: transform 120ms var(--ds-ease-out, ease-out);
+  transition: transform 120ms var(--out, ease-out);
 }
 
 /* Same fallbacks as the glass it sits in: no bend when the device is slow,

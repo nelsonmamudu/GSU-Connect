@@ -250,7 +250,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-snug text-ink">
               <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="absolute inset-0 animate-ping rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
+                <span className="absolute inset-0 gx-pulse-dot rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
                 <span className="relative h-2 w-2 rounded-full bg-brand-fill" />
               </span>
               <span className="truncate">

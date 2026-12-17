@@ -429,7 +429,7 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
             aria-labelledby={rejectTitleId}
             ref={rejectRef}
             tabIndex={-1}
-            className="max-h-[90dvh] overflow-y-auto w-full max-w-[440px] rounded-[28px] bg-surface p-5 shadow-sheet ring-[0.5px] ring-line"
+            className="gx-alert-pop max-h-[90dvh] overflow-y-auto w-full max-w-[440px] rounded-[28px] bg-surface p-5 shadow-sheet ring-[0.5px] ring-line"
           >
             <h2 id={rejectTitleId} className="font-display text-[20px] font-bold text-ink">
               Reject {rejectTarget.fullName}?

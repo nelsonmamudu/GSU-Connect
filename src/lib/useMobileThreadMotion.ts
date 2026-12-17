@@ -16,8 +16,17 @@ interface Snapshot {
   handoff: SwipeHandoff | null;
 }
 
-const PUSH_EASING = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
-const POP_EASING = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
+const PUSH_MS = 430;
+const FALLBACK_OUT = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
+
+function readPushMotion() {
+  const styles = getComputedStyle(document.documentElement);
+  const duration = parseFloat(styles.getPropertyValue('--d-push'));
+  return {
+    duration: Number.isFinite(duration) && duration > 0 ? duration : PUSH_MS,
+    easing: styles.getPropertyValue('--out').trim() || FALLBACK_OUT,
+  };
+}
 
 /**
  * Final §3.5 / §4.1 mobile Chat thread push, parallax pop and edge-swipe back.
@@ -25,8 +34,8 @@ const POP_EASING = 'cubic-bezier(0.4, 0.1, 0.3, 1)';
  * `ChatsView` keeps list and thread columns in one grid and switches them with
  * `hidden xl:flex`. Rather than touching its realtime/message effects, this hook
  * snapshots the outgoing thread DOM on the render where `active` flips false
- * (before React mutates the DOM) and animates that static, pointer-inert clone
- * out over 360ms while the chat list slides in from -26% underneath.
+ * (before React mutates the DOM) and animates that static clone over the zip's
+ * 430ms page motion while the chat list slides in from -28% underneath.
  */
 export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Options) {
   const reducedMotion = usePrefersReducedMotion();
@@ -156,38 +165,43 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     removeOverlay();
     const list = listRef.current;
     const thread = threadRef.current;
+    const motion = readPushMotion();
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (!list || !thread) return;
     // Only parallax when arriving from the chat list on this tab.
     if (!listRectRef.current) return;
     freezeListUnderneath();
-    thread.classList.add('gx-thread-enter');
+    const incoming = thread.animate(
+      [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+      { duration: motion.duration, easing: motion.easing },
+    );
     const anim = list.animate(
       [
         { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-        { transform: 'translate3d(-26%, 0, 0)', filter: 'brightness(0.9)' },
+        { transform: 'translate3d(-28%, 0, 0)', filter: 'brightness(0.84)' },
       ],
-      { duration: 420, easing: PUSH_EASING }
+      { duration: motion.duration, easing: motion.easing }
     );
-    // Hard-settle even if WebView pauses animations while backgrounded: unfreeze
-    // the list AND remove .gx-thread-enter so `backwards` never re-parks it off-screen.
+    // Freeze through the flight, then clear the WAAPI transforms for the live list.
     const timer = window.setTimeout(() => {
-      thread.classList.remove('gx-thread-enter');
+      incoming.cancel();
       anim.cancel();
       restoreList();
       listRectRef.current = null;
-    }, 470);
-    anim.finished
-      .catch(() => undefined)
+    }, motion.duration + 50);
+    Promise.allSettled([incoming.finished, anim.finished])
       .then(() => {
         window.clearTimeout(timer);
-        thread.classList.remove('gx-thread-enter');
+        incoming.cancel();
         restoreList();
         listRectRef.current = null;
       });
     return () => {
       window.clearTimeout(timer);
-      thread.classList.remove('gx-thread-enter');
+      incoming.cancel();
+      anim.cancel();
+      restoreList();
+      listRectRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, reducedMotion]);
@@ -211,29 +225,30 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
 
     window.scrollTo({ top: listScrollRef.current, behavior: 'auto' });
     const p = handoff?.progress ?? 0;
+    const motion = readPushMotion();
     const remainingMs = handoff
       ? Math.min(
           320,
           Math.max(130, Math.round(((1 - p) * rect.width) / Math.max(1.1, handoff.velocity)))
         )
-      : 360;
+      : motion.duration;
 
     const a1 = clone.animate(
       [
         { transform: `translate3d(${(p * rect.width).toFixed(2)}px, 0, 0)` },
         { transform: `translate3d(${Math.ceil(rect.width + 8)}px, 0, 0)` },
       ],
-      { duration: remainingMs, easing: POP_EASING }
+      { duration: remainingMs, easing: motion.easing }
     );
     const a2 = list?.animate(
       [
         {
-          transform: `translate3d(${(-26 * (1 - p)).toFixed(3)}%, 0, 0)`,
-          filter: `brightness(${(0.9 + 0.1 * p).toFixed(4)})`,
+          transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)`,
+          filter: `brightness(${(0.84 + 0.16 * p).toFixed(4)})`,
         },
         { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
       ],
-      { duration: handoff ? remainingMs + 40 : 360, easing: POP_EASING }
+      { duration: handoff ? remainingMs + 40 : motion.duration, easing: motion.easing }
     );
     let settled = false;
     const settlePop = () => {
@@ -248,6 +263,12 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
       window.clearTimeout(popTimer);
       settlePop();
     });
+    return () => {
+      window.clearTimeout(popTimer);
+      a1.cancel();
+      a2?.cancel();
+      settlePop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, reducedMotion]);
 
@@ -255,7 +276,6 @@ export function useMobileThreadMotion({ active, listRef, threadRef, onBack }: Op
     const onResume = () => {
       removeOverlay();
       restoreList();
-      threadRef.current?.classList.remove('gx-thread-enter');
       listRectRef.current = null;
     };
     window.addEventListener('gsu:app-resumed', onResume);

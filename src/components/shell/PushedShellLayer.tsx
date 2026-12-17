@@ -37,17 +37,17 @@ const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:
  */
 function readMotionLadder() {
   const fallback = {
-    pageMs: 240,
+    pageMs: 430,
     pushEase: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
-    popEase: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    popEase: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
   };
   if (typeof window === 'undefined') return fallback;
   const styles = getComputedStyle(document.documentElement);
-  const pageMs = parseFloat(styles.getPropertyValue('--gx-d-page'));
+  const pageMs = parseFloat(styles.getPropertyValue('--d-push'));
   return {
     pageMs: Number.isFinite(pageMs) && pageMs > 0 ? pageMs : fallback.pageMs,
-    pushEase: styles.getPropertyValue('--gx-ease-out').trim() || fallback.pushEase,
-    popEase: styles.getPropertyValue('--gx-ease').trim() || fallback.popEase,
+    pushEase: styles.getPropertyValue('--out').trim() || fallback.pushEase,
+    popEase: styles.getPropertyValue('--out').trim() || fallback.popEase,
   };
 }
 
@@ -134,11 +134,9 @@ export interface PushedShellLayerProps {
  * across pops so the pop can finish before unmounting — `App.tsx`
  * previously unmounted pushed routes on the very frame Back was pressed.
  *
- * - Push and pop use the page step of the motion ladder (`--gx-d-page`, 240ms):
- *   incoming `100% -> 0` with `--gx-ease-out`, previous screen `-26%` +
- *   `brightness(.9)` underneath (works from a primary tab AND nested pushes
- *   like Settings -> Appearance or Search -> Post).
- * - Pop: outgoing `0 -> 100%` above, revealed screen `-26% -> 0` + `1`.
+ * - Push and pop use the zip page step (`--d-push`, 430ms): the incoming page
+ *   travels from 100% to zero while the previous screen shifts -28% and dims by 16%.
+ * - Pop reverses that parallax; edge-back resumes from the finger's release offset.
  * - Interactive left-edge swipe resumes from the exact finger lift-off offset.
  * - Every animation is fill:none WAAPI (or `.gx-push-enter` `backwards`), and
  *   frozen layers return to normal flow on finish, so `position: fixed` sheets
@@ -360,6 +358,7 @@ export function PushedShellLayer({
     const animate = !reducedMotion && narrow;
     const { pageMs, pushEase, popEase } = readMotionLadder();
     let cancelled = false;
+    const activeAnimations: Animation[] = [];
 
     if (motion.kind === 'idle-primary') {
       if (stage) {
@@ -390,8 +389,14 @@ export function PushedShellLayer({
       }
       // Keep the frozen stage painted underneath only for the page-step flight.
       freezeStage(motion.scrollY);
+      const incoming = front?.animate(
+        [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+        { duration: pageMs, easing: pushEase },
+      );
+      if (incoming) activeAnimations.push(incoming);
       const settle = () => {
         if (cancelled) return;
+        incoming?.cancel();
         if (stage) {
           stage.getAnimations().forEach((a) => a.cancel());
           clearDragStyles(stage);
@@ -410,22 +415,32 @@ export function PushedShellLayer({
         const anim = stage.animate(
           [
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-            { transform: 'translate3d(-26%, 0, 0)', filter: 'brightness(0.9)' },
+            { transform: 'translate3d(-28%, 0, 0)', filter: 'brightness(0.84)' },
           ],
           { duration: pageMs, easing: pushEase }
         );
+        activeAnimations.push(anim);
         anim.finished.catch(() => undefined).then(settle);
       }
       return () => {
         cancelled = true;
         window.clearTimeout(settleTimer);
+        activeAnimations.forEach((animation) => animation.cancel());
       };
     }
 
     if (motion.kind === 'push-nested') {
       if (stage) stage.dataset.resting = 'true';
+      const incoming = animate
+        ? front?.animate(
+            [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+            { duration: pageMs, easing: pushEase },
+          )
+        : undefined;
+      if (incoming) activeAnimations.push(incoming);
       const settle = () => {
         if (cancelled) return;
+        incoming?.cancel();
         setOutgoing(null);
         setMotion({ kind: 'idle-pushed' });
       };
@@ -436,21 +451,24 @@ export function PushedShellLayer({
           [
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             {
-              transform: 'translate3d(-26%, 0, 0)',
-              filter: 'brightness(0.9)',
+              transform: 'translate3d(-28%, 0, 0)',
+              filter: 'brightness(0.84)',
             },
           ],
           { duration: pageMs, easing: pushEase }
         );
+        activeAnimations.push(anim);
         anim.finished.catch(() => undefined).then(settle);
         return () => {
           cancelled = true;
           window.clearTimeout(settleTimer);
+          activeAnimations.forEach((animation) => animation.cancel());
         };
       }
       settle();
       return () => {
         cancelled = true;
+        activeAnimations.forEach((animation) => animation.cancel());
       };
     }
 
@@ -459,7 +477,7 @@ export function PushedShellLayer({
       const p = motion.handoff?.progress ?? 0;
       const width = typeof window !== 'undefined' ? window.innerWidth : 390;
       const remainingMs = motion.handoff
-        ?           Math.min(
+        ? Math.min(
             pageMs,
             Math.max(130, Math.round(((1 - p) * width) / Math.max(1.1, motion.handoff.velocity)))
           )
@@ -513,8 +531,8 @@ export function PushedShellLayer({
           under.animate(
             [
               {
-                transform: `translate3d(${(-26 * (1 - p)).toFixed(3)}%, 0, 0)`,
-                filter: `brightness(${(0.9 + 0.1 * p).toFixed(4)})`,
+                transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)`,
+                filter: `brightness(${(0.84 + 0.16 * p).toFixed(4)})`,
               },
               { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             ],

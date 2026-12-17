@@ -273,6 +273,10 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
   const startedAtRef = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [closingMoment, setClosingMoment] = useState<Moment | null>(null);
+  const [viewerShown, setViewerShown] = useState(false);
+  const [viewerClosing, setViewerClosing] = useState(false);
+  const closeViewerTimerRef = useRef<number | null>(null);
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(true);
@@ -324,11 +328,20 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const active = activeIndex === null ? null : moments[activeIndex] || null;
+  const active = activeIndex === null ? closingMoment : moments[activeIndex] || null;
   activeIdRef.current = active?.id ?? null;
   useDialogFocus(Boolean(active), viewerRef);
   useDialogFocus(cameraOpen, cameraRef);
   useBodyScrollLock(Boolean(active) || cameraOpen);
+
+  useEffect(() => {
+    if (!active || viewerClosing) return;
+    const frame = requestAnimationFrame(() => setViewerShown(true));
+    return () => cancelAnimationFrame(frame);
+  }, [active?.id, viewerClosing]);
+  useEffect(() => () => {
+    if (closeViewerTimerRef.current !== null) window.clearTimeout(closeViewerTimerRef.current);
+  }, []);
 
   // Mark seen and drive the progress bars from the element's own clock, so a
   // paused or buffering clip never races ahead of its bar.
@@ -365,7 +378,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
   }, [active?.id, currentUserId]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || viewerClosing) return;
     const step = () => {
       const video = videoRef.current;
       if (video && Number.isFinite(video.duration) && video.duration > 0) {
@@ -377,25 +390,41 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
     return () => {
       if (frameRef.current) cancelAnimationFrame(frameRef.current);
     };
-  }, [active]);
+  }, [active, viewerClosing]);
 
   const closeViewer = useCallback(() => {
+    if (!active) return;
+    if (closeViewerTimerRef.current !== null) window.clearTimeout(closeViewerTimerRef.current);
+    setClosingMoment(active);
+    setViewerClosing(true);
     setActiveIndex(null);
-    setPaused(false);
+    setPaused(true);
     setProgress(0);
-  }, []);
+    setDragY(0);
+    closeViewerTimerRef.current = window.setTimeout(() => {
+      closeViewerTimerRef.current = null;
+      setClosingMoment(null);
+      setViewerClosing(false);
+      setViewerShown(false);
+      setPaused(false);
+    }, reduceMotion ? 0 : 430);
+  }, [active, reduceMotion]);
 
   const advance = useCallback(
     (direction: 1 | -1) => {
-      setActiveIndex((current) => {
-        if (current === null) return null;
-        const next = current + direction;
-        if (next < 0) return 0;
-        if (next >= moments.length) return null;
-        return next;
-      });
+      if (activeIndex === null) return;
+      const next = activeIndex + direction;
+      if (next < 0) {
+        setActiveIndex(0);
+        return;
+      }
+      if (next >= moments.length) {
+        closeViewer();
+        return;
+      }
+      setActiveIndex(next);
     },
-    [moments.length]
+    [activeIndex, moments.length, closeViewer]
   );
 
   useEffect(() => {
@@ -782,7 +811,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
 
       {uploading && (
         <div className="flex items-center gap-2 rounded-xl border border-success-line bg-brand-subtle px-3 py-2 text-[12px] font-semibold text-brand">
-          <span className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden="true" />
+          <span className="h-3 w-3 shrink-0 gx-spin rounded-full border-2 border-brand/30 border-t-brand" aria-hidden="true" />
           <span className="min-w-0 truncate">{uploading}</span>
         </div>
       )}
@@ -804,8 +833,8 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
         <div className="gx-story-rail" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((n) => (
             <div key={n} className="w-[68px] shrink-0 space-y-2">
-              <div className="h-[64px] w-[64px] animate-pulse rounded-full bg-sunken" />
-              <div className="mx-auto h-2 w-10 animate-pulse rounded-full bg-sunken" />
+              <div className="h-[64px] w-[64px] gx-shimmer rounded-full bg-sunken" />
+              <div className="mx-auto h-2 w-10 gx-shimmer rounded-full bg-sunken" />
             </div>
           ))}
         </div>
@@ -905,18 +934,26 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
           aria-label={`Moment from ${active.authorName}`}
           ref={viewerRef}
           tabIndex={-1}
-          className="fixed inset-0 z-[75] flex items-center justify-center bg-black md:bg-black/80 md:p-4"
+          className="gx-cover-scrim fixed inset-0 z-[75] flex items-center justify-center bg-black md:bg-black/80 md:p-4"
+          style={{ opacity: viewerClosing ? 0 : 1 }}
           onClick={(event) => {
             if (event.target === event.currentTarget) closeViewer();
           }}
         >
           <div
-            className="relative flex h-full w-full flex-col overflow-hidden bg-black md:aspect-[9/16] md:h-auto md:max-h-full md:w-auto md:max-w-[430px] md:rounded-[28px] md:ring-1 md:ring-white/15"
-            style={
-              dragY > 0 && !reduceMotion
-                ? { transform: `translateY(${dragY}px)`, opacity: Math.max(0.4, 1 - dragY / 520) }
-                : undefined
-            }
+            className="gx-cover-panel relative flex h-full w-full flex-col overflow-hidden bg-black md:aspect-[9/16] md:h-auto md:max-h-full md:w-auto md:max-w-[430px] md:rounded-[28px] md:ring-1 md:ring-white/15"
+            style={{
+              transform: dragY > 0 && !reduceMotion
+                ? `translateY(${dragY}px)`
+                : viewerClosing
+                  ? 'translateY(100%) scale(.9)'
+                  : viewerShown ? 'none' : 'translateY(100%) scale(.92)',
+              opacity: dragY > 0 ? Math.max(0.4, 1 - dragY / 520) : 1,
+              borderRadius: viewerClosing || !viewerShown ? '48px' : undefined,
+              transition: reduceMotion ? 'none' : dragY > 0
+                ? 'none'
+                : 'transform 430ms var(--out), border-radius 430ms var(--out)',
+            }}
           >
             {/* Vignettes keep chrome legible on bright clips (Story spec). */}
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-44 bg-gradient-to-b from-black/65 to-transparent" />
@@ -1117,7 +1154,7 @@ const MomentsStripBody: React.FC<MomentsStripProps> = ({ currentUserId, addNonce
                       className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition-opacity disabled:opacity-45"
                     >
                       {replyState === 'sending' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 gx-spin" />
                       ) : replyState === 'sent' ? (
                         <Check className="h-4 w-4" />
                       ) : (

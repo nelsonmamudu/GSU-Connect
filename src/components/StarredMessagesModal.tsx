@@ -82,7 +82,7 @@ export const StarredMessagesModal: React.FC<StarredMessagesModalProps> = ({
       aria-label="Starred Messages"
       className="scrim flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col bg-surface sheet-rise rounded-t-[40px] sm:rounded-[32px] border border-line shadow-overlay overflow-hidden">
+      <div className="w-full sm:max-w-lg max-h-[88dvh] flex flex-col bg-surface gx-sheet-enter rounded-t-[40px] sm:rounded-[32px] border border-line shadow-overlay overflow-hidden">
         <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-2xl bg-gold-soft text-gold-ink flex items-center justify-center shrink-0">
