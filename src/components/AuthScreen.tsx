@@ -2008,7 +2008,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       <Field
                         label="Matric Number, Staff ID or email"
-                        insetLabel="Matric no., Staff ID or email"
+                        insetLabel="Matric no. or email"
                         htmlFor="idNumber"
                         error={fieldErrors.idNumber}
                       >
@@ -2127,7 +2127,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       <Field
                         label="Matric Number, Staff ID or email"
-                        insetLabel="Matric no., Staff ID or email"
+                        insetLabel="Matric no. or email"
                         htmlFor="forgotIdentifier"
                         error={fieldErrors.forgotIdentifier}
                       >
