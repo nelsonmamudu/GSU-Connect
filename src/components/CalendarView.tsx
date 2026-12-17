@@ -318,7 +318,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
     });
     for (const ev of sorted) {
       if (weekdayOf(ev.date) !== day) continue;
-      if (ev.eventType !== 'campus_event' && !ev.personal) continue;
+      if (ev.eventType !== 'campus_event') continue;
       if (Math.abs(diffDays(todayKey, ev.date)) > 35) continue;
       const sig = `${ev.courseCode}|${ev.title}|${ev.startTime}`;
       if (seen.has(sig)) continue;
@@ -331,7 +331,7 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
   const weekdaysWithClasses = useMemo(() => {
     const result = new Set<number>();
     for (const ev of events) {
-      if (ev.eventType !== 'campus_event' && !ev.personal) continue;
+      if (ev.eventType !== 'campus_event') continue;
       if (Math.abs(diffDays(todayKey, ev.date)) > 35) continue;
       result.add(weekdayOf(ev.date));
     }

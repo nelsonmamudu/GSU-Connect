@@ -22,7 +22,10 @@ test('Timetable layout and schedule composition',async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
   async function pageFor(t,{width=393,height=852,dark=false,xl=false,query=''}={}){
     state.scheduleError=null;state.scheduleDelayMs=0;state.scheduleWrites=[];
-    state.personal=[{id:'p1',title:'Library study block',course_code:'ENV 203',kind:'class',entry_date:'2026-12-10',start_time:'17:00',end_time:'18:00',venue:'Library'}];
+    state.personal=[
+      {id:'p1',title:'Library study block',course_code:'ENV 203',kind:'class',entry_date:'2026-12-10',start_time:'17:00',end_time:'18:00',venue:'Library'},
+      {id:'p-deadline',title:'ENV 203 lab report due',course_code:'ENV 203',kind:'due',entry_date:'2026-12-18',start_time:'16:00',end_time:'17:00',venue:'Online'},
+    ];
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
@@ -88,6 +91,18 @@ test('Timetable layout and schedule composition',async t=>{
     await page.getByRole('status').filter({hasText:'No notification is scheduled'}).waitFor();assert.equal(await entry(page,'class-1').getByRole('button',{name:'Reminder on',exact:true}).getAttribute('aria-pressed'),'true');
     await page.reload();await entry(page,'class-1').getByRole('button',{name:'Reminder on',exact:true}).waitFor();
     assert.match(await page.evaluate(()=>localStorage.getItem('gsu_class_reminders:u-me')),/ENV 203/);
+  });
+
+  await t.test('personal deadlines stay out of the class timeline and day indicators',async t=>{
+    const page=await pageFor(t);
+    const friday=page.getByRole('tab',{name:/^Friday, 11/});
+    assert.doesNotMatch(await friday.getAttribute('aria-label'),/has classes/);
+    assert.equal(await friday.locator('.dt2').count(),0);
+    await friday.click();
+    await page.getByRole('heading',{name:'No classes on Friday',exact:true}).waitFor();
+    assert.equal(await page.locator('.tl .ev').count(),0);
+    await page.getByText('ENV 203 lab report due',{exact:true}).waitFor();
+    assert.equal(await page.getByText('ENV 203 lab report due',{exact:true}).count(),1);
   });
 
   await t.test('personal save validates, retries real RPC failure, normalizes payload and refreshes the schedule',async t=>{
