@@ -435,8 +435,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         ) : (
           <p
             /* type-allow: whisper-quote */
-            className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.45] ${
-              isNamed ? 'text-[15px] text-ink' : 'font-serif text-[22px] text-ink'
+            className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.36] ${
+              isNamed ? 'text-[17px] text-ink' : 'font-serif text-[22px] text-ink'
             }`}
           >
             {isNamed ? post.text : `“${post.text}”`}
@@ -529,7 +529,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                           {relativeStamp(reply.createdAt)}
                         </span>
                       </div>
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-[1.45] text-ink">
+                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[17px] leading-[1.36] text-ink">
                         {reply.body}
                       </p>
                     </div>
