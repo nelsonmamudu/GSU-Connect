@@ -495,7 +495,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               ? 'fullName'
               : null;
       if (firstField) {
-        window.requestAnimationFrame(() => document.getElementById(firstField)?.focus({ preventScroll: true }));
+        window.requestAnimationFrame(() => {
+          const field = document.getElementById(firstField);
+          if (!field) return;
+          // Never steal focus if the person already tapped another field.
+          const active = document.activeElement;
+          if (active && active !== document.body && active !== target && active !== field) return;
+          field.focus({ preventScroll: true });
+        });
       }
     }
   }, [mode]);
