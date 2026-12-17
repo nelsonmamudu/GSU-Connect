@@ -89,7 +89,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         >
           <span
             aria-hidden="true"
-            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.2,0.9,0.25,1)] dark:bg-[#3a413e]"
+            className="absolute bottom-[3px] left-[3px] top-[3px] w-[calc((100%-6px)/3)] rounded-[11px] bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.05)] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.45,.5,1)] dark:bg-[#3a413e]"
             style={{ transform: `translateX(${SEGMENTS.findIndex((item) => item.key === segment) * 100}%)` }}
           />
           {SEGMENTS.map((item, index) => {

@@ -560,7 +560,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       haptic('selection');
                       setFacultyFilter(option.value);
                     }}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                    className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                       on ? 'chip-selected' : 'bg-surface text-ink'
                     }`}
                   >
@@ -586,7 +586,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                         haptic('selection');
                         setRoleFilter(option.value);
                       }}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                      className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                         on ? 'chip-selected' : 'bg-surface text-ink'
                       }`}
                     >
@@ -612,7 +612,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                       haptic('selection');
                       setStudyLevelFilter(lvl);
                     }}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
+                    className={`hit-44 inline-flex h-9 min-h-9 shrink-0 items-center rounded-full px-[14px] text-[14px] font-normal transition-colors ${
                       on ? 'chip-selected' : 'bg-surface text-ink'
                     }`}
                   >
@@ -784,14 +784,14 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   className="min-h-[44px] min-w-0 flex-1 py-0.5 text-left"
                 >
                   <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className={`min-w-0 break-words leading-tight text-ink ${isPartners ? 'text-[16px] font-semibold' : 'text-[17px] font-semibold'}`}>
+                    <span className={`min-w-0 leading-tight text-ink ${isZipExplore ? 'block truncate whitespace-nowrap text-[16px] font-semibold' : isPartners ? 'text-[16px] font-semibold' : 'text-[17px] font-semibold'}`}>
                       {person.fullName}
                     </span>
                     {isPartners && (
                       <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />
                     )}
                   </span>
-                  <span className={`mt-0.5 block ${isPartners ? 'break-words text-[14px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
+                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[12px] leading-[1.3]' : isPartners ? 'break-words text-[14px] leading-tight' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
                       ? `${(personCourses.length ? personCourses.slice(0, 2) : [person.department || 'GSU']).join(' · ')} · ${person.studySpot || 'Study spot not shared'}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${
@@ -808,15 +808,15 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                   type="button"
                   onClick={() => handleMessage(person)}
                   disabled={openingUid !== null}
-                  aria-label={`${segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
-                  title={`Message ${person.fullName}`}
+                  aria-label={`${isZipExplore ? 'Connect with' : segment === 'study' ? 'Message study buddy' : 'Message'} ${person.fullName}`}
+                  title={`${isZipExplore ? 'Connect with' : 'Message'} ${person.fullName}`}
                   data-dir-message="true"
-                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold disabled:opacity-60 ${
-                    isPartners ? 'col-start-2 justify-self-start bg-brand-soft text-brand-ink' : 'bg-tint-bg text-tint-text'
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold disabled:opacity-60 ${
+                    isZipExplore ? 'w-[86px] px-2 bg-tint-bg text-tint-text' : isPartners ? 'col-start-2 justify-self-start bg-brand-soft px-3.5 text-brand-ink' : 'bg-tint-bg px-3.5 text-tint-text'
                   }`}
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  {openingUid === person.uid ? 'Opening…' : 'Message'}
+                  {!isZipExplore && <MessageCircle className="h-4 w-4" aria-hidden="true" />}
+                  {openingUid === person.uid ? 'Opening…' : isZipExplore ? 'Connect' : 'Message'}
                 </button>
               </div>
             );

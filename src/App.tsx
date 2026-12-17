@@ -2475,7 +2475,6 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="Find a coursemate, study buddy or lecturer"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
