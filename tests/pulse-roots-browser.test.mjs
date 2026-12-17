@@ -34,7 +34,7 @@ test('Pulse root composition, privacy, actions and states',async t=>{
   await tabs(p).getByRole('tab',{name:'Whispers',exact:true}).click();assert.equal(await named(p).count(),0);assert.equal(await whispers(p).count(),1);await p.getByText('Anonymous, but never unmoderated',{exact:true}).waitFor();assert.equal(await p.getByRole('tablist',{name:'Whisper categories',exact:true}).count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.deepEqual(requests.filter(url=>/reveal_confession|unmask|confession_author/.test(url)),[],'mixed feed does not identify anonymous authors');
-  await p.getByRole('button',{name:/Whisper something anonymously/}).click();await p.getByRole('dialog',{name:'New whisper',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Switch to named post',exact:true}).count(),0);
+  await p.getByRole('button',{name:/Say something anonymously/}).click();await p.getByRole('dialog',{name:'New whisper',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Switch to named post',exact:true}).count(),0);
  });
  await t.test('Moment rail shows the real author avatar and still opens the video viewer with honest media errors',async t=>{
   const {p}=await pageFor(t,{momentData:true});const rail=p.locator('.gx-story-rail');const story=rail.getByRole('button').filter({hasText:'Ibrahim'});await story.waitFor();await story.getByText('IS',{exact:true}).waitFor();assert.equal(await rail.locator('video').count(),0);

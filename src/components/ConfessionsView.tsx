@@ -98,6 +98,10 @@ interface ConfessionsViewProps {
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => void;
+  /** Initial shell hydration state for the main feed. */
+  feedLoading?: boolean;
+  feedError?: string | null;
+  onRetryFeed?: () => void;
   /** Founder shares admin rights without the admin role string. */
   isFounder?: boolean;
   /**
@@ -208,6 +212,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
+  feedLoading = false,
+  feedError = null,
+  onRetryFeed,
   isFounder = false,
   composeIntent = null,
   room = 'all',
@@ -1582,7 +1589,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const fullBleedFeed = hideScopeSwitcher && room !== 'anonymous';
   const renderFeedSlot = (index: number) => {
     const content = feedSlot?.(index);
-    return content ? <div className={fullBleedFeed ? 'px-4 py-3' : undefined}>{content}</div> : null;
+    // The first slot sits right under the composer: use the parent space-y-3
+    // only, not a second top gap. Later slots keep their full inset rhythm.
+    if (!content) return null;
+    if (!fullBleedFeed) return <div>{content}</div>;
+    return <div className={index === -1 ? 'px-4 pb-3' : 'px-4 py-3'}>{content}</div>;
   };
 
   return (
@@ -1596,11 +1607,11 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             <UserAvatar name={currentUser.fullName} photoURL={currentUser.photoURL} avatarId={currentUser.avatarId} size="sm" roundedClass="rounded-full" fallbackClassName="bg-brand-fill text-on-brand" className="!h-[34px] !w-[34px]" />
           </button>
           <button type="button" onClick={openComposer} className="gx-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full text-left">
-            <span className="min-w-0 flex-1 text-[16px] [line-height:normal] text-ink-2">
-              {room === 'anonymous' ? 'Whisper something anonymously…' : "What's happening on campus?"}
+            <span className="min-w-0 flex-1 break-words text-[16px] [line-height:normal] text-ink-2">
+              {room === 'anonymous' ? 'Say something anonymously…' : "What's happening on campus?"}
             </span>
             <span className="mr-1 inline-flex h-[32px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[13px] font-semibold text-on-brand">
-              {room === 'anonymous' ? 'Whisper' : 'Post'}
+              Post
             </span>
           </button>
         </div>
@@ -1766,9 +1777,33 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <div className="rounded-[22px] bg-surface p-10 text-center text-sm text-ink-2 ring-[0.5px] ring-line">
           Loading…
         </div>
+      ) : viewMode === 'feed' && feedLoading && visiblePosts.length === 0 ? (
+        <div role="status" aria-label="Loading Pulse posts" className="rounded-[24px] bg-surface p-5 ring-[0.5px] ring-line">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-28 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+              <div className="h-3 w-20 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+            </div>
+          </div>
+          <div className="mt-4 space-y-2">
+            <div className="h-3.5 w-full animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+            <div className="h-3.5 w-4/5 animate-pulse rounded-full bg-fill motion-reduce:animate-none" />
+          </div>
+        </div>
+      ) : viewMode === 'feed' && feedError && visiblePosts.length === 0 ? (
+        <div role="alert" className="rounded-[24px] bg-surface p-6 text-center ring-[0.5px] ring-line">
+          <h3 className="font-display text-[18px] font-bold text-ink">Could not load Pulse</h3>
+          <p className="mx-auto mt-1.5 max-w-[34ch] break-words text-[14px] leading-relaxed text-ink-2">{feedError}</p>
+          {onRetryFeed && (
+            <button type="button" onClick={onRetryFeed} className="gx-press mt-3 min-h-[44px] rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand">
+              Try again
+            </button>
+          )}
+        </div>
       ) : visiblePosts.length === 0 ? (
         (
-          <div className="space-y-2 rounded-[28px] border border-line/70 bg-surface p-8 text-center shadow-card">
+          <div className="space-y-2 rounded-[24px] bg-surface p-8 text-center ring-[0.5px] ring-line">
             <Sparkles className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
             <h3 className="font-display text-[18px] font-bold text-ink">
               {viewMode === 'reported'
@@ -1790,7 +1825,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           </div>
         )
       ) : null}
-      {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && (
+      {viewMode === 'feed' && feedSlot && visiblePosts.length === 0 && !feedLoading && !feedError && (
         <div className={fullBleedFeed ? '-mx-4' : 'space-y-3'}>
           {renderFeedSlot(-1)}
           {renderFeedSlot(0)}

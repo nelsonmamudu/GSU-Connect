@@ -5,6 +5,7 @@ import {
   Clock,
   FileText,
   Megaphone,
+  MessageCircle,
   Search,
   X,
 } from 'lucide-react';
@@ -73,6 +74,8 @@ interface SearchScreenProps {
   onOpenPost: (postId: string) => void;
   onOpenLibrary: () => void;
   onStartDm: (chatId: string) => void;
+  /** Open an existing chat row. Falls back to the DM opener when absent. */
+  onOpenChat?: (chatId: string) => void;
 }
 
 /** Final §7.13 pushed Search: one field across People, Notices, Posts and Library. */
@@ -92,6 +95,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   onOpenPost,
   onOpenLibrary,
   onStartDm,
+  onOpenChat,
 }) => {
   const [query, setRawQuery] = useState(initialQuery.slice(0, 200));
   const setQuery = (value: string) => {
@@ -155,6 +159,28 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   const directoryFailed = q.length >= 2 && directory?.query === q && directory.error;
 
 
+  const chatResults = useMemo(() => {
+    if (!q) return [];
+    return chats
+      .filter((chat) => {
+        if (chat.type === 'dm') {
+          const peerId = (chat.participantIds || []).find((id) => id !== currentUser.uid);
+          const peer = approvedUsers.find((u) => u.uid === peerId);
+          return (peer?.fullName || chat.name || '').toLowerCase().includes(q);
+        }
+        return `${chat.name || ''} ${chat.lastMessageText || ''}`.toLowerCase().includes(q);
+      })
+      .slice(0, 6);
+  }, [chats, approvedUsers, currentUser.uid, q]);
+
+  const chatTitle = (chat: ChatThread) => {
+    if (chat.type === 'dm') {
+      const peerId = (chat.participantIds || []).find((id) => id !== currentUser.uid);
+      return approvedUsers.find((u) => u.uid === peerId)?.fullName || chat.name || 'Direct message';
+    }
+    return chat.name || 'Chat';
+  };
+
   const people = useMemo(() => {
     if (!q) return [];
     const byId = new Map(approvedUsers.map(user => [user.uid, user]));
@@ -197,7 +223,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
       .filter((r) => `${r.title} ${r.courseCode || ''} ${r.department || ''}`.toLowerCase().includes(q));
   }, [resources, q]);
 
-  const hasResults = people.length + notices.length + posts.length + files.length > 0;
+  const hasResults = chatResults.length + people.length + notices.length + posts.length + files.length > 0;
   const selectedDm = selectedUser
     ? chats.find(
         (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid) && (c.participantIds || []).includes(currentUser.uid),
@@ -324,6 +350,26 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
           />
         ) : (
           <>
+            {chatResults.length > 0 && (
+              <section aria-label="Chat results" className="space-y-2">
+                <h2 className="px-1 text-[14px] font-semibold text-ink-2">Chats</h2>
+                <ListGroup plain>
+                  {chatResults.map((chat) => (
+                    <ListRow
+                      wrap
+                      key={chat.id}
+                      icon={MessageCircle}
+                      tone="green"
+                      title={chatTitle(chat)}
+                      subtitle={chat.lastMessageText || 'No messages yet'}
+                      chevron
+                      onClick={() => commitAnd(() => (onOpenChat ?? onStartDm)(chat.id))}
+                    />
+                  ))}
+                </ListGroup>
+              </section>
+            )}
+
             {people.length > 0 && (
               <section aria-label="People results" className="space-y-2">
                 <h2 className="px-1 text-[14px] font-semibold text-ink-2">People</h2>

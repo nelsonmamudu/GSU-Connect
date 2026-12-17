@@ -52,7 +52,7 @@ test('original A root geometry, literal wording and pinned-room navigation',asyn
  assert.equal(Math.round((await room.boundingBox()).width),92);
  const avatar=await room.locator('span[aria-hidden=true]').first().boundingBox();
  assert.equal(Math.round(avatar.width),52);assert.equal(Math.round(avatar.height),52);
- await page.getByRole('button',{name:'Search chats and people',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Search chats, people, notices',exact:true}).waitFor();
  const rows=page.locator('button').filter({has:page.locator('span')}).filter({hasText:/The lab report template/});
  await rows.first().waitFor();
  await room.click();await page.locator('[data-chat-bubble="m1"]').waitFor();

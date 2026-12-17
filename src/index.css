@@ -2868,3 +2868,31 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+
+/* Large text: a chat row gives its title the full line and drops the time
+   beneath it. Beside the scaled timestamp the title had room for one letter. */
+:root[data-text-scale='xl'] .gx-chat-row-head,
+:root[data-text-scale='ax1'] .gx-chat-row-head,
+:root[data-text-scale='ax2'] .gx-chat-row-head,
+:root[data-text-scale='ax3'] .gx-chat-row-head,
+:root[data-text-scale='ax4'] .gx-chat-row-head,
+:root[data-text-scale='ax5'] .gx-chat-row-head {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+:root[data-text-scale='xl'] .gx-chat-row-title-group,
+:root[data-text-scale='ax1'] .gx-chat-row-title-group,
+:root[data-text-scale='ax2'] .gx-chat-row-title-group,
+:root[data-text-scale='ax3'] .gx-chat-row-title-group,
+:root[data-text-scale='ax4'] .gx-chat-row-title-group,
+:root[data-text-scale='ax5'] .gx-chat-row-title-group {
+  flex: 1 1 100%;
+}
+:root[data-text-scale='xl'] .gx-chat-row-time,
+:root[data-text-scale='ax1'] .gx-chat-row-time,
+:root[data-text-scale='ax2'] .gx-chat-row-time,
+:root[data-text-scale='ax3'] .gx-chat-row-time,
+:root[data-text-scale='ax4'] .gx-chat-row-time,
+:root[data-text-scale='ax5'] .gx-chat-row-time {
+  margin-left: auto;
+}

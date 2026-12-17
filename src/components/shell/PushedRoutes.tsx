@@ -297,6 +297,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           onOpenPost={p.onOpenSearchPost}
           onOpenLibrary={p.onOpenLibrary}
           onStartDm={p.onStartDm}
+          onOpenChat={p.onStartDm}
         />
       </React.Suspense>
     );
