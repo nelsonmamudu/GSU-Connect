@@ -177,8 +177,8 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:'Go offline',exact:true}).click();const opener=page.getByRole('button',{name:'Preview ENV 203 Laboratory notes',exact:true});await opener.click();await preview(page).getByText('Environmental study notes.',{exact:true}).waitFor();await preview(page).getByText('Available offline',{exact:true}).waitFor();
     const event=page.waitForEvent('download');await preview(page).getByRole('button',{name:'Download',exact:true}).click();const downloaded=await event;assert.match(await readFile(await downloaded.path(),'utf8'),/Environmental study notes/);
     await back(page);await preview(page).waitFor({state:'detached'});assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
-    await page.getByRole('button',{name:'ENV 203 Laboratory notes saved offline. Tap to remove offline copy',exact:true}).click();await page.getByRole('button',{name:'Keep ENV 203 Laboratory notes offline',exact:true}).click();assert.equal(await page.locator('[data-offline-badge="r1"]').count(),1);
-    await page.getByRole('button',{name:'ENV 203 Laboratory notes saved offline. Tap to remove offline copy',exact:true}).click();await page.getByRole('button',{name:'Remove offline',exact:true}).click();await page.locator('[data-offline-badge="r1"]').waitFor({state:'detached'});
+    await page.getByRole('button',{name:'Saved offline',exact:true}).click();await page.getByRole('button',{name:'Keep ENV 203 Laboratory notes offline',exact:true}).click();assert.equal(await page.locator('[data-offline-badge="r1"]').count(),1);
+    await page.getByRole('button',{name:'Saved offline',exact:true}).click();await page.getByRole('button',{name:'Remove offline',exact:true}).click();await page.locator('[data-offline-badge="r1"]').waitFor({state:'detached'});
     await opener.click();await page.getByRole('alert').filter({hasText:'not saved offline yet'}).waitFor();
   });
 

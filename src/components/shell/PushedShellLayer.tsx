@@ -828,17 +828,20 @@ function PushedHeader({
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onShareMaterials();
-            }}
-            className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Share
-          </button>
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onShareMaterials();
+              }}
+              aria-label="Upload material"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload
+            </button>
+          </div>
         }
       />
     );
