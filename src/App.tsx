@@ -2422,11 +2422,6 @@ function MainApp() {
         ) : stageTab === 'chats' && !inChatThread ? (
           <ScreenHeader
             title="Chats"
-            subtitle={
-              totalUnreadCount > 0
-                ? `${totalUnreadCount} unread message${totalUnreadCount === 1 ? '' : 's'}`
-                : 'You’re all caught up'
-            }
             user={currentUser}
             onOpenProfile={openProfile}
             showBell

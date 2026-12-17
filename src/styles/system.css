@@ -353,6 +353,10 @@ html.dark {
   pointer-events: none;
 }
 
+.gx-chat-list > * + *::before {
+  left: 78px;
+}
+
 /* ---- Motion ------------------------------------------------------------- */
 
 /* A message arrives: a short rise and settle, never a slide across the feed. */
@@ -477,6 +481,12 @@ html.dark {
     color var(--ds-dur-quick) var(--ds-ease-out);
 }
 
+.ds-chip.ds-chip-compact {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 15px;
+}
+
 .ds-chip[aria-pressed="true"],
 .ds-chip[data-selected="true"] {
   background: var(--brand-fill);
@@ -502,6 +512,13 @@ html.dark {
   background: var(--fill);
   color: var(--ink);
   transition: background-color var(--ds-dur-quick) var(--ds-ease-out);
+}
+
+.ds-search.ds-search-zip {
+  height: 52px;
+  min-height: 52px;
+  border-radius: 14px;
+  padding-inline: 16px;
 }
 
 .ds-search:focus-within {
