@@ -145,7 +145,7 @@ export function RotatingConnectCard({ user, flipped, onFlip }: RotatingConnectCa
         )
       ) : (
         <div
-          className={`relative h-[232px] transition-transform duration-700 [transform-style:preserve-3d] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative h-[232px] transition-transform duration-[var(--d-spring)] [transform-style:preserve-3d] [transition-timing-function:var(--spring)] ${
             flipped ? '[transform:rotateY(180deg)]' : ''
           }`}
         >

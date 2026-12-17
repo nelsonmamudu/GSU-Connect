@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { usePrefersReducedMotion } from '../components/ui/Glass';
+import { cssTimeToMs } from './cssTime';
 import { useEdgeSwipeBack, type SwipeHandoff } from './useEdgeSwipeBack';
 
 interface Options {
@@ -21,9 +22,9 @@ const FALLBACK_OUT = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
 
 function readPushMotion() {
   const styles = getComputedStyle(document.documentElement);
-  const duration = parseFloat(styles.getPropertyValue('--d-push'));
+  const duration = cssTimeToMs(styles.getPropertyValue('--d-push'), PUSH_MS);
   return {
-    duration: Number.isFinite(duration) && duration > 0 ? duration : PUSH_MS,
+    duration,
     easing: styles.getPropertyValue('--out').trim() || FALLBACK_OUT,
   };
 }

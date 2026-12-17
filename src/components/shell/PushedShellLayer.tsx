@@ -11,6 +11,7 @@ import {
   type PrimaryTab,
   type SettingsSubpage,
 } from '../../lib/tabNavigation';
+import { cssTimeToMs } from '../../lib/cssTime';
 import { haptic } from '../../lib/haptics';
 import { useEdgeSwipeBack, type SwipeHandoff } from '../../lib/useEdgeSwipeBack';
 import { usePrefersReducedMotion } from '../ui/Glass';
@@ -43,9 +44,9 @@ function readMotionLadder() {
   };
   if (typeof window === 'undefined') return fallback;
   const styles = getComputedStyle(document.documentElement);
-  const pageMs = parseFloat(styles.getPropertyValue('--d-push'));
+  const pageMs = cssTimeToMs(styles.getPropertyValue('--d-push'), fallback.pageMs);
   return {
-    pageMs: Number.isFinite(pageMs) && pageMs > 0 ? pageMs : fallback.pageMs,
+    pageMs,
     pushEase: styles.getPropertyValue('--out').trim() || fallback.pushEase,
     popEase: styles.getPropertyValue('--out').trim() || fallback.popEase,
   };
