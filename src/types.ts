@@ -984,17 +984,17 @@ export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
 
 export const MESSAGE_REACTIONS = [
   // emoji-allow: user-content
-  { emoji: '👍', label: 'Thumbs up' },
+  { emoji: '\u{1F44D}', label: 'Thumbs up' },
   // emoji-allow: user-content
-  { emoji: '❤️', label: 'Heart' },
+  { emoji: '\u{2764}\u{FE0F}', label: 'Heart' },
   // emoji-allow: user-content
-  { emoji: '😂', label: 'Laughter' },
+  { emoji: '\u{1F602}', label: 'Laughter' },
   // emoji-allow: user-content
-  { emoji: '😮', label: 'Surprised' },
+  { emoji: '\u{1F62E}', label: 'Surprised' },
   // emoji-allow: user-content
-  { emoji: '🙏', label: 'Thanks' },
+  { emoji: '\u{1F64F}', label: 'Thanks' },
   // emoji-allow: user-content
-  { emoji: '🔥', label: 'Fire' },
+  { emoji: '\u{1F525}', label: 'Fire' },
 ] as const;
 
 export const RESOURCE_CATEGORIES: ResourceCategory[] = [

@@ -33,7 +33,7 @@ interface PostActionsBarProps {
 }
 
 /**
- * Final §7.1 `.acts` — 💬 replies · 🔁 repost · ❤️ like · 🔖 save · share,
+ * Final §7.1 `.acts` — replies, repost, like, save and share,
  * 20px icons spaced evenly with ≥44px hit boxes.
  */
 export const PostActionsBar: React.FC<PostActionsBarProps> = ({

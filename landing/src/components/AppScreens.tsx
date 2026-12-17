@@ -168,7 +168,7 @@ function PulseScreen() {
             </div>
           </div>
           <p className="mt-2 text-[11px] leading-snug">
-            Anyone with the BCH 301 past questions? Will trade you my organic chem notes 📚
+            Anyone with the BCH 301 past questions? Will trade you my organic chem notes.
           </p>
           <div className="mt-2 flex gap-4 border-t border-black/[0.06] pt-2 text-[9.5px] font-semibold text-ink-3">
             <span className="flex items-center gap-1 text-brand">
@@ -186,11 +186,11 @@ function PulseScreen() {
 
 function ChatsScreen() {
   const rows = [
-    { n: 'CSC 300 · Class', m: 'Hauwa: Lab moved to Thursday 🙌', t: '2m', u: 12, c: 0 },
+    { n: 'CSC 300 · Class', m: 'Hauwa: Lab moved to Thursday', t: '2m', u: 12, c: 0 },
     { n: 'Dept. of Computer Science', m: 'Notice: Project defence schedule', t: '14m', u: 3, c: 1 },
     { n: 'Musa Abubakar', m: 'Sent the slides, check them', t: '1h', u: 0, c: 2 },
     { n: 'MTH 301 study group', m: 'Zainab: who is solving Q4?', t: '3h', u: 5, c: 3 },
-    { n: 'Hostel B · Block 2', m: 'Water is back on 🎉', t: 'Tue', u: 0, c: 4 },
+    { n: 'Hostel B · Block 2', m: 'Water is back on', t: 'Tue', u: 0, c: 4 },
     { n: 'Amina Yusuf', m: 'Typing…', t: 'Mon', u: 0, c: 5 },
   ];
   return (

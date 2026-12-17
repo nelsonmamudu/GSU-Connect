@@ -188,6 +188,7 @@ import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { isReactionEmoji, normaliseReactions, SignedChatImage } from './chats/chatMedia';
+import { FluentEmojiImage } from './chats/FluentEmojiImage';
 import { CallsSheet } from './chats/CallsSheet';
 import { GroupInfoDrawer } from './chats/GroupInfoDrawer';
 import { LiveRadarModal } from './chats/LiveRadarModal';
@@ -5126,7 +5127,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 handleToggleReaction(msg.id, group.emoji)
                               }
                               title={`${group.users.join(', ')}`}
-                              aria-label={`${group.emoji} ${group.count} (${group.users.join(', ')})`}
+                              aria-label={`${group.count} reaction${group.count === 1 ? '' : 's'} by ${group.users.join(', ')}`}
                               aria-pressed={group.reactedByMe}
                               className="-my-2.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1"
                             >
@@ -5137,7 +5138,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     : 'bg-surface text-ink ring-line'
                                 }`}
                               >
-                                <span className="leading-none">{group.emoji}</span>
+                                <FluentEmojiImage emoji={group.emoji} className="h-5 w-5 shrink-0 object-contain" />
                                 {group.count > 1 && (
                                   <span className="text-[12px] font-semibold tabular-nums">
                                     {group.count}

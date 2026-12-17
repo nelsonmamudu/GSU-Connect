@@ -190,7 +190,6 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const streakDays = engagementData?.streak.current ?? 0;
   const allBadges = engagementData?.badges ?? [];
   const unlockedBadges = allBadges.filter((b) => b.unlocked);
-  const nextBadge = allBadges.find((b) => !b.unlocked);
   const levelLabel = formatCompactLevelLabel(currentUser.level, currentUser.is_alumni);
 
   // Named posts only: whispers never attach to a member's public profile.
@@ -298,12 +297,22 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
           { label: 'Posts', value: String(namedPosts.length) },
           { label: 'Connections', value: String(connections) },
           { label: 'Files', value: String(filesSharedCount) },
-        ].map(({ label, value }) => (
-          <div key={label} className="rounded-[20px] bg-surface px-2 py-3 text-center ring-[0.5px] ring-line">
-            <p className="font-display text-[21px] font-bold leading-none text-ink tabular-nums">{value}</p>
-            <p className="mt-1.5 text-[12px] text-ink-2">{label}</p>
-          </div>
-        ))}
+        ].map(({ label, value }) => {
+          const contents = (
+            <>
+              <p className="font-display text-[21px] font-bold leading-none text-ink tabular-nums">{value}</p>
+              <p className="mt-1.5 text-[12px] text-ink-2">{label}</p>
+            </>
+          );
+          const className = 'rounded-[20px] bg-surface px-2 py-3 text-center ring-[0.5px] ring-line';
+          return label === 'Posts' ? (
+            <button key={label} type="button" aria-label={`View ${value} posts`} onClick={() => setProfileSheet('posts')} className={`${className} gx-press min-h-[44px]`}>
+              {contents}
+            </button>
+          ) : (
+            <div key={label} className={className}>{contents}</div>
+          );
+        })}
       </div>
 
       {/* Circular progress for each available badge. */}
@@ -356,18 +365,12 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
               );
             })}
           </div>
-          {nextBadge && (
-            <p className="mt-1 px-1 text-[12.5px] leading-snug text-ink-3">
-              <span className="font-semibold text-ink-2">Next:</span> {nextBadge.evidence}.
-            </p>
-          )}
         </section>
       )}
 
       <section aria-label="Yours">
         <SectionTitle>Yours</SectionTitle>
         <ListGroup>
-          <ListRow icon={PenLine} tone="green" title="Posts" value={String(namedPosts.length)} chevron onClick={() => setProfileSheet('posts')} />
           <ListRow icon={Bookmark} tone="purple" title="Saved" value={String(savedPosts.length)} chevron onClick={() => setProfileSheet('saved')} />
           <ListRow icon={Camera} tone="orange" title="My Moments" value={String(myMoments.length)} chevron onClick={() => setProfileSheet('moments')} />
           <ListRow icon={FileText} tone="blue" title="My files" subtitle={`${filesSharedCount} uploads · ${filesDownloadedCount} downloads`} wrap chevron onClick={onOpenLibrary} />
