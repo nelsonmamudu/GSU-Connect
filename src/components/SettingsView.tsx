@@ -83,6 +83,8 @@ import {
   DEFAULT_GLASS_LEVEL,
   glassLevelValueText,
   setGlassLevel,
+  setGlassQuality,
+  type GlassQuality,
   setIncreaseContrast,
   setReduceMotion,
   setReduceTransparency,
@@ -1028,6 +1030,30 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex min-h-[44px] items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold text-ink">Glass quality</span>
+                <span className="text-[12px] font-medium capitalize text-ink-3">
+                  Active tier: {document.documentElement.dataset.glassTier ?? 'frosted'}
+                </span>
+              </div>
+              <GlassSegmented<GlassQuality>
+                label="Liquid Glass quality"
+                value={display.glassQuality}
+                onChange={(quality) => setGlassQuality(quality)}
+                items={[
+                  { key: 'auto', label: 'Auto' },
+                  { key: 'refract', label: 'Refract' },
+                  { key: 'frosted', label: 'Frosted' },
+                  { key: 'solid', label: 'Solid' },
+                ]}
+                className="w-full"
+              />
+              <p className="text-[12px] leading-snug text-ink-3">
+                Auto selects the best supported material. Reduce transparency and increased contrast always use solid surfaces.
+              </p>
             </div>
 
             <div className="space-y-1">
