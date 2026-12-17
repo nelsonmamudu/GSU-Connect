@@ -65,19 +65,17 @@ export interface CalendarViewProps {
 type PersonalKind = 'class' | 'event' | 'due' | 'exam';
 
 const KIND_BAR: Record<CalendarEventType, string> = {
-  campus_event: 'var(--tint-2)',
-  seminar: 'var(--brand-deep)',
-  deadline: 'var(--gold)',
-  exam: 'var(--red)',
+  campus_event: '#12A56C',
+  seminar: '#0A84FF',
+  deadline: '#F6B91A',
+  exam: '#FF3B30',
 };
 
 const LEGEND: Array<{ key: PersonalKind; label: string; color: string }> = [
-  // Sentence case, and 'Deadline' not the raw key: the row read
-  // 'class · event · Deadline · exam', mixing two registers in one line.
-  { key: 'class', label: 'Class', color: 'var(--tint-2)' },
-  { key: 'event', label: 'Event', color: 'var(--brand-deep)' },
-  { key: 'due', label: 'Deadline', color: 'var(--gold)' },
-  { key: 'exam', label: 'Exam', color: 'var(--red)' },
+  { key: 'class', label: 'Class', color: '#12A56C' },
+  { key: 'event', label: 'Event', color: '#0A84FF' },
+  { key: 'due', label: 'Due', color: '#F6B91A' },
+  { key: 'exam', label: 'Exam', color: '#FF3B30' },
 ];
 
 const WEEKDAYS = [
@@ -595,20 +593,20 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
 
       {mode === 'calendar' ? (
         <>
-          <section className="cal-card" aria-label="Month calendar">
+          <section aria-label="Month calendar">
             <div className="cal-month-bar">
-              <h2 className="t-head">{monthLabel}</h2>
+              <h2 className="t-t2">{monthLabel}</h2>
               <div className="cal-month-actions">
-                <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month" className="cal-month-arrow hit-44">
+                <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month" className="cal-month-arrow glass hit-44">
                   <ChevronLeft aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month" className="cal-month-arrow hit-44">
+                <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month" className="cal-month-arrow glass hit-44">
                   <ChevronRight aria-hidden="true" />
                 </button>
               </div>
             </div>
             <div className="cal" role="grid" aria-label={monthLabel}>
-              {WEEKDAYS.map((weekday) => <span key={weekday.key} className="h" role="columnheader">{weekday.label}</span>)}
+              {WEEKDAYS.map((weekday) => <span key={weekday.key} className="h" role="columnheader">{weekday.letter}</span>)}
               <div key={`${viewYear}-${viewMonth}-${monthDirection}`} className={`cal-grid-animate ${monthDirection === 'previous' ? 'from-previous' : ''}`}>
                 {cells.map((key) => {
                   const inMonth = Number(key.slice(5, 7)) === viewMonth + 1 && Number(key.slice(0, 4)) === viewYear;
@@ -637,7 +635,9 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
           </div>
 
           <div className="sect">
-            <h2>{selectedDate ? (selectedDate === todayKey ? 'Today' : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })) : 'Select a day'}</h2>
+            <h2>{selectedDate
+              ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+              : new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', { month: 'long' })}</h2>
           </div>
 
           {error && events.length === 0 ? null : selectedEvents.length === 0 ? (
@@ -649,17 +649,14 @@ const CalendarViewBody: React.FC<CalendarViewProps> = ({
             <div className="grp">
               {selectedEvents.map((ev) => {
                 const reminderOn = reminders.has(`${ev.courseCode || ev.title}|${ev.startTime}`);
-                const canRsvp = !ev.personal && Boolean(onToggleRsvp) && (ev.eventType === 'seminar' || ev.eventType === 'campus_event');
                 return (
                   <article key={ev.id} className="grp-row">
-                    <span className="grp-bar" style={{ background: KIND_BAR[ev.eventType] || 'var(--tint-2)' }} aria-hidden="true" />
+                    <span className="grp-bar" style={{ background: KIND_BAR[ev.eventType] || '#12A56C' }} aria-hidden="true" />
                     <span className="grp-copy">
                       <span className="t-head">{entryTitle(ev)}</span>
-                      <span className="l2">{`${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}${ev.venue ? ` · ${ev.venue}` : ''}`}</span>
+                      <span className="l2 t-foot">{`${shortTime(ev.startTime)}${ev.endTime ? `–${shortTime(ev.endTime)}` : ''}${ev.venue ? ` · ${ev.venue}` : ''}`}</span>
                     </span>
-                    {canRsvp && <button type="button" className="cal-remind hit-44" aria-pressed={Boolean(ev.rsvpGoing)} disabled={rsvpBusyId !== null} onClick={() => void handleRsvp(ev)}>{ev.rsvpGoing ? 'Going' : 'RSVP'}</button>}
-                    <button type="button" className="cal-remind hit-44" aria-pressed={reminderOn} onClick={() => toggleReminder(ev)}><Bell aria-hidden="true" />{reminderOn ? 'Reminder on' : 'Remind me'}</button>
-                    {renderEntryActions(ev)}
+                    <button type="button" className="cal-remind hit-44" aria-label={`${reminderOn ? 'Turn off' : 'Set'} reminder for ${entryTitle(ev)}`} aria-pressed={reminderOn} onClick={() => toggleReminder(ev)}><Bell aria-hidden="true" />{reminderOn ? 'Reminder on' : 'Remind'}</button>
                   </article>
                 );
               })}

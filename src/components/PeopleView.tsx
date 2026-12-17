@@ -190,7 +190,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
     const list = combinedDirectory
       .filter((u) => u.uid !== currentUser.uid)
       .filter((u) => {
-        if (isPartners) return (u.studyCourses?.length ?? 0) > 0;
+        if (isPartners) return true;
         if (segment === 'dept') return u.department === currentUser.department;
         if (segment === 'staff') {
           return u.role === 'lecturer';
@@ -224,12 +224,12 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       return [...list].sort((a, b) => {
         const aCourses = a.studyCourses || [];
         const bCourses = b.studyCourses || [];
-        const aShared = aCourses.filter((c) => myCourseSet.has(c.toUpperCase())).length;
-        const bShared = bCourses.filter((c) => myCourseSet.has(c.toUpperCase())).length;
-        if (bShared !== aShared) return bShared - aShared;
-        if ((bCourses.length > 0 ? 1 : 0) !== (aCourses.length > 0 ? 1 : 0)) {
-          return (bCourses.length > 0 ? 1 : 0) - (aCourses.length > 0 ? 1 : 0);
-        }
+        const aShared = aCourses.some((course) => myCourseSet.has(course.toUpperCase()));
+        const bShared = bCourses.some((course) => myCourseSet.has(course.toUpperCase()));
+        if (aShared !== bShared) return Number(bShared) - Number(aShared);
+        const aHasProfile = aCourses.length > 0 || Boolean(a.studyBio?.trim() || a.studySpot?.trim());
+        const bHasProfile = bCourses.length > 0 || Boolean(b.studyBio?.trim() || b.studySpot?.trim());
+        if (aHasProfile !== bHasProfile) return Number(bHasProfile) - Number(aHasProfile);
         const aSameDept = a.department === currentUser.department ? 1 : 0;
         const bSameDept = b.department === currentUser.department ? 1 : 0;
         if (bSameDept !== aSameDept) return bSameDept - aSameDept;

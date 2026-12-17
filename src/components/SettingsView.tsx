@@ -1,17 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Ban,
   BadgeCheck,
   Bell,
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronRight,
   Contrast,
   Download,
   Eye,
   FileText,
   Globe,
   GraduationCap,
+  Info,
   HardDriveDownload,
   KeyRound,
   LifeBuoy,
@@ -23,6 +24,7 @@ import {
   Moon,
   Shield,
   ShieldCheck,
+  Sparkles,
   Star,
   Sun,
   Trash2,
@@ -105,6 +107,7 @@ import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
+type SettingsIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 export interface SettingsViewProps {
   page: 'root' | SettingsSubpage;
@@ -187,7 +190,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const deleteRef = useRef<HTMLDivElement>(null);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const passwordModalTitleId = React.useId();
-  const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
@@ -699,32 +702,78 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   const blockedIds = blockedOverride ?? currentUser.blockedUsers ?? [];
   const savedIds = readSavedPostIds(currentUser.uid);
-  const savedCount = savedIds.size;
   const bookmarkedPosts = confessions.filter((p) => savedIds.has(p.id) && p.status === 'approved');
-  const roleLabel =
-    currentUser.role === 'student'
-      ? 'Student'
-      : currentUser.role === 'class_rep'
-        ? 'Class Rep'
-        : currentUser.role === 'lecturer'
-          ? 'Lecturer'
-          : 'Admin';
-  const liteSummary = liteSetting === 'auto' ? (liteActive ? 'Auto · on' : 'Auto') : liteSetting === 'on' ? 'On' : 'Off';
+  const roleLabel = currentUser.role === 'founder'
+    ? 'Founder'
+    : currentUser.role === 'faculty_admin'
+      ? 'Faculty admin'
+      : currentUser.role === 'dept_admin'
+        ? 'Department admin'
+        : currentUser.role === 'class_rep'
+          ? 'Class rep'
+          : currentUser.role === 'lecturer'
+            ? 'Lecturer'
+            : currentUser.role === 'alumni'
+              ? 'Alumni'
+              : currentUser.accountType === 'staff' ? 'Staff' : 'Student';
 
   const inputCls =
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/50';
 
   let body: React.ReactNode = null;
 
+  const renderSettingsRow = (row: {
+    title: string;
+    subtitle?: string;
+    icon: SettingsIcon;
+    color: string;
+    destination: AppTab;
+  }) => {
+    const Icon = row.icon;
+    return (
+      <button
+        key={row.title}
+        type="button"
+        className="gx-list-row irow cursor-pointer gap-3.5 text-left"
+        style={{ '--row-sep-left': '62px' } as React.CSSProperties}
+        onClick={() => { haptic('light'); onNavigate(row.destination); }}
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white" style={{ backgroundColor: row.color }} aria-hidden="true">
+          <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="t-body block font-medium text-ink">{row.title}</span>
+          {row.subtitle && <span className="l2 t-foot mt-0.5 block text-ink-2">{row.subtitle}</span>}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+      </button>
+    );
+  };
+
   if (page === 'root') {
+    const accountRows = [
+      { title: 'Account security', subtitle: 'Recovery email, password, sessions', icon: Lock, color: '#0A84FF', destination: 'settings/security' },
+      { title: 'Privacy & access', subtitle: 'Who can see what', icon: Eye, color: '#30B0C7', destination: 'settings/privacy' },
+      { title: 'Notifications', subtitle: 'Push and quiet hours', icon: Bell, color: '#FF3B30', destination: 'settings/notifications' },
+    ] as const;
+    const appRows = [
+      { title: 'Appearance', subtitle: 'Theme and Liquid Glass', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
+      { title: 'Language', subtitle: 'English', icon: Globe, color: '#AF52DE', destination: 'settings/language' },
+      { title: 'Saved messages', icon: Bookmark, color: '#FF9500', destination: 'settings/saved' },
+      { title: 'Data & storage', subtitle: 'Export or delete your data', icon: Download, color: '#8E8E93', destination: 'settings/data' },
+    ] as const;
+    const aboutRows = [
+      { title: 'Help & FAQ', icon: Info, color: '#8E8E93', destination: 'settings/help' },
+      { title: 'About GSU Connect', subtitle: `Version ${APP_VERSION}`, icon: Shield, color: '#8E8E93', destination: 'settings/help' },
+    ] as const;
+
     body = (
       <div className="space-y-4">
-        <ListGroup plain>
+        <div className="relative left-1/2 w-[calc(100%+32px)] -translate-x-1/2">
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="gx-list-row cursor-pointer text-left"
-            style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+            className="glass mx-auto flex w-[calc(100%-32px)] items-center gap-3.5 rounded-[22px] px-4 py-3.5 text-left"
             aria-label={`Edit profile for ${currentUser.fullName}`}
           >
             <UserAvatar
@@ -732,193 +781,57 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               photoURL={currentUser.photoURL}
               avatarId={currentUser.avatarId}
               size="chat"
-              className="!h-[52px] !w-[52px]"
+              className="!h-14 !w-14"
               fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
             />
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-[17px] font-semibold text-ink">
-                {currentUser.fullName}
-              </span>
-              <span className="mt-0.5 block break-words text-[13px] text-ink-2">
-                {roleLabel} · <span className="whitespace-nowrap">{currentUser.idNumber}</span>
+              <span className="t-t3 block break-words text-ink">{currentUser.fullName}</span>
+              <span className="l2 t-foot mt-0.5 block break-words text-ink-2">
+                Verified {roleLabel.toLowerCase()} · <span className="whitespace-nowrap">{currentUser.idNumber}</span>
               </span>
             </span>
-            <span aria-hidden="true" className="text-[18px] leading-none text-ink-3">›</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
           </button>
-        </ListGroup>
+        </div>
 
         <section>
-          <GroupLabel>Preferences</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={theme === 'dark' ? Moon : Sun}
-              tone="dark"
-              wrap
-              title="Appearance"
-              subtitle="Theme, text size, Liquid Glass"
-              value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
-              chevron
-              onClick={() => onNavigate('settings/appearance')}
-            />
-            <ListRow
-              icon={Bell}
-              tone="red"
-              wrap
-              title="Notifications"
-              subtitle="Push, sound and quiet hours"
-              chevron
-              onClick={() => onNavigate('settings/notifications')}
-            />
-            <ListRow
-              icon={Globe}
-              tone="blue"
-              wrap
-              title="Language"
-              subtitle="App language"
-              value="English"
-              chevron
-              onClick={() => onNavigate('settings/language')}
-            />
-            <ListRow
-              icon={Download}
-              tone="teal"
-              wrap
-              title="Data saver & storage"
-              value={liteSummary}
-              chevron
-              onClick={() => onNavigate('settings/data')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>Account</h2></div>
+          <ListGroup className="grp">{accountRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         <section>
-          <GroupLabel>Privacy &amp; safety</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={Shield}
-              tone="green"
-              wrap
-              title="Privacy & access"
-              subtitle="Who can see and message you"
-              chevron
-              onClick={() => onNavigate('settings/privacy')}
-            />
-            <ListRow
-              icon={KeyRound}
-              tone="teal"
-              wrap
-              title="Account security"
-              chevron
-              onClick={() => onNavigate('settings/security')}
-            />
-            {/* 'Ban' is the prohibition sign this row means; a bare X reads
-                as delete, and the app already uses Ban for blocking. */}
-            <ListRow
-              icon={Ban}
-              tone="gray"
-              title="Blocked people"
-              value={String(blockedIds.length)}
-              chevron
-              onClick={() => onNavigate('settings/blocked')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>App</h2></div>
+          <ListGroup className="grp">{appRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         <section>
-          <GroupLabel>Your content</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={Star}
-              tone="gold"
-              title="Starred messages"
-              value={String(starredMessages.length)}
-              chevron
-              onClick={() => onNavigate('settings/saved')}
-            />
-            <ListRow
-              icon={Bookmark}
-              tone="orange"
-              title="Bookmarks"
-              value={String(savedCount)}
-              chevron
-              onClick={() => onNavigate('settings/saved')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>About</h2></div>
+          <ListGroup className="grp">{aboutRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         {(canReview || canPublishNotice || canAccessAdmin) && (
           <section>
-            <GroupLabel>Staff tools</GroupLabel>
-            <ListGroup>
-              {canReview && onOpenReview && (
-                <ListRow
-                  icon={BadgeCheck}
-                  tone="gold"
-                  title="Verification queue"
-                  subtitle="Approve or reject sign-ups with proof"
-                  value={reviewCount > 0 ? String(reviewCount) : undefined}
-                  wrap
-                  chevron
-                  onClick={onOpenReview}
-                />
-              )}
-              {canPublishNotice && onComposeNotice && (
-                <ListRow
-                  icon={Megaphone}
-                  tone="orange"
-                  title="Post a notice"
-                  subtitle="Send an announcement to your students"
-                  wrap
-                  chevron
-                  onClick={onComposeNotice}
-                />
-              )}
-              {canPublishNotice && onOpenNotices && (
-                <ListRow
-                  icon={Megaphone}
-                  tone="blue"
-                  title="Posted notices"
-                  chevron
-                  onClick={onOpenNotices}
-                />
-              )}
-              {canAccessAdmin && onOpenAdminPanel && (
-                <ListRow
-                  icon={ShieldCheck}
-                  tone="purple"
-                  title="Admin workspace"
-                  subtitle="Reports, roles, groups & departments"
-                  wrap
-                  chevron
-                  onClick={onOpenAdminPanel}
-                />
-              )}
+            <div className="sect mb-2 mt-1 px-1"><h2>Staff tools</h2></div>
+            <ListGroup className="grp">
+              {canReview && onOpenReview && <ListRow icon={BadgeCheck} tone="gold" title="Verification queue" subtitle="Approve or reject sign-ups with proof" value={reviewCount > 0 ? String(reviewCount) : undefined} wrap chevron onClick={onOpenReview} />}
+              {canPublishNotice && onComposeNotice && <ListRow icon={Megaphone} tone="orange" title="Post a notice" subtitle="Send an announcement to your students" wrap chevron onClick={onComposeNotice} />}
+              {canPublishNotice && onOpenNotices && <ListRow icon={Megaphone} tone="blue" title="Posted notices" chevron onClick={onOpenNotices} />}
+              {canAccessAdmin && onOpenAdminPanel && <ListRow icon={ShieldCheck} tone="purple" title="Admin workspace" subtitle="Reports, roles, groups & departments" wrap chevron onClick={onOpenAdminPanel} />}
             </ListGroup>
           </section>
         )}
 
-        <section>
-          <GroupLabel>Support</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={LifeBuoy}
-              tone="blue"
-              wrap
-              title="Help & who runs this"
-              chevron
-              onClick={() => onNavigate('settings/help')}
-            />
+        <div className="pt-1">
+          <ListGroup className="grp mt-5">
+            <button
+              type="button"
+              className="gx-list-row irow cursor-pointer gap-3.5 text-left"
+              onClick={() => { haptic('warning'); setSignOutScope('local'); setLogoutError(''); setSignOutConfirmOpen(true); }}
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#FF3B30] text-white" aria-hidden="true"><LogOut className="h-[17px] w-[17px]" aria-hidden="true" /></span>
+              <span className="t-body flex-1 font-semibold text-[var(--red)]">Sign out</span>
+            </button>
           </ListGroup>
-        </section>
-
-        <div className="pt-2">
-          <Button variant="danger" className="w-full" onClick={() => {
-              haptic('warning');
-              setSignOutScope('local'); setLogoutError(''); setSignOutConfirmOpen(true);
-            }}>
-            <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
-            Sign out
-          </Button>
           <button
             type="button"
             onClick={() => { setSignOutScope('global'); setLogoutError(''); setSignOutConfirmOpen(true); }}
@@ -926,14 +839,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           >
             Sign out of all devices
           </button>
-          {logoutError && (
-            <p role="alert" className="mt-1 text-center text-[13px] text-danger">
-              {logoutError}
-            </p>
-          )}
-          <p className="pt-3 text-center text-[13px] text-ink-2">
-            GSU Connect {APP_VERSION} · Gombe State University community
-          </p>
+          {logoutError && <p role="alert" className="mt-1 text-center text-[13px] text-danger">{logoutError}</p>}
+          <p className="pt-3 text-center text-[13px] text-ink-2">GSU Connect is independent and not affiliated with Gombe State University.</p>
         </div>
       </div>
     );
@@ -1431,6 +1338,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                 <span className="min-w-0 flex-1 text-[15px] leading-snug text-ink">{line}</span>
               </div>
             ))}
+          </ListGroup>
+        </section>
+        <section>
+          <GroupLabel>Blocked people</GroupLabel>
+          <ListGroup>
+            <ListRow icon={Shield} tone="gray" title="Manage blocked people" subtitle={`${blockedIds.length} blocked`} chevron onClick={() => onNavigate('settings/blocked')} />
           </ListGroup>
         </section>
       </div>
