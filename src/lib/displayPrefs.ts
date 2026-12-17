@@ -13,7 +13,7 @@ import { isNativeShell } from './platform';
  */
 export type TextScale = 0.9 | 1 | 1.12 | 1.25;
 export type GlassQuality = 'auto' | 'refract' | 'frosted' | 'solid';
-export const DEFAULT_GLASS_LEVEL = 60;
+export const DEFAULT_GLASS_LEVEL = 55;
 export const DEFAULT_GLASS_QUALITY: GlassQuality = 'auto';
 
 const TS_KEY = 'gsu_text_scale_v1';

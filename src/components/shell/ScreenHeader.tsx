@@ -116,17 +116,23 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   useEffect(() => {
     if (isCompact) return;
     let raf = 0;
+    let pendingTarget: EventTarget | null = null;
     const update = () => {
       raf = 0;
-      setCollapsed(window.scrollY > 30);
+      const target = pendingTarget;
+      const top = target instanceof HTMLElement && target !== document.documentElement && target !== document.body
+        ? target.scrollTop
+        : window.scrollY;
+      setCollapsed(top > 30);
     };
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      pendingTarget = event.target;
       if (!raf) raf = requestAnimationFrame(update);
     };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    setCollapsed(window.scrollY > 30);
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [isCompact, title]);

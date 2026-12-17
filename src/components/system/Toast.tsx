@@ -87,34 +87,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <div
           aria-live="polite"
           aria-atomic="true"
-          className="pointer-events-none fixed inset-x-0 z-[65] flex flex-col items-center gap-2 px-4"
-          style={{
-            // Clears the floating dock, its gap, and the home indicator.
-            bottom: 'var(--gx-dock-clear, calc(env(safe-area-inset-bottom, 0px) + 96px))',
-          }}
+          className="pointer-events-none fixed inset-x-0 top-0 z-[65] flex flex-col items-center gap-2 px-4"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
         >
           {item && (
             <div
               key={item.id}
               role="status"
               data-tone={item.tone}
-              className="ds-toast pointer-events-auto"
+              className="ds-toast glass-strong pointer-events-auto"
               style={{
-                animation: shouldReduceMotion() ? undefined : 'sheet-rise var(--gx-d-sheet) var(--gx-ease-out) both',
+                animation: shouldReduceMotion() ? undefined : 'final-toast-in 500ms var(--spring) both',
               }}
             >
               <Icon className={`h-[18px] w-[18px] shrink-0 ${tones[item.tone]}`} />
               <span className="min-w-0 flex-1">{item.text}</span>
-              <button
-                type="button"
-                onClick={() => dismiss(item.id)}
-                aria-label="Dismiss"
-                className="hit-44 -mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-fill"
-              >
-                <span aria-hidden="true" className="text-[17px] leading-none">
-                  ×
-                </span>
-              </button>
             </div>
           )}
         </div>

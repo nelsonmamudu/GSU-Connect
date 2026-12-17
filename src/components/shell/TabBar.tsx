@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity, Compass, GraduationCap, MessageCircle, Plus } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import type { PrimaryTab } from '../../lib/tabNavigation';
@@ -43,6 +43,10 @@ export const TabBar: React.FC<TabBarProps> = ({
   hidden = false,
 }) => {
   const [minimised, setMinimised] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  const thumbRef = useRef<HTMLSpanElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; x: number; active: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
   const activeIndex = PRIMARY_TAB_ITEMS.findIndex((item) => item.id === activeTab);
 
   useEffect(() => {
@@ -50,29 +54,86 @@ export const TabBar: React.FC<TabBarProps> = ({
       setMinimised(false);
       return;
     }
-    let lastY = window.scrollY;
     let raf = 0;
-    const update = () => {
+    let lastElement: EventTarget | null = null;
+    let lastY = 0;
+    const update = (event: Event) => {
       raf = 0;
-      const y = window.scrollY;
+      const target = event.target;
+      const y = target instanceof HTMLElement && target !== document.documentElement && target !== document.body
+        ? target.scrollTop
+        : window.scrollY;
+      if (target !== lastElement) {
+        lastElement = target;
+        lastY = y;
+      }
       const delta = y - lastY;
       if (Math.abs(delta) > 6) {
         setMinimised(y > 90 && delta > 0);
         lastY = y;
-      } else if (y <= 90 && minimised) {
+      } else if (y <= 90) {
         setMinimised(false);
         lastY = y;
       }
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
+    let pending: Event | null = null;
+    const onScroll = (event: Event) => {
+      pending = event;
+      if (!raf) raf = requestAnimationFrame(() => pending && update(pending));
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [hidden, activeTab, minimised]);
+  }, [hidden]);
+
+  const startThumbDrag = (event: React.PointerEvent<HTMLElement>) => {
+    if (minimised || event.button !== 0) return;
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, active: false };
+  };
+
+  const moveThumbDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const thumb = thumbRef.current;
+    if (!drag || !nav || !thumb || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (!drag.active && Math.abs(dx) < 7) return;
+    if (!drag.active) {
+      drag.active = true;
+      nav.dataset.dragging = 'true';
+      nav.setPointerCapture(event.pointerId);
+      haptic('selection');
+    }
+    event.preventDefault();
+    const slot = (nav.clientWidth - 10) / PRIMARY_TAB_ITEMS.length;
+    const x = Math.max(0, Math.min(slot * (PRIMARY_TAB_ITEMS.length - 1), activeIndex * slot + dx));
+    thumb.style.transition = 'none';
+    thumb.style.transform = `translateX(${(x / Math.max(1, slot)) * 100}%) scale(1.08, 1.05)`;
+  };
+
+  const endThumbDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current;
+    const nav = navRef.current;
+    const thumb = thumbRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (!drag.active || !nav || !thumb) return;
+    delete nav.dataset.dragging;
+    if (nav.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
+    const slot = (nav.clientWidth - 10) / PRIMARY_TAB_ITEMS.length;
+    const localX = event.clientX - nav.getBoundingClientRect().left - 5;
+    const next = Math.max(0, Math.min(PRIMARY_TAB_ITEMS.length - 1, Math.round((localX - slot / 2) / slot)));
+    thumb.style.transition = '';
+    thumb.style.transform = `translateX(${Math.max(0, activeIndex) * 100}%)`;
+    suppressClickRef.current = true;
+    window.setTimeout(() => { suppressClickRef.current = false; }, 120);
+    if (PRIMARY_TAB_ITEMS[next]?.id !== activeTab) {
+      haptic('selection');
+      onSelect(PRIMARY_TAB_ITEMS[next].id);
+    }
+  };
 
   return (
     <div
@@ -85,23 +146,29 @@ export const TabBar: React.FC<TabBarProps> = ({
     >
       <div className="relative mx-auto h-[96px] w-full max-w-[560px]">
         <nav
+          ref={navRef}
+          onPointerDown={startThumbDrag}
+          onPointerMove={moveThumbDrag}
+          onPointerUp={endThumbDrag}
+          onPointerCancel={endThumbDrag}
           aria-label="Primary navigation"
           data-ds="tabbar"
           data-minimised={minimised || undefined}
           className={`glass gx-tabbar pointer-events-auto absolute left-[14px] right-[86px] grid grid-cols-4 rounded-[33px] p-[5px] transition-[height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${
             minimised
-              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px]'
-              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px]'
+              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[68px]'
           }`}
         >
           <GlassBend />
           <span
+            ref={thumbRef}
             aria-hidden="true"
             className={`absolute bottom-[5px] left-[5px] top-[5px] w-[calc((100%-10px)/4)] rounded-[28px] bg-tint-bg shadow-[inset_0_0_0_0.5px_var(--glass-edge)] transition-[transform,opacity] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease)] motion-reduce:transition-none ${
               activeIndex < 0 ? 'opacity-0' : 'opacity-100'
             }`}
             style={{
-              transform: `translateX(${Math.max(0, activeIndex) * 100}%)`,
+              transform: `translateX(${minimised ? 0 : Math.max(0, activeIndex) * 100}%)`,
             }}
           >
             {/* Liquid settle: the highlight stretches once as it lands, then
@@ -124,7 +191,12 @@ export const TabBar: React.FC<TabBarProps> = ({
                 type="button"
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => {
+                onClick={(event) => {
+                  if (suppressClickRef.current) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                  }
                   if (!active) haptic('light');
                   onSelect(item.id);
                 }}
@@ -133,7 +205,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }`}
               >
                 <span className="relative">
-                  <Icon className="h-6 w-6" strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
+                  <Icon className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
                   {badge > 0 && (
                     <span
                       aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}
@@ -150,7 +222,7 @@ export const TabBar: React.FC<TabBarProps> = ({
                   )}
                 </span>
                 <span
-                  className={`gx-tab-label text-[11px] leading-none transition-[opacity,max-height] duration-200 ${
+                  className={`gx-tab-label text-[10.5px] font-semibold leading-none transition-[opacity,max-height] duration-200 ${
                     minimised ? 'max-h-0 overflow-hidden opacity-0' : 'max-h-4 opacity-100'
                   }`}
                 >
@@ -168,10 +240,10 @@ export const TabBar: React.FC<TabBarProps> = ({
             onCreate();
           }}
           aria-label="Create"
-          className={`gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full bg-[linear-gradient(145deg,var(--tint-2),var(--brand-fill)_60%,var(--brand-deep))] text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
+          className={`glass live gx-create-fab gx-press pointer-events-auto absolute right-[14px] grid place-items-center rounded-full text-white shadow-[var(--ds-elevation-brand),inset_0_1.5px_0_rgba(255,255,255,0.5),inset_0_0_0_0.6px_rgba(255,255,255,0.3)] transition-[width,height,bottom] duration-[var(--gx-d-page)] [transition-timing-function:var(--gx-ease-out)] ${focusRing} ${
             minimised
-              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[52px] w-[52px]'
-              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[66px] w-[66px]'
+              ? 'bottom-[max(30px,env(safe-area-inset-bottom,0px))] h-[58px] w-[58px]'
+              : 'bottom-[max(22px,env(safe-area-inset-bottom,0px))] h-[68px] w-[68px]'
           }`}
         >
           <Plus

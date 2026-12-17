@@ -1033,11 +1033,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex min-h-[44px] items-center justify-between gap-2">
+              <div className="flex min-h-[44px] items-center">
                 <span className="text-[13px] font-semibold text-ink">Glass quality</span>
-                <span className="text-[12px] font-medium capitalize text-ink-3">
-                  Active tier: {document.documentElement.dataset.glassTier ?? 'frosted'}
-                </span>
               </div>
               <GlassSegmented<GlassQuality>
                 label="Liquid Glass quality"
