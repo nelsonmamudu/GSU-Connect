@@ -3735,6 +3735,28 @@
       "question": null
     },
     {
+      "signature": "set_notification_preferences_v2(boolean,boolean,boolean,boolean,boolean,boolean,boolean,time without time zone,time without time zone,boolean)",
+      "anon": false,
+      "authenticated": true,
+      "serviceRole": false,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "reviewed manifest",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [
+        "src/services/notifications.ts:104"
+      ],
+      "guard": "reads auth.uid() inside the function",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
       "signature": "set_recovery_email(text)",
       "anon": false,
       "authenticated": true,

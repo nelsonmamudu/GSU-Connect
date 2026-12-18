@@ -1,7 +1,7 @@
 import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MoreHorizontal, Plus, Search, Settings, Upload } from 'lucide-react';
-import type { AppUser } from '../../types';
+import { formatCompactLevelLabel, type AppUser } from '../../types';
 import {
   PRIMARY_TABS,
   owningPrimaryTab,
@@ -608,6 +608,7 @@ export function PushedShellLayer({
           <PushedHeader
             tab={displayed.tab}
             personName={displayed.routes.activePerson?.fullName ?? 'Profile'}
+            postTitle={displayed.routes.confessions.find(post => post.id === displayed.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
             currentUser={currentUser}
             onOpenProfile={onOpenProfile}
             onOpenLink={onOpenLink}
@@ -638,6 +639,7 @@ export function PushedShellLayer({
               frozen
               tab={underPreview.tab}
               personName={underPreview.routes.activePerson?.fullName ?? 'Profile'}
+              postTitle={underPreview.routes.confessions.find(post => post.id === underPreview.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -671,6 +673,7 @@ export function PushedShellLayer({
               frozen
               tab={outgoing.tab}
               personName={outgoing.routes.activePerson?.fullName ?? 'Profile'}
+              postTitle={outgoing.routes.confessions.find(post => post.id === outgoing.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -704,6 +707,7 @@ function bodyClass(tab: AppTab): string {
 interface PushedHeaderProps {
   tab: AppTab;
   personName: string;
+  postTitle: 'Post' | 'Whisper';
   frozen?: boolean;
   currentUser: AppUser;
   onOpenProfile: () => void;
@@ -735,6 +739,7 @@ function PushedHeader({
   noticeReturnTab,
   pushReturnTab,
   personName,
+  postTitle,
 }: PushedHeaderProps) {
   if (tab === 'announcements') {
     return (
@@ -761,7 +766,7 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Post"
+        title={postTitle}
         variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
@@ -769,6 +774,7 @@ function PushedHeader({
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'person' ? 'Back to person' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+        actions={<div className="glass ds-header-capsule"><button type="button" aria-label="More post actions" onClick={() => window.dispatchEvent(new Event('gsu:post-more'))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></div>}
       />
     );
   }
@@ -926,6 +932,11 @@ function PushedHeader({
       />
     );
   }
+  if (tab === 'settings/saved') {
+    return (
+      <ScreenHeader shellBackAttr={!frozen} title="Saved" variant="compact" user={currentUser} hideAvatar onOpenProfile={onOpenProfile} onOpenLink={onOpenLink} onBack={onShellBack} backLabel="Back to Settings" />
+    );
+  }
   if (tab === 'settings' || tab.startsWith('settings/') || tab === 'review') {
     return (
       <ScreenHeader
@@ -934,16 +945,10 @@ function PushedHeader({
           tab === 'settings'
             ? 'Settings'
             : tab === 'review'
-            ? 'Verification queue'
+            ? 'Verification'
             : SETTINGS_PAGE_TITLES[tab.slice('settings/'.length) as SettingsSubpage]
         }
-        subtitle={
-          tab === 'review'
-            ? pendingCount === 0
-              ? 'None waiting'
-              : `${pendingCount} waiting`
-            : undefined
-        }
+        subtitle={tab === 'review' ? currentUser.role === 'class_rep' ? `Showing ${formatCompactLevelLabel(currentUser.level)} ${currentUser.department} only` : 'All departments' : undefined}
         variant={tab === 'settings' || tab.startsWith('settings/') ? 'large' : 'compact'}
         user={currentUser}
         onOpenProfile={onOpenProfile}

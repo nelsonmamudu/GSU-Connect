@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, Check, ExternalLink, FileText, X } from 'lucide-react';
+import { Check, ExternalLink, FileText, X } from 'lucide-react';
 import { topModal, useDialogFocus } from '../lib/dialogFocus';
 import { supabase } from '../lib/supabase';
 import { approveOrRejectUser, getPendingUserIdCardSignedUrl } from '../services/supabaseService';
 import {
   formatCompactLevelLabel,
+  formatShortTime,
   isAdminUser,
   type AppUser,
   type UserRole,
@@ -61,7 +62,6 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
-  onOpenAdminWorkspace,
 }) => {
   const live = useRef(true);
   const busy = useRef(false);
@@ -205,22 +205,6 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
 
   return (
     <div data-shell-screen="review" className="mx-auto w-full max-w-[720px] space-y-4">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <p className="text-[14px] text-ink-2">
-          <span className="font-bold text-ink tabular-nums">{queue.length}</span> waiting
-          {currentUser.role === 'class_rep' ? ` · ${currentUser.department} ${formatCompactLevelLabel(currentUser.level)}` : ''}
-        </p>
-        {onOpenAdminWorkspace && (
-          <button
-            type="button"
-            onClick={onOpenAdminWorkspace}
-            className="min-h-[44px] rounded-full px-2 text-[14px] font-semibold text-brand"
-          >
-            Full workspace
-          </button>
-        )}
-      </div>
-
       {banner && (
         <p
           role="status"
@@ -231,7 +215,7 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
       )}
 
       {loading && queue.length === 0 ? (
-        <SkeletonRows label="Loading verification queue…" rows={4} className="-mx-4" />
+        <SkeletonRows label="Loading verification queue…" rows={3} className="-mx-4" />
       ) : error && queue.length === 0 ? (
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
@@ -246,9 +230,9 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
         <div className="rounded-[22px] bg-surface ring-[0.5px] ring-line">
           <StateBlock
             kind="empty"
-            icon={BadgeCheck}
-            title="Queue is empty"
-            body="New registrations will appear here for review."
+            icon={Check}
+            title="Queue is clear"
+            body="Every sign-up in your scope has been reviewed. Nice work."
             actionLabel={onRefresh ? 'Refresh' : undefined}
             onAction={onRefresh}
           />
@@ -258,21 +242,10 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
           {queue.map((user) => {
             const hasProof = hasProofEvidence(user);
             const err = errorById[user.uid];
-            const roleLine =
-              user.accountType === 'staff' || user.requestedRole === 'lecturer'
-                ? 'Staff'
-                : 'Student';
-            const metaLine = [
-              roleLine,
-              user.department,
-              !needsLevel(user) ? null : formatCompactLevelLabel(user.level),
-            ]
-              .filter(Boolean)
-              .join(' · ');
             return (
               <article
                 key={user.uid}
-                className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line"
+                className="rounded-[22px] bg-surface p-3.5 ring-[0.5px] ring-line"
                 aria-label={`Review ${user.fullName}`}
               >
                 <div className="flex items-center gap-3">
@@ -284,29 +257,27 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
                     fallbackClassName={avatarGradientClass(user.uid || user.fullName)}
                   />
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[16px] font-bold leading-snug text-ink">
-                      {user.fullName}
-                    </h3>
-                    <p className="truncate text-[13px] text-ink-2">{metaLine}</p>
+                    <h3 className="truncate text-[15px] font-bold leading-snug text-ink">{user.fullName}</h3>
+                    <p className="truncate text-[12px] text-ink-2">{[user.department, needsLevel(user) ? formatCompactLevelLabel(user.level) : null].filter(Boolean).join(' · ')}</p>
                   </div>
+                  <span className="shrink-0 text-[11px] text-ink-3">{user.createdAt ? formatShortTime(user.createdAt) : ''}</span>
                 </div>
 
-                <div className="mt-3 flex items-center gap-2.5 rounded-[14px] bg-fill px-3 py-2.5">
+                <p className="mt-2 font-mono text-[12px] text-ink-2">{user.idNumber}</p>
+                <div className="mt-2 flex items-center gap-2.5 rounded-[14px] bg-tint-bg px-3 py-2.5">
                   <FileText className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink-2">
-                    {hasProof ? `Verification proof · ${user.idNumber}` : `No proof yet · ${user.idNumber}`}
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">
+                    {hasProof ? 'Verification evidence' : 'No verification evidence'}
                   </span>
                   <button
                     type="button"
                     onClick={() => void openProof(user)}
-                    className="-my-1.5 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full px-2.5 text-[14px] font-semibold text-brand"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-fill px-3 text-[13px] font-semibold text-brand"
                   >
                     View
                   </button>
                 </div>
-                <p className="mt-1 px-1 text-[11.5px] text-ink-3">
-                  Proof files auto-delete 24h after review.
-                </p>
+
 
                 {needsLevel(user) && (
                   <div className="mt-3">
@@ -341,28 +312,13 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
                   </p>
                 )}
 
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Button
-                    size="md"
-                    disabled={Boolean(busyId)}
-                    onClick={() => void decide(user, 'approved')}
-                  >
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    {busyId === user.uid ? 'Saving…' : 'Approve'}
-                  </Button>
-                  <Button
-                    size="md"
-                    variant="danger"
-                    disabled={Boolean(busyId)}
-                    onClick={() => {
-                      haptic('light');
-                      setRejectReason('');
-                      setRejectTarget(user);
-                    }}
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                    Reject
-                  </Button>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" disabled={Boolean(busyId)} onClick={() => { haptic('light'); setRejectReason(''); setRejectTarget(user); }} className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-coral-soft px-4 text-[14px] font-semibold text-coral-ink disabled:opacity-50">
+                    <X className="h-4 w-4" aria-hidden="true" />Reject
+                  </button>
+                  <button type="button" disabled={Boolean(busyId)} onClick={() => void decide(user, 'approved')} className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-brand-fill px-4 text-[14px] font-semibold text-on-brand disabled:opacity-50">
+                    <Check className="h-4 w-4" aria-hidden="true" />{busyId === user.uid ? 'Saving…' : 'Approve'}
+                  </button>
                 </div>
               </article>
             );

@@ -30,6 +30,16 @@ export function readSavedPostIds(uid: string): Set<string> {
   return readSet(`${SAVED_PREFIX}${uid}`);
 }
 
+export function toggleSavedPost(uid: string, postId: string): boolean {
+  if (!uid || !postId) throw new Error('Open a post before saving it.');
+  const key = `${SAVED_PREFIX}${uid}`;
+  const next = readSet(key);
+  const nowSaved = !next.has(postId);
+  if (nowSaved) next.add(postId); else next.delete(postId);
+  writeSet(key, next);
+  return nowSaved;
+}
+
 export function formatCompactCount(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`;
   return String(Math.max(0, n));
@@ -51,13 +61,7 @@ export function usePostEngagement(uid: string, postId: string) {
 
   const toggleSave = useCallback(() => {
     if (!uid || !postId) throw new Error('Open a post before saving it.');
-    const key = `${SAVED_PREFIX}${uid}`;
-    const next = readSet(key);
-    const nowSaved = !next.has(postId);
-    if (nowSaved) next.add(postId);
-    else next.delete(postId);
-    writeSet(key, next);
-    return nowSaved;
+    return toggleSavedPost(uid, postId);
   }, [uid, postId]);
 
   const toggleRepost = useCallback(() => {

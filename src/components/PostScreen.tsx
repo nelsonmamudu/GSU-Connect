@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
@@ -41,6 +42,7 @@ import { pluralise } from '../utils/pluralise';
 import { SkeletonRows } from './ui/DataState';
 import { haptic } from '../lib/haptics';
 import { useToast } from './system/Toast';
+import { WEB_APP_ORIGIN } from '../lib/platform';
 
 interface PostScreenProps {
   currentUser: AppUser;
@@ -243,6 +245,12 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   };
 
   const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    const openMenu = () => setMoreOpen(true);
+    window.addEventListener('gsu:post-more', openMenu);
+    return () => window.removeEventListener('gsu:post-more', openMenu);
+  }, []);
   const handleShare = () => {
     haptic('light');
     setShareOpen(true);
@@ -346,7 +354,16 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
   const deptLabel = post.authorDepartment || post.category;
 
   return (
-    <div className={isNamed ? 'pb-28' : 'pb-8'}>
+    <div className="pb-32">
+      {moreOpen && <div className="relative z-20 mb-3 flex justify-end">
+        <div role="menu" aria-label="Post actions" className="rounded-[18px] bg-surface p-1 shadow-overlay ring-[0.5px] ring-line">
+          <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); handleShare(); }} className="flex min-h-[44px] items-center gap-2 rounded-[14px] px-4 text-[14px] font-semibold text-ink"><MessageCircle className="h-4 w-4" aria-hidden="true" />Share post</button>
+          <button type="button" role="menuitem" onClick={() => {
+            setMoreOpen(false);
+            void navigator.clipboard.writeText(`${WEB_APP_ORIGIN}/?post=${post.id}`).then(() => showNote('Link copied')).catch(() => showNote('Could not copy link on this device.'));
+          }} className="flex min-h-[44px] w-full items-center gap-2 rounded-[14px] px-4 text-left text-[14px] font-semibold text-ink"><ExternalLink className="h-4 w-4" aria-hidden="true" />Copy link</button>
+        </div>
+      </div>}
       {/* Full untruncated post */}
       <article className="-mx-4 border-y border-line bg-surface px-4 pb-1.5 pt-4">
         <div className="flex items-start gap-2.5">
@@ -407,7 +424,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                     disabled={showResults || votingIndex !== null}
                     onClick={() => void handleVote(index)}
                     aria-pressed={chosen}
-                    className="gx-press relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[12px] bg-fill px-3 text-left text-[15px] font-medium text-ink"
+                    className="transition-transform active:scale-[0.98] relative flex min-h-[44px] w-full items-center overflow-hidden rounded-[12px] bg-fill px-3 text-left text-[15px] font-medium text-ink"
                   >
                     {showResults && (
                       <span
@@ -435,7 +452,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         ) : (
           <p
             /* type-allow: whisper-quote */
-            className={`gx-post-body mt-2 whitespace-pre-wrap break-words leading-[1.36] ${
+            className={`mt-2 whitespace-pre-wrap break-words leading-[1.36] ${
               isNamed ? 'text-[17px] text-ink' : 'font-serif text-[22px] text-ink'
             }`}
           >
@@ -476,9 +493,9 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
         onToast={showNote}
       />
 
-      {isNamed && (
-        <>
-          <h2 className="pb-2 pt-5 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-2">
+      <>
+        {isNamed && <>
+          <h2 className="pb-2 pt-5 text-[14px] font-semibold text-ink-2">
             {totalReplies} {totalReplies === 1 ? 'reply' : 'replies'}
           </h2>
 
@@ -497,8 +514,8 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
             <div className="-mx-4 border-y border-line bg-surface py-4">
               <StateBlock
                 icon={MessageCircle}
-                title="No replies yet"
-                body="Be the first to say something useful."
+                title="No replies yet. Start the conversation."
+                body=""
               />
             </div>
           ) : (
@@ -508,55 +525,47 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                 // authors are never matched by display name.
                 const rProfile = reply.mine ? currentUser : undefined;
                 return (
-                  <div key={reply.id} className="flex items-start gap-2.5 px-4 py-3">
+                  <article key={reply.id} className="flex items-start gap-2.5 px-4 py-3.5">
                     <UserAvatar
                       name={reply.authorName}
                       photoURL={rProfile?.photoURL}
                       avatarId={rProfile?.avatarId}
                       size="sm"
+
                       roundedClass="rounded-full"
                       fallbackClassName={avatarGradientClass(reply.authorId || reply.authorName)}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate text-[15px] font-semibold text-ink">
-                          {reply.authorName}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                        <span className="text-[14px] font-semibold text-ink">{reply.authorName}</span>
                         <RoleBadge role={reply.authorRole} />
-                        {/* Final §7.3 / prototype: the stamp sits at the
-                            trailing edge of the meta row, not after the chip. */}
-                        <span className="ml-auto shrink-0 pl-1 text-[13px] text-ink-2">
-                          {relativeStamp(reply.createdAt)}
-                        </span>
+                        <span className="ml-auto text-[11px] text-ink-3">{relativeStamp(reply.createdAt)}</span>
                       </div>
-                      <p className="mt-0.5 whitespace-pre-wrap break-words text-[17px] leading-[1.36] text-ink">
-                        {reply.body}
-                      </p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-snug text-ink">{reply.body}</p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <button type="button" onClick={() => { setDraft(`@${reply.authorName} `); inputRef.current?.focus(); }} className="min-h-[44px] px-1 text-[12px] font-semibold text-ink-2">Reply</button>
+                        <button
+                          type="button"
+                          disabled={replyLikesBusy.has(reply.id) || reply.id.startsWith('temp-')}
+                          onClick={() => void handleLikeReply(reply.id)}
+                          aria-label={reply.likedByMe ? 'Unlike reply' : 'Like reply'}
+                          aria-pressed={reply.likedByMe}
+                          className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-1 text-[12px] tabular-nums ${reply.likedByMe ? 'text-pink-ink' : 'text-ink-2'} disabled:opacity-50`}
+                        >
+                          <Heart className={`h-4 w-4 ${reply.likedByMe ? 'fill-[var(--pink)] text-[var(--pink)]' : ''}`} aria-hidden="true" />
+                          <span>{reply.likeCount}</span>
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={replyLikesBusy.has(reply.id) || reply.id.startsWith('temp-')}
-                      onClick={() => void handleLikeReply(reply.id)}
-                      aria-label={reply.likedByMe ? 'Unlike reply' : 'Like reply'}
-                      aria-pressed={reply.likedByMe}
-                      className={`gx-press flex min-h-[44px] min-w-[44px] shrink-0 flex-col items-center justify-center rounded-full px-1 text-[12px] tabular-nums ${
-                        reply.likedByMe ? 'text-pink-ink' : 'text-ink-2 hover:bg-fill'
-                      }`}
-                    >
-                      <Heart
-                        className={`h-4 w-4 ${reply.likedByMe ? 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
-                        aria-hidden="true"
-                      />
-                      {reply.likeCount > 0 && <span>{reply.likeCount}</span>}
-                    </button>
-                  </div>
+                  </article>
                 );
               })}
             </div>
           )}
           <div ref={endRef} />
+        </>}
 
-          {/* Final §7.3 bottom glass reply bar */}
+          {/* Sticky glass reply composer */}
           <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom,0px))] pt-2 min-[1000px]:pl-[240px]">
             <form
               onSubmit={(e) => void handleSendReply(e)}
@@ -578,17 +587,17 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
                   type="text"
                   value={draft}
                   maxLength={500}
-                  disabled={sending || loadingReplies}
+                  disabled={!isNamed || sending || loadingReplies}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder={`Reply to ${firstName}…`}
-                  aria-label={`Reply to ${firstName}`}
+                  placeholder={isNamed ? `Reply to ${firstName}` : 'Replies on whispers are paused'}
+                  aria-label={isNamed ? `Reply to ${firstName}` : 'Replies on whispers are paused'}
                   className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-2"
                 />
                 <button
                   type="submit"
-                  disabled={!draft.trim() || sending || loadingReplies}
+                  disabled={!isNamed || !draft.trim() || sending || loadingReplies}
                   aria-label="Send reply"
-                  className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95 disabled:cursor-not-allowed"
                 >
                   {/* 36px circle inside a real 44px hit box (touch-target guard). */}
                   <span
@@ -604,8 +613,7 @@ const PostScreenBody: React.FC<PostScreenProps> = ({
               </div>
             </form>
           </div>
-        </>
-      )}
+      </>
     </div>
   );
 };

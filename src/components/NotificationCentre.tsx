@@ -26,6 +26,9 @@ const KIND_META: Record<
   chat: { icon: MessageSquare, color: '#0a7a4f' },
   moderation: { icon: Shield, color: '#af52de' },
   system: { icon: Bell, color: '#0a84ff' },
+  mention: { icon: MessageSquare, color: '#0a7a4f' },
+  class_reminder: { icon: Bell, color: '#0a84ff' },
+  study_streak: { icon: BellRing, color: '#ff9f0a' },
 };
 
 

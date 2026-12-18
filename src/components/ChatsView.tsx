@@ -5828,6 +5828,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           groupMemberQuery={groupMemberQuery}
           onMemberQueryChange={setGroupMemberQuery}
           groupInfoMembers={groupInfoMembers}
+          approvedUsers={approvedUsers}
           activeGroupOnlineCount={activeGroupOnlineCount}
           groupInfoDmBusyUid={groupInfoDmBusyUid}
           membersLoading={groupMembersLoading}
