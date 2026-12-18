@@ -268,6 +268,43 @@ test('fallback redirect: plain Android or iPhone browser on gsuconnect.com only'
   }
 });
 
+test('Safari at /?app=pwa goes to /download; the installed app at /?app=pwa stays', () => {
+  // Safari (no standalone flags) at the start URL is sent to the install page, with or without cookies.
+  for (const userAgent of [IPHONE_UA, IPHONE_IN_APP_UA, ANDROID_UA]) {
+    assert.equal(
+      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=pwa', userAgent }),
+      '/download',
+      `Safari ${userAgent} at /?app=pwa must reach /download`
+    );
+  }
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=pwa', userAgent: IPHONE_UA, cookie: 'gsu_web=1' }),
+    '/download',
+    'the old web cookie must not open /?app=pwa'
+  );
+  // Other query strings still skip the fallback, and the auth cookies still pass.
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=other', userAgent: IPHONE_UA }),
+    undefined
+  );
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=pwa', userAgent: IPHONE_UA, cookie: 'gsu_open=1' }),
+    undefined,
+    'gsu_open still passes'
+  );
+  // The installed iPhone app at the start URL stays in the app, both ways it reports standalone.
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=pwa', userAgent: IPHONE_UA, standalone: true }),
+    undefined,
+    'navigator.standalone at /?app=pwa'
+  );
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', search: '?app=pwa', userAgent: IPHONE_UA, displayStandalone: true }),
+    undefined,
+    'display-mode standalone at /?app=pwa'
+  );
+});
+
 test('installed iPhone Home Screen app opens the app, not the install page', () => {
   const base = { hostname: 'gsuconnect.com', pathname: '/', userAgent: IPHONE_UA };
   // The start URL carries the one iPhone exemption.
@@ -288,7 +325,12 @@ test('installed iPhone Home Screen app opens the app, not the install page', () 
   // The index.html fallback never redirects a standalone app.
   assert.equal(redirectTarget({ ...base, standalone: true }), undefined, 'navigator.standalone');
   assert.equal(redirectTarget({ ...base, displayStandalone: true }), undefined, 'display-mode standalone');
-  assert.equal(redirectTarget({ ...base, search: '?app=pwa' }), undefined, 'the start URL');
+  assert.equal(redirectTarget({ ...base, search: '?app=pwa', standalone: true }), undefined, 'standalone at the start URL');
+  assert.equal(
+    redirectTarget({ ...base, search: '?app=pwa', displayStandalone: true }),
+    undefined,
+    'display-mode standalone at the start URL'
+  );
   assert.equal(redirectTarget({ ...base, standalone: false }), '/download', 'Safari still redirects');
   // The Capacitor shell and Android are never sent to the app shell either way.
   assert.equal(

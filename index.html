@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <script>
-      (function(){var u=navigator.userAgent,d=document,l=location,s=navigator.standalone===true||(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches);if(l.hostname!=='gsuconnect.com'||l.pathname!=='/'||l.hash||l.search||s||!/Android|iPhone|iPod/.test(u)||/;\s?wv\)|Capacitor/.test(u)||/(^|;\s?)gsu_(app|open)=1/.test(d.cookie))return;l.replace('/download')})();
+      (function(){var u=navigator.userAgent,l=location;if(l.hostname!=='gsuconnect.com'||l.pathname!=='/'||l.hash||(l.search&&l.search!='?app=pwa')||navigator.standalone||matchMedia('(display-mode: standalone)').matches||!/Android|iPhone|iPod/.test(u)||/;\s?wv\)|Capacitor/.test(u)||/(^|;\s?)gsu_(app|open)=1/.test(document.cookie))return;l.replace('/download')})();
     </script>
     <meta charset="UTF-8" />
     <!-- interactive-widget: on Android the keyboard shrinks the page (so the
