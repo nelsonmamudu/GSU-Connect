@@ -66,6 +66,7 @@ interface ProfileViewProps {
   onOpenReview?: () => void;
   onAddMoment?: () => void;
   onOpenSettings?: () => void;
+  onOpenSaved?: () => void;
   onOpenLibrary?: () => void;
   canReview?: boolean;
   canAccessAdmin?: boolean;
@@ -97,6 +98,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   stats,
   filesDownloadedCount = 0,
   onOpenSettings,
+  onOpenSaved,
   onOpenLibrary,
   onOpenReview,
   onOpenAdminPanel,
@@ -105,7 +107,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   reviewCount = 0,
 }) => {
   const isFounder = useIsCurrentUserFounder(Boolean(currentUser.uid));
-  const [profileSheet, setProfileSheet] = useState<'card' | 'saved' | 'posts' | 'moments' | null>(null);
+  const [profileSheet, setProfileSheet] = useState<'card' | 'posts' | 'moments' | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -371,7 +373,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
       <section aria-label="Yours">
         <SectionTitle>Yours</SectionTitle>
         <ListGroup>
-          <ListRow icon={Bookmark} tone="purple" title="Saved" value={String(savedPosts.length)} chevron onClick={() => setProfileSheet('saved')} />
+          <ListRow icon={Bookmark} tone="purple" title="Saved" value={String(savedPosts.length)} chevron onClick={onOpenSaved} />
           <ListRow icon={Camera} tone="orange" title="My Moments" value={String(myMoments.length)} chevron onClick={() => setProfileSheet('moments')} />
           <ListRow icon={FileText} tone="blue" title="My files" subtitle={`${filesSharedCount} uploads · ${filesDownloadedCount} downloads`} wrap chevron onClick={onOpenLibrary} />
           <ListRow icon={Flame} tone="orange" title="Study streak" subtitle={`${streakDays} ${streakDays === 1 ? 'day' : 'days'}`} wrap />
@@ -488,36 +490,6 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         )}
       </GlassSheet>
 
-      <GlassSheet
-        open={profileSheet === 'saved'}
-        onClose={() => setProfileSheet(null)}
-        title="Saved posts"
-        subtitle={`${savedPosts.length} ${savedPosts.length === 1 ? 'post' : 'posts'}`}
-      >
-        {savedPosts.length > 0 ? (
-          <ListGroup plain>
-            {savedPosts.map((post) => (
-              <ListRow
-                key={post.id}
-                wrap
-                leading={
-                  <UserAvatar
-                    name={post.authorName || 'GSU Student'}
-                    size="md"
-                    fallbackClassName={avatarGradientClass(post.authorName || post.id)}
-                  />
-                }
-                title={post.poll?.question || post.text}
-                subtitle={`${post.authorName || 'GSU Student'} · ${formatShortTime(post.createdAt)}`}
-                chevron
-                onClick={onOpenPost ? () => { setProfileSheet(null); onOpenPost(post.id); } : undefined}
-              />
-            ))}
-          </ListGroup>
-        ) : (
-          <StateBlock icon={Bookmark} title="Nothing saved" body="Tap the bookmark on any post to keep it here." />
-        )}
-      </GlassSheet>
 
       <EditProfileSheet
         open={editOpen}

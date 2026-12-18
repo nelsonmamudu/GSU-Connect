@@ -71,6 +71,7 @@ function isBackStep(
     postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
     pushReturnTab?: 'campus' | 'explore';
     chatSettingsReturn?: boolean;
+    savedReturnTab?: 'profile' | 'settings';
     personReturnTab?: AppTab;
   }
 ): boolean {
@@ -123,6 +124,7 @@ export interface PushedShellLayerProps {
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
   postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
+  savedReturnTab: 'profile' | 'settings';
   pushReturnTab: 'campus' | 'explore';
   profileReturnTab: PrimaryTab;
   personReturnTab: AppTab;
@@ -161,6 +163,7 @@ export function PushedShellLayer({
   onAddCourse,
   pendingCount,
   postReturnTab,
+  savedReturnTab,
   noticeReturnTab,
   pushReturnTab,
   profileReturnTab,
@@ -195,8 +198,8 @@ export function PushedShellLayer({
   const displayedRef = useRef<Frame | null>(displayed);
   displayedRef.current = displayed;
 
-  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, personReturnTab });
-  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, personReturnTab };
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, savedReturnTab, personReturnTab });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, savedReturnTab, personReturnTab };
   const routesRef = useRef(routes);
   routesRef.current = routes;
 
@@ -301,6 +304,7 @@ export function PushedShellLayer({
         noticeReturnTab,
         pushReturnTab,
         chatSettingsReturn,
+        savedReturnTab,
         personReturnTab,
       });
       setOutgoing(prevFrame);
@@ -620,6 +624,7 @@ export function PushedShellLayer({
             pendingCount={pendingCount}
             noticeReturnTab={noticeReturnTab}
             postReturnTab={postReturnTab}
+            savedReturnTab={savedReturnTab}
             pushReturnTab={pushReturnTab}
           />
           <PushedRoutes {...displayed.routes} activeTab={displayed.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} />
@@ -651,6 +656,7 @@ export function PushedShellLayer({
               pendingCount={pendingCount}
               noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
+              savedReturnTab={savedReturnTab}
               pushReturnTab={pushReturnTab}
             />
             <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
@@ -685,6 +691,7 @@ export function PushedShellLayer({
               pendingCount={pendingCount}
               noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
+              savedReturnTab={savedReturnTab}
               pushReturnTab={pushReturnTab}
             />
             <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
@@ -720,6 +727,7 @@ interface PushedHeaderProps {
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
   postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
+  savedReturnTab: 'profile' | 'settings';
   pushReturnTab: 'campus' | 'explore';
 }
 
@@ -736,6 +744,7 @@ function PushedHeader({
   onAddCourse,
   pendingCount,
   postReturnTab,
+  savedReturnTab,
   noticeReturnTab,
   pushReturnTab,
   personName,
@@ -934,7 +943,7 @@ function PushedHeader({
   }
   if (tab === 'settings/saved') {
     return (
-      <ScreenHeader shellBackAttr={!frozen} title="Saved" variant="compact" user={currentUser} hideAvatar onOpenProfile={onOpenProfile} onOpenLink={onOpenLink} onBack={onShellBack} backLabel="Back to Settings" />
+      <ScreenHeader shellBackAttr={!frozen} title="Saved" variant="compact" user={currentUser} hideAvatar onOpenProfile={onOpenProfile} onOpenLink={onOpenLink} onBack={onShellBack} backLabel={savedReturnTab === 'profile' ? 'Back to Profile' : 'Back to Settings'} />
     );
   }
   if (tab === 'settings' || tab.startsWith('settings/') || tab === 'review') {

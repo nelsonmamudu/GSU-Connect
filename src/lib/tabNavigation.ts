@@ -124,6 +124,7 @@ export interface ShellNavSnapshot {
   pushReturnTab?: 'campus' | 'explore';
   /** Explicit Info → Saved/privacy push, retaining the conversation beneath it. */
   chatSettingsReturn?: boolean;
+  savedReturnTab?: 'profile' | 'settings';
   /** A chat opened from the inbox returns there before the Chats root. */
   chatReturnTab?: 'notifications';
   /** Public member profile push returns to the surface that opened it. */
@@ -147,6 +148,7 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     ? { activeChatId: null, activeTab: 'notifications' } : { activeChatId: null };
 
   const tab = resolveTabAlias(state.activeTab);
+  if (tab === 'settings/saved') return { activeTab: state.chatSettingsReturn ? 'chats' : state.savedReturnTab ?? 'settings' };
   if (tab.startsWith('settings/')) return { activeTab: state.chatSettingsReturn ? 'chats' : 'settings' };
   switch (tab) {
     case 'new-group':

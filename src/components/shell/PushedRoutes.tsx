@@ -369,6 +369,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         }
         onOpenLibrary={p.onOpenLibrary}
         onOpenSettings={() => p.onNavigate('settings')}
+        onOpenSaved={() => p.onNavigate('settings/saved')}
         onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
         onOpenAdminPanel={p.onOpenAdminPanel}
         canReview={p.canReview}

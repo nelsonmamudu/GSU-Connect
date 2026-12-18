@@ -361,6 +361,7 @@ test('Phase 5 Settings drill-downs are pushes: subpage -> Settings -> Profile ->
   }
   assert.deepEqual(stepShellBack(baseShell({ activeTab: 'review' })), { activeTab: 'settings' });
   assert.deepEqual(stepShellBack(baseShell({ activeTab: 'settings' })), { activeTab: 'profile' });
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'settings/saved', savedReturnTab: 'profile' })), { activeTab: 'profile' });
   assert.deepEqual(
     stepShellBack(baseShell({ activeTab: 'profile', profileReturnTab: 'explore' })),
     { activeTab: 'explore' },

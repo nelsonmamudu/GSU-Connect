@@ -332,6 +332,7 @@ function MainApp() {
   const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
   const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
   const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person'>('pulse');
+  const [savedReturnTab, setSavedReturnTab] = useState<'profile' | 'settings'>('settings');
   const [chatSettingsEntry, setChatSettingsEntry] = useState<{uid: string; chatId: string; page: 'settings/saved' | 'settings/privacy'} | null>(null);
   useEffect(() => { if (activeTab === 'chats') setChatSettingsEntry(null); }, [activeTab]);
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
@@ -889,7 +890,7 @@ function MainApp() {
       } else {
         const patch = stepShellBack({
           createOpen:false,drawerOpen:false,adminOpen:false,activeChatId,activeTab,
-          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,personReturnTab,
+          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,personReturnTab,savedReturnTab,
         });
         if (patch?.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
         if (patch?.activeTab !== undefined) setActiveTab(patch.activeTab);
@@ -897,7 +898,7 @@ function MainApp() {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab]);
+  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, savedReturnTab]);
 
   // Phase 4 (20261245): merge personal schedule blocks and event RSVPs into the
   // shared calendar so Pulse, Campus Today, Timetable and Focus all stay in sync.
@@ -1579,6 +1580,7 @@ function MainApp() {
     pushReturnTab,
     personReturnTab,
     chatSettingsReturn: chatSettingsOwned,
+    savedReturnTab,
     chatReturnTab: notificationChatEntry?.uid === uid && notificationChatEntry?.chatId === activeChatId ? 'notifications' : undefined,
   });
   const shellBackRef = useRef(shellBackPatch);
@@ -2338,6 +2340,7 @@ function MainApp() {
     onProfileUpdated: refreshOwnProfile,
     onNavigate: (tab) => {
       setChatSettingsEntry(null);
+      if (tab === 'settings/saved') setSavedReturnTab(activeTab === 'profile' ? 'profile' : 'settings');
       haptic('light');
       setActiveTab(tab);
     },
@@ -2927,6 +2930,7 @@ function MainApp() {
           pendingCount={pendingUsers.length}
           noticeReturnTab={noticeReturnTab}
           postReturnTab={postReturnTab}
+          savedReturnTab={savedReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}
           personReturnTab={personReturnTab}
