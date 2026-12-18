@@ -112,7 +112,7 @@ function GpaDemo() {
             <button
               onClick={() => setG((p) => p.map((v, k) => (k === i ? (v + 1) % GRADES.length : v)))}
               aria-label={`${c.code} grade ${GRADES[g[i]]}. Tap to change.`}
-              className="grid h-8 w-10 place-items-center rounded-lg bg-brand font-bold text-white transition-transform active:scale-90"
+              className="grid h-11 w-11 place-items-center rounded-lg bg-brand font-bold text-white transition-transform active:scale-90"
             >
               {GRADES[g[i]]}
             </button>
@@ -306,6 +306,8 @@ export function Features() {
               <img
                 src={campusPapers}
                 alt="A stack of past exam papers and a calculator on a library table"
+                width={1408}
+                height={768}
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="lazy"
               />

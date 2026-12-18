@@ -176,7 +176,7 @@ export function Showcase() {
                   onClick={() => goTo(i)}
                   aria-label={`Show ${s.label}`}
                   className={cx(
-                    'flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-all',
+                    'flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-all',
                     i === active ? 'bg-white text-ink' : 'bg-white/10 text-white/65 hover:bg-white/15',
                   )}
                 >

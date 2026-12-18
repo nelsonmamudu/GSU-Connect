@@ -70,7 +70,7 @@ export function Community() {
             <span className="tape absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-3" />
             <div className="relative overflow-hidden rounded-[2px]">
               <SampleTag n={1} label="Community" />
-              <img src={communityPhoto} alt="Students laughing together on a staircase" className="aspect-[4/5] w-full object-cover" loading="lazy" />
+              <img src={communityPhoto} alt="Students laughing together on a staircase" width={1000} height={1250} className="aspect-[4/5] w-full object-cover" loading="lazy" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-2 text-center font-hand text-[22px] leading-none text-ink-3">
               group chat, live
@@ -83,7 +83,7 @@ export function Community() {
             <span className="tape absolute -top-3 right-8 h-6 w-16 rotate-6" />
             <div className="relative overflow-hidden rounded-[2px]">
               <SampleTag n={2} label="Student" />
-              <img src={studentsPhoto} alt="A smiling student checking his phone on a staircase" className="aspect-square w-full object-cover" loading="lazy" />
+              <img src={studentsPhoto} alt="A smiling student checking his phone on a staircase" width={1000} height={1000} className="aspect-square w-full object-cover" loading="lazy" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-2 text-center font-hand text-[20px] leading-none text-ink-3">
               checking the notice
@@ -125,7 +125,7 @@ export function Founder() {
               </HandNote>
             </span>
             <div className="relative overflow-hidden rounded-[2px]">
-              <img src={founderPhoto} alt="The founder of GSU Connect, standing on a road in a white shirt" className="aspect-[4/5] w-full object-cover" loading="lazy" />
+              <img src={founderPhoto} alt="The founder of GSU Connect, standing on a road in a white shirt" width={1080} height={1440} className="aspect-[4/5] w-full object-cover" loading="lazy" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-3 text-center font-serif text-[15px] italic text-ink-3">
               Founder, GSU Connect
@@ -210,13 +210,13 @@ export function Trust() {
           </Reveal>
           <Reveal delay={0.1}>
             <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[14px] font-semibold">
-              <a className="inline-flex items-center gap-1.5 text-brand hover:underline" href={SITE.privacyUrl}>
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:underline" href={SITE.privacyUrl}>
                 <ShieldCheck size={15} /> Privacy policy
               </a>
-              <a className="inline-flex items-center gap-1.5 text-brand hover:underline" href={SITE.termsUrl}>
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:underline" href={SITE.termsUrl}>
                 <ScrollText size={15} /> Terms of use
               </a>
-              <a className="inline-flex items-center gap-1.5 text-brand hover:underline" href={SITE.deleteUrl}>
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 text-brand hover:underline" href={SITE.deleteUrl}>
                 <Trash2 size={15} /> Delete my account
               </a>
             </div>
@@ -334,6 +334,7 @@ export function FAQ() {
                 <button
                   onClick={() => setOpen(on ? null : i)}
                   aria-expanded={on}
+                  aria-controls={`faq-panel-${i}`}
                   className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                 >
                   <span className="font-serif text-[clamp(1.15rem,1.8vw,1.35rem)] font-medium leading-snug">{f.q}</span>
@@ -348,6 +349,7 @@ export function FAQ() {
                 <AnimatePresence initial={false}>
                   {on && (
                     <motion.div
+                      id={`faq-panel-${i}`}
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
@@ -390,6 +392,8 @@ export function FinalCTA({
         src={campusWide}
         alt=""
         aria-hidden
+        width={1672}
+        height={941}
         loading="lazy"
         style={{ y: bgY }}
         className="absolute inset-x-0 -top-[10%] -z-20 h-[120%] w-full object-cover"
@@ -443,7 +447,46 @@ export function FinalCTA({
 
 /* ---------------- Footer ---------------- */
 
-export function Footer() {
+function CopySupportEmail() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(EMAILS.support);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = EMAILS.support;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* Clipboard blocked: the mailto links still work. */
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-white/10 px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/15"
+      >
+        {copied ? 'Address copied' : 'Copy support email'}
+      </button>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? `${EMAILS.support} copied` : ''}
+      </span>
+    </>
+  );
+}
+
+export function Footer({ platform }: { platform: Platform }) {
   const rows: Array<[string, string]> = [
     ['Support', EMAILS.support],
     ['Founder', EMAILS.founder],
@@ -468,14 +511,16 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 content-start gap-x-8 gap-y-3 text-[14px] md:grid-cols-1">
-            <a className="hover:text-white" href={SITE.privacyUrl}>Privacy policy</a>
-            <a className="hover:text-white" href={SITE.termsUrl}>Terms of use</a>
-            <a className="hover:text-white" href={SITE.deleteUrl}>Delete account</a>
-            <a className="inline-flex items-center gap-1.5 hover:text-white" href={SITE.webAppUrl} onClick={markWebChoice}>
-              <Globe size={14} /> Web app
-            </a>
-            <a className="inline-flex items-center gap-1.5 hover:text-white" href={SITE.github} target="_blank" rel="noreferrer">
+          <div className="grid grid-cols-2 content-start gap-x-8 gap-y-1 text-[14px] md:grid-cols-1">
+            <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.privacyUrl}>Privacy policy</a>
+            <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.termsUrl}>Terms of use</a>
+            <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.deleteUrl}>Delete account</a>
+            {platform === 'desktop' && (
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-white" href={SITE.webAppUrl} onClick={markWebChoice}>
+                <Globe size={14} /> Web app
+              </a>
+            )}
+            <a className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-white" href={SITE.github} target="_blank" rel="noreferrer">
               <Code2 size={14} /> GitHub
             </a>
           </div>
@@ -484,14 +529,15 @@ export function Footer() {
             <div className="font-mono text-[11.5px] font-medium uppercase tracking-[0.14em] text-white/40">Write to us</div>
             <ul className="mt-3 divide-y divide-white/10 text-[14px]">
               {rows.map(([l, a]) => (
-                <li key={a} className="flex items-baseline justify-between gap-4 py-2">
+                <li key={a} className="flex min-h-[44px] items-center justify-between gap-4 py-1">
                   <span className="text-white/50">{l}</span>
-                  <a className="break-all text-right text-white/85 hover:text-mint" href={`mailto:${a}`}>
+                  <a className="inline-flex min-h-[44px] items-center break-all text-right text-white/85 hover:text-mint" href={`mailto:${a}`}>
                     {a}
                   </a>
                 </li>
               ))}
             </ul>
+            <CopySupportEmail />
           </div>
         </div>
         <p className="mt-12 text-[12.5px] text-white/40">© {new Date().getFullYear()} GSU Connect. Made in Gombe, between lectures.</p>

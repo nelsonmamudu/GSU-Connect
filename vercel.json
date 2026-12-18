@@ -34,10 +34,6 @@
     {
       "source": "/terms",
       "destination": "/terms.html"
-    },
-    {
-      "source": "/((?!api/|assets/).*)",
-      "destination": "/index.html"
     }
   ],
   "headers": [

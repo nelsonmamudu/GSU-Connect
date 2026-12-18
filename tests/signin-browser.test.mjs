@@ -590,7 +590,7 @@ test('Sign-up Continue with an empty step 1 names every problem and focuses the 
 
   await page.getByRole('button', {name:'Continue'}).click();
   await page.getByText('Please enter your full name.').waitFor();
-  await page.getByText('Enter your Matric Number (e.g. UG21/CS/1001).').waitFor();
+  await page.getByText('Enter your Matric Number (e.g. UG25/QAT/9101).').waitFor();
   await page.getByText('Please select your department.').waitFor();
   await page.getByText('Please select your level.').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id),'fullName','focus lands on the first problem field');
@@ -661,7 +661,10 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   // ---- Finishing or abandoning clears the draft ----
   await page.evaluate(() => sessionStorage.removeItem('gsu_signup_draft_v1'));
   await page.reload({waitUntil:'networkidle'});
-  await page.getByRole('button', {name:'Create account'}).waitFor({timeout:10000});
+  // The URL still points at Create account, but the cleared draft no longer pre-fills it.
+  await page.getByRole('heading', {name:'Your details'}).waitFor({timeout:10000});
+  assert.equal(await page.locator('#fullName').inputValue(),'','cleared draft must not restore a name');
+  assert.equal(await page.locator('#idNumber').inputValue(),'','cleared draft must not restore an ID');
 });
 
 async function batch4Shot(page,name){if(process.env.CAPTURE_REMAINING_DIR){await mkdir(process.env.CAPTURE_REMAINING_DIR,{recursive:true});await page.screenshot({path:`${process.env.CAPTURE_REMAINING_DIR}/${name}.png`,animations:'disabled'});}}

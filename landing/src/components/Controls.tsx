@@ -37,7 +37,7 @@ export function PlatformSwitch({
             aria-selected={active}
             onClick={() => onChange(k)}
             className={cx(
-              'relative z-10 flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13.5px] font-semibold transition-colors sm:px-5',
+              'relative z-10 flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[13.5px] font-semibold transition-colors sm:px-5',
               active ? 'text-ink' : dark ? 'text-white/70 hover:text-white' : 'text-ink-3 hover:text-ink',
             )}
           >
@@ -89,7 +89,6 @@ export function SmartCTA({
               <span className="rounded-full bg-white/20 px-2 py-0.5 text-[12px] font-semibold">v{apk.version}</span>
             </a>
           </Magnetic>
-          {webLink('Use the web app')}
         </>
       )}
       {platform === 'ios' && (
@@ -100,7 +99,6 @@ export function SmartCTA({
               <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
             </button>
           </Magnetic>
-          {webLink('Open web app')}
         </>
       )}
       {platform === 'desktop' && (

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
-import { Download, Globe, Apple, Monitor } from 'lucide-react';
+import { Download, Globe, Apple, Monitor, Menu, X } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { markWebChoice, scrollToId, type Platform } from '../lib/hooks';
+import { markWebChoice, type Platform } from '../lib/hooks';
 import { AppIcon, cx } from './ui';
 
 const LINKS = [
@@ -14,8 +14,38 @@ const LINKS = [
   { id: 'faq', label: 'FAQ' },
 ];
 
+/** Real anchor links: shareable, openable in a new tab, and smooth on click. */
+function HashLink({
+  id,
+  className,
+  children,
+  onNavigate,
+}: {
+  id: string;
+  className?: string;
+  children: ReactNode;
+  onNavigate?: () => void;
+}) {
+  return (
+    <a
+      href={`#${id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        history.replaceState(null, '', `#${id}`);
+        onNavigate?.();
+      }}
+      className={className}
+    >
+      {children}
+    </a>
+  );
+}
+
 export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Platform) => void }) {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.3 });
 
@@ -24,6 +54,21 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
+  }, []);
+
+  // Deep links such as /download#faq open at the right section on first load.
+  useEffect(() => {
+    const go = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (!id) return;
+      requestAnimationFrame(() => {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
   }, []);
 
   return (
@@ -41,14 +86,18 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
       >
         <nav
           className={cx(
-            'flex w-full max-w-6xl items-center justify-between rounded-full py-2 pl-3 pr-2 transition-all duration-500',
+            'relative flex w-full max-w-6xl items-center justify-between rounded-full py-2 pl-3 pr-2 transition-all duration-500',
             scrolled ? 'glass' : 'bg-transparent',
           )}
         >
           <a
             href="#top"
-            onClick={(e) => (e.preventDefault(), window.scrollTo({ top: 0, behavior: 'smooth' }))}
-            className="flex items-center gap-2.5"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              history.replaceState(null, '', location.pathname + location.search);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-2.5"
           >
             <AppIcon size={34} />
             <span className="text-[17px] font-bold tracking-tight">
@@ -59,42 +108,75 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
           <ul className="hidden items-center gap-1 lg:flex">
             {LINKS.map((l) => (
               <li key={l.id}>
-                <button
-                  onClick={() => scrollToId(l.id)}
-                  className="rounded-full px-4 py-2 text-[14px] font-medium text-ink-2 transition-colors hover:bg-ink/[0.06] hover:text-ink"
+                <HashLink
+                  id={l.id}
+                  className="inline-flex min-h-[44px] items-center rounded-full px-4 text-[14px] font-medium text-ink-2 transition-colors hover:bg-ink/[0.06] hover:text-ink"
                 >
                   {l.label}
-                </button>
+                </HashLink>
               </li>
             ))}
           </ul>
 
           <div className="flex items-center gap-2">
-            <a
-              href={SITE.webAppUrl}
-              onClick={markWebChoice}
-              className="hidden items-center gap-1.5 rounded-full px-4 py-2.5 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-ink/[0.06] sm:inline-flex"
-            >
-              <Globe size={15} /> Web app
-            </a>
+            {platform === 'desktop' && (
+              <a
+                href={SITE.webAppUrl}
+                onClick={markWebChoice}
+                className="hidden min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-ink/[0.06] sm:inline-flex"
+              >
+                <Globe size={15} /> Web app
+              </a>
+            )}
             {platform === 'android' ? (
               <a
                 href={SITE.apkUrl}
                 download
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
               >
                 <Download size={15} /> Get the app
               </a>
             ) : (
               <button
                 onClick={() => onGetIt(platform)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
               >
                 {platform === 'ios' ? <Apple size={15} /> : <Monitor size={15} />}
                 {platform === 'ios' ? 'Add to iPhone' : 'Get the app'}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? 'Close section menu' : 'Open section menu'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-section-menu"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-ink/[0.06] lg:hidden"
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
+
+          {menuOpen && (
+            <div
+              id="mobile-section-menu"
+              className="glass absolute inset-x-2 top-[calc(100%+0.5rem)] rounded-[24px] p-3 lg:hidden"
+            >
+              <ul className="grid gap-1">
+                {LINKS.map((l) => (
+                  <li key={l.id}>
+                    <HashLink
+                      id={l.id}
+                      onNavigate={() => setMenuOpen(false)}
+                      className="flex min-h-[48px] items-center rounded-2xl px-4 text-[15px] font-semibold text-ink-2 transition-colors hover:bg-ink/[0.05]"
+                    >
+                      {l.label}
+                    </HashLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </nav>
       </motion.header>
     </>

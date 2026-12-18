@@ -16,7 +16,7 @@ export function detectPlatform(): Platform {
 /** Instagram / Facebook / TikTok browsers cannot "Add to Home Screen". */
 export function isIosInAppBrowser(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Twitter|LinkedInApp/i.test(navigator.userAgent);
+  return /FBAN|FBAV|Instagram|Snapchat|musical_ly|TikTok|Twitter|LinkedInApp|WhatsApp/i.test(navigator.userAgent);
 }
 
 export function isStandalone(): boolean {
