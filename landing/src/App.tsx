@@ -21,17 +21,12 @@ export default function App() {
     setPlatform(p);
   }, []);
 
-  // An installed iPhone Home Screen app sends the same iPhone Safari UA as
-  // Safari. Mark standalone mode with a cookie, then reload so the routing
-  // proxy lets it through to the app instead of showing the install page.
+  // An installed iPhone Home Screen app that was added at "/" lands here first
+  // (the proxy rewrites "/" for every iPhone). Send it to the app's own start
+  // URL, which the proxy lets through.
   useEffect(() => {
-    if (!isStandalone()) return;
-    try {
-      document.cookie = 'gsu_pwa=1; path=/; max-age=31536000; SameSite=Lax';
-    } catch {
-      /* ignore */
-    }
-    if (location.pathname === '/' || location.pathname === '/download') location.replace('/');
+    if (!isStandalone() || detectPlatform() !== 'ios') return;
+    if (location.pathname === '/' || location.pathname === '/download') location.replace('/?app=pwa');
   }, []);
 
   const onGetIt = useCallback((p: Platform) => {

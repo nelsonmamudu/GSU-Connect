@@ -1,11 +1,11 @@
 // Guards the install landing page and the routing that sends phone browsers
 // at "/" to it on gsuconnect.com.
 //
-// On Vercel, proxy.js rewrites "/" to /download.html for Android browsers and
-// iPhone Safari unless it is the installed app's WebView, carries a choice
-// cookie (including gsu_pwa=1 for an installed iPhone Home Screen app), or asks
-// for the web version. Desktop (Windows, Mac, Linux) always gets the app.
-// index.html keeps a tiny inline fallback for hosts without the proxy.
+// On Vercel, proxy.js rewrites "/" to /download.html for every Android and
+// iPhone browser, except the installed app's WebView and the installed iPhone
+// Home Screen app (which starts at /?app=pwa). Cookies and ?web=1 do not bypass
+// it. Desktop (Windows, Mac, Linux) always gets the app. index.html keeps a
+// tiny inline fallback for hosts without the proxy; it stays out of standalone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -46,7 +46,16 @@ function redirectScript() {
 }
 
 /** Run the fallback against a stubbed location/navigator/document. */
-function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent, cookie = '' }) {
+function redirectTarget({
+  hostname,
+  pathname,
+  hash = '',
+  search = '',
+  userAgent,
+  cookie = '',
+  standalone,
+  displayStandalone = false,
+}) {
   const context = {
     location: {
       hostname,
@@ -57,7 +66,10 @@ function redirectTarget({ hostname, pathname, hash = '', search = '', userAgent,
         context.__replaced = url;
       },
     },
-    navigator: { userAgent },
+    navigator: { userAgent, standalone },
+    matchMedia: (query) => ({
+      matches: displayStandalone && query === '(display-mode: standalone)',
+    }),
     document: { cookie },
   };
   vm.createContext(context);
@@ -112,53 +124,48 @@ test('the fallback redirect script is the first thing in <head> and stays under 
   assert.ok(bytes < 400, `the script must stay under 400 bytes (is ${bytes})`);
 });
 
-test('root routing proxy: Android and iPhone at / get the landing page; desktop gets the app', () => {
+test('root routing proxy: Android and iPhone at / always get the landing page; desktop gets the app', () => {
   const base = { hostname: 'gsuconnect.com', pathname: '/' };
+  const install = { type: 'rewrite', destination: '/download.html' };
 
   for (const userAgent of [ANDROID_UA, IPHONE_UA, IPHONE_IN_APP_UA]) {
-    assert.deepEqual(
-      decide({ ...base, userAgent }),
-      { type: 'rewrite', destination: '/download.html' },
-      `phone at / must get the install page: ${userAgent}`
-    );
+    assert.deepEqual(decide({ ...base, userAgent }), install, `phone at / must get the install page: ${userAgent}`);
+    // The web-version choice, the old PWA cookie and ?web=1 no longer bypass it.
+    for (const cookie of ['gsu_web=1', 'gsu_pwa=1', 'other=1; gsu_pwa=1', 'gsu_web=1; gsu_pwa=1']) {
+      assert.deepEqual(
+        decide({ ...base, userAgent, cookie }),
+        install,
+        `${userAgent} with ${cookie} must still get the install page`
+      );
+    }
+    assert.deepEqual(decide({ ...base, userAgent, search: '?web=1' }), install, `?web=1 on ${userAgent}`);
   }
 
-  // Desktop platforms go straight to the web app and are never sent to install.
+  // Desktop platforms go straight to the web app, with or without ?web=1.
   for (const userAgent of [DESKTOP_UA, MAC_UA]) {
     assert.deepEqual(decide({ ...base, userAgent }), { type: 'next' }, `must pass through: ${userAgent}`);
+    assert.deepEqual(decide({ ...base, userAgent, search: '?web=1' }), { type: 'next' });
   }
 
   // Installed Android WebView and its local host never get the landing page.
   assert.deepEqual(decide({ ...base, userAgent: ANDROID_WEBVIEW_UA }), { type: 'next' });
-  assert.deepEqual(
-    decide({ ...base, hostname: 'localhost', userAgent: ANDROID_UA }),
-    { type: 'next' }
-  );
+  assert.deepEqual(decide({ ...base, hostname: 'localhost', userAgent: ANDROID_UA }), { type: 'next' });
 
-  // Cookies keep existing web-app users and auth links on the app.
-  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'gsu_pwa=1', 'other=1; gsu_pwa=1']) {
-    assert.deepEqual(
-      decide({ ...base, userAgent: ANDROID_UA, cookie }),
-      { type: 'next' },
-      `cookie ${cookie} must pass through`
-    );
-    assert.deepEqual(
-      decide({ ...base, userAgent: IPHONE_UA, cookie }),
-      { type: 'next' },
-      `iPhone with ${cookie} must pass through`
-    );
+  // Auth cookies keep email links on the app.
+  for (const cookie of ['gsu_app=1', 'gsu_open=1', 'other=1; gsu_open=1']) {
+    for (const userAgent of [ANDROID_UA, IPHONE_UA]) {
+      assert.deepEqual(
+        decide({ ...base, userAgent, cookie }),
+        { type: 'next' },
+        `${userAgent} with ${cookie} must pass through`
+      );
+    }
   }
 
-  // An installed iPhone Home Screen app arrives with an iPhone Safari UA and
-  // only gets through after the landing page sets gsu_pwa=1.
-  assert.deepEqual(decide({ ...base, userAgent: IPHONE_UA, cookie: 'gsu_pwa=1' }), { type: 'next' });
-
-  // The landing page's legacy web-version link sets the cookie and cleans the URL.
-  const choice = decide({ ...base, userAgent: ANDROID_UA, search: '?web=1' });
-  assert.equal(choice.type, 'redirect');
-  assert.equal(choice.location, '/');
-  assert.match(choice.setCookie, /^gsu_web=1;/);
-  assert.match(choice.setCookie, /Max-Age=31536000/);
+  // The installed iPhone Home Screen app starts at /?app=pwa. Android never gets that exemption.
+  assert.deepEqual(decide({ ...base, userAgent: IPHONE_UA, search: '?app=pwa' }), { type: 'next' });
+  assert.deepEqual(decide({ ...base, userAgent: IPHONE_UA, search: '?app=other' }), install);
+  assert.deepEqual(decide({ ...base, userAgent: ANDROID_UA, search: '?app=pwa' }), install);
 
   // Other paths, www (left to the host redirect), and previews behave.
   assert.deepEqual(decide({ ...base, pathname: '/terms', userAgent: ANDROID_UA }), { type: 'next' });
@@ -168,7 +175,7 @@ test('root routing proxy: Android and iPhone at / get the landing page; desktop 
   );
   assert.deepEqual(
     decide({ ...base, hostname: 'gsu-connect-preview.vercel.app', userAgent: IPHONE_UA }),
-    { type: 'rewrite', destination: '/download.html' }
+    install
   );
 });
 
@@ -181,8 +188,8 @@ test('fallback redirect: plain Android or iPhone browser on gsuconnect.com only'
     );
   }
 
-  // WebView, auth cookies, standalone iPhone app cookie and the web choice pass through.
-  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'gsu_pwa=1', 'x=1; gsu_pwa=1']) {
+  // WebView and auth cookies pass through. The old gsu_web and gsu_pwa cookies do not.
+  for (const cookie of ['gsu_app=1', 'gsu_open=1', 'x=1; gsu_open=1']) {
     for (const userAgent of [ANDROID_UA, IPHONE_UA]) {
       assert.equal(
         redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent, cookie }),
@@ -196,6 +203,15 @@ test('fallback redirect: plain Android or iPhone browser on gsuconnect.com only'
     undefined,
     'the native WebView must not redirect'
   );
+  for (const cookie of ['gsu_web=1', 'gsu_pwa=1', 'x=1; gsu_pwa=1']) {
+    for (const userAgent of [ANDROID_UA, IPHONE_UA]) {
+      assert.equal(
+        redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent, cookie }),
+        '/download',
+        `old cookie ${cookie} must not bypass the landing page for ${userAgent}`
+      );
+    }
+  }
 
   // Email links: the token is in the fragment, so these must never redirect.
   for (const hash of [
@@ -252,19 +268,32 @@ test('fallback redirect: plain Android or iPhone browser on gsuconnect.com only'
   }
 });
 
-test('standalone iPhone Home Screen app sets gsu_pwa=1 and returns to the app', () => {
+test('installed iPhone Home Screen app opens the app, not the install page', () => {
+  const base = { hostname: 'gsuconnect.com', pathname: '/', userAgent: IPHONE_UA };
+  // The start URL carries the one iPhone exemption.
+  const manifest = JSON.parse(read('public/site.webmanifest'));
+  assert.equal(manifest.start_url, '/?app=pwa');
+  assert.deepEqual(decide({ ...base, search: '?app=pwa' }), { type: 'next' });
+
+  // An app added at "/" lands on the install page first; that page bounces standalone iPhones to the start URL.
   const hooks = read('landing/src/lib/hooks.ts');
   const app = read('landing/src/App.tsx');
   assert.match(hooks, /export function isStandalone/);
   assert.match(hooks, /display-mode: standalone/);
   assert.match(hooks, /standalone === true/);
-  assert.match(app, /isStandalone\(\)/);
-  assert.match(app, /gsu_pwa=1/);
-  assert.match(app, /location\.replace\('\/'\)/);
-  // The proxy lets the cookie through to the app.
-  assert.deepEqual(
-    decide({ hostname: 'gsuconnect.com', pathname: '/', userAgent: IPHONE_UA, cookie: 'gsu_pwa=1' }),
-    { type: 'next' }
+  assert.match(app, /isStandalone\(\) \|\| detectPlatform\(\) !== 'ios'/);
+  assert.match(app, /location\.replace\('\/\?app=pwa'\)/);
+  assert.doesNotMatch(app, /gsu_pwa/, 'the gsu_pwa cookie is gone');
+
+  // The index.html fallback never redirects a standalone app.
+  assert.equal(redirectTarget({ ...base, standalone: true }), undefined, 'navigator.standalone');
+  assert.equal(redirectTarget({ ...base, displayStandalone: true }), undefined, 'display-mode standalone');
+  assert.equal(redirectTarget({ ...base, search: '?app=pwa' }), undefined, 'the start URL');
+  assert.equal(redirectTarget({ ...base, standalone: false }), '/download', 'Safari still redirects');
+  // The Capacitor shell and Android are never sent to the app shell either way.
+  assert.equal(
+    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_UA, displayStandalone: true }),
+    undefined
   );
 });
 
@@ -290,9 +319,11 @@ test('iPhone and Android are never offered a web-app link', () => {
   assert.match(iosPanel, /WhatsApp or Instagram/);
   assert.match(iosPanel, /Copy link for Safari/);
 
-  // Nav and footer only show the web-app shortcut on desktop.
-  assert.match(nav, /platform === 'desktop' && \(/);
-  assert.match(bottom, /platform === 'desktop' && \(/);
+  // Nav, footer and the desktop install panel show the web-app link only to non-phone devices.
+  assert.match(nav, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
+  assert.match(bottom, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
+  assert.match(install, /!isPhoneDevice\(\) && \(\s*<a href=\{SITE\.webAppUrl\}/);
+  assert.match(controls, /!isPhoneDevice\(\) && <Magnetic>/);
 });
 
 test('the landing page points at the stable APK link and shows the install routes', () => {
@@ -361,12 +392,10 @@ test('/download has a canonical, structured data, a skip link and a mobile jump 
   assert.match(read('landing/src/index.css'), /section\[id\]\s*\{\s*scroll-margin-top:/);
 });
 
-test('the web-version path remembers the choice in a cookie for desktop', () => {
-  assert.ok(page.includes('gsu_web=1'), 'the page must set the gsu_web cookie');
-  assert.ok(
-    page.includes('https://gsuconnect.com/?web=1'),
-    'the desktop web app link must carry ?web=1'
-  );
+test('the web-version link is desktop only and nothing sets the old web cookie', () => {
+  assert.ok(!page.includes('gsu_web'), 'the page must not set the gsu_web cookie');
+  assert.ok(!page.includes('?web=1'), 'the page must not link ?web=1');
+  assert.match(read('landing/src/lib/config.ts'), /webAppUrl: 'https:\/\/gsuconnect\.com\/',/);
   assert.match(page, /Open the web app/);
 });
 

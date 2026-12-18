@@ -150,7 +150,7 @@ test('the manifest is valid and installable', () => {
   assert.equal(manifest.id, '/');
   assert.equal(manifest.name, 'GSU Connect');
   assert.equal(manifest.short_name, 'GSU Connect');
-  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.start_url, '/?app=pwa', 'the installed app must start at the proxy exemption');
   assert.equal(manifest.scope, '/');
   assert.equal(manifest.display, 'standalone');
   assert.ok(Array.isArray(manifest.display_override));

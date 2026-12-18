@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Apple, ArrowRight, Download, Globe, Monitor, QrCode, Smartphone } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { markWebChoice, type ApkInfo, type Platform } from '../lib/hooks';
+import { isPhoneDevice, type ApkInfo, type Platform } from '../lib/hooks';
 import { Magnetic, btnGhost, btnGhostDark, btnPrimary, cx } from './ui';
 
 const OPTIONS: Array<{ k: Platform; label: string; icon: typeof Apple }> = [
@@ -73,7 +73,7 @@ export function SmartCTA({
 }) {
   const ghost = dark ? btnGhostDark : btnGhost;
   const webLink = (label: string, primary = false) => (
-    <a href={SITE.webAppUrl} onClick={markWebChoice} className={primary ? btnPrimary : ghost}>
+    <a href={SITE.webAppUrl} className={primary ? btnPrimary : ghost}>
       <Globe size={19} /> {label}
     </a>
   );
@@ -103,7 +103,7 @@ export function SmartCTA({
       )}
       {platform === 'desktop' && (
         <>
-          <Magnetic>{webLink('Open the web app', true)}</Magnetic>
+          {!isPhoneDevice() && <Magnetic>{webLink('Open the web app', true)}</Magnetic>}
           <button onClick={() => onGetIt('desktop')} className={ghost}>
             <QrCode size={19} /> Get it on your phone
           </button>

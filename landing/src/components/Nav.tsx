@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Download, Globe, Apple, Monitor, Menu, X } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { markWebChoice, type Platform } from '../lib/hooks';
+import { isPhoneDevice, type Platform } from '../lib/hooks';
 import { AppIcon, cx } from './ui';
 
 const LINKS = [
@@ -119,10 +119,9 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
           </ul>
 
           <div className="flex items-center gap-2">
-            {platform === 'desktop' && (
+            {platform === 'desktop' && !isPhoneDevice() && (
               <a
                 href={SITE.webAppUrl}
-                onClick={markWebChoice}
                 className="hidden min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-ink/[0.06] sm:inline-flex"
               >
                 <Globe size={15} /> Web app
