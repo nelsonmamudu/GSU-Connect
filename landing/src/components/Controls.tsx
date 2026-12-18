@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Apple, ArrowRight, Download, Globe, LogIn, Monitor, MonitorDown, QrCode, Smartphone } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { isPhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
+import { usePhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
 import { Magnetic, btnGhost, btnGhostDark, btnPrimary, cx } from './ui';
 
 const OPTIONS: Array<{ k: Platform; label: string; icon: typeof Apple }> = [
@@ -71,6 +71,7 @@ export function SmartCTA({
   dark?: boolean;
   center?: boolean;
 }) {
+  const phone = usePhoneDevice();
   const ghost = dark ? btnGhostDark : btnGhost;
   const { canInstall, install } = useInstallPrompt();
   const webLink = (label: string, primary = false) => (
@@ -104,19 +105,19 @@ export function SmartCTA({
       )}
       {platform === 'desktop' && (
         <>
-          {!isPhoneDevice() && <Magnetic>{webLink('Open web app', true)}</Magnetic>}
-          {!isPhoneDevice() && (
+          {!phone && <Magnetic>{webLink('Open web app', true)}</Magnetic>}
+          {!phone && (
             <a href={SITE.webAppUrl} className={ghost}>
               <LogIn size={19} /> Sign in
             </a>
           )}
           {/* Only browsers that fired beforeinstallprompt get the button; nobody is blocked without it. */}
-          {!isPhoneDevice() && canInstall && (
+          {!phone && canInstall && (
             <button onClick={install} className={ghost}>
               <MonitorDown size={19} /> Install app
             </button>
           )}
-          {isPhoneDevice() && (
+          {phone && (
             <button onClick={() => onGetIt('desktop')} className={ghost}>
               <QrCode size={19} /> Get it on your phone
             </button>

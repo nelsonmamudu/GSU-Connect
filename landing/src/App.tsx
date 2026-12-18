@@ -17,6 +17,11 @@ export default function App() {
   const apk = useApkInfo();
 
   useEffect(() => {
+    document.documentElement.dataset.landingHydrated = 'true';
+    return () => { delete document.documentElement.dataset.landingHydrated; };
+  }, []);
+
+  useEffect(() => {
     const p = detectPlatform();
     setDetected(p);
     setPlatform(p);

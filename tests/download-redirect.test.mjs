@@ -14,8 +14,9 @@
 // standalone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { decide } from '../proxy.js';
 
@@ -25,6 +26,10 @@ const read = (relative) => readFileSync(path.join(ROOT, relative), 'utf8');
 const config = JSON.parse(read('vercel.json'));
 const indexHtml = read('index.html');
 const page = read('public/download.html');
+const landingClient = readdirSync(path.join(ROOT, 'public/landing/build'))
+  .filter((file) => file.endsWith('.js'))
+  .map((file) => read(`public/landing/build/${file}`))
+  .join('\\n');
 const versionProps = read('android/version.properties');
 const version = versionProps.match(/VERSION_NAME=(\S+)/)?.[1];
 
@@ -389,60 +394,60 @@ test('iPhone and Android are never offered a web-app link', () => {
   assert.match(iosPanel, /Copy link for Safari/);
 
   // Nav, footer and the desktop install panel show the web-app link only to non-phone devices.
-  assert.match(nav, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
-  assert.match(bottom, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
-  assert.match(install, /!isPhoneDevice\(\) && \(\s*<a href=\{SITE\.webAppUrl\}/);
-  assert.match(controls, /!isPhoneDevice\(\) && <Magnetic>/);
+  assert.match(nav, /platform === 'desktop' && !phone && \(/);
+  assert.match(bottom, /platform === 'desktop' && !phone && \(/);
+  assert.match(install, /!phone && \(\s*<a href=\{SITE\.webAppUrl\}/);
+  assert.match(controls, /!phone && <Magnetic>/);
 });
 
 test('the landing page points at the stable APK link and shows the install routes', () => {
   assert.ok(version, 'VERSION_NAME must exist in android/version.properties');
-  assert.ok(page.includes(APK_URL), 'the page must link to the latest APK asset');
+  assert.ok(landingClient.includes(APK_URL), 'the page must link to the latest APK asset');
   assert.ok(
-    !/releases\/download\/android-v[\d.]+\/gsu-connect\.apk/.test(page),
+    !/releases\/download\/android-v[\d.]+\/gsu-connect\.apk/.test(landingClient),
     'never hardcode a versioned release URL'
   );
-  assert.match(page, /Download for Android/);
+  assert.match(landingClient, /Download for Android/);
 
   // The fallback shown before (or without) the live GitHub release fetch.
-  assert.ok(page.includes(`version:"${version}"`), `the fallback version must match ${version}`);
-  assert.ok(page.includes('minAndroid:"7.0"'), 'the fallback minimum Android must be stated');
+  assert.ok(landingClient.includes(`version:"${version}"`), `the fallback version must match ${version}`);
+  assert.ok(landingClient.includes('minAndroid:"7.0"'), 'the fallback minimum Android must be stated');
   assert.ok(
     !/about 11 MB/.test(page),
     'the size must come from the release info, not fixed text'
   );
 
   // The 4-step Android guide.
-  assert.match(page, /Allow installs from this browser/);
-  assert.match(page, /Open the file and scan if asked/);
-  assert.match(page, /Tap Install, then Open/);
+  assert.match(landingClient, /Allow installs from this browser/);
+  assert.match(landingClient, /Open the file and scan if asked/);
+  assert.match(landingClient, /Tap Install, then Open/);
 
   // The Google Play Protect step: an outside-Google-Play scan prompt is expected.
-  assert.match(page, /Google Play Protect/);
-  assert.match(page, /App scan recommended/);
-  assert.match(page, /Scan app/);
+  assert.match(landingClient, /Google Play Protect/);
+  assert.match(landingClient, /App scan recommended/);
+  assert.match(landingClient, /Scan app/);
 
   // The unknown-app warning, expected outside Google Play, on first install and updates.
-  assert.match(page, /unknown app/);
-  assert.match(page, /outside Google Play/);
-  assert.match(page, /later updates/);
+  assert.match(landingClient, /unknown app/);
+  assert.match(landingClient, /outside Google Play/);
+  assert.match(landingClient, /later updates/);
 
   // iPhone and desktop routes.
-  assert.match(page, /Open gsuconnect\.com in Safari/);
-  assert.match(page, /Add to Home Screen/);
-  assert.match(page, /Open as Web App/);
-  assert.match(page, /Open it in a browser, or take it on your phone\./);
-  assert.match(page, /Install app/);
-  assert.match(page, /Can I use it on a computer/);
-  assert.match(page, /Yes\. Open the web app in your browser/);
+  assert.match(landingClient, /Open gsuconnect\.com in Safari/);
+  assert.match(landingClient, /Add to Home Screen/);
+  assert.match(landingClient, /Open as Web App/);
+  assert.match(landingClient, /Open it in a browser, or take it on your phone\./);
+  assert.match(landingClient, /Install app/);
+  assert.match(landingClient, /Can I use it on a computer/);
+  assert.match(landingClient, /Yes\. Open the web app in your browser/);
   assert.match(page, /Official notices go first/);
   assert.match(page, /Your whole class, one thread/);
-  assert.match(page, /What you check every morning/);
+  assert.match(landingClient, /What you check every morning/);
   assert.match(page, /Find people on your course/);
-  assert.doesNotMatch(page, /Somebody said the lab moved|Campus chats|Messages arrive from everywhere|#problem/);
+  assert.doesNotMatch(landingClient, /Somebody said the lab moved|Campus chats|Messages arrive from everywhere|#problem/);
 
   // The independence line and the quiet link row stay.
-  assert.match(page, /Not affiliated with, endorsed by or operated by Gombe State University/);
+  assert.match(landingClient, /Not affiliated with, endorsed by or operated by Gombe State University/);
   for (const href of [
     'https://gsuconnect.com/privacy',
     'https://gsuconnect.com/terms',
@@ -473,10 +478,96 @@ test('the web-version link is desktop only and nothing sets the old web cookie',
   assert.ok(!page.includes('?web=1'), 'the page must not link ?web=1');
   assert.match(read('landing/src/lib/config.ts'), /webAppUrl: 'https:\/\/gsuconnect\.com\/\?app=web',/);
   assert.ok(
-    page.includes('https://gsuconnect.com/?app=web'),
+    landingClient.includes('https://gsuconnect.com/?app=web'),
     'the web-app links must open the ?app=web door'
   );
-  assert.match(page, /Open the web app/);
+  assert.match(landingClient, /Open the web app/);
+});
+
+test('the built landing page is server-rendered, complete without JavaScript, and within the HTML budget', () => {
+  const bytes = Buffer.byteLength(page, 'utf8');
+  assert.ok(bytes < 400 * 1024, `download.html must be under 400 KB (is ${(bytes / 1024).toFixed(1)} KB)`);
+  assert.match(page, /<div id="root">[\s\S]*?<a[^>]*href="#main"/);
+  assert.match(page, /<h1[^>]*>[\s\S]*?Stop finding out/);
+  assert.match(page, /Official notices go first\./);
+  assert.match(page, /Your whole class, one thread\./);
+  assert.match(page, /Find people on your course\./);
+  assert.match(page, /What people[\s\S]*?ask first\./);
+  assert.match(page, /Is this the official Gombe State University app\?/);
+  assert.match(page, /GSU Connect is independent and built by students/);
+  assert.match(page, /Why is it an APK and not on Google Play\?/);
+  assert.match(page, /Google Play yet/);
+  const faqQuestions = [
+    'Is this the official Gombe State University app?',
+    'Why is it an APK and not on Google Play?',
+    'Is the APK safe to install?',
+    'How do updates work on Android?',
+    'Can I use it on a computer?',
+    'I have an iPhone. Can I still use it?',
+    'Who can join?',
+    'Is it really free? Will it eat my data?',
+    'How do I delete my account and data?',
+    'Who do I write to?',
+  ];
+  for (const question of faqQuestions) assert.ok(page.includes(question), `static FAQ is missing ${question}`);
+  for (const answer of [
+    'The university doesn’t run or endorse it.',
+    'every release is signed with the same permanent key.',
+    'Each release also publishes a SHA-256 checksum',
+    'nothing updates silently.',
+    'install it from Chrome or Edge like an app.',
+    'leave “Open as Web App” on.',
+    'New accounts are reviewed before access is granted.',
+    'you can save study files to read offline.',
+    'email support@gsuconnect.com.',
+    'Security issues: security@mail.gsuconnect.com.',
+  ]) assert.ok(page.includes(answer), `static FAQ is missing answer text: ${answer}`);
+  assert.doesNotMatch(page, /opacity:\s*0|opacity-0/, 'server-rendered content must not start hidden');
+  assert.match(page, /href="mailto:[^"]+"/);
+  assert.match(page, /<footer[\s\S]*?Privacy policy[\s\S]*?Terms of use/);
+  assert.doesNotMatch(page, /<div id="root">\s*<\/div>/, 'the React root must have real SSR markup');
+  assert.doesNotMatch(page, /data:image/i, 'raster and vector images must be external assets, not embedded data URLs');
+  assert.match(page, /<script[^>]+src="\/landing\/build\//, 'the page hydrates from same-origin assets');
+
+  const pageSource = read('landing/src/components/Bottom.tsx');
+  assert.match(pageSource, /const \[closed, setClosed\] = useState<Set<number>>\(\(\) => new Set\(\)\)/);
+  assert.match(pageSource, /const on = !closed\.has\(i\)/);
+  const screens = read('landing/src/components/AppScreens.tsx');
+  assert.match(screens, /Ibrahim · Biochemistry/);
+  assert.match(screens, /Anyone with the BCH 301 past questions/);
+  assert.match(screens, /\['You', 'Amina', 'Musa'\]/);
+  assert.match(screens, /\+3/);
+  assert.doesNotMatch(screens, /gx-|gsx-/i, 'mockup screens must not use app-only gx/gsx classes');
+  assert.doesNotMatch(screens, /[\u{1F300}-\u{1FAFF}]/u, 'mockup screens must not use emoji');
+});
+
+test('root build generates landing assets before Vite copies public and verifies asset URLs', () => {
+  assert.ok(existsSync(path.join(ROOT, 'landing/package-lock.json')), 'nested landing lockfile must remain available');
+  const scripts = JSON.parse(read('package.json')).scripts;
+  assert.match(scripts.build, /^node scripts\/build-landing-assets\.mjs && vite build && node scripts\/write-version\.mjs$/);
+  const buildLanding = read('scripts/build-landing-assets.mjs');
+  assert.match(buildLanding, /npm', \['ci', '--no-audit', '--no-fund'\]/);
+  assert.match(buildLanding, /build:page/);
+  const result = execFileSync(process.execPath, [path.join(ROOT, 'scripts/check-landing-assets.mjs')], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(result, /all \/landing\/ URLs .* exist in public\//);
+});
+
+test('landing photos are separate optimized WebP assets and below-fold photos are lazy', () => {
+  const assets = ['community.webp', 'community-480.webp', 'students.webp', 'students-480.webp', 'founder.webp', 'founder-480.webp', 'campus.webp', 'campus-800.webp', 'papers.webp', 'papers-600.webp', 'favicon.svg', 'noise.svg'];
+  for (const asset of assets) {
+    assert.ok(existsSync(path.join(ROOT, 'public/landing', asset)), `${asset} must be present under public/landing`);
+  }
+  const bottom = read('landing/src/components/Bottom.tsx');
+  const features = read('landing/src/components/Features.tsx');
+  for (const name of ['community.webp', 'students.webp', 'founder.webp']) {
+    const at = bottom.indexOf(`src="/landing/${name}"`);
+    assert.ok(at >= 0, `${name} should be referenced directly`);
+    assert.match(bottom.slice(at, at + 500), /loading="lazy"[\s\S]*?decoding="async"/);
+    assert.match(bottom.slice(at, at + 500), /srcSet=/);
+  }
+  assert.match(bottom, /src="\/landing\/campus\.webp"[\s\S]*?loading="lazy"/);
+  assert.match(features, /src="\/landing\/papers\.webp"[\s\S]*?loading="lazy"/);
+  assert.match(read('landing/src/index.css'), /url\("\/landing\/fonts\//);
 });
 
 test('the landing source keeps the placeholder list for later and documents the rebuild', () => {
@@ -516,22 +607,22 @@ test('the desktop landing page offers Open web app, Sign in and a prompt-only In
     /<a href=\{SITE\.webAppUrl\} className=\{ghost\}>\s*<LogIn size=\{19\} \/> Sign in/,
     'Sign in must link straight to the web app'
   );
-  assert.match(page, /Open web app/, 'the built page must show the primary button');
-  assert.ok(page.includes('Sign in'), 'the built page must show the Sign in button');
+  assert.match(page, /Open web app/, 'the static HTML must show the primary button');
+  assert.ok(page.includes('Sign in'), 'the static HTML must show the Sign in button');
 
   // "Install app" exists only behind beforeinstallprompt: it renders solely
   // when canInstall is true, calls prompt() (via useInstallPrompt) and hides
   // again once the event is consumed.
   assert.match(controls, /useInstallPrompt\(\)/);
-  assert.match(controls, /!isPhoneDevice\(\) && canInstall && \(/);
+  assert.match(controls, /!phone && canInstall && \(/);
   assert.match(controls, /<button onClick=\{install\} className=\{ghost\}>\s*<MonitorDown size=\{19\} \/> Install app/);
-  assert.match(page, /Install app/);
+  assert.match(landingClient, /Install app/);
 
   // The nav and footer "Web app" links and the desktop panel keep pointing at
   // the same door (through SITE.webAppUrl).
-  assert.match(nav, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
-  assert.match(bottom, /platform === 'desktop' && !isPhoneDevice\(\) && \(/);
-  assert.match(install, /!isPhoneDevice\(\) && \(\s*<a href=\{SITE\.webAppUrl\}/);
+  assert.match(nav, /platform === 'desktop' && !phone && \(/);
+  assert.match(bottom, /platform === 'desktop' && !phone && \(/);
+  assert.match(install, /!phone && \(\s*<a href=\{SITE\.webAppUrl\}/);
 
   // A signed-in desktop visitor skips the landing page for /?app=web; phones
   // and the installed iPhone app never take that shortcut.

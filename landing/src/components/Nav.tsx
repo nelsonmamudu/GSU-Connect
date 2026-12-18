@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { Download, Globe, Apple, Monitor, Menu, X } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { isPhoneDevice, type Platform } from '../lib/hooks';
+import { usePhoneDevice, type Platform } from '../lib/hooks';
 import { AppIcon, cx } from './ui';
 
 const LINKS = [
@@ -43,6 +43,7 @@ function HashLink({
 }
 
 export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Platform) => void }) {
+  const phone = usePhoneDevice();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrollYProgress } = useScroll();
@@ -78,7 +79,7 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
         className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-brand via-gold to-gold"
       />
       <motion.header
-        initial={{ y: -40, opacity: 0 }}
+        initial={false}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.2, 0.9, 0.25, 1] }}
         className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5"
@@ -118,7 +119,7 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
           </ul>
 
           <div className="flex items-center gap-2">
-            {platform === 'desktop' && !isPhoneDevice() && (
+            {platform === 'desktop' && !phone && (
               <a
                 href={SITE.webAppUrl}
                 className="hidden min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-ink-2 transition-colors hover:bg-ink/[0.06] sm:inline-flex"
