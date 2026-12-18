@@ -149,7 +149,7 @@ async function fillStep1(page) {
   await page.locator('#student-level-group label', {hasText: '200L'}).first().click();
   await batch4Shot(page,'signup-details');
   await page.getByRole('button', {name: 'Continue'}).click();
-  await page.getByRole('heading', {name: 'Secure it'}).waitFor();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
 }
 
 async function fillStep2(page) {
@@ -221,7 +221,7 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   // Onwards: the deferred session is released and the pending gate shows the
   // proof that was attached.
   await page.getByRole('button', {name: 'Sign in to continue'}).click();
-  await page.getByRole('heading', {name: 'Waiting for Approval'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Your account is under review'}).waitFor({state: 'visible', timeout: 10000});
   await batch4Shot(page,'gate-proof-received');
 });
 
@@ -245,7 +245,7 @@ test('Step 3 submit with the proof upload failing still creates the account and 
   assert.equal(state.profilePatches.length, 0, 'the id_card_path patch must not be applied on a failed upload');
 
   await page.getByRole('button', {name: 'Sign in to continue'}).click();
-  await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Finish your verification'}).waitFor({state: 'visible', timeout: 10000});
   await page.getByText('Upload proof to enter the review queue.').waitFor({state: 'visible', timeout: 10000});
   await page.getByRole('button', {name: 'Choose photo or PDF'}).waitFor({state: 'visible'});
 });
@@ -282,7 +282,7 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
 
   // Data kept: back a step, and everything typed is still there.
   await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Secure it'}).waitFor();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
   assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(), 'CedarRiver2048', 'the password is kept in memory, never in storage');
   await page.getByRole('button', {name: 'Back a step'}).click();

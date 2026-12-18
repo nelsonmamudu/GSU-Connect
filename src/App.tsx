@@ -1870,7 +1870,13 @@ function MainApp() {
 
           <button
             type="button"
-            onClick={() => setAccountExpiredGate(false)}
+            onClick={() => {
+              const params = new URLSearchParams(location.search);
+              params.set('step', 'signin');
+              const query = params.toString();
+              history.replaceState(history.state, '', `${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+              setAccountExpiredGate(false);
+            }}
             className="w-full min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
           >
             Back to Sign In

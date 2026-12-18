@@ -131,10 +131,18 @@ async function launchApp(t, handler) {
 
 async function signIn(page, base) {
   await page.goto(base);
-  await page.getByRole('button', {name: 'Continue with matric number'}).click();
+  await page.getByRole('button', {name: 'Sign in', exact:true}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
+}
+
+async function confirmGateSignOut(page) {
+  await page.getByRole('button', {name: 'Sign out', exact:true}).click();
+  const dialog = page.getByRole('alertdialog', {name:'Sign out?'});
+  await dialog.waitFor({state:'visible'});
+  await dialog.getByText(/You can sign back in at any time/).waitFor();
+  await dialog.getByRole('button', {name:'Sign out', exact:true}).click();
 }
 
 test('Account status check fails: the retry screen renders (not the spinner) and Try again recovers into the workspace', async t => {
@@ -164,17 +172,18 @@ test('Pending gate renders, takes focus, and Check status reports honestly; sign
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
 
-  await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Finish your verification'}).waitFor({state: 'visible', timeout: 10000});
   await batch4Shot(page,'gate-pending');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1', 'the gate heading takes focus on arrival');
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Finish Verification');
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Finish your verification');
+  assert.equal(await page.getByRole('list', {name:'Review steps'}).getByRole('listitem').count(), 4, 'pending gate shows the full four-step timeline');
 
   // Check status with no proof on file says exactly that.
   await page.getByRole('button', {name: 'Check status'}).click();
   await page.getByText('Not submitted — complete your proof to finish verification.').waitFor({state: 'visible', timeout: 5000});
 
-  await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await confirmGateSignOut(page);
+  await page.getByRole('heading', {name: /Campus life, connected./}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signOuts, 1, 'sign out reaches the auth server');
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace never rendered');
 });
@@ -187,7 +196,7 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
 
-  await page.getByRole('heading', {name: 'Registration Not Approved'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Update your details'}).waitFor({state: 'visible', timeout: 10000});
   await batch4Shot(page,'gate-rejected');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByText(reason).waitFor({state: 'visible'});
@@ -195,8 +204,8 @@ test('Rejected gate shows the reviewer reason and Check status reports the decis
   await page.getByRole('button', {name: 'Check status'}).click();
   await page.getByText('Account rejected.').waitFor({state: 'visible', timeout: 5000});
 
-  await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await confirmGateSignOut(page);
+  await page.getByRole('heading', {name: /Campus life, connected./}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Suspended gate shows the reason, never exposes a moderator, and sign out leaves to authentication', async t => {
@@ -207,14 +216,14 @@ test('Suspended gate shows the reason, never exposes a moderator, and sign out l
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
 
-  await page.getByRole('heading', {name: 'Account Suspended'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Account suspended'}).waitFor({state: 'visible', timeout: 10000});
   await batch4Shot(page,'gate-suspended');
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
   await page.getByText(reason).waitFor({state: 'visible'});
   assert.equal(await page.getByRole('link', {name: /appeal/i}).count(), 0, 'the appeal is a button, not an identified moderator link');
 
-  await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await confirmGateSignOut(page);
+  await page.getByRole('heading', {name: /Campus life, connected./}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Expired alumni gate: the session is signed out and Back to Sign In lands on authentication', async t => {
@@ -239,8 +248,8 @@ test('Unavailable account gate: sign out leaves to authentication', async t => {
 
   await page.getByRole('heading', {name: 'Account not available'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H1');
-  await page.getByRole('button', {name: 'Sign out'}).click();
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('button', {name:'Sign out', exact:true}).click();
+  await page.getByRole('heading', {name: /Campus life, connected./}).waitFor({state: 'visible', timeout: 10000});
 });
 
 test('Android back on a status gate is consumed by the gate and never enters the app shell', async t => {
@@ -249,7 +258,7 @@ test('Android back on a status gate is consumed by the gate and never enters the
   state.checkProfile = profileRow({status: 'pending'});
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
-  await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Finish your verification'}).waitFor({state: 'visible', timeout: 10000});
 
   // The native shell routes the hardware Back key through this exact entry point;
   // the gate must claim it (it mirrors its visible Sign out action).
@@ -258,7 +267,11 @@ test('Android back on a status gate is consumed by the gate and never enters the
     return mod.runBackHandlers();
   });
   assert.equal(handled, true, 'the gate must claim the back press');
-  await page.getByRole('heading', {name: 'Sign in', exact: true}).waitFor({state: 'visible', timeout: 10000});
+  const dialog = page.getByRole('alertdialog', {name:'Sign out?'});
+  await dialog.waitFor({state:'visible'});
+  assert.equal(state.signOuts, 0, 'Back opens confirmation instead of signing out immediately');
+  await dialog.getByRole('button', {name:'Cancel'}).click();
+  await page.getByRole('heading', {name:'Finish your verification'}).waitFor({state:'visible'});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'back from a gate must not open the workspace');
 });
 
@@ -268,7 +281,7 @@ test('Status changes while open: pending flips to active and Check status enters
   state.checkProfile = profileRow({status: 'pending'});
   const {page, base} = await launchApp(t, handler);
   await signIn(page, base);
-  await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Finish your verification'}).waitFor({state: 'visible', timeout: 10000});
 
   // The reviewer approves out-of-band; the manual check must route into the app.
   state.checkProfile = profileRow({status: 'approved'});
@@ -284,7 +297,7 @@ test('Status changes while open: pending flips to active and Check status enters
   state.profile = profileRow({status: 'suspended', rejection_reason: 'Repeated spam reports from multiple students.'});
   state.checkProfile = profileRow({status: 'suspended', rejection_reason: 'Repeated spam reports from multiple students.'});
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await page.getByRole('heading', {name: 'Account Suspended'}).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('heading', {name: 'Account suspended'}).waitFor({state: 'visible', timeout: 10000});
   // The gate replaces the workspace; give React the same tick it needs to unmount the nav.
   await page.getByRole('button', {name: 'Chats'}).waitFor({state: 'detached', timeout: 5000});
   assert.equal(await page.getByRole('button', {name: 'Chats'}).count(), 0, 'the workspace is gone once the gate takes over');

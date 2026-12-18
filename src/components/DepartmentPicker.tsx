@@ -194,7 +194,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           onClick={() => setOpen(false)}
           className="fixed inset-0 z-30 bg-black/45"
         />
-        <div className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom,0px))] z-40 mx-auto max-w-md overflow-hidden rounded-[28px] border border-line bg-surface shadow-float sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-1.5 sm:max-w-none">
+        <div role="dialog" aria-modal="true" aria-label="Choose department" className="fixed inset-x-3 top-1/2 z-40 mx-auto max-h-[min(80dvh,680px)] max-w-md -translate-y-1/2 overflow-hidden rounded-[28px] border border-line bg-surface shadow-float">
           <div className="p-2 border-b border-line bg-sunken/60">
             <div className="relative">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

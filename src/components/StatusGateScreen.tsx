@@ -126,6 +126,35 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [proofPreviewLoading, setProofPreviewLoading] = useState(false);
   const backSignOutInFlight = useRef(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const signOutDialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!signOutConfirmOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    signOutDialogRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !backSignOutInFlight.current) {
+        event.preventDefault();
+        setSignOutConfirmOpen(false);
+        previous?.focus?.();
+        return;
+      }
+      if (event.key === 'Tab' && signOutDialogRef.current) {
+        const controls = [...signOutDialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')];
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [signOutConfirmOpen]);
 
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -477,12 +506,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
 
   const Icon = isSuspended ? Lock : isRejected ? X : Hourglass;
   const title = isSuspended
-    ? 'Account Suspended'
+    ? 'Account suspended'
     : isRejected
-      ? 'Registration Not Approved'
-      : hasIdCard===null ? 'Checking your status…' : !hasIdCard ? 'Finish Verification' : isLecturerRequest
-        ? 'Pending Admin Verification'
-        : 'Waiting for Approval';
+      ? 'Update your details'
+      : hasIdCard === null ? 'Checking your status…' : !hasIdCard ? 'Finish your verification' : 'Your account is under review';
 
   const attachedFileName = uploadedFileName || proofFileName(user.idCardPath);
 
@@ -491,10 +518,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   const attachedIsPdf = (user.idCardPath || '').toLowerCase().endsWith('.pdf');
 
   const description = isSuspended
-    ? 'Your GSU Connect account has been suspended by an administrator due to a moderation review. You cannot read or send messages while suspended.'
+    ? 'Your account is paused while this decision is active. You cannot access GSU Connect right now.'
     : isRejected
-      ? (isLecturerRequest ? 'An admin could not verify your staff registration. Check the reason or contact support.' : 'Check the rejection reason below. You can edit your department and level, then upload replacement proof to resubmit for review.')
-      : hasIdCard===null ? 'Check whether your proof has reached the review queue.' : hasIdCard ? 'Your proof has been submitted.' : 'Your account exists. Complete verification below to enter the review queue.';
+      ? 'Your application needs an update. Review the feedback below, then make the requested changes and resubmit.'
+      : hasIdCard === null ? 'We’re checking your verification status.' : hasIdCard ? 'Your details and proof are with the review team. We’ll update your status here.' : 'Add your proof of status to enter the review queue.';
 
   const statusBadgeTone =
     isSuspended
@@ -509,6 +536,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   // to close the app. Close inline work first; at the gate root, mirror the
   // visible Sign out action and return to authentication instead.
   useAndroidBack(true, () => {
+    if (signOutConfirmOpen) {
+      setSignOutConfirmOpen(false);
+      return true;
+    }
     const action = statusGateBackAction({
       editingRecovery,
       editingDetails,
@@ -525,15 +556,8 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     } else if (action === 'close-proof-picker') {
       setChoosingReplacement(false);
       setFeedback(null);
-    } else if (action === 'sign-out' && !backSignOutInFlight.current) {
-      backSignOutInFlight.current = true;
-      void updateUserLastSeen(user.uid)
-        .catch(() => undefined)
-        .then(() => signOutUser())
-        .catch(() => {
-          backSignOutInFlight.current = false;
-          setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
-        });
+    } else if (action === 'sign-out') {
+      setSignOutConfirmOpen(true);
     }
     return true;
   });
@@ -571,6 +595,21 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       </span>
     </div>
   );
+
+  const confirmSignOut = async () => {
+    if (backSignOutInFlight.current) return;
+    backSignOutInFlight.current = true;
+    setFeedback(null);
+    try {
+      await updateUserLastSeen(user.uid).catch(() => undefined);
+      await signOutUser();
+    } catch {
+      setFeedback({type: 'error', text: 'Could not sign out. Please try again.'});
+      setSignOutConfirmOpen(false);
+    } finally {
+      backSignOutInFlight.current = false;
+    }
+  };
 
   return (
     <div className="app-shell min-h-[100dvh] bg-transparent">
@@ -634,7 +673,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
                 Upload proof to enter the review queue.
               </p>
             )}
-            <ol className="rounded-[22px] bg-surface px-[18px] pb-1 pt-[18px] shadow-[0_0_0_0.5px_var(--gx-hairline)]">
+            <ol aria-label="Review steps" className="rounded-[22px] bg-surface px-[18px] pb-1 pt-[18px] shadow-[0_0_0_0.5px_var(--gx-hairline)]">
               <TimelineRow done label="Account created" hint="You can sign in at any time." />
               <TimelineRow
                 done={Boolean(hasIdCard)}
@@ -649,19 +688,15 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
               <TimelineRow
                 done={false}
                 current={Boolean(hasIdCard)}
-                label="Review decision"
-                hint={
-                  isLecturerRequest
-                    ? 'An admin will review your staff submission.'
-                    : 'An authorised reviewer will check your submission.'
-                }
+                label="Review in progress"
+                hint={isLecturerRequest ? 'An administrator will review your staff submission.' : 'A reviewer will check your submission.'}
+              />
+              <TimelineRow
+                done={false}
+                label="Decision shared"
+                hint="Your status will update here when the review is complete."
               />
             </ol>
-            <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
-              Review timing depends on admin availability, so there is no fixed
-              deadline. This page updates automatically once a decision is made —
-              or tap “Check status” to look again.
-            </p>
           </section>
         )}
 
@@ -1139,16 +1174,9 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
             variant="gray"
             size="lg"
             full
-            onClick={async () => {
+            onClick={() => {
               haptic('light');
-              if (backSignOutInFlight.current) return;
-              backSignOutInFlight.current = true;
-              try {
-                await updateUserLastSeen(user.uid).catch(() => undefined);
-                await signOutUser();
-              } catch {
-                setFeedback({type:'error',text:'Could not sign out. Please try again.'});
-              } finally { backSignOutInFlight.current = false; }
+              setSignOutConfirmOpen(true);
             }}
             className="min-h-[54px]"
           >
@@ -1187,6 +1215,36 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
           )}
         </footer>
       </div>
+      {signOutConfirmOpen && (
+        <div
+          className="scrim flex items-center justify-center p-6"
+          onClick={() => setSignOutConfirmOpen(false)}
+        >
+          <div
+            ref={signOutDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="gate-signout-title"
+            aria-describedby="gate-signout-description"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="glass-sheet w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float outline-none"
+          >
+            <h2 id="gate-signout-title" className="text-[17px] font-bold text-ink">Sign out?</h2>
+            <p id="gate-signout-description" className="mt-2 text-[14px] leading-relaxed text-ink-2">
+              You can sign back in at any time.
+            </p>
+            <div className="mt-5 space-y-2">
+              <Button type="button" variant="dangerSolid" full onClick={() => void confirmSignOut()}>
+                Sign out
+              </Button>
+              <Button type="button" variant="gray" full onClick={() => setSignOutConfirmOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

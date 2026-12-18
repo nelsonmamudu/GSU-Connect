@@ -18,26 +18,22 @@ import { errorTextClass, focusRing } from './ui/styles';
 import { IconTile } from './ui/IconTile';
 import { BrandCap } from './ui/BrandCap';
 import { haptic } from '../lib/haptics';
-import { isReturningUser } from '../lib/returningUser';
 import { useDisplayPrefs } from '../lib/displayPrefs';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
-  Briefcase,
   Check,
   ChevronLeft,
   Eye,
   EyeOff,
   FileText,
   IdCard as IdCardIcon,
-  Clock,
-  Lock,
   Mail,
-  Megaphone,
-  MessageCircle,
-  Phone,
   ShieldCheck,
   WifiOff,
+  BookOpen,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
 import {
   fetchSessionEndYear,
@@ -58,6 +54,7 @@ import { CONSENT_REQUIRED_MESSAGE, SIGNUP_POLICY_FALLBACK_VERSION } from '../ser
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../lib/constants';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
+import { maskEmail } from '../utils/maskEmail';
 import { prepareReviewProof } from '../utils/prepareReviewProof';
 import { isNativeShell } from '../lib/platform';
 import {
@@ -229,63 +226,47 @@ interface AuthScreenProps {
 function StepProgress({ step }: { step: SignupStep }) {
   const total = SIGNUP_STEPS.length;
   return (
-    <div
-      role="progressbar"
-      aria-valuemin={1}
-      aria-valuemax={total}
-      aria-valuenow={step}
-      aria-valuetext={`Step ${step} of ${total}: ${SIGNUP_STEPS.find((s) => s.value === step)?.label}`}
-      aria-label="Sign-up progress"
-      className="gx-step-bar"
-    >
-      {SIGNUP_STEPS.map((s) => (
-        <span key={s.value} data-on={s.value <= step} />
-      ))}
+    <div className="w-full">
+      <div className="mb-2 flex items-center justify-between text-[13px] font-semibold text-ink-2">
+        <span>Step {step} of {total}</span>
+        <span>{SIGNUP_STEPS.find((s) => s.value === step)?.label}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={step}
+        aria-valuetext={`Step ${step} of ${total}: ${SIGNUP_STEPS.find((s) => s.value === step)?.label}`}
+        aria-label="Sign-up progress"
+        className="gx-step-bar"
+      >
+        {SIGNUP_STEPS.map((s) => (
+          <span key={s.value} data-on={s.value <= step} />
+        ))}
+      </div>
     </div>
   );
 }
 
-/**
- * Welcome hero: the brand mark and the four things the app really does. No
- * sample names, counts or timestamps: a new student reads only facts that stay
- * true before anyone signs in.
- */
-const WELCOME_FEATURES = [
-  { icon: MessageCircle, label: 'Class chats' },
-  { icon: Megaphone, label: 'Campus notices' },
-  { icon: FileText, label: 'Course materials' },
-  { icon: Clock, label: 'Timetable' },
-] as const;
-
 function WelcomeStack() {
   return (
-    <div
-      aria-hidden="true"
-      className="gx-welcome-stack mx-auto flex w-full max-w-[352px] select-none flex-col items-center lg:max-w-[420px]"
-    >
-      <div className="flex items-center gap-3">
-        <div className="gx-logo-mark">
-          <BrandCap className="h-8 w-8 lg:h-10 lg:w-10" />
+    <div className="welcome-hero relative mx-auto w-full max-w-sm select-none" style={{height: 340}} aria-label="GSU Connect app preview">
+      <div className="absolute left-1/2 top-1/2 grid h-36 w-36 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[32px] glass">
+        <div className="grid h-28 w-28 place-items-center rounded-[32px] bg-gradient-to-br from-emerald-500 to-teal-700 text-white">
+          <BrandCap className="h-16 w-16" />
         </div>
-        <span className="font-display text-[1.35rem] font-bold tracking-[-0.03em] text-ink lg:text-[1.5rem]">
-          GSU Connect
-        </span>
       </div>
-
-      <div className="gx-welcome-features mt-3 grid w-full grid-cols-2 gap-2 sm:gap-3 lg:mt-6">
-        {WELCOME_FEATURES.map(({ icon: Icon, label }) => (
-          <div
-            key={label}
-            className="flex min-h-[48px] items-center gap-2.5 rounded-[18px] border border-line bg-surface px-3 py-2 shadow-sm lg:min-h-[64px] lg:px-3.5"
-          >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-tint-bg text-brand lg:h-9 lg:w-9">
-              <Icon className="h-4 w-4 lg:h-[18px] lg:w-[18px]" />
-            </span>
-            <span className="min-w-0 text-[13px] font-semibold leading-tight text-ink lg:text-[14px]">
-              {label}
-            </span>
-          </div>
-        ))}
+      <div className="welcome-float welcome-float-one absolute flex items-center gap-3 rounded-[22px] glass p-3.5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-800"><Users className="h-5 w-5" /></span>
+        <span><b className="block text-[13px] text-ink">Your classmates</b><small className="text-[11px] text-ink-2">One campus, closer together</small></span>
+      </div>
+      <div className="welcome-float welcome-float-two absolute flex items-center gap-3 rounded-[22px] glass p-3.5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-100 text-sky-800"><BookOpen className="h-5 w-5" /></span>
+        <span><b className="block text-[13px] text-ink">Course materials</b><small className="text-[11px] text-ink-2">Shared with your class</small></span>
+      </div>
+      <div className="welcome-float welcome-float-three absolute flex items-center gap-3 rounded-[22px] glass p-3.5">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-800"><GraduationCap className="h-5 w-5" /></span>
+        <span><b className="block text-[13px] text-ink">Built for GSU</b><small className="text-[11px] text-ink-2">Student life, in one place</small></span>
       </div>
     </div>
   );
@@ -299,12 +280,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 }) => {
   useDisplayPrefs();
   const [mode, setMode] = useState<AuthMode>(() => {
-    // A shared or reloaded ?step= URL always wins over local history.
+    // A shared auth URL always wins. A plain visit starts on the Welcome screen.
     const fromUrl = readAuthMode();
     if (fromUrl) return fromUrl;
     if (new URLSearchParams(location.search).has('invite')) return 'signup';
-    // A returning student should land on sign-in, not the Welcome screen.
-    return isReturningUser() ? 'login' : 'welcome';
+    return 'welcome';
   });
   const [step, setStep] = useState<SignupStep>(1);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -633,6 +613,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   }, [inviteToken]);
   const [sessionLabel, setSessionLabel] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [resetConfirmationTarget, setResetConfirmationTarget] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
   // Every mode or step is a fresh screen: never inherit the previous screen's
   // scroll offset (e.g. Step 3 scrolled down -> Sign in / Status opening mid-page).
@@ -641,19 +622,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     window.scrollTo(0, 0);
   }, [mode, step, signupComplete, forgotSent]);
 
-  const [resendSeconds, setResendSeconds] = useState(60);
-  const [resending, setResending] = useState(false);
   // The confirmation replaces the form, so it takes focus and announces itself
   // instead of leaving the person on a button that no longer exists.
   useLayoutEffect(() => {
     if (forgotSent) forgotSentRef.current?.focus({ preventScroll: true });
   }, [forgotSent]);
 
-  useEffect(() => {
-    if (!forgotSent || resendSeconds <= 0) return;
-    const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [forgotSent, resendSeconds]);
 
   useEffect(() => {
     if (loginCooldown <= 0) return;
@@ -967,10 +941,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         setLoginLocked(false);
       } else if (mode === 'forgot') {
         rememberResetIdentifier(forgotIdentifier);
+        setResetConfirmationTarget(forgotIdentifier.trim());
         const captchaToken = await challenge.consume();
         setSubmitStage('sending');
         await requestPasswordReset(forgotIdentifier, captchaToken);
-        setResendSeconds(60);
         setForgotSent(true);
       } else {
         if (!department.trim()) {
@@ -1071,26 +1045,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleResendReset = async () => {
-    if (resendSeconds > 0 || resending || submittingRef.current) return;
-    submittingRef.current = true;
-    setResending(true);
-    setError(null);
-    setSubmitStage('checking');
-    try {
-      const captchaToken = await challenge.consume();
-      setSubmitStage('sending');
-      await requestPasswordReset(forgotIdentifier, captchaToken);
-      setResendSeconds(60);
-    } catch (err) {
-      setError(formatAuthError(err));
-    } finally {
-      submittingRef.current = false;
-      setResending(false);
-      setSubmitStage(null);
-      try { challenge.reset(); } catch { /* widget not mounted */ }
-    }
-  };
 
   const applyMode = (next: AuthMode) => {
     setShake(false);
@@ -1106,8 +1060,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     setSignupNotice('');
     setSignupComplete(null);
     setForgotSent(false);
-    setResendSeconds(60);
-    setResending(false);
     setSubmitStage(null);
     setStep(1);
     setFieldErrors({});
@@ -1180,16 +1132,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     step === 1
       ? {
           title: 'Your details',
-          line: 'Step 1 of 3 · Use your legal name as on your record.',
+          line: 'Tell us a little about yourself.',
         }
       : step === 2
         ? {
-            title: 'Secure it',
-            line: 'Step 2 of 3 · Recovery email and password.',
+            title: 'Secure your account',
+            line: 'Add your recovery details and choose a password.',
           }
         : {
-            title: 'Verify you',
-            line: 'Step 3 of 3 · Add proof now, or finish it from your status screen.',
+            title: 'Verify your account',
+            line: 'Choose how to verify your GSU account.',
           };
 
   /**
@@ -1460,7 +1412,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           insetLabel={isStaff ? 'Staff ID' : 'Matric Number'}
           htmlFor="idNumber"
           error={fieldErrors.idNumber}
-          hint="Spaces and lowercase are fine — keep the slashes as printed."
         >
           <Input
             inset
@@ -1518,12 +1469,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           />
         </Field>
       </div>
-
-      {isStaff && (
-        <p className="px-2 text-[13px] leading-relaxed text-ink-2">
-          An administrator reviews every staff account before you can join.
-        </p>
-      )}
 
       {accountType === 'student' && (
         <div>
@@ -1588,9 +1533,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               {fieldErrors.level}
             </p>
           )}
-          <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
-            Your level decides which notices and materials you see. Choose your current level, not the one on an older document.
-          </p>
         </div>
       )}
     </div>
@@ -1742,9 +1684,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-          Use 8+ characters with at least one letter and one number. Reset links go to your recovery inbox; you sign in with your {isStaff ? 'Staff ID' : 'Matric Number'}.
-        </p>
       </div>
     </div>
   );
@@ -1780,13 +1719,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   // Only claim what is actually running: the widget exists on web builds with a
   // site key, and nowhere else (the installed app and keyless builds send no
   // challenge at all, so they get the statement that is true for them).
-  const footerNote = (
-    <p className="flex items-center justify-center gap-1.5 text-[12px] text-ink-muted">
-      <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-      {challenge.required ? 'Protected silently by Cloudflare' : 'Rate-limited and encrypted connection'}
-    </p>
-  );
-
   // One status pill for every signed-out screen that needs the network before
   // the person can do anything: welcome, sign in and forgot password.
   const offlinePill = !isOnline ? (
@@ -1822,7 +1754,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       <div
         className={`mx-auto flex w-full flex-col bg-transparent px-5 sm:px-6 ${
           mode === 'welcome'
-            ? 'min-h-[100dvh] max-w-[460px] lg:max-w-[1080px] lg:px-10'
+            ? 'min-h-[100dvh] max-w-[460px] lg:max-w-6xl lg:px-10'
             : 'h-[100dvh] max-w-[480px]'
         }`}
       >
@@ -1831,105 +1763,42 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         {mode === 'welcome' ? (
           <div
             ref={scrollContainerRef as React.RefObject<HTMLDivElement>}
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-safe-3 lg:overflow-visible lg:pb-10 lg:pt-6"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-safe-3 lg:pb-10 lg:pt-6"
             style={safeAreaX}
           >
             {offlinePill}
-            <main className="shrink-0 lg:my-auto lg:grid lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12">
-              <div className="auth-rise lg:order-1">
-                <h1
-                  ref={welcomeHeadingRef}
-                  tabIndex={-1}
-                  className="break-words font-display text-[2rem] font-bold leading-[1.06] tracking-[-0.035em] text-ink outline-none lg:text-[3rem]"
-                >
-                  For GSU students and staff.
-                </h1>
-                <p className="mt-2 max-w-[38ch] text-[1rem] leading-[1.4] text-ink-2 lg:text-[1.125rem]">
-                  Chat with classmates, follow campus notices and keep your timetable.
-                </p>
-                <p className="mt-1 max-w-[38ch] text-[0.9375rem] leading-[1.45] text-ink-2">
-                  Share course materials and past questions with your class.
-                </p>
-              </div>
-              <div className="mt-4 lg:order-2 lg:mt-0">
+            <main className="mx-auto flex w-full max-w-[460px] shrink-0 flex-col lg:my-auto lg:max-w-6xl lg:grid lg:grid-cols-2 lg:items-center lg:gap-8">
+              <div className="auth-rise order-1 lg:order-2">
                 <WelcomeStack />
               </div>
+              <section className="auth-rise order-2 mx-auto w-full max-w-[460px] lg:order-1">
+                <div className="mb-4 flex items-center gap-2.5 px-1">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-emerald-800" aria-hidden="true"><Users className="h-4 w-4" /></span>
+                  <p className="text-[13px] font-medium text-ink-2">Made for GSU classmates</p>
+                </div>
+                <div className="mb-3 flex items-center gap-3 px-1">
+                  <span className="grid h-11 w-11 place-items-center rounded-[15px] bg-emerald-100 text-emerald-800"><BrandCap className="h-7 w-7" /></span>
+                  <span className="font-display text-base font-bold tracking-tight text-ink">GSU Connect</span>
+                </div>
+                <h1 ref={welcomeHeadingRef} tabIndex={-1} className="break-words font-display text-4xl font-bold leading-[1.02] tracking-[-0.045em] text-ink outline-none sm:text-5xl">
+                  Campus life, <span className="text-emerald-700">connected.</span>
+                </h1>
+                <p className="mt-3 max-w-md text-[1rem] leading-relaxed text-ink-2">
+                  Connect with classmates, discover campus updates, and share course materials at Gombe State University.
+                </p>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                  <Button type="button" variant="primary" size="lg" full onClick={() => switchMode('signup')} className="min-h-[56px] text-[16px]">Create account</Button>
+                  <Button type="button" variant="gray" size="lg" full onClick={() => switchMode('login')} className="min-h-[56px] text-[16px]">Sign in</Button>
+                </div>
+                <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-3 sm:text-left">
+                  Independent and student-built. Not affiliated with or endorsed by Gombe State University.
+                </p>
+                <nav aria-label="Legal information" className="mt-2 flex min-h-[44px] items-center justify-center gap-5 text-[13px] text-ink-2 sm:justify-start">
+                  <a href="#sheet-terms" data-sheet="terms" className={`min-h-[44px] inline-flex items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}>Terms</a>
+                  <a href="#sheet-privacy" data-sheet="privacy" className={`min-h-[44px] inline-flex items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}>Privacy</a>
+                </nav>
+              </section>
             </main>
-
-            <div className="mt-[clamp(0.75rem,4vh,2.5rem)] w-full shrink-0 lg:mx-0 lg:mt-8 lg:max-w-[420px]">
-              <div className="flex flex-col gap-2.5">
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="lg"
-                  full
-                  onClick={() => switchMode('login')}
-                  className="min-h-[56px] text-[17px]"
-                >
-                  Continue with matric number
-                </Button>
-                <Button
-                  type="button"
-                  variant="gray"
-                  size="lg"
-                  full
-                  onClick={() => switchMode('login')}
-                  className="min-h-[48px] text-[15px]"
-                >
-                  Staff or lecturer sign in
-                </Button>
-              </div>
-
-              <p className="mt-2 text-center text-[0.8125rem] leading-snug text-ink-2">
-                Free, no ads. A person reviews every new account before you can join.
-              </p>
-
-              <p className="mt-1 flex min-h-[44px] flex-wrap items-center justify-center gap-x-4 text-center text-[0.875rem] text-ink-2">
-                <button
-                  type="button"
-                  onClick={() => switchMode('signup')}
-                  className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
-                >
-                  Create account
-                </button>
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
-                >
-                  Sign in with email
-                </button>
-              </p>
-
-              <nav
-                aria-label="Policies and support before signup"
-                className="mt-1 text-center text-[0.8125rem] leading-relaxed text-ink-2"
-              >
-                <p className="flex flex-wrap items-center justify-center leading-[1.7]">
-                  <span>By continuing you agree to the&nbsp;</span>
-                  <a
-                    href="#sheet-terms" data-sheet="terms"
-                    className={`gx-policy-link inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
-                  >
-                    Terms of Use
-                  </a>
-                  <span>&nbsp;and&nbsp;</span>
-                  <a
-                    href="#sheet-privacy" data-sheet="privacy"
-                    className={`gx-policy-link inline-flex min-h-[44px] items-center font-medium text-brand underline-offset-2 hover:underline ${focusRing}`}
-                  >
-                    Privacy Policy
-                  </a>.
-                </p>
-                <p className="flex min-h-[44px] items-center justify-center">
-                  <SupportContact />
-                </p>
-              </nav>
-
-              <p className="text-center text-[12px] leading-snug text-ink-3">
-                Independent and student-built. Not affiliated with or endorsed by Gombe State University.
-              </p>
-            </div>
           </div>
         ) : signupComplete ? (
           <main className="flex min-h-0 flex-1 flex-col overflow-y-auto py-8" style={safeAreaX}>
@@ -1996,7 +1865,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       Sign in
                     </h1>
                     <p className="mt-1.5 text-[0.9375rem] leading-snug text-ink-2">
-                      Sign in with your Matric Number, Staff ID or email.
+                      Welcome back. Sign in to continue to GSU Connect.
                     </p>
                   </div>
 
@@ -2103,12 +1972,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       Check your inbox
                     </h1>
                     <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-2">
-                      If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.
+                      If an account matches, we’ve sent a password reset link. It expires in 1 hour.
                     </p>
-                    <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center mt-5 text-[0.8125rem] text-ink-2">
-                      <span>Can’t reach that email?</span>
-                      <SupportContact />
-                    </p>
+                    {resetConfirmationTarget && (
+                      <p className="mt-3 rounded-2xl border border-line bg-surface/70 px-4 py-3 text-[13px] text-ink-2">
+                        Reset request for <strong className="font-semibold text-ink">{resetConfirmationTarget.includes('@') ? maskEmail(resetConfirmationTarget) : `${resetConfirmationTarget.slice(0, 2)}•••${resetConfirmationTarget.slice(-2)}`}</strong>
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="auth-rise space-y-5">
@@ -2122,7 +1992,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         Reset password
                       </h1>
                       <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-ink-2">
-                        Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email. We’ll send a link to the recovery email on your account.
+                        Enter your account identifier. We’ll send a reset link to the recovery email on your account.
                       </p>
                     </div>
 
@@ -2163,13 +2033,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 ))}
 
               {mode === 'signup' && (
-                <div className="auth-rise space-y-5">
+                <div key={`signup-step-${step}`} className="auth-rise space-y-5">
                   <StepProgress step={step} />
                   <div>
                     <h2
                       ref={signupHeadingRef}
                       tabIndex={-1}
-                      className="font-display text-[2.125rem] font-bold leading-[1.08] tracking-[-0.03em] text-ink outline-none"
+                      className="font-display text-[2.5rem] font-bold leading-[1.04] tracking-[-0.04em] text-ink outline-none"
                     >
                       {stepHeading.title}
                     </h2>
@@ -2207,17 +2077,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                         ? `Try again in 0:${String(loginCooldown).padStart(2, '0')}`
                         : 'Sign in'}
                   </Button>
-                  <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.875rem] text-ink-2">
-                    <span>New here?</span>
-                    <button
-                      type="button"
-                      onClick={() => switchMode('signup')}
-                      className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
-                    >
-                      Create account
-                    </button>
-                  </p>
-                  {footerNote}
                 </>
               )}
 
@@ -2235,51 +2094,32 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   >
                     Send reset link
                   </Button>
-                  {footerNote}
                 </>
               )}
 
               {mode === 'forgot' && forgotSent && (
                 <>
-                  <div className="empty:hidden">{challenge.widget}</div>
-                  {isNativeShell() && (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="lg"
-                      full
-                      onClick={() => {
-                        window.location.href = 'mailto:';
-                      }}
-                      className="min-h-[54px]"
-                    >
-                      Open email app
-                    </Button>
-                  )}
                   <Button
                     type="button"
                     variant="primary"
                     size="lg"
                     full
-                    onClick={() => switchMode('login')}
+                    onClick={() => {
+                      window.location.href = 'mailto:';
+                    }}
                     className="min-h-[54px]"
                   >
-                    Back to sign in
+                    Open Mail
                   </Button>
                   <Button
                     type="button"
                     variant="gray"
                     size="lg"
                     full
-                    loading={resending}
-                    loadingLabel={submitStage === 'checking' ? 'Checking…' : 'Sending…'}
-                    disabled={resendSeconds > 0}
-                    onClick={() => void handleResendReset()}
-                    className="min-h-[50px]"
+                    onClick={() => switchMode('login')}
+                    className="min-h-[54px]"
                   >
-                    {resendSeconds > 0
-                      ? `Resend link in 0:${String(resendSeconds).padStart(2, '0')}`
-                      : 'Resend link'}
+                    Back to sign in
                   </Button>
                 </>
               )}
@@ -2300,11 +2140,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       >
                         Create account
                       </Button>
-                      {!idCardFile && (
-                        <p className="px-3 text-center text-[12.5px] leading-snug text-ink-2">
-                          No file yet? You can add proof from your status screen after creating your account.
-                        </p>
-                      )}
                     </>
                   ) : (
                     <Button
@@ -2316,18 +2151,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     >
                       Continue
                     </Button>
-                  )}
-                  {step === 1 && (
-                    <p className="flex min-h-[44px] flex-wrap items-center justify-center text-center text-[0.875rem] text-ink-2">
-                      <span>Already have an account?</span>
-                      <button
-                        type="button"
-                        onClick={() => switchMode('login')}
-                        className={`inline-flex min-h-[44px] items-center px-1.5 font-semibold text-brand hover:underline cursor-pointer ${focusRing}`}
-                      >
-                        Sign in
-                      </button>
-                    </p>
                   )}
                 </>
               )}
