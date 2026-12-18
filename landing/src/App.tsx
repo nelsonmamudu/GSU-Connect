@@ -7,7 +7,8 @@ import { Install } from './components/Install';
 import { Nav } from './components/Nav';
 import { Problem } from './components/Problem';
 import { Marquee, Showcase } from './components/Showcase';
-import { detectPlatform, isStandalone, scrollToId, useApkInfo, type Platform } from './lib/hooks';
+import { detectPlatform, isPhoneDevice, isStandalone, scrollToId, useApkInfo, type Platform } from './lib/hooks';
+import { browserStorage, shouldOpenApp } from './lib/session';
 
 export default function App() {
   // `detected` is the real device; `platform` is what the visitor has chosen to look at.
@@ -27,6 +28,23 @@ export default function App() {
   useEffect(() => {
     if (!isStandalone() || detectPlatform() !== 'ios') return;
     if (location.pathname === '/' || location.pathname === '/download') location.replace('/?app=pwa');
+  }, []);
+
+  // A desktop visitor who is already signed in skips the front door: open the
+  // web app straight away. Phones keep this page (their install routes), the
+  // installed iPhone app never runs this branch, and only gsuconnect.com and
+  // previews may bounce into the app.
+  useEffect(() => {
+    if (
+      shouldOpenApp({
+        hostname: location.hostname,
+        phone: isPhoneDevice(),
+        installedIphone: isStandalone() && detectPlatform() === 'ios',
+        storage: browserStorage(),
+      })
+    ) {
+      location.replace('/?app=web');
+    }
   }, []);
 
   const onGetIt = useCallback((p: Platform) => {

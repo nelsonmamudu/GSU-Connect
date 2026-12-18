@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
-import { Apple, ArrowRight, Download, Globe, Monitor, QrCode, Smartphone } from 'lucide-react';
+import { Apple, ArrowRight, Download, Globe, LogIn, Monitor, MonitorDown, QrCode, Smartphone } from 'lucide-react';
 import { SITE } from '../lib/config';
-import { isPhoneDevice, type ApkInfo, type Platform } from '../lib/hooks';
+import { isPhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
 import { Magnetic, btnGhost, btnGhostDark, btnPrimary, cx } from './ui';
 
 const OPTIONS: Array<{ k: Platform; label: string; icon: typeof Apple }> = [
@@ -72,6 +72,7 @@ export function SmartCTA({
   center?: boolean;
 }) {
   const ghost = dark ? btnGhostDark : btnGhost;
+  const { canInstall, install } = useInstallPrompt();
   const webLink = (label: string, primary = false) => (
     <a href={SITE.webAppUrl} className={primary ? btnPrimary : ghost}>
       <Globe size={19} /> {label}
@@ -103,10 +104,23 @@ export function SmartCTA({
       )}
       {platform === 'desktop' && (
         <>
-          {!isPhoneDevice() && <Magnetic>{webLink('Open the web app', true)}</Magnetic>}
-          <button onClick={() => onGetIt('desktop')} className={ghost}>
-            <QrCode size={19} /> Get it on your phone
-          </button>
+          {!isPhoneDevice() && <Magnetic>{webLink('Open web app', true)}</Magnetic>}
+          {!isPhoneDevice() && (
+            <a href={SITE.webAppUrl} className={ghost}>
+              <LogIn size={19} /> Sign in
+            </a>
+          )}
+          {/* Only browsers that fired beforeinstallprompt get the button; nobody is blocked without it. */}
+          {!isPhoneDevice() && canInstall && (
+            <button onClick={install} className={ghost}>
+              <MonitorDown size={19} /> Install app
+            </button>
+          )}
+          {isPhoneDevice() && (
+            <button onClick={() => onGetIt('desktop')} className={ghost}>
+              <QrCode size={19} /> Get it on your phone
+            </button>
+          )}
         </>
       )}
     </div>
