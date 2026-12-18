@@ -525,7 +525,7 @@ test('the built landing page is server-rendered, complete without JavaScript, an
   assert.match(page, /href="mailto:[^"]+"/);
   assert.match(page, /<footer[\s\S]*?Privacy policy[\s\S]*?Terms of use/);
   assert.doesNotMatch(page, /<div id="root">\s*<\/div>/, 'the React root must have real SSR markup');
-  assert.doesNotMatch(page, /data:image\/(?:png|jpe?g|webp);base64,/i, 'photos and raster images must not be embedded as base64');
+  assert.doesNotMatch(page, /data:image/i, 'raster and vector images must be external assets, not embedded data URLs');
   assert.match(page, /<script[^>]+src="\/landing\/build\//, 'the page hydrates from same-origin assets');
 
   const pageSource = read('landing/src/components/Bottom.tsx');
@@ -541,7 +541,7 @@ test('the built landing page is server-rendered, complete without JavaScript, an
 });
 
 test('landing photos are separate optimized WebP assets and below-fold photos are lazy', () => {
-  const assets = ['community.webp', 'community-480.webp', 'students.webp', 'students-480.webp', 'founder.webp', 'founder-480.webp', 'campus.webp', 'campus-800.webp', 'papers.webp', 'papers-600.webp'];
+  const assets = ['community.webp', 'community-480.webp', 'students.webp', 'students-480.webp', 'founder.webp', 'founder-480.webp', 'campus.webp', 'campus-800.webp', 'papers.webp', 'papers-600.webp', 'favicon.svg', 'noise.svg'];
   for (const asset of assets) {
     assert.ok(existsSync(path.join(ROOT, 'public/landing', asset)), `${asset} must be present under public/landing`);
   }
