@@ -1375,54 +1375,6 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 
 /* ---- Final §7.17 Signed-out & verification gates ------------------------ */
 
-.gx-logo-mark {
-  display: grid;
-  place-items: center;
-  width: 92px;
-  height: 92px;
-  border-radius: 30px;
-  color: #ffffff;
-  background: linear-gradient(145deg, #12a56c, #0b3d2e);
-  box-shadow:
-    0 14px 30px rgba(10, 122, 79, 0.36),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-}
-
-.gx-welcome-stack .gx-logo-mark {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  box-shadow:
-    0 8px 18px rgba(10, 122, 79, 0.28),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-}
-
-/* Large text: one feature per row so a long label never forces sideways
-   scroll inside the Welcome scroller. */
-:root[data-text-scale='xl'] .gx-welcome-features,
-:root[data-text-scale='ax1'] .gx-welcome-features,
-:root[data-text-scale='ax2'] .gx-welcome-features,
-:root[data-text-scale='ax3'] .gx-welcome-features,
-:root[data-text-scale='ax4'] .gx-welcome-features,
-:root[data-text-scale='ax5'] .gx-welcome-features {
-  grid-template-columns: 1fr;
-}
-
-/* Shorter phones (≤760px viewport height): tighten the Welcome hero so the
-   heading, copy and both CTAs fit on one screen without squeezing text. */
-@media (max-height: 760px) and (max-width: 1023px) {
-  .gx-welcome-stack .gx-logo-mark {
-    width: 44px;
-    height: 44px;
-    border-radius: 15px;
-  }
-
-  .gx-welcome-stack .gx-logo-mark > svg {
-    width: 28px;
-    height: 28px;
-  }
-}
-
 .gx-step-bar {
   display: flex;
   gap: 6px;

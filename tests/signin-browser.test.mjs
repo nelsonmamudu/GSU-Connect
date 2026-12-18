@@ -45,9 +45,18 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
+  await page.getByRole('heading', {name:/Your campus\. Your people\./}).waitFor({state:'visible'});
   await batch4Shot(page,'welcome');
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  assert.equal(await page.getByRole('button', {name:'Create account', exact:true}).count(),1,'Welcome offers account creation');
+  assert.equal(await page.getByRole('button', {name:'Sign in', exact:true}).count(),1,'Welcome offers sign in');
+  await page.getByRole('button', {name:'Create account', exact:true}).click();
+  const roleGroup = page.getByRole('group', {name:'Account type'});
+  await roleGroup.waitFor();
+  assert.equal(await roleGroup.getByRole('button', {name:'Student'}).getAttribute('aria-pressed'),'true');
+  assert.equal(await roleGroup.getByRole('button', {name:'Lecturer or Staff'}).getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#student-level-group label').count(),5,'student role offers four year levels and graduate selection');
+  await page.getByRole('button', {name:'Back to welcome'}).click();
+  await page.getByRole('button', {name:'Sign in', exact:true}).click();
   await batch4Shot(page,'signin');
 
   const identifier = page.getByLabel('Matric number, staff ID or email');
@@ -135,8 +144,8 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('heading', {name:/Your campus\. Your people\./}).waitFor({state:'visible'});
+  await page.getByRole('button', {name:'Sign in', exact:true}).click();
   await page.getByRole('button', {name:'Forgot your password?'}).click();
 
   const send = page.locator('form button[type=submit]');
@@ -149,6 +158,7 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(await send.getAttribute('aria-busy'),'true');
 
   await page.getByRole('heading', {name:'Check your inbox'}).waitFor({timeout:5000});
+  await page.getByText('Reset request for UG25/QAT/9101').waitFor();
   await batch4Shot(page,'forgot-inbox');
   assert.equal(resetBodies.length,1);
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
@@ -232,7 +242,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in attribute contract (360 x 640) ----------
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in', exact:true}).click();
   const idField = page.locator('#idNumber');
   assert.equal(await idField.getAttribute('autocomplete'),'username');
   assert.equal(await idField.getAttribute('autocapitalize'),'none');
@@ -257,6 +267,9 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   await toggle.click();
   assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button', {name:'Hide password'}).click();
+  await page.locator('form button[type=submit]').click();
+  await page.getByText('Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.').waitFor();
+  await page.getByText('Enter your password.', {exact:true}).waitFor();
   // Forgot identifier sends from the keyboard (enterkeyhint=go), not "next"
   await page.getByRole('button', {name:'Forgot your password?'}).click();
   assert.equal(await page.locator('#forgotIdentifier').getAttribute('enterkeyhint'),'go');
@@ -359,7 +372,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in', exact:true}).click();
   const loginPw = page.locator('#password');
   await loginPw.click();
   await page.setViewportSize({width:360, height:320});
@@ -498,7 +511,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in', exact:true}).click();
   await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();

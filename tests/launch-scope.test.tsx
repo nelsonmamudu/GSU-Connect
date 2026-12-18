@@ -21,12 +21,10 @@ test('unready anonymous feed and voice calls are not exposed through the current
 
 test('entry copy reflects the approved product promise', () => {
   const source = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  // The promise, as shipped: class chats, campus notices and course materials.
-  // Asserted on the three things the promise actually contains rather than one
-  // exact sentence, so tightening the wording does not fail the test while
-  // dropping a promise would.
-  assert.match(source, /chat with classmates/i);
-  assert.match(source, /campus notices/i);
+  // Welcome copy promises campus updates, classmates and course materials.
+  // Keep the check semantic so copy can be tightened without losing a promise.
+  assert.match(source, /classmates/i);
+  assert.match(source, /campus updates/i);
   assert.match(source, /course materials/i);
 });
 
@@ -60,14 +58,12 @@ test('launch scope flags keep deferred tables out of normal loading', () => {
   assert.match(service, /if \(LAUNCH_SCOPE\.voiceCalls\) \{\s*void refreshIncomingCalls\(\)/);
 });
 
-test('terms, privacy and support are reachable before signup', () => {
+test('Terms and Privacy links open the real pre-signup legal sheets', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
-  assert.match(auth, /Policies and support before signup/);
+  assert.match(auth, /aria-label="Legal information"/);
   assert.match(auth, /href="#sheet-terms"\s+data-sheet="terms"/);
   assert.match(auth, /href="#sheet-privacy"\s+data-sheet="privacy"/);
-  assert.match(auth, /Contact support/);
-  assert.match(auth, /SUPPORT_MAILTO/);
   assert.match(html, /id="sheet-terms" hidden/);
   assert.match(html, /id="sheet-privacy" hidden/);
   assert.match(html, /mailto:support@gsuconnect.com/);

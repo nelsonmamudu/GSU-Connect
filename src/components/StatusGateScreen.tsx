@@ -126,6 +126,35 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [proofPreviewLoading, setProofPreviewLoading] = useState(false);
   const backSignOutInFlight = useRef(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const signOutDialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!signOutConfirmOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    signOutDialogRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !backSignOutInFlight.current) {
+        event.preventDefault();
+        setSignOutConfirmOpen(false);
+        previous?.focus?.();
+        return;
+      }
+      if (event.key === 'Tab' && signOutDialogRef.current) {
+        const controls = [...signOutDialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')];
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [signOutConfirmOpen]);
 
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -509,6 +538,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   // to close the app. Close inline work first; at the gate root, mirror the
   // visible Sign out action and return to authentication instead.
   useAndroidBack(true, () => {
+    if (signOutConfirmOpen) {
+      setSignOutConfirmOpen(false);
+      return true;
+    }
     const action = statusGateBackAction({
       editingRecovery,
       editingDetails,
@@ -525,15 +558,8 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     } else if (action === 'close-proof-picker') {
       setChoosingReplacement(false);
       setFeedback(null);
-    } else if (action === 'sign-out' && !backSignOutInFlight.current) {
-      backSignOutInFlight.current = true;
-      void updateUserLastSeen(user.uid)
-        .catch(() => undefined)
-        .then(() => signOutUser())
-        .catch(() => {
-          backSignOutInFlight.current = false;
-          setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
-        });
+    } else if (action === 'sign-out') {
+      setSignOutConfirmOpen(true);
     }
     return true;
   });
@@ -571,6 +597,21 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       </span>
     </div>
   );
+
+  const confirmSignOut = async () => {
+    if (backSignOutInFlight.current) return;
+    backSignOutInFlight.current = true;
+    setFeedback(null);
+    try {
+      await updateUserLastSeen(user.uid).catch(() => undefined);
+      await signOutUser();
+    } catch {
+      setFeedback({type: 'error', text: 'Could not sign out. Please try again.'});
+      setSignOutConfirmOpen(false);
+    } finally {
+      backSignOutInFlight.current = false;
+    }
+  };
 
   return (
     <div className="app-shell min-h-[100dvh] bg-transparent">
@@ -1139,16 +1180,9 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
             variant="gray"
             size="lg"
             full
-            onClick={async () => {
+            onClick={() => {
               haptic('light');
-              if (backSignOutInFlight.current) return;
-              backSignOutInFlight.current = true;
-              try {
-                await updateUserLastSeen(user.uid).catch(() => undefined);
-                await signOutUser();
-              } catch {
-                setFeedback({type:'error',text:'Could not sign out. Please try again.'});
-              } finally { backSignOutInFlight.current = false; }
+              setSignOutConfirmOpen(true);
             }}
             className="min-h-[54px]"
           >
@@ -1187,6 +1221,36 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
           )}
         </footer>
       </div>
+      {signOutConfirmOpen && (
+        <div
+          className="scrim flex items-center justify-center p-6"
+          onClick={() => setSignOutConfirmOpen(false)}
+        >
+          <div
+            ref={signOutDialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="gate-signout-title"
+            aria-describedby="gate-signout-description"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+            className="glass-sheet w-full max-w-[320px] rounded-[24px] p-5 text-center shadow-float outline-none"
+          >
+            <h2 id="gate-signout-title" className="text-[17px] font-bold text-ink">Sign out of GSU Connect?</h2>
+            <p id="gate-signout-description" className="mt-2 text-[14px] leading-relaxed text-ink-2">
+              Your review status and saved files stay on this device. You can sign back in at any time.
+            </p>
+            <div className="mt-5 space-y-2">
+              <Button type="button" variant="dangerSolid" full onClick={() => void confirmSignOut()}>
+                Sign out
+              </Button>
+              <Button type="button" variant="gray" full onClick={() => setSignOutConfirmOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
