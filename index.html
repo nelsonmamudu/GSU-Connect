@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <script>
-      (function(){if(location.hostname==='gsuconnect.com'&&location.pathname==='/'&&!location.hash&&!location.search&&/Android/.test(navigator.userAgent)&&!/;\s?wv\)|Capacitor/.test(navigator.userAgent)&&!/(^|;\s?)gsu_(web|app|open)=1/.test(document.cookie))location.replace('/download')})();
+      (function(){var u=navigator.userAgent,d=document,l=location;if(l.hostname!=='gsuconnect.com'||l.pathname!=='/'||l.hash||l.search||!/Android|iPhone|iPod/.test(u)||/;\s?wv\)|Capacitor/.test(u)||/(^|;\s?)gsu_(web|app|open|pwa)=1/.test(d.cookie))return;l.replace('/download')})();
     </script>
     <meta charset="UTF-8" />
     <!-- interactive-widget: on Android the keyboard shrinks the page (so the
@@ -33,8 +33,8 @@
     <meta name="theme-color" content="#070a08" media="(prefers-color-scheme: dark)" />
     <!-- Final RULE 2: SF Pro on Apple devices; self-hosted Instrument Sans
          (plus Newsreader for official notice headlines and JetBrains Mono for
-         matric/IDs) from /fonts so cold start or offline never waits on a CDN. -->
-    <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+         matric/IDs) is the offline fallback from /fonts. No font preload: the
+         system stack paints first, so the preload only spent bytes unused. -->
   </head>
   <body
     class="text-ink antialiased selection:bg-brand-subtle selection:text-brand"
@@ -60,7 +60,7 @@
         <header class="policy-head">
           <h2 id="t-privacy">GSU Connect Privacy Policy</h2>
           <button class="policy-x" data-close>Close</button>
-          <small>Last updated: 22 November 2026</small>
+          <small>Last updated: 1 December 2026</small>
         </header>
         <div class="policy-body">
           <ul class="policy-points" aria-label="What this means for you">
@@ -96,7 +96,7 @@
             </section>
             <section class="policy-section">
               <h3>How long we keep it</h3>
-              <p>Verification documents are scheduled for deletion within 48 hours after review. Failed cleanup or backups may delay actual deletion. Active account and community data is kept while your account is active and removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
+              <p>Verification documents are scheduled for deletion within 48 hours after review. Failed cleanup or backups may delay actual deletion. Active account and community data is kept while your account is active and removed through the verified account-deletion process, subject to applicable retention exceptions. Profile photos and pictures sent in chats stay on the media server until they are removed by hand, so remove the ones you want gone before you delete your account.</p>
             </section>
             <section class="policy-section">
               <h3>Your requests</h3>
@@ -113,7 +113,7 @@
               <p><b>Who processes it:</b> Supabase (database, sign-in and files); Backblaze B2 for media, stored in the United States; Cloudflare for DNS, the media domain and Turnstile; Firebase Cloud Messaging for push; Brevo for the emails we send you (password resets and review decisions); Vercel for hosting and the serverless endpoints. Each one handles only the data needed for its part.</p>
               <p><b>Access and security:</b> Account data, messages and shared files are stored using Supabase. Chats are access-controlled but are not end-to-end encrypted; authorised administrative moderation may occur. Phone numbers and recovery emails are private. Student IDs and verification documents are restricted to the account holder and authorised reviewers according to the app's access controls.</p>
               <p><b>Security checks:</b> Sign-in and sign-up use encrypted transport and service rate limits. Password resets and recovery-email changes are protected by Cloudflare Turnstile, which runs a browser check and processes limited data to tell people from automated traffic. Cloudflare's Turnstile Privacy Addendum (<a class="font-semibold text-brand underline" href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">cloudflare.com/turnstile-privacy-policy</a>) applies to that check.</p>
-              <p><b>Retention:</b> Verification documents are scheduled for deletion within 48 hours after review; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions.</p>
+              <p><b>Retention:</b> Verification documents are scheduled for deletion within 48 hours after review; failed cleanup or backups may affect actual deletion timing. Contact support if you need confirmation. Active account and community data are retained while the account is active and are removed through the verified account-deletion process, subject to applicable retention exceptions. Profile photos and pictures sent in chats are stored on our media server, which the deletion cannot erase automatically yet: they stay there until they are removed by hand, so remove the ones you want gone before you delete your account.</p>
               <p><b>Your requests:</b> You may request access to, correction of, or deletion of personal information through Profile or by emailing <a class="font-semibold text-brand underline" href="mailto:support@gsuconnect.com">support@gsuconnect.com</a>. Privacy questions: <a class="font-semibold text-brand underline" href="mailto:privacy@mail.gsuconnect.com">privacy@mail.gsuconnect.com</a>. The app is not a substitute for qualified legal advice about your rights.</p>
             </div>
           </details>
@@ -126,7 +126,7 @@
         <header class="policy-head">
           <h2 id="t-terms">GSU Connect Terms of Use</h2>
           <button class="policy-x" data-close>Close</button>
-          <small>Last updated: 22 November 2026</small>
+          <small>Last updated: 1 December 2026</small>
         </header>
         <div class="policy-body">
           <ul class="policy-points" aria-label="What this means for you">

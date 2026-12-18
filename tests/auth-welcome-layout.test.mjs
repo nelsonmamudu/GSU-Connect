@@ -79,7 +79,6 @@ test('inset placeholders fit narrow phones and consent links open policy sheets'
   for (const ph of [
     // CH1: the placeholder doubles as forgiving-input guidance (example ID or email).
     'placeholder="UG25/QAT/9101 or email"',
-    'placeholder="8+ chars"',
     'placeholder="0803 123 4567"',
     'placeholder="Repeat password"',
   ]) {

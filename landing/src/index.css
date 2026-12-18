@@ -99,6 +99,7 @@
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
   }
+  section[id] { scroll-margin-top: 5.5rem; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   ::selection { background: rgba(246, 185, 26, 0.45); }

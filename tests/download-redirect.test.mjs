@@ -1,13 +1,14 @@
-// Guards the Android landing page and the routing that sends Android browsers
+// Guards the install landing page and the routing that sends phone browsers
 // at "/" to it on gsuconnect.com.
 //
-// On Vercel, proxy.js rewrites "/" to /download.html for an Android browser
-// unless it is the installed app's WebView, carries a choice cookie, or asks
-// for the web version. index.html keeps a tiny inline fallback for hosts
-// without the proxy; it only redirects a plain root visit on gsuconnect.com.
+// On Vercel, proxy.js rewrites "/" to /download.html for Android browsers and
+// iPhone Safari unless it is the installed app's WebView, carries a choice
+// cookie (including gsu_pwa=1 for an installed iPhone Home Screen app), or asks
+// for the web version. Desktop (Windows, Mac, Linux) always gets the app.
+// index.html keeps a tiny inline fallback for hosts without the proxy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { decide } from '../proxy.js';
@@ -30,8 +31,12 @@ const ANDROID_WEBVIEW_UA =
   'Mozilla/5.0 (Linux; Android 13; SM-S911B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/112.0.0.0 Mobile Safari/537.36';
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+const IPHONE_IN_APP_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 320.0.0.0';
 const DESKTOP_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const MAC_UA =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
 
 /** The first inline <script> in index.html — the fallback redirect. */
 function redirectScript() {
@@ -73,22 +78,32 @@ test('vercel.json keeps only host redirects and registers the root routing proxy
   assert.deepEqual(config.proxy?.matcher, ['/'], 'the proxy must only match the root path');
 });
 
-test('the /download rewrite is registered before the SPA catch-all', () => {
+test('unknown URLs fall through to a real 404 instead of the app shell', () => {
   const rewrites = config.rewrites;
-  const download = rewrites.findIndex(
-    (rewrite) => rewrite.source === '/download' && rewrite.destination === '/download.html'
+  assert.ok(
+    !rewrites.some((rewrite) => rewrite.source === '/((?!api/|assets/).*)'),
+    'the SPA catch-all rewrite must be gone so unknown paths return 404'
   );
-  assert.ok(download > -1, '/download must rewrite to /download.html');
-  const catchAll = rewrites.findIndex((rewrite) => rewrite.source === '/((?!api/|assets/).*)');
-  assert.ok(catchAll > -1, 'the SPA catch-all rewrite must remain');
-  assert.ok(download < catchAll, '/download must be registered before the SPA catch-all');
+  assert.ok(page.length > 0);
 
-  for (const source of ['/terms', '/privacy', '/delete-account']) {
+  for (const source of ['/download', '/terms', '/privacy', '/delete-account']) {
     assert.ok(
       rewrites.some((rewrite) => rewrite.source === source && rewrite.destination === `${source}.html`),
       `${source} must keep its static page rewrite`
     );
   }
+
+  assert.ok(existsSync(path.join(ROOT, 'public/404.html')), 'a static 404 page must exist');
+  const notFound = read('public/404.html');
+  assert.match(notFound, /This page does not exist/);
+  assert.match(notFound, /noindex/);
+  assert.ok(!rewrites.some((rewrite) => rewrite.destination === '/404.html'), '404 must not be rewritten as 200');
+
+  const sitemap = read('public/sitemap.xml');
+  assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+  assert.match(sitemap, /<loc>https:\/\/gsuconnect\.com\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/gsuconnect\.com\/download<\/loc>/);
+  assert.match(read('public/robots.txt'), /Sitemap: https:\/\/gsuconnect\.com\/sitemap\.xml/);
 });
 
 test('the fallback redirect script is the first thing in <head> and stays under 400 bytes', () => {
@@ -97,36 +112,48 @@ test('the fallback redirect script is the first thing in <head> and stays under 
   assert.ok(bytes < 400, `the script must stay under 400 bytes (is ${bytes})`);
 });
 
-test('root routing proxy: Android at / gets the landing page, everyone else gets the app', () => {
+test('root routing proxy: Android and iPhone at / get the landing page; desktop gets the app', () => {
   const base = { hostname: 'gsuconnect.com', pathname: '/' };
 
-  assert.deepEqual(decide({ ...base, userAgent: ANDROID_UA }), {
-    type: 'rewrite',
-    destination: '/download.html',
-  });
+  for (const userAgent of [ANDROID_UA, IPHONE_UA, IPHONE_IN_APP_UA]) {
+    assert.deepEqual(
+      decide({ ...base, userAgent }),
+      { type: 'rewrite', destination: '/download.html' },
+      `phone at / must get the install page: ${userAgent}`
+    );
+  }
 
-  for (const userAgent of [IPHONE_UA, DESKTOP_UA]) {
+  // Desktop platforms go straight to the web app and are never sent to install.
+  for (const userAgent of [DESKTOP_UA, MAC_UA]) {
     assert.deepEqual(decide({ ...base, userAgent }), { type: 'next' }, `must pass through: ${userAgent}`);
   }
 
-  // Installed app WebView and its local host never get the landing page.
+  // Installed Android WebView and its local host never get the landing page.
   assert.deepEqual(decide({ ...base, userAgent: ANDROID_WEBVIEW_UA }), { type: 'next' });
   assert.deepEqual(
     decide({ ...base, hostname: 'localhost', userAgent: ANDROID_UA }),
     { type: 'next' }
   );
 
-  // The web-version choice is remembered by a cookie, so the next visit is the app.
-  assert.deepEqual(
-    decide({ ...base, userAgent: ANDROID_UA, cookie: 'gsu_web=1' }),
-    { type: 'next' }
-  );
-  assert.deepEqual(
-    decide({ ...base, userAgent: ANDROID_UA, cookie: 'other=1; gsu_app=1' }),
-    { type: 'next' }
-  );
+  // Cookies keep existing web-app users and auth links on the app.
+  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'gsu_pwa=1', 'other=1; gsu_pwa=1']) {
+    assert.deepEqual(
+      decide({ ...base, userAgent: ANDROID_UA, cookie }),
+      { type: 'next' },
+      `cookie ${cookie} must pass through`
+    );
+    assert.deepEqual(
+      decide({ ...base, userAgent: IPHONE_UA, cookie }),
+      { type: 'next' },
+      `iPhone with ${cookie} must pass through`
+    );
+  }
 
-  // The landing page's "Open the web version" link sets the cookie and cleans the URL.
+  // An installed iPhone Home Screen app arrives with an iPhone Safari UA and
+  // only gets through after the landing page sets gsu_pwa=1.
+  assert.deepEqual(decide({ ...base, userAgent: IPHONE_UA, cookie: 'gsu_pwa=1' }), { type: 'next' });
+
+  // The landing page's legacy web-version link sets the cookie and cleans the URL.
   const choice = decide({ ...base, userAgent: ANDROID_UA, search: '?web=1' });
   assert.equal(choice.type, 'redirect');
   assert.equal(choice.location, '/');
@@ -140,24 +167,29 @@ test('root routing proxy: Android at / gets the landing page, everyone else gets
     { type: 'next' }
   );
   assert.deepEqual(
-    decide({ ...base, hostname: 'gsu-connect-preview.vercel.app', userAgent: ANDROID_UA }),
+    decide({ ...base, hostname: 'gsu-connect-preview.vercel.app', userAgent: IPHONE_UA }),
     { type: 'rewrite', destination: '/download.html' }
   );
 });
 
-test('fallback redirect: plain Android Chrome on gsuconnect.com only', () => {
-  assert.equal(
-    redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_UA }),
-    '/download'
-  );
-
-  // WebView, auth cookies and the web-version choice pass through to the app.
-  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'x=1; gsu_web=1']) {
+test('fallback redirect: plain Android or iPhone browser on gsuconnect.com only', () => {
+  for (const userAgent of [ANDROID_UA, IPHONE_UA, IPHONE_IN_APP_UA]) {
     assert.equal(
-      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_UA, cookie }),
-      undefined,
-      `cookie ${cookie} must not redirect`
+      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent }),
+      '/download',
+      `phone must redirect: ${userAgent}`
     );
+  }
+
+  // WebView, auth cookies, standalone iPhone app cookie and the web choice pass through.
+  for (const cookie of ['gsu_web=1', 'gsu_app=1', 'gsu_open=1', 'gsu_pwa=1', 'x=1; gsu_pwa=1']) {
+    for (const userAgent of [ANDROID_UA, IPHONE_UA]) {
+      assert.equal(
+        redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent, cookie }),
+        undefined,
+        `cookie ${cookie} must not redirect ${userAgent}`
+      );
+    }
   }
   assert.equal(
     redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent: ANDROID_WEBVIEW_UA }),
@@ -172,11 +204,13 @@ test('fallback redirect: plain Android Chrome on gsuconnect.com only', () => {
     '#recovery-confirm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     '#staff-confirm=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
   ]) {
-    assert.equal(
-      redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', hash, userAgent: ANDROID_UA }),
-      undefined,
-      `Android with ${hash.split('=')[0]} must not redirect`
-    );
+    for (const userAgent of [ANDROID_UA, IPHONE_UA]) {
+      assert.equal(
+        redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', hash, userAgent }),
+        undefined,
+        `phone with ${hash.split('=')[0]} must not redirect`
+      );
+    }
   }
 
   // A query string (Supabase error callbacks) is not a plain root visit either.
@@ -208,14 +242,57 @@ test('fallback redirect: plain Android Chrome on gsuconnect.com only', () => {
     undefined
   );
 
-  // iPhone and desktop never redirect.
-  for (const userAgent of [IPHONE_UA, DESKTOP_UA]) {
+  // Desktop never redirects.
+  for (const userAgent of [DESKTOP_UA, MAC_UA]) {
     assert.equal(
       redirectTarget({ hostname: 'gsuconnect.com', pathname: '/', userAgent }),
       undefined,
       `must not redirect: ${userAgent}`
     );
   }
+});
+
+test('standalone iPhone Home Screen app sets gsu_pwa=1 and returns to the app', () => {
+  const hooks = read('landing/src/lib/hooks.ts');
+  const app = read('landing/src/App.tsx');
+  assert.match(hooks, /export function isStandalone/);
+  assert.match(hooks, /display-mode: standalone/);
+  assert.match(hooks, /standalone === true/);
+  assert.match(app, /isStandalone\(\)/);
+  assert.match(app, /gsu_pwa=1/);
+  assert.match(app, /location\.replace\('\/'\)/);
+  // The proxy lets the cookie through to the app.
+  assert.deepEqual(
+    decide({ hostname: 'gsuconnect.com', pathname: '/', userAgent: IPHONE_UA, cookie: 'gsu_pwa=1' }),
+    { type: 'next' }
+  );
+});
+
+test('iPhone and Android are never offered a web-app link', () => {
+  const controls = read('landing/src/components/Controls.tsx');
+  const install = read('landing/src/components/Install.tsx');
+  const nav = read('landing/src/components/Nav.tsx');
+  const bottom = read('landing/src/components/Bottom.tsx');
+
+  const androidBranch = controls.slice(controls.indexOf("platform === 'android'"), controls.indexOf("platform === 'ios'"));
+  assert.ok(androidBranch.length > 0);
+  assert.doesNotMatch(androidBranch, /webLink\(|webAppUrl/, 'Android must not offer the web app');
+  const iosBranch = controls.slice(controls.indexOf("platform === 'ios'"), controls.indexOf("platform === 'desktop'"));
+  assert.ok(iosBranch.length > 0);
+  assert.doesNotMatch(iosBranch, /webLink\(|webAppUrl/, 'iPhone must not offer the web app');
+
+  const androidPanel = install.slice(install.indexOf('function AndroidPanel'), install.indexOf('/* ---------------- iPhone'));
+  const iosPanel = install.slice(install.indexOf('function IosPanel'), install.indexOf('/* ---------------- Desktop'));
+  assert.ok(androidPanel.length > 0 && iosPanel.length > 0);
+  assert.doesNotMatch(androidPanel, /webAppUrl|markWebChoice|Use web app/i, 'Android install panel must not offer the web app');
+  assert.doesNotMatch(iosPanel, /webAppUrl|markWebChoice|Open the web app/i, 'iPhone install panel must not offer the web app');
+  assert.match(iosPanel, /Add to Home Screen only works in Safari/);
+  assert.match(iosPanel, /WhatsApp or Instagram/);
+  assert.match(iosPanel, /Copy link for Safari/);
+
+  // Nav and footer only show the web-app shortcut on desktop.
+  assert.match(nav, /platform === 'desktop' && \(/);
+  assert.match(bottom, /platform === 'desktop' && \(/);
 });
 
 test('the landing page points at the stable APK link and shows the install routes', () => {
@@ -269,11 +346,26 @@ test('the landing page points at the stable APK link and shows the install route
   }
 });
 
-test('the web-version path remembers the choice in a cookie', () => {
+test('/download has a canonical, structured data, a skip link and a mobile jump menu', () => {
+  assert.match(page, /<link rel="canonical" href="https:\/\/gsuconnect\.com\/download"/);
+  assert.match(page, /"@type":\s*"SoftwareApplication"/);
+  assert.match(page, /"@type":\s*"FAQPage"/);
+  assert.match(page, /twitter:title/);
+  assert.match(page, /Skip to content/);
+  assert.ok(page.includes('faq-panel-'), 'FAQ buttons must point at their panel');
+  assert.match(read('landing/src/components/Bottom.tsx'), /aria-controls=\{`faq-panel-\$\{i\}`\}/);
+  assert.match(read('landing/src/components/Bottom.tsx'), /id=\{`faq-panel-\$\{i\}`\}/);
+  assert.match(read('landing/src/components/Nav.tsx'), /href=\{`#\$\{id\}`\}/);
+  assert.match(read('landing/src/components/Nav.tsx'), /Open section menu/);
+  assert.match(read('landing/src/components/Nav.tsx'), /id="mobile-section-menu"/);
+  assert.match(read('landing/src/index.css'), /section\[id\]\s*\{\s*scroll-margin-top:/);
+});
+
+test('the web-version path remembers the choice in a cookie for desktop', () => {
   assert.ok(page.includes('gsu_web=1'), 'the page must set the gsu_web cookie');
   assert.ok(
     page.includes('https://gsuconnect.com/?web=1'),
-    'the web app link must carry ?web=1'
+    'the desktop web app link must carry ?web=1'
   );
   assert.match(page, /Open the web app/);
 });
