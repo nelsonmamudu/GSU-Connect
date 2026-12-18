@@ -1,766 +1,766 @@
-/** Curated Microsoft Fluent Emoji Color assets; metadata keys are the stored Unicode reaction keys. */
-export interface FluentEmojiDefinition { file: string; label: string; tags: readonly string[] }
+/** Curated Google Noto Emoji Animation assets; metadata keys are the stored Unicode reaction keys. */
+export interface NotoEmojiDefinition { file: string; label: string; tags: readonly string[] }
 
-export const EMOJI_MANIFEST: Record<string, FluentEmojiDefinition> = {
+export const EMOJI_MANIFEST: Record<string, NotoEmojiDefinition> = {
   // emoji-allow: user-content
   ['\u{1F600}']: {
-    file: "Grinning face/Color/grinning_face_color.svg",
+    file: "1f600.svg",
     label: "Grinning face",
     tags: ["face", "happy", "smile"],
   },
   // emoji-allow: user-content
   ['\u{1F603}']: {
-    file: "Grinning face with big eyes/Color/grinning_face_with_big_eyes_color.svg",
+    file: "1f603.svg",
     label: "Grinning face with big eyes",
     tags: ["face", "happy", "smile"],
   },
   // emoji-allow: user-content
   ['\u{1F604}']: {
-    file: "Grinning face with smiling eyes/Color/grinning_face_with_smiling_eyes_color.svg",
+    file: "1f604.svg",
     label: "Grinning face with smiling eyes",
     tags: ["face", "happy", "smile"],
   },
   // emoji-allow: user-content
   ['\u{1F601}']: {
-    file: "Beaming face with smiling eyes/Color/beaming_face_with_smiling_eyes_color.svg",
+    file: "1f601.svg",
     label: "Beaming face with smiling eyes",
     tags: ["face", "happy", "smile"],
   },
   // emoji-allow: user-content
   ['\u{1F606}']: {
-    file: "Grinning squinting face/Color/grinning_squinting_face_color.svg",
+    file: "1f606.svg",
     label: "Grinning squinting face",
     tags: ["face", "laugh", "happy"],
   },
   // emoji-allow: user-content
   ['\u{1F605}']: {
-    file: "Grinning face with sweat/Color/grinning_face_with_sweat_color.svg",
+    file: "1f605.svg",
     label: "Grinning face with sweat",
     tags: ["face", "nervous", "laugh"],
   },
   // emoji-allow: user-content
   ['\u{1F923}']: {
-    file: "Rolling on the floor laughing/Color/rolling_on_the_floor_laughing_color.svg",
+    file: "1f923.svg",
     label: "Rolling on the floor laughing",
     tags: ["face", "laugh", "joy"],
   },
   // emoji-allow: user-content
   ['\u{1F602}']: {
-    file: "Face with tears of joy/Color/face_with_tears_of_joy_color.svg",
+    file: "1f602.svg",
     label: "Face with tears of joy",
     tags: ["face", "laugh", "joy", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F642}']: {
-    file: "Slightly smiling face/Color/slightly_smiling_face_color.svg",
+    file: "1f642.svg",
     label: "Slightly smiling face",
     tags: ["face", "happy"],
   },
   // emoji-allow: user-content
   ['\u{1F643}']: {
-    file: "Upside-down face/Color/upside-down_face_color.svg",
+    file: "1f643.svg",
     label: "Upside-down face",
     tags: ["face", "silly"],
   },
   // emoji-allow: user-content
   ['\u{1F609}']: {
-    file: "Winking face/Color/winking_face_color.svg",
+    file: "1f609.svg",
     label: "Winking face",
     tags: ["face", "wink"],
   },
   // emoji-allow: user-content
   ['\u{1F60A}']: {
-    file: "Smiling face with smiling eyes/Color/smiling_face_with_smiling_eyes_color.svg",
+    file: "1f60a.svg",
     label: "Smiling face with smiling eyes",
     tags: ["face", "smile", "happy"],
   },
   // emoji-allow: user-content
   ['\u{1F607}']: {
-    file: "Smiling face with halo/Color/smiling_face_with_halo_color.svg",
+    file: "1f607.svg",
     label: "Smiling face with halo",
     tags: ["face", "angel"],
   },
   // emoji-allow: user-content
   ['\u{1F970}']: {
-    file: "Smiling face with hearts/Color/smiling_face_with_hearts_color.svg",
+    file: "1f970.svg",
     label: "Smiling face with hearts",
     tags: ["face", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F60D}']: {
-    file: "Smiling face with heart-eyes/Color/smiling_face_with_heart-eyes_color.svg",
+    file: "1f60d.svg",
     label: "Smiling face with heart-eyes",
     tags: ["face", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F929}']: {
-    file: "Star-struck/Color/star-struck_color.svg",
+    file: "1f929.svg",
     label: "Star-struck",
     tags: ["face", "excited", "star"],
   },
   // emoji-allow: user-content
   ['\u{1F618}']: {
-    file: "Face blowing a kiss/Color/face_blowing_a_kiss_color.svg",
+    file: "1f618.svg",
     label: "Face blowing a kiss",
     tags: ["face", "love", "kiss"],
   },
   // emoji-allow: user-content
   ['\u{1F617}']: {
-    file: "Kissing face/Color/kissing_face_color.svg",
+    file: "1f617.svg",
     label: "Kissing face",
     tags: ["face", "kiss"],
   },
   // emoji-allow: user-content
   ['\u{1F61A}']: {
-    file: "Kissing face with closed eyes/Color/kissing_face_with_closed_eyes_color.svg",
+    file: "1f61a.svg",
     label: "Kissing face with closed eyes",
     tags: ["face", "kiss"],
   },
   // emoji-allow: user-content
   ['\u{1F60B}']: {
-    file: "Face savoring food/Color/face_savoring_food_color.svg",
+    file: "1f60b.svg",
     label: "Face savoring food",
     tags: ["face", "yum"],
   },
   // emoji-allow: user-content
   ['\u{1F61B}']: {
-    file: "Face with tongue/Color/face_with_tongue_color.svg",
+    file: "1f61b.svg",
     label: "Face with tongue",
     tags: ["face", "tongue"],
   },
   // emoji-allow: user-content
   ['\u{1F61C}']: {
-    file: "Winking face with tongue/Color/winking_face_with_tongue_color.svg",
+    file: "1f61c.svg",
     label: "Winking face with tongue",
     tags: ["face", "wink", "tongue"],
   },
   // emoji-allow: user-content
   ['\u{1F92A}']: {
-    file: "Zany face/Color/zany_face_color.svg",
+    file: "1f92a.svg",
     label: "Zany face",
     tags: ["face", "silly"],
   },
   // emoji-allow: user-content
   ['\u{1F60E}']: {
-    file: "Smiling face with sunglasses/Color/smiling_face_with_sunglasses_color.svg",
+    file: "1f60e.svg",
     label: "Smiling face with sunglasses",
     tags: ["face", "cool"],
   },
   // emoji-allow: user-content
   ['\u{1F913}']: {
-    file: "Nerd face/Color/nerd_face_color.svg",
+    file: "1f913.svg",
     label: "Nerd face",
     tags: ["face", "smart"],
   },
   // emoji-allow: user-content
   ['\u{1F9D0}']: {
-    file: "Face with monocle/Color/face_with_monocle_color.svg",
+    file: "1f9d0.svg",
     label: "Face with monocle",
     tags: ["face", "curious"],
   },
   // emoji-allow: user-content
   ['\u{1F914}']: {
-    file: "Thinking face/Color/thinking_face_color.svg",
+    file: "1f914.svg",
     label: "Thinking face",
     tags: ["face", "thinking"],
   },
   // emoji-allow: user-content
   ['\u{1F928}']: {
-    file: "Face with raised eyebrow/Color/face_with_raised_eyebrow_color.svg",
+    file: "1f928.svg",
     label: "Face with raised eyebrow",
     tags: ["face", "skeptical"],
   },
   // emoji-allow: user-content
   ['\u{1F610}']: {
-    file: "Neutral face/Color/neutral_face_color.svg",
+    file: "1f610.svg",
     label: "Neutral face",
     tags: ["face", "neutral"],
   },
   // emoji-allow: user-content
   ['\u{1F611}']: {
-    file: "Expressionless face/Color/expressionless_face_color.svg",
+    file: "1f611.svg",
     label: "Expressionless face",
     tags: ["face", "neutral"],
   },
   // emoji-allow: user-content
   ['\u{1F636}']: {
-    file: "Face without mouth/Color/face_without_mouth_color.svg",
+    file: "1f636.svg",
     label: "Face without mouth",
     tags: ["face", "quiet"],
   },
   // emoji-allow: user-content
   ['\u{1F644}']: {
-    file: "Face with rolling eyes/Color/face_with_rolling_eyes_color.svg",
+    file: "1f644.svg",
     label: "Face with rolling eyes",
     tags: ["face", "annoyed"],
   },
   // emoji-allow: user-content
   ['\u{1F60F}']: {
-    file: "Smirking face/Color/smirking_face_color.svg",
+    file: "1f60f.svg",
     label: "Smirking face",
     tags: ["face", "smirk"],
   },
   // emoji-allow: user-content
   ['\u{1F612}']: {
-    file: "Unamused face/Color/unamused_face_color.svg",
+    file: "1f612.svg",
     label: "Unamused face",
     tags: ["face", "annoyed"],
   },
   // emoji-allow: user-content
   ['\u{1F614}']: {
-    file: "Pensive face/Color/pensive_face_color.svg",
+    file: "1f614.svg",
     label: "Pensive face",
     tags: ["face", "sad"],
   },
   // emoji-allow: user-content
   ['\u{1F61E}']: {
-    file: "Disappointed face/Color/disappointed_face_color.svg",
+    file: "1f61e.svg",
     label: "Disappointed face",
     tags: ["face", "sad"],
   },
   // emoji-allow: user-content
   ['\u{1F61F}']: {
-    file: "Worried face/Color/worried_face_color.svg",
+    file: "1f61f.svg",
     label: "Worried face",
     tags: ["face", "worried"],
   },
   // emoji-allow: user-content
   ['\u{1F615}']: {
-    file: "Confused face/Color/confused_face_color.svg",
+    file: "1f615.svg",
     label: "Confused face",
     tags: ["face", "confused"],
   },
   // emoji-allow: user-content
   ['\u{1F641}']: {
-    file: "Slightly frowning face/Color/slightly_frowning_face_color.svg",
+    file: "1f641.svg",
     label: "Slightly frowning face",
     tags: ["face", "sad"],
   },
   // emoji-allow: user-content
   ['\u{2639}\u{FE0F}']: {
-    file: "Frowning face/Color/frowning_face_color.svg",
+    file: "2639_fe0f.svg",
     label: "Frowning face",
     tags: ["face", "sad"],
   },
   // emoji-allow: user-content
   ['\u{1F623}']: {
-    file: "Persevering face/Color/persevering_face_color.svg",
+    file: "1f623.svg",
     label: "Persevering face",
     tags: ["face", "struggling"],
   },
   // emoji-allow: user-content
   ['\u{1F616}']: {
-    file: "Confounded face/Color/confounded_face_color.svg",
+    file: "1f616.svg",
     label: "Confounded face",
     tags: ["face", "frustrated"],
   },
   // emoji-allow: user-content
   ['\u{1F62B}']: {
-    file: "Tired face/Color/tired_face_color.svg",
+    file: "1f62b.svg",
     label: "Tired face",
     tags: ["face", "tired"],
   },
   // emoji-allow: user-content
   ['\u{1F629}']: {
-    file: "Weary face/Color/weary_face_color.svg",
+    file: "1f629.svg",
     label: "Weary face",
     tags: ["face", "tired"],
   },
   // emoji-allow: user-content
   ['\u{1F97A}']: {
-    file: "Pleading face/Color/pleading_face_color.svg",
+    file: "1f97a.svg",
     label: "Pleading face",
     tags: ["face", "please", "cute"],
   },
   // emoji-allow: user-content
   ['\u{1F622}']: {
-    file: "Crying face/Color/crying_face_color.svg",
+    file: "1f622.svg",
     label: "Crying face",
     tags: ["face", "sad", "cry"],
   },
   // emoji-allow: user-content
   ['\u{1F62D}']: {
-    file: "Loudly crying face/Color/loudly_crying_face_color.svg",
+    file: "1f62d.svg",
     label: "Loudly crying face",
     tags: ["face", "sad", "cry"],
   },
   // emoji-allow: user-content
   ['\u{1F624}']: {
-    file: "Face with steam from nose/Color/face_with_steam_from_nose_color.svg",
+    file: "1f624.svg",
     label: "Face with steam from nose",
     tags: ["face", "angry", "triumph"],
   },
   // emoji-allow: user-content
   ['\u{1F620}']: {
-    file: "Angry face/Color/angry_face_color.svg",
+    file: "1f620.svg",
     label: "Angry face",
     tags: ["face", "angry"],
   },
   // emoji-allow: user-content
   ['\u{1F621}']: {
-    file: "Pouting face/Color/pouting_face_color.svg",
+    file: "1f621.svg",
     label: "Pouting face",
     tags: ["face", "angry"],
   },
   // emoji-allow: user-content
   ['\u{1F92C}']: {
-    file: "Face with symbols on mouth/Color/face_with_symbols_on_mouth_color.svg",
+    file: "1f92c.svg",
     label: "Face with symbols on mouth",
     tags: ["face", "angry", "swearing"],
   },
   // emoji-allow: user-content
   ['\u{1F633}']: {
-    file: "Flushed face/Color/flushed_face_color.svg",
+    file: "1f633.svg",
     label: "Flushed face",
     tags: ["face", "surprised", "flushed"],
   },
   // emoji-allow: user-content
   ['\u{1F62E}']: {
-    file: "Astonished face/Color/astonished_face_color.svg",
+    file: "1f62e.svg",
     label: "Astonished face",
     tags: ["face", "surprised", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F631}']: {
-    file: "Face screaming in fear/Color/face_screaming_in_fear_color.svg",
+    file: "1f631.svg",
     label: "Face screaming in fear",
     tags: ["face", "scared"],
   },
   // emoji-allow: user-content
   ['\u{1F44D}']: {
-    file: "Thumbs up/Default/Color/thumbs_up_color_default.svg",
+    file: "1f44d.svg",
     label: "Thumbs up",
     tags: ["gesture", "like", "approve", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F44E}']: {
-    file: "Thumbs down/Default/Color/thumbs_down_color_default.svg",
+    file: "1f44e.svg",
     label: "Thumbs down",
     tags: ["gesture", "dislike"],
   },
   // emoji-allow: user-content
   ['\u{1F44F}']: {
-    file: "Clapping hands/Default/Color/clapping_hands_color_default.svg",
+    file: "1f44f.svg",
     label: "Clapping hands",
     tags: ["gesture", "applause", "clap"],
   },
   // emoji-allow: user-content
   ['\u{1F64C}']: {
-    file: "Raising hands/Default/Color/raising_hands_color_default.svg",
+    file: "1f64c.svg",
     label: "Raising hands",
     tags: ["gesture", "celebrate"],
   },
   // emoji-allow: user-content
   ['\u{1F450}']: {
-    file: "Open hands/Default/Color/open_hands_color_default.svg",
+    file: "1f450.svg",
     label: "Open hands",
     tags: ["gesture", "hands"],
   },
   // emoji-allow: user-content
   ['\u{1F932}']: {
-    file: "Palms up together/Default/Color/palms_up_together_color_default.svg",
+    file: "1f932.svg",
     label: "Palms up together",
     tags: ["gesture", "hands", "ask"],
   },
   // emoji-allow: user-content
   ['\u{1F64F}']: {
-    file: "Folded hands/Default/Color/folded_hands_color_default.svg",
+    file: "1f64f.svg",
     label: "Folded hands",
     tags: ["gesture", "pray", "thanks", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F91D}']: {
-    file: "Handshake/Color/handshake_color.svg",
+    file: "1f91d.svg",
     label: "Handshake",
     tags: ["gesture", "agreement"],
   },
   // emoji-allow: user-content
   ['\u{1F4AA}']: {
-    file: "Flexed biceps/Default/Color/flexed_biceps_color_default.svg",
+    file: "1f4aa.svg",
     label: "Flexed biceps",
     tags: ["gesture", "strong"],
   },
   // emoji-allow: user-content
   ['\u{1F44B}']: {
-    file: "Waving hand/Default/Color/waving_hand_color_default.svg",
+    file: "1f44b.svg",
     label: "Waving hand",
     tags: ["gesture", "wave", "hello"],
   },
   // emoji-allow: user-content
   ['\u{270B}']: {
-    file: "Raised hand/Default/Color/raised_hand_color_default.svg",
+    file: "270b.svg",
     label: "Raised hand",
     tags: ["gesture", "stop"],
   },
   // emoji-allow: user-content
   ['\u{270C}\u{FE0F}']: {
-    file: "Victory hand/Default/Color/victory_hand_color_default.svg",
+    file: "270c_fe0f.svg",
     label: "Victory hand",
     tags: ["gesture", "peace"],
   },
   // emoji-allow: user-content
   ['\u{1F91E}']: {
-    file: "Crossed fingers/Default/Color/crossed_fingers_color_default.svg",
+    file: "1f91e.svg",
     label: "Crossed fingers",
     tags: ["gesture", "luck"],
   },
   // emoji-allow: user-content
   ['\u{1F91F}']: {
-    file: "Love-you gesture/Default/Color/love-you_gesture_color_default.svg",
+    file: "1f91f.svg",
     label: "Love-you gesture",
     tags: ["gesture", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F918}']: {
-    file: "Sign of the horns/Default/Color/sign_of_the_horns_color_default.svg",
+    file: "1f918.svg",
     label: "Sign of the horns",
     tags: ["gesture", "rock"],
   },
   // emoji-allow: user-content
   ['\u{1F919}']: {
-    file: "Call me hand/Default/Color/call_me_hand_color_default.svg",
+    file: "1f919.svg",
     label: "Call me hand",
     tags: ["gesture", "call"],
   },
   // emoji-allow: user-content
   ['\u{1F448}']: {
-    file: "Backhand index pointing left/Default/Color/backhand_index_pointing_left_color_default.svg",
+    file: "1f448.svg",
     label: "Backhand index pointing left",
     tags: ["gesture", "point"],
   },
   // emoji-allow: user-content
   ['\u{1F449}']: {
-    file: "Backhand index pointing right/Default/Color/backhand_index_pointing_right_color_default.svg",
+    file: "1f449.svg",
     label: "Backhand index pointing right",
     tags: ["gesture", "point"],
   },
   // emoji-allow: user-content
   ['\u{1F446}']: {
-    file: "Backhand index pointing up/Default/Color/backhand_index_pointing_up_color_default.svg",
+    file: "1f446.svg",
     label: "Backhand index pointing up",
     tags: ["gesture", "point"],
   },
   // emoji-allow: user-content
   ['\u{1F447}']: {
-    file: "Backhand index pointing down/Default/Color/backhand_index_pointing_down_color_default.svg",
+    file: "1f447.svg",
     label: "Backhand index pointing down",
     tags: ["gesture", "point"],
   },
   // emoji-allow: user-content
   ['\u{261D}\u{FE0F}']: {
-    file: "Index pointing up/Default/Color/index_pointing_up_color_default.svg",
+    file: "261d_fe0f.svg",
     label: "Index pointing up",
     tags: ["gesture", "point"],
   },
   // emoji-allow: user-content
   ['\u{1F590}\u{FE0F}']: {
-    file: "Hand with fingers splayed/Default/Color/hand_with_fingers_splayed_color_default.svg",
+    file: "1f590_fe0f.svg",
     label: "Hand with fingers splayed",
     tags: ["gesture", "hand"],
   },
   // emoji-allow: user-content
   ['\u{1F91A}']: {
-    file: "Raised back of hand/Default/Color/raised_back_of_hand_color_default.svg",
+    file: "1f91a.svg",
     label: "Raised back of hand",
     tags: ["gesture", "hand"],
   },
   // emoji-allow: user-content
   ['\u{1F44A}']: {
-    file: "Oncoming fist/Default/Color/oncoming_fist_color_default.svg",
+    file: "1f44a.svg",
     label: "Oncoming fist",
     tags: ["gesture", "fist", "punch"],
   },
   // emoji-allow: user-content
   ['\u{270A}']: {
-    file: "Raised fist/Default/Color/raised_fist_color_default.svg",
+    file: "270a.svg",
     label: "Raised fist",
     tags: ["gesture", "fist"],
   },
   // emoji-allow: user-content
   ['\u{1F91B}']: {
-    file: "Left-facing fist/Default/Color/left-facing_fist_color_default.svg",
+    file: "1f91b.svg",
     label: "Left-facing fist",
     tags: ["gesture", "fist"],
   },
   // emoji-allow: user-content
   ['\u{1F91C}']: {
-    file: "Right-facing fist/Default/Color/right-facing_fist_color_default.svg",
+    file: "1f91c.svg",
     label: "Right-facing fist",
     tags: ["gesture", "fist"],
   },
   // emoji-allow: user-content
   ['\u{1F90F}']: {
-    file: "Pinching hand/Default/Color/pinching_hand_color_default.svg",
+    file: "1f90f.svg",
     label: "Pinching hand",
     tags: ["gesture", "hand", "small"],
   },
   // emoji-allow: user-content
   ['\u{2764}\u{FE0F}']: {
-    file: "Red heart/Color/red_heart_color.svg",
+    file: "2764_fe0f.svg",
     label: "Red heart",
     tags: ["heart", "love", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F9E1}']: {
-    file: "Orange heart/Color/orange_heart_color.svg",
+    file: "1f9e1.svg",
     label: "Orange heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F49B}']: {
-    file: "Yellow heart/Color/yellow_heart_color.svg",
+    file: "1f49b.svg",
     label: "Yellow heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F49A}']: {
-    file: "Green heart/Color/green_heart_color.svg",
+    file: "1f49a.svg",
     label: "Green heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F499}']: {
-    file: "Blue heart/Color/blue_heart_color.svg",
+    file: "1f499.svg",
     label: "Blue heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F49C}']: {
-    file: "Purple heart/Color/purple_heart_color.svg",
+    file: "1f49c.svg",
     label: "Purple heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F5A4}']: {
-    file: "Black heart/Color/black_heart_color.svg",
+    file: "1f5a4.svg",
     label: "Black heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F90D}']: {
-    file: "White heart/Color/white_heart_color.svg",
+    file: "1f90d.svg",
     label: "White heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F90E}']: {
-    file: "Brown heart/Color/brown_heart_color.svg",
+    file: "1f90e.svg",
     label: "Brown heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1FA77}']: {
-    file: "Pink heart/Color/pink_heart_color.svg",
+    file: "1fa77.svg",
     label: "Pink heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1FA75}']: {
-    file: "Light blue heart/Color/light_blue_heart_color.svg",
+    file: "1fa75.svg",
     label: "Light blue heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1FA76}']: {
-    file: "Grey heart/Color/grey_heart_color.svg",
+    file: "1fa76.svg",
     label: "Grey heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F494}']: {
-    file: "Broken heart/Color/broken_heart_color.svg",
+    file: "1f494.svg",
     label: "Broken heart",
     tags: ["heart", "sad"],
   },
   // emoji-allow: user-content
   ['\u{1F495}']: {
-    file: "Two hearts/Color/two_hearts_color.svg",
+    file: "1f495.svg",
     label: "Two hearts",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F49E}']: {
-    file: "Revolving hearts/Color/revolving_hearts_color.svg",
+    file: "1f49e.svg",
     label: "Revolving hearts",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F493}']: {
-    file: "Beating heart/Color/beating_heart_color.svg",
+    file: "1f493.svg",
     label: "Beating heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F497}']: {
-    file: "Growing heart/Color/growing_heart_color.svg",
+    file: "1f497.svg",
     label: "Growing heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F496}']: {
-    file: "Sparkling heart/Color/sparkling_heart_color.svg",
+    file: "1f496.svg",
     label: "Sparkling heart",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F498}']: {
-    file: "Heart with arrow/Color/heart_with_arrow_color.svg",
+    file: "1f498.svg",
     label: "Heart with arrow",
     tags: ["heart", "love"],
   },
   // emoji-allow: user-content
   ['\u{1F49D}']: {
-    file: "Heart with ribbon/Color/heart_with_ribbon_color.svg",
+    file: "1f49d.svg",
     label: "Heart with ribbon",
     tags: ["heart", "gift"],
   },
   // emoji-allow: user-content
   ['\u{1F49F}']: {
-    file: "Heart decoration/Color/heart_decoration_color.svg",
+    file: "1f49f.svg",
     label: "Heart decoration",
     tags: ["heart", "symbol"],
   },
   // emoji-allow: user-content
   ['\u{2764}\u{FE0F}\u{200D}\u{1F525}']: {
-    file: "Heart on fire/Color/heart_on_fire_color.svg",
+    file: "2764_fe0f_200d_1f525.svg",
     label: "Heart on fire",
     tags: ["heart", "love", "fire"],
   },
   // emoji-allow: user-content
   ['\u{1F4AF}']: {
-    file: "Hundred points/Color/hundred_points_color.svg",
+    file: "1f4af.svg",
     label: "Hundred points",
     tags: ["100", "score", "perfect", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F440}']: {
-    file: "Eyes/Color/eyes_color.svg",
+    file: "1f440.svg",
     label: "Eyes",
     tags: ["eyes", "look", "watch", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F389}']: {
-    file: "Party popper/Color/party_popper_color.svg",
+    file: "1f389.svg",
     label: "Party popper",
     tags: ["party", "celebration"],
   },
   // emoji-allow: user-content
   ['\u{1F38A}']: {
-    file: "Confetti ball/Color/confetti_ball_color.svg",
+    file: "1f38a.svg",
     label: "Confetti ball",
     tags: ["party", "celebration"],
   },
   // emoji-allow: user-content
   ['\u{2728}']: {
-    file: "Sparkles/Color/sparkles_color.svg",
+    file: "2728.svg",
     label: "Sparkles",
     tags: ["sparkle", "magic", "star"],
   },
   // emoji-allow: user-content
   ['\u{2B50}']: {
-    file: "Star/Color/star_color.svg",
+    file: "2b50.svg",
     label: "Star",
     tags: ["star", "favorite"],
   },
   // emoji-allow: user-content
   ['\u{1F31F}']: {
-    file: "Glowing star/Color/glowing_star_color.svg",
+    file: "1f31f.svg",
     label: "Glowing star",
     tags: ["star", "sparkle"],
   },
   // emoji-allow: user-content
   ['\u{1F525}']: {
-    file: "Fire/Color/fire_color.svg",
+    file: "1f525.svg",
     label: "Fire",
     tags: ["fire", "hot", "reaction"],
   },
   // emoji-allow: user-content
   ['\u{1F4A5}']: {
-    file: "Collision/Color/collision_color.svg",
+    file: "1f4a5.svg",
     label: "Collision",
     tags: ["impact", "boom"],
   },
   // emoji-allow: user-content
   ['\u{2705}']: {
-    file: "Check mark button/Color/check_mark_button_color.svg",
+    file: "2705.svg",
     label: "Check mark button",
     tags: ["check", "done", "yes"],
   },
   // emoji-allow: user-content
   ['\u{274C}']: {
-    file: "Cross mark/Color/cross_mark_color.svg",
+    file: "274c.svg",
     label: "Cross mark",
     tags: ["no", "wrong"],
   },
   // emoji-allow: user-content
   ['\u{26A0}\u{FE0F}']: {
-    file: "Warning/Color/warning_color.svg",
+    file: "26a0_fe0f.svg",
     label: "Warning",
     tags: ["warning", "alert"],
   },
   // emoji-allow: user-content
   ['\u{1F4AC}']: {
-    file: "Speech balloon/Color/speech_balloon_color.svg",
+    file: "1f4ac.svg",
     label: "Speech balloon",
     tags: ["chat", "message"],
   },
   // emoji-allow: user-content
   ['\u{1F381}']: {
-    file: "Wrapped gift/Color/wrapped_gift_color.svg",
+    file: "1f381.svg",
     label: "Wrapped gift",
     tags: ["gift", "present"],
   },
   // emoji-allow: user-content
   ['\u{1F388}']: {
-    file: "Balloon/Color/balloon_color.svg",
+    file: "1f388.svg",
     label: "Balloon",
     tags: ["party", "celebrate"],
   },
   // emoji-allow: user-content
   ['\u{1F4DA}']: {
-    file: "Books/Color/books_color.svg",
+    file: "1f4da.svg",
     label: "Books",
     tags: ["book", "study", "learning"],
   },
   // emoji-allow: user-content
   ['\u{1F4D6}']: {
-    file: "Open book/Color/open_book_color.svg",
+    file: "1f4d6.svg",
     label: "Open book",
     tags: ["book", "study"],
   },
   // emoji-allow: user-content
   ['\u{1F4D5}']: {
-    file: "Closed book/Color/closed_book_color.svg",
+    file: "1f4d5.svg",
     label: "Closed book",
     tags: ["book", "study"],
   },
   // emoji-allow: user-content
   ['\u{1F4A1}']: {
-    file: "Light bulb/Color/light_bulb_color.svg",
+    file: "1f4a1.svg",
     label: "Light bulb",
     tags: ["idea", "bright"],
   },
   // emoji-allow: user-content
   ['\u{1F514}']: {
-    file: "Bell/Color/bell_color.svg",
+    file: "1f514.svg",
     label: "Bell",
     tags: ["notification", "bell"],
   },
   // emoji-allow: user-content
   ['\u{2615}']: {
-    file: "Hot beverage/Color/hot_beverage_color.svg",
+    file: "2615.svg",
     label: "Hot beverage",
     tags: ["coffee", "drink"],
   },
   // emoji-allow: user-content
   ['\u{1F680}']: {
-    file: "Rocket/Color/rocket_color.svg",
+    file: "1f680.svg",
     label: "Rocket",
     tags: ["space", "launch"],
   },
 };
 
-const emojiAssets = import.meta.glob('../assets/emoji/**/*.svg', { eager: true, query: '?url&no-inline', import: 'default' }) as Record<string, string>;
+const emojiAssets = import.meta.glob('../assets/emoji/*.svg', { eager: true, query: '?url&no-inline', import: 'default' }) as Record<string, string>;
 
 export const EMOJI_URL_BY_KEY: Record<string, string> = Object.fromEntries(
   Object.entries(EMOJI_MANIFEST).flatMap(([key, item]) => {

@@ -1614,6 +1614,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
           </a>
         </div>
         <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
+        <p className="px-3 text-center text-[13px] leading-relaxed text-ink-2">Animated Noto Emoji by Google, <a className="font-medium text-brand underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p>
       </div>
     );
   }

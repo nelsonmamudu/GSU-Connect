@@ -188,7 +188,7 @@ import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { isReactionEmoji, normaliseReactions, SignedChatImage } from './chats/chatMedia';
-import { FluentEmojiImage } from './chats/FluentEmojiImage';
+import { NotoEmoji } from './chats/NotoEmoji';
 import { CallsSheet } from './chats/CallsSheet';
 import { GroupInfoDrawer } from './chats/GroupInfoDrawer';
 import { LiveRadarModal } from './chats/LiveRadarModal';
@@ -368,6 +368,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const [typingNowMs, setTypingNowMs] = useState(() => Date.now());
   const [expandedReceiptMsgId, setExpandedReceiptMsgId] = useState<string | null>(null);
   const [actionSheetMsgId, setActionSheetMsgId] = useState<string | null>(null);
+  const [reactionPulse, setReactionPulse] = useState<{ msgId: string; emoji: string; token: number } | null>(null);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [messagesError, setMessagesError] = useState<string | null>(null);
   const [roomReloadKey, setRoomReloadKey] = useState(0);
@@ -1664,9 +1665,16 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
-  const handleToggleReaction = (msgId: string, emoji: string) => {
+  const handleToggleReaction = (msgId: string, emoji: string, animate = false) => {
     if (!activeChat || isDmBlocked) return;
     setActionSheetMsgId(null);
+    if (animate) {
+      const token = Date.now();
+      setReactionPulse({ msgId, emoji, token });
+      window.setTimeout(() => {
+        setReactionPulse((current) => (current && current.token === token ? null : current));
+      }, 5000);
+    }
     toggleMessageReaction(activeChat.id, msgId, currentUser.uid, emoji).catch((err) => {
       console.error('Failed toggling reaction:', err);
     });
@@ -4547,7 +4555,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                             if ((event.target as HTMLElement).closest('button, a, input, textarea')) return;
                             if (!isMsgPending && !isDmBlocked && !isDeleted) {
                               haptic('light');
-                              handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji);
+                              handleToggleReaction(msg.id, MESSAGE_REACTIONS[0].emoji, true);
                             }
                           }}
                           className={`gx-message-bubble relative max-w-full select-text rounded-[22px] px-3.5 pb-1.5 pt-2 text-[16px] leading-[1.3] ${
@@ -5127,7 +5135,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                               type="button"
                               disabled={isMsgPending || isDmBlocked}
                               onClick={() =>
-                                handleToggleReaction(msg.id, group.emoji)
+                                handleToggleReaction(msg.id, group.emoji, !group.reactedByMe)
                               }
                               title={`${group.users.join(', ')}`}
                               aria-label={`${group.count} reaction${group.count === 1 ? '' : 's'} by ${group.users.join(', ')}`}
@@ -5141,7 +5149,18 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     : 'bg-surface text-ink ring-line'
                                 }`}
                               >
-                                <FluentEmojiImage emoji={group.emoji} className="h-5 w-5 shrink-0 object-contain" />
+                                <NotoEmoji
+                                  emoji={group.emoji}
+                                  mode="once"
+                                  playKey={
+                                    reactionPulse &&
+                                    reactionPulse.msgId === msg.id &&
+                                    reactionPulse.emoji === group.emoji
+                                      ? reactionPulse.token
+                                      : undefined
+                                  }
+                                  className="h-5 w-5"
+                                />
                                 {group.count > 1 && (
                                   <span className="text-[12px] font-semibold tabular-nums">
                                     {group.count}
@@ -5753,7 +5772,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         onStartEdit={startEditMessage}
         onReport={setReportingMessage}
         onRequestDelete={setConfirmDeleteMsg}
-        onToggleReaction={handleToggleReaction}
+        onToggleReaction={(msgId, emoji) => handleToggleReaction(msgId, emoji, true)}
       />
 
       <MessageInfoSheet

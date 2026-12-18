@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { haptic } from '../../lib/haptics';
 import { EMOJI_MANIFEST, EMOJI_URL_BY_KEY } from '../../lib/emojiManifest';
 import { GlassSheet } from '../ui/Glass';
+import { NotoEmoji } from './NotoEmoji';
 
 interface EmojiPickerSheetProps {
   open: boolean;
@@ -10,7 +11,7 @@ interface EmojiPickerSheetProps {
   onSelect: (emoji: string) => void;
 }
 
-/** Curated, accessible emoji grid. The manifest and SVG URL map live in this lazy chunk. */
+/** Curated, accessible emoji grid. The manifest, first frames and lazy animation live in this chunk. */
 const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSelect }) => {
   const [query, setQuery] = useState('');
   const entries = useMemo(() => {
@@ -52,7 +53,13 @@ const EmojiPickerSheet: React.FC<EmojiPickerSheetProps> = ({ open, onClose, onSe
             }}
             className="gx-press grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
           >
-            <img src={EMOJI_URL_BY_KEY[emoji]} alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
+            <NotoEmoji
+              emoji={emoji}
+              staticSrc={EMOJI_URL_BY_KEY[emoji]}
+              mode="loop"
+              active={open}
+              className="h-8 w-8"
+            />
           </button>
         ))}
         {entries.length === 0 && <p className="col-span-5 py-8 text-center text-[14px] text-ink-2">No reactions found.</p>}
