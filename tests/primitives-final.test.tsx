@@ -49,7 +49,7 @@ test('Button: Final capsule sizes (50/44/44 real boxes), tint bevel, busy keeps 
   assert.match(busy, /aria-disabled="true"/);
   assert.doesNotMatch(busy, / disabled=""| disabled>/, 'busy stays focusable');
   assert.match(busy, /col-start-1 row-start-1 inline-flex items-center justify-center gap-2 invisible/);
-  assert.match(busy, /animate-spin/);
+  assert.match(busy, /gx-spin/, 'spinner uses the app motion primitive');
 
   const dangerSolid = read('src/components/ui/Button.tsx');
   assert.match(dangerSolid, /bg-\[#d92d20\]/);
@@ -79,7 +79,8 @@ test('Segmented & sheet: Original A 12px track, 10px thumb, full-width centred g
   const glass = read('src/components/ui/Glass.tsx');
   const segMarkup = glass.match(/className=\{`gx-seg relative \$\{className\}`\}/);
   assert.ok(segMarkup, 'segmented track must not carry a blurred glass class');
-  assert.match(glass, /left var\(--gx-d-sheet\) var\(--gx-ease\)/);
+  assert.match(glass, /transform 430ms var\(--out\)/);
+  assert.match(glass, /transform 560ms var\(--spring\)/);
   assert.match(glass, /state\.travelled > 110/);
   assert.doesNotMatch(glass, /state\.travelled > 170/);
 
@@ -95,9 +96,9 @@ test('Segmented & sheet: Original A 12px track, 10px thumb, full-width centred g
   const seg = css.match(/\.gx-seg\s*\{[^}]*\}/)?.[0] ?? '';
   assert.match(seg, /border-radius:\s*12px/);
   assert.match(css.match(/\.gx-seg::before\s*\{[^}]*\}/)?.[0] ?? '', /background:\s*var\(--fill\)/);
-  const thumb = css.match(/\.gx-seg-thumb\s*\{[^}]*\}/)?.[0] ?? '';
+  const thumb = css.match(/(?:^|\n)\.gx-seg-thumb\s*\{[^}]*\}/)?.[0] ?? '';
   assert.match(thumb, /border-radius:\s*10px/);
-  assert.match(css, /html\.dark \.gx-seg-thumb\s*\{[^}]*background:\s*#3a413e/);
+  assert.match(css, /html\.dark \.gx-seg-thumb > span\s*\{[^}]*background:\s*#3a413e/);
   const sheet = css.match(/\.glass-sheet,\s*\n\.gx-sheet\s*\{[^}]*\}/)?.[0] ?? '';
   assert.match(sheet, /border-radius:\s*38px/);
 });
@@ -135,7 +136,8 @@ test('Data states: layout-matched shimmer skeletons, 76px empty tile, floating o
   assert.match(skel, /aria-busy="true"/);
   assert.match(skel, /gx-skel/);
   assert.doesNotMatch(skel, /animate-pulse/);
-  assert.match(read('src/index.css'), /@keyframes gx-shimmer/);
+  assert.match(read('src/index.css'), /@keyframes shimmer/);
+  assert.match(read('src/index.css'), /\.gx-skel\s*\{/);
 
   const empty = renderToStaticMarkup(
     <EmptyState icon={Bell} title="All caught up" body="Nothing needs your review.">

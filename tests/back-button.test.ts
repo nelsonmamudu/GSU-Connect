@@ -372,8 +372,8 @@ test('Help policy sheets open without pushing #hash entries that pop the shell s
   const { readFileSync } = await import('node:fs');
   const settings = readFileSync('src/components/SettingsView.tsx', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
-  assert.match(settings, /dataSheet="terms"/);
-  assert.match(settings, /dataSheet="privacy"/);
+  assert.match(settings, /data-sheet="terms"/);
+  assert.match(settings, /data-sheet="privacy"/);
   assert.doesNotMatch(settings, /location\.hash\s*=\s*['"`]sheet-/);
   assert.match(app, /window\.location\.hash === '#sheet-terms' \|\| window\.location\.hash === '#sheet-privacy'/);
 });
