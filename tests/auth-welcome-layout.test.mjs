@@ -38,8 +38,8 @@ test('Welcome hero uses the 340px glass-card canvas without prototype sample dat
 test('Welcome leads with the new campus copy and pushes to real sign-in and sign-up screens', () => {
   const auth = read('src/components/AuthScreen.tsx');
   const welcome = auth.slice(auth.indexOf("{mode === 'welcome' ? ("), auth.indexOf(') : signupComplete ? ('));
-  assert.match(welcome, /Your campus\./);
-  assert.match(welcome, /Your people\./);
+  assert.match(welcome, /Campus life,/);
+  assert.match(welcome, /connected\./);
   assert.match(welcome, /Independent and student-built/);
   assert.match(welcome, /onClick=\{\(\) => switchMode\('signup'\)\}[\s\S]*?Create account/);
   assert.match(welcome, /onClick=\{\(\) => switchMode\('login'\)\}[\s\S]*?Sign in/);
