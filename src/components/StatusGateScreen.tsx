@@ -1,27 +1,14 @@
 import {useTurnstile} from './Turnstile';
 import {updateRecoveryEmail} from '../services/authService';
 import {friendlyEntryError} from '../utils/entryErrors';
-import {StaffPathPicker,StaffProofAction,staffPaths,type StaffPath} from './StaffVerification';
-import {noFileMessage, prepareReviewProof} from '../utils/prepareReviewProof';
-import {studentProof,staffProof,proofFileName} from '../utils/proof';
+import {prepareReviewProof} from '../utils/prepareReviewProof';
+import {proofFileName, proofTypes} from '../utils/proof';
 import {takeEntryIssue} from '../services/entryFeedback';
-import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '../lib/constants';
 import { mapProfileRowToAppUser } from '../services/supabaseService';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  Hourglass,
-  IdCard,
-  Lock,
-  Pencil,
-  ShieldAlert,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { Check, Hourglass, Lock, Mail, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
-  getSignedIdCardUrl,
   signOutUser,
   updateUserLastSeen,
   uploadIdCardFile,
@@ -36,14 +23,6 @@ import {
   levelsForDuration,
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
-import { ProofDropzone } from './ProofDropzone';
-import { Alert } from './ui/Alert';
-import { Badge } from './ui/Badge';
-import { Button } from './ui/Button';
-import { Field } from './ui/Field';
-import { Input } from './ui/Input';
-import { SheetPicker } from './ui/SheetPicker';
-import { focusRing } from './ui/styles';
 import { haptic } from '../lib/haptics';
 import { useDisplayPrefs } from '../lib/displayPrefs';
 import { trackFunnel } from '../services/funnel';
@@ -54,7 +33,7 @@ interface StatusGateScreenProps {
   user: AppUser;
   authUser: SupabaseAuthUser | null;
   departments: DepartmentItem[];
-  onChecked:(profile:AppUser)=>void;
+  onChecked: (profile: AppUser) => void;
 }
 
 function toTitleCase(name: string): string {
@@ -66,76 +45,52 @@ function toTitleCase(name: string): string {
     .join(' ');
 }
 
-function TimelineRow({
-  done,
-  current,
-  label,
-  hint,
-}: {
-  done: boolean;
-  current?: boolean;
-  label: string;
-  hint?: string;
-}) {
-  const state = done ? 'done' : current ? 'current' : 'upcoming';
-  return (
-    <li className="gx-tline" aria-current={current ? 'step' : undefined}>
-      <span aria-hidden="true" className="gx-tline-dot" data-state={state}>
-        {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p
-          className={`text-[16px] font-semibold leading-snug ${
-            state === 'upcoming' ? 'text-ink-2' : 'text-ink'
-          }`}
-        >
-          {label}
-        </p>
-        {hint && <p className="mt-0.5 text-[14px] leading-snug text-ink-2">{hint}</p>}
-      </div>
-    </li>
-  );
+function compactLevel(level: string, isAlumni?: boolean): string {
+  if (isAlumni) return 'Alumni';
+  const v = (level || '').trim();
+  if (!v || v.toLowerCase() === 'staff') return 'Staff';
+  if (/^\d{3}$/.test(v)) return `${v}L`;
+  return formatLevelLabel(level, isAlumni);
 }
 
 const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
   user,
   authUser,
-  departments, onChecked,
+  departments,
+  onChecked,
 }) => {
   useDisplayPrefs();
-  // Arriving from a scrolled signup/auth screen must always land at the top of
-  // the status card, never halfway down the page.
   const heroHeadingRef = useRef<HTMLHeadingElement>(null);
+  const signOutAlertRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     window.scrollTo(0, 0);
     document.querySelector('.app-shell')?.scrollTo?.({ top: 0, left: 0 });
     heroHeadingRef.current?.focus({ preventScroll: true });
   }, [user.uid, user.status]);
+
   const [uploadingIdCard, setUploadingIdCard] = useState(false);
-  const [staffPath,setStaffPath]=useState<StaffPath>(()=>{const hint=authUser?.user_metadata?.staff_proof_route;return location.hash.startsWith('#staff-confirm=')?'email':Object.hasOwn(staffPaths,hint)?hint:'email';});
-  useEffect(()=>{const route=()=>{if(location.hash.startsWith('#staff-confirm='))setStaffPath('email')};window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[]);
-  const [method,setMethod]=useState(''),[vouchState,setVouchState]=useState('');
-  const [hasIdCard, setHasIdCard] = useState<boolean | null>(null);
-  const [choosingReplacement, setChoosingReplacement] = useState(false);
-  const [resubmitted, setResubmitted] = useState(false);
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'info' | 'error'; text: string } | null>(null);
   const [uploadStep, setUploadStep] = useState('');
+  const [hasIdCard, setHasIdCard] = useState<boolean | null>(null);
+  const [resubmitted, setResubmitted] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [compressionNote, setCompressionNote] = useState('');
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
-  const [proofPreviewLoading, setProofPreviewLoading] = useState(false);
-  const backSignOutInFlight = useRef(false);
-
   const [checkMessage, setCheckMessage] = useState('');
   const [checking, setChecking] = useState(false);
   const checkSeq = useRef(0);
+  const backSignOutInFlight = useRef(false);
+  const [signOutConfirm, setSignOutConfirm] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
   useEffect(() => () => { checkSeq.current += 1; }, []);
   const lastStatus = useRef(user.status);
   useEffect(() => {
     trackFunnel('status_gate_view', { status: user.status, hasIdCard });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.uid]);
+
   const check = React.useCallback(
     async (manual = false) => {
       const seq = ++checkSeq.current;
@@ -155,7 +110,8 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
         onChecked(profile);
         setResubmitted(false);
         if (!profile.idCardPath) setUploadedFileName(null);
-        const ready=Boolean(data.proof_method || profile.idCardPath);setMethod(data.proof_method || '');setVouchState(data.vouch_state||'');setHasIdCard(ready);
+        const ready = Boolean(data.proof_method || profile.idCardPath);
+        setHasIdCard(ready);
         setCheckMessage(
           manual
             ? profile.status === 'pending'
@@ -176,6 +132,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     },
     [user.uid, onChecked],
   );
+
   useEffect(() => {
     const onIssue = () => {
       const text = takeEntryIssue(user.uid);
@@ -211,33 +168,30 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [user.uid, check]);
-  // Displayed department & level (updated optimistically on save since profiles isn't realtime)
+
   const [displayDepartment, setDisplayDepartment] = useState(user.department);
   const [displayLevel, setDisplayLevel] = useState<AcademicLevel>(user.level);
-
-  // Pending student "Edit details" inline form state
-  const [editingDetails, setEditingDetails] = useState(false);
-  const [editDepartment, setEditDepartment] = useState(user.department);
-  const [editLevel, setEditLevel] = useState<AcademicLevel | ''>(
-    user.level === 'Staff' ? '' : user.level
-  );
-  const [savingDetails, setSavingDetails] = useState(false);
-  const [detailsError, setDetailsError] = useState<string | null>(null);
-
-  // Recovery email state (read from account_recovery table)
-  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
-  const [loadingRecovery, setLoadingRecovery] = useState(true);
-  const [editingRecovery, setEditingRecovery] = useState(false);
-  const [recoveryInput, setRecoveryInput] = useState('');
-  const recoveryCheck = useTurnstile('recovery');
-  const [recoveryPassword, setRecoveryPassword] = useState('');
-  const [savingRecovery, setSavingRecovery] = useState(false);
-  const [recoveryError, setRecoveryError] = useState<string | null>(null);
-
   useEffect(() => {
     setDisplayDepartment(user.department);
     setDisplayLevel(user.level);
   }, [user.department, user.level]);
+
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editDepartment, setEditDepartment] = useState(user.department);
+  const [editLevel, setEditLevel] = useState<AcademicLevel | ''>(
+    user.level === 'Staff' ? '' : user.level,
+  );
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+
+  const [recoveryEmail, setRecoveryEmail] = useState<string | null>(null);
+  const [loadingRecovery, setLoadingRecovery] = useState(true);
+  const [editingRecovery, setEditingRecovery] = useState(false);
+  const [recoveryInput, setRecoveryInput] = useState('');
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const recoveryCheck = useTurnstile('recovery');
+  const [savingRecovery, setSavingRecovery] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -248,7 +202,7 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     setLoadingRecovery(true);
     supabase
       .from('account_recovery')
-      .select('email').eq('user_id',authUser.id)
+      .select('email').eq('user_id', authUser.id)
       .limit(1)
       .maybeSingle()
       .then(
@@ -267,67 +221,44 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
           if (!active) return;
           setRecoveryEmail('');
           setLoadingRecovery(false);
-        }
+        },
       );
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [authUser]);
-
-  // Signed, short-lived preview of the attached proof (owner-only via RLS).
-  useEffect(() => {
-    let active = true;
-    if (!user.idCardPath) {
-      setProofPreviewUrl(null);
-      setProofPreviewLoading(false);
-      return;
-    }
-    const load = async () => {
-      setProofPreviewLoading(true);
-      try {
-        const url = await getSignedIdCardUrl(user.idCardPath!);
-        if (active) setProofPreviewUrl(url);
-      } catch {
-        if (active) setProofPreviewUrl(null);
-      } finally {
-        if (active) setProofPreviewLoading(false);
-      }
-    };
-    void load();
-    // Signed URLs are short-lived; refresh so the preview doesn't break.
-    const timer = window.setInterval(() => {
-      if (active) void load();
-    }, 90_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [user.idCardPath]);
 
   const isSuspended = user.status === 'suspended';
   const isRejected = user.status === 'rejected';
   const isPending = user.status === 'pending';
+  const isLecturerRequest = user.accountType === 'staff' || user.requestedRole === 'lecturer';
   const canEditStudentDetails = (isPending || isRejected) && user.accountType === 'student';
-  const isLecturerRequest =
-    user.accountType === 'staff' || user.requestedRole === 'lecturer';
 
   const selectedDuration =
     departments.find((d) => d.name.toLowerCase() === editDepartment.trim().toLowerCase())
       ?.durationYears ?? 4;
-  const availableLevels:AcademicLevel[] = [...levelsForDuration(selectedDuration),graduationLevelLabel()];
-
+  const availableLevels: AcademicLevel[] = [
+    ...(isLecturerRequest ? (['Staff'] as AcademicLevel[]) : []),
+    ...levelsForDuration(selectedDuration),
+    graduationLevelLabel(),
+  ];
   useEffect(() => {
-    if (editingDetails && editLevel && !availableLevels.includes(editLevel)) {
-      setEditLevel('');
-    }
+    if (editingDetails && editLevel && !availableLevels.includes(editLevel)) setEditLevel('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editDepartment, editingDetails]);
 
   const handleOpenEditDetails = () => {
     setEditDepartment(displayDepartment);
-    setEditLevel(displayLevel === 'Staff' ? '' : displayLevel);
+    setEditLevel(displayLevel === 'Staff' ? (isLecturerRequest ? 'Staff' : '') : displayLevel);
     setDetailsError(null);
+    setFeedback(null);
     setEditingDetails(true);
+  };
+
+  const submitAttached = async () => {
+    setUploadStep('Submitting…');
+    const { error } = await supabase.rpc('resubmit_signup');
+    if (error) throw error;
+    setResubmitted(true);
+    setSubmitFailed(false);
   };
 
   const handleSaveDetails = async (e: React.FormEvent) => {
@@ -338,33 +269,36 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       setDetailsError('Please select your department.');
       return;
     }
-    if (!editLevel || !availableLevels.includes(editLevel)) {
+    if (!editLevel) {
       setDetailsError('Please select your level.');
       return;
     }
-
     setSavingDetails(true);
     setDetailsError(null);
     setFeedback(null);
     try {
-      const { error } = await supabase.rpc('update_own_pending_details', {
-        p_department: cleanDept,
-        p_level: editLevel,
-      });
-      if (error) {
-        throw new Error(error.message);
+      if (editLevel !== 'Staff' || user.accountType !== 'staff') {
+        const { error } = await supabase.rpc('update_own_pending_details', {
+          p_department: cleanDept,
+          p_level: editLevel,
+        });
+        if (error) throw new Error(error.message);
       }
       setDisplayDepartment(cleanDept);
       setDisplayLevel(editLevel as AcademicLevel);
+      if (isRejected) {
+        await submitAttached();
+        setFeedback({ type: 'info', text: 'Resubmitted — your request is back in the review queue.' });
+        await check();
+      } else {
+        setFeedback({ type: 'info', text: 'Details updated. Your reviewer will see the corrected information.' });
+      }
       setEditingDetails(false);
-      setFeedback({
-        type: 'info',
-        text: 'Details updated. Your reviewer will see the corrected information.',
-      });
     } catch (err) {
       setDetailsError(friendlyEntryError(err, 'Failed to update details.'));
     } finally {
       setSavingDetails(false);
+      setUploadStep('');
     }
   };
 
@@ -383,17 +317,14 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
       setRecoveryError('Please enter a valid email address.');
       return;
     }
-
     setSavingRecovery(true);
     setRecoveryError(null);
     try {
       await updateRecoveryEmail(clean, recoveryPassword, await recoveryCheck.consume());
       setRecoveryEmail(clean);
-      setEditingRecovery(false); setRecoveryPassword('');
-      setFeedback({
-        type: 'info',
-        text: 'Recovery email updated.',
-      });
+      setEditingRecovery(false);
+      setRecoveryPassword('');
+      setFeedback({ type: 'info', text: 'Recovery email updated.' });
     } catch (err) {
       setRecoveryError(friendlyEntryError(err, 'Failed to update recovery email.'));
     } finally {
@@ -401,119 +332,112 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     }
   };
 
-  const noFile = (accept: string) => setFeedback({type:'error', text:accept === 'application/pdf' ? 'No PDF received. Try again and choose a PDF from Files.' : noFileMessage});
-  const submitAttached = async () => {
-    setUploadStep('Submitting…');
-    const {error} = await supabase.rpc('resubmit_signup');
-    if (error) throw error;
-    setResubmitted(true);
-    setSubmitFailed(false);
-  };
-  const finishUpload = async () => {
-    setChoosingReplacement(false);
-    setFeedback({type:'info', text:'Proof uploaded. Waiting for review.'});
-    await check();
-  };
-  const submitOnly = async () => {
-    setUploadingIdCard(true);
-    setFeedback(null);
-    try {
-      await submitAttached();
-      setChoosingReplacement(false);
-      setFeedback({type:'info', text:'Resubmitted — your request is back in the review queue.'});
-      await check();
-    }
-    catch { setSubmitFailed(true); setFeedback({type:'error', text:'Your proof is attached, but we couldn’t resubmit it yet. Tap “Retry submission”.'}); }
-    finally { setUploadingIdCard(false); setUploadStep(''); }
-  };
   const handleProofFile = async (original: File) => {
     setUploadingIdCard(true);
     setFeedback(null);
     setCompressionNote('');
     let stage = 'prepare';
-    trackFunnel('proof_upload_started', {
-      rejected: isRejected,
-      staffPath,
-      bytes: original.size,
-      type: original.type,
-    });
+    trackFunnel('proof_upload_started', { rejected: isRejected, bytes: original.size, type: original.type });
     try {
       setUploadStep('Preparing file…');
       const file = await prepareReviewProof(original);
       if (file.size < original.size) {
         setCompressionNote(`Photo resized to ${formatFileSize(file.size)} for review.`);
       }
-      stage = 'upload'; setUploadStep('Uploading…');
-      await uploadIdCardFile(user.uid,file,isLecturerRequest?staffPath:undefined, () => {
-        stage = 'attach'; setUploadStep('Attaching proof…');
+      stage = 'upload';
+      setUploadStep('Uploading…');
+      await uploadIdCardFile(user.uid, file, undefined, () => {
+        stage = 'attach';
+        setUploadStep('Attaching proof…');
       });
       setHasIdCard(true);
       setUploadedFileName(proofFileName(original.name));
-      trackFunnel('proof_upload_succeeded', {
-        rejected: isRejected,
-        staffPath,
-        bytes: file.size,
-        type: file.type,
-      });
+      trackFunnel('proof_upload_succeeded', { rejected: isRejected, bytes: file.size, type: file.type });
       if (isRejected) {
         stage = 'submit';
         await submitAttached();
-        setChoosingReplacement(false);
-        setFeedback({type:'info', text:'Replacement submitted — your request is back in the review queue.'});
+        setFeedback({ type: 'info', text: 'Replacement submitted — your request is back in the review queue.' });
         await check();
       } else {
-        await finishUpload();
+        setFeedback({ type: 'info', text: 'Proof uploaded. Waiting for review.' });
+        await check();
       }
     } catch (err) {
       trackFunnel('proof_upload_failed', { stage, message: String(err) });
-      const text = stage === 'submit' ? 'Your proof is attached, but we couldn’t resubmit it yet. Tap “Retry submission”.'
-        : stage === 'attach' ? 'Could not attach proof. Please try again.'
-        : stage === 'upload' ? 'Upload failed. Please try again.'
-        : friendlyEntryError(err, 'Could not prepare this file. Choose another photo or PDF.');
+      const text = stage === 'submit'
+        ? 'Your proof is attached, but we couldn’t resubmit it yet.'
+        : stage === 'attach'
+          ? 'Could not attach proof. Please try again.'
+          : stage === 'upload'
+            ? 'Upload failed. Please try again.'
+            : friendlyEntryError(err, 'Could not prepare this file. Choose another photo or PDF.');
       if (stage === 'submit') setSubmitFailed(true);
-      setFeedback({type:'error',text});
-    } finally { setUploadingIdCard(false); setUploadStep(''); }
+      setFeedback({ type: 'error', text });
+    } finally {
+      setUploadingIdCard(false);
+      setUploadStep('');
+    }
   };
 
-  const Icon = isSuspended ? Lock : isRejected ? X : Hourglass;
-  const title = isSuspended
-    ? 'Account Suspended'
-    : isRejected
-      ? 'Registration Not Approved'
-      : hasIdCard===null ? 'Checking your status…' : !hasIdCard ? 'Finish Verification' : isLecturerRequest
-        ? 'Pending Admin Verification'
-        : 'Waiting for Approval';
+  const openSignOutConfirm = () => {
+    haptic('light');
+    setSignOutConfirm(true);
+  };
 
-  const attachedFileName = uploadedFileName || proofFileName(user.idCardPath);
+  const confirmSignOut = async () => {
+    if (backSignOutInFlight.current) return;
+    backSignOutInFlight.current = true;
+    setSigningOut(true);
+    try {
+      await updateUserLastSeen(user.uid).catch(() => undefined);
+      await signOutUser();
+    } catch {
+      setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
+    } finally {
+      backSignOutInFlight.current = false;
+      setSigningOut(false);
+      setSignOutConfirm(false);
+    }
+  };
 
-  const needsReplacement = isRejected && !resubmitted && !submitFailed;
-  const showPickers = !attachedFileName || needsReplacement || choosingReplacement;
-  const attachedIsPdf = (user.idCardPath || '').toLowerCase().endsWith('.pdf');
+  const handleVouch = async () => {
+    haptic('light');
+    const text = `Please vouch for ${user.fullName} (${user.idNumber}) on GSU Connect.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'GSU Connect', text });
+        setFeedback({ type: 'info', text: 'Vouch request shared.' });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setFeedback({ type: 'info', text: 'Vouch request copied. Send it to a verified classmate.' });
+      } else {
+        setFeedback({ type: 'info', text: 'Ask a verified classmate to vouch for you in the app.' });
+      }
+    } catch {
+      /* Share sheet dismissed. */
+    }
+  };
 
-  const description = isSuspended
-    ? 'Your GSU Connect account has been suspended by an administrator due to a moderation review. You cannot read or send messages while suspended.'
-    : isRejected
-      ? (isLecturerRequest ? 'An admin could not verify your staff registration. Check the reason or contact support.' : 'Check the rejection reason below. You can edit your department and level, then upload replacement proof to resubmit for review.')
-      : hasIdCard===null ? 'Check whether your proof has reached the review queue.' : hasIdCard ? 'Your proof has been submitted.' : 'Your account exists. Complete verification below to enter the review queue.';
+  useEffect(() => {
+    if (!signOutConfirm) return;
+    signOutAlertRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSignOutConfirm(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [signOutConfirm]);
 
-  const statusBadgeTone =
-    isSuspended
-      ? 'neutral'
-      : isRejected
-        ? 'danger'
-        : hasIdCard === null || !hasIdCard
-          ? 'warn'
-          : 'brand';
-
-  // The status gate has no browser history, so an unclaimed hardware Back used
-  // to close the app. Close inline work first; at the gate root, mirror the
-  // visible Sign out action and return to authentication instead.
   useAndroidBack(true, () => {
+    if (signOutConfirm) {
+      setSignOutConfirm(false);
+      return true;
+    }
     const action = statusGateBackAction({
       editingRecovery,
       editingDetails,
-      choosingReplacement,
-      busy: uploadingIdCard || savingDetails || savingRecovery || checking,
+      choosingReplacement: false,
+      busy: uploadingIdCard || savingDetails || savingRecovery || checking || signingOut,
     });
     if (action === 'close-recovery') {
       setEditingRecovery(false);
@@ -522,452 +446,183 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     } else if (action === 'close-details') {
       setEditingDetails(false);
       setDetailsError(null);
-    } else if (action === 'close-proof-picker') {
-      setChoosingReplacement(false);
-      setFeedback(null);
-    } else if (action === 'sign-out' && !backSignOutInFlight.current) {
-      backSignOutInFlight.current = true;
-      void updateUserLastSeen(user.uid)
-        .catch(() => undefined)
-        .then(() => signOutUser())
-        .catch(() => {
-          backSignOutInFlight.current = false;
-          setFeedback({ type: 'error', text: 'Could not sign out. Please try again.' });
-        });
+    } else if (action === 'sign-out') {
+      setSignOutConfirm(true);
     }
     return true;
   });
 
-  // One tone pair drives the hero wash, seal and eyebrow across all three gates.
-  const heroStyle = (
-    isSuspended
-      ? { '--gate-tone': '#8E8E93', '--gate-ink': 'var(--ink-2)' }
-      : isRejected
-        ? { '--gate-tone': 'var(--color-danger)', '--gate-ink': 'var(--color-danger)' }
-        : { '--gate-tone': 'var(--gold)', '--gate-ink': 'var(--color-warn)' }
-  ) as React.CSSProperties;
-
-  const gateLabel = isSuspended
-    ? 'Account paused'
+  const cfg = isSuspended
+    ? { c: '#8E8E93', Icon: Lock, t: 'Account suspended', m: 'Your account has been suspended while we look into a report.' }
     : isRejected
-      ? 'Action needed'
-      : hasIdCard === null
-        ? 'Checking status'
-        : hasIdCard
-          ? 'Under review'
-          : 'Action needed';
+      ? { c: '#FF3B30', Icon: X, t: 'Registration not approved', m: 'Your registration couldn’t be approved this time. You can correct your details and resubmit.' }
+      : { c: '#F6B91A', Icon: Hourglass, t: 'Your account is in review', m: 'A reviewer is checking your details. You’ll get an email as soon as there’s a decision. Review times vary, so there’s no fixed wait.' };
+  const GateIcon = cfg.Icon;
 
-  const appealMailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-    `Account suspension appeal — ${user.idNumber}`,
+  const attachedFileName = uploadedFileName || proofFileName(user.idCardPath);
+  const hasProof = Boolean(attachedFileName || hasIdCard);
+
+  const appealMailto = `mailto:${'support@gsuconnect.com'}?subject=${encodeURIComponent(
+    `${isSuspended ? 'Account suspension appeal' : 'Account appeal'} — ${user.idNumber}`,
   )}&body=${encodeURIComponent(
-    `Hello GSU Connect support,\n\nI would like to appeal the suspension on my account (${user.idNumber}).\n\nWhat happened:\n`,
+    `Hello GSU Connect support,\n\nI would like to appeal the decision on my account (${user.idNumber}).\n\nWhat happened:\n`,
   )}`;
 
-  const summaryRow = (label: string, value: React.ReactNode) => (
-    <div className="gx-inset-row py-2.5">
-      <span className="w-[108px] shrink-0 text-[14px] text-ink-2">{label}</span>
-      <span className="min-w-0 flex-1 break-words text-right text-[14px] font-medium text-ink">
-        {value}
-      </span>
-    </div>
-  );
+  const createdHint = user.createdAt
+    ? new Date(user.createdAt.toMillis()).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    : '';
 
   return (
-    <div className="app-shell min-h-[100dvh] bg-transparent">
-      <div className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-safe-3 sm:px-5">
-        {/* Final §7.17 status hero: 14% tone wash + solid 56px squircle. */}
-        <section className="gx-gate-hero mt-2" style={heroStyle}>
-          <div className="relative">
-            <span aria-hidden="true" className="gx-gate-seal">
-              <Icon className="h-7 w-7" strokeWidth={2.2} />
-            </span>
-            <p className="gx-gate-eyebrow mt-4 text-[12px] font-bold uppercase tracking-[0.08em]">
-              {gateLabel}
-            </p>
-            <h1
-              ref={heroHeadingRef}
-              tabIndex={-1}
-              className="mt-2 font-display text-[28px] font-bold leading-[1.1] tracking-[-0.02em] text-ink outline-none"
-            >
-              {title}
-            </h1>
-            <p className="mt-2 text-[15px] leading-[1.4] text-ink-2">{description}</p>
-          </div>
-        </section>
+    <div className="gate-zip app-shell">
+      <div className="scroll canvas">
+        <div style={{ height: 'calc(var(--sat) + 30px)' }} />
+        <div className="gate-hero" style={{ background: `${cfg.c}24` }}>
+          <span className="seal" style={{ background: cfg.c }}>
+            <GateIcon size={30} strokeWidth={2.2} aria-hidden="true" />
+          </span>
+          <h1 ref={heroHeadingRef} tabIndex={-1} className="t-t2" style={{ outline: 'none' }}>
+            {cfg.t}
+          </h1>
+          <div className="l2 t-sub" style={{ maxWidth: 300 }}>{cfg.m}</div>
+        </div>
 
-        {(isRejected || isSuspended) && user.rejectionReason && (
-          <section
-            role="note"
-            aria-label={isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
-            className={`rounded-[22px] p-4 ${
-              isRejected
-                ? 'bg-danger-bg shadow-[inset_0_0_0_0.5px_var(--color-danger-line)]'
-                : 'bg-surface shadow-[0_0_0_0.5px_var(--gx-hairline)]'
-            }`}
-          >
-            <p
-              className={`flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.08em] ${
-                isRejected ? 'text-danger' : 'text-ink-2'
-              }`}
-            >
-              {isSuspended ? (
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {isSuspended ? 'Reason for suspension' : "Reviewer's reason"}
-            </p>
-            <p className="mt-2 text-[15px] leading-[1.4] text-ink">{user.rejectionReason}</p>
-          </section>
-        )}
-
-        {isPending && (
-          <section aria-label="What happens next">
-            <h2 className="px-1 pb-2 pt-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
-              What happens next
-            </h2>
-            {isPending && !isLecturerRequest && hasIdCard === false && (
-              <p
-                role="status"
-                className="mb-3 rounded-[16px] bg-warn-bg px-4 py-3 text-[14px] font-semibold text-warn shadow-[inset_0_0_0_0.5px_var(--color-warn-line)]"
-              >
-                Upload proof to enter the review queue.
-              </p>
-            )}
-            <ol className="rounded-[22px] bg-surface px-[18px] pb-1 pt-[18px] shadow-[0_0_0_0.5px_var(--gx-hairline)]">
-              <TimelineRow done label="Account created" hint="You can sign in at any time." />
-              <TimelineRow
-                done={Boolean(hasIdCard)}
-                current={hasIdCard === false}
-                label={hasIdCard ? 'Proof submitted' : 'Proof needed'}
-                hint={
-                  hasIdCard
-                    ? 'Your proof is in the review queue.'
-                    : 'Upload a photo or PDF to enter the review queue.'
-                }
-              />
-              <TimelineRow
-                done={false}
-                current={Boolean(hasIdCard)}
-                label="Review decision"
-                hint={
-                  isLecturerRequest
-                    ? 'An admin will review your staff submission.'
-                    : 'An authorised reviewer will check your submission.'
-                }
-              />
-            </ol>
-            <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
-              Review timing depends on admin availability, so there is no fixed
-              deadline. This page updates automatically once a decision is made —
-              or tap “Check status” to look again.
-            </p>
-          </section>
-        )}
-
-        {!isSuspended && authUser && isLecturerRequest && (
-          <div className="space-y-3">
-            <StaffPathPicker
-              value={staffPath}
-              onChange={(next) => {
-                setStaffPath(next);
-                setFeedback(null);
-              }}
-            />
-            {method && (
-              <p className="px-1 text-[13px] leading-relaxed text-ink-2">
-                Evidence received: <span className="font-semibold text-ink">{method}</span>. Final admin review is required.
-              </p>
-            )}
-            <StaffProofAction path={staffPath} state={vouchState} onUpdate={() => void check()} />
-          </div>
-        )}
-
-        {!isSuspended && authUser && (!isLecturerRequest || staffPath === 'id' || staffPath === 'document') && (
-          <section
-            aria-label="Verification proof"
-            className="space-y-3 rounded-[22px] bg-surface p-4 shadow-[0_0_0_0.5px_var(--gx-hairline)]"
-          >
-            <h2 className="text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
-              Verification proof
-            </h2>
-
-            {attachedFileName && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  {proofPreviewUrl && !attachedIsPdf ? (
-                    <img
-                      src={proofPreviewUrl}
-                      alt="Preview of attached proof"
-                      className="h-16 w-16 shrink-0 rounded-[14px] object-cover shadow-[0_0_0_0.5px_var(--gx-hairline)]"
-                    />
-                  ) : (
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-tint-bg text-brand">
-                      <IdCard className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="break-all text-[14px] font-semibold leading-snug text-ink">
-                      {attachedFileName}
-                    </p>
-                    <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
-                      {needsReplacement
-                        ? 'Upload a replacement to resubmit'
-                        : 'Attached for reviewer verification'}
-                    </p>
-                    {proofPreviewUrl && attachedIsPdf && (
-                      <a
-                        href={proofPreviewUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-semibold text-brand hover:underline ${focusRing}`}
-                      >
-                        Open PDF
-                      </a>
-                    )}
-                    {!proofPreviewUrl && proofPreviewLoading && (
-                      <p className="mt-1 text-[12px] text-ink-2">Loading preview…</p>
-                    )}
-                  </div>
+        <div className="pad" style={{ marginTop: 18 }}>
+          {isPending ? (
+            <div className="tline">
+              <div className="st ok">
+                <i><Check size={14} strokeWidth={3.2} aria-hidden="true" /></i>
+                <div>
+                  <b className="t-sub">Account created</b>
+                  {createdHint && <div className="l2 t-foot">{createdHint}</div>}
                 </div>
-
-                {!showPickers &&
-                  (submitFailed ? (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      full
-                      loading={uploadingIdCard}
-                      loadingLabel={uploadStep || 'Submitting…'}
-                      onClick={() => void submitOnly()}
-                      className="min-h-[44px]"
-                    >
-                      Retry submission
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="gray"
-                      size="sm"
-                      full
-                      disabled={uploadingIdCard}
-                      onClick={() => {
-                        haptic('light');
-                        setChoosingReplacement(true);
-                        setFeedback(null);
-                      }}
-                      className="min-h-[44px]"
-                    >
-                      Replace file
-                    </Button>
-                  ))}
               </div>
-            )}
+              <div className="st ok">
+                <i><Check size={14} strokeWidth={3.2} aria-hidden="true" /></i>
+                <div>
+                  <b className="t-sub">Details received</b>
+                  <div className="l2 t-foot">{hasProof ? 'ID card added as proof' : 'Proof not uploaded yet'}</div>
+                </div>
+              </div>
+              <div className="st now">
+                <i><Hourglass size={13} strokeWidth={2.6} aria-hidden="true" /></i>
+                <div>
+                  <b className="t-sub">In review</b>
+                  <div className="l2 t-foot">A class rep or admin is looking at it</div>
+                </div>
+              </div>
+              <div className="st">
+                <i />
+                <div>
+                  <b className="t-sub l2">Approved</b>
+                </div>
+              </div>
+            </div>
+          ) : (
+            (isRejected || isSuspended) && user.rejectionReason ? (
+              <div className="card" role="note" aria-label={isSuspended ? 'Reason for suspension' : "Reviewer's reason"} style={{ padding: 14, marginTop: 4, textAlign: 'left' }}>
+                <div className="t-cap b l2">{isRejected ? 'REVIEWER’S REASON' : 'REASON'}</div>
+                <div className="t-sub" style={{ marginTop: 4 }}>{user.rejectionReason}</div>
+              </div>
+            ) : null
+          )}
+        </div>
 
-            {showPickers && (
-              <div className="space-y-2">
-                <ProofDropzone
-                  variant="hero"
-                  file={null}
-                  onFile={(file) => {
+        <div className="sect">Account</div>
+        <div className="grp">
+          <div className="row">
+            <span className="grow l2">Name</span>
+            <b>{toTitleCase(user.fullName)}</b>
+          </div>
+          <div className="row">
+            <span className="grow l2">Matric</span>
+            <b className="mono">{user.idNumber}</b>
+          </div>
+          <div className="row">
+            <span className="grow l2">Department</span>
+            <b>{displayDepartment} · {compactLevel(displayLevel, user.is_alumni)}</b>
+          </div>
+        </div>
+
+        {editingDetails && (
+          <form onSubmit={handleSaveDetails} className="pad" style={{ marginTop: 16 }}>
+            <div className="inset">
+              <div className="f">
+                <label>Department</label>
+                <DepartmentPicker
+                  variant="inset"
+                  id="edit-pending-department"
+                  departments={departments}
+                  value={editDepartment}
+                  onChange={setEditDepartment}
+                />
+              </div>
+            </div>
+            <div className="sect" style={{ paddingLeft: 4 }}>Level</div>
+            <div className="strip" style={{ paddingLeft: 0, paddingRight: 0 }}>
+              {availableLevels.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  className="chip hit-44"
+                  aria-pressed={editLevel === lvl}
+                  onClick={() => setEditLevel(lvl)}
+                >
+                  {isGraduateLevel(lvl) ? 'Graduate' : lvl === 'Staff' ? 'Staff' : `${lvl}L`}
+                </button>
+              ))}
+            </div>
+            {canEditStudentDetails && (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                  <span className="l2 t-sub">
+                    {attachedFileName ? `Proof: ${attachedFileName}` : hasProof ? 'Proof on file' : 'No proof uploaded yet'}
+                  </span>
+                  <button
+                    type="button"
+                    className="tinted b t-sub hit-44"
+                    style={{ height: 44, padding: '0 4px' }}
+                    disabled={uploadingIdCard}
+                    onClick={() => document.getElementById('gate-proof-file')?.click()}
+                  >
+                    {attachedFileName ? 'Replace proof' : 'Add proof'}
+                  </button>
+                </div>
+                <input
+                  id="gate-proof-file"
+                  type="file"
+                  accept={proofTypes.join(',')}
+                  aria-label="Proof file"
+                  style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
                     if (file) void handleProofFile(file);
                   }}
-                  accept={
-                    isLecturerRequest && staffPath === 'id'
-                      ? ['image/*']
-                      : ['image/*', 'application/pdf']
-                  }
-                  disabled={uploadingIdCard}
-                  title={isRejected ? 'Upload a replacement' : 'Upload proof of status'}
-                  required
-                  chooseLabel={isRejected ? 'Choose replacement' : 'Choose photo or PDF'}
-                  onCancel={() =>
-                    noFile(
-                      isLecturerRequest && staffPath === 'id'
-                        ? 'image/*'
-                        : 'image/*,application/pdf',
-                    )
-                  }
                 />
-                {choosingReplacement && !needsReplacement && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    full
-                    disabled={uploadingIdCard}
-                    onClick={() => {
-                      setChoosingReplacement(false);
-                      setFeedback(null);
-                    }}
-                    className="min-h-[44px]"
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {uploadStep && (
-              <p role="status" className="text-[14px] font-semibold text-brand">
-                {uploadStep}
-              </p>
-            )}
-            {compressionNote && (
-              <p role="status" className="text-[13px] text-ink-2">
-                {compressionNote}
-              </p>
-            )}
-            {showPickers && (
-              <p className="text-[12px] leading-relaxed text-ink-2">
-                Private verification file. Scheduled for deletion within 48 hours of approval; replaced copies too.
-              </p>
-            )}
-          </section>
-        )}
-
-        {feedback && (
-          <Alert variant={feedback.type === 'error' ? 'error' : 'success'}>
-            {feedback.text}
-          </Alert>
-        )}
-
-        <section aria-label="Your details">
-          <h2 className="px-1 pb-2 pt-1 text-[13px] font-medium uppercase tracking-[0.05em] text-ink-2">
-            Your details
-          </h2>
-          <div className="gx-inset-group">
-            {summaryRow('Full name', toTitleCase(user.fullName))}
-            {summaryRow(
-              user.accountType === 'staff' ? 'Staff ID' : 'Matric Number',
-              <span className="font-mono text-[13px]">{user.idNumber}</span>,
-            )}
-            {summaryRow('Role', isLecturerRequest ? 'Lecturer / Staff' : 'Student')}
-            {summaryRow(
-              'Status',
-              <Badge tone={statusBadgeTone} className="capitalize">
-                {isRejected || isSuspended
-                  ? user.status
-                  : hasIdCard === null
-                    ? 'Checking…'
-                    : isPending && !hasIdCard
-                      ? 'Incomplete'
-                      : user.status}
-              </Badge>,
-            )}
-
-            {!editingDetails ? (
-              <>
-                {summaryRow(
-                  user.accountType === 'staff' ? 'Dept / Office' : 'Department',
-                  displayDepartment,
-                )}
-                {summaryRow('Level', formatLevelLabel(displayLevel, user.is_alumni))}
               </>
-            ) : (
-              <form onSubmit={handleSaveDetails} className="gx-inset-row block py-2">
-                <div className="-mx-4">
-                  <Field
-                    label="Department"
-                    insetLabel="Department"
-                    htmlFor="edit-pending-department"
-                  >
-                    <DepartmentPicker
-                      variant="inset"
-                      id="edit-pending-department"
-                      departments={departments}
-                      value={editDepartment}
-                      onChange={setEditDepartment}
-                    />
-                  </Field>
-                  <Field
-                    label="Level"
-                    insetLabel="Level"
-                    htmlFor="edit-pending-level"
-                  >
-                    <SheetPicker
-                      id="edit-pending-level"
-                      tone="inset"
-                      label="Level"
-                      placeholder="Choose…"
-                      value={editLevel}
-                      options={availableLevels.map((lvl) => ({
-                        value: lvl,
-                        label: isGraduateLevel(lvl) ? lvl : `${lvl} Level`,
-                      }))}
-                      onChange={(next) => setEditLevel(next as AcademicLevel | '')}
-                    />
-                  </Field>
-                </div>
-                {detailsError && (
-                  <div className="-mx-4 mt-2">
-                    <p role="alert" className="gx-err-text">
-                      {detailsError}
-                    </p>
-                  </div>
-                )}
-                <div className="flex items-center justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="gray"
-                    size="sm"
-                    disabled={savingDetails}
-                    onClick={() => {
-                      setEditingDetails(false);
-                      setDetailsError(null);
-                    }}
-                    className="min-h-[44px]"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    loading={savingDetails}
-                    loadingLabel="Saving…"
-                    className="min-h-[44px]"
-                  >
-                    Save
-                  </Button>
-                </div>
-              </form>
             )}
-
-            {user.email &&
-              summaryRow(
-                'GSU email',
-                <span className="block truncate font-mono text-[12px]" title={user.email}>{user.email}</span>,
-              )}
-
             {!editingRecovery ? (
-              <div className="gx-inset-row py-1.5">
-                <span className="w-[108px] shrink-0 text-[14px] text-ink-2">
-                  Recovery email
-                </span>
-                <span className="min-w-0 flex-1 truncate text-right text-[14px] font-medium text-ink">
-                  {loadingRecovery ? 'Loading…' : recoveryEmail || 'Not set'}
-                </span>
-                {authUser && !loadingRecovery && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleOpenEditRecovery}
-                    className="-mr-2 min-h-[44px] shrink-0 px-3 text-brand"
-                  >
-                    Edit
-                  </Button>
-                )}
-              </div>
+              authUser && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                  <span className="l2 t-sub">
+                    Recovery email: {loadingRecovery ? 'Loading…' : recoveryEmail || 'Not set'}
+                  </span>
+                  {!loadingRecovery && (
+                    <button
+                      type="button"
+                      className="tinted b t-sub hit-44"
+                      style={{ height: 44, padding: '0 4px' }}
+                      onClick={handleOpenEditRecovery}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </div>
+              )
             ) : (
-              <form onSubmit={handleSaveRecovery} className="relative">
-                <Field
-                  label="Recovery email"
-                  insetLabel="Email"
-                  htmlFor="status-recovery-email"
-                  error={recoveryError ?? undefined}
-                >
-                  <Input
-                    inset
+              <div className="inset" style={{ marginTop: 12 }}>
+                <div className="f">
+                  <label htmlFor="status-recovery-email">Recovery email</label>
+                  <input
                     id="status-recovery-email"
                     type="email"
                     required
@@ -977,14 +632,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
                     onChange={(e) => setRecoveryInput(e.target.value)}
                     placeholder="e.g. yourname@gmail.com"
                   />
-                </Field>
-                <Field
-                  label="Current password"
-                  insetLabel="Password"
-                  htmlFor="status-recovery-password"
-                >
-                  <Input
-                    inset
+                </div>
+                <div className="f">
+                  <label htmlFor="status-recovery-password">Current password</label>
+                  <input
                     id="status-recovery-password"
                     type="password"
                     autoComplete="current-password"
@@ -993,200 +644,170 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
                     onChange={(e) => setRecoveryPassword(e.target.value)}
                     placeholder="Required to confirm"
                   />
-                </Field>
-                <div className="px-4 pt-2 empty:hidden">{recoveryCheck.widget}</div>
-                <div className="flex justify-end gap-2 px-4 pb-3 pt-2">
-                  <Button
+                </div>
+              </div>
+            )}
+            {editingRecovery && (
+              <>
+                <div className="empty:hidden" style={{ marginTop: 8 }}>{recoveryCheck.widget}</div>
+                {recoveryError && <div className="err-t" role="alert">{recoveryError}</div>}
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <button
                     type="button"
-                    variant="gray"
-                    size="sm"
+                    className="btn hit-44 g"
+                    style={{ height: 44, fontSize: 15 }}
                     disabled={savingRecovery}
-                    onClick={() => {
-                      setEditingRecovery(false);
-                      setRecoveryPassword('');
-                      setRecoveryError(null);
-                    }}
-                    className="min-h-[44px]"
+                    onClick={() => { void handleSaveRecovery(new Event('submit') as unknown as React.FormEvent); }}
+                  >
+                    {savingRecovery ? 'Saving…' : 'Save email'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn hit-44 g"
+                    style={{ height: 44, fontSize: 15 }}
+                    onClick={() => { setEditingRecovery(false); setRecoveryPassword(''); setRecoveryError(null); }}
                   >
                     Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    loading={savingRecovery}
-                    loadingLabel="Saving…"
-                    className="min-h-[44px]"
-                  >
-                    Save
-                  </Button>
+                  </button>
                 </div>
-              </form>
+              </>
             )}
-          </div>
-          <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-2">
-            Password reset links go to the recovery email on file — the address above until you change it. You can verify a new inbox once your account is approved.
-          </p>
-        </section>
+            {uploadStep && <p role="status" className="t-foot l2" style={{ marginTop: 8 }}>{uploadStep}</p>}
+            {compressionNote && <p role="status" className="t-foot l2">{compressionNote}</p>}
+            {detailsError && <div className="err-t" role="alert">{detailsError}</div>}
+            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
+              <button
+                type="button"
+                className="btn hit-44 g glassb glass live"
+                style={{ height: 48, fontSize: 16 }}
+                disabled={savingDetails || uploadingIdCard}
+                onClick={() => { setEditingDetails(false); setEditingRecovery(false); setDetailsError(null); }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="btn hit-44 p"
+                style={{ height: 48, fontSize: 16 }}
+                disabled={savingDetails || uploadingIdCard}
+              >
+                {savingDetails ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+          </form>
+        )}
 
-        {/* Final CTA stack: the primary actions stay pinned to the bottom edge while
-            the rest of the gate is longer than the viewport, so reaching the one
-            control that matters never depends on discovering the page scrolls.
-            While an inline edit form is open the stack returns to normal flow so it
-            cannot cover the form's own actions. */}
-        <div
-          className={
-            editingDetails || editingRecovery
-              ? 'space-y-3 pt-1'
-              : 'sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-line bg-surface px-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-2 sm:-mx-5 sm:px-5'
-          }
-        >
+        {feedback && (
+          <div className="pad" style={{ marginTop: 12 }}>
+            <p role={feedback.type === 'error' ? 'alert' : 'status'} className={feedback.type === 'error' ? 'err-t' : 't-sub tinted'} style={{ padding: 0 }}>
+              {feedback.text}
+            </p>
+          </div>
+        )}
+
+        <div className="pad" style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {isSuspended ? (
-            <>
-              <Button
-                type="button"
-                variant="primary"
-                size="lg"
-                full
-                onClick={() => {
-                  haptic('light');
-                  window.location.href = appealMailto;
-                }}
-                className="min-h-[54px]"
-              >
-                Appeal this decision
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                full
-                onClick={() => void check(true)}
-                loading={checking}
-                loadingLabel="Checking…"
-                className="min-h-[50px]"
-              >
-                Check status
-              </Button>
-            </>
+            <button
+              type="button"
+              className="btn hit-44 g glassb glass live"
+              style={{ height: 54 }}
+              onClick={() => { haptic('light'); window.location.href = `mailto:support@gsuconnect.com?subject=${encodeURIComponent(`Account support — ${user.idNumber}`)}`; }}
+            >
+              <Mail size={19} aria-hidden="true" />
+              Contact support
+            </button>
           ) : isRejected ? (
             <>
-              <Button
+              <button
                 type="button"
-                variant="primary"
-                size="lg"
-                full
-                disabled={!attachedFileName || uploadingIdCard}
-                loading={uploadingIdCard && Boolean(attachedFileName)}
-                loadingLabel={uploadStep || 'Submitting…'}
-                onClick={() => void (attachedFileName ? submitOnly() : check(true))}
-                className="min-h-[54px]"
+                className="btn hit-44 p"
+                style={{ height: 54 }}
+                disabled={uploadingIdCard}
+                onClick={() => {
+                  haptic('light');
+                  if (canEditStudentDetails) handleOpenEditDetails();
+                  else void check(true);
+                }}
               >
-                Resubmit for review
-              </Button>
-              <Button
+                Correct details and resubmit
+              </button>
+              <button
                 type="button"
-                variant="ghost"
-                size="lg"
-                full
-                onClick={() => void check(true)}
-                loading={checking}
-                loadingLabel="Checking…"
-                className="min-h-[50px]"
+                className="btn hit-44 g glassb glass live"
+                style={{ height: 54 }}
+                onClick={() => { haptic('light'); window.location.href = appealMailto; }}
               >
-                Check status
-              </Button>
+                Appeal this decision
+              </button>
             </>
           ) : (
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              full
-              onClick={() => void check(true)}
-              loading={checking}
-              loadingLabel="Checking…"
-              className="min-h-[54px]"
-            >
-              Check status
-            </Button>
+            <>
+              <button
+                type="button"
+                className="btn hit-44 g glassb glass live"
+                style={{ height: 54 }}
+                onClick={() => { haptic('light'); handleOpenEditDetails(); }}
+              >
+                Edit my details
+              </button>
+              <button
+                type="button"
+                className="btn hit-44 t"
+                style={{ height: 54 }}
+                onClick={() => void handleVouch()}
+              >
+                Ask a classmate to vouch
+              </button>
+            </>
           )}
-
-          <p role="status" aria-live="polite" className="text-center text-[13px] leading-snug text-ink-2 empty:hidden">
-            {checkMessage}
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {canEditStudentDetails && !editingDetails && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              full
-              onClick={() => {
-                haptic('light');
-                handleOpenEditDetails();
-              }}
-              className="min-h-[50px]"
-            >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Correct my details</span>
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="gray"
-            size="lg"
-            full
-            onClick={async () => {
-              haptic('light');
-              if (backSignOutInFlight.current) return;
-              backSignOutInFlight.current = true;
-              try {
-                await updateUserLastSeen(user.uid).catch(() => undefined);
-                await signOutUser();
-              } catch {
-                setFeedback({type:'error',text:'Could not sign out. Please try again.'});
-              } finally { backSignOutInFlight.current = false; }
-            }}
-            className="min-h-[54px]"
-          >
+          <button type="button" className="btn hit-44 d" style={{ height: 54 }} onClick={openSignOutConfirm}>
             Sign out
-          </Button>
+          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+            <button
+              type="button"
+              className="tinted b t-sub hit-44"
+              style={{ height: 44, padding: '0 6px' }}
+              disabled={checking}
+              onClick={() => void check(true)}
+            >
+              {checking ? 'Checking…' : 'Check status'}
+            </button>
+            <p role="status" aria-live="polite" className="t-foot l2" style={{ margin: 0, textAlign: 'center' }}>
+              {checkMessage}
+            </p>
+          </div>
         </div>
-
-        <footer className="space-y-1.5 px-4 pb-4 text-center text-[13px] leading-relaxed text-ink-2">
-          {isSuspended && (
-            <p>
-              Read the{' '}
-              <a
-                href="#sheet-terms"
-                data-sheet="terms"
-                className={`inline-flex min-h-[44px] items-center px-1 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
-              >
-                Terms of Use
-              </a>
-            </p>
-          )}
-          {(isRejected || isSuspended) && (
-            <p className="flex min-h-[44px] flex-wrap items-center justify-center">
-              <span>Think this is a mistake? Contact support at&nbsp;</span>
-              <a
-                href={SUPPORT_MAILTO}
-                className={`inline-flex min-h-[44px] items-center px-0.5 font-semibold text-brand underline-offset-2 hover:underline ${focusRing}`}
-              >
-                {SUPPORT_EMAIL}
-              </a>
-            </p>
-          )}
-          {isPending && !showPickers && (
-            <p>
-              Private verification file. Scheduled for deletion within 48 hours of a decision.
-            </p>
-          )}
-        </footer>
+        <div style={{ height: 'calc(var(--sab) + 28px)' }} />
       </div>
+
+      {signOutConfirm && (
+        <div className="gate-confirm-scrim" onClick={() => setSignOutConfirm(false)}>
+          <div
+            ref={signOutAlertRef}
+            tabIndex={-1}
+            className="gate-confirm-alert"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="signout-confirm-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ outline: 'none' }}
+          >
+            <div className="at">
+              <h2 id="signout-confirm-title" className="t-head" style={{ margin: 0 }}>Sign out of GSU Connect?</h2>
+              <p className="l2 t-sub" style={{ margin: '6px 0 0' }}>
+                You’ll need your matric number and password to get back in.
+              </p>
+            </div>
+            <div className="ab">
+              <button type="button" className="d hit-44" onClick={() => void confirmSignOut()} disabled={signingOut}>
+                {signingOut ? 'Signing out…' : 'Sign out'}
+              </button>
+              <button type="button" onClick={() => setSignOutConfirm(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

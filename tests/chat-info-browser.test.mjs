@@ -50,7 +50,7 @@ test('chat info overview, shared media and conversation controls',async t=>{
       if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');
     },{dark,xl});
     await page.goto(base);
-    await page.getByRole('button',{name:'Continue with matric number',exact:true}).click();
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');
     await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Chats',exact:true}).click();

@@ -19,7 +19,7 @@ test('Notification inbox parity and real read/navigation boundaries',async t=>{
     await p.clock.setFixedTime(new Date(notificationEpoch));
     await p.addInitScript(({dark,xl})=>{localStorage.setItem('gsu_theme',dark?'dark':'light');if(xl)localStorage.setItem('gsu_text_scale_v1','1.25');},{dark,xl});
     await p.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-    if(shell){await p.goto(base);await p.getByRole('button',{name:'Continue with matric number',exact:true}).click();await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('button',{name:/^Notifications/}).first().click();}
+    if(shell){await p.goto(base);await p.getByRole('button',{name:'Sign in',exact:true}).click();await p.locator('#idNumber').fill('UG25/QAT/9101');await p.locator('#password').fill('Campus123');await p.locator('form button[type=submit]').click();await p.getByRole('button',{name:/^Notifications/}).first().click();}
     else await p.goto(base+'/tests/fixtures/remaining-interactions.html?screen=notifications');
     return p;
   }

@@ -176,9 +176,9 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
         <span className={`min-w-0 truncate ${inset ? (!value && !isOtherMode ? 'text-ink-3' : 'text-ink') : 'text-ink font-medium'}`}>
           {isOtherMode
             ? (inset ? (value || 'Other department') : 'Other (Custom department)')
-            : matchedItem
-              ? matchedItem.name
-              : value || (inset ? 'Choose…' : 'Select department')}
+                          : matchedItem
+                ? matchedItem.name
+                : value || (inset ? 'Choose department' : 'Select department')}
         </span>
         <ChevronDown
           className={`w-4 h-4 text-ink-muted dark:text-ink-muted shrink-0 transition-transform ${
