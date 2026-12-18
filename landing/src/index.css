@@ -60,16 +60,11 @@
   --animate-scan: scan 2.4s ease-in-out infinite;
   --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.2, 0.9, 0.25, 1) infinite;
   --animate-spin-slow: spin 38s linear infinite;
-  --animate-wobble: wobble 5s ease-in-out infinite;
 }
 
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
-}
-@keyframes wobble {
-  0%, 100% { transform: rotate(-2deg); }
-  50% { transform: rotate(1.5deg); }
 }
 @keyframes marquee {
   to { transform: translateX(-50%); }
