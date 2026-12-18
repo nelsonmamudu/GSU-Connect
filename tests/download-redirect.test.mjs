@@ -16,6 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { decide } from '../proxy.js';
 
@@ -538,6 +539,17 @@ test('the built landing page is server-rendered, complete without JavaScript, an
   assert.match(screens, /\+3/);
   assert.doesNotMatch(screens, /gx-|gsx-/i, 'mockup screens must not use app-only gx/gsx classes');
   assert.doesNotMatch(screens, /[\u{1F300}-\u{1FAFF}]/u, 'mockup screens must not use emoji');
+});
+
+test('root build generates landing assets before Vite copies public and verifies asset URLs', () => {
+  assert.ok(existsSync(path.join(ROOT, 'landing/package-lock.json')), 'nested landing lockfile must remain available');
+  const scripts = JSON.parse(read('package.json')).scripts;
+  assert.match(scripts.build, /^node scripts\/build-landing-assets\.mjs && vite build && node scripts\/write-version\.mjs$/);
+  const buildLanding = read('scripts/build-landing-assets.mjs');
+  assert.match(buildLanding, /npm', \['ci', '--no-audit', '--no-fund'\]/);
+  assert.match(buildLanding, /build:page/);
+  const result = execFileSync(process.execPath, [path.join(ROOT, 'scripts/check-landing-assets.mjs')], { cwd: ROOT, encoding: 'utf8' });
+  assert.match(result, /all \/landing\/ URLs .* exist in public\//);
 });
 
 test('landing photos are separate optimized WebP assets and below-fold photos are lazy', () => {
