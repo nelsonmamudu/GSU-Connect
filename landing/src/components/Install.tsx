@@ -492,7 +492,7 @@ function DesktopPanel() {
           )}
           {!isPhoneDevice() && canInstall && (
             <button onClick={install} className={btnGhost}>
-              <MonitorDown size={19} /> Install as desktop app
+              <MonitorDown size={19} /> Install app
             </button>
           )}
         </div>

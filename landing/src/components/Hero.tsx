@@ -74,8 +74,9 @@ export function Hero({
 }) {
   const reduce = useReducedMotion();
   const big = useMediaQuery('(min-width: 1024px)');
+  const extraWide = useMediaQuery('(min-width: 1280px)');
   const mid = useMediaQuery('(min-width: 640px)');
-  const scale = big ? 1 : mid ? 0.88 : 0.74;
+  const scale = big ? (extraWide ? 1 : 0.82) : mid ? 0.88 : 0.74;
 
   const ref = useRef<HTMLElement>(null);
   const mx = useMotionValue(0);
@@ -231,14 +232,14 @@ export function Hero({
                 </div>
               </motion.div>
 
-              <Slip sx={sx} sy={sy} depth={34} rot={-4} delay={0.9} className="-left-4 top-[1%] sm:-left-32">
+              <Slip sx={sx} sy={sy} depth={34} rot={-4} delay={0.9} className="-left-4 top-[1%] hidden xl:block xl:left-0">
                 <div className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wide text-ink-3">
                   Registry <BadgeCheck size={12} className="text-sky" /> · 12m
                 </div>
                 <div className="mt-1 font-serif text-[17px] font-semibold leading-tight">Exam timetable is out</div>
               </Slip>
 
-              <Slip sx={sx} sy={sy} depth={52} rot={3} delay={1.15} className="-right-3 top-[44%] sm:-right-36" tone="bg-brand-deep text-white">
+              <Slip sx={sx} sy={sy} depth={52} rot={3} delay={1.15} className="-right-3 top-[44%] hidden xl:block xl:right-0" tone="bg-brand-deep text-white">
                 <div className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wide text-mint">
                   <MessageCircle size={12} /> CSC 300 · Class
                 </div>
@@ -246,7 +247,7 @@ export function Hero({
                 <span className="mt-1.5 inline-block rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-ink">12 new</span>
               </Slip>
 
-              <Slip sx={sx} sy={sy} depth={24} rot={-2} delay={1.4} className="-left-2 bottom-[10%] hidden sm:block sm:-left-20" tone="bg-gold-soft">
+              <Slip sx={sx} sy={sy} depth={24} rot={-2} delay={1.4} className="-left-2 bottom-[10%] hidden xl:block xl:left-0" tone="bg-gold-soft">
                 <div className="font-mono text-[10.5px] uppercase tracking-wide text-gold-ink">Deadline · tomorrow</div>
                 <div className="mt-1 text-[14px] font-semibold leading-snug">CSC 305 assignment, 11:59 PM</div>
               </Slip>
