@@ -470,7 +470,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   // Focus follows the screen, once per change: the incoming heading is the
   // predictable landing point for a keyboard, switch or screen-reader user.
-  useEffect(() => {
+  // Layout timing keeps it from firing after someone has already tapped a field.
+  useLayoutEffect(() => {
     if (focusedModeRef.current === mode) return;
     focusedModeRef.current = mode;
     const target =
@@ -509,18 +510,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   // Moving between steps is a new step, not a new screen: the incoming step
   // heading takes focus so the change is announced with its new copy.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (mode === 'signup' && !signupComplete) signupHeadingRef.current?.focus({ preventScroll: true });
   }, [mode, step, signupComplete]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (signupComplete) signupCompleteRef.current?.focus({ preventScroll: true });
   }, [signupComplete]);
 
   // A duplicate can be discovered only after submitting step 3. Wait until
   // React has mounted step 1 again, then put the person directly on the invalid
   // ID field rather than leaving focus on a button that disappeared.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusDuplicateIdRef.current || mode !== 'signup' || step !== 1) return;
     focusDuplicateIdRef.current = false;
     const idField = document.getElementById('idNumber');
@@ -641,7 +642,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [resending, setResending] = useState(false);
   // The confirmation replaces the form, so it takes focus and announces itself
   // instead of leaving the person on a button that no longer exists.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (forgotSent) forgotSentRef.current?.focus({ preventScroll: true });
   }, [forgotSent]);
 
