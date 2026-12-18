@@ -118,8 +118,7 @@
     var(--bg);
 }
 
-.auth-zip button,
-.gate-zip button {
+:where(.auth-zip, .gate-zip) button {
   font: inherit;
   color: inherit;
   background: none;
@@ -129,8 +128,7 @@
   text-align: inherit;
 }
 
-.auth-zip input,
-.gate-zip input {
+:where(.auth-zip, .gate-zip) input {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;

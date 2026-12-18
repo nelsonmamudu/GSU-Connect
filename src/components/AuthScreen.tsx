@@ -1074,7 +1074,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     type="button"
                     className="btn hit-44 g"
                     style={{ marginTop: 10 }}
-                    onClick={() => switchMode('login')}
+                    onClick={goBack}
                   >
                     Back to sign in
                   </button>
