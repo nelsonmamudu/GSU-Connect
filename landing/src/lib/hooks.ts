@@ -146,13 +146,10 @@ export function useInstallPrompt() {
   };
 }
 
-/** Mirrors the guard already in the live index.html so "Open web app" sticks. */
-export function markWebChoice() {
-  try {
-    document.cookie = 'gsu_web=1; path=/; max-age=31536000; SameSite=Lax';
-  } catch {
-    /* ignore */
-  }
+/** Real device check, not the tab the visitor picked. Phones never get the web app link. */
+export function isPhoneDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPod/i.test(navigator.userAgent);
 }
 
 export function scrollToId(id: string) {

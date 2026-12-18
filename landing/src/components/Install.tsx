@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import iconUrl from '../assets/icon.png';
 import { SITE } from '../lib/config';
-import { isIosInAppBrowser, markWebChoice, useInstallPrompt, useMediaQuery, type ApkInfo, type Platform } from '../lib/hooks';
+import { isIosInAppBrowser, isPhoneDevice, useInstallPrompt, useMediaQuery, type ApkInfo, type Platform } from '../lib/hooks';
 import { PlatformSwitch } from './Controls';
 import { Phone } from './Phone';
 import { AppIcon, EASE, SectionTitle, Reveal, btnGhost, btnPrimary, cx } from './ui';
@@ -485,9 +485,11 @@ function DesktopPanel() {
           It runs in Chrome, Edge, Safari and Firefox. Open it here, or scan the code and set it up on your phone.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href={SITE.webAppUrl} onClick={markWebChoice} className={btnPrimary}>
-            <Globe size={19} /> Open the web app
-          </a>
+          {!isPhoneDevice() && (
+            <a href={SITE.webAppUrl} className={btnPrimary}>
+              <Globe size={19} /> Open the web app
+            </a>
+          )}
           {canInstall && (
             <button onClick={install} className={btnGhost}>
               <MonitorDown size={19} /> Install as desktop app

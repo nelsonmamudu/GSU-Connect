@@ -15,11 +15,10 @@ export const SITE = {
   /** Where this landing page lives (used for the QR code on desktop). */
   landingUrl: 'https://gsuconnect.com/download',
   /**
-   * The web app / PWA. "?web=1" matches the existing guard in the live
-   * index.html so Android visitors who *choose* the web app are not bounced
-   * straight back to the download page.
+   * The web app. Only shown to desktop visitors: phones always get this page
+   * and reach the app through the installed APK or the Home Screen app.
    */
-  webAppUrl: 'https://gsuconnect.com/?web=1',
+  webAppUrl: 'https://gsuconnect.com/',
   /** Moving alias that always serves the newest signed APK. */
   apkUrl: 'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk',
   releasesApi: 'https://api.github.com/repos/nelsonmamudu/GSU-Connect/releases?per_page=10',

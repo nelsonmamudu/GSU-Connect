@@ -5,7 +5,7 @@
   "description": "An independent, student-built community for Gombe State University students.",
   "lang": "en",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/?app=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],

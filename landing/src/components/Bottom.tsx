@@ -6,7 +6,7 @@ import studentsPhoto from '../assets/placeholder-students.jpg';
 import founderPhoto from '../assets/sample-founder.jpg';
 import campusWide from '../assets/sample-campus.jpg';
 import { EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
-import { markWebChoice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
+import { isPhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { AppIcon, EASE, Eyebrow, HandNote, Reveal, SampleTag, SectionTitle, cx } from './ui';
 
@@ -515,8 +515,8 @@ export function Footer({ platform }: { platform: Platform }) {
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.privacyUrl}>Privacy policy</a>
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.termsUrl}>Terms of use</a>
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.deleteUrl}>Delete account</a>
-            {platform === 'desktop' && (
-              <a className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-white" href={SITE.webAppUrl} onClick={markWebChoice}>
+            {platform === 'desktop' && !isPhoneDevice() && (
+              <a className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-white" href={SITE.webAppUrl}>
                 <Globe size={14} /> Web app
               </a>
             )}
