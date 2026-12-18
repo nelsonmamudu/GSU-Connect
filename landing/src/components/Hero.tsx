@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   motion,
   useMotionValue,
@@ -10,6 +10,7 @@ import {
 } from 'motion/react';
 import { BadgeCheck, MessageCircle } from 'lucide-react';
 import type { ApkInfo, Platform } from '../lib/hooks';
+import { useHydratedEntrance, useIsomorphicLayoutEffect } from '../lib/hydration';
 import { AppScreen } from './AppScreens';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { Phone } from './Phone';
@@ -37,13 +38,13 @@ function Slip({
 }) {
   const x = useTransform(sx, [-1, 1], [-depth, depth]);
   const y = useTransform(sy, [-1, 1], [-depth * 0.7, depth * 0.7]);
+  const controls = useHydratedEntrance({
+    from: { opacity: 0, scale: 0.92, rotate: rot + 4, y: 24 },
+    to: { opacity: 1, scale: 1, rotate: rot, y: 0, transition: { delay, duration: 0.9, ease: EASE } },
+  });
   return (
     <motion.div className={cx('absolute', className)} style={{ x, y }}>
-      <motion.div
-        initial={false}
-        animate={{ opacity: 1, scale: 1, rotate: rot, y: 0 }}
-        transition={{ delay, duration: 0.9, ease: EASE }}
-      >
+      <motion.div initial={false} animate={controls}>
         <div className="animate-float" style={{ animationDelay: `${delay}s` }}>
           <div
             className={cx(
@@ -72,7 +73,16 @@ export function Hero({
   onGetIt: (p: Platform) => void;
 }) {
   const reduce = useReducedMotion();
-  const scale = 0.82;
+  const [scale, setScale] = useState(0.82);
+  useIsomorphicLayoutEffect(() => {
+    const updateScale = () => {
+      const width = window.innerWidth;
+      setScale(width >= 1280 ? 1 : width >= 1024 ? 0.82 : width >= 640 ? 0.88 : width >= 390 ? 0.74 : 0.68);
+    };
+    updateScale();
+    window.addEventListener('resize', updateScale, { passive: true });
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
 
   const ref = useRef<HTMLElement>(null);
   const mx = useMotionValue(0);
@@ -85,6 +95,17 @@ export function Hero({
   // The phone slowly turns as you scroll past the hero.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const scrollLift = useTransform(scrollYProgress, [0, 1], [0, 60]);
+  const scrollTurn = useTransform(scrollYProgress, [0, 1], [0, 12]);
+  const phoneTiltX = useTransform(sy, [-1, 1], [4, -4]);
+  const phoneTiltY = useTransform(sx, [-1, 1], [-5, 5]);
+  const noteControls = useHydratedEntrance({ from: { opacity: 0, y: -12 }, to: { opacity: 1, y: 0, rotate: -2, transition: { duration: 0.8, ease: EASE } } });
+  const paragraphControls = useHydratedEntrance({ from: { opacity: 0, y: 22 }, to: { opacity: 1, y: 0, transition: { duration: 0.9, delay: 0.5, ease: EASE } } });
+  const buttonControls = useHydratedEntrance({ from: { opacity: 0, y: 22 }, to: { opacity: 1, y: 0, transition: { duration: 0.9, delay: 0.62, ease: EASE } } });
+  const trustControls = useHydratedEntrance({ from: { opacity: 0, y: 18 }, to: { opacity: 1, y: 0, transition: { duration: 1, delay: 1, ease: EASE } } });
+  const discControls = useHydratedEntrance({ from: { scale: 0.72, opacity: 0 }, to: { scale: 1, opacity: 1, transition: { duration: 1.3, delay: 0.15, ease: EASE } } });
+  const phoneControls = useHydratedEntrance({ from: { opacity: 0, y: 30 }, to: { opacity: 1, y: 0, transition: { duration: 1.3, delay: 0.2, ease: EASE } } });
+  const asideControls = useHydratedEntrance({ from: { opacity: 0, y: -10 }, to: { opacity: 1, y: 0, transition: { delay: 1.9, duration: 0.8, ease: EASE } } });
+  const underlineControls = useHydratedEntrance({ from: { pathLength: 0 }, to: { pathLength: 1, transition: { delay: 1.1, duration: 0.9, ease: EASE } } });
 
   const onMove = (e: React.PointerEvent) => {
     if (reduce || e.pointerType === 'touch') return;
@@ -113,12 +134,7 @@ export function Hero({
 
       <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-6">
         <div className="text-center lg:text-left">
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, y: 0, rotate: -2 }}
-            transition={{ duration: 0.8, ease: EASE }}
-            className="flex justify-center lg:justify-start"
-          >
+          <motion.div initial={false} animate={noteControls} className="flex justify-center lg:justify-start">
             <HandNote arrow="down-right" rotate={-2}>
               by GSU students, for GSU students
             </HandNote>
@@ -144,8 +160,7 @@ export function Hero({
                     strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
                     initial={false}
-                    animate={{ pathLength: 1 }}
-                    transition={{ delay: 1.1, duration: 0.9, ease: EASE }}
+                    animate={underlineControls}
                   />
                 </svg>
               </span>
@@ -154,8 +169,7 @@ export function Hero({
 
           <motion.p
             initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.5, ease: EASE }}
+            animate={paragraphControls}
             className="mx-auto mt-7 max-w-xl text-[clamp(1.05rem,1.6vw,1.28rem)] leading-relaxed text-ink-2 lg:mx-0"
           >
             GSU Connect puts your class chat, department notices, timetable and past questions in one free app. We
@@ -164,8 +178,7 @@ export function Hero({
 
           <motion.div
             initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.62, ease: EASE }}
+            animate={buttonControls}
             className="mt-9 flex flex-col items-center gap-4 lg:items-start"
           >
             <SmartCTA platform={platform} apk={apk} onGetIt={onGetIt} />
@@ -180,8 +193,7 @@ export function Hero({
 
           <motion.p
             initial={false}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1, duration: 1 }}
+            animate={trustControls}
             className="mx-auto mt-9 max-w-md border-l-2 border-gold pl-4 text-left text-[14.5px] leading-relaxed text-ink-2 lg:mx-0"
           >
             No ads, and we don’t sell your data. A person reviews every new account before it joins, so it isn’t
@@ -199,24 +211,15 @@ export function Hero({
           >
             <motion.div
               initial={false}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 1.3, delay: 0.15, ease: EASE }}
+              animate={discControls}
               className="h-full w-full rounded-full bg-gold"
             />
             <div className="absolute inset-[-7%] animate-spin-slow rounded-full border border-dashed border-brand-deep/35" />
           </motion.div>
 
-          <motion.div
-            initial={false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.3, delay: 0.2, ease: EASE }}
-            className="relative"
-          >
-            <motion.div
-              style={{ y: scrollLift }}
-              className="relative"
-            >
-              <motion.div>
+          <motion.div initial={false} animate={phoneControls} className="relative">
+            <motion.div style={{ y: scrollLift, rotateY: scrollTurn, transformStyle: 'preserve-3d' }} className="relative">
+              <motion.div style={reduce ? undefined : { rotateX: phoneTiltX, rotateY: phoneTiltY }}>
                 <div className="animate-float-slow">
                   <Phone scale={scale}>
                     <AppScreen screen="pulse" />
@@ -248,8 +251,7 @@ export function Hero({
 
           <motion.div
             initial={false}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.9, duration: 0.8 }}
+            animate={asideControls}
             className="absolute -top-12 right-2 hidden xl:block"
           >
             <HandNote arrow="down-left" rotate={4}>

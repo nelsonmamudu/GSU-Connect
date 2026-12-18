@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { useHydratedEntrance } from '../lib/hydration';
 import { PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS } from '../lib/config';
 const iconUrl = '/landing/icon.png';
 
@@ -18,14 +19,16 @@ export function Reveal({
   delay?: number;
   className?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-70px' });
+  const controls = useHydratedEntrance({
+    from: { opacity: 0, y: 24 },
+    to: { opacity: 1, y: 0, transition: { duration: 0.8, delay, ease: EASE } },
+    active: inView,
+  });
+
   return (
-    <motion.div
-      className={className}
-      initial={false}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-70px' }}
-      transition={{ duration: 0.8, delay, ease: EASE }}
-    >
+    <motion.div ref={ref} className={className} initial={false} animate={controls}>
       {children}
     </motion.div>
   );
@@ -43,16 +46,20 @@ export function Rise({
   className?: string;
   inView?: boolean;
 }) {
-  const anim = inView
-    ? { whileInView: { y: 0 }, viewport: { once: true, margin: '-60px' } }
-    : { animate: { y: 0 } };
+  const ref = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(ref, { once: true, margin: '-60px' });
+  const controls = useHydratedEntrance({
+    from: { y: '110%' },
+    to: { y: 0, transition: { duration: 1, delay, ease: EASE } },
+    active: inView ? isInView : true,
+  });
   return (
     <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
       <motion.span
+        ref={ref}
         className={cx('block', className)}
         initial={false}
-        {...anim}
-        transition={{ duration: 1, delay, ease: EASE }}
+        animate={controls}
       >
         {children}
       </motion.span>

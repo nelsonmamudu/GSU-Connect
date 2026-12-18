@@ -532,6 +532,31 @@ test('the built landing page is server-rendered, complete without JavaScript, an
   const pageSource = read('landing/src/components/Bottom.tsx');
   assert.match(pageSource, /const \[closed, setClosed\] = useState<Set<number>>\(\(\) => new Set\(\)\)/);
   assert.match(pageSource, /const on = !closed\.has\(i\)/);
+  assert.match(pageSource, /useIsomorphicLayoutEffect\(\(\) => \{\s*setClosed\(new Set\(FAQS\.map\(\(_, i\) => i\)\.slice\(1\)\)\);/);
+  const faqSource = pageSource.slice(pageSource.indexOf('export function FAQ'), pageSource.indexOf('/* ---------------- Final CTA */'));
+  assert.match(faqSource, /aria-controls=\{`faq-panel-\$\{i\}`\}/);
+  assert.match(faqSource, /id=\{`faq-panel-\$\{i\}`\}[\s\S]*?aria-hidden=\{!on\}[\s\S]*?inert=\{!on\}/);
+  assert.doesNotMatch(faqSource, /\{on && \(\s*<motion\.div[\s\S]*?id=\{`faq-panel-/);
+
+  const appSource = read('landing/src/App.tsx');
+  const hydration = read('landing/src/lib/hydration.ts');
+  assert.match(appSource, /useIsomorphicLayoutEffect\(\(\) => \{\s*document\.documentElement\.dataset\.landingHydrated/);
+  assert.match(hydration, /controls\.set\(current\.reduce \? current\.to : current\.from\)/);
+  assert.match(hydration, /controls\.start\(current\.to\)/);
+  assert.match(appSource, /MotionConfig reducedMotion="user"/);
+
+  const hero = read('landing/src/components/Hero.tsx');
+  const showcase = read('landing/src/components/Showcase.tsx');
+  const install = read('landing/src/components/Install.tsx');
+  assert.match(hero, /width >= 1280 \? 1 : width >= 1024 \? 0\.82 : width >= 640 \? 0\.88/);
+  assert.match(showcase, /width >= 1024 \? 0\.9/);
+  assert.match(showcase, /h-11 w-11 shrink-0 place-items-center/);
+  assert.match(showcase, /Previous panel" className="grid h-11 w-11/);
+  assert.match(showcase, /Next panel" className="grid h-11 w-11/);
+  assert.match(install, /grid min-w-0 items-center gap-10 lg:grid-cols-\[minmax\(0,1fr\)_minmax\(0,1fr\)\]/);
+  assert.match(install, /flex min-w-0 w-full justify-center/);
+  assert.match(install, /<InstallStepContent>/);
+
   const screens = read('landing/src/components/AppScreens.tsx');
   assert.match(screens, /Ibrahim · Biochemistry/);
   assert.match(screens, /Anyone with the BCH 301 past questions/);

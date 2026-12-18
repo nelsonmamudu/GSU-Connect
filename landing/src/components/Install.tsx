@@ -25,6 +25,8 @@ import { useInAppBrowser, usePhoneDevice, useInstallPrompt, type ApkInfo, type P
 import { PlatformSwitch } from './Controls';
 import { Phone } from './Phone';
 import { AppIcon, EASE, SectionTitle, Reveal, btnGhost, btnPrimary, cx } from './ui';
+import { useHydratedEntrance } from '../lib/hydration';
+import { InstallStepContent } from './InstallStepContent';
 
 /* ---------------- shared bits ---------------- */
 
@@ -69,17 +71,7 @@ function StepList({ steps, active, onPick, ms }: { steps: StepDef[]; active: num
                 <span className={cx('text-[17px] font-semibold tracking-tight', on ? 'text-ink' : 'text-ink-2')}>{s.title}</span>
               </div>
               <AnimatePresence initial={false}>
-                {on && (
-                  <motion.div
-                    initial={false}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.4, ease: EASE }}
-                    className="overflow-hidden"
-                  >
-                    <div className="pb-1 pl-[46px] pr-2 pt-2 text-[15px] leading-relaxed text-ink-3">{s.body}</div>
-                  </motion.div>
-                )}
+                {on && <InstallStepContent>{s.body}</InstallStepContent>}
               </AnimatePresence>
               {on && (
                 <motion.span
@@ -108,8 +100,12 @@ const slide = {
 /* ---------------- Android ---------------- */
 
 function AndroidScreen({ step, apk }: { step: number; apk: ApkInfo }) {
+  const entrance = useHydratedEntrance({
+    from: { opacity: 0, y: 18, scale: 0.98 },
+    to: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: EASE } },
+  });
   return (
-    <div className="relative h-full w-full overflow-hidden bg-gradient-to-b from-[#1d2b25] to-[#0a1210] text-white">
+    <motion.div initial={false} animate={entrance} className="relative h-full w-full overflow-hidden bg-gradient-to-b from-[#1d2b25] to-[#0a1210] text-white">
       <AnimatePresence mode="wait">
         <motion.div key={step} {...slide} className="absolute inset-0 px-4 pt-14">
           {step === 0 && (
@@ -209,7 +205,7 @@ function AndroidScreen({ step, apk }: { step: number; apk: ApkInfo }) {
           )}
         </motion.div>
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
 
@@ -247,8 +243,8 @@ function AndroidPanel({ apk, phoneScale, run }: { apk: ApkInfo; phoneScale: numb
   const [i, setI] = useCycle(steps.length, MS, run);
 
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-      <div>
+    <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
           <a href={SITE.apkUrl} download className={btnPrimary}>
             <Download size={20} className="transition-transform group-hover:translate-y-0.5" />
@@ -290,8 +286,12 @@ function AndroidPanel({ apk, phoneScale, run }: { apk: ApkInfo; phoneScale: numb
 
 function IosScreen({ step }: { step: number }) {
   const apps = ['#ff9f0a', '#0a84ff', '#af52de', '#ff2d55', '#30b0c7', '#34c759', '#5e5ce6', '#ff6b35'];
+  const entrance = useHydratedEntrance({
+    from: { opacity: 0, y: 18, scale: 0.98 },
+    to: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: EASE } },
+  });
   return (
-    <div className="relative h-full w-full overflow-hidden bg-white text-ink">
+    <motion.div initial={false} animate={entrance} className="relative h-full w-full overflow-hidden bg-white text-ink">
       <AnimatePresence mode="wait">
         <motion.div key={step === 3 ? 'home' : 'safari'} {...slide} className="absolute inset-0">
           {step < 3 ? (
@@ -393,7 +393,7 @@ function IosScreen({ step }: { step: number }) {
           )}
         </motion.div>
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
 
@@ -438,8 +438,8 @@ function IosPanel({ phoneScale, run }: { phoneScale: number; run: boolean }) {
   };
 
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-      <div>
+    <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="min-w-0">
         {inApp && (
           <div className="mb-5 flex gap-3 rounded-[22px] bg-coral/10 p-4 text-[14px] leading-relaxed text-[#b42318]">
             <Info size={20} className="mt-0.5 shrink-0" />
@@ -477,12 +477,12 @@ function DesktopPanel() {
   const phone = usePhoneDevice();
   const { canInstall, install } = useInstallPrompt();
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
-      <div>
-        <h3 className="font-serif text-[clamp(1.8rem,3.2vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.02em]">
+    <div className="grid min-w-0 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
+        <h3 className="break-words font-serif text-[clamp(1.8rem,3.2vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.02em]">
           Open it in a browser, or take it on your phone.
         </h3>
-        <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink-3">
+        <p className="mt-3 min-w-0 max-w-md break-words text-[16px] leading-relaxed text-ink-3">
           It runs in Chrome, Edge, Safari and Firefox. Open it here, or scan the code and set it up on your phone.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -509,25 +509,25 @@ function DesktopPanel() {
             ['2', 'Point it at the code'],
             ['3', 'Follow the steps for your phone'],
           ].map(([n, t]) => (
-            <li key={n} className="flex items-center gap-3 rounded-2xl bg-white p-3.5 text-[14px] font-semibold ring-1 ring-black/[0.06]">
+            <li key={n} className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-3.5 text-[14px] font-semibold ring-1 ring-black/[0.06]">
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] text-white">{n}</span>
-              {t}
+              <span className="min-w-0 break-words">{t}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="flex justify-center">
-        <div className="w-full max-w-[420px] overflow-hidden rounded-[22px] bg-white shadow-[0_40px_80px_-30px_rgba(11,61,46,0.45)] ring-1 ring-black/10">
+      <div className="flex min-w-0 w-full justify-center">
+        <div className="w-full min-w-0 max-w-[420px] overflow-hidden rounded-[22px] bg-white shadow-[0_40px_80px_-30px_rgba(11,61,46,0.45)] ring-1 ring-black/10">
           <div className="flex items-center gap-2 border-b border-black/[0.07] bg-[#f1f3f1] px-4 py-3">
             <i className="h-3 w-3 rounded-full bg-[#ff5f57]" />
             <i className="h-3 w-3 rounded-full bg-[#febc2e]" />
             <i className="h-3 w-3 rounded-full bg-[#28c840]" />
             <div className="ml-3 flex-1 rounded-full bg-white px-3 py-1 text-center text-[11.5px] text-ink-3">gsuconnect.com/download</div>
           </div>
-          <div className="wash relative flex flex-col items-center px-8 pb-9 pt-8">
-            <p className="mb-5 font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-brand">Scan to set it up on your phone</p>
-            <div className="relative rounded-[26px] bg-white p-5 shadow-[0_20px_50px_-20px_rgba(11,61,46,0.5)] ring-1 ring-black/[0.06]">
+          <div className="wash relative flex min-w-0 flex-col items-center px-3 pb-9 pt-8 sm:px-8">
+            <p className="mb-5 max-w-full break-words text-center font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-brand">Scan to set it up on your phone</p>
+            <div className="relative max-w-full rounded-[26px] bg-white p-3 shadow-[0_20px_50px_-20px_rgba(11,61,46,0.5)] ring-1 ring-black/[0.06] sm:p-5">
               <QRCodeSVG
                 value={SITE.landingUrl}
                 size={216}

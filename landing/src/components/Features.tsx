@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring } from 'motion/react';
-import { BadgeCheck, Download, EyeOff, Lock, Sparkles } from 'lucide-react';
+import { Download, EyeOff, Lock, Sparkles } from 'lucide-react';
 import { EASE, HandNote, Reveal, SampleTag, SectionTitle, Tilt3D, cx } from './ui';
+import { useHydratedEntrance } from '../lib/hydration';
+import { NoticeFan } from './NoticeFan';
 
 /** One entry on the timeline: a time, a plain title, a sentence or two, and something you can poke. */
 function Moment({
@@ -17,12 +19,18 @@ function Moment({
   children: ReactNode;
   demo: ReactNode;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-80px' });
+  const controls = useHydratedEntrance({
+    from: { opacity: 0, y: 42 },
+    to: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE } },
+    active: inView,
+  });
   return (
     <motion.article
+      ref={ref}
       initial={false}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.9, ease: EASE }}
+      animate={controls}
       className="relative pb-20 pl-12 last:pb-4 sm:pb-28 lg:grid lg:grid-cols-[150px_1fr] lg:gap-x-[60px] lg:pl-0"
     >
       {/* dot on the line */}
@@ -123,41 +131,40 @@ function GpaDemo() {
   );
 }
 
+function TypingMessage({ message, index, active }: { message: { me: boolean; t: string; n?: string }; index: number; active: boolean }) {
+  const controls = useHydratedEntrance({
+    from: { opacity: 0, y: 18, scale: 0.94 },
+    to: { opacity: 1, y: 0, scale: 1, transition: { delay: 0.5 + index * 0.55, duration: 0.5, ease: EASE } },
+    active,
+  });
+  return (
+    <motion.div initial={false} animate={controls} className={cx('flex', message.me ? 'justify-end' : 'justify-start')}>
+      <div
+        className={cx(
+          'max-w-[78%] rounded-[20px] px-4 py-2.5 text-[14.5px]',
+          message.me ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/12 text-white ring-1 ring-white/15',
+        )}
+      >
+        {!message.me && <div className="mb-0.5 text-[11px] font-bold text-mint">{message.n}</div>}
+        {message.t}
+      </div>
+    </motion.div>
+  );
+}
+
 function TypingBubbles() {
   const msgs = [
     { me: false, t: 'Lab moved to Thursday', n: 'Hauwa' },
     { me: true, t: 'Thanks! Is it still 10am?' },
     { me: false, t: 'Yes, Computer Lab 2', n: 'Hauwa' },
   ];
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true });
+  const dotsControls = useHydratedEntrance({ from: { opacity: 0 }, to: { opacity: 1, transition: { delay: 2.3 } }, active: inView });
   return (
-    <div className="mt-6 space-y-2.5">
-      {msgs.map((m, i) => (
-        <motion.div
-          key={i}
-          initial={false}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 + i * 0.55, duration: 0.5, ease: EASE }}
-          className={cx('flex', m.me ? 'justify-end' : 'justify-start')}
-        >
-          <div
-            className={cx(
-              'max-w-[78%] rounded-[20px] px-4 py-2.5 text-[14.5px]',
-              m.me ? 'rounded-br-md bg-white text-ink' : 'rounded-bl-md bg-white/12 text-white ring-1 ring-white/15',
-            )}
-          >
-            {!m.me && <div className="mb-0.5 text-[11px] font-bold text-mint">{m.n}</div>}
-            {m.t}
-          </div>
-        </motion.div>
-      ))}
-      <motion.div
-        initial={false}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ delay: 2.3 }}
-        className="flex w-fit items-center gap-1 rounded-[20px] rounded-bl-md bg-white/12 px-4 py-3 ring-1 ring-white/15"
-      >
+    <div ref={ref} className="mt-6 space-y-2.5">
+      {msgs.map((m, i) => <TypingMessage key={i} message={m} index={i} active={inView} />)}
+      <motion.div initial={false} animate={dotsControls} className="flex w-fit items-center gap-1 rounded-[20px] rounded-bl-md bg-white/12 px-4 py-3 ring-1 ring-white/15">
         {[0, 1, 2].map((d) => (
           <motion.i
             key={d}
@@ -241,38 +248,7 @@ export function Features() {
           time="09:12"
           tag="Notices"
           title="The Registry notice, with the Registry’s name on it."
-          demo={
-            <div className="relative h-[250px] rounded-[24px] bg-white p-5 ring-1 ring-black/[0.07] shadow-[0_30px_60px_-34px_rgba(11,61,46,0.4)]">
-              {[
-                { t: 'Registry', h: 'Second-semester exam timetable is now available', c: 'bg-gold-soft', r: -2.5, v: true },
-                { t: 'Dept. of Computer Science', h: 'Final-year project defence schedule', c: 'bg-brand-soft', r: 1.5, v: true },
-                { t: 'Someone on Whispers', h: 'Heard the test might be moved?', c: 'bg-paper', r: -0.5, v: false },
-              ].map((n, i) => (
-                <motion.div
-                  key={n.h}
-                  initial={false}
-                  whileInView={{ opacity: 1, y: i * 58, rotate: n.r }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.3 + i * 0.18, duration: 0.8, ease: EASE }}
-                  className={cx(
-                    'absolute inset-x-5 top-5 rounded-[18px] p-4 shadow-[0_14px_30px_-14px_rgba(11,61,46,0.35)] ring-1 ring-black/[0.08]',
-                    n.c,
-                  )}
-                  style={{ zIndex: i }}
-                >
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-ink-2">
-                    {n.t}
-                    {n.v ? (
-                      <BadgeCheck size={14} className="text-sky" />
-                    ) : (
-                      <span className="rounded bg-ink/10 px-1.5 py-px text-[9.5px] normal-case tracking-normal">no badge</span>
-                    )}
-                  </div>
-                  <div className="mt-1 font-serif text-[19px] font-medium leading-tight">{n.h}</div>
-                </motion.div>
-              ))}
-            </div>
-          }
+          demo={<NoticeFan />}
         >
           Notices go to your school, faculty, department and level. Anything from a verified source carries a badge. No
           badge? Treat it as gist.

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { Apple, Code2, Download, Globe, ImageIcon, Mail, Plus, ScrollText, ShieldCheck, Trash2, X } from 'lucide-react';
 import { EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
 import { usePhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { AppIcon, EASE, Eyebrow, HandNote, Reveal, SampleTag, SectionTitle, cx } from './ui';
+import { useHydratedEntrance, useIsomorphicLayoutEffect } from '../lib/hydration';
 
 const mail = (a: string) => (
   <a className="font-semibold text-brand underline-offset-4 hover:underline" href={`mailto:${a}`}>
@@ -21,6 +22,12 @@ export function Community() {
   const y2 = useTransform(scrollYProgress, [0, 1], [-40, 70]);
   const r1 = useTransform(scrollYProgress, [0, 1], [-6, 0]);
   const r2 = useTransform(scrollYProgress, [0, 1], [5, 1]);
+  const inView = useInView(ref, { once: true, margin: '-70px' });
+  const badgeControls = useHydratedEntrance({
+    from: { opacity: 0, scale: 0.78, rotate: 4 },
+    to: { opacity: 1, scale: 1, rotate: -4, transition: { type: 'spring', stiffness: 200, damping: 14, delay: 0.4 } },
+    active: inView,
+  });
 
   return (
     <section ref={ref} id="community" className="relative overflow-hidden bg-paper px-5 py-24 sm:py-32">
@@ -87,9 +94,7 @@ export function Community() {
           </motion.figure>
           <motion.div
             initial={false}
-            whileInView={{ scale: 1, rotate: -4 }}
-            viewport={{ once: true }}
-            transition={{ type: 'spring', stiffness: 200, damping: 14, delay: 0.4 }}
+            animate={badgeControls}
             className="absolute -left-1 -bottom-2 rounded-xl bg-gold px-4 py-3 shadow-[0_14px_26px_-12px_rgba(122,82,0,0.6)] sm:-left-6"
           >
             <span className="block font-serif text-[18px] font-semibold italic leading-tight">Made in Gombe</span>
@@ -316,7 +321,13 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
 ];
 
 export function FAQ() {
+  // Keep all answers in the prerender for search engines and no-JS visitors.
+  // Collapse the non-first answers before the hydrated page's first paint.
   const [closed, setClosed] = useState<Set<number>>(() => new Set());
+  useIsomorphicLayoutEffect(() => {
+    setClosed(new Set(FAQS.map((_, i) => i).slice(1)));
+  }, []);
+
   return (
     <section id="faq" className="bg-paper px-5 py-24 sm:py-32">
       <SectionTitle eyebrow="Questions" title={<>What people <span className="italic">ask first.</span></>} />
@@ -346,20 +357,17 @@ export function FAQ() {
                     <Plus size={18} />
                   </motion.span>
                 </button>
-                <AnimatePresence initial={false}>
-                  {on && (
-                    <motion.div
-                      id={`faq-panel-${i}`}
-                      initial={false}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.4, ease: EASE }}
-                      className="overflow-hidden"
-                    >
-                      <p className="px-6 pb-6 pr-12 text-[15.5px] leading-relaxed text-ink-3">{f.a}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <motion.div
+                  id={`faq-panel-${i}`}
+                  initial={false}
+                  animate={{ height: on ? 'auto' : 0, opacity: on ? 1 : 0 }}
+                  transition={{ duration: 0.4, ease: EASE }}
+                  aria-hidden={!on}
+                  inert={!on}
+                  className="overflow-hidden"
+                >
+                  <p className="px-6 pb-6 pr-12 text-[15.5px] leading-relaxed text-ink-3">{f.a}</p>
+                </motion.div>
               </div>
             </Reveal>
           );
@@ -555,6 +563,7 @@ export function Footer({ platform }: { platform: Platform }) {
 export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk: ApkInfo; onGetIt: (p: Platform) => void }) {
   const [pastHero, setPastHero] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const on = () => setPastHero(window.scrollY > 640);
@@ -583,10 +592,10 @@ export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk:
     <AnimatePresence>
       {show && (
         <motion.div
-          initial={false}
+          initial={{ y: 120, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 120, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
           className="fixed inset-x-3 bottom-3 z-40 md:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >

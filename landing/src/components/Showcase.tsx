@@ -3,6 +3,7 @@ import { Activity, Check, ChevronLeft, ChevronRight, Compass, Library, MessageCi
 import { AppScreen, type ScreenKey } from './AppScreens';
 import { Phone } from './Phone';
 import { Eyebrow, cx } from './ui';
+import { useIsomorphicLayoutEffect } from '../lib/hydration';
 
 const STEPS: Array<{
   key: ScreenKey;
@@ -48,8 +49,18 @@ const STEPS: Array<{
 
 export function Showcase() {
   const stripRef = useRef<HTMLDivElement>(null);
-  const phoneScale = 0.82;
+  const [phoneScale, setPhoneScale] = useState(0.82);
   const [active, setActive] = useState(0);
+
+  useIsomorphicLayoutEffect(() => {
+    const updateScale = () => {
+      const width = window.innerWidth;
+      setPhoneScale(width >= 1024 ? 0.9 : width >= 640 ? 0.82 : width >= 390 ? 0.72 : 0.66);
+    };
+    updateScale();
+    window.addEventListener('resize', updateScale, { passive: true });
+    return () => window.removeEventListener('resize', updateScale);
+  }, []);
 
   const goTo = (index: number) => {
     const strip = stripRef.current;
@@ -156,16 +167,18 @@ export function Showcase() {
                 onClick={() => goTo(index)}
                 aria-label={`Go to panel ${index + 1}`}
                 aria-current={index === active ? 'step' : undefined}
-                className={`h-2.5 rounded-full transition-all ${index === active ? 'w-7 bg-gold' : 'w-2.5 bg-white/35 hover:bg-white/60'}`}
-              />
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+              >
+                <span className={`block rounded-full transition-all ${index === active ? 'h-2.5 w-7 bg-gold' : 'h-2.5 w-2.5 bg-white/35 hover:bg-white/60'}`} />
+              </button>
             ))}
           </div>
 
           <div className="hidden items-center gap-2 lg:flex">
-              <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous panel" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
+              <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous panel" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
                 <ChevronLeft size={19} />
               </button>
-              <button type="button" onClick={() => goTo(active + 1)} disabled={active === STEPS.length - 1} aria-label="Next panel" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
+              <button type="button" onClick={() => goTo(active + 1)} disabled={active === STEPS.length - 1} aria-label="Next panel" className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
                 <ChevronRight size={19} />
               </button>
           </div>
