@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useInView, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { Apple, Code2, Download, Globe, ImageIcon, Mail, Plus, ScrollText, ShieldCheck, Trash2, X } from 'lucide-react';
 import { EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
 import { usePhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
@@ -563,6 +563,7 @@ export function Footer({ platform }: { platform: Platform }) {
 export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk: ApkInfo; onGetIt: (p: Platform) => void }) {
   const [pastHero, setPastHero] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const on = () => setPastHero(window.scrollY > 640);
@@ -594,7 +595,7 @@ export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk:
           initial={{ y: 120, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 120, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
           className="fixed inset-x-3 bottom-3 z-40 md:hidden"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
