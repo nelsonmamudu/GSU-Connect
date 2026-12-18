@@ -5,8 +5,8 @@ import { Features } from './components/Features';
 import { Hero } from './components/Hero';
 import { Install } from './components/Install';
 import { Nav } from './components/Nav';
-import { Problem } from './components/Problem';
 import { Marquee } from './components/Marquee';
+import { Showcase } from './components/Showcase';
 import { detectPlatform, isPhoneDevice, isStandalone, scrollToId, useApkInfo, type Platform } from './lib/hooks';
 import { browserStorage, shouldOpenApp } from './lib/session';
 
@@ -65,7 +65,7 @@ export default function App() {
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero platform={platform} setPlatform={setPlatform} apk={apk} onGetIt={onGetIt} />
         <Marquee />
-        <Problem />
+        <Showcase />
         <ConnectCardSection />
         <Features />
         <Community />

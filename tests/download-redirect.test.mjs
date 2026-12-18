@@ -435,7 +435,11 @@ test('the landing page points at the stable APK link and shows the install route
   assert.match(page, /Install app/);
   assert.match(page, /Can I use it on a computer/);
   assert.match(page, /Yes\. Open the web app in your browser/);
-  assert.doesNotMatch(page, /Official notices go first|Your whole class, one thread|#showcase/);
+  assert.match(page, /Official notices go first/);
+  assert.match(page, /Your whole class, one thread/);
+  assert.match(page, /What you check every morning/);
+  assert.match(page, /Find people on your course/);
+  assert.doesNotMatch(page, /Somebody said the lab moved|Campus chats|Messages arrive from everywhere|#problem/);
 
   // The independence line and the quiet link row stay.
   assert.match(page, /Not affiliated with, endorsed by or operated by Gombe State University/);

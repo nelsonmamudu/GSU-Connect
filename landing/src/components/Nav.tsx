@@ -6,7 +6,7 @@ import { isPhoneDevice, type Platform } from '../lib/hooks';
 import { AppIcon, cx } from './ui';
 
 const LINKS = [
-  { id: 'problem', label: 'Why' },
+  { id: 'showcase', label: 'The app' },
   { id: 'card', label: 'Connect card' },
   { id: 'features', label: 'A Tuesday' },
   { id: 'install', label: 'Install' },
