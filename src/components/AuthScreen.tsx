@@ -381,18 +381,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         el.scrollIntoView({ block: 'center' });
       }
     };
-    // Wait a frame so the shrunken layout is measured, then reveal the caret.
+    // Wait a frame so the shrunken layout is measured, then reveal the caret;
+    // a short follow-up covers a resize that lands before the scroll box settles.
+    let retry = 0;
     const reveal = () => {
       if (!fieldFocused()) return;
       window.requestAnimationFrame(revealNow);
+      window.clearTimeout(retry);
+      retry = window.setTimeout(revealNow, 80);
     };
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(reveal);
+    if (scrollContainerRef.current) resizeObserver?.observe(scrollContainerRef.current);
     viewport?.addEventListener('resize', reveal);
     window.addEventListener('resize', reveal);
     return () => {
+      window.clearTimeout(retry);
+      resizeObserver?.disconnect();
       viewport?.removeEventListener('resize', reveal);
       window.removeEventListener('resize', reveal);
     };
-  }, []);
+  }, [mode, step]);
 
   // A quiet status line, not a blocking dialog: it appears when the device is
   // offline and dismisses itself the moment connectivity returns.
@@ -495,16 +505,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             : mode === 'signup' && step === 1 && !signupComplete
               ? 'fullName'
               : null;
-      if (firstField) {
-        window.requestAnimationFrame(() => {
-          const field = document.getElementById(firstField);
-          if (!field) return;
-          // Never steal focus if the person already tapped another field.
-          const active = document.activeElement;
-          if (active && active !== document.body && active !== target && active !== field) return;
-          field.focus({ preventScroll: true });
-        });
-      }
+      // Focus the field in the same commit, never on a later frame that could
+      // pull the caret back after the person has already tapped another field.
+      if (firstField) document.getElementById(firstField)?.focus({ preventScroll: true });
     }
   }, [mode]);
 
