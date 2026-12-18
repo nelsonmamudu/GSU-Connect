@@ -33,6 +33,7 @@ export default defineConfig(() => {
     },
     resolve: {
       alias: {
+        'lucide-react': path.resolve(import.meta.dirname, 'src/components/system/icons/final.tsx'),
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },

@@ -355,12 +355,13 @@ test('Phase 5 Settings drill-downs are pushes: subpage -> Settings -> Profile ->
   assert.equal(owningPrimaryTab('review'), null);
   for (const sub of [
     'settings/appearance', 'settings/notifications', 'settings/language', 'settings/data',
-    'settings/privacy', 'settings/security', 'settings/blocked', 'settings/saved', 'settings/help',
+    'settings/privacy', 'settings/security', 'settings/blocked', 'settings/saved', 'settings/help', 'settings/about',
   ] as const) {
     assert.deepEqual(stepShellBack(baseShell({ activeTab: sub })), { activeTab: 'settings' });
   }
   assert.deepEqual(stepShellBack(baseShell({ activeTab: 'review' })), { activeTab: 'settings' });
   assert.deepEqual(stepShellBack(baseShell({ activeTab: 'settings' })), { activeTab: 'profile' });
+  assert.deepEqual(stepShellBack(baseShell({ activeTab: 'settings/saved', savedReturnTab: 'profile' })), { activeTab: 'profile' });
   assert.deepEqual(
     stepShellBack(baseShell({ activeTab: 'profile', profileReturnTab: 'explore' })),
     { activeTab: 'explore' },
@@ -371,8 +372,8 @@ test('Help policy sheets open without pushing #hash entries that pop the shell s
   const { readFileSync } = await import('node:fs');
   const settings = readFileSync('src/components/SettingsView.tsx', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
-  assert.match(settings, /dataSheet="terms"/);
-  assert.match(settings, /dataSheet="privacy"/);
+  assert.match(settings, /data-sheet="terms"/);
+  assert.match(settings, /data-sheet="privacy"/);
   assert.doesNotMatch(settings, /location\.hash\s*=\s*['"`]sheet-/);
   assert.match(app, /window\.location\.hash === '#sheet-terms' \|\| window\.location\.hash === '#sheet-privacy'/);
 });

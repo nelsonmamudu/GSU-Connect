@@ -91,8 +91,25 @@ test('pre-signup privacy copy explains independent operation and data handling',
 
 test('GPA calculator clearly labels estimates as unofficial', () => {
   const source = readFileSync(new URL('../src/components/GpaCalculatorScreen.tsx', import.meta.url), 'utf8');
-  assert.match(source, /Estimate only\.<\/b> This isn’t an official GSU result or transcript/);
-  assert.match(source, /Check your grades\s+and credit units against your department’s records/);
+  assert.match(source, /Sample figures only\. Always confirm results on the university portal\./);
+});
+
+test('Pushed Library, GPA, and Study partners headers use title-only copy', () => {
+  const source = readFileSync(new URL('../src/components/shell/PushedShellLayer.tsx', import.meta.url), 'utf8');
+  const libraryStart = source.indexOf("if (tab === 'library' || tab === 'academics')");
+  const gpaStart = source.indexOf("if (tab === 'gpa')", libraryStart);
+  const partnersStart = source.indexOf("if (tab === 'partners')", gpaStart);
+  const libraryHeader = source.slice(libraryStart, gpaStart);
+  const gpaHeader = source.slice(gpaStart, partnersStart);
+  assert.match(libraryHeader, /title="Library"/);
+  assert.doesNotMatch(libraryHeader, /subtitle=/);
+  assert.match(gpaHeader, /title="GPA calculator"/);
+  assert.match(gpaHeader, /className="glass ds-header-capsule"/);
+  assert.match(gpaHeader, /aria-label="Add course"/);
+  const partnersEnd = source.indexOf("if (tab === 'profile')", partnersStart);
+  const partnersHeader = source.slice(partnersStart, partnersEnd);
+  assert.match(partnersHeader, /title="Study partners"/);
+  assert.doesNotMatch(partnersHeader, /subtitle=/);
 });
 
 test('notification settings are backend-backed and present no dead toggles', () => {
@@ -113,27 +130,65 @@ test('notification settings are backend-backed and present no dead toggles', () 
   assert.doesNotMatch(settings, /soundAlerts|announcementsAndTimetable/);
 });
 
-test('Explore keeps Market and Rides visible as Coming soon without mounting deferred views', () => {
+test('Explore uses its zip layout, preserves directory actions, and gates deferred views', () => {
   const explore = readFileSync(new URL('../src/components/shell/ExploreView.tsx', import.meta.url), 'utf8');
+  const people = readFileSync(new URL('../src/components/PeopleView.tsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   assert.match(explore, /key: 'people', label: 'People'/);
   assert.match(explore, /key: 'market', label: 'Market'/);
   assert.match(explore, /key: 'rides', label: 'Rides'/);
-  assert.match(explore, /Market opens soon/);
-  assert.match(explore, /Rides open soon/);
+  assert.match(explore, /Search people, notices, files/);
+  assert.match(explore, /Coming soon/);
+  assert.match(explore, /variant="zipExplore"/);
   assert.match(explore, /!LAUNCH_SCOPE\.marketplace/);
   assert.match(explore, /!LAUNCH_SCOPE\.ridesErrands/);
   assert.doesNotMatch(explore, /MarketplaceView|RidesErrandsView/);
+  assert.match(people, /openOrCreateDmChat\(currentUser, target\)/);
+  assert.match(people, /setProfileModalUid\(person.uid\)/);
+  assert.match(people, /Edit courses/);
+  assert.doesNotMatch(`${explore}\n${people}`, /gx-(?:dir|buddy|search|press)/);
+  assert.doesNotMatch(styles, /\.gx-(?:dir|buddy|search-short)/);
 });
 
 test('Settings exposes a Language push with Hausa marked Coming soon and not selectable yet', () => {
   const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
-  assert.match(settings, /onNavigate\('settings\/language'\)/);
+  const appRows = settings.match(/const appRows = \[([\s\S]*?)\] as const;/)?.[1] ?? '';
+  assert.match(appRows, /title: 'Language'[^}]*destination: 'settings\/language'/);
+  assert.match(settings, /onNavigate\(row\.destination\)/);
   assert.match(settings, /page === 'language'/);
   assert.match(settings, /Hausa/);
   assert.match(settings, /Coming soon/);
   assert.match(settings, /aria-disabled="true"/);
   // English stays the only active language until a real Hausa catalog ships.
   assert.doesNotMatch(settings, /i18n\.changeLanguage|setLocale\(['"]ha['"]\)/);
+});
+
+test('Settings routes About separately, keeps the account-session action scoped, and uses pushed large headers', () => {
+  const settings = readFileSync(new URL('../src/components/SettingsView.tsx', import.meta.url), 'utf8');
+  const navigation = readFileSync(new URL('../src/components/shell/PushedShellLayer.tsx', import.meta.url), 'utf8');
+  const aboutRowsStart = settings.indexOf("const aboutRows = [");
+  const settingsRoot = settings.slice(aboutRowsStart, settings.indexOf("body = (", aboutRowsStart));
+  assert.match(settingsRoot, /title: 'About GSU Connect'[^\n]*destination: 'settings\/about'/);
+  assert.match(settings, /page === 'about'/);
+  assert.match(settings, /Version \{APP_VERSION\}/);
+  assert.match(settings, /Independent and student-built[\s\S]*?Gombe State University/);
+  assert.match(settings, /Terms of use[\s\S]*?Privacy policy/);
+  assert.match(settings, /Sign out of all devices/);
+  const security = settings.slice(settings.indexOf("page === 'security'"), settings.indexOf("page === 'data'"));
+  assert.match(security, /Sign out of all devices/);
+  assert.match(navigation, /tab === 'settings' \|\| tab\.startsWith\('settings\/'\) \? 'large' : 'compact'/);
+  assert.match(navigation, /about: 'About'/);
+});
+
+test('Pushed Search keeps recents clearable, offers campus trend chips and shows four result skeleton rows', () => {
+  const search = readFileSync(new URL('../src/components/SearchScreen.tsx', import.meta.url), 'utf8');
+  assert.match(search, /aria-label="Clear recent searches"/);
+  assert.match(search, /Trending on campus/);
+  assert.match(search, /Registration deadline/);
+  assert.match(search, /Array\.from\(\{ length: 4 \}/);
+  assert.match(search, /onOpenNotice\(n\.id\)/);
+  assert.match(search, /onOpenPost\(p\.id\)/);
+  assert.match(search, /setPreviewResource\(f\)/);
 });
 
 test('Focus Room records real streak activity, handles Android back, and ships no prototype people', () => {

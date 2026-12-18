@@ -75,6 +75,43 @@
   /* Liquid Glass frosting level (0 Clearer · 0.6 Balanced default · 1 Frosted). */
   --glass-level: 0.6;
 
+  /* Exact Final prototype token names, aliased onto the app's semantic roles. */
+  --tint: #0a7a4f;
+  --tint2: #12a56c;
+  --deep: #0b3d2e;
+  --orange: #ff9500;
+  --blue: #0a84ff;
+  --purple: #af52de;
+  --card: var(--surface);
+  --card2: var(--sunken);
+  --sunk: #ebeeea;
+  --label: var(--ink);
+  --label2: #47504b;
+  --label3: #68726d;
+  --sep: rgba(60, 60, 67, 0.14);
+  --fill2: rgba(120, 120, 128, 0.18);
+  --tint-text: #0a7a4f;
+  --wash-a: rgba(10, 122, 79, 0.15);
+  --wash-b: rgba(246, 185, 26, 0.18);
+  --incoming: #ffffff;
+  --out-a: #12a56c;
+  --out-b: #0a7a4f;
+  --glass-rgb: 255, 255, 255;
+  --rim: 255, 255, 255;
+  --edge: 0.07;
+  --shadow-rgb: 8, 40, 28;
+  --gi: var(--glass-level, 0.6);
+  --ga: calc(0.30 + var(--gi) * 0.42);
+  --gb: calc(10px + var(--gi) * 16px);
+  --spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --d-spring: 560ms;
+  --d-push: 430ms;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --serif: "New York", "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
+  --mono: "SF Mono", ui-monospace, Menlo, "JetBrains Mono", monospace;
+
   /* Surfaces & ink (Final --bg / --card / --card2 / --l1). */
   --bg: #f2f4f1;
   --surface: #ffffff;
@@ -162,15 +199,6 @@
   --r-inner: 16px;
   --r-sheet: 38px;
 
-  /* Motion (Final push .42s cubic-bezier(.2,.9,.25,1), pop .36s, spring .3,1.2,.5,1). */
-  --ease-liquid: cubic-bezier(0.3, 1.2, 0.5, 1);
-  --ease-push: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --dur-liquid: 300ms;
-  --dur-push-in: 420ms;
-  --dur-push-out: 360ms;
-  --dur-sheet-in: 380ms;
-  --dur-sheet-out: 240ms;
-
   /* Content cards rest flat on a 0.5px hairline; only heroes/popovers lift. */
   --sh-card: 0 0 0 0.5px var(--line);
   --sh-hero: 0 18px 36px rgba(11, 61, 46, 0.3);
@@ -178,6 +206,19 @@
 }
 
 html.dark {
+  --sunk: #0e1210;
+  --label2: #b7c0bb;
+  --label3: #8c9792;
+  --sep: rgba(255, 255, 255, 0.13);
+  --fill2: rgba(120, 120, 128, 0.32);
+  --tint-text: #4be0a0;
+  --wash-a: rgba(10, 122, 79, 0.28);
+  --wash-b: rgba(246, 185, 26, 0.1);
+  --incoming: #232927;
+  --glass-rgb: 34, 40, 37;
+  --edge: 0.4;
+  --shadow-rgb: 0, 0, 0;
+
   --bg: #070a08;
   --surface: #151917;
   --sunken: #1d2220;
@@ -364,7 +405,7 @@ html.dark[data-increase-contrast="true"] {
     Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     Inter, "Segoe UI", system-ui, "Instrument Sans", sans-serif;
-  --font-serif: "New York", "Iowan Old Style", Charter, Georgia, serif;
+  --font-serif: "New York", "Newsreader", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 
   --color-bg: var(--bg);

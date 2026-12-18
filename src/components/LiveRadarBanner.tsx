@@ -83,7 +83,7 @@ export const LiveRadarBanner: React.FC<LiveRadarBannerProps> = React.memo(
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold leading-none ${badgeClass}`}
                 >
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 gx-pulse-dot rounded-full bg-current" aria-hidden="true" />
                   <span>{RADAR_STATUS_LABELS[status]}</span>
                 </span>
                 {chat.radarCourseCode && (

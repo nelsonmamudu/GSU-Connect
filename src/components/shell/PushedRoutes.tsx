@@ -20,6 +20,7 @@ import { SkeletonRows } from '../ui/DataState';
 import { ProfileView } from '../ProfileView';
 import { SettingsView, type SettingsViewProps, type ThemePreference } from '../SettingsView';
 import { ReviewView } from '../ReviewView';
+import { PersonProfileScreen } from '../PersonProfileScreen';
 
 const LazyAnnouncementsView = lazyChunk(() =>
   import('../AnnouncementsView').then((m) => ({ default: m.AnnouncementsView }))
@@ -109,11 +110,14 @@ export interface PushedRoutesProps {
   canReview: boolean;
   canAccessAdmin: boolean;
   activePostId: string | null;
+  activePerson: AppUser | null;
   postReplyCounts: Record<string, number>;
   presenceNowMs: number;
   onlineUserIds: Set<string>;
   onProfileUpdated: () => void;
   onNavigate: (tab: AppTab) => void;
+  onAddSchedule?: () => void;
+  onOpenFocusRoom?: () => void;
   onShellBack: () => void;
   onOpenPost: (postId: string) => void;
   searchQuery: string;
@@ -128,6 +132,7 @@ export interface PushedRoutesProps {
   onComposeNotice: () => void;
   onOpenAdminPanel?: () => void;
   onStartDm: (chatId: string) => void;
+  onOpenPerson: (uid: string) => void;
   onGroupCreated: (chatId: string) => void;
   frozen?: boolean;
   onJumpToMessage: (chatId: string, messageId: string) => void;
@@ -179,6 +184,10 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           isFounder={p.isFounder}
           focusNoticeId={p.focusedNoticeId}
           composeNonce={p.noticeComposeNonce}
+          onNavigateTab={(tab) => p.onNavigate(tab)}
+          onAddSchedule={p.onAddSchedule}
+          onOpenChat={p.onStartDm}
+          chats={p.allChats}
         />
       </React.Suspense>
     );
@@ -199,6 +208,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           composeNonce={p.scheduleComposeNonce}
           chats={p.allChats}
           onOpenChat={p.onStartDm}
+          onOpenFocusRoom={p.onOpenFocusRoom}
           onToggleRsvp={p.onToggleRsvp}
         />
       </React.Suspense>
@@ -263,6 +273,24 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
     );
   }
 
+  if (activeTab === 'person' && !p.activePerson) {
+    return <Fallback label="Loading member profile…" />;
+  }
+
+  if (activeTab === 'person' && p.activePerson) {
+    return (
+      <PersonProfileScreen
+        key={p.activePerson.uid}
+        currentUser={currentUser}
+        person={p.activePerson}
+        posts={confessions}
+        nowMs={p.presenceNowMs}
+        onOpenPost={p.onOpenPost}
+        onOpenChat={p.onStartDm}
+      />
+    );
+  }
+
   if (activeTab === 'post' && p.activePostId) {
     return (
       <React.Suspense fallback={<Fallback label="Loading post…" />}>
@@ -298,6 +326,7 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
           onOpenLibrary={p.onOpenLibrary}
           onStartDm={p.onStartDm}
           onOpenChat={p.onStartDm}
+          onOpenPerson={p.onOpenPerson}
         />
       </React.Suspense>
     );
@@ -327,15 +356,25 @@ export const PushedRoutes: React.FC<PushedRoutesProps> = (p) => {
         confessions={confessions}
         chats={chats}
         onOpenPost={p.onOpenPost}
-        onComposePost={p.onComposePost}
         onAddMoment={p.onAddMoment}
         onOpenStudyPartners={p.onOpenStudyPartners}
         engagementData={p.engagementData}
-        leaderboard={p.leaderboard ?? undefined}
         filesSharedCount={
           resources.filter((r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved')
             .length
         }
+        filesDownloadedCount={
+          resources.filter((r) => r.authorId === currentUser.uid && r.approvalStatus === 'approved')
+            .reduce((total, resource) => total + (resource.downloadCount || 0), 0)
+        }
+        onOpenLibrary={p.onOpenLibrary}
+        onOpenSettings={() => p.onNavigate('settings')}
+        onOpenSaved={() => p.onNavigate('settings/saved')}
+        onOpenReview={p.canReview ? () => p.onNavigate('review') : undefined}
+        onOpenAdminPanel={p.onOpenAdminPanel}
+        canReview={p.canReview}
+        canAccessAdmin={p.canAccessAdmin}
+        reviewCount={pendingUsers.length}
       />
     );
   }

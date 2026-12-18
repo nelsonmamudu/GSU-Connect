@@ -30,7 +30,7 @@ export const TRIGGER_PX = 72;
 /** Past the trigger the pull compresses, so it cannot be dragged forever. */
 export const MAX_PULL_PX = 132;
 /** How long the "refreshing" state is held at minimum, so it cannot flash. */
-export const MIN_SPIN_MS = 450;
+export const MIN_SPIN_MS = 900;
 
 interface UsePullToRefreshOptions {
   /** Do the actual refresh. Resolve when it settles. */
@@ -52,6 +52,8 @@ interface PullToRefreshState {
   refreshing: boolean;
   /** True once the pull is far enough that releasing will refresh. */
   armed: boolean;
+  /** Small horizontal tilt that follows the current touch position. */
+  tilt: number;
   /** Attach to the scrolling container's content wrapper. */
   bind: {
     onTouchStart: (event: ReactTouchEvent) => void;
@@ -90,7 +92,9 @@ export function usePullToRefresh({
 }: UsePullToRefreshOptions): PullToRefreshState {
   const [distance, setDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [tilt, setTilt] = useState(0);
   const startYRef = useRef<number | null>(null);
+  const startXRef = useRef<number | null>(null);
   const distanceRef = useRef(0);
   const refreshingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -104,8 +108,10 @@ export function usePullToRefresh({
 
   const reset = useCallback(() => {
     startYRef.current = null;
+    startXRef.current = null;
     distanceRef.current = 0;
     setDistance(0);
+    setTilt(0);
   }, []);
 
   const onTouchStart = useCallback(
@@ -115,6 +121,7 @@ export function usePullToRefresh({
       if (!isAtTop(scrollTargetRef?.current)) return;
       if (event.touches.length !== 1) return;
       startYRef.current = event.touches[0].clientY;
+      startXRef.current = event.touches[0].clientX;
     },
     [enabled, scrollTargetRef],
   );
@@ -130,11 +137,15 @@ export function usePullToRefresh({
         setDistance(0);
       }
       startYRef.current = null;
+      startXRef.current = null;
+      setTilt(0);
       return;
     }
     const next = rubberBand(delta);
     distanceRef.current = next;
     setDistance(next);
+    const startX = startXRef.current ?? event.touches[0].clientX;
+    setTilt(Math.max(-24, Math.min(24, (event.touches[0].clientX - startX) * 2)));
   }, []);
 
   const finish = useCallback(async () => {
@@ -146,16 +157,24 @@ export function usePullToRefresh({
     }
     refreshingRef.current = true;
     setRefreshing(true);
-    setDistance(TRIGGER_PX);
+    distanceRef.current = 0;
+    setDistance(0);
     const startedAt = Date.now();
+    let succeeded = false;
     try {
       await onRefresh();
+      succeeded = true;
     } catch {
       // A failed refresh is reported by the caller; the gesture still settles.
     } finally {
       const remaining = MIN_SPIN_MS - (Date.now() - startedAt);
       if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
       if (mountedRef.current) {
+        if (succeeded) {
+          window.dispatchEvent(new CustomEvent('gsu:toast', {
+            detail: { text: "You're up to date", tone: 'success' },
+          }));
+        }
         refreshingRef.current = false;
         setRefreshing(false);
         reset();
@@ -177,6 +196,7 @@ export function usePullToRefresh({
     distance,
     refreshing,
     armed: distance >= TRIGGER_PX,
+    tilt,
     bind: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
   };
 }

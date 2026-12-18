@@ -12,10 +12,13 @@ import { isNativeShell } from './platform';
  *   - unset (`null`) → inherits OS `(prefers-contrast: more)` on boot and live changes.
  */
 export type TextScale = 0.9 | 1 | 1.12 | 1.25;
-export const DEFAULT_GLASS_LEVEL = 60;
+export type GlassQuality = 'auto' | 'refract' | 'frosted' | 'solid';
+export const DEFAULT_GLASS_LEVEL = 55;
+export const DEFAULT_GLASS_QUALITY: GlassQuality = 'auto';
 
 const TS_KEY = 'gsu_text_scale_v1';
 const GL_KEY = 'gsu_glass_level_v1';
+const GQ_KEY = 'gsu_glass_quality_v1';
 const RT_KEY = 'gsu_reduce_transparency_v1';
 const IC_KEY = 'gsu_increase_contrast_v1';
 const RM_KEY = 'gsu_reduce_motion_v1';
@@ -76,6 +79,15 @@ export function readGlassLevel(): number {
   }
 }
 
+export function readGlassQuality(): GlassQuality {
+  try {
+    const value = window.localStorage.getItem(GQ_KEY);
+    return value === 'refract' || value === 'frosted' || value === 'solid' ? value : 'auto';
+  } catch {
+    return DEFAULT_GLASS_QUALITY;
+  }
+}
+
 export function readReduceTransparency(): boolean {
   return readFlag(RT_KEY);
 }
@@ -103,6 +115,25 @@ export function applyDisplayPrefs(): void {
   root.dataset.textScale = ts === 0.9 ? 's' : ts === 1.12 ? 'l' : ts === 1.25 ? 'xl' : 'm';
   const gl = readGlassLevel();
   root.style.setProperty('--glass-level', String(gl / 100));
+  const quality = readGlassQuality();
+  root.dataset.glassQuality = quality;
+  const reducedTransparency = readReduceTransparency() ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-transparency: reduce)').matches);
+  const highContrast = readIncreaseContrast();
+  const chromium = typeof navigator !== 'undefined' &&
+    (/Chrome\//.test(navigator.userAgent) || /Chromium/i.test(navigator.userAgent));
+  const glassStyle = typeof document !== 'undefined' ? document.documentElement.style : null;
+  const supportsBlur = Boolean(glassStyle && ('backdropFilter' in glassStyle || 'webkitBackdropFilter' in glassStyle));
+  const forceSolid = quality === 'solid' || reducedTransparency || highContrast ||
+    !supportsBlur || root.dataset.perf === 'low';
+  const effectiveTier = forceSolid
+    ? 'solid'
+    : quality === 'frosted'
+      ? 'frosted'
+      : quality === 'refract'
+        ? (chromium ? 'refract' : 'frosted')
+        : (chromium ? 'refract' : 'frosted');
+  root.dataset.glassTier = effectiveTier;
   // Final §3.2 scales type via `--ts`, not layout rem boxes. Clear any inline
   // root font-size left by an older session so chrome stays fixed-size.
   if (root.style.fontSize) root.style.fontSize = '';
@@ -142,6 +173,10 @@ export function setGlassLevel(level: number): void {
   writePref(GL_KEY, clamped === DEFAULT_GLASS_LEVEL ? null : String(clamped));
 }
 
+export function setGlassQuality(quality: GlassQuality): void {
+  writePref(GQ_KEY, quality === DEFAULT_GLASS_QUALITY ? null : quality);
+}
+
 export function setReduceTransparency(on: boolean): void {
   writePref(RT_KEY, on ? '1' : null);
 }
@@ -158,6 +193,7 @@ export function useDisplayPrefs() {
   const [state, setState] = useState(() => ({
     textScale: readTextScale(),
     glassLevel: readGlassLevel(),
+    glassQuality: readGlassQuality(),
     reduceTransparency: readReduceTransparency(),
     increaseContrast: readIncreaseContrast(),
     reduceMotion: readReduceMotion(),
@@ -170,19 +206,25 @@ export function useDisplayPrefs() {
       setState({
         textScale: readTextScale(),
         glassLevel: readGlassLevel(),
+        glassQuality: readGlassQuality(),
         reduceTransparency: readReduceTransparency(),
         increaseContrast: readIncreaseContrast(),
         reduceMotion: readReduceMotion(),
       });
     };
     const mq = typeof window.matchMedia === 'function' ? window.matchMedia(CONTRAST_QUERY) : null;
+    const transparencyMq = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-transparency: reduce)')
+      : null;
     window.addEventListener(EVENT, sync);
     window.addEventListener('storage', sync);
     mq?.addEventListener?.('change', sync);
+    transparencyMq?.addEventListener?.('change', sync);
     return () => {
       window.removeEventListener(EVENT, sync);
       window.removeEventListener('storage', sync);
       mq?.removeEventListener?.('change', sync);
+      transparencyMq?.removeEventListener?.('change', sync);
     };
   }, []);
 

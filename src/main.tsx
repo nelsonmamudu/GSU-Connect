@@ -8,6 +8,7 @@ import { installCrashReporting } from './lib/crash';
 import { retryPendingPushTeardown } from './lib/pushState';
 
 import { syncSystemChrome } from './lib/systemChrome';
+import { installGlassPointerHighlight } from './lib/glassInteraction';
 import {
   BACK_PRIORITY,
   closeOpenChat,
@@ -178,6 +179,7 @@ if ((globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacit
   document.documentElement.dataset.nativeShell = 'true';
 }
 installCrashReporting();
+installGlassPointerHighlight();
 
 // A sign-out that was offline or interrupted left its push teardown unfinished:
 // delete the old FCM token now. Needs no session; a no-op when nothing is owed.

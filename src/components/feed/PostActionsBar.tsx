@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   DsBookmark as Bookmark,
   DsHeart as Heart,
@@ -26,12 +26,14 @@ interface PostActionsBarProps {
   zeroReplyLabel?: string;
   /** Near-black Whisper card (white/75 actions). */
   dark?: boolean;
+  /** Zip Pulse's inset, 320px action row. */
+  zipPulse?: boolean;
   /** Like / Unlike aria-labels used by the click audit & screen readers. */
   likeAriaLabel?: string;
 }
 
 /**
- * Final §7.1 `.acts` — 💬 replies · 🔁 repost · ❤️ like · 🔖 save · share,
+ * Final §7.1 `.acts` — replies, repost, like, save and share,
  * 20px icons spaced evenly with ≥44px hit boxes.
  */
 export const PostActionsBar: React.FC<PostActionsBarProps> = ({
@@ -48,6 +50,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
   showReplies = true,
   zeroReplyLabel,
   dark = false,
+  zipPulse = false,
   likeAriaLabel,
 }) => {
   const { saved, reposted, toggleSave, toggleRepost } = usePostEngagement(
@@ -55,9 +58,36 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
     postId,
   );
   const idle = dark ? 'text-white/75 hover:bg-white/10' : 'text-ink-2 hover:bg-fill';
+  const likeIconRef = useRef<HTMLSpanElement | null>(null);
+  const previousLiked = useRef(liked);
+
+  useEffect(() => {
+    const wasLiked = previousLiked.current;
+    previousLiked.current = liked;
+    if (wasLiked || !liked || !zipPulse) return;
+    const reduce = document.documentElement.dataset.reduceMotion === 'true' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const icon = likeIconRef.current;
+    if (reduce || !icon || typeof icon.animate !== 'function') return;
+    const easing = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim() ||
+      'cubic-bezier(0.34, 1.45, 0.5, 1)';
+    icon.getAnimations().forEach((animation) => animation.cancel());
+    icon.animate(
+      [
+        { transform: 'scale(1) rotate(0deg)' },
+        { transform: 'scale(1.5) rotate(-8deg)', offset: 0.35 },
+        { transform: 'scale(.9) rotate(0deg)', offset: 0.7 },
+        { transform: 'scale(1) rotate(0deg)' },
+      ],
+      { duration: 520, easing, fill: 'none' },
+    );
+  }, [liked, zipPulse]);
 
   return (
-    <div className={`-mx-1 flex items-center justify-between gap-0.5 pt-1 ${dark ? 'text-white/75' : 'text-ink-2'}`}>
+    <div
+      className={`${zipPulse ? 'flex w-full max-w-[320px] items-center justify-between gap-0' : '-mx-1 flex items-center justify-between gap-0.5 pt-1'} ${dark ? 'text-white/75' : 'text-ink-2'}`}
+      style={zipPulse ? { padding: '8px 0 4px 54px' } : undefined}
+    >
       {showReplies ? (
         <button
           type="button"
@@ -72,7 +102,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
                 ? 'Reply'
                 : `${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`
           }
-          className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${idle}`}
+          className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums ${idle}`}
         >
           <MessageCircle className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           {replyCount === 0 && zeroReplyLabel ? (
@@ -94,7 +124,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
             onToast?.(next ? 'Marked for resharing on this device. Use Share to send it.' : 'Reshare mark removed');
           } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not update this device.'); }
         }}
-        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${
+        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums ${
           reposted ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
         }`}
       >
@@ -119,15 +149,17 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           haptic('light');
           onToggleLike();
         }}
-        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 text-[13px] tabular-nums disabled:opacity-60 ${
-          liked ? (dark ? 'bg-white/10 text-[#ff8fa8]' : 'text-pink-ink hover:bg-pink-soft') : idle
+        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full px-2.5 ${zipPulse ? 'text-[14px]' : 'text-[13px]'} tabular-nums disabled:opacity-60 ${
+          liked ? (dark ? 'bg-white/10 text-[#ff8fa8]' : zipPulse ? 'text-[#ff2d55]' : 'text-pink-ink hover:bg-pink-soft') : idle
         }`}
       >
-        <Heart
-          className={`h-5 w-5 ${liked ? 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
-          strokeWidth={1.8}
-          aria-hidden="true"
-        />
+        <span ref={likeIconRef} className="inline-flex">
+          <Heart
+            className={`h-5 w-5 ${liked ? zipPulse ? 'fill-[#ff2d55] text-[#ff2d55]' : 'fill-[var(--pink)] text-[var(--pink)]' : ''}`}
+            strokeWidth={1.8}
+            aria-hidden="true"
+          />
+        </span>
         {likeCount > 0 ? <span>{formatCompactCount(likeCount)}</span> : null}
       </button>
 
@@ -142,7 +174,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
             onToast?.(next ? 'Saved on this device' : 'Removed from saved on this device');
           } catch (error) { onToast?.(error instanceof Error ? error.message : 'Could not save on this device.'); }
         }}
-        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${
+        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${
           saved ? (dark ? 'bg-white/10 text-[#4be0a0]' : 'bg-tint-bg text-brand') : idle
         }`}
       >
@@ -156,7 +188,7 @@ export const PostActionsBar: React.FC<PostActionsBarProps> = ({
           haptic('light');
           onShare();
         }}
-        className={`gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${idle}`}
+        className={`gx-post-action gx-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2.5 ${idle}`}
       >
         <Upload className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
       </button>

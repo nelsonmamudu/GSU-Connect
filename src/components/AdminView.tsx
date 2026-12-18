@@ -2190,7 +2190,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {deptModalOpen && (
         <div className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
-            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
             role="dialog"
             aria-modal="true"
             aria-labelledby={deptModalTitleId}
@@ -2309,7 +2309,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
-            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
             role="dialog"
             aria-modal="true"
             aria-labelledby={rejectModalTitleId}
@@ -2461,7 +2461,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
-            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
             role="dialog"
             aria-modal="true"
             aria-labelledby={expireModalTitleId}
@@ -2524,7 +2524,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
-            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
             role="dialog"
             aria-modal="true"
             aria-labelledby={userChangeModalTitleId}
@@ -2611,7 +2611,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
           className="scrim-soft flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div
-            className="w-full sm:max-w-md glass-sheet sheet-rise rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
+            className="w-full sm:max-w-md glass-sheet gx-sheet-enter rounded-t-[40px] sm:rounded-[40px] p-6 space-y-4 shadow-overlay"
             role="dialog"
             aria-modal="true"
             aria-labelledby={deleteDeptModalTitleId}

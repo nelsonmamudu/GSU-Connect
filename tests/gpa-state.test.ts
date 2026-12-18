@@ -24,7 +24,7 @@ test('a stored GPA state is read back safely', () => {
   assert.equal(isGpaStateEmpty(state), false);
 });
 
-test('bad entries, wrong targets and junk are normalised or dropped', () => {
+test('bad entries are normalised and target planner accepts tenths from 1.0 to 5.0', () => {
   const state = normalizeGpaState({
     courses: [
       { id: 'a', code: 'CSC301', units: '3', grade: 'b' },
@@ -33,14 +33,16 @@ test('bad entries, wrong targets and junk are normalised or dropped', () => {
     ],
     priorUnits: '0',
     priorCgpa: 12,
-    targetCgpa: 3.9,
+    targetCgpa: 3.94,
     upcomingUnits: null,
   });
   assert.deepEqual(state.courses, [{ id: 'a', code: 'CSC301', units: 3, grade: 'B' }]);
   assert.equal(state.priorUnits, '');
   assert.equal(state.priorCgpa, '');
-  assert.equal(state.targetCgpa, 4.5);
+  assert.equal(state.targetCgpa, 3.9);
   assert.equal(state.upcomingUnits, '');
+  assert.equal(normalizeGpaState({ targetCgpa: 5.1 }).targetCgpa, 4.5);
+  assert.equal(normalizeGpaState({ targetCgpa: 1 }).targetCgpa, 1);
 });
 
 test('missing, empty and legacy demo states fall back to empty', () => {

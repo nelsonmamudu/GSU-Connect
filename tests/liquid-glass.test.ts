@@ -43,7 +43,7 @@ test('Final §5: segmented track is Original A solid 36px visual --fill track, 3
   assert.match(material, /background:\s*var\(--fill\);/);
   assert.match(material, /inset:\s*4px 0/);
   assert.match(track, /border-radius:\s*12px;/);
-  const thumb = css.match(/\.gx-seg-thumb\s*\{([^}]*)\}/)?.[1] ?? '';
+  const thumb = css.match(/(?:^|\n)\.gx-seg-thumb\s*\{([^}]*)\}/)?.[1] ?? '';
   assert.match(thumb, /border-radius:\s*10px;/);
 });
 
@@ -129,9 +129,13 @@ test('GlassSheet shares the ref-counted body scroll lock instead of naive save/r
   assert.doesNotMatch(glass, /body\.style\.overflow\s*=/);
 });
 
-test('Final §4.3 push transition never leaves a transform containing block on pushed screens', () => {
+test('Final §4.3 push motion uses transient WAAPI transforms that are cleared after the flight', () => {
   const css = stripComments(read('src/index.css'));
+  const shell = read('src/components/shell/PushedShellLayer.tsx');
   const rule = css.match(/\.gx-push-enter\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(rule, /animation:\s*gx-push-in var\(--gx-d-page\) var\(--gx-ease-out\) backwards;/);
-  assert.doesNotMatch(rule, /\bboth\b|will-change/, 'persistent transform traps fixed sheets/dialogs');
+  assert.match(rule, /will-change:\s*transform;/);
+  assert.doesNotMatch(rule, /(?:^|;)\s*transform\s*:/, 'resting pushed screens must not keep a transform');
+  assert.match(shell, /front\?\.animate\(/, 'the incoming layer animates with Web Animations');
+  assert.match(shell, /clearDragStyles\(stage\)/, 'transient drag transforms are removed on settle');
+  assert.match(shell, /activeAnimations\.forEach\(\(animation\) => animation\.cancel\(\)\)/);
 });

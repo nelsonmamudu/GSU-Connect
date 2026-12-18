@@ -70,12 +70,14 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
   assert.ok(mainCol);
   assert.doesNotMatch(mainCol[1], /z-\[?\d+\]?/);
 
-  assert.match(layer, /-26/);
-  assert.match(layer, /brightness\(0\.9\)|brightness\$\{/);
-  // Push and pop run on the shared page step of the ladder, not old 420/360ms
-  // numbers that made the incoming page finish 180ms before the layer below.
-  assert.match(layer, /--gx-d-page/);
-  assert.match(layer, /--gx-ease-out/);
+  assert.match(layer, /-28/);
+  assert.match(layer, /brightness\(0\.84\)|brightness\$\{/);
+  // Push/pop use the zip timing/easing tokens and parse CSS time units before
+  // passing the duration to WAAPI.
+  assert.match(layer, /--d-push/);
+  assert.match(layer, /--out/);
+  assert.match(layer, /cssTimeToMs/);
+  assert.doesNotMatch(layer, /--gx-d-page|--gx-ease-out/);
   assert.doesNotMatch(layer, /duration:\s*(420|360)\b/);
   assert.match(layer, /shellBackAttr=\{!frozen\}/);
   assert.match(layer, /kind: 'pop-stage'/);
@@ -83,15 +85,16 @@ test('Final §3.5 / §4.3: lazy PushedShellLayer keeps pop alive and leaves no r
   assert.match(layer, /useEdgeSwipeBack\(/);
 
   const enter = css.match(/\.gx-push-enter\s*\{([^}]*)\}/)?.[1] ?? '';
-  assert.match(enter, /backwards;/);
-  assert.doesNotMatch(enter, /\bboth\b|will-change/);
+  assert.match(enter, /will-change:\s*transform/);
+  assert.doesNotMatch(enter, /animation|\bboth\b/);
 });
 
 test('Final §3.5 GlassSheet: touch drag works on mobile and exit is not cut off at 240ms', () => {
   const glass = read('src/components/ui/Glass.tsx');
   assert.doesNotMatch(glass, /\}, 240\);/);
   assert.match(glass, /onTransitionEnd=/);
-  assert.match(glass, /reduce \? 170 : 330/);
+  assert.match(glass, /reduce \? 120 : 480/);
+  assert.match(glass, /transform 560ms var\(--spring\)/);
   assert.match(glass, /touchAction: 'none'/);
   assert.match(glass, /travelled >= 110 && !state\.crossedThreshold/);
   // Dismiss keeps finger offset instead of snapping back to 0 first.

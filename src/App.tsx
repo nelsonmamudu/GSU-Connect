@@ -68,7 +68,7 @@ import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
 import { TabBar } from './components/shell/TabBar';
-import { ScreenHeader, greetingForHour } from './components/shell/ScreenHeader';
+import { ScreenHeader } from './components/shell/ScreenHeader';
 import { ToastProvider } from './components/system/Toast';
 import { useFocusMode } from './hooks/useFocusMode';
 // Only mounted while a focus session runs; kept out of the first-load bundle.
@@ -327,9 +327,12 @@ function MainApp() {
   const [createOpen, setCreateOpen] = useState(false);
   const [profileReturnTab, setProfileReturnTab] = useState<PrimaryTab>(HOME_TAB);
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [activePerson, setActivePerson] = useState<AppUser | null>(null);
+  const [personReturnTab, setPersonReturnTab] = useState<AppTab>('chats');
   const [searchDraft, setSearchDraft] = useState({uid:'',query:''});
   const [noticeReturnTab, setNoticeReturnTab] = useState<'campus' | 'pulse' | 'search' | 'notifications' | 'settings'>('campus');
-  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved'>('pulse');
+  const [postReturnTab, setPostReturnTab] = useState<'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person'>('pulse');
+  const [savedReturnTab, setSavedReturnTab] = useState<'profile' | 'settings'>('settings');
   const [chatSettingsEntry, setChatSettingsEntry] = useState<{uid: string; chatId: string; page: 'settings/saved' | 'settings/privacy'} | null>(null);
   useEffect(() => { if (activeTab === 'chats') setChatSettingsEntry(null); }, [activeTab]);
   const [pushReturnTab, setPushReturnTab] = useState<'campus' | 'explore'>('campus');
@@ -812,13 +815,26 @@ function MainApp() {
     if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(null, '', next);
   }, []);
 
-  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' = 'pulse') => {
+  const openPost = useCallback((postId: string, from: 'pulse' | 'search' | 'profile' | 'settings/saved' | 'person' = 'pulse') => {
     haptic('light');
     setAdminPanelOpen(false);
     setActivePostId(postId);
     setPostReturnTab(from);
     setActiveTab('post');
   }, []);
+
+  const openPerson = useCallback((personUid: string) => {
+    const candidate = approvedUsers.find((user) => user.uid === personUid);
+    if (candidate) setActivePerson(candidate as AppUser);
+    else setActivePerson(null);
+    setPersonReturnTab(activeTab);
+    setActiveTab('person');
+    if (!candidate) {
+      void import('./services/supabaseService').then(({ fetchProfileById }) => fetchProfileById(personUid))
+        .then((user) => { if (user) setActivePerson(user); })
+        .catch(() => undefined);
+    }
+  }, [approvedUsers, activeTab]);
 
   const openSearch = useCallback(() => {
     setSearchDraft({uid:actionAccountRef.current ?? '',query:''});
@@ -874,7 +890,7 @@ function MainApp() {
       } else {
         const patch = stepShellBack({
           createOpen:false,drawerOpen:false,adminOpen:false,activeChatId,activeTab,
-          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,
+          profileReturnTab,postReturnTab,pushReturnTab,noticeReturnTab,personReturnTab,savedReturnTab,
         });
         if (patch?.activeChatId !== undefined) setActiveChatId(patch.activeChatId);
         if (patch?.activeTab !== undefined) setActiveTab(patch.activeTab);
@@ -882,7 +898,7 @@ function MainApp() {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab]);
+  }, [isApproved, handleDeepLink, activeChatId, activeTab, profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, savedReturnTab]);
 
   // Phase 4 (20261245): merge personal schedule blocks and event RSVPs into the
   // shared calendar so Pulse, Campus Today, Timetable and Focus all stay in sync.
@@ -1562,7 +1578,9 @@ function MainApp() {
     postReturnTab,
     noticeReturnTab,
     pushReturnTab,
+    personReturnTab,
     chatSettingsReturn: chatSettingsOwned,
+    savedReturnTab,
     chatReturnTab: notificationChatEntry?.uid === uid && notificationChatEntry?.chatId === activeChatId ? 'notifications' : undefined,
   });
   const shellBackRef = useRef(shellBackPatch);
@@ -1719,6 +1737,23 @@ function MainApp() {
    * it; pushed screens keep their own scroll position where it was.
    */
   const stageScrollRef = useRef<HTMLDivElement | null>(null);
+  const previousMotionTabRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = previousMotionTabRef.current;
+    previousMotionTabRef.current = activeTab;
+    if (previous === null || previous === activeTab || !activeTab) return;
+    const reduced = document.documentElement.dataset.reduceMotion === 'true' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+    const activePane = stageScrollRef.current;
+    if (!activePane || typeof activePane.animate !== 'function') return;
+    activePane.getAnimations().forEach((animation) => animation.cancel());
+    const animation = activePane.animate(
+      [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'ease-out', fill: 'none' },
+    );
+    return () => animation.cancel();
+  }, [activeTab]);
   const pullToRefresh = usePullToRefresh({
     // Root tabs only: a pushed screen keeps its own scroll state, and the chat
     // thread has its own bottom-anchored scroller.
@@ -2207,7 +2242,6 @@ function MainApp() {
     }
   };
 
-  const firstName = currentUser.fullName.trim().split(/\s+/)[0] || 'there';
   const todayLine = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
@@ -2243,6 +2277,7 @@ function MainApp() {
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (activePrimaryTab ?? profileReturnTab);
+
 
   const retryWorkspace = () => {
     setWorkspaceError(null);
@@ -2298,17 +2333,19 @@ function MainApp() {
     canReview: hasAdminTab,
     canAccessAdmin: permissions.canAccessAdminPanel || isFounder,
     activePostId: activePostId,
+    activePerson,
     postReplyCounts: postReplyCounts,
     presenceNowMs: presenceNowMs,
     onlineUserIds: onlineUserIds,
     onProfileUpdated: refreshOwnProfile,
     onNavigate: (tab) => {
       setChatSettingsEntry(null);
+      if (tab === 'settings/saved') setSavedReturnTab(activeTab === 'profile' ? 'profile' : 'settings');
       haptic('light');
       setActiveTab(tab);
     },
     onShellBack: () => applyShellPatch(shellBackPatch),
-    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : 'pulse'),
+    onOpenPost: (postId) => openPost(postId, activeTab === 'settings/saved' ? 'settings/saved' : activeTab === 'profile' ? 'profile' : activeTab === 'person' ? 'person' : 'pulse'),
     searchQuery: searchDraft.uid === uid ? searchDraft.query : '',
     onSearchQueryChange: (query) => setSearchDraft({uid:uid ?? '',query}),
     onOpenSearchPost: (postId) => openPost(postId, 'search'),
@@ -2324,6 +2361,7 @@ function MainApp() {
     onComposeNotice: () => handleCreatePick('notice'),
     onOpenAdminPanel: hasAdminTab ? () => setAdminPanelOpen(true) : undefined,
     onStartDm: openChat,
+    onOpenPerson: openPerson,
     onGroupCreated: (chatId) => {
       if (groupRouteContextRef.current.uid !== currentUser.uid || groupRouteContextRef.current.activeTab !== 'new-group') return;
       void import('./services/supabaseService').then(m => m.refreshChatsNow()).catch(() => undefined);
@@ -2391,20 +2429,28 @@ function MainApp() {
       >
         <div
           ref={stageScrollRef}
-          className="gx-stage-scroll flex w-full flex-1 flex-col"
+          className="gx-stage-scroll relative flex w-full flex-1 flex-col"
+          style={{
+            transform: pullToRefresh.distance > 0
+              ? `translateY(${Math.min(pullToRefresh.distance * 0.35, 56)}px)`
+              : 'translateY(0)',
+            transition: pullToRefresh.distance > 0 && !pullToRefresh.refreshing
+              ? 'none'
+              : 'transform 560ms var(--spring)',
+          }}
           {...pullToRefresh.bind}
         >
           <PullToRefreshIndicator
             distance={pullToRefresh.distance}
             armed={pullToRefresh.armed}
             refreshing={pullToRefresh.refreshing}
+            tilt={pullToRefresh.tilt}
           />
           {stageTab ? (
             <>
               {stageTab === 'pulse' ? (
           <ScreenHeader
             title="Pulse"
-            eyebrow={`${greetingForHour()}, ${firstName}`}
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2424,11 +2470,6 @@ function MainApp() {
         ) : stageTab === 'chats' && !inChatThread ? (
           <ScreenHeader
             title="Chats"
-            subtitle={
-              totalUnreadCount > 0
-                ? `${totalUnreadCount} unread message${totalUnreadCount === 1 ? '' : 's'}`
-                : 'You’re all caught up'
-            }
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2475,7 +2516,6 @@ function MainApp() {
         ) : stageTab === 'explore' ? (
           <ScreenHeader
             title="Explore"
-            subtitle="Find a coursemate, study buddy or lecturer"
             user={currentUser}
             onOpenProfile={openProfile}
             showBell
@@ -2516,7 +2556,7 @@ function MainApp() {
                 aria-label="Loading focus mode…"
                 className="mx-auto flex h-11 w-full max-w-6xl items-center gap-2 px-4 pt-2 sm:px-6 lg:px-8"
               >
-                <div className="h-4 w-28 animate-pulse rounded-full bg-fill" />
+                <div className="h-4 w-28 gx-shimmer rounded-full bg-fill" />
               </div>
             }
           >
@@ -2605,7 +2645,7 @@ function MainApp() {
             className="flex items-center justify-between gap-3 border-b border-coral/25 bg-coral-soft px-4 py-2 text-[13px] text-ink"
           >
             <div className="flex min-w-0 items-center gap-2">
-              <Radio className="h-4 w-4 shrink-0 animate-pulse text-coral-ink" aria-hidden="true" />
+              <Radio className="h-4 w-4 shrink-0 gx-pulse-dot text-coral-ink" aria-hidden="true" />
               <p className="truncate">
                 <span className="font-bold text-coral-ink">
                   {radarToast.chatName} · {radarToast.statusLabel}:
@@ -2783,6 +2823,7 @@ function MainApp() {
                   onOpenAnnouncements={(scope) => openNoticeBoard(null, scope)}
                   composeIntent={chatComposeIntent}
                   onOpenProfile={openProfile}
+                  onOpenPerson={openPerson}
                   onExplore={() => handleSelectPrimaryTab('explore')}
                   hideListHeader={!inChatThread}
                   onInfoPageChange={setChatInfoPageOpen}
@@ -2881,6 +2922,7 @@ function MainApp() {
           onShellBack={() => applyShellPatch(shellBackPatch)}
           onNavigateTab={(tab) => setActiveTab(tab)}
           onAddSchedule={() => setScheduleComposeNonce(nextNonce())}
+          onOpenFocusRoom={openFocusRoom}
           onShareMaterials={() =>
             setAcademicsRequest({ section: 'materials', compose: true, nonce: nextNonce() })
           }
@@ -2888,8 +2930,10 @@ function MainApp() {
           pendingCount={pendingUsers.length}
           noticeReturnTab={noticeReturnTab}
           postReturnTab={postReturnTab}
+          savedReturnTab={savedReturnTab}
           pushReturnTab={pushReturnTab}
           profileReturnTab={profileReturnTab}
+          personReturnTab={personReturnTab}
           chatSettingsReturn={chatSettingsOwned}
           stageRef={primaryStageRef}
           getStageScroll={() => {
@@ -2969,7 +3013,7 @@ function MainApp() {
               <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-fill" />
               <div className="grid grid-cols-2 gap-2.5">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-[22px] bg-fill" />
+                  <div key={i} className="h-24 gx-shimmer rounded-[22px] bg-fill" />
                 ))}
               </div>
             </div>

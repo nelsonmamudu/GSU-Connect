@@ -66,7 +66,7 @@ export const CrashLogPanel: React.FC = () => {
           disabled={busy}
           className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink-2 disabled:opacity-60"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'gx-spin' : ''}`} />
           {busy ? 'Loading' : 'Refresh'}
         </button>
       </div>
@@ -84,7 +84,7 @@ export const CrashLogPanel: React.FC = () => {
       {reports === null && !error && (
         <div className="space-y-2" aria-hidden="true">
           {[0, 1, 2].map((n) => (
-            <div key={n} className="h-16 animate-pulse rounded-[20px] bg-sunken" />
+            <div key={n} className="h-16 gx-shimmer rounded-[20px] bg-sunken" />
           ))}
         </div>
       )}

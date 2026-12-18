@@ -126,7 +126,7 @@ function GpaDemo() {
 
 function TypingBubbles() {
   const msgs = [
-    { me: false, t: 'Lab moved to Thursday 🙌', n: 'Hauwa' },
+    { me: false, t: 'Lab moved to Thursday', n: 'Hauwa' },
     { me: true, t: 'Thanks! Is it still 10am?' },
     { me: false, t: 'Yes, Computer Lab 2', n: 'Hauwa' },
   ];

@@ -1,19 +1,14 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import './library.css';
 import {
   BookOpen,
-  ChevronDown,
-  CheckCircle2,
+  Check,
   Download,
-  Eye,
-  Filter,
-  Folder,
-  GraduationCap,
-  HardDriveDownload,
-  Plus,
+  FileText,
+  Loader2,
   Search,
   Trash2,
   Upload,
-  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -28,7 +23,6 @@ import {
   ScopeTier,
   usePermissions,
 } from '../config/permissions';
-import { getFilePreviewKind } from '../utils/fileHelpers';
 import { saveFileToDevice } from '../lib/saveFile';
 import {
   fetchResourceBlob,
@@ -45,32 +39,18 @@ import {
   AppUser,
   DepartmentItem,
   formatFileSize,
-  fileTypeLabel,
-  formatCompactLevelLabel,
   formatFacultyLabel,
-  formatShortTime,
   GSU_FACULTIES,
   isAdminUser,
   MAX_RESOURCE_FILE_BYTES,
   RESOURCE_CATEGORIES,
   RESOURCE_LEVELS,
-  roleLabel,
   ResourceCategory,
   ResourceLevel,
 } from '../types';
 import { haptic } from '../lib/haptics';
-import { RoleBadge } from './RoleBadge';
 import { GlassSheet } from './ui/Glass';
 import { useSheetOpen } from './ui/Glass';
-
-function fileTypeTone(fileName: string, mimeType?: string): string {
-  const probe = `${fileName} ${mimeType || ''}`.toLowerCase();
-  if (probe.includes('pdf')) return 'bg-coral-soft text-coral-ink';
-  if (/\.pptx?\b|presentation|powerpoint/.test(probe)) return 'bg-gold-soft text-gold-ink';
-  if (/\.docx?\b|wordprocessingml|msword/.test(probe)) return 'bg-sky-soft text-sky-ink';
-  if (/\.(png|jpe?g|webp|gif)\b|image\//.test(probe)) return 'bg-pink-soft text-ink';
-  return 'bg-brand-soft text-brand-ink';
-}
 
 interface RepositoryViewProps {
   currentUser: AppUser;
@@ -122,15 +102,8 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   isOnline = true,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const filterPanelId = useId();
-  const [selectedFaculty, setSelectedFaculty] = useState<string>('All');
-  const [selectedDepartment, setSelectedDepartment] = useState<string>('All');
-  const [selectedLevel, setSelectedLevel] = useState<string>('All');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [sortBy, setSortBy] = useState<'newest' | 'downloads' | 'courseCode'>('newest');
-  const [onlyMine, setOnlyMine] = useState(false);
-  const [onlyOffline, setOnlyOffline] = useState(false);
+  const [onlyCourses, setOnlyCourses] = useState(false);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
@@ -140,7 +113,6 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
   const [previewIsOffline, setPreviewIsOffline] = useState(false);
   const [openingPreviewId, setOpeningPreviewId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [savingOfflineId, setSavingOfflineId] = useState<string | null>(null);
   const [confirmRemoveOfflineId, setConfirmRemoveOfflineId] = useState<string | null>(null);
   const offline = useOfflineLibrary(currentUser.uid);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -179,11 +151,6 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     });
     return Array.from(set).sort();
   }, [departments]);
-
-  const filterDepartments = useMemo(() => {
-    if (selectedFaculty === 'All') return departments;
-    return departments.filter((d) => d.faculty === selectedFaculty);
-  }, [departments, selectedFaculty]);
 
   const uploadDepartments = useMemo(() => {
     const matching = departments.filter((d) => d.faculty === uploadFaculty);
@@ -228,32 +195,18 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     return offlineOnly.length > 0 ? [...offlineOnly, ...resources] : resources;
   }, [resources, offline.entries]);
 
-  // Prototype Library: a row of course folders above the category chips.
-  const courseFolders = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of mergedResources) {
-      const code = (item.courseCode || '').trim();
-      if (!code) continue;
-      counts.set(code, (counts.get(code) || 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-      .map(([code, count]) => ({ code, count }));
-  }, [mergedResources]);
-
   const filteredResources = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = mergedResources.filter((item) => {
-      if (onlyOffline && !offline.entries[item.id]) return false;
-      if (onlyMine && item.authorId !== currentUser.uid) return false;
+      if (onlyCourses && item.department !== currentUser.department) return false;
+      if (onlyCourses && userDeptObj?.faculty && item.faculty !== userDeptObj.faculty) return false;
+      if (onlyCourses && currentUser.level !== 'Staff' && item.level !== currentUser.level) return false;
       if (isPendingMaterial(item) || isRejectedMaterial(item)) {
         if (item.authorId !== currentUser.uid && !canReviewMaterial(item)) return false;
       }
-      if (selectedFaculty !== 'All' && item.faculty !== selectedFaculty) return false;
-      if (selectedDepartment !== 'All' && item.department !== selectedDepartment) return false;
-      if (selectedLevel !== 'All' && item.level !== selectedLevel) return false;
-      if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
+      if (selectedCategory === 'Past questions' && item.category !== 'Past Questions') return false;
+      if (selectedCategory === 'Handouts' && !['Lecture Handout', 'Lab Manual'].includes(item.category)) return false;
+      if (selectedCategory === 'Notes' && !['Lecture Notes', 'Study Guide'].includes(item.category)) return false;
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
@@ -265,72 +218,19 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
       );
     });
 
-    if (sortBy === 'downloads') {
-      return [...list].sort((a, b) => (b.downloadCount || 0) - (a.downloadCount || 0));
-    }
-    if (sortBy === 'courseCode') {
-      return [...list].sort((a, b) => a.courseCode.localeCompare(b.courseCode));
-    }
     return list;
   }, [
     mergedResources,
     offline.entries,
     searchQuery,
-    selectedFaculty,
-    selectedDepartment,
-    selectedLevel,
     selectedCategory,
-    sortBy,
-    onlyMine,
-    onlyOffline,
+    onlyCourses,
     currentUser.uid,
+    currentUser.department,
+    currentUser.level,
+    userDeptObj,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ]);
-
-  const myDeptFaculty = userDeptObj?.faculty || 'All';
-  const myTargetLevel: string = currentUser.level === 'Staff' ? 'All' : currentUser.level;
-  const isMyDeptLevelActive =
-    selectedDepartment === currentUser.department &&
-    selectedLevel === myTargetLevel &&
-    selectedFaculty === myDeptFaculty;
-
-  const advancedFilterCount = [
-    selectedFaculty !== 'All',
-    selectedDepartment !== 'All',
-    selectedLevel !== 'All',
-    sortBy !== 'newest',
-  ].filter(Boolean).length;
-
-  const hasActiveFilters =
-    onlyMine ||
-    onlyOffline ||
-    searchQuery.trim().length > 0 ||
-    selectedFaculty !== 'All' ||
-    selectedDepartment !== 'All' ||
-    selectedLevel !== 'All' ||
-    selectedCategory !== 'All' ||
-    sortBy !== 'newest';
-
-  const resetFilters = () => {
-    setSearchQuery('');
-    setSelectedFaculty('All');
-    setSelectedDepartment('All');
-    setSelectedLevel('All');
-    setSelectedCategory('All');
-    setSortBy('newest');
-    setOnlyMine(false);
-    setOnlyOffline(false);
-  };
-
-  const toggleMyDeptLevel = () => {
-    if (isMyDeptLevelActive) {
-      resetFilters();
-    } else {
-      setSelectedFaculty(myDeptFaculty);
-      setSelectedDepartment(currentUser.department);
-      setSelectedLevel(myTargetLevel);
-    }
-  };
 
   const initialCategoryRef = useRef(initialCategory);
   initialCategoryRef.current = initialCategory;
@@ -465,26 +365,6 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     [previewObjectUrl],
   );
 
-  const handleSaveOffline = async (item: AcademicResource) => {
-    if (savingOfflineId) return;
-    setBannerError(null);
-    setUploadNotice(null);
-    if (!isOnline && !offline.entries[item.id]) {
-      setBannerError('You are offline. Connect to the internet once to save this file.');
-      return;
-    }
-    setSavingOfflineId(item.id);
-    try {
-      await offline.save(item);
-      haptic('success');
-      setUploadNotice(`"${item.title}" is saved on this phone and opens without internet.`);
-    } catch (err) {
-      setBannerError(offlineSaveErrorMessage(err));
-    } finally {
-      setSavingOfflineId(null);
-    }
-  };
-
   const handleRemoveOffline = async (item: AcademicResource) => {
     setConfirmRemoveOfflineId(null);
     try {
@@ -605,276 +485,79 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
     }
   };
 
+  const libraryCategories = ['All', 'Past questions', 'Handouts', 'Notes'];
+
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
-      {/* Secondary actions — the title, blurb and Share live in the shell header */}
-      <div className="flex flex-wrap items-center gap-2 px-1">
+    <div className="lib-screen">
+      <div className="lib-search-wrap">
+        <Search className="lib-search-icon" aria-hidden="true" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search materials"
+          aria-label="Search academic resources"
+          className="lib-search"
+        />
+        {searchQuery && (
           <button
             type="button"
-            onClick={() => {
-              haptic('light');
-              setOnlyOffline((v) => !v);
-            }}
-            aria-pressed={onlyOffline}
-            className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors ${
-              onlyOffline
-                ? 'chip-selected'
-                : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
-            }`}
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear resource search"
+            className="lib-search-clear hit-44"
           >
-            <WifiOff className="h-4 w-4" aria-hidden="true" />
-            Offline{offline.ready ? ` (${offline.count})` : ''}
+            <X aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              setOnlyMine((v) => !v);
-            }}
-            aria-pressed={onlyMine}
-            className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors ${
-              onlyMine
-                ? 'chip-selected'
-                : 'border border-line bg-surface text-ink-2 hover:bg-sunken'
-            }`}
-          >
-            My uploads
-          </button>
-        </div>
-
-      {/* Keep discovery ahead of configuration. Scope and sorting are disclosed
-          in place, not a second nested sheet around the shared SheetPickers. */}
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search materials"
-            aria-label="Search academic resources"
-            className="w-full min-h-[44px] pl-10 pr-12 rounded-full border border-transparent bg-fill text-[16px] text-ink placeholder:text-ink-2 focus:outline-none focus:bg-surface focus:border-focus focus:ring-2 focus:ring-focus/15"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear resource search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-ink-soft cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Prototype: a row of course folders above the category chips. */}
-        {courseFolders.length > 0 && (
-          <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pt-1 pb-1">
-            {courseFolders.map((folder, index) => {
-              const grads = [
-                'linear-gradient(135deg,#058c5c,#2fd48c)',
-                'linear-gradient(135deg,#2563eb,#60a5fa)',
-                'linear-gradient(135deg,#7c3aed,#a78bfa)',
-                'linear-gradient(135deg,#e89b00,#ffc94d)',
-                'linear-gradient(135deg,#e0457b,#ff9ec0)',
-                'linear-gradient(135deg,#0f766e,#2dd4bf)',
-              ];
-              return (
-                <button
-                  key={folder.code}
-                  type="button"
-                  onClick={() => {
-                    haptic('light');
-                    setSearchQuery(folder.code);
-                  }}
-                  className="gx-press relative flex h-[84px] w-auto min-w-[120px] max-w-[220px] shrink-0 flex-col justify-end overflow-hidden rounded-[22px] p-3 text-left text-white shadow-[0_8px_18px_rgba(0,0,0,0.12)]"
-                  style={{ background: grads[index % grads.length] }}
-                >
-                  <Folder className="gx-foldericon absolute right-3 top-3 h-5 w-5 opacity-70" aria-hidden="true" />
-                  <span className="text-[17px] font-bold leading-none">{folder.code}</span>
-                  <span className="mt-1 text-[12px] font-medium opacity-90">
-                    {folder.count} {folder.count === 1 ? 'file' : 'files'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         )}
+      </div>
 
-        {/* The primary material categories stay visible, like the prototype. */}
-        <div
-          role="group"
-          aria-label="Filter by material type"
-          className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pt-2.5 pb-0.5 sm:flex-wrap sm:overflow-visible"
-        >
-          {[{ value: 'All', label: 'All' }, ...RESOURCE_CATEGORIES.map((cat) => ({ value: cat, label: cat }))].map(
-            (option) => {
-              const on = selectedCategory === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setSelectedCategory(option.value as typeof selectedCategory)}
-                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[14px] font-semibold transition-colors ${
-                    on
-                      ? 'bg-brand-fill text-on-brand'
-                      : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            }
-          )}
-        </div>
+      <div className="lib-chips" role="group" aria-label="Filter by material type">
+        {libraryCategories.map((option) => {
+          const active = selectedCategory === option;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setSelectedCategory(option)}
+              className={`lib-chip hit-44${active ? ' is-active' : ''}`}
+            >
+              <span>{option}</span>
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="lib-course-filter-wrap">
+        <div className="lib-course-filter">
+          <div className="lib-course-icon"><BookOpen aria-hidden="true" /></div>
+          <span className="t-sub lib-course-label">My courses only</span>
           <button
             type="button"
-            aria-expanded={filtersOpen}
-            aria-controls={filterPanelId}
+            role="switch"
+            aria-label="My courses only"
+            aria-checked={onlyCourses}
             onClick={() => {
               haptic('light');
-              setFiltersOpen((open) => !open);
+              setOnlyCourses((value) => !value);
             }}
-            className={`gx-press inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold ${
-              advancedFilterCount ? 'chip-selected' : 'bg-surface text-ink-2 ring-[0.5px] ring-line'
-            }`}
+            className={`lib-switch hit-44${onlyCourses ? ' is-on' : ''}`}
           >
-            <Filter className="h-4 w-4" aria-hidden="true" />
-            Filters{advancedFilterCount > 0 ? ` · ${advancedFilterCount}` : ''}
-            <ChevronDown className={`h-4 w-4 ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <span />
           </button>
-          <button
-            type="button"
-            onClick={toggleMyDeptLevel}
-            aria-pressed={isMyDeptLevelActive}
-            className={`min-h-[44px] px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
-              isMyDeptLevelActive
-                ? 'bg-brand border-brand text-on-brand'
-                : 'bg-brand-subtle/80 dark:bg-brand-subtle/40 border-success-line text-brand hover:bg-brand-subtle dark:hover:bg-brand-subtle/50'
-            }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>
-              My Dept
-              {myTargetLevel !== 'All' ? ` · ${formatCompactLevelLabel(myTargetLevel)}` : ''}
-            </span>
-          </button>
-        </div>
-
-        <div id={filterPanelId} hidden={!filtersOpen}>
-          <div className="space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-            <p className="text-[13px] text-ink-2">Narrow by faculty, department or level. Results update as you choose.</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <SheetPicker
-                label="Filter by faculty"
-                value={selectedFaculty}
-                onChange={(next) => {
-                  setSelectedFaculty(next);
-                  setSelectedDepartment('All');
-                }}
-                options={[
-                  { value: 'All', label: 'All faculties' },
-                  ...facultyOptions.map((fac) => ({ value: fac, label: formatFacultyLabel(fac) })),
-                ]}
-              />
-
-              <SheetPicker
-                label="Filter by department"
-                value={selectedDepartment}
-                onChange={setSelectedDepartment}
-                options={[
-                  { value: 'All', label: 'All departments' },
-                  ...filterDepartments.map((dept) => ({ value: dept.name, label: dept.name })),
-                ]}
-              />
-
-              <SheetPicker
-                label="Filter by level"
-                value={selectedLevel}
-                onChange={setSelectedLevel}
-                options={[
-                  { value: 'All', label: 'All levels' },
-                  ...RESOURCE_LEVELS.map((lvl) => ({
-                    value: lvl,
-                    label: lvl === 'General' ? 'General / all levels' : `${lvl} level`,
-                  })),
-                ]}
-              />
-
-            </div>
-
-            <div className="w-full">
-              <SheetPicker
-                label="Sort resources"
-                value={sortBy}
-                onChange={(next) => setSortBy(next as 'newest' | 'downloads' | 'courseCode')}
-                buttonClassName="min-h-[44px] text-[15px]"
-                options={[
-                  { value: 'newest', label: 'Newest first' },
-                  { value: 'downloads', label: 'Most downloaded' },
-                  { value: 'courseCode', label: 'Course code (A–Z)' },
-                ]}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted pt-0.5">
-          {mergedResources.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5" />
-                <span role="status" className="tabular-nums">
-                  {`Showing ${filteredResources.length} of ${mergedResources.length} ${
-                    mergedResources.length === 1 ? 'file' : 'files'
-                  }`}
-                </span>
-              </span>
-            </div>
-          )}
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex min-h-[44px] items-center rounded-full px-2 font-semibold text-brand hover:underline cursor-pointer"
-            >
-              Reset filters
-            </button>
-          )}
         </div>
       </div>
 
       {bannerError && (
-        <div role="alert" className="rounded-2xl bg-danger-bg dark:bg-danger-bg/50 border border-danger-line dark:border-danger px-4 py-3 text-xs text-danger flex items-center justify-between gap-2">
+        <div role="alert" className="lib-message is-error">
           <span>{bannerError}</span>
-          <button
-            type="button"
-            onClick={() => setBannerError(null)}
-            aria-label="Dismiss error"
-            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-danger hover:text-danger cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <button type="button" onClick={() => setBannerError(null)} aria-label="Dismiss error"><X aria-hidden="true" /></button>
         </div>
       )}
-
       {uploadNotice && (
-        <div
-          role="status"
-          className="rounded-2xl border border-brand-line bg-brand-subtle px-4 py-3 text-xs text-brand flex items-center justify-between gap-2"
-        >
+        <div role="status" className="lib-message">
           <span>{uploadNotice}</span>
-          <button
-            type="button"
-            onClick={() => setUploadNotice(null)}
-            aria-label="Dismiss upload message"
-            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-brand hover:text-brand cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <button type="button" onClick={() => setUploadNotice(null)} aria-label="Dismiss upload message"><X aria-hidden="true" /></button>
         </div>
       )}
 
@@ -920,287 +603,78 @@ export const RepositoryView: React.FC<RepositoryViewProps> = ({
         </section>
       )}
 
-      {/* Resources List */}
       {filteredResources.length === 0 ? (
-        <div className="glass-card p-10 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-brand-subtle dark:bg-brand-subtle/60 text-brand flex items-center justify-center mx-auto">
-            <BookOpen className="w-6 h-6" />
-          </div>
-          <h3 className="text-sm font-bold text-ink">
-            {onlyOffline
-              ? 'No offline files saved yet'
-              : mergedResources.length === 0
-                ? 'No files here yet'
-                : 'No matching resources found'}
-          </h3>
-          <p className="text-xs text-ink-muted max-w-sm mx-auto">
-            {onlyOffline
-              ? 'Save a file offline to keep it on this phone and read it with no internet.'
-              : mergedResources.length === 0
-                ? 'Share past questions, a handout or a lab manual for your department.'
-                : 'Try another course code, or clear a filter.'}
-          </p>
-          {hasActiveFilters ? (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-1 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-sunken text-ink-soft text-xs font-semibold cursor-pointer"
-            >
-              Clear Filters
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => openUploadModal()}
-              className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-brand text-on-brand text-xs font-semibold cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Share a file</span>
-            </button>
-          )}
-        </div>
+        <section className="lib-empty" aria-label="Library files">
+          <div className="lib-empty-icon"><BookOpen aria-hidden="true" /></div>
+          <h2>No files match</h2>
+          <p>Try another filter, or upload a material for your course.</p>
+          <button type="button" className="lib-upload-cta hit-44" onClick={() => openUploadModal()}>
+            <Upload aria-hidden="true" /> Upload material
+          </button>
+        </section>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="grp lib-file-list" aria-label="Library files">
           {filteredResources.map((item) => {
-            const canDelete =
-              item.authorId === currentUser.uid || isAdminUser(currentUser);
+            const canDelete = item.authorId === currentUser.uid || isAdminUser(currentUser);
             const isSavedOffline = Boolean(offline.entries[item.id]);
-            const isPreviewable =
-              isSavedOffline ||
-              getFilePreviewKind(item.mimeType, item.fileName, item.fileData) !== null;
+            const isDeleting = deletingId === item.id;
+            const meta = [
+              item.courseCode?.trim(),
+              item.category,
+              item.fileSizeBytes ? formatFileSize(item.fileSizeBytes) : '',
+            ].filter(Boolean).join(' · ');
             return (
-              <article
-                key={item.id}
-                className="flex flex-col justify-between gap-3 rounded-[28px] border border-line/70 bg-surface p-4 shadow-card"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs text-ink-muted break-words">
-                        <span className="font-mono font-bold text-brand">
-                          {item.courseCode}
-                        </span>
-                        <span aria-hidden="true"> · </span>
-                        <span className="font-semibold text-ink-soft">
-                          {item.category}
-                        </span>
-                        <span aria-hidden="true"> · </span>
-                        <span>
-                          {item.level === 'General' ? 'General' : `${item.level}L`}
-                        </span>
-                      </p>
-                      <h3 className="text-[16px] sm:text-[17px] font-semibold text-ink mt-1 leading-snug">
-                        {item.title}
-                      </h3>
-                    </div>
-
-                    {canDelete && (
-                      confirmDeleteId === item.id ? (
-                        <div className="inline-flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item)}
-                            disabled={deletingId === item.id}
-                            className="min-h-[44px] px-2.5 rounded-lg bg-danger hover:bg-danger disabled:opacity-60 text-danger-on text-[12px] font-semibold cursor-pointer"
-                          >
-                            {deletingId === item.id ? 'Deleting...' : 'Confirm'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-[44px] px-2 rounded-lg border border-line text-[12px] font-semibold text-ink-body dark:text-ink-soft hover:bg-sunken cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        </div>
+              <article key={item.id} className="grp-row lib-file-row">
+                <div className="lib-file-icon"><FileText aria-hidden="true" /></div>
+                <div className="lib-file-copy">
+                  <button type="button" className="t-sub lib-file-title hit-44" aria-label={`Preview ${item.title}`} onClick={() => void handleOpenPreview(item)}>
+                    {item.title}
+                  </button>
+                  {meta && <p className="t-foot lib-file-meta">{meta}</p>}
+                  <p className="t-cap lib-file-byline">by {item.authorName} · {item.downloadCount || 0} downloads</p>
+                  {canDelete && (
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {confirmDeleteId === item.id ? (
+                        <>
+                          <button type="button" className="hit-44 min-h-[36px] rounded-xl bg-danger px-2.5 text-xs font-semibold text-danger-on" disabled={isDeleting} onClick={() => void handleDelete(item)}>{isDeleting ? 'Deleting…' : 'Confirm delete'}</button>
+                          <button type="button" className="hit-44 min-h-[36px] rounded-xl bg-fill px-2.5 text-xs font-semibold text-ink-muted" onClick={() => setConfirmDeleteId(null)}>Cancel</button>
+                        </>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(item.id)}
-                          disabled={deletingId === item.id}
-                          aria-label={`Delete ${item.title}`}
-                          title="Delete material"
-                          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-ink-muted hover:text-danger hover:text-danger hover:bg-danger-bg hover:bg-danger-bg/40 shrink-0 cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )
-                    )}
-                  </div>
-
-                  <p className="text-xs text-ink-muted break-words">
-                    {item.department} · {formatFacultyLabel(item.faculty)}
-                  </p>
-
-                  {item.description && (
-                    <p className="text-xs text-ink-body dark:text-ink-soft leading-relaxed line-clamp-2">
-                      {item.description}
-                    </p>
+                        <button type="button" className="hit-44 inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-fill px-2.5 text-xs font-semibold text-ink-muted" aria-label={`Delete ${item.title}`} onClick={() => setConfirmDeleteId(item.id)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete</button>
+                      )}
+                    </div>
                   )}
                 </div>
-
-                <div className="space-y-2.5 pt-1">
-                  {/* File row: type badge, name, then the metadata as discrete chips. */}
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-line bg-sunken px-2.5 py-2">
-                    {/* The action buttons are shrink-0 and there are up to four of
-                        them, so on a phone the file's own name and size had been
-                        squeezed to 'ENV…' and a stacked '1.0 / KB'. Give the
-                        identity column a floor and let the buttons drop to the
-                        next line when they cannot fit beside it. */}
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:min-w-[208px]">
-                      <span
-                        className={`gx-filetype grid h-12 w-12 shrink-0 place-items-center rounded-[16px] px-1 text-center text-[12px] font-extrabold uppercase leading-none ${fileTypeTone(item.fileName, item.mimeType)}`}
-                      >
-                        {fileTypeLabel(item.fileName)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-[12px] font-bold leading-snug text-ink-soft line-clamp-2">
-                          {item.fileName}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center rounded bg-surface px-1.5 py-0.5 font-mono text-[12px] font-bold tabular-nums text-ink-muted">
-                            {formatFileSize(item.fileSizeBytes)}
-                          </span>
-                          {!offline.entries[item.id] && (
-                            <span className="inline-flex items-center gap-1 rounded bg-surface px-1.5 py-0.5 text-[12px] font-bold tabular-nums text-ink-muted">
-                              <Download className="h-2.5 w-2.5" aria-hidden="true" />
-                              {item.downloadCount}
-                            </span>
-                          )}
-                          {isSavedOffline && (
-                            <span
-                              data-offline-badge={item.id}
-                              className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink"
-                            >
-                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                              Offline
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex w-full max-w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto sm:shrink-0">
-                      {isPreviewable && (
-                        <button
-                          type="button"
-                          onClick={() => void handleOpenPreview(item)}
-                          aria-disabled={openingPreviewId === item.id}
-                          aria-label={`Preview ${item.title}`}
-                          title={isSavedOffline ? 'Preview (works offline)' : 'Preview material'}
-                          className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl border border-line/80 bg-surface hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-60 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">
-                            {openingPreviewId === item.id ? 'Opening...' : 'Preview'}
-                          </span>
-                        </button>
-                      )}
-
-                      {isSavedOffline ? (
-                        confirmRemoveOfflineId === item.id ? (
-                          <span className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => void handleRemoveOffline(item)}
-                              className="min-h-[44px] rounded-xl bg-danger px-2.5 text-[12px] font-semibold text-danger-on cursor-pointer"
-                            >
-                              Remove offline
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmRemoveOfflineId(null)}
-                              aria-label={`Keep ${item.title} offline`}
-                              className="min-h-[44px] rounded-xl border border-line bg-surface px-2.5 text-[12px] font-semibold text-ink-soft cursor-pointer"
-                            >
-                              Keep
-                            </button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              haptic('warning');
-                              setConfirmRemoveOfflineId(item.id);
-                            }}
-                            aria-label={`${item.title} saved offline. Tap to remove offline copy`}
-                            title="Saved offline — tap to free space"
-                            className="min-h-[44px] px-2.5 rounded-xl border border-brand-line bg-brand-subtle text-brand text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Saved</span>
-                          </button>
-                        )
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => void handleSaveOffline(item)}
-                          disabled={savingOfflineId === item.id || (!isOnline && !item.fileData.startsWith('data:'))}
-                          aria-label={`Save ${item.title} for offline reading`}
-                          title="Save on this phone to read without internet"
-                          className="min-h-[44px] px-2.5 rounded-xl border border-line/80 bg-surface hover:bg-sunken text-ink-soft text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                        >
-                          <HardDriveDownload className="w-3.5 h-3.5" />
-                          <span>{savingOfflineId === item.id ? 'Saving...' : 'Offline'}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => void handleDownload(item)}
-                        disabled={downloadingId === item.id}
-                        className="min-h-[44px] px-3.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-60 text-on-brand text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{downloadingId === item.id ? 'Saving...' : 'Download'}</span>
-                      </button>
-                    </div>
+                {confirmRemoveOfflineId === item.id ? (
+                  <div className="flex shrink-0 gap-1">
+                    <button type="button" className="hit-44 min-h-[36px] rounded-xl bg-brand-fill px-2.5 text-xs font-semibold text-on-brand" onClick={() => void handleRemoveOffline(item)}>Remove offline</button>
+                    <button type="button" className="hit-44 min-h-[36px] rounded-xl bg-fill px-2.5 text-xs font-semibold text-ink-muted" aria-label={`Keep ${item.title} offline`} onClick={() => setConfirmRemoveOfflineId(null)}>Keep</button>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-ink-muted px-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <span className="font-medium text-ink-soft">
-                        Uploaded by {item.authorName}
-                      </span>
-                      <span aria-hidden="true" className="text-ink-muted">·</span>
-                      <span className="font-mono shrink-0">
-                        {formatShortTime(item.createdAt)}
-                      </span>
-                      <RoleBadge role={item.authorRole} showStudent={true} />
-                      {isPendingMaterial(item) && (
-                        <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
-                          Pending review
-                        </span>
-                      )}
-                      {isRejectedMaterial(item) && (
-                        <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
-                          Rejected
-                        </span>
-                      )}
-                      {item.approvalStatus === 'approved' && item.reviewedByName && (
-                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5">
-                          Approved by {item.reviewedByName} ·{' '}
-                          {item.reviewedByRole ? roleLabel(item.reviewedByRole) : 'Reviewer'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => isSavedOffline ? setConfirmRemoveOfflineId(item.id) : void handleDownload(item)}
+                    disabled={downloadingId === item.id}
+                    aria-label={isSavedOffline ? 'Saved offline' : `Save ${item.title} for offline reading`}
+                    data-offline-badge={isSavedOffline ? item.id : undefined}
+                    title={isSavedOffline ? 'Saved offline' : `Download ${item.title}`}
+                    className={`circ s lib-download hit-44${isSavedOffline ? ' is-saved' : ''}`}
+                  >
+                    {downloadingId === item.id ? <Loader2 className="spin" aria-hidden="true" /> : isSavedOffline ? <Check aria-hidden="true" /> : <Download aria-hidden="true" />}
+                  </button>
+                )}
               </article>
             );
           })}
         </div>
       )}
 
+      <p className="lib-footnote">Saved files open offline.</p>
+
       {hasMore && onLoadMore && (
-        <div className="flex justify-center pt-1">
-          <button
-            type="button"
-            disabled={loadingMore}
-            onClick={onLoadMore}
-            className="min-h-[44px] px-5 rounded-2xl border border-line/80 glass-card hover:bg-sunken disabled:opacity-60 text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
-          >
-            {loadingMore ? 'Loading more...' : 'Load more study materials'}
+        <div className="lib-load-more">
+          <button type="button" disabled={loadingMore} onClick={onLoadMore}>
+            {loadingMore ? 'Loading more…' : 'Load more study materials'}
           </button>
         </div>
       )}

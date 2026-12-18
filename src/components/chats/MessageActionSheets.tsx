@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Check,
   Copy,
@@ -7,6 +7,7 @@ import {
   Info,
   Pencil,
   Pin,
+  Plus,
   PinOff,
   Reply,
   Star,
@@ -25,8 +26,10 @@ import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
 import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
+import { REACTION_EMOJI_URLS } from '../../lib/reactionEmojiAssets';
 
-type MessageReactionEmoji = (typeof MESSAGE_REACTIONS)[number]['emoji'];
+const EmojiPickerSheet = lazy(() => import('./EmojiPickerSheet'));
+type MessageReactionEmoji = string;
 
 export interface MessageActionSheetProps {
   actionSheetMsg: ChatMessage | null;
@@ -79,7 +82,17 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
   onRequestDelete,
   onToggleReaction,
 }) => {
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [emojiPickerMounted, setEmojiPickerMounted] = useState(false);
+  useEffect(() => {
+    if (!actionSheetMsg) {
+      setEmojiPickerOpen(false);
+      setEmojiPickerMounted(false);
+    }
+  }, [actionSheetMsg]);
+
   return (
+    <>
     <AnchoredActions
       open={Boolean(actionSheetMsg && activeChat)}
       onClose={onClose}
@@ -235,7 +248,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                 <div
                   role="group"
                   aria-label="React to message"
-                  className="glass-pop flex w-full items-center justify-between rounded-[26px] p-1.5 text-ink"
+                  className="gx-emoji-pop glass-pop flex w-full flex-wrap items-center justify-between rounded-[26px] p-1.5 text-ink"
                 >
                   {MESSAGE_REACTIONS.map(({ emoji, label }) => {
                     const selected = myReaction === emoji;
@@ -256,16 +269,29 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                             : `React with ${label}`
                         }
                         aria-pressed={selected}
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[26px] transition-colors ${
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${
                           selected
                             ? 'bg-brand-soft ring-1 ring-brand/40'
                             : 'hover:bg-sunken'
                         }`}
                       >
-                        {emoji}
+                        <img src={REACTION_EMOJI_URLS[emoji]} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    aria-label="More reactions"
+                    title="More reactions"
+                    onClick={() => {
+                      haptic('light');
+                      setEmojiPickerMounted(true);
+                      setEmojiPickerOpen(true);
+                    }}
+                    className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-sunken"
+                  >
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </button>
                 </div>
               )}
 
@@ -294,6 +320,20 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
           );
         })()}
     </AnchoredActions>
+    {emojiPickerMounted && actionSheetMsg && !isDmBlocked && !actionSheetMsg.deletedAt && (
+      <Suspense fallback={null}>
+        <EmojiPickerSheet
+          open={emojiPickerOpen}
+          onClose={() => setEmojiPickerOpen(false)}
+          onSelect={(emoji) => {
+            onToggleReaction(actionSheetMsg.id, emoji);
+            setEmojiPickerOpen(false);
+            onClose();
+          }}
+        />
+      </Suspense>
+    )}
+    </>
   );
 };
 

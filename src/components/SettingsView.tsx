@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Ban,
   BadgeCheck,
   Bell,
   Bookmark,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Contrast,
   Download,
   Eye,
   FileText,
   Globe,
   GraduationCap,
+  Info,
   HardDriveDownload,
   KeyRound,
   LifeBuoy,
@@ -23,6 +25,7 @@ import {
   Moon,
   Shield,
   ShieldCheck,
+  Sparkles,
   Star,
   Sun,
   Trash2,
@@ -83,6 +86,8 @@ import {
   DEFAULT_GLASS_LEVEL,
   glassLevelValueText,
   setGlassLevel,
+  setGlassQuality,
+  type GlassQuality,
   setIncreaseContrast,
   setReduceMotion,
   setReduceTransparency,
@@ -101,8 +106,10 @@ import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { EditProfileSheet } from './EditProfileSheet';
 import { AvatarPickerDialog } from './AvatarPickerDialog';
+import { SavedScreen } from './SavedScreen';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
+type SettingsIcon = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 export interface SettingsViewProps {
   page: 'root' | SettingsSubpage;
@@ -171,10 +178,8 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const mutationLocks = useRef(new Set<string>());
   const unblockLock = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [removedStars, setRemovedStars] = useState<Set<string>>(() => new Set());
   const [blockedOverride, setBlockedOverride] = useState<string[] | null>(null);
   useEffect(() => { setBlockedOverride(null); }, [currentUser.blockedUsers]);
-  const [unstarBusy, setUnstarBusy] = useState<string | null>(null);
   const [notifRetry, setNotifRetry] = useState(0);
   const [notifLoadError, setNotifLoadError] = useState(false);
   const toast = useToast();
@@ -185,7 +190,7 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const deleteRef = useRef<HTMLDivElement>(null);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const passwordModalTitleId = React.useId();
-  const { lite: liteActive, setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
+  const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
@@ -206,8 +211,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const [notifBusy, setNotifBusy] = useState<string | null>(null);
   const [notifNotice, setNotifNotice] = useState<string | null>(null);
   const [pushState, setPushState] = useState<PushState>(currentPushState());
-  const [quietStart, setQuietStart] = useState('22:00');
-  const [quietEnd, setQuietEnd] = useState('07:00');
   const [hapticsOn, setHapticsState] = useState(isHapticsEnabled());
 
   useEffect(() => {
@@ -221,8 +224,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       .then((prefs) => {
         if (!alive) return;
         setNotifPrefs(prefs);
-        setQuietStart(prefs.quietHoursStart ?? '22:00');
-        setQuietEnd(prefs.quietHoursEnd ?? '07:00');
       })
       .catch(() => {
         if (alive) { setNotifLoadError(true); setNotifNotice('Notification settings could not be loaded.'); }
@@ -259,8 +260,6 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     try {
       const next = await saveNotificationPreferences(patch);
       setNotifPrefs(next);
-      setQuietStart(next.quietHoursStart ?? '22:00');
-      setQuietEnd(next.quietHoursEnd ?? '07:00');
     } catch {
       setNotifNotice('That change did not save. Try again.');
     } finally {
@@ -697,32 +696,78 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
 
   const blockedIds = blockedOverride ?? currentUser.blockedUsers ?? [];
   const savedIds = readSavedPostIds(currentUser.uid);
-  const savedCount = savedIds.size;
   const bookmarkedPosts = confessions.filter((p) => savedIds.has(p.id) && p.status === 'approved');
-  const roleLabel =
-    currentUser.role === 'student'
-      ? 'Student'
-      : currentUser.role === 'class_rep'
-        ? 'Class Rep'
-        : currentUser.role === 'lecturer'
-          ? 'Lecturer'
-          : 'Admin';
-  const liteSummary = liteSetting === 'auto' ? (liteActive ? 'Auto · on' : 'Auto') : liteSetting === 'on' ? 'On' : 'Off';
+  const roleLabel = currentUser.role === 'founder'
+    ? 'Founder'
+    : currentUser.role === 'faculty_admin'
+      ? 'Faculty admin'
+      : currentUser.role === 'dept_admin'
+        ? 'Department admin'
+        : currentUser.role === 'class_rep'
+          ? 'Class rep'
+          : currentUser.role === 'lecturer'
+            ? 'Lecturer'
+            : currentUser.role === 'alumni'
+              ? 'Alumni'
+              : currentUser.accountType === 'staff' ? 'Staff' : 'Student';
 
   const inputCls =
     'min-h-[44px] w-full rounded-[14px] bg-fill px-3.5 text-[15px] text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-focus/50';
 
   let body: React.ReactNode = null;
 
+  const renderSettingsRow = (row: {
+    title: string;
+    subtitle?: string;
+    icon: SettingsIcon;
+    color: string;
+    destination: AppTab;
+  }) => {
+    const Icon = row.icon;
+    return (
+      <button
+        key={row.title}
+        type="button"
+        className="gx-list-row irow cursor-pointer gap-3.5 text-left"
+        style={{ '--row-sep-left': '62px' } as React.CSSProperties}
+        onClick={() => { haptic('light'); onNavigate(row.destination); }}
+      >
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] text-white" style={{ backgroundColor: row.color }} aria-hidden="true">
+          <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="t-body block font-medium text-ink">{row.title}</span>
+          {row.subtitle && <span className="l2 t-foot mt-0.5 block text-ink-2">{row.subtitle}</span>}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+      </button>
+    );
+  };
+
   if (page === 'root') {
+    const accountRows = [
+      { title: 'Account security', subtitle: 'Recovery email, password, sessions', icon: Lock, color: '#0A84FF', destination: 'settings/security' },
+      { title: 'Privacy & access', subtitle: 'Who can see what', icon: Eye, color: '#30B0C7', destination: 'settings/privacy' },
+      { title: 'Notifications', subtitle: 'Push and quiet hours', icon: Bell, color: '#FF3B30', destination: 'settings/notifications' },
+    ] as const;
+    const appRows = [
+      { title: 'Appearance', subtitle: 'Theme and Liquid Glass', icon: Sparkles, color: '#0A7A4F', destination: 'settings/appearance' },
+      { title: 'Language', subtitle: 'English', icon: Globe, color: '#AF52DE', destination: 'settings/language' },
+      { title: 'Saved messages', icon: Bookmark, color: '#FF9500', destination: 'settings/saved' },
+      { title: 'Data & storage', subtitle: 'Export or delete your data', icon: Download, color: '#8E8E93', destination: 'settings/data' },
+    ] as const;
+    const aboutRows = [
+      { title: 'Help & FAQ', icon: Info, color: '#8E8E93', destination: 'settings/help' },
+      { title: 'About GSU Connect', subtitle: `Version ${APP_VERSION}`, icon: Shield, color: '#8E8E93', destination: 'settings/about' },
+    ] as const;
+
     body = (
       <div className="space-y-4">
-        <ListGroup plain>
+        <div className="relative left-1/2 w-[calc(100%+32px)] -translate-x-1/2">
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="gx-list-row cursor-pointer text-left"
-            style={{ '--row-sep-left': '16px' } as React.CSSProperties}
+            className="glass mx-auto flex w-[calc(100%-32px)] items-center gap-3.5 rounded-[22px] px-4 py-3.5 text-left"
             aria-label={`Edit profile for ${currentUser.fullName}`}
           >
             <UserAvatar
@@ -730,208 +775,59 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
               photoURL={currentUser.photoURL}
               avatarId={currentUser.avatarId}
               size="chat"
-              className="!h-[52px] !w-[52px]"
+              className="!h-14 !w-14"
               fallbackClassName={avatarGradientClass(currentUser.uid || currentUser.fullName)}
             />
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-[17px] font-semibold text-ink">
-                {currentUser.fullName}
-              </span>
-              <span className="mt-0.5 block break-words text-[13px] text-ink-2">
-                {roleLabel} · <span className="whitespace-nowrap">{currentUser.idNumber}</span>
+              <span className="t-t3 block break-words text-ink">{currentUser.fullName}</span>
+              <span className="l2 t-foot mt-0.5 block break-words text-ink-2">
+                Verified {roleLabel.toLowerCase()} · <span className="whitespace-nowrap">{currentUser.idNumber}</span>
               </span>
             </span>
-            <span aria-hidden="true" className="text-[18px] leading-none text-ink-3">›</span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
           </button>
-        </ListGroup>
+        </div>
 
         <section>
-          <GroupLabel>Preferences</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={theme === 'dark' ? Moon : Sun}
-              tone="dark"
-              wrap
-              title="Appearance"
-              subtitle="Theme, text size, Liquid Glass"
-              value={themePreference === 'auto' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'}
-              chevron
-              onClick={() => onNavigate('settings/appearance')}
-            />
-            <ListRow
-              icon={Bell}
-              tone="red"
-              wrap
-              title="Notifications"
-              subtitle="Push, sound and quiet hours"
-              chevron
-              onClick={() => onNavigate('settings/notifications')}
-            />
-            <ListRow
-              icon={Globe}
-              tone="blue"
-              wrap
-              title="Language"
-              subtitle="App language"
-              value="English"
-              chevron
-              onClick={() => onNavigate('settings/language')}
-            />
-            <ListRow
-              icon={Download}
-              tone="teal"
-              wrap
-              title="Data saver & storage"
-              value={liteSummary}
-              chevron
-              onClick={() => onNavigate('settings/data')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>Account</h2></div>
+          <ListGroup className="grp">{accountRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         <section>
-          <GroupLabel>Privacy &amp; safety</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={Shield}
-              tone="green"
-              wrap
-              title="Privacy & access"
-              subtitle="Who can see and message you"
-              chevron
-              onClick={() => onNavigate('settings/privacy')}
-            />
-            <ListRow
-              icon={KeyRound}
-              tone="teal"
-              wrap
-              title="Account security"
-              chevron
-              onClick={() => onNavigate('settings/security')}
-            />
-            {/* 'Ban' is the prohibition sign this row means; a bare X reads
-                as delete, and the app already uses Ban for blocking. */}
-            <ListRow
-              icon={Ban}
-              tone="gray"
-              title="Blocked people"
-              value={String(blockedIds.length)}
-              chevron
-              onClick={() => onNavigate('settings/blocked')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>App</h2></div>
+          <ListGroup className="grp">{appRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         <section>
-          <GroupLabel>Your content</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={Star}
-              tone="gold"
-              title="Starred messages"
-              value={String(starredMessages.length)}
-              chevron
-              onClick={() => onNavigate('settings/saved')}
-            />
-            <ListRow
-              icon={Bookmark}
-              tone="orange"
-              title="Bookmarks"
-              value={String(savedCount)}
-              chevron
-              onClick={() => onNavigate('settings/saved')}
-            />
-          </ListGroup>
+          <div className="sect mb-2 mt-1 px-1"><h2>About</h2></div>
+          <ListGroup className="grp">{aboutRows.map(renderSettingsRow)}</ListGroup>
         </section>
 
         {(canReview || canPublishNotice || canAccessAdmin) && (
           <section>
-            <GroupLabel>Staff tools</GroupLabel>
-            <ListGroup>
-              {canReview && onOpenReview && (
-                <ListRow
-                  icon={BadgeCheck}
-                  tone="gold"
-                  title="Verification queue"
-                  subtitle="Approve or reject sign-ups with proof"
-                  value={reviewCount > 0 ? String(reviewCount) : undefined}
-                  wrap
-                  chevron
-                  onClick={onOpenReview}
-                />
-              )}
-              {canPublishNotice && onComposeNotice && (
-                <ListRow
-                  icon={Megaphone}
-                  tone="orange"
-                  title="Post a notice"
-                  subtitle="Send an announcement to your students"
-                  wrap
-                  chevron
-                  onClick={onComposeNotice}
-                />
-              )}
-              {canPublishNotice && onOpenNotices && (
-                <ListRow
-                  icon={Megaphone}
-                  tone="blue"
-                  title="Posted notices"
-                  chevron
-                  onClick={onOpenNotices}
-                />
-              )}
-              {canAccessAdmin && onOpenAdminPanel && (
-                <ListRow
-                  icon={ShieldCheck}
-                  tone="purple"
-                  title="Admin workspace"
-                  subtitle="Reports, roles, groups & departments"
-                  wrap
-                  chevron
-                  onClick={onOpenAdminPanel}
-                />
-              )}
+            <div className="sect mb-2 mt-1 px-1"><h2>Staff tools</h2></div>
+            <ListGroup className="grp">
+              {canReview && onOpenReview && <ListRow icon={BadgeCheck} tone="gold" title="Verification queue" subtitle="Approve or reject sign-ups with proof" value={reviewCount > 0 ? String(reviewCount) : undefined} wrap chevron onClick={onOpenReview} />}
+              {canPublishNotice && onComposeNotice && <ListRow icon={Megaphone} tone="orange" title="Post a notice" subtitle="Send an announcement to your students" wrap chevron onClick={onComposeNotice} />}
+              {canPublishNotice && onOpenNotices && <ListRow icon={Megaphone} tone="blue" title="Posted notices" chevron onClick={onOpenNotices} />}
+              {canAccessAdmin && onOpenAdminPanel && <ListRow icon={ShieldCheck} tone="purple" title="Admin workspace" subtitle="Reports, roles, groups & departments" wrap chevron onClick={onOpenAdminPanel} />}
             </ListGroup>
           </section>
         )}
 
-        <section>
-          <GroupLabel>Support</GroupLabel>
-          <ListGroup>
-            <ListRow
-              icon={LifeBuoy}
-              tone="blue"
-              wrap
-              title="Help & who runs this"
-              chevron
-              onClick={() => onNavigate('settings/help')}
-            />
+        <div className="pt-1">
+          <ListGroup className="grp mt-5">
+            <button
+              type="button"
+              className="gx-list-row irow cursor-pointer gap-3.5 text-left"
+              onClick={() => { haptic('warning'); setSignOutScope('local'); setLogoutError(''); setSignOutConfirmOpen(true); }}
+            >
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#FF3B30] text-white" aria-hidden="true"><LogOut className="h-[17px] w-[17px]" aria-hidden="true" /></span>
+              <span className="t-body flex-1 font-semibold text-[var(--red)]">Sign out</span>
+            </button>
           </ListGroup>
-        </section>
-
-        <div className="pt-2">
-          <Button variant="danger" className="w-full" onClick={() => {
-              haptic('warning');
-              setSignOutScope('local'); setLogoutError(''); setSignOutConfirmOpen(true);
-            }}>
-            <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
-            Sign out
-          </Button>
-          <button
-            type="button"
-            onClick={() => { setSignOutScope('global'); setLogoutError(''); setSignOutConfirmOpen(true); }}
-            className="mt-1 flex min-h-[44px] w-full items-center justify-center text-[13px] font-medium text-ink-3 hover:text-ink"
-          >
-            Sign out of all devices
-          </button>
-          {logoutError && (
-            <p role="alert" className="mt-1 text-center text-[13px] text-danger">
-              {logoutError}
-            </p>
-          )}
-          <p className="pt-3 text-center text-[13px] text-ink-2">
-            GSU Connect {APP_VERSION} · Gombe State University community
-          </p>
+          {logoutError && <p role="alert" className="mt-1 text-center text-[13px] text-danger">{logoutError}</p>}
+          <p className="pt-3 text-center text-[13px] text-ink-2">GSU Connect is independent and not affiliated with Gombe State University.</p>
         </div>
       </div>
     );
@@ -1028,6 +924,27 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex min-h-[44px] items-center">
+                <span className="text-[13px] font-semibold text-ink">Glass quality</span>
+              </div>
+              <GlassSegmented<GlassQuality>
+                label="Liquid Glass quality"
+                value={display.glassQuality}
+                onChange={(quality) => setGlassQuality(quality)}
+                items={[
+                  { key: 'auto', label: 'Auto' },
+                  { key: 'refract', label: 'Refract' },
+                  { key: 'frosted', label: 'Frosted' },
+                  { key: 'solid', label: 'Solid' },
+                ]}
+                className="w-full"
+              />
+              <p className="text-[12px] leading-snug text-ink-3">
+                Auto selects the best supported material. Reduce transparency and increased contrast always use solid surfaces.
+              </p>
             </div>
 
             <div className="space-y-1">
@@ -1143,228 +1060,63 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
     );
   } else if (page === 'notifications') {
     const quietActive = Boolean(notifPrefs?.quietHoursStart && notifPrefs?.quietHoursEnd);
+    const toggleRow = (title: string, checked: boolean, onChange: () => void, icon?: SettingsIcon) => {
+      const Icon = icon;
+      return <div className="flex min-h-[56px] items-center gap-3 px-4 py-2.5">
+        {Icon && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#FF3B30] text-white"><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>}
+        <span className="min-w-0 flex-1 text-[15px] font-medium text-ink">{title}</span>
+        <Toggle checked={checked} disabled={!notifPrefs || notifBusy !== null} onChange={onChange} label={title} />
+      </div>;
+    };
+    const settingsGroup = (children: React.ReactNode) => <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">{children}</div>;
     body = (
       <div className="space-y-5">
-        {notifNotice && (
-          <p role="status" className="rounded-[16px] bg-warn-bg px-3.5 py-2.5 text-[13px] font-medium text-warn">
-            {notifNotice}
-          </p>
-        )}
+        {notifNotice && <p role="status" className="rounded-[16px] bg-warn-bg px-3.5 py-2.5 text-[13px] font-medium text-warn">{notifNotice}</p>}
         {!notifPrefs ? (
           notifLoadError ? <Button variant="gray" onClick={() => setNotifRetry(n => n + 1)}>Retry notification settings</Button> : <p role="status" className="py-8 text-center text-[15px] text-ink-2">Loading notification settings…</p>
-        ) : (
-          <>
-            <section>
-              <GroupLabel>Push</GroupLabel>
-              <ListGroup>
-                <ListRow
-                  icon={Bell}
-                  tone="red"
-                  title="Push notifications"
-                  subtitle={
-                    pushState === 'granted'
-                      ? 'On for this device'
-                      : pushState === 'denied'
-                        ? 'Blocked in your browser settings'
-                        : pushState === 'not_configured'
-                          ? 'Not set up for this campus yet · inbox still works'
-                          : pushState === 'unsupported'
-                            ? 'This browser cannot receive push · inbox still works'
-                            : 'Get notified when the app is closed'
-                  }
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={notifPrefs.pushEnabled}
-                      disabled={notifBusy !== null}
-                      onChange={() => void togglePushNotifications()}
-                      label="Push notifications"
-                    />
-                  }
-                />
-                <ListRow
-                  icon={MessageCircle}
-                  tone="green"
-                  title="Messages"
-                  subtitle="Groups you have not muted and direct chats"
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={notifPrefs.chats}
-                      disabled={notifBusy !== null}
-                      onChange={() => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats')}
-                      label="Chat messages"
-                    />
-                  }
-                />
-                <ListRow
-                  icon={Megaphone}
-                  tone="orange"
-                  title="Official notices"
-                  subtitle="Faculty, department and level"
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={notifPrefs.notices}
-                      disabled={notifBusy !== null}
-                      onChange={() => void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices')}
-                      label="Notices"
-                    />
-                  }
-                />
-                <ListRow
-                  icon={Shield}
-                  tone="blue"
-                  title="Moderation"
-                  subtitle="Decisions about your reports and submissions"
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={notifPrefs.moderation}
-                      disabled={notifBusy !== null}
-                      onChange={() =>
-                        void applyNotificationPrefs({ moderation: !notifPrefs.moderation }, 'moderation')
-                      }
-                      label="Moderation"
-                    />
-                  }
-                />
-              </ListGroup>
-            </section>
-
-            <section>
-              <GroupLabel>Quiet hours</GroupLabel>
-              <ListGroup>
-                <ListRow
-                  icon={Moon}
-                  tone="purple"
-                  title="Do not disturb"
-                  subtitle={
-                    quietActive
-                      ? `${notifPrefs?.quietHoursStart} – ${notifPrefs?.quietHoursEnd} · inbox still fills silently`
-                      : '22:00 – 07:00 · no push between these times'
-                  }
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={quietActive}
-                      disabled={notifBusy !== null}
-                      onChange={(on) =>
-                        void applyNotificationPrefs(
-                          on
-                            ? { quietHoursStart: quietStart || '22:00', quietHoursEnd: quietEnd || '07:00' }
-                            : { clearQuietHours: true },
-                          'quiet'
-                        )
-                      }
-                      label="Do not disturb"
-                    />
-                  }
-                />
-                <div className="px-4 py-3" style={{ boxShadow: 'inset 0 0.5px 0 var(--line)' }}>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="time"
-                      aria-label="Quiet hours start"
-                      value={quietStart}
-                      onChange={(e) => setQuietStart(e.target.value)}
-                      className={inputCls}
-                    />
-                    <span className="text-[13px] text-ink-2">to</span>
-                    <input
-                      type="time"
-                      aria-label="Quiet hours end"
-                      value={quietEnd}
-                      onChange={(e) => setQuietEnd(e.target.value)}
-                      className={inputCls}
-                    />
-                  </div>
-                  <div className="mt-2.5">
-                    <Button
-                      size="sm"
-                      disabled={!quietStart || !quietEnd || notifBusy !== null}
-                      onClick={() =>
-                        void applyNotificationPrefs(
-                          { quietHoursStart: quietStart, quietHoursEnd: quietEnd },
-                          'quiet'
-                        )
-                      }
-                    >
-                      Save quiet hours
-                    </Button>
-                  </div>
-                </div>
-              </ListGroup>
-              <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">
-                Your in-app inbox still fills during quiet hours, so nothing is lost.
-              </p>
-            </section>
-
-            <section>
-              <GroupLabel>Feedback</GroupLabel>
-              <ListGroup>
-                <ListRow
-                  icon={Vibrate}
-                  tone="teal"
-                  title="Haptics"
-                  subtitle="Light tap feedback on the Android app"
-                  wrap
-                  trailing={
-                    <Toggle
-                      checked={hapticsOn}
-                      onChange={(on) => {
-                        if (!on) haptic('light');
-                        setHapticsEnabled(on);
-                        setHapticsState(on);
-                        if (on) haptic('light');
-                      }}
-                      label="Haptics"
-                    />
-                  }
-                />
-              </ListGroup>
-            </section>
-          </>
-        )}
+        ) : <>
+          {settingsGroup(toggleRow('Allow push notifications', notifPrefs.pushEnabled, () => void togglePushNotifications(), Bell))}
+          <p className="px-1 text-[13px] leading-snug text-ink-2">Get notified when the app is closed.</p>
+          <section>
+            <GroupLabel>Send me</GroupLabel>
+            {settingsGroup(<>
+              {toggleRow('Notices from my dept', notifPrefs.notices, () => void applyNotificationPrefs({ notices: !notifPrefs.notices }, 'notices'))}
+              {toggleRow('Messages', notifPrefs.chats, () => void applyNotificationPrefs({ chats: !notifPrefs.chats }, 'chats'))}
+              {toggleRow('Mentions and replies', notifPrefs.mentionsReplies, () => void applyNotificationPrefs({ mentionsReplies: !notifPrefs.mentionsReplies }, 'mentions'))}
+              {toggleRow('Class reminders', notifPrefs.classReminders, () => void applyNotificationPrefs({ classReminders: !notifPrefs.classReminders }, 'classes'))}
+              {toggleRow('Study streak nudges', notifPrefs.studyStreaks, () => void applyNotificationPrefs({ studyStreaks: !notifPrefs.studyStreaks }, 'streaks'))}
+            </>)}
+          </section>
+          <section>
+            <GroupLabel>Quiet hours</GroupLabel>
+            {settingsGroup(<>
+              {toggleRow('Do not disturb', quietActive, () => void applyNotificationPrefs(
+                !quietActive
+                  ? { quietHoursStart: '22:00', quietHoursEnd: '06:30' }
+                  : { clearQuietHours: true },
+                'quiet'
+              ))}
+              <label className="flex min-h-[52px] items-center gap-3 px-4 py-2.5"><span className="flex-1 text-[14px] text-ink-2">From</span><input type="time" aria-label="Quiet hours start" value={notifPrefs.quietHoursStart || '22:00'} disabled={notifBusy !== null} onChange={(event) => void applyNotificationPrefs({ quietHoursStart: event.target.value }, 'quiet')} className="rounded-lg bg-transparent text-[14px] font-semibold text-ink outline-none" /></label>
+              <label className="flex min-h-[52px] items-center gap-3 px-4 py-2.5"><span className="flex-1 text-[14px] text-ink-2">To</span><input type="time" aria-label="Quiet hours end" value={notifPrefs.quietHoursEnd || '06:30'} disabled={notifBusy !== null} onChange={(event) => void applyNotificationPrefs({ quietHoursEnd: event.target.value }, 'quiet')} className="rounded-lg bg-transparent text-[14px] font-semibold text-ink outline-none" /></label>
+            </>)}
+            <p className="mt-2 px-1 text-[13px] leading-snug text-ink-2">Your in-app inbox still fills during quiet hours, so nothing is lost.</p>
+          </section>
+        </>}
       </div>
     );
   } else if (page === 'language') {
-    const comingSoon = ['Hausa', 'Yoruba', 'Igbo', 'Naija Pidgin'];
     body = (
-      <div className="space-y-3">
-        <div role="radiogroup" aria-label="App language">
-        <ListGroup plain label="App language">
-          <div
-            role="radio"
-            aria-checked="true"
-            className="gx-list-row"
-            style={{ '--row-sep-left': '16px' } as React.CSSProperties}
-          >
-            <span className="min-w-0 flex-1 text-[16px] font-semibold text-ink">English</span>
-            <Check className="h-5 w-5 shrink-0 text-brand" aria-label="Selected" />
+      <div className="pt-1">
+        <div role="radiogroup" aria-label="App language" className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+          <div role="radio" aria-checked="true" className="flex min-h-[56px] items-center gap-3 px-4">
+            <span className="flex-1 text-[15px] font-medium text-ink">English</span>
+            <Check className="h-5 w-5 text-brand" aria-label="Selected" />
           </div>
-          {comingSoon.map((lang) => (
-            <div
-              key={lang}
-              role="radio"
-              aria-checked="false"
-              aria-disabled="true"
-              className="gx-list-row cursor-not-allowed"
-              style={{ '--row-sep-left': '16px' } as React.CSSProperties}
-              onClick={() => showSavedToast(`${lang} is coming soon`)}
-            >
-              <span className="min-w-0 flex-1 text-[16px] font-medium text-ink">{lang}</span>
-              <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-semibold text-gold-ink">
-                {lang === 'Hausa' ? 'Coming soon' : 'Soon'}
-              </span>
-            </div>
-          ))}
-        </ListGroup>
+          <div role="radio" aria-checked="false" aria-disabled="true" className="flex min-h-[56px] items-center gap-3 border-t border-line px-4">
+            <span className="flex-1 text-[15px] font-medium text-ink-3">Hausa</span>
+            <span className="rounded-full bg-gold-soft px-2.5 py-1 text-[12px] font-semibold text-gold-ink">Coming soon</span>
+          </div>
         </div>
-        <p className="px-1 text-[13px] leading-relaxed text-ink-2">
-          More languages are being translated by student volunteers. Dates and ₦ amounts stay
-          formatted for your device&apos;s locale in the meantime.
-        </p>
       </div>
     );
   } else if (page === 'privacy') {
@@ -1408,6 +1160,12 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                 <span className="min-w-0 flex-1 text-[15px] leading-snug text-ink">{line}</span>
               </div>
             ))}
+          </ListGroup>
+        </section>
+        <section>
+          <GroupLabel>Blocked people</GroupLabel>
+          <ListGroup>
+            <ListRow icon={Shield} tone="gray" title="Manage blocked people" subtitle={`${blockedIds.length} blocked`} chevron onClick={() => onNavigate('settings/blocked')} />
           </ListGroup>
         </section>
       </div>
@@ -1795,143 +1553,67 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
       );
   } else if (page === 'saved') {
     body = (
-      <div className="space-y-6">
-        <section>
-          <GroupLabel>Starred messages</GroupLabel>
-          {starredMessages.filter(item => !removedStars.has(item.messageId)).length === 0 ? (
-            <StateBlock
-              kind="empty"
-              icon={Star}
-              title="No starred messages"
-              body="Long-press a message and tap Star."
-            />
-          ) : (
-            <ListGroup plain>
-              {starredMessages.filter(item => !removedStars.has(item.messageId)).map((item) => (
-                <ListRow
-                  key={item.messageId}
-                  icon={Star}
-                  tone="gold"
-                  title={item.text || item.fileName || item.eventTitle || item.pollQuestion || 'Attachment'}
-                  subtitle={`${item.senderName} · ${item.chatName}`}
-                  wrap
-                  trailing={
-                    <span className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                    <Button variant="gray" size="sm" onClick={() => onJumpToMessage?.(item.chatId, item.messageId)}>Open</Button>
-                    <button
-                      type="button"
-                      aria-label={`Unstar message from ${item.senderName}`}
-                      disabled={unstarBusy !== null}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (unstarBusy) return;
-                        setUnstarBusy(item.messageId); setActionError(null);
-                        void unstarMessageForUser(currentUser.uid, item.messageId)
-                          .then(() => { if (live.current) setRemovedStars(prev => new Set([...prev, item.messageId])); })
-                          .catch(() => setActionError('Could not unstar this message. Please try again.'))
-                          .finally(() => setUnstarBusy(null));
-                      }}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-fill"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    </span>
-                  }
-                />
-              ))}
-            </ListGroup>
-          )}
-        </section>
-
-        <section>
-          <GroupLabel>Bookmarked posts on this device</GroupLabel>
-          {bookmarkedPosts.length === 0 ? (
-            <StateBlock
-              kind="empty"
-              icon={Bookmark}
-              title="No bookmarks"
-              body="Tap the bookmark on a post to save it on this device."
-            />
-          ) : (
-            <ListGroup plain>
-              {bookmarkedPosts.map((post) => (
-                <ListRow
-                  key={post.id}
-                  wrap
-                  leading={
-                    <UserAvatar
-                      name={post.authorName || 'GSU Student'}
-                      size="md"
-                      fallbackClassName={avatarGradientClass(post.authorName || post.id)}
-                    />
-                  }
-                  title={post.text}
-                  subtitle={`${post.authorName || 'GSU Student'} · ${formatShortTime(post.createdAt)}`}
-                  chevron
-                  onClick={() => onOpenPost?.(post.id)}
-                />
-              ))}
-            </ListGroup>
-          )}
-        </section>
-      </div>
+      <SavedScreen
+        currentUser={currentUser}
+        posts={confessions}
+        starredMessages={starredMessages}
+        onOpenPost={(postId) => onOpenPost?.(postId)}
+        onJumpToMessage={(chatId, messageId) => onJumpToMessage?.(chatId, messageId)}
+        onBrowseFeed={() => onNavigate('pulse')}
+      />
     );
   } else if (page === 'help') {
     body = (
-      <div className="space-y-5">
-        <ListGroup>
-          <ListRow
-            icon={Mail}
-            tone="blue"
-            title="Help & support"
-            subtitle={SUPPORT_EMAIL}
-            wrap
-            onClick={() => {
-              window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                `GSU Connect Support — ${currentUser.idNumber}`
-              )}`;
-            }}
-          />
-          <ListRow
-            icon={FileText}
-            tone="gray"
-            title="Terms of use"
-            chevron
-            dataSheet="terms"
-          />
-          <ListRow
-            icon={Lock}
-            tone="green"
-            title="Privacy policy"
-            chevron
-            dataSheet="privacy"
-          />
-        </ListGroup>
-
-        <section>
-          <GroupLabel>About</GroupLabel>
-          <div className="rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] bg-brand-fill text-on-brand">
-                <GraduationCap className="h-[26px] w-[26px]" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[17px] font-bold text-ink">GSU Connect</p>
-                <p className="text-[13px] leading-snug text-ink-2">
-                  Version {APP_VERSION} · Built for Gombe State University students and staff
-                </p>
-              </div>
-            </div>
-            <p className="mt-3 text-[15px] leading-[1.45] text-ink-2">
-              GSU Connect is run by a small team of students and staff volunteers. Every account is
-              reviewed by a person before joining. We don&apos;t sell your data.
-            </p>
-            <p className="mt-2 text-[13px] leading-snug text-ink-3">
-              Independent and student-built. Not affiliated with, endorsed by, or operated by
-              Gombe State University.
-            </p>
-          </div>
-        </section>
+      <div className="pt-1">
+        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
+          <details className="group px-4 py-3.5">
+            <summary className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">Is this the official GSU app?</span>
+              <ChevronDown className="h-[18px] w-[18px] shrink-0 text-ink-3 transition-transform duration-200 " aria-hidden="true" />
+            </summary>
+            <p className="pb-1 pt-1 text-[14px] leading-relaxed text-ink-2">No. GSU Connect is independent and built by students. A notice is only official when it shows a verified source badge.</p>
+          </details>
+          <details className="group px-4 py-3.5">
+            <summary className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">How do I get verified?</span>
+              <ChevronDown className="h-[18px] w-[18px] shrink-0 text-ink-3 transition-transform duration-200 " aria-hidden="true" />
+            </summary>
+            <p className="pb-1 pt-1 text-[14px] leading-relaxed text-ink-2">A class rep or admin reviews every new account. Adding an ID card or a classmate&apos;s vouch speeds it up.</p>
+          </details>
+          <details className="group px-4 py-3.5">
+            <summary className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">Why can&apos;t I leave a class room?</span>
+              <ChevronDown className="h-[18px] w-[18px] shrink-0 text-ink-3 transition-transform duration-200 " aria-hidden="true" />
+            </summary>
+            <p className="pb-1 pt-1 text-[14px] leading-relaxed text-ink-2">Class rooms carry official notices for your department and level, so they stay. You can mute them.</p>
+          </details>
+        </div>
+        <div className="mt-4">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-brand-fill px-5 text-[15px] font-semibold text-on-brand shadow-[inset_0_1px_0_rgba(255,255,255,.3)]">
+            <Mail className="h-[18px] w-[18px]" aria-hidden="true" />Contact support
+          </a>
+        </div>
+      </div>
+    );
+  } else if (page === 'about') {
+    body = (
+      <div className="space-y-4 pt-1">
+        <div className="px-4 py-2 text-center">
+          <img src="/icon.png" width="84" height="84" className="mx-auto h-[84px] w-[84px] rounded-[22px] " alt="GSU Connect app icon" />
+          <h2 className="mt-3 text-[22px] font-bold leading-tight text-ink">GSU Connect</h2>
+          <p className="mt-1 text-[13px] text-ink-2">Version {APP_VERSION} · Android &amp; iPhone</p>
+        </div>
+        <div className="overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line divide-y divide-line">
+          <a href="#sheet-terms" data-sheet="terms" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><FileText className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Terms of use</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
+          <a href="#sheet-privacy" data-sheet="privacy" className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left">
+            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-3 text-white"><Shield className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+            <span className="flex-1 text-[15px] font-medium text-ink">Privacy policy</span><ChevronRight className="h-4 w-4 text-ink-3" aria-hidden="true" />
+          </a>
+        </div>
+        <p className="px-3 pt-1 text-center text-[13px] leading-relaxed text-ink-2">Independent and student-built. Not affiliated with, endorsed by or operated by Gombe State University.</p>
       </div>
     );
   }

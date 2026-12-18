@@ -45,7 +45,7 @@ export function Modal({ open, onClose, title, description, children, footer, hid
       return () => cancelAnimationFrame(frame);
     }
     setShown(false);
-    const timer = window.setTimeout(() => setMounted(false), reduce ? 120 : 220);
+    const timer = window.setTimeout(() => setMounted(false), reduce ? 120 : 360);
     return () => window.clearTimeout(timer);
   }, [open, reduce]);
 
@@ -65,7 +65,7 @@ export function Modal({ open, onClose, title, description, children, footer, hid
           tabIndex={-1}
           aria-label="Close"
           onClick={onClose}
-          className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-200 dark:bg-[rgba(0,0,0,0.68)]"
+          className="absolute inset-0 cursor-default bg-[rgba(16,14,11,0.45)] transition-opacity duration-[260ms] dark:bg-[rgba(0,0,0,0.68)]"
           style={{ opacity: shown ? 1 : 0 }}
         />
         <section
@@ -78,11 +78,12 @@ export function Modal({ open, onClose, title, description, children, footer, hid
           className="glass-strong relative flex w-full max-w-[420px] flex-col overflow-hidden rounded-[28px] outline-none"
           style={{
             maxHeight: 'calc(100dvh - 48px)',
-            transform: reduce || shown ? 'none' : 'scale(0.96)',
+            transform: reduce || shown ? 'none' : 'scale(.7)',
+            transformOrigin: 'center',
             opacity: shown ? 1 : 0,
             transition: reduce
               ? 'opacity 120ms ease-out'
-              : 'transform 260ms var(--ds-ease-liquid), opacity 180ms var(--ds-ease-out)',
+              : 'transform 450ms var(--spring), opacity 260ms ease-out',
           }}
         >
           <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">

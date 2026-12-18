@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-export type NotificationKind = 'notice' | 'chat' | 'moderation' | 'system';
+export type NotificationKind = 'notice' | 'chat' | 'moderation' | 'system' | 'mention' | 'class_reminder' | 'study_streak';
 
 export interface AppNotification {
   id: string;
@@ -18,6 +18,9 @@ export interface NotificationPreferences {
   notices: boolean;
   chats: boolean;
   moderation: boolean;
+  mentionsReplies: boolean;
+  classReminders: boolean;
+  studyStreaks: boolean;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
 }
@@ -38,6 +41,9 @@ interface PreferenceRow {
   notices: boolean;
   chats: boolean;
   moderation: boolean;
+  mentions_replies: boolean;
+  class_reminders: boolean;
+  study_streaks: boolean;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
 }
@@ -58,6 +64,9 @@ const toPreferences = (row: PreferenceRow | null): NotificationPreferences => ({
   notices: row?.notices ?? true,
   chats: row?.chats ?? true,
   moderation: row?.moderation ?? true,
+  mentionsReplies: row?.mentions_replies ?? true,
+  classReminders: row?.class_reminders ?? true,
+  studyStreaks: row?.study_streaks ?? true,
   // Postgres returns HH:MM:SS; the time inputs want HH:MM.
   quietHoursStart: row?.quiet_hours_start?.slice(0, 5) ?? null,
   quietHoursEnd: row?.quiet_hours_end?.slice(0, 5) ?? null,
@@ -101,11 +110,14 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
 export async function saveNotificationPreferences(
   patch: Partial<NotificationPreferences> & { clearQuietHours?: boolean }
 ): Promise<NotificationPreferences> {
-  const { data, error } = await supabase.rpc('set_notification_preferences', {
+  const { data, error } = await supabase.rpc('set_notification_preferences_v2', {
     p_push_enabled: patch.pushEnabled ?? null,
     p_notices: patch.notices ?? null,
     p_chats: patch.chats ?? null,
     p_moderation: patch.moderation ?? null,
+    p_mentions_replies: patch.mentionsReplies ?? null,
+    p_class_reminders: patch.classReminders ?? null,
+    p_study_streaks: patch.studyStreaks ?? null,
     p_quiet_hours_start: patch.quietHoursStart ?? null,
     p_quiet_hours_end: patch.quietHoursEnd ?? null,
     p_clear_quiet_hours: patch.clearQuietHours ?? false,

@@ -3,7 +3,6 @@ import {
   DsArrowUp as ArrowUp,
   DsCheck as Check,
   DsChevronRight as ChevronRight,
-  DsMegaphone as Megaphone,
   DsRadio as Radio,
 } from '../system/icons';
 import {
@@ -60,17 +59,13 @@ interface PulseViewProps {
   onOpenPost?: (postId: string) => void;
   /** Keeps the feed's own post list in sync after a like. */
   onPostUpvoteChange?: (postId: string, upvoted: boolean, upvoteCount: number) => void;
-  /** Final §7.1: RSVP on an inline campus event toggles Going in Calendar. */
+  /** RSVP on an inline campus event toggles Going in Calendar. */
   onToggleRsvp?: (eventId: string) => Promise<boolean>;
   replyCounts?: Record<string, number>;
   onReplyCountsChange?: (patch: Record<string, number>) => void;
 }
 
-/**
- * Pulse (Final Blueprint §7.1): Moments rail → For you / My dept / Whispers →
- * composer row → full-bleed feed (pinned Official notice, signed posts, polls,
- * inline event RSVP) in one centred ≤720pt column on every viewport (§4.4).
- */
+/** Pulse feed: stories, audience segments, composer, and the live campus stream. */
 export const PulseView: React.FC<PulseViewProps> = ({
   currentUser,
   chats,
@@ -255,7 +250,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[14px] font-semibold leading-snug text-ink">
               <span className="relative inline-flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="absolute inset-0 animate-ping rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
+                <span className="absolute inset-0 gx-pulse-dot rounded-full bg-brand-fill opacity-60 motion-reduce:animate-none" />
                 <span className="relative h-2 w-2 rounded-full bg-brand-fill" />
               </span>
               <span className="truncate">
@@ -276,16 +271,18 @@ export const PulseView: React.FC<PulseViewProps> = ({
         </button>
       )}
 
-      <MomentsStrip
-        currentUserId={currentUser.uid}
-        currentUser={currentUser}
-        addNonce={momentAddNonce}
-        hideHeader
-      />
+      {segment !== 'whispers' && (
+        <MomentsStrip
+          currentUserId={currentUser.uid}
+          currentUser={currentUser}
+          addNonce={momentAddNonce}
+          hideHeader
+        />
+      )}
 
       <div className="no-scrollbar -mx-4 mb-2.5 mt-0.5 overflow-x-auto px-4">
         <GlassSegmented
-          className="w-max min-w-full"
+          className="gx-pulse-seg w-max min-w-full"
           label="Pulse sections"
           items={[
             { key: 'for-you', label: 'For you' },
@@ -304,6 +301,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
+          approvedUsers={approvedUsers}
           feedLoading={confessionsLoading}
           feedError={confessionsError}
           onRetryFeed={onRetryConfessions}
@@ -323,6 +321,7 @@ export const PulseView: React.FC<PulseViewProps> = ({
         <ConfessionsView
           currentUser={currentUser}
           confessions={confessions}
+          approvedUsers={approvedUsers}
           feedLoading={confessionsLoading}
           feedError={confessionsError}
           onRetryFeed={onRetryConfessions}
@@ -373,21 +372,19 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
     aria-label="Pinned official notice"
     className="rounded-[24px] p-4"
     style={{
-      // Final §7.1 / prototype: a white card with only the green tint fading in
-      // from the top, plus a 1px green hairline — never a fully green card.
-      background: 'linear-gradient(180deg, var(--tint-bg), transparent 160%), var(--surface)',
-      boxShadow: 'inset 0 0 0 1px rgba(10, 122, 79, 0.22)',
+      background: 'linear-gradient(160deg, rgba(10, 122, 79, 0.14), rgba(10, 122, 79, 0.06))',
+      boxShadow: 'inset 0 0 0 0.5px rgba(10, 122, 79, 0.28)',
     }}
   >
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]">
       <span className="inline-flex items-center gap-1.5 font-bold text-brand">
-        <Megaphone className="h-4 w-4" aria-hidden="true" />
+        <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
         Official
       </span>
       <span className="min-w-0 truncate text-ink-2">
         · {ANNOUNCEMENT_AUDIENCE_LABELS[notice.audienceKind || 'school']} · {formatShortTime(notice.createdAt)}
       </span>
-      <span className="ml-auto inline-flex items-center rounded-full bg-brand-fill px-2.5 py-0.5 text-[11px] font-semibold text-on-brand">
+      <span className="ml-auto inline-flex items-center rounded-full bg-tint-bg px-2.5 py-0.5 text-[11px] font-semibold text-brand">
         Pinned
       </span>
     </div>
@@ -398,7 +395,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       aria-label={`Read notice: ${notice.title}`}
     >
       {/* type-allow: official-notice-headline */}
-      <h3 className="font-serif text-[22px] font-bold leading-[1.18] [text-wrap:wrap] text-ink">{notice.title}</h3>
+      <h3 className="font-serif text-[22px] font-semibold leading-[1.22] [text-wrap:wrap] text-ink">{notice.title}</h3>
     </button>
     <p className="mt-1.5 line-clamp-3 text-[15px] leading-[1.4] text-ink-2">{notice.body}</p>
     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
@@ -420,7 +417,7 @@ const OfficialCard: React.FC<{ notice: Announcement; onOpen: () => void }> = ({ 
       <button
         type="button"
         onClick={onOpen}
-        className="gx-press inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
+        className="hit-44 gx-press inline-flex h-9 min-h-9 shrink-0 items-center rounded-full bg-brand-fill px-3.5 text-[14px] font-bold text-on-brand"
       >
         Read in Campus
       </button>
@@ -469,13 +466,12 @@ const EventSlot: React.FC<{
   };
 
   return (
-    <article className="rounded-[18px] bg-surface p-3 shadow-[inset_0_0_0_0.5px_var(--line)]">
-      {/* Final §7.1 / prototype: green date tile, then title, when · where and
-          the going count, with the RSVP pill at the trailing edge. */}
+    <article className="rounded-[18px] bg-fill-2 p-3 shadow-[inset_0_0_0_0.5px_var(--line)]">
+      {/* Calendar event card with the live RSVP action. */}
       <div className="flex items-center gap-3">
-        <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[14px] bg-[linear-gradient(160deg,var(--tint-2),var(--brand-deep))] text-white">
-          <span className="text-[11px] font-bold uppercase leading-none opacity-80">{month}</span>
-          <b className="text-[21px] font-bold leading-none tabular-nums">{day}</b>
+        <span className="flex h-[54px] w-[50px] shrink-0 flex-col items-center justify-center rounded-[12px] bg-surface shadow-[inset_0_0_0_0.5px_var(--line)]">
+          <span className="text-[11px] font-bold uppercase leading-none text-[#ff3b30]">{month}</span>
+          <b className="mt-0.5 text-[22px] font-bold leading-none tabular-nums text-ink">{day}</b>
         </span>
         <div className="min-w-0 flex-1">
           <button
@@ -490,9 +486,7 @@ const EventSlot: React.FC<{
             <span className="w-full truncate text-[12px] text-ink-2">
               {[formatTime12(event.startTime), event.venue].filter(Boolean).join(' · ')}
             </span>
-            {/* The prototype prints a fixed "N going" count. This app has no
-                attendance count for feed events, so it shows the real
-                department line instead of an invented number. */}
+            {/* Show real calendar context; attendance totals are not available. */}
             <span className="w-full truncate text-[12px] text-ink-2">
               {going ? "You're going · Campus calendar" : event.department ? `${event.department} · Campus calendar` : 'Campus calendar'}
             </span>
@@ -503,7 +497,7 @@ const EventSlot: React.FC<{
           disabled={busy}
           aria-pressed={going}
           onClick={() => void toggle()}
-          className={`gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full px-3.5 text-[13px] font-bold disabled:opacity-60 ${
+          className={`hit-44 gx-press inline-flex h-9 min-h-9 w-[76px] shrink-0 items-center justify-center gap-1 rounded-full px-2 text-[15px] font-bold disabled:opacity-60 ${
             going ? 'bg-tint-bg text-brand' : 'bg-brand-fill text-on-brand'
           }`}
         >

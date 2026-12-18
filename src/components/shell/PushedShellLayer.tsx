@@ -1,8 +1,7 @@
 import { topModal } from '../../lib/dialogFocus';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Settings, Upload } from 'lucide-react';
-import type { AppUser } from '../../types';
-import { formatCompactLevelLabel } from '../../types';
+import { MoreHorizontal, Plus, Search, Settings, Upload } from 'lucide-react';
+import { formatCompactLevelLabel, type AppUser } from '../../types';
 import {
   PRIMARY_TABS,
   owningPrimaryTab,
@@ -11,6 +10,7 @@ import {
   type PrimaryTab,
   type SettingsSubpage,
 } from '../../lib/tabNavigation';
+import { cssTimeToMs } from '../../lib/cssTime';
 import { haptic } from '../../lib/haptics';
 import { useEdgeSwipeBack, type SwipeHandoff } from '../../lib/useEdgeSwipeBack';
 import { usePrefersReducedMotion } from '../ui/Glass';
@@ -26,7 +26,8 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   security: 'Account security',
   blocked: 'Blocked people',
   saved: 'Saved',
-  help: 'Help & who runs this',
+  help: 'Help & FAQ',
+  about: 'About',
 };
 
 const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
@@ -37,17 +38,17 @@ const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:
  */
 function readMotionLadder() {
   const fallback = {
-    pageMs: 240,
+    pageMs: 430,
     pushEase: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
-    popEase: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    popEase: 'cubic-bezier(0.2, 0.9, 0.25, 1)',
   };
   if (typeof window === 'undefined') return fallback;
   const styles = getComputedStyle(document.documentElement);
-  const pageMs = parseFloat(styles.getPropertyValue('--gx-d-page'));
+  const pageMs = cssTimeToMs(styles.getPropertyValue('--d-push'), fallback.pageMs);
   return {
-    pageMs: Number.isFinite(pageMs) && pageMs > 0 ? pageMs : fallback.pageMs,
-    pushEase: styles.getPropertyValue('--gx-ease-out').trim() || fallback.pushEase,
-    popEase: styles.getPropertyValue('--gx-ease').trim() || fallback.popEase,
+    pageMs,
+    pushEase: styles.getPropertyValue('--out').trim() || fallback.pushEase,
+    popEase: styles.getPropertyValue('--out').trim() || fallback.popEase,
   };
 }
 
@@ -67,9 +68,11 @@ function isBackStep(
   returns: {
     profileReturnTab: PrimaryTab;
     noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-    postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+    postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
     pushReturnTab?: 'campus' | 'explore';
     chatSettingsReturn?: boolean;
+    savedReturnTab?: 'profile' | 'settings';
+    personReturnTab?: AppTab;
   }
 ): boolean {
   return (
@@ -115,13 +118,16 @@ export interface PushedShellLayerProps {
   onShellBack: () => void;
   onNavigateTab: (tab: AppTab) => void;
   onAddSchedule: () => void;
+  onOpenFocusRoom: () => void;
   onShareMaterials: () => void;
   onAddCourse: () => void;
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
+  savedReturnTab: 'profile' | 'settings';
   pushReturnTab: 'campus' | 'explore';
   profileReturnTab: PrimaryTab;
+  personReturnTab: AppTab;
   chatSettingsReturn?: boolean;
   stageRef: React.RefObject<HTMLDivElement | null>;
   getStageScroll: () => number;
@@ -134,11 +140,9 @@ export interface PushedShellLayerProps {
  * across pops so the pop can finish before unmounting — `App.tsx`
  * previously unmounted pushed routes on the very frame Back was pressed.
  *
- * - Push and pop use the page step of the motion ladder (`--gx-d-page`, 240ms):
- *   incoming `100% -> 0` with `--gx-ease-out`, previous screen `-26%` +
- *   `brightness(.9)` underneath (works from a primary tab AND nested pushes
- *   like Settings -> Appearance or Search -> Post).
- * - Pop: outgoing `0 -> 100%` above, revealed screen `-26% -> 0` + `1`.
+ * - Push and pop use the zip page step (`--d-push`, 430ms): the incoming page
+ *   travels from 100% to zero while the previous screen shifts -28% and dims by 16%.
+ * - Pop reverses that parallax; edge-back resumes from the finger's release offset.
  * - Interactive left-edge swipe resumes from the exact finger lift-off offset.
  * - Every animation is fill:none WAAPI (or `.gx-push-enter` `backwards`), and
  *   frozen layers return to normal flow on finish, so `position: fixed` sheets
@@ -154,13 +158,16 @@ export function PushedShellLayer({
   onShellBack,
   onNavigateTab,
   onAddSchedule,
+  onOpenFocusRoom,
   onShareMaterials,
   onAddCourse,
   pendingCount,
   postReturnTab,
+  savedReturnTab,
   noticeReturnTab,
   pushReturnTab,
   profileReturnTab,
+  personReturnTab,
   chatSettingsReturn,
   stageRef,
   getStageScroll,
@@ -191,8 +198,8 @@ export function PushedShellLayer({
   const displayedRef = useRef<Frame | null>(displayed);
   displayedRef.current = displayed;
 
-  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn });
-  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn };
+  const returnsRef = useRef({ profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, savedReturnTab, personReturnTab });
+  returnsRef.current = { profileReturnTab, postReturnTab, pushReturnTab, noticeReturnTab, chatSettingsReturn, savedReturnTab, personReturnTab };
   const routesRef = useRef(routes);
   routesRef.current = routes;
 
@@ -297,6 +304,8 @@ export function PushedShellLayer({
         noticeReturnTab,
         pushReturnTab,
         chatSettingsReturn,
+        savedReturnTab,
+        personReturnTab,
       });
       setOutgoing(prevFrame);
       setDisplayed({ tab: activeTab, routes });
@@ -360,6 +369,7 @@ export function PushedShellLayer({
     const animate = !reducedMotion && narrow;
     const { pageMs, pushEase, popEase } = readMotionLadder();
     let cancelled = false;
+    const activeAnimations: Animation[] = [];
 
     if (motion.kind === 'idle-primary') {
       if (stage) {
@@ -390,8 +400,14 @@ export function PushedShellLayer({
       }
       // Keep the frozen stage painted underneath only for the page-step flight.
       freezeStage(motion.scrollY);
+      const incoming = front?.animate(
+        [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+        { duration: pageMs, easing: pushEase },
+      );
+      if (incoming) activeAnimations.push(incoming);
       const settle = () => {
         if (cancelled) return;
+        incoming?.cancel();
         if (stage) {
           stage.getAnimations().forEach((a) => a.cancel());
           clearDragStyles(stage);
@@ -410,22 +426,32 @@ export function PushedShellLayer({
         const anim = stage.animate(
           [
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
-            { transform: 'translate3d(-26%, 0, 0)', filter: 'brightness(0.9)' },
+            { transform: 'translate3d(-28%, 0, 0)', filter: 'brightness(0.84)' },
           ],
           { duration: pageMs, easing: pushEase }
         );
+        activeAnimations.push(anim);
         anim.finished.catch(() => undefined).then(settle);
       }
       return () => {
         cancelled = true;
         window.clearTimeout(settleTimer);
+        activeAnimations.forEach((animation) => animation.cancel());
       };
     }
 
     if (motion.kind === 'push-nested') {
       if (stage) stage.dataset.resting = 'true';
+      const incoming = animate
+        ? front?.animate(
+            [{ transform: 'translate3d(100%,0,0)' }, { transform: 'translate3d(0,0,0)' }],
+            { duration: pageMs, easing: pushEase },
+          )
+        : undefined;
+      if (incoming) activeAnimations.push(incoming);
       const settle = () => {
         if (cancelled) return;
+        incoming?.cancel();
         setOutgoing(null);
         setMotion({ kind: 'idle-pushed' });
       };
@@ -436,21 +462,24 @@ export function PushedShellLayer({
           [
             { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             {
-              transform: 'translate3d(-26%, 0, 0)',
-              filter: 'brightness(0.9)',
+              transform: 'translate3d(-28%, 0, 0)',
+              filter: 'brightness(0.84)',
             },
           ],
           { duration: pageMs, easing: pushEase }
         );
+        activeAnimations.push(anim);
         anim.finished.catch(() => undefined).then(settle);
         return () => {
           cancelled = true;
           window.clearTimeout(settleTimer);
+          activeAnimations.forEach((animation) => animation.cancel());
         };
       }
       settle();
       return () => {
         cancelled = true;
+        activeAnimations.forEach((animation) => animation.cancel());
       };
     }
 
@@ -459,7 +488,7 @@ export function PushedShellLayer({
       const p = motion.handoff?.progress ?? 0;
       const width = typeof window !== 'undefined' ? window.innerWidth : 390;
       const remainingMs = motion.handoff
-        ?           Math.min(
+        ? Math.min(
             pageMs,
             Math.max(130, Math.round(((1 - p) * width) / Math.max(1.1, motion.handoff.velocity)))
           )
@@ -513,8 +542,8 @@ export function PushedShellLayer({
           under.animate(
             [
               {
-                transform: `translate3d(${(-26 * (1 - p)).toFixed(3)}%, 0, 0)`,
-                filter: `brightness(${(0.9 + 0.1 * p).toFixed(4)})`,
+                transform: `translate3d(${(-28 * (1 - p)).toFixed(3)}%, 0, 0)`,
+                filter: `brightness(${(0.84 + 0.16 * p).toFixed(4)})`,
               },
               { transform: 'translate3d(0%, 0, 0)', filter: 'brightness(1)' },
             ],
@@ -582,6 +611,8 @@ export function PushedShellLayer({
         >
           <PushedHeader
             tab={displayed.tab}
+            personName={displayed.routes.activePerson?.fullName ?? 'Profile'}
+            postTitle={displayed.routes.confessions.find(post => post.id === displayed.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
             currentUser={currentUser}
             onOpenProfile={onOpenProfile}
             onOpenLink={onOpenLink}
@@ -593,9 +624,10 @@ export function PushedShellLayer({
             pendingCount={pendingCount}
             noticeReturnTab={noticeReturnTab}
             postReturnTab={postReturnTab}
+            savedReturnTab={savedReturnTab}
             pushReturnTab={pushReturnTab}
           />
-          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} />
+          <PushedRoutes {...displayed.routes} activeTab={displayed.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} />
         </div>
       )}
 
@@ -611,6 +643,8 @@ export function PushedShellLayer({
             <PushedHeader
               frozen
               tab={underPreview.tab}
+              personName={underPreview.routes.activePerson?.fullName ?? 'Profile'}
+              postTitle={underPreview.routes.confessions.find(post => post.id === underPreview.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -622,9 +656,10 @@ export function PushedShellLayer({
               pendingCount={pendingCount}
               noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
+              savedReturnTab={savedReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} frozen />
+            <PushedRoutes {...underPreview.routes} activeTab={underPreview.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
           </div>
         </div>
       )}
@@ -643,6 +678,8 @@ export function PushedShellLayer({
             <PushedHeader
               frozen
               tab={outgoing.tab}
+              personName={outgoing.routes.activePerson?.fullName ?? 'Profile'}
+              postTitle={outgoing.routes.confessions.find(post => post.id === outgoing.routes.activePostId)?.postAs === 'anonymous' ? 'Whisper' : 'Post'}
               currentUser={currentUser}
               onOpenProfile={onOpenProfile}
               onOpenLink={onOpenLink}
@@ -654,9 +691,10 @@ export function PushedShellLayer({
               pendingCount={pendingCount}
               noticeReturnTab={noticeReturnTab}
               postReturnTab={postReturnTab}
+              savedReturnTab={savedReturnTab}
               pushReturnTab={pushReturnTab}
             />
-            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} frozen />
+            <PushedRoutes {...outgoing.routes} activeTab={outgoing.tab} onAddSchedule={onAddSchedule} onOpenFocusRoom={onOpenFocusRoom} frozen />
           </div>
         </div>
       )}
@@ -675,6 +713,8 @@ function bodyClass(tab: AppTab): string {
 
 interface PushedHeaderProps {
   tab: AppTab;
+  personName: string;
+  postTitle: 'Post' | 'Whisper';
   frozen?: boolean;
   currentUser: AppUser;
   onOpenProfile: () => void;
@@ -686,7 +726,8 @@ interface PushedHeaderProps {
   onAddCourse: () => void;
   pendingCount: number;
   noticeReturnTab: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+  postReturnTab: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
+  savedReturnTab: 'profile' | 'settings';
   pushReturnTab: 'campus' | 'explore';
 }
 
@@ -703,35 +744,46 @@ function PushedHeader({
   onAddCourse,
   pendingCount,
   postReturnTab,
+  savedReturnTab,
   noticeReturnTab,
   pushReturnTab,
+  personName,
+  postTitle,
 }: PushedHeaderProps) {
   if (tab === 'announcements') {
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Notice board"
-        subtitle="For your faculty, department and level"
+        title="Notice Board"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel={`Back to ${noticeReturnTab === 'notifications' ? 'Notifications' : noticeReturnTab === 'search' ? 'Search' : noticeReturnTab === 'pulse' ? 'Pulse' : noticeReturnTab === 'settings' ? 'Settings' : 'Campus'}`}
+        actions={<div className="glass ds-header-capsule">
+          <button type="button" aria-label="Search notices" onClick={() => { haptic('light'); window.dispatchEvent(new Event('gsu:notice-search')); }} className="grid h-11 w-11 place-items-center rounded-full">
+            <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+          </button>
+        </div>}
       />
     );
+  }
+  if (tab === 'person') {
+    return <ScreenHeader shellBackAttr={!frozen} title={personName} variant="compact" user={currentUser} onOpenProfile={onOpenProfile} hideAvatar onOpenLink={onOpenLink} onBack={onShellBack} backLabel="Back to previous screen" actions={<button type="button" onClick={() => window.dispatchEvent(new Event('gsu:person-more'))} aria-label="More profile actions" className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>} />;
   }
   if (tab === 'post') {
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Post"
+        title={postTitle}
         variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar
         onOpenLink={onOpenLink}
         onBack={onShellBack}
-        backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+        backLabel={postReturnTab === 'settings/saved' ? 'Back to Saved' : postReturnTab === 'profile' ? 'Back to Profile' : postReturnTab === 'person' ? 'Back to person' : postReturnTab === 'notifications' ? 'Back to Notifications' : postReturnTab === 'search' ? 'Back to Search' : 'Back to Pulse'}
+        actions={<div className="glass ds-header-capsule"><button type="button" aria-label="More post actions" onClick={() => window.dispatchEvent(new Event('gsu:post-more'))} className="grid h-11 w-11 place-items-center rounded-full text-ink-2"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button></div>}
       />
     );
   }
@@ -740,33 +792,25 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Timetable"
-        subtitle={
-          currentUser.department
-            ? `${currentUser.department} · ${formatCompactLevelLabel(
-                currentUser.level,
-                currentUser.is_alumni
-              )}`
-            : 'Your weekly classes'
-        }
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onAddSchedule();
-            }}
-            aria-label="Add to schedule"
-            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onAddSchedule();
+              }}
+              aria-label="Add to schedule"
+              className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
               <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-            </span>
-          </button>
+            </button>
+          </div>
         }
       />
     );
@@ -776,7 +820,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Calendar"
-        subtitle="Classes, exams, deadlines and campus events"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
@@ -805,24 +848,26 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Library"
-        subtitle="Past questions, handouts, lab manuals and study notes"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onShareMaterials();
-            }}
-            className="gx-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Share
-          </button>
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onShareMaterials();
+              }}
+              aria-label="Upload material"
+              className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand-fill px-4 text-[14px] font-bold text-on-brand"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload
+            </button>
+          </div>
         }
       />
     );
@@ -832,26 +877,25 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="GPA calculator"
-        subtitle="GSU 5.0 scale"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
         onBack={onShellBack}
         backLabel="Back to Campus"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              haptic('light');
-              onAddCourse();
-            }}
-            aria-label="Add course"
-            className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full"
-          >
-            <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-ink">
+          <div className="glass ds-header-capsule">
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                onAddCourse();
+              }}
+              aria-label="Add course"
+              className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
+            >
               <Plus className="h-[22px] w-[22px]" aria-hidden="true" />
-            </span>
-          </button>
+            </button>
+          </div>
         }
       />
     );
@@ -861,7 +905,6 @@ function PushedHeader({
       <ScreenHeader
         shellBackAttr={!frozen}
         title="Study partners"
-        subtitle="Classmates reading the same courses"
         user={currentUser}
         onOpenProfile={onOpenProfile}
         onOpenLink={onOpenLink}
@@ -874,7 +917,7 @@ function PushedHeader({
     return (
       <ScreenHeader
         shellBackAttr={!frozen}
-        title="Profile"
+        title="Me"
         variant="compact"
         user={currentUser}
         onOpenProfile={onOpenProfile}
@@ -898,6 +941,11 @@ function PushedHeader({
       />
     );
   }
+  if (tab === 'settings/saved') {
+    return (
+      <ScreenHeader shellBackAttr={!frozen} title="Saved" variant="compact" user={currentUser} hideAvatar onOpenProfile={onOpenProfile} onOpenLink={onOpenLink} onBack={onShellBack} backLabel={savedReturnTab === 'profile' ? 'Back to Profile' : 'Back to Settings'} />
+    );
+  }
   if (tab === 'settings' || tab.startsWith('settings/') || tab === 'review') {
     return (
       <ScreenHeader
@@ -906,17 +954,11 @@ function PushedHeader({
           tab === 'settings'
             ? 'Settings'
             : tab === 'review'
-            ? 'Verification queue'
+            ? 'Verification'
             : SETTINGS_PAGE_TITLES[tab.slice('settings/'.length) as SettingsSubpage]
         }
-        subtitle={
-          tab === 'review'
-            ? pendingCount === 0
-              ? 'None waiting'
-              : `${pendingCount} waiting`
-            : undefined
-        }
-        variant="compact"
+        subtitle={tab === 'review' ? currentUser.role === 'class_rep' ? `Showing ${formatCompactLevelLabel(currentUser.level)} ${currentUser.department} only` : 'All departments' : undefined}
+        variant={tab === 'settings' || tab.startsWith('settings/') ? 'large' : 'compact'}
         user={currentUser}
         onOpenProfile={onOpenProfile}
         hideAvatar

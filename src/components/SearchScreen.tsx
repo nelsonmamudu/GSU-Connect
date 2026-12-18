@@ -7,6 +7,7 @@ import {
   Megaphone,
   MessageCircle,
   Search,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import {
@@ -76,6 +77,7 @@ interface SearchScreenProps {
   onStartDm: (chatId: string) => void;
   /** Open an existing chat row. Falls back to the DM opener when absent. */
   onOpenChat?: (chatId: string) => void;
+  onOpenPerson?: (uid: string) => void;
 }
 
 /** Final §7.13 pushed Search: one field across People, Notices, Posts and Library. */
@@ -96,6 +98,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   onOpenLibrary,
   onStartDm,
   onOpenChat,
+  onOpenPerson,
 }) => {
   const [query, setRawQuery] = useState(initialQuery.slice(0, 200));
   const setQuery = (value: string) => {
@@ -113,7 +116,11 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const liveRef = useRef(true);
   const selectionRef = useRef(0);
-  const selectUser = (user: AppUser | null) => { selectionRef.current += 1; setSelectedUser(user); };
+  const selectUser = (user: AppUser | null) => {
+    selectionRef.current += 1;
+    if (user && onOpenPerson) { setSelectedUser(null); onOpenPerson(user.uid); return; }
+    setSelectedUser(user);
+  };
   useEffect(() => { liveRef.current = true; return () => { liveRef.current = false; selectionRef.current += 1; }; }, []);
 
   useEffect(() => {
@@ -229,6 +236,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         (c) => c.type === 'dm' && (c.participantIds || []).includes(selectedUser.uid) && (c.participantIds || []).includes(currentUser.uid),
       )
     : undefined;
+  const trendingTerms = ['Registration deadline', 'Biochemistry Week', 'Harmattan', 'CSC 205 quiz', 'Study night'];
 
   const commitAnd = (fn: () => void) => {
     remember(query);
@@ -264,7 +272,7 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                 maxLength={200}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Name, post or course"
+                placeholder="Search people, notices, files, posts"
                 aria-label="Search campus"
                 onKeyDown={(e) => {
                   // Recents should reflect what a student actually looked for,
@@ -293,7 +301,22 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
       </div>
 
       <div className="mx-auto w-full max-w-[720px] space-y-[22px] px-4 pt-[22px] gx-search-results">
-        {directoryPending && <p role="status" className="text-[13px] text-ink-2">Searching campus directory…</p>}
+        {directoryPending && (
+          <div aria-label="Searching results" role="status" className="space-y-3">
+            <p className="text-[13px] text-ink-2">Searching campus directory…</p>
+            <div aria-hidden="true" className="space-y-2">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div key={index} className="flex min-h-[64px] items-center gap-3 rounded-[18px] bg-surface px-3 ring-1 ring-line motion-safe:animate-pulse motion-reduce:animate-none">
+                  <span className="h-10 w-10 shrink-0 rounded-full bg-fill" />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="block h-3 w-2/5 rounded-full bg-fill" />
+                    <span className="block h-2.5 w-3/5 rounded-full bg-fill" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {directoryFailed && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-[13px] text-coral-ink">
           <p>Campus directory search is unavailable. Loaded matches are still shown.</p>
           <button type="button" onClick={() => { setDirectory(null); setDirectoryRetry(value => value + 1); }} className="mt-1 min-h-[44px] rounded-full px-3 font-semibold underline">Retry search</button>
@@ -301,27 +324,29 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
         {fileError && <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-[13px] text-coral-ink"><p>{fileError}</p><button type="button" onClick={() => commitAnd(onOpenLibrary)} className="min-h-[44px] rounded-full px-3 font-semibold underline">Open Library</button></div>}
         {!q ? (
           <>
-            {recents.length === 0 && <section aria-label="Recent searches"><h2 className="mb-2 px-1 text-[20px] font-bold text-ink">Recent</h2><p className="px-1 text-[13px] text-ink-2">No recent searches</p></section>}
-            {recents.length > 0 && (
-              <section aria-label="Recent searches">
-                <div className="mb-2 flex items-center justify-between">
-                  <h2 className="px-1 text-[20px] font-bold text-ink">Recent</h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRecents([]);
-                      try {
-                        window.localStorage.removeItem(recentKey(currentUser.uid));
-                      } catch {
-                        // Ignore.
-                      }
-                    }}
-                    aria-label="Clear recent searches"
-                    className="gx-press inline-flex min-h-[44px] items-center rounded-full px-3 text-[14px] font-semibold text-brand"
-                  >
-                    Clear
-                  </button>
-                </div>
+            <section aria-label="Recent searches">
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="px-1 text-[20px] font-bold text-ink">Recent</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRecents([]);
+                    try {
+                      window.localStorage.removeItem(recentKey(currentUser.uid));
+                    } catch {
+                      // Ignore storage failures.
+                    }
+                  }}
+                  aria-label="Clear recent searches"
+                  disabled={recents.length === 0}
+                  className="gx-press inline-flex min-h-[44px] items-center rounded-full px-3 text-[14px] font-semibold text-brand disabled:opacity-40"
+                >
+                  Clear
+                </button>
+              </div>
+              {recents.length === 0 ? (
+                <p className="px-1 text-[13px] text-ink-2">No recent searches</p>
+              ) : (
                 <div className="flex flex-wrap gap-2">
                   {recents.map((r) => (
                     <button
@@ -335,10 +360,25 @@ const SearchScreenBody: React.FC<SearchScreenProps> = ({
                     </button>
                   ))}
                 </div>
-              </section>
-            )}
+              )}
+            </section>
 
-
+            <section aria-label="Trending on campus" className="space-y-2">
+              <h2 className="px-1 text-[20px] font-bold text-ink">Trending on campus</h2>
+              <div className="flex flex-wrap gap-2">
+                {trendingTerms.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => setQuery(term)}
+                    className="gx-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink-2 ring-1 ring-line"
+                  >
+                    <TrendingUp className="h-[15px] w-[15px] shrink-0 text-brand" aria-hidden="true" />
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </section>
           </>
         ) : !hasResults ? (
           directoryPending || directoryFailed ? null : <StateBlock

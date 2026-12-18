@@ -23,7 +23,7 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
   async function pageFor(t,{width=393,height=852,dark=false,xl=false,query=''}={}){
     state.gpaReadError=false;state.gpaSaveError=false;state.gpaDelayMs=0;state.toolDelayMs=0;state.toolWrites=[];state.dmError=null;state.dmDelayMs=0;
     state.gpa={courses:[{id:'c1',code:'ENV 203',units:3,grade:'A'},{id:'c2',code:'CSC 205',units:2,grade:'B'}],prior_units:'',prior_cgpa:'',target_cgpa:4.5,upcoming_units:''};
-    state.studyError=false;state.uploadError=false;state.uploadPending=true;state.rsvpError=false;state.rsvps=new Set();
+    state.studyError=false;state.studyInvites=new Set();state.uploadError=false;state.uploadPending=true;state.rsvpError=false;state.rsvps=new Set();
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
@@ -40,6 +40,11 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         if(request.method()==='GET') {if(state.gpaDelayMs)await new Promise(r=>setTimeout(r,state.gpaDelayMs));return state.gpaReadError?send(400,{message:'Injected GPA read failure'}):send(200,state.gpa);}
         const body=request.postDataJSON();state.toolWrites.push({path,body});if(state.toolDelayMs)await new Promise(r=>setTimeout(r,state.toolDelayMs));
         if(state.gpaSaveError)return send(400,{message:'Injected GPA save failure'});state.gpa=body;return send(200,null);
+      }
+      if(path.endsWith('/study_partner_invites')){
+        if(request.method()==='GET')return send(200,[...state.studyInvites].map(recipient_id=>({recipient_id})));
+        if(request.method()==='POST'){const body=request.postDataJSON();state.studyInvites.add(body.recipient_id);state.toolWrites.push({path,body});return send(201,{});}
+        if(request.method()==='DELETE'){const recipient=url.searchParams.get('recipient_id')?.replace('eq.','');state.studyInvites.delete(recipient);state.toolWrites.push({path,recipient});return send(204,{});}
       }
       if(path.endsWith('/profiles')&&request.method()==='PATCH'){
         const body=request.postDataJSON();state.toolWrites.push({path,body});if(state.toolDelayMs)await new Promise(r=>setTimeout(r,state.toolDelayMs));
@@ -82,10 +87,12 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
         const page=await pageFor(t,{...settings,query:tool(name)});
         if(name==='gpa'){
           await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
-          const grades=page.getByRole('radiogroup',{name:'Course 1 grade'}).getByRole('radio');
-          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.ok(boxes.every(([w,h])=>w>=44&&h>=44),'rendered grade controls ≥44px');
+          const ring=page.locator('.gpa-screen .ring');assert.equal(await ring.evaluate(e=>getComputedStyle(e).boxShadow),'none');assert.ok(await ring.locator('.ring-copy').evaluate(e=>e.getBoundingClientRect().width<=112));
+          const grades=page.getByRole('group',{name:'Course 1 grade'}).getByRole('button');
+          const boxes=await grades.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return [r.width,r.height]}));assert.equal(boxes.length,6);assert.ok(boxes.every(([w,h])=>h>=40&&h<=44&&w>0),'full-height segmented grade controls');assert.ok(Math.max(...boxes.map(x=>x[0]))-Math.min(...boxes.map(x=>x[0]))<1,'six equal grade segments');
+          assert.equal(await page.getByRole('button',{name:'Grade A (5 points) for course ENV 203',exact:true}).getAttribute('aria-pressed'),'true');
         }
-        if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByText('Study spot not shared',{exact:false}).count(),1);}
+        if(name==='partners'){await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).count(),1);assert.ok(await page.getByText(/Environmental Management · 200L/).count()>=1);}
         if(name==='focus'){
           await focus(page).waitFor();await page.getByRole('button',{name:'Course for this focus session',exact:true}).click();
           const picker=page.getByRole('dialog',{name:'Course for this focus session',exact:true});await picker.getByRole('radio',{name:'CSC 205',exact:true}).click();await picker.waitFor({state:'detached'});
@@ -103,32 +110,32 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     }
   }
 
-  await t.test('GPA keyboard grades, unit limits, persistence and explicit reset cancellation',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});const grades=page.getByRole('radiogroup',{name:'Course 1 grade'});await grades.getByRole('radio',{name:'Grade A (5 points) for course ENV 203',exact:true}).focus();await page.keyboard.press('End');
-    assert.equal(await grades.getByRole('radio',{name:'Grade F (0 points) for course ENV 203',exact:true}).getAttribute('aria-checked'),'true');
+  await t.test('GPA grades, unit stepper, persistence and header add-course action',async t=>{
+    const page=await pageFor(t,{query:tool('gpa')});
+    const grades=page.getByRole('group',{name:'Course 1 grade'});
+    await grades.getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).click();
+    assert.equal(await grades.getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).getAttribute('aria-pressed'),'true');
     await page.getByRole('img',{name:'Current semester GPA 1.60 out of 5.00',exact:true}).waitFor();
-    for(let i=0;i<6;i++)if(await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).isEnabled())await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).click();
-    assert.equal(await page.getByRole('button',{name:'Fewer units for course ENV 203',exact:true}).isDisabled(),true);
+    const units=page.getByRole('group',{name:'Course 1 units'});
+    await units.getByRole('button',{name:'Fewer units',exact:true}).click();
+    await units.getByRole('button',{name:'Fewer units',exact:true}).click();
+    assert.equal(await units.getByRole('button',{name:'Fewer units',exact:true}).isDisabled(),true);
     await writes(page,()=>state.toolWrites.some(w=>w.path.endsWith('/gpa_states')));await page.getByText(/Saved to your account/).waitFor();
-    await page.reload();await page.getByRole('radiogroup',{name:'Course 1 grade'}).getByRole('radio',{name:'Grade F (0 points) for course ENV 203',exact:true}).waitFor();
-    await page.getByRole('button',{name:'Reset',exact:true}).click();const reset=page.getByRole('dialog',{name:'Reset GPA estimate?',exact:true});await reset.getByRole('button',{name:'Cancel',exact:true}).click();await reset.waitFor({state:'detached'});assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    await page.getByRole('button',{name:'Reset',exact:true}).click();await page.getByRole('button',{name:'Confirm reset',exact:true}).click();await page.getByText(/No courses yet/).waitFor();
+    await page.reload();
+    await page.getByRole('group',{name:'Course 1 grade'}).getByRole('button',{name:'Grade F (0 points) for course ENV 203',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Add entry',exact:true}).click();
+    await page.getByLabel('Course 3 code',{exact:true}).waitFor();
   });
 
-  await t.test('GPA rollover only clears courses after confirmation and failed saves are retryable',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('button',{name:'Roll to Prior',exact:true}).click();await page.getByRole('dialog',{name:'Roll semester to prior?',exact:true}).waitFor();
-    await page.keyboard.press('Escape');assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    state.gpaSaveError=true;await page.getByRole('button',{name:'Roll to Prior',exact:true}).click();await page.getByRole('button',{name:'Confirm roll',exact:true}).click();await page.getByText(/No courses yet/).waitFor();
-    await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();state.gpaSaveError=false;await page.getByRole('button',{name:'Retry save',exact:true}).click();await page.getByText(/Saved to your account/).waitFor();
-    assert.equal(state.gpa.prior_units,'5');assert.equal(state.gpa.prior_cgpa,'4.60');assert.deepEqual(state.gpa.courses,[]);
-  });
-
-  await t.test('GPA hydration blocks editing and account switching isolates drafts',async t=>{
-    const page=await pageFor(t,{query:tool('gpa')});await page.getByLabel('Course 1 code',{exact:true}).fill('ENV 299');await page.getByText(/Saved to your account/).waitFor();await writes(page,()=>state.gpa.courses?.[0]?.code==='ENV 299');
-    state.gpa=null;state.gpaDelayMs=500;await page.getByRole('button',{name:'Switch fixture account',exact:true}).click();
-    await page.getByText('Loading saved entries…',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Add Course',exact:true}).isDisabled(),true);
-    await page.getByLabel('Course 1 code',{exact:true}).waitFor();assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'ENV 203');
-    assert.match(await page.evaluate(()=>localStorage.getItem('gsu_gpa_calc_u-me')),/ENV 299/);
+  await t.test('GPA sync failures remain visible and saving can be retried',async t=>{
+    const page=await pageFor(t,{query:tool('gpa')});
+    state.gpaSaveError=true;
+    await page.getByRole('group',{name:'Course 1 grade'}).getByRole('button',{name:'Grade C (3 points) for course ENV 203',exact:true}).click();
+    await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();
+    state.gpaSaveError=false;
+    await page.getByRole('button',{name:'Retry save',exact:true}).click();
+    await page.getByText(/Saved to your account/).waitFor();
+    assert.equal(state.gpa.courses[0].grade,'C');
   });
 
   await t.test('study profile normalizes courses, preserves failed draft and serializes pending saves',async t=>{
@@ -147,11 +154,9 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:"Open Ibrahim Sani's profile",exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:"Open Yusuf Aliyu's profile",exact:true}).count(),0);await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');assert.equal(await tabs.getByRole('tab',{name:'My dept',exact:true}).getAttribute('aria-selected'),'true');assert.equal(await page.getByRole('button',{name:"Open Fatima Abdullahi's profile",exact:true}).count(),0);
   });
 
-  await t.test('partner DM failures retry, double-open is blocked and unmount prevents late navigation',async t=>{
-    const page=await pageFor(t,{query:tool('partners')});state.dmError='Injected DM failure';const message=page.getByRole('button',{name:'Message study buddy Ibrahim Sani',exact:true});await message.click();await page.getByRole('alert').filter({hasText:'Injected DM failure'}).waitFor();
-    state.dmError=null;state.dmDelayMs=800;await message.click();assert.equal(await page.getByRole('button',{name:/^Message study buddy Yusuf/}).isDisabled(),true);
-    await go(page,'library');await page.waitForTimeout(1000);assert.equal(await page.getByRole('status',{name:'Fixture result'}).count(),0);
-    await go(page,'partners');await page.getByRole('button',{name:'Message study buddy Ibrahim Sani',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'DM '}).waitFor();
+  await t.test('study partner invites persist in the directory and can be withdrawn',async t=>{
+    const page=await pageFor(t,{query:tool('partners')});await page.evaluate(()=>{window.__toastMessage=null;window.addEventListener('gsu:toast',e=>{window.__toastMessage=e.detail.text})});const invite=page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true});await invite.click();await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite sent to Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),true);
+    await page.getByRole('button',{name:'Withdraw invite to Ibrahim Sani',exact:true}).click();await page.getByRole('button',{name:'Invite Ibrahim Sani',exact:true}).waitFor();await page.waitForFunction(()=>window.__toastMessage==='Invite withdrawn from Ibrahim.');assert.equal(state.studyInvites.has('u-ib'),false);
   });
 
   await t.test('focus modes, ring proportion, pause/resume/reset and leave confirmation',async t=>{
@@ -177,8 +182,8 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:'Go offline',exact:true}).click();const opener=page.getByRole('button',{name:'Preview ENV 203 Laboratory notes',exact:true});await opener.click();await preview(page).getByText('Environmental study notes.',{exact:true}).waitFor();await preview(page).getByText('Available offline',{exact:true}).waitFor();
     const event=page.waitForEvent('download');await preview(page).getByRole('button',{name:'Download',exact:true}).click();const downloaded=await event;assert.match(await readFile(await downloaded.path(),'utf8'),/Environmental study notes/);
     await back(page);await preview(page).waitFor({state:'detached'});assert.equal(await opener.evaluate(e=>document.activeElement===e),true);
-    await page.getByRole('button',{name:'ENV 203 Laboratory notes saved offline. Tap to remove offline copy',exact:true}).click();await page.getByRole('button',{name:'Keep ENV 203 Laboratory notes offline',exact:true}).click();assert.equal(await page.locator('[data-offline-badge="r1"]').count(),1);
-    await page.getByRole('button',{name:'ENV 203 Laboratory notes saved offline. Tap to remove offline copy',exact:true}).click();await page.getByRole('button',{name:'Remove offline',exact:true}).click();await page.locator('[data-offline-badge="r1"]').waitFor({state:'detached'});
+    await page.getByRole('button',{name:'Saved offline',exact:true}).click();await page.getByRole('button',{name:'Keep ENV 203 Laboratory notes offline',exact:true}).click();assert.equal(await page.locator('[data-offline-badge="r1"]').count(),1);
+    await page.getByRole('button',{name:'Saved offline',exact:true}).click();await page.getByRole('button',{name:'Remove offline',exact:true}).click();await page.locator('[data-offline-badge="r1"]').waitFor({state:'detached'});
     await opener.click();await page.getByRole('alert').filter({hasText:'not saved offline yet'}).waitFor();
   });
 
@@ -199,19 +204,17 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await page.getByRole('button',{name:'Going',exact:true}).click();await page.getByRole('status').filter({hasText:'RSVP cancelled'}).waitFor();assert.equal(state.rsvps.size,0);
     await page.getByRole('button',{name:'Load older entries',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Load calendar page'}).waitFor();await shot(page,'calendar-rsvp');
   });
-  await t.test('GPA device-to-account migration failure and clipboard failure stay visible and retryable',async t=>{
+  await t.test('GPA device-to-account migration failure remains visible and retryable',async t=>{
     const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
     await page.evaluate(()=>localStorage.setItem('gsu_gpa_calc_u-me',JSON.stringify({courses:[{id:'local',code:'LOCAL 201',units:2,grade:'C'}],priorUnits:'',priorCgpa:'',targetCgpa:4.5,upcomingUnits:''})));
     state.gpa=null;state.gpaSaveError=true;await page.reload();await page.getByRole('alert').filter({hasText:'Account sync failed'}).waitFor();assert.equal(await page.getByLabel('Course 1 code',{exact:true}).inputValue(),'LOCAL 201');
     assert.equal(await page.getByText(/Saved to your account/).count(),0);state.gpaSaveError=false;await page.getByRole('button',{name:'Retry save',exact:true}).click();await page.getByText(/Saved to your account/).waitFor();
-    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Blocked clipboard')}}}));
-    await page.getByRole('button',{name:'Copy Summary',exact:true}).click();await page.getByRole('alert').filter({hasText:'Could not copy your summary'}).waitFor();
   });
 
   await t.test('partner loading/error/retry and empty states remain honest',async t=>{
     const page=await pageFor(t,{query:tool('partners')+'&error'});await page.getByRole('button',{name:'Try again',exact:true}).click();await page.getByRole('status',{name:'Fixture result'}).filter({hasText:'Retry people'}).waitFor();
-    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&empty');await page.getByText('No matching members',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:/^Message study buddy /}).count(),0);
-    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&loading');assert.equal(await page.getByRole('button',{name:/^Message study buddy /}).count(),0);
+    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&empty');await page.getByText('No study partners yet',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:/^Invite /}).count(),0);
+    await page.goto(base+'/tests/fixtures/campus-tools.html?tool=partners&loading');assert.equal(await page.getByRole('button',{name:/^Invite /}).count(),0);
   });
 
   await t.test('leaving an unfinished focus session requires confirmation and records no completion',async t=>{
@@ -220,11 +223,21 @@ test('Campus tools batch: GPA, partners, focus, Library and Calendar',async t=>{
     await back(page);await leave.getByRole('button',{name:'Leave session',exact:true}).click();await focus(page).waitFor({state:'detached'});assert.equal(state.toolWrites.filter(w=>w.path.endsWith('/record_campus_activity')).length,0);
   });
 
-  await t.test('GPA target controls and accessible numeric validation do not hide invalid values',async t=>{
+  await t.test('GPA target planner steps by tenths and shows validation and needed average live',async t=>{
     const page=await pageFor(t,{query:tool('gpa')});await page.getByRole('img',{name:'Current semester GPA 4.60 out of 5.00',exact:true}).waitFor();
-    await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).fill('6');assert.equal(await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).getAttribute('aria-invalid'),'true');
-    await page.getByLabel('Prior CGPA (0.00 – 5.00)',{exact:true}).fill('3.50');await page.getByLabel('Prior earned units',{exact:true}).fill('20');await page.getByLabel('Upcoming credit units',{exact:true}).fill('24');
-    await page.getByRole('button',{name:'2:1 Upper (3.50+)',exact:true}).click();assert.equal(await page.getByRole('button',{name:'2:1 Upper (3.50+)',exact:true}).getAttribute('aria-pressed'),'true');await page.getByRole('img',{name:/Current semester GPA/}).waitFor();
+    const previousCgpa=page.getByLabel('Previous CGPA',{exact:true});
+    await previousCgpa.fill('6');assert.equal(await previousCgpa.getAttribute('aria-invalid'),'true');
+    await previousCgpa.fill('3.50');await page.getByLabel('Units completed',{exact:true}).fill('20');
+    await page.getByRole('button',{name:'Raise target',exact:true}).click();
+    await page.getByText(/A 4.6 CGPA would need 9.00 this semester, which is above 5.00/).waitFor();
+    await previousCgpa.fill('4.50');
+    await page.getByText(/To reach 4.6 you need an average of 5.00/).waitFor();
+    assert.equal(await page.getByText('4.6',{exact:true}).count(),1);
+    await page.getByRole('button',{name:'Lower target',exact:true}).click();
+    await page.getByText(/To reach 4.5 you need an average of/).waitFor();
+    for(let i=0;i<36;i++){const lower=page.getByRole('button',{name:'Lower target',exact:true});if(await lower.isDisabled())break;await lower.click();}
+    assert.equal(await page.getByText('1.0',{exact:true}).count(),1);
+    assert.equal(await page.getByRole('button',{name:'Lower target',exact:true}).isDisabled(),true);
   });
 
 });

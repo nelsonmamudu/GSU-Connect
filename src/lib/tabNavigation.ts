@@ -27,13 +27,15 @@ export type SettingsSubpage =
   | 'security'
   | 'blocked'
   | 'saved'
-  | 'help';
+  | 'help'
+  | 'about';
 
 export type AppTab =
   | PrimaryTab
   | 'profile'
   | 'settings'
   | `settings/${SettingsSubpage}`
+  | 'person'
   | 'review'
   | 'notifications'
   | 'post'
@@ -117,13 +119,16 @@ export interface ShellNavSnapshot {
   profileReturnTab: PrimaryTab;
   /** Screen a pushed Post was opened from; preserve the pushed stack as well as primary tabs. */
   noticeReturnTab?: 'campus' | 'pulse' | 'search' | 'notifications' | 'settings';
-  postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved';
+  postReturnTab?: 'pulse' | 'search' | 'notifications' | 'profile' | 'settings/saved' | 'person';
   /** Tab a Campus push was opened from (Campus toolkit, or Explore → Edit courses). */
   pushReturnTab?: 'campus' | 'explore';
   /** Explicit Info → Saved/privacy push, retaining the conversation beneath it. */
   chatSettingsReturn?: boolean;
+  savedReturnTab?: 'profile' | 'settings';
   /** A chat opened from the inbox returns there before the Chats root. */
   chatReturnTab?: 'notifications';
+  /** Public member profile push returns to the surface that opened it. */
+  personReturnTab?: AppTab;
 }
 
 export interface ShellNavPatch {
@@ -143,6 +148,7 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     ? { activeChatId: null, activeTab: 'notifications' } : { activeChatId: null };
 
   const tab = resolveTabAlias(state.activeTab);
+  if (tab === 'settings/saved') return { activeTab: state.chatSettingsReturn ? 'chats' : state.savedReturnTab ?? 'settings' };
   if (tab.startsWith('settings/')) return { activeTab: state.chatSettingsReturn ? 'chats' : 'settings' };
   switch (tab) {
     case 'new-group':
@@ -169,6 +175,8 @@ export function stepShellBack(state: ShellNavSnapshot): ShellNavPatch | null {
     case 'notifications':
     case 'search':
       return { activeTab: state.profileReturnTab };
+    case 'person':
+      return { activeTab: state.personReturnTab ?? state.profileReturnTab };
     case 'pulse':
       return null;
     default:

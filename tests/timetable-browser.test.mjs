@@ -22,7 +22,10 @@ test('Timetable layout and schedule composition',async t=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});t.after(()=>browser.close());
   async function pageFor(t,{width=393,height=852,dark=false,xl=false,query=''}={}){
     state.scheduleError=null;state.scheduleDelayMs=0;state.scheduleWrites=[];
-    state.personal=[{id:'p1',title:'Library study block',course_code:'ENV 203',kind:'class',entry_date:'2026-12-10',start_time:'17:00',end_time:'18:00',venue:'Library'}];
+    state.personal=[
+      {id:'p1',title:'Library study block',course_code:'ENV 203',kind:'class',entry_date:'2026-12-10',start_time:'17:00',end_time:'18:00',venue:'Library'},
+      {id:'p-deadline',title:'ENV 203 lab report due',course_code:'ENV 203',kind:'due',entry_date:'2026-12-18',start_time:'16:00',end_time:'17:00',venue:'Online'},
+    ];
     const page=await browser.newPage({viewport:{width,height},colorScheme:dark?'dark':'light',reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);t.after(()=>page.close());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
@@ -62,9 +65,8 @@ test('Timetable layout and schedule composition',async t=>{
   for(const settings of [{width:393},{width:320,height:640,dark:true,xl:true},{width:1280}]){
     await t.test(`timetable and composer geometry ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);await entry(page,'class-1').waitFor();await noOverflow(page);
-      const days=page.getByRole('tablist',{name:'Weekday',exact:true});assert.equal(await days.getByRole('tab').count(),5);
-      assert.equal(await days.getByRole('tab',{name:'Thu',exact:true}).getAttribute('aria-selected'),'true');
-      assert.equal(await entry(page,'class-1').getByText('Now',{exact:true}).count(),1);assert.equal(await entry(page,'class-future').getByText('Now',{exact:true}).count(),0);
+      const days=page.getByRole('tablist',{name:'Choose a day this week',exact:true});assert.equal(await days.getByRole('tab').count(),7);
+      assert.equal(await days.getByRole('tab',{name:/^Thursday,/}).getAttribute('aria-selected'),'true');
       const controls=entry(page,'personal:p1');await controls.waitFor();
       const download=await controls.getByRole('button',{name:'Add Library study block to device calendar (.ics)',exact:true}).boundingBox();
       const remove=await controls.getByRole('button',{name:'Delete Library study block',exact:true}).boundingBox();assert.equal(Math.round(download.y),Math.round(remove.y),'entry actions stay on one row');
@@ -78,17 +80,29 @@ test('Timetable layout and schedule composition',async t=>{
   }
 
   await t.test('weekday keyboard navigation and the free-day shortcut use the selected weekday',async t=>{
-    const page=await pageFor(t);const days=page.getByRole('tablist',{name:'Weekday',exact:true});await days.getByRole('tab',{name:'Thu',exact:true}).focus();await page.keyboard.press('Home');
-    assert.equal(await days.getByRole('tab',{name:'Mon',exact:true}).getAttribute('aria-selected'),'true');
+    const page=await pageFor(t);const days=page.getByRole('tablist',{name:'Choose a day this week',exact:true});await days.getByRole('tab',{name:/^Thursday,/}).focus();await page.keyboard.press('Home');
+    assert.equal(await days.getByRole('tab',{name:/^Monday,/}).getAttribute('aria-selected'),'true');
     await page.getByRole('button',{name:'Add a study block',exact:true}).click();const dialog=sheet(page);assert.equal(await dialog.getByLabel('Date',{exact:true}).inputValue(),'2026-12-14');
-    assert.equal(await back(page),true);await dialog.waitFor({state:'detached'});await days.getByRole('tab',{name:'Mon',exact:true}).focus();await page.keyboard.press('End');assert.equal(await days.getByRole('tab',{name:'Fri',exact:true}).getAttribute('aria-selected'),'true');
+    assert.equal(await back(page),true);await dialog.waitFor({state:'detached'});await days.getByRole('tab',{name:/^Monday,/}).focus();await page.keyboard.press('End');assert.equal(await days.getByRole('tab',{name:/^Sunday,/}).getAttribute('aria-selected'),'true');
   });
 
   await t.test('local class marks persist without claiming a notification was scheduled',async t=>{
-    const page=await pageFor(t);await entry(page,'class-1').getByRole('button',{name:'Mark class',exact:true}).click();
-    await page.getByRole('status').filter({hasText:'No notification is scheduled'}).waitFor();assert.equal(await entry(page,'class-1').getByRole('button',{name:'Marked',exact:true}).getAttribute('aria-pressed'),'true');
-    await page.reload();await entry(page,'class-1').getByRole('button',{name:'Marked',exact:true}).waitFor();
+    const page=await pageFor(t);await entry(page,'class-1').getByRole('button',{name:'Remind me',exact:true}).click();
+    await page.getByRole('status').filter({hasText:'No notification is scheduled'}).waitFor();assert.equal(await entry(page,'class-1').getByRole('button',{name:'Reminder on',exact:true}).getAttribute('aria-pressed'),'true');
+    await page.reload();await entry(page,'class-1').getByRole('button',{name:'Reminder on',exact:true}).waitFor();
     assert.match(await page.evaluate(()=>localStorage.getItem('gsu_class_reminders:u-me')),/ENV 203/);
+  });
+
+  await t.test('personal deadlines stay out of the class timeline and day indicators',async t=>{
+    const page=await pageFor(t);
+    const friday=page.getByRole('tab',{name:/^Friday, 11/});
+    assert.doesNotMatch(await friday.getAttribute('aria-label'),/has classes/);
+    assert.equal(await friday.locator('.dt2').count(),0);
+    await friday.click();
+    await page.getByRole('heading',{name:'No classes on Friday',exact:true}).waitFor();
+    assert.equal(await page.locator('.tl .ev').count(),0);
+    await page.getByText('ENV 203 lab report due',{exact:true}).waitFor();
+    assert.equal(await page.getByText('ENV 203 lab report due',{exact:true}).count(),1);
   });
 
   await t.test('personal save validates, retries real RPC failure, normalizes payload and refreshes the schedule',async t=>{
@@ -131,7 +145,7 @@ test('Timetable layout and schedule composition',async t=>{
 
   await t.test('unrelated rooms are not offered, and schedule errors retain retry',async t=>{
     const page=await pageFor(t,{query:'?no-class'});await entry(page,'class-1').waitFor();assert.equal(await page.getByRole('button',{name:'Class chat',exact:true}).count(),0);
-    await page.goto(base+'/tests/fixtures/timetable.html?error');assert.equal(await page.getByText('A free day.',{exact:true}).count(),0);await page.getByRole('button',{name:'Try again',exact:true}).click();assert.equal(await page.getByRole('status',{name:'Navigation result'}).textContent(),'Retry schedule');
+    await page.goto(base+'/tests/fixtures/timetable.html?error');assert.equal(await page.getByText(/^No classes on /).count(),0);await page.getByRole('button',{name:'Try again',exact:true}).click();assert.equal(await page.getByRole('status',{name:'Navigation result'}).textContent(),'Retry schedule');
   });
   await t.test('calendar mode retains date selection and personal event types',async t=>{
     const page=await pageFor(t,{query:'?calendar'});await page.getByText('December 2026',{exact:true}).waitFor();
@@ -144,10 +158,10 @@ test('Timetable layout and schedule composition',async t=>{
   });
 
   await t.test('department edit cancellation and author boundaries do not write',async t=>{
-    const page=await pageFor(t,{query:'?staff'});await page.getByRole('tab',{name:'Wed',exact:true}).click();await entry(page,'other-author').waitFor();
+    const page=await pageFor(t,{query:'?staff'});await page.getByRole('tab',{name:/^Wednesday,/}).click();await entry(page,'other-author').waitFor();
     assert.equal(await page.getByRole('button',{name:'Edit Wednesday lecture',exact:true}).count(),0);
     assert.equal(await page.getByRole('button',{name:'Delete Wednesday lecture',exact:true}).count(),0);
-    await page.getByRole('tab',{name:'Thu',exact:true}).click();await page.getByRole('button',{name:'Edit Practical fieldwork and laboratory preparation',exact:true}).click();
+    await page.getByRole('tab',{name:/^Thursday,/}).click();await page.getByRole('button',{name:'Edit Practical fieldwork and laboratory preparation',exact:true}).click();
     const edit=page.getByRole('dialog',{name:'Edit entry',exact:true});await edit.getByLabel('Title',{exact:true}).fill('Unsaved change');await edit.getByRole('button',{name:'Cancel',exact:true}).click();await edit.waitFor({state:'detached'});assert.equal(state.scheduleWrites.length,0);await entry(page,'class-1').getByText('ENV 203 · Practical fieldwork and laboratory preparation',{exact:true}).waitFor();
   });
 

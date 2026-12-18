@@ -1,13 +1,19 @@
 import { NoticeDetailScreen } from './NoticeDetailScreen';
+import './notices.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
+  CalendarDays,
   Check,
+  ChevronRight,
   Copy,
   FileText,
   Megaphone,
+  MessageCircle,
   Paperclip,
   Plus,
   Search,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -36,10 +42,8 @@ import {
   formatDateTime,
   formatRelativeDay,
   isAdminUser,
-  roleLabel,
   STUDENT_LEVELS,
 } from '../types';
-import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { Chip, ChipRow } from './ui/Chip';
 import { GlassSheet } from './ui/Glass';
@@ -67,10 +71,32 @@ interface AnnouncementsViewProps {
   focusNoticeId?: string | null;
   /** Incremented by Create → Notice to open the composer when permitted. */
   composeNonce?: number;
+  onNavigateTab?: (tab: 'calendar' | 'chats') => void;
+  onAddSchedule?: () => void;
+  onOpenChat?: (chatId: string) => void;
+  chats?: import('../types').ChatThread[];
 }
 
 function audienceOfTier(tier?: ScopeTier): AnnouncementAudience {
   return tier === 'global' ? 'school' : tier || 'department';
+}
+
+function noticeScopeLabel(item: Announcement): string {
+  const kind = item.audienceKind;
+  if (kind === 'school') return 'University';
+  if (kind === 'faculty') return item.audienceValue || 'Faculty';
+  if (kind === 'department') return item.audienceValue || 'Department';
+  if (kind === 'level') return item.audienceValue ? `${item.audienceValue} Level` : 'Level';
+  return item.scope || 'Notice';
+}
+
+function readSavedNoticeIds(uid: string): Set<string> {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(`gsu_saved_notices_v1:${uid}`) || '[]');
+    return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
 }
 
 function tierOfAudience(
@@ -101,6 +127,10 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
   isFounder = false,
   focusNoticeId = null,
   composeNonce = 0,
+  onNavigateTab,
+  onAddSchedule,
+  onOpenChat,
+  chats = [],
 }) => {
   const live = useRef(true);
   const publishLock = useRef(false);
@@ -110,12 +140,22 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
   const copyLock = useRef(false);
   const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+  useEffect(() => {
+    const focusSearch = () => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    window.addEventListener('gsu:notice-search', focusSearch);
+    return () => window.removeEventListener('gsu:notice-search', focusSearch);
+  }, []);
   const [filter, setFilter] = useState<
     'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review'
   >(initialScopeFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
+  const [savedNoticeIds, setSavedNoticeIds] = useState<Set<string>>(() => readSavedNoticeIds(currentUser.uid));
 
   // A notification can point at one notice. Land on "All" so the card is actually
   // in the list, then bring it into view instead of leaving the person to hunt.
@@ -155,6 +195,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
     setAckWho({});
     setAckBusy(null);
     setSelectedNoticeId(null);
+    setSavedNoticeIds(readSavedNoticeIds(currentUser.uid));
   }, [currentUser.uid]);
 
   const toggleAckWho = async (notice: Announcement) => {
@@ -599,6 +640,51 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
     } finally { copyLock.current = false; }
   };
 
+  const toggleSavedNotice = (item: Announcement) => {
+    const next = new Set(savedNoticeIds);
+    if (next.has(item.id)) next.delete(item.id);
+    else next.add(item.id);
+    try {
+      window.localStorage.setItem(`gsu_saved_notices_v1:${currentUser.uid}`, JSON.stringify([...next]));
+      setSavedNoticeIds(next);
+    } catch {
+      setActionError('Could not save this notice on this device.');
+    }
+  };
+
+  const handleShareNotice = async (item: Announcement) => {
+    const text = `${item.title}\n\n${item.body}\n— ${item.authorName} (${noticeScopeLabel(item)})`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: item.title, text, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setCopiedId(item.id);
+        if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 2000);
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setActionError('Could not share this notice. Try copying its text instead.');
+    }
+  };
+
+  const openNotice = (item: Announcement) => {
+    setActionError(null);
+    setSelectedNoticeId(item.id);
+    if (item.authorId !== currentUser.uid && ackState[item.id] && !ackState[item.id].mine &&
+      !isPendingNotice(item) && !isRejectedNotice(item)) {
+      void handleAcknowledge(item);
+    }
+  };
+
+  const matchingClassChat = chats.find((chat) =>
+    chat.type === 'department' &&
+    chat.department.trim().toLowerCase() === currentUser.department.trim().toLowerCase() &&
+    (!chat.level || chat.level === currentUser.level) &&
+    chat.isMember !== false
+  );
+
   const filterOptions: {
     id: 'all' | 'global' | 'faculty' | 'department' | 'level' | 'mine' | 'review';
     label: string;
@@ -606,7 +692,7 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
     { id: 'all', label: 'All' },
     { id: 'global', label: 'University' },
     { id: 'faculty', label: 'Faculty' },
-    { id: 'department', label: 'Dept' },
+    { id: 'department', label: 'Department' },
     { id: 'level', label: 'Level' },
     { id: 'mine', label: 'My Submissions' },
     ...(reviewQueue.length > 0
@@ -627,86 +713,33 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
             const isConfirming = confirmDeleteId === item.id;
             const isDeleting = deletingId === item.id;
             const isCopied = copiedId === item.id;
-            const isMyLevel = item.audienceKind === 'level' && item.audienceValue === currentUser.level;
-            const audienceLabel = item.audienceKind
-              ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind]
-              : item.scope;
-
             const highlighted = focusNoticeId === item.id;
 
             return (
               <article
                 key={item.id}
                 id={`notice-detail-${item.id}`}
-                className={`flex flex-col border-0 bg-transparent ${
-                  highlighted
-                    ? 'border-brand ring-2 ring-brand/45 shadow-resting'
-                    : 'border-line/80'
-                }`}
+                className={`notice-detail${highlighted ? ' is-focused' : ''}`}
               >
-                <div className="space-y-2.5 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold ${
-                        item.audienceKind === 'level' || isMyLevel
-                          ? 'bg-gold-soft text-gold-ink'
-                          : item.audienceKind === 'faculty'
-                            ? 'bg-sky-soft text-sky-ink'
-                            : item.audienceKind === 'department'
-                              ? 'bg-brand-soft text-brand-ink'
-                              : 'bg-ink text-bg'
-                      }`}
-                    >
-                      {audienceLabel}
-                      {item.audienceKind && item.audienceKind !== 'school' && item.audienceValue
-                        ? ` · ${item.audienceValue}`
-                        : ''}
-                    </span>
-                    <span className="tabular-nums text-ink-muted">
-                      {formatRelativeDay(item.createdAt)}
-                    </span>
-                    {/* Prototype §7.5: an unread notice wears a dot, and the dot
-                        clears once the student acknowledges it. Uses the real
-                        acknowledgement state, so it never claims an unread the
-                        server does not agree with. */}
-                    {ackState[item.id]?.mine ? (
-                      <span className="inline-flex items-center gap-1 text-ink-3">
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        Acknowledged
-                      </span>
-                    ) : ackState[item.id] && !isPendingNotice(item) && !isRejectedNotice(item) ? (
-                      <span
-                        aria-label="Not yet acknowledged"
-                        className="ml-auto inline-block h-2.5 w-2.5 rounded-full bg-brand"
-                      />
-                    ) : null}
-                    {isPendingNotice(item) && (
-                      <span className="rounded border border-warn-line bg-warn-bg px-1.5 py-0.5 font-semibold text-warn">
-                        Pending review
-                      </span>
+                <div className="notice-detail-body">
+                  <div className="notice-detail-badges">
+                    {(item.approvalStatus === 'approved' || item.status === 'approved') && (
+                      <span className="notice-role-badge"><Check aria-hidden="true" />Verified source</span>
                     )}
-                    {isRejectedNotice(item) && (
-                      <span className="rounded border border-danger-line bg-danger-bg px-1.5 py-0.5 font-semibold text-danger">
-                        Rejected
-                      </span>
-                    )}
-                    {(item.approvalStatus === 'approved' || item.status === 'approved') &&
-                      (item.reviewedByName || item.decidedByName) && (
-                        <span className="rounded border border-line bg-sunken px-1.5 py-0.5 text-ink-muted">
-                          Approved by {item.reviewedByName || item.decidedByName} ·{' '}
-                          {item.reviewedByRole || item.decidedByRole
-                            ? roleLabel(item.reviewedByRole || item.decidedByRole)
-                            : 'Reviewer'}
-                        </span>
-                      )}
+                    <span className="notice-scope-pill">{noticeScopeLabel(item)}</span>
+                    {isPendingNotice(item) && <span className="notice-state-label">Pending review</span>}
+                    {isRejectedNotice(item) && <span className="notice-state-label is-rejected">Rejected</span>}
                   </div>
-
                   {/* type-allow: official-notice-headline */}
-                  <h1 className="font-serif break-words text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] text-ink">{item.title}</h1>
-                  <div className="flex items-center gap-3 pb-3 text-[14px] text-ink-2"><UserAvatar name={item.authorName} size="sm" roundedClass="rounded-full" /><div className="min-w-0"><p className="break-words text-[16px] font-semibold text-ink">{item.authorName}</p><RoleBadge role={item.authorRole} /></div></div>
-                  <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink-2">
-                    {item.body}
-                  </p>
+                  <h1 className="notice-detail-title">{item.title}</h1>
+                  <div className="notice-author-row">
+                    <UserAvatar name={item.authorName} size="sm" roundedClass="rounded-full" />
+                    <span className="notice-author-copy">
+                      <span className="notice-author-name">{item.authorName}</span>
+                      <span className="notice-author-time">{formatRelativeDay(item.createdAt)}</span>
+                    </span>
+                  </div>
+                  <p className="notice-detail-text">{item.body}</p>
 
                   {isRejectedNotice(item) && (item.rejectionReason || item.declineReason) && (
                     <p className="rounded-lg border border-danger-line bg-danger-bg px-2.5 py-2 text-[13px] text-danger">
@@ -737,6 +770,25 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
                       <span className="truncate">Open attached PDF</span>
                     </a>
                   )}
+                  <div className="notice-action-group">
+                    <button type="button" className="notice-action-row hit-44" onClick={() => { onAddSchedule?.(); onNavigateTab?.('calendar'); }}>
+                      <span className="notice-action-icon is-calendar"><CalendarDays aria-hidden="true" /></span>
+                      <span className="notice-action-label">Add deadline to calendar</span>
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="notice-action-row hit-44"
+                      onClick={() => matchingClassChat && onOpenChat
+                        ? onOpenChat(matchingClassChat.id)
+                        : onNavigateTab?.('chats')}
+                    >
+                      <span className="notice-action-icon is-chat"><MessageCircle aria-hidden="true" /></span>
+                      <span className="notice-action-label">Discuss in class chat</span>
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                  </div>
+                  <p className="notice-footnote">A notice is only official when it shows a verified source badge. GSU Connect is not operated by Gombe State University.</p>
                 </div>
 
                 {canReviewNotice(item) && (
@@ -908,33 +960,41 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
             );
   };
   const renderSummary = (item: Announcement) => {
-    const audience = item.audienceKind ? ANNOUNCEMENT_AUDIENCE_LABELS[item.audienceKind] : item.scope;
-    return <button key={item.id} id={`notice-${item.id}`} type="button" data-notice-summary={item.id}
-      aria-label={`Open notice: ${item.title}`}
-      onClick={() => { setActionError(null); setSelectedNoticeId(item.id); }}
-      className={`gx-press min-h-[44px] w-full min-w-0 rounded-[22px] border bg-surface p-4 text-left ${focusNoticeId === item.id ? 'border-brand ring-2 ring-brand/45' : 'border-line'}`}>
-      <span className="flex flex-wrap items-center gap-2 text-[12px] text-ink-2">
-        <span className="rounded-full bg-tint-bg px-2 py-0.5 font-semibold text-brand">{audience}</span>
-        <span>{formatRelativeDay(item.createdAt)}</span>
-        {isPendingNotice(item) ? <span>Pending review</span> : isRejectedNotice(item) ? <span>Rejected</span> : ackState[item.id]?.mine ? <span className="ml-auto inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" aria-hidden="true" />Acknowledged</span> : ackState[item.id] ? <span aria-label="Not yet acknowledged" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-brand-fill" /> : null}
-      </span>
-      {/* type-allow: official-notice-headline */}
-      <span className="mt-2 line-clamp-3 block break-words font-serif text-[19px] font-semibold leading-[1.25] tracking-[-0.01em] text-ink sm:text-[22px] sm:leading-[1.2]">{item.title}</span>
-      <span className="mt-1 line-clamp-2 break-words text-[15px] leading-snug text-ink-2">{item.body}</span>
-      {item.mediaUrl && <span className="mt-2 flex items-center gap-1 text-[12px] text-ink-2"><Paperclip className="h-3.5 w-3.5" aria-hidden="true" />{item.mediaType === 'pdf' ? 'PDF attached' : 'Photo attached'}</span>}
-    </button>;
+    const isVerified = item.approvalStatus === 'approved' || item.status === 'approved';
+    const isUnread = Boolean(ackState[item.id] && !ackState[item.id].mine && item.authorId !== currentUser.uid);
+    const scope = noticeScopeLabel(item);
+    return (
+      <button
+        key={item.id}
+        id={`notice-${item.id}`}
+        type="button"
+        data-notice-summary={item.id}
+        aria-label={`Open notice: ${item.title}`}
+        onClick={() => openNotice(item)}
+        className={`notice-card hit-44${focusNoticeId === item.id ? ' is-focused' : ''}`}
+      >
+        <span className="notice-card-top">
+          {isVerified && <span className="notice-role-badge"><Check aria-hidden="true" />Verified</span>}
+          <span className="notice-scope-pill">{scope}</span>
+          {isPendingNotice(item) && <span className="notice-state-label">Pending review</span>}
+          {isRejectedNotice(item) && <span className="notice-state-label is-rejected">Rejected</span>}
+          {isUnread && <span aria-label="Unread notice" className="notice-unread-dot" />}
+        </span>
+        <span className="notice-title">{item.title}</span>
+        <span className="notice-preview">{item.body}</span>
+        {item.mediaUrl && <span className="notice-attachment"><Paperclip aria-hidden="true" />{item.mediaType === 'pdf' ? 'PDF attached' : 'Photo attached'}</span>}
+        <span className="notice-meta">{item.authorName} · {formatRelativeDay(item.createdAt)}</span>
+      </button>
+    );
   };
 
   return (
-    <div className="space-y-4 bg-transparent">
-      {/* Search first, then filters — the prototype's order. `order` keeps the
-          desktop side-by-side arrangement while the stacked layout puts the
-          box you type in above the chips you scan. */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="notice-board">
+      <div className="notice-controls">
         <div
           role="tablist"
           aria-label="Notice filters"
-          className="order-2 flex min-w-0 max-w-full self-start overflow-x-auto no-scrollbar gap-2 py-1 lg:order-1"
+          className="notice-chips no-scrollbar"
         >
           {filterOptions.map((option) => (
             <button
@@ -953,32 +1013,31 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
               }}
               type="button"
               onClick={() => setFilter(option.id)}
-              className={`gx-press relative min-h-[44px] min-w-[44px] shrink-0 truncate rounded-full border px-4 text-[13px] font-semibold transition-colors cursor-pointer ${
-                filter === option.id ? 'border-brand-fill bg-brand-fill text-on-brand' : 'border-line bg-surface text-ink-2 hover:text-ink'
-              }`}
+              className={`notice-chip hit-44${filter === option.id ? ' is-active' : ''}`}
             >
-              {option.label}
+              <span>{option.label}</span>
             </button>
           ))}
         </div>
 
-        <div className="order-1 flex flex-row items-center gap-2 lg:order-2">
-          <div className="relative min-w-0 flex-1 sm:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+        <div className="notice-search-row">
+          <div className="notice-search-wrap">
+            <Search className="notice-search-icon" aria-hidden="true" />
             <input
               type="search"
+              ref={searchInputRef}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search notices"
               aria-label="Search notices"
-              className="min-h-[44px] w-full rounded-full border border-line bg-fill pl-9 pr-11 text-[16px] text-ink outline-none focus:border-focus sm:w-64"
+              className="notice-search-input"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear notice search"
-                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:text-ink cursor-pointer"
+                className="notice-search-clear hit-44"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1102,12 +1161,23 @@ const AnnouncementsViewBody: React.FC<AnnouncementsViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="mx-auto grid max-w-[760px] gap-3">
+        <div className="notice-list">
           {filteredAnnouncements.map(renderSummary)}
         </div>
       )}
 
-      {selectedNotice && <NoticeDetailScreen onBack={backFromNotice}>
+      {selectedNotice && <NoticeDetailScreen
+        onBack={backFromNotice}
+        title={`${noticeScopeLabel(selectedNotice)} notice`}
+        actions={<div className="glass ds-header-capsule notice-detail-header-actions">
+          <button type="button" className="notice-header-action hit-44" aria-label={savedNoticeIds.has(selectedNotice.id) ? 'Remove saved notice' : 'Save notice'} aria-pressed={savedNoticeIds.has(selectedNotice.id)} onClick={() => toggleSavedNotice(selectedNotice)}>
+            <Bookmark aria-hidden="true" className={savedNoticeIds.has(selectedNotice.id) ? 'is-bookmarked' : ''} />
+          </button>
+          <button type="button" className="notice-header-action hit-44" aria-label="Share notice" onClick={() => void handleShareNotice(selectedNotice)}>
+            <Share2 aria-hidden="true" />
+          </button>
+        </div>}
+      >
         {actionError && <p role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink">{actionError}</p>}
         {ackLoadError && !isPendingNotice(selectedNotice) && !isRejectedNotice(selectedNotice) && <div role="alert" className="m-4 rounded-2xl bg-coral-soft p-3 text-sm text-coral-ink"><p>Could not load acknowledgement status.</p><button type="button" onClick={() => setAckRetry(value => value + 1)} className="min-h-[44px] rounded-full px-4 font-semibold underline">Retry</button></div>}
         {renderDetail(selectedNotice)}

@@ -1,0 +1,307 @@
+.tt-screen {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0;
+  padding-bottom: 24px;
+}
+
+.tt-screen .week {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+
+.tt-screen .week-day {
+  display: flex;
+  min-width: 0;
+  height: 64px;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-radius: 18px;
+  padding: 5px 0 4px;
+  color: var(--label2);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tt-screen .week-day.is-selected {
+  color: #fff;
+  background: var(--brand-fill);
+}
+
+.tt-screen .week-letter {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.tt-screen .week-number {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-screen .dt2,
+.tt-screen .dt2-space {
+  display: block;
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+}
+
+.tt-screen .dt2 {
+  background: var(--tint2);
+}
+
+.tt-screen .dt2-space {
+  visibility: hidden;
+}
+
+.tt-screen .tl {
+  display: grid;
+  gap: 12px;
+  margin: 18px -16px 0;
+  padding: 0 16px;
+}
+
+.tt-screen .ev {
+  min-width: 0;
+  border-radius: 22px;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--sep);
+}
+
+.tt-screen .t-cap {
+  margin: 0 0 5px;
+  color: var(--label2);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-screen .t-t3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.tt-screen .t-sub {
+  margin: 3px 0 0;
+  color: var(--label2);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.tt-screen .tt-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tt-screen .btn {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 18px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--d-spring) var(--spring), background-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tt-screen .btn:active {
+  transform: scale(0.97);
+}
+
+.tt-screen .btn.sm {
+  min-height: 44px;
+}
+
+.tt-screen .btn svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
+.tt-screen .btn-tinted {
+  color: var(--brand-fill);
+  background: var(--tint-bg);
+}
+
+.tt-screen .btn-glass {
+  color: var(--label2);
+  background: var(--fill);
+}
+
+.tt-screen .btn-reminder-on {
+  color: #fff;
+  background: var(--brand-fill);
+}
+
+.tt-screen .tt-entry-actions {
+  margin-left: auto;
+}
+
+.tt-screen .tt-empty {
+  margin: 18px -16px 0;
+  padding: 22px 20px;
+  border-radius: 22px;
+  text-align: center;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--sep);
+}
+
+.tt-screen .tt-empty h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tt-screen .tt-empty p {
+  max-width: 34ch;
+  margin: 8px auto 0;
+  color: var(--label2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.tt-screen .tt-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.tt-screen .tt-empty-actions .btn {
+  margin: 0;
+}
+
+.tt-screen .tt-upcoming {
+  margin-top: 2px;
+}
+
+.tt-screen .sect {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 22px 0 8px;
+}
+
+.tt-screen .sect h2 {
+  margin: 0;
+  color: var(--label2);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.tt-screen .grp {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--sep);
+}
+
+.tt-screen .grp-row {
+  position: relative;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+}
+
+.tt-screen .grp-row + .grp-row::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 60px;
+  height: 1px;
+  background: var(--sep);
+  content: "";
+}
+
+.tt-screen .grp-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 9px;
+  color: #fff;
+}
+
+.tt-screen .grp-icon.is-deadline {
+  background: #ff9500;
+}
+
+.tt-screen .grp-icon.is-exam {
+  background: #ff3b30;
+}
+
+.tt-screen .grp-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tt-screen .grp-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tt-screen .grp-copy .t-sub {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tt-screen .grp-meta {
+  color: var(--label2);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.tt-screen .grp-actions {
+  flex: 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-screen .btn {
+    transition: none;
+  }
+}

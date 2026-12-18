@@ -26,7 +26,7 @@ export interface EdgeSwipeBackOptions {
 }
 
 const EDGE_WIDTH_PX = 24;
-const COMMIT_PROGRESS = 0.35;
+const COMMIT_PROGRESS = 0.34;
 const ARM_HYSTERESIS = 0.3;
 const FLICK_VELOCITY = 0.5;
 
@@ -47,7 +47,7 @@ function hasBlockingOverlay(): boolean {
  * Touch listeners live on `window` only while `enabled` is true and on narrow
  * viewports (<1000px, where screens stack instead of splitting). Movement
  * writes transforms directly to `frontRef` / `underRef` — zero React renders per
- * frame. On release past 35% (or a flick >0.5px/ms), `onCommit()` runs while the
+ * frame. On release past 34% (or a flick >0.5px/ms), `onCommit()` runs while the
  * DOM still holds the drag offset, and `handoffRef` tells the host where to
  * resume the 360ms pop animation. Cancelling springs both layers back.
  */
@@ -110,8 +110,8 @@ export function useEdgeSwipeBack({
       }
       if (under) {
         under.dataset.swiping = 'true';
-        under.style.transform = `translate3d(${(-26 * (1 - progress)).toFixed(3)}%, 0, 0)`;
-        under.style.filter = `brightness(${(0.9 + 0.1 * progress).toFixed(4)})`;
+        under.style.transform = `translate3d(${(-28 * (1 - progress)).toFixed(3)}%, 0, 0)`;
+        under.style.filter = `brightness(${(0.84 + 0.16 * progress).toFixed(4)})`;
       }
     };
 
@@ -211,7 +211,7 @@ export function useEdgeSwipeBack({
           ? (last.x - first.x) / (last.t - first.t)
           : 0;
 
-      if (!cancelled && (progress >= COMMIT_PROGRESS || (velocity > FLICK_VELOCITY && dx > 28))) {
+      if (!cancelled && (progress >= COMMIT_PROGRESS || velocity >= FLICK_VELOCITY)) {
         const handoff = { progress, velocity: Math.max(0.1, velocity) };
         handoffRef.current = handoff;
         haptic('light');
@@ -220,8 +220,8 @@ export function useEdgeSwipeBack({
       }
 
       handoffRef.current = null;
-      const duration = 220;
-      const easing = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
+      const duration = 430;
+      const easing = getComputedStyle(document.documentElement).getPropertyValue('--out').trim() || 'cubic-bezier(0.2, 0.9, 0.25, 1)';
       const animations: Animation[] = [];
       if (front) {
         animations.push(
@@ -236,12 +236,12 @@ export function useEdgeSwipeBack({
           under.animate(
             [
               {
-                transform: `translate3d(${-26 * (1 - progress)}%, 0, 0)`,
-                filter: `brightness(${0.9 + 0.1 * progress})`,
+                transform: `translate3d(${-28 * (1 - progress)}%, 0, 0)`,
+                filter: `brightness(${0.84 + 0.16 * progress})`,
               },
               {
-                transform: 'translate3d(-26%, 0, 0)',
-                filter: 'brightness(0.9)',
+                transform: 'translate3d(-28%, 0, 0)',
+                filter: 'brightness(0.84)',
               },
             ],
             { duration, easing }

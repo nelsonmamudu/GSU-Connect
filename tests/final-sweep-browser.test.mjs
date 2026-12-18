@@ -101,8 +101,8 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
   await t.test('calendar storage refusal does not claim a class mark was saved',async t=>{
     const {p}=await pageFor(t,{fixture:'timetable',query:''});const row=p.locator('[data-schedule-entry="class-1"]');
     await p.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('quota','QuotaExceededError');};});
-    await button(row,'Mark class').click();await p.getByRole('alert').filter({hasText:'Could not save this class mark'}).waitFor();
-    assert.equal(await button(row,'Mark class').getAttribute('aria-pressed'),'false');await capture(p,'class-mark-refusal');
+    await button(row,'Remind me').click();await p.getByRole('alert').filter({hasText:'Could not save this class mark'}).waitFor();
+    assert.equal(await button(row,'Remind me').getAttribute('aria-pressed'),'false');await capture(p,'class-mark-refusal');
   });
   await t.test('schedule save serializes immediate submits and holds the sheet until confirmation',async t=>{
     const {p,state}=await pageFor(t,{fixture:'timetable',query:''});const d=await openSchedule(p);
@@ -143,7 +143,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
   for(const motion of [false,true])await t.test(`Settings destination rows retain their shell stack; motion=${motion}`,async t=>{
     const {p}=await pageFor(t,{shell:true,motion,width:320,dark:true,xl:true});await button(p.getByRole('navigation',{name:'Primary navigation'}),'Campus').click();
     await p.getByRole('button',{name:'Open your profile, Amina Bello Musa',exact:true}).click();await button(p,'Profile settings').click();
-    for(const name of [/^Appearance /,/^Notifications /,/^Language /,/^Data saver & storage/,/^Privacy & access /,/^Account security/,/^Blocked people /,/^Saved /,/^Bookmarks /,/^Help & who runs this/]) {
+    for(const name of [/^Appearance /,/^Notifications /,/^Language /,/^Data saver & storage/,/^Privacy & access /,/^Account security/,/^Blocked people /,/^Saved /,/^Bookmarks /,/^Help & FAQ/,/^About GSU Connect/]) {
       await p.getByRole('button',{name}).click();await button(p,'Back to Settings').waitFor();
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
       if(String(name).includes('Data saver'))assert.equal(await p.locator('[data-storage-size]').evaluate(e=>getComputedStyle(e).whiteSpace),'nowrap');

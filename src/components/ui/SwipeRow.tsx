@@ -23,10 +23,12 @@ interface SwipeRowProps {
   disabled?: boolean;
 }
 
-const ACTION_WIDTH = 72;
+const ACTION_WIDTH = 76;
+let openRow: { id: number; close: () => void } | null = null;
+let swipeRowSequence = 0;
 /** Travel before a press counts as a drag rather than a tap. */
 const DRAG_START = 10;
-const SNAP_MS = 240;
+const SNAP_MS = 550;
 
 function toneClass(tone: SwipeAction['tone']): string {
   switch (tone) {
@@ -58,6 +60,8 @@ export function SwipeRow({
 }: SwipeRowProps) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [closingOther, setClosingOther] = useState(false);
+  const rowId = useRef(++swipeRowSequence);
   const restOffset = useRef(0);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const dragStartX = useRef(0);
@@ -80,17 +84,30 @@ export function SwipeRow({
     }
   }, []);
 
-  useEffect(() => clearTimer, [clearTimer]);
+  useEffect(() => {
+    return () => {
+      clearTimer();
+      if (openRow?.id === rowId.current) openRow = null;
+    };
+  }, [clearTimer]);
 
-  const close = () => {
+  const close = useCallback((fromOther = false) => {
     restOffset.current = 0;
     setOffset(0);
+    setClosingOther(fromOther);
+    if (openRow?.id === rowId.current) openRow = null;
+    if (fromOther) window.setTimeout(() => setClosingOther(false), 510);
+  }, []);
+
+  const closeAnotherRow = () => {
+    if (openRow && openRow.id !== rowId.current) openRow.close();
   };
 
   const handlePointerDown = (event: React.PointerEvent) => {
     if (disabled) return;
     // Only primary pointer (touch / left mouse) drags.
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    closeAnotherRow();
     pointerStart.current = { x: event.clientX, y: event.clientY };
     dragStartX.current = restOffset.current;
     dragged.current = false;
@@ -162,6 +179,12 @@ export function SwipeRow({
     ) {
       target = -rightWidth;
     }
+    if (target !== 0) {
+      closeAnotherRow();
+      openRow = { id: rowId.current, close: () => close(true) };
+    } else if (openRow?.id === rowId.current) {
+      openRow = null;
+    }
     restOffset.current = target;
     setOffset(target);
   };
@@ -191,7 +214,7 @@ export function SwipeRow({
         width: side === 'left' ? leftWidth : rightWidth,
         opacity: side === 'left' ? leftReveal : rightReveal,
         pointerEvents: (side === 'left' ? leftOpen : rightOpen) ? 'auto' : 'none',
-        transition: dragging ? 'none' : `opacity ${SNAP_MS}ms ease-out`,
+        transition: dragging ? 'none' : `opacity ${closingOther ? 500 : SNAP_MS}ms var(--spring)`,
       }}
     >
       {list.map((action) => (
@@ -205,7 +228,7 @@ export function SwipeRow({
             action.onClick();
             close();
           }}
-          className={`flex min-h-[44px] w-[72px] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${toneClass(action.tone)}`}
+          className={`flex min-h-[44px] w-[76px] flex-col items-center justify-center gap-1 text-[12px] font-semibold ${toneClass(action.tone)}`}
         >
           {action.icon}
           <span>{action.label}</span>
@@ -222,7 +245,7 @@ export function SwipeRow({
       <div
         style={{
           transform: `translate3d(${offset}px, 0, 0)`,
-          transition: dragging ? 'none' : `transform ${SNAP_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+          transition: dragging ? 'none' : `transform ${closingOther ? 500 : SNAP_MS}ms var(--spring)`,
         }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

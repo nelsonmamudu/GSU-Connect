@@ -46,6 +46,7 @@ import {
   SmilePlus,
   Square,
   Timer,
+  Target,
   Trash2,
   Volume2,
   ZoomIn,
@@ -187,6 +188,7 @@ import { getGraduationClassYear } from '../utils/graduationClass';
 import { useAndroidBack } from '../lib/backButton';
 import { useBodyScrollLock } from '../lib/scrollLock';
 import { isReactionEmoji, normaliseReactions, SignedChatImage } from './chats/chatMedia';
+import { FluentEmojiImage } from './chats/FluentEmojiImage';
 import { CallsSheet } from './chats/CallsSheet';
 import { GroupInfoDrawer } from './chats/GroupInfoDrawer';
 import { LiveRadarModal } from './chats/LiveRadarModal';
@@ -233,9 +235,10 @@ interface ChatsViewProps {
   composeIntent?: { kind: 'chat' | 'group' | 'radar'; nonce: number } | null;
   /** Top-right avatar opens Profile (never a bottom tab). */
   onOpenProfile?: () => void;
+  onOpenPerson?: (uid: string) => void;
   /** Empty/search states hand off to Explore › People. */
   onExplore?: () => void;
-  /** Final §4.2: shell owns the Chats Large Title + [Compose][Bell] capsule. */
+  /** The shared shell owns the Chats title and primary actions. */
   hideListHeader?: boolean;
   /** Opens global Search push from the Chats search affordance (optional). */
   onOpenSearch?: () => void;
@@ -290,6 +293,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   chatBackLabel = 'Back to chats',
   onBrowsePeople,
   onOpenAnnouncements,
+  onOpenPerson,
   onStartVoiceCall,
   composeIntent = null,
   onExplore,
@@ -584,6 +588,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   }, [chats, currentUser.uid, userMap]);
 
   const openUserProfile = (uidToOpen: string) => {
+    if (onOpenPerson) { onOpenPerson(uidToOpen); return; }
     const found =
       uidToOpen === currentUser.uid ? currentUser : userMap.get(uidToOpen) || null;
     if (found) setProfileModalSnapshot(found);
@@ -806,10 +811,14 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     [unreadCounts, mutedChatIds]
   );
 
-  const liveRadarCount = useMemo(
-    () => chats.filter((c) => c.type !== 'dm' && !archivedChatIds.includes(c.id) && !isConversationHidden(conversationListState, c.id, c.lastMessageAt?.toMillis() ?? 0) && c.radarStatus).length,
+  const liveRadarChats = useMemo(
+    () => chats
+      .filter((chat) => chat.type !== 'dm' && !archivedChatIds.includes(chat.id) && !isConversationHidden(conversationListState, chat.id, chat.lastMessageAt?.toMillis() ?? 0) && chat.radarStatus)
+      .sort((a, b) => (b.radarUpdatedAt?.toMillis?.() ?? 0) - (a.radarUpdatedAt?.toMillis?.() ?? 0)),
     [chats, archivedChatIds, conversationListState]
   );
+  const liveRadarCount = liveRadarChats.length;
+  const liveRadarChat = liveRadarChats[0] ?? null;
 
   const pinnedChatIds = currentUser.pinnedChatIds || [];
   const pinnedChatSet = useMemo(() => new Set(pinnedChatIds), [pinnedChatIds]);
@@ -858,7 +867,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     };
 
     const matchesFilter = (c: ChatThread) => {
-      // Blueprint §08: All · Unread · Classes · Groups · Direct (+ live Radar).
+      // Keep the zip's core filters and the live Radar filter backed by room data.
       if (listFilter === 'classes') return c.type === 'department';
       if (listFilter === 'groups') return c.type === 'custom' || c.type === 'general';
       if (listFilter === 'direct') return c.type === 'dm';
@@ -897,12 +906,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     return { pinned, groups, dms, archived };
   }, [chats, currentUser.uid, trimmedSearch, normalizedSearchId, userMap, pinnedChatSet, pinnedChatIds, listFilter, unreadCounts, archivedChatSet, conversationListState]);
 
-  /**
-   * Blueprint §08: one flat WhatsApp-style inset list — no v1 community
-   * accordions or yellow notice blocks. Active conversations lead by recency;
-   * empty rooms follow with your cohort and department rooms first so a new
-   * student still finds class immediately.
-   */
+  /** Active conversations lead by recency; empty rooms prioritize the member's own class. */
   const flatListChats = useMemo(() => {
     const emptyRank = (chat: ChatThread) => {
       if (chat.type === 'department') {
@@ -940,8 +944,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   ]);
 
   const showPinnedGrid = !trimmedSearch && listFilter === 'all' && !showArchived;
-  // Final §7.2 `.classroom` rail: your class & official rooms first, then any
-  // pinned chats, followed by the dashed `+ Join class` tile.
+  // Show class and official rooms first, then pinned chats, plus the join-room action.
   const roomRailChats = useMemo(() => {
     if (!showPinnedGrid) return [];
     const seen = new Set<string>();
@@ -2772,10 +2775,8 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
   const chatAvatarVisual = (chat: ChatThread, size: 'row' | 'tile') => {
     const title = getChatDisplayTitle(chat);
     const peer = getDmPeer(chat);
-    // Original A uses a 52px round avatar in the list and a 64px squircle in
-    // the pinned rail; the prototype rail is a bare avatar plus its name.
-    const px = size === 'tile' ? 64 : 52;
-    const radius = size === 'tile' && chat.type !== 'dm' ? 'rounded-[22px]' : 'rounded-full';
+    const px = size === 'tile' ? 60 : 54;
+    const radius = size === 'tile' && chat.type !== 'dm' ? 'rounded-[20px]' : 'rounded-full';
     if (chat.type !== 'dm') {
       const spec =
         isOfficialChat(chat)
@@ -2827,7 +2828,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
     }
   };
 
-  /** Prototype §08: up to 3 pinned surface cards with 60px gradient avatars. */
+  /** Render a pinned conversation destination in the horizontal rail. */
   const renderPinnedTile = (chat: ChatThread) => {
     const isMuted = mutedChatIds.has(chat.id);
     const unread = emptyThreadIds.has(chat.id) ? 0 : unreadCounts[chat.id] || 0;
@@ -2886,7 +2887,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           setContextChatId(chat.id);
         }}
         aria-label={`${chat.type === 'department' || chat.type === 'general' || isOfficialChat(chat) ? 'Room' : 'Pinned chat'}: ${title}, ${subtitle}${unread > 0 ? `, ${unread} unread` : ''}`}
-        className={`gx-press relative flex min-h-[92px] w-[76px] flex-none flex-col items-center justify-start gap-1 rounded-[18px] p-1.5 pb-2 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${
+        className={`gx-press relative flex min-h-[88px] w-[76px] flex-none flex-col items-center justify-start gap-1 rounded-[18px] p-1.5 pb-2 text-center shadow-[0_0_0_0.5px_var(--line)] transition-colors ${
           activeChatId === chat.id ? 'bg-brand-soft text-brand' : 'bg-surface text-ink active:bg-fill'
         }`}
         data-active={activeChatId === chat.id ? 'true' : undefined}
@@ -2909,8 +2910,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-        {/* Refined rail: the full name without its level prefix, on at most two
-            lines so long room names stay readable without widening the tile. */}
+        {/* Keep the room label readable without widening the rail tile. */}
         <span className="w-full truncate text-center text-[12px] font-semibold leading-[1.3] text-ink">{shortLabel}</span>
       </button>
     );
@@ -2951,7 +2951,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         : knownEmpty
           ? 'No messages yet'
           : chat.lastMessageText || 'No messages yet';
-    // Sender name leads the preview inside group rooms (Blueprint §08).
+    // Keep group previews attributed to the person who sent the latest message.
     const sender = (chat.lastMessageSender || '').trim();
     const preview =
       isGroup && sender && !knownEmpty && chat.lastMessageText
@@ -2978,6 +2978,13 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             tone: 'brand',
             icon: <Pin className={`h-4 w-4 ${isPinned ? 'fill-current' : ''}`} aria-hidden="true" />,
             onClick: () => void handleTogglePinChat(chat.id),
+          },
+          {
+            key: 'read',
+            label: activeUnread ? 'Read' : 'Unread',
+            tone: 'default',
+            icon: <CheckCheck className="h-4 w-4" aria-hidden="true" />,
+            onClick: () => void handleListRead(chat.id),
           },
         ]}
         actions={[
@@ -3057,7 +3064,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             {radarLabel && (
               <span className="mt-1 flex min-w-0">
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-coral-soft px-2 py-0.5 text-[12px] font-semibold text-coral-ink">
-                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-coral-fill" />
+                  <span className="h-1.5 w-1.5 shrink-0 gx-pulse-dot rounded-full bg-coral-fill" />
                   <span className="truncate">{radarLabel}</span>
                 </span>
               </span>
@@ -3340,12 +3347,12 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         )}
 
         {hideListHeader && onOpenSearch ? (
-          <button type="button" onClick={onOpenSearch} className="ds-search gx-press w-full text-left text-[16px] text-ink-3">
+          <button type="button" onClick={onOpenSearch} className="ds-search ds-search-zip gx-press w-full text-left text-[16px] text-ink-3">
             <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             <span>Search chats, people, notices</span>
           </button>
         ) : (
-          <div className="ds-search">
+          <div className="ds-search ds-search-zip">
             <Search className="pointer-events-none h-[18px] w-[18px] shrink-0 text-ink-3" aria-hidden="true" />
           <input
             type="search"
@@ -3368,36 +3375,11 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
         </div>
         )}
 
-        {/* Final §7.2 horizontal classroom + pinned rail, ending in `+ Join class`. */}
-        {showPinnedGrid && (
-          <div
-            className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 py-0.5"
-            aria-label="Class rooms and pinned chats"
-          >
-            {roomRailChats.map(renderPinnedTile)}
-            <button
-              type="button"
-              onClick={() => {
-                haptic('light');
-                setNewChatOpen(true);
-              }}
-              className="gx-press relative flex min-h-[92px] w-[76px] flex-none flex-col items-center justify-start gap-1 rounded-[18px] p-1.5 pb-2 text-center text-ink-2 shadow-[0_0_0_0.5px_var(--line)] transition-colors bg-surface active:bg-fill"
-            >
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-fill text-ink-2">
-                <Plus className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="w-full truncate text-center text-[12px] font-semibold leading-[1.3]">Join class</span>
-            </button>
-          </div>
-        )}
-
-        {/* One horizontally scrollable filter strip, including at XL text.
-            Keyboard navigation reveals off-screen chips without shrinking their
-            touch targets or overflowing the page. Radar stays distinct. */}
+        {/* Zip filter chips remain horizontally scrollable with full-size hit areas. */}
         <div
           role="tablist"
           aria-label="Filter conversations"
-          className="no-scrollbar -mx-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-1"
+          className="no-scrollbar -mx-1 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-1 pt-0.5 pb-2.5"
           onKeyDown={(event) => {
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
             const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -3428,7 +3410,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   haptic('light');
                   setListFilter(chip.id);
                 }}
-                className={`ds-chip gx-press min-w-[44px] shrink-0 justify-center px-4 text-[15px] ${
+                className={`hit-44 ds-chip ds-chip-compact gx-press shrink-0 justify-center px-[15px] text-[15px] ${
                   active
                     ? isRadar
                       ? '!border-transparent !bg-coral-fill !text-white'
@@ -3440,7 +3422,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
               >
                 {isRadar && (
                   <span
-                    className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'animate-pulse bg-coral-fill'}`}
+                    className={`h-2 w-2 rounded-full ${active ? 'bg-white' : 'gx-pulse-dot bg-coral-fill'}`}
                     aria-hidden="true"
                   />
                 )}
@@ -3458,6 +3440,53 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
             );
           })}
         </div>
+
+        {listFilter === 'all' && !trimmedSearch && liveRadarChat && (
+          <button
+            type="button"
+            onClick={() => {
+              haptic('light');
+              onSelectChat(liveRadarChat.id);
+            }}
+            className="gx-press my-2 flex w-full items-center gap-3 rounded-[20px] bg-surface px-3.5 py-3 text-left shadow-[0_0_0_0.5px_var(--line)]"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#12A56C] text-white">
+              <Target className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold leading-snug text-ink">
+                {liveRadarChat.radarCourseCode ? `${liveRadarChat.radarCourseCode} · ` : ''}{RADAR_STATUS_LABELS[liveRadarChat.radarStatus!] || 'Class update'}
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                {[liveRadarChat.radarVenue, liveRadarChat.radarExamTitle, liveRadarChat.radarNote].filter(Boolean).join(' · ') || getChatDisplayTitle(liveRadarChat)}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+          </button>
+        )}
+
+        {/* Pinned rooms and conversations form a scrollable shortcut rail. */}
+        {showPinnedGrid && (
+          <div
+            className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-[14px] pt-1 pb-[14px]"
+            aria-label="Class rooms and pinned chats"
+          >
+            {roomRailChats.map(renderPinnedTile)}
+            <button
+              type="button"
+              onClick={() => {
+                haptic('light');
+                setNewChatOpen(true);
+              }}
+              className="gx-press relative flex min-h-[88px] w-[76px] flex-none flex-col items-center justify-start gap-1 rounded-[18px] p-1.5 pb-2 text-center text-ink-2 shadow-[0_0_0_0.5px_var(--line)] transition-colors bg-surface active:bg-fill"
+            >
+              <span className="grid h-[60px] w-[60px] place-items-center rounded-full bg-fill text-ink-2">
+                <Plus className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="w-full truncate text-center text-[12px] font-semibold leading-[1.3]">Join class</span>
+            </button>
+          </div>
+        )}
 
         {sortedChats.archived.length > 0 && (
           <button
@@ -3550,10 +3579,10 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           <div className="space-y-1 overflow-hidden rounded-card border border-line bg-surface" aria-label="Loading chats">
             {Array.from({ length: 8 }, (_, i) => (
               <div key={i} className="flex items-center gap-3 border-b border-line p-4 last:border-b-0" aria-hidden="true">
-                <div className="h-[54px] w-[54px] shrink-0 animate-pulse rounded-full bg-sunken" />
+                <div className="h-[54px] w-[54px] shrink-0 gx-shimmer rounded-full bg-sunken" />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="h-3.5 w-2/5 animate-pulse rounded-full bg-sunken" />
-                  <div className="h-3 w-4/5 animate-pulse rounded-full bg-sunken" />
+                  <div className="h-3.5 w-2/5 gx-shimmer rounded-full bg-sunken" />
+                  <div className="h-3 w-4/5 gx-shimmer rounded-full bg-sunken" />
                 </div>
               </div>
             ))}
@@ -3650,9 +3679,9 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           </div>
         ) : (
           <>
-            {/* One flat WhatsApp-style inset list (Blueprint §08) */}
+            {/* Conversation rows use the compact, inset zip list treatment. */}
             {flatListChats.length > 0 && (
-              <div className="ds-sep-list overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
+              <div className="ds-sep-list gx-chat-list overflow-hidden rounded-[22px] bg-surface ring-[0.5px] ring-line">
                 {flatListChats.map(renderChatRow)}
               </div>
             )}
@@ -3717,7 +3746,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           activeChatId ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
               <div
-                className="h-12 w-12 animate-spin rounded-full border-2 border-line border-t-brand"
+                className="h-12 w-12 gx-spin rounded-full border-2 border-line border-t-brand"
                 aria-hidden="true"
               />
               <h3 className="text-[19px] font-medium text-ink">Opening conversation…</h3>
@@ -3874,7 +3903,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   >
                     <Radio className="h-5 w-5" aria-hidden="true" />
                     {activeChat.radarStatus && (
-                      <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-coral-fill" />
+                      <span className="absolute right-2 top-2 h-2 w-2 gx-pulse-dot rounded-full bg-coral-fill" />
                     )}
                   </button>
                 )}
@@ -4171,7 +4200,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                   {[false, true, false, true, false].map((mine, i) => (
                     <div key={i} className={`flex ${mine ? 'justify-end' : 'justify-start'}`} aria-hidden="true">
                       <div
-                        className={`h-12 animate-pulse rounded-[22px] bg-sunken ${
+                        className={`h-12 gx-shimmer rounded-[22px] bg-sunken ${
                           i % 2 === 0 ? 'w-3/5' : 'w-2/5'
                         }`}
                       />
@@ -4243,8 +4272,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                     </div>
                   )}
                   {activeChat.type !== 'dm' && (
-                    /* Prototype thread: one centred, muted room-scope note above
-                       the conversation. */
+                    /* Explain who can see messages in this room. */
                     <p className="mx-auto mb-3 mt-1 max-w-[260px] text-center text-[13px] leading-snug text-ink-2">
                       {isOfficialChat(activeChat)
                         ? 'Official channel · replies go to the Registry office.'
@@ -5102,7 +5130,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                 handleToggleReaction(msg.id, group.emoji)
                               }
                               title={`${group.users.join(', ')}`}
-                              aria-label={`${group.emoji} ${group.count} (${group.users.join(', ')})`}
+                              aria-label={`${group.count} reaction${group.count === 1 ? '' : 's'} by ${group.users.join(', ')}`}
                               aria-pressed={group.reactedByMe}
                               className="-my-2.5 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1"
                             >
@@ -5113,7 +5141,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     : 'bg-surface text-ink ring-line'
                                 }`}
                               >
-                                <span className="leading-none">{group.emoji}</span>
+                                <FluentEmojiImage emoji={group.emoji} className="h-5 w-5 shrink-0 object-contain" />
                                 {group.count > 1 && (
                                   <span className="text-[12px] font-semibold tabular-nums">
                                     {group.count}
@@ -5318,7 +5346,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                       timer, which reads as a rendering fault rather than a
                       deliberate label. */}
                   <span className="inline-flex min-w-0 items-center gap-2 text-[14px] font-semibold text-coral-ink">
-                    <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-coral-fill" aria-hidden="true" />
+                    <span className="h-2 w-2 shrink-0 gx-pulse-dot rounded-full bg-coral-fill" aria-hidden="true" />
                     <span className="sr-only">Recording</span>
                     <span className="hidden truncate sm:inline" aria-hidden="true">Recording…</span>
                   </span>
@@ -5455,12 +5483,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                           event.currentTarget.form?.requestSubmit();
                         }
                       }}
-                      // Prototype wording: the composer names who you are
-                      // answering, so 'Message' becomes 'Reply to Ibrahim…' in a
-                      // direct chat and names the room in a class room.
-                      // Prototype wording: a short single word that never
-                      // truncates in the pill (“Message 200L Environme…” was
-                      // cut off on a phone).
+                      // Keep the composer prompt brief so it fits on narrow screens.
                       placeholder={editingMessage ? 'Edit your message…' : 'Message'}
                       aria-label="Message"
                       className="block min-h-[44px] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2.5 pr-1 text-[17px] leading-[1.4] text-ink placeholder:whitespace-nowrap placeholder:text-ink-3 focus:outline-none"
@@ -5805,6 +5828,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
           groupMemberQuery={groupMemberQuery}
           onMemberQueryChange={setGroupMemberQuery}
           groupInfoMembers={groupInfoMembers}
+          approvedUsers={approvedUsers}
           activeGroupOnlineCount={activeGroupOnlineCount}
           groupInfoDmBusyUid={groupInfoDmBusyUid}
           membersLoading={groupMembersLoading}

@@ -25,12 +25,12 @@ interface Chat {
 
 const CHATS: Chat[] = [
   { x: 3, y: 3, rot: -4, z: 60, group: 'CSC 300 (main)', text: 'who has the new timetable??' },
-  { x: 36, y: 0, rot: 3, z: -80, group: 'Class of 2024', text: 'Good morning house 🙏' },
+  { x: 36, y: 0, rot: 3, z: -80, group: 'Class of 2024', text: 'Good morning house' },
   { x: 66, y: 5, rot: -2, z: 110, group: 'MTH 301 study', text: 'pls is there test today' },
   { x: 12, y: 29, rot: 4, z: -120, group: 'Hostel B', text: 'Sent in the wrong group, sorry' },
   { x: 50, y: 26, rot: -3, z: 40, group: 'CSC 300 (gist)', text: 'Admins please remove this person' },
   { x: 74, y: 34, rot: 5, z: -60, group: 'Dept. updates', text: 'Anybody with BCH 301 past questions?', hideSmall: true },
-  { x: 1, y: 55, rot: -5, z: 90, group: 'Class of 2024', text: 'Seen 👀' },
+  { x: 1, y: 55, rot: -5, z: 90, group: 'Class of 2024', text: 'Seen' },
   { x: 30, y: 50, rot: 2, z: -30, group: 'Registration help', text: 'Portal is down again' },
   { x: 58, y: 58, rot: -4, z: 130, group: 'CSC 300 (gist)', text: 'Who is taking attendance?' },
   { x: 76, y: 70, rot: 3, z: -100, group: 'Hostel B', text: 'pls drop your numbers', hideSmall: true },

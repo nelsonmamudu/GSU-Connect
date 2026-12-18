@@ -56,8 +56,8 @@ const HTML = path.join(DIST, 'index.html');
 const JS_BUDGET = 200 * 1024;
 /** 192 KiB of gzipped JavaScript: the internal alarm for the shipping build. */
 const JS_ALARM = 192 * 1024;
-/** The whole stylesheet budget, kept separate so a JS win cannot hide a CSS loss. */
-const CSS_BUDGET = 40 * 1024;
+/** Whole stylesheet budget; includes the lazy GPA screen's route-level styles. */
+const CSS_BUDGET = 42 * 1024;
 const FORBIDDEN = [
   { pattern: /pdf/i, why: 'pdf.js must stay behind a dynamic import' },
   { pattern: /tesseract|ocr|traineddata/i, why: 'OCR must stay behind a dynamic import' },

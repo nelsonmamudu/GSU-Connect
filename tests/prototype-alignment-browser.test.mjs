@@ -83,48 +83,38 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
     });
   }
 
-  await t.test('Library progressive disclosure keeps filtering, sorting, search and reset working',async t=>{
+  await t.test('Library categories, My courses, search, empty state and upload composer work',async t=>{
     const page = await pageFor(t,{width:393});
     await page.goto(base+'/tests/fixtures/prototype-alignment.html');
     await page.getByRole('navigation',{name:'Fixture screens'}).getByRole('button',{name:'library'}).click();
-    const filters = page.getByRole('button',{name:/^Filters/});
-    assert.equal(await filters.getAttribute('aria-expanded'),'false');
-    assert.equal(await page.getByRole('button',{name:'Filter by department',exact:true}).isVisible(),false);
     await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
     await page.getByText('CSC 205 Past Questions',{exact:true}).waitFor();
-    await filters.click();
-    await page.getByRole('button',{name:'Filter by department',exact:true}).click();
-    await page.getByRole('radio',{name:/Computer Science/}).click();
-    await page.getByRole('dialog').waitFor({state:'detached'});
-    assert.match(await filters.textContent(),/1/);
-    assert.equal(await page.getByText('ENV 203 Lab Manual',{exact:true}).count(),0);
+
+    await page.getByRole('switch',{name:'My courses only',exact:true}).click();
+    assert.equal(await page.getByText('CSC 205 Past Questions',{exact:true}).count(),0);
+    await page.getByRole('switch',{name:'My courses only',exact:true}).click();
     await page.getByText('CSC 205 Past Questions',{exact:true}).waitFor();
-    await filters.click();
-    assert.equal(await filters.getAttribute('aria-expanded'),'false');
-    await page.getByRole('button',{name:'Reset filters',exact:true}).click();
+
+    await page.getByRole('button',{name:'Handouts',exact:true}).click();
     await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
-    await page.getByRole('button',{name:/My Dept/}).click();
     assert.equal(await page.getByText('CSC 205 Past Questions',{exact:true}).count(),0);
-    await page.getByRole('button',{name:'Reset filters',exact:true}).click();
-    await filters.click();
-    await page.getByRole('button',{name:'Sort resources',exact:true}).click();
-    await page.getByRole('radio',{name:'Most downloaded',exact:true}).click();
-    await page.getByRole('dialog').waitFor({state:'detached'});
-    assert.match(await filters.textContent(),/1/);
-    await filters.click();
-    await page.getByRole('button',{name:'Reset filters',exact:true}).click();
-    await page.getByRole('button',{name:'My uploads',exact:true}).click();
-    await page.getByRole('button',{name:'Reset filters',exact:true}).waitFor();
-    assert.equal(await page.getByText('CSC 205 Past Questions',{exact:true}).count(),0);
-    await page.getByRole('button',{name:'Reset filters',exact:true}).click();
-    await page.getByRole('button',{name:/^Offline/}).click();
-    await page.getByRole('button',{name:'Reset filters',exact:true}).waitFor();
-    await page.getByRole('button',{name:'Reset filters',exact:true}).click();
-    await page.getByRole('textbox',{name:'Search academic resources'}).fill('CSC 205');
+    await page.getByRole('button',{name:'Notes',exact:true}).click();
+    await page.getByRole('heading',{name:'No files match',exact:true}).waitFor();
+    await page.getByRole('button',{name:'All',exact:true}).click();
+    await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
+
+    await page.getByRole('searchbox',{name:'Search academic resources'}).fill('CSC 205');
     await page.getByRole('button',{name:'Clear resource search'}).waitFor();
     assert.equal(await page.getByText('ENV 203 Lab Manual',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Clear resource search'}).click();
     await page.getByText('ENV 203 Lab Manual',{exact:true}).waitFor();
+
+    await page.getByRole('searchbox',{name:'Search academic resources'}).fill('no matching file');
+    await page.getByRole('heading',{name:'No files match',exact:true}).waitFor();
+    await page.locator('.lib-empty').getByRole('button',{name:'Upload material',exact:true}).click();
+    await page.getByRole('dialog',{name:'Share a file',exact:true}).waitFor();
+    await page.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.getByRole('dialog',{name:'Share a file',exact:true}).waitFor({state:'detached'});
     await noPageOverflow(page);
   });
 
