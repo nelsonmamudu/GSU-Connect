@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import { LandingHydrationContext, useIsomorphicLayoutEffect } from './lib/hydration';
 import { ConnectCardSection } from './components/ConnectCard';
 import { Community, FAQ, FinalCTA, Footer, Founder, ImageGuide, StickyCTA, Trust } from './components/Bottom';
 import { Features } from './components/Features';
@@ -14,10 +16,12 @@ export default function App() {
   // `detected` is the real device; `platform` is what the visitor has chosen to look at.
   const [detected, setDetected] = useState<Platform>('desktop');
   const [platform, setPlatform] = useState<Platform>('desktop');
+  const [hydrated, setHydrated] = useState(false);
   const apk = useApkInfo();
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     document.documentElement.dataset.landingHydrated = 'true';
+    setHydrated(true);
     return () => { delete document.documentElement.dataset.landingHydrated; };
   }, []);
 
@@ -59,7 +63,9 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-paper font-sans text-ink">
+    <MotionConfig reducedMotion="user">
+      <LandingHydrationContext.Provider value={hydrated}>
+        <div className="min-h-screen bg-paper font-sans text-ink">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-ink focus:shadow-lg"
@@ -83,6 +89,8 @@ export default function App() {
       <Footer platform={platform} />
       <StickyCTA platform={platform} apk={apk} onGetIt={onGetIt} />
       <ImageGuide />
-    </div>
+        </div>
+      </LandingHydrationContext.Provider>
+    </MotionConfig>
   );
 }
