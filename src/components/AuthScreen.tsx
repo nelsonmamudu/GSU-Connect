@@ -20,7 +20,7 @@ import { BrandCap } from './ui/BrandCap';
 import { haptic } from '../lib/haptics';
 import { isReturningUser } from '../lib/returningUser';
 import { useDisplayPrefs } from '../lib/displayPrefs';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
   Briefcase,
@@ -609,7 +609,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     };
   }, []);
   // A new screen is a new job: put the eye at the top, not halfway down the last one.
-  useEffect(() => {
+  // Layout timing keeps this reset ahead of any keyboard/viewport reveal that follows.
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [mode, step]);
   useEffect(() => {
@@ -631,7 +632,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [forgotSent, setForgotSent] = useState(false);
   // Every mode or step is a fresh screen: never inherit the previous screen's
   // scroll offset (e.g. Step 3 scrolled down -> Sign in / Status opening mid-page).
-  useEffect(() => {
+  useLayoutEffect(() => {
     scrollContainerRef.current?.scrollTo({ top: 0, left: 0 });
     window.scrollTo(0, 0);
   }, [mode, step, signupComplete, forgotSent]);
