@@ -47,7 +47,25 @@ jobs:
         env:
           STRIX_LLM: ${{ secrets.STRIX_LLM }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        run: strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2
+        run: |
+          set -o pipefail
+          strix --version || true
+          code=0
+          strix -n -t ./ --scan-mode quick --fail-on high --max-budget 2 2>&1 | tee strix-scan-output.txt || code=$?
+          if [ "$code" -ne 0 ]; then
+            msg=$(tail -c 4000 strix-scan-output.txt | tr '\n' ' ' | sed -e 's/%/%25/g')
+            echo "::error title=Strix quick scan output (exit $code)::$msg"
+          fi
+          if [ -d strix_runs ]; then
+            find strix_runs -type f | head -20
+            for f in $(find strix_runs -type f | head -5); do
+              rmsg=$(tail -c 4000 "$f" | tr '\n' ' ' | sed -e 's/%/%25/g')
+              echo "::error title=strix report: $f::$rmsg"
+            done
+          else
+            echo "::error title=strix_runs::no report directory produced"
+          fi
+          exit $code
 
       - name: Upload Strix report
         if: always() && steps.secrets.outputs.ready == 'true'
