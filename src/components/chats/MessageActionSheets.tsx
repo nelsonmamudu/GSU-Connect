@@ -26,7 +26,7 @@ import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
 import { AnchoredActions } from '../ui/AnchoredActions';
 import { normaliseReactions } from './chatMedia';
-import { REACTION_EMOJI_URLS } from '../../lib/reactionEmojiAssets';
+import { NotoEmoji } from './NotoEmoji';
 
 const EmojiPickerSheet = lazy(() => import('./EmojiPickerSheet'));
 type MessageReactionEmoji = string;
@@ -275,7 +275,7 @@ export const MessageActionSheet: React.FC<MessageActionSheetProps> = ({
                             : 'hover:bg-sunken'
                         }`}
                       >
-                        <img src={REACTION_EMOJI_URLS[emoji]} alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
+                        <NotoEmoji emoji={emoji} mode="loop" className="h-7 w-7" />
                       </button>
                     );
                   })}

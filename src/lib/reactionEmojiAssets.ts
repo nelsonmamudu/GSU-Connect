@@ -1,10 +1,10 @@
-/** Small eager URL map for the six quick-reaction assets. */
-import thumbs_up from '../assets/emoji/Thumbs up/Default/Color/thumbs_up_color_default.svg?url&no-inline';
-import red_heart from '../assets/emoji/Red heart/Color/red_heart_color.svg?url&no-inline';
-import face_with_tears_of_joy from '../assets/emoji/Face with tears of joy/Color/face_with_tears_of_joy_color.svg?url&no-inline';
-import astonished_face from '../assets/emoji/Astonished face/Color/astonished_face_color.svg?url&no-inline';
-import folded_hands from '../assets/emoji/Folded hands/Default/Color/folded_hands_color_default.svg?url&no-inline';
-import fire from '../assets/emoji/Fire/Color/fire_color.svg?url&no-inline';
+/** Small eager URL map for the six quick-reaction bundled Noto first frames. */
+import thumbs_up from '../assets/emoji/1f44d.svg?url&no-inline';
+import red_heart from '../assets/emoji/2764_fe0f.svg?url&no-inline';
+import face_with_tears_of_joy from '../assets/emoji/1f602.svg?url&no-inline';
+import astonished_face from '../assets/emoji/1f62e.svg?url&no-inline';
+import folded_hands from '../assets/emoji/1f64f.svg?url&no-inline';
+import fire from '../assets/emoji/1f525.svg?url&no-inline';
 
 export const REACTION_EMOJI_URLS: Record<string, string> = {
   // emoji-allow: user-content

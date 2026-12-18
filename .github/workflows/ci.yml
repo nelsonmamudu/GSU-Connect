@@ -73,6 +73,7 @@ jobs:
           npm run test:native-update
           npm run test:download
           npm run test:launch-scope
+          npm run test:emoji
           npm run test:lite
           npm run test:focus-room
           npm run test:offline-library
