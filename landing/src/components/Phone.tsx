@@ -6,8 +6,8 @@ export const PHONE_W = SCREEN_W + BEZEL * 2;
 export const PHONE_H = SCREEN_H + BEZEL * 2;
 
 /**
- * A titanium-style phone. Authored at a fixed size and scaled with a transform
- * so every screen inside stays pixel-perfect on every viewport.
+ * A straight-on, flat phone frame. Screen content remains HTML/CSS and scales
+ * together so it stays crisp and readable across viewports.
  */
 export function Phone({
   children,
@@ -29,7 +29,7 @@ export function Phone({
           transform: `scale(${scale})`,
           transformOrigin: 'top left',
         }}
-        className="relative rounded-[46px] bg-gradient-to-b from-[#3a3d3b] via-[#1b1d1c] to-[#2b2e2c] p-[10px] shadow-[0_50px_90px_-25px_rgba(6,40,25,0.55),0_0_0_1.5px_rgba(255,255,255,0.18)_inset,0_0_0_1px_rgba(0,0,0,0.6)]"
+        className="relative rounded-[46px] bg-[#252927] p-[10px] shadow-[0_30px_60px_-22px_rgba(6,40,25,0.48),0_0_0_1.5px_rgba(255,255,255,0.2)_inset,0_0_0_1px_rgba(0,0,0,0.6)]"
       >
         {/* side buttons */}
         <span className="absolute -left-[3px] top-[110px] h-9 w-[3px] rounded-l bg-[#2a2c2b]" />

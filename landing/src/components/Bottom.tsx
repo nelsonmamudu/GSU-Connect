@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
 import { Apple, Code2, Download, Globe, ImageIcon, Mail, Plus, ScrollText, ShieldCheck, Trash2, X } from 'lucide-react';
-import communityPhoto from '../assets/placeholder-community.jpg';
-import studentsPhoto from '../assets/placeholder-students.jpg';
-import founderPhoto from '../assets/sample-founder.jpg';
-import campusWide from '../assets/sample-campus.jpg';
 import { EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
-import { isPhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
+import { usePhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { AppIcon, EASE, Eyebrow, HandNote, Reveal, SampleTag, SectionTitle, cx } from './ui';
 
@@ -70,7 +66,7 @@ export function Community() {
             <span className="tape absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 -rotate-3" />
             <div className="relative overflow-hidden rounded-[2px]">
               <SampleTag n={1} label="Community" />
-              <img src={communityPhoto} alt="Students laughing together on a staircase" width={1000} height={1250} className="aspect-[4/5] w-full object-cover" loading="lazy" />
+              <img src="/landing/community.webp" srcSet="/landing/community-480.webp 480w, /landing/community.webp 1000w" sizes="(min-width: 1024px) 330px, (min-width: 640px) 300px, 80vw" alt="Students laughing together on a staircase" width={1000} height={1250} className="aspect-[4/5] w-full object-cover" loading="lazy" decoding="async" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-2 text-center font-hand text-[22px] leading-none text-ink-3">
               group chat, live
@@ -83,14 +79,14 @@ export function Community() {
             <span className="tape absolute -top-3 right-8 h-6 w-16 rotate-6" />
             <div className="relative overflow-hidden rounded-[2px]">
               <SampleTag n={2} label="Student" />
-              <img src={studentsPhoto} alt="A smiling student checking his phone on a staircase" width={1000} height={1000} className="aspect-square w-full object-cover" loading="lazy" />
+              <img src="/landing/students.webp" srcSet="/landing/students-480.webp 480w, /landing/students.webp 1000w" sizes="(min-width: 1024px) 270px, (min-width: 640px) 250px, 60vw" alt="A smiling student checking his phone on a staircase" width={1000} height={1000} className="aspect-square w-full object-cover" loading="lazy" decoding="async" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-2 text-center font-hand text-[20px] leading-none text-ink-3">
               checking the notice
             </figcaption>
           </motion.figure>
           <motion.div
-            initial={{ scale: 0, rotate: -12 }}
+            initial={false}
             whileInView={{ scale: 1, rotate: -4 }}
             viewport={{ once: true }}
             transition={{ type: 'spring', stiffness: 200, damping: 14, delay: 0.4 }}
@@ -111,10 +107,10 @@ export function Founder() {
   return (
     <section id="founder" className="relative bg-paper-2 px-5 py-24 sm:py-28">
       <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <Reveal y={40} className="mx-auto w-full max-w-[340px]">
+        <Reveal className="mx-auto w-full max-w-[340px]">
           <motion.figure
             whileHover={{ rotate: 0, y: -4 }}
-            initial={{ rotate: -3 }}
+            initial={false}
             transition={{ type: 'spring', stiffness: 200, damping: 18 }}
             className="relative rounded-[6px] bg-white p-3 pb-12 shadow-[0_34px_60px_-28px_rgba(11,61,46,0.6)] ring-1 ring-black/[0.06]"
           >
@@ -125,7 +121,7 @@ export function Founder() {
               </HandNote>
             </span>
             <div className="relative overflow-hidden rounded-[2px]">
-              <img src={founderPhoto} alt="The founder of GSU Connect, standing on a road in a white shirt" width={1080} height={1440} className="aspect-[4/5] w-full object-cover" loading="lazy" />
+              <img src="/landing/founder.webp" srcSet="/landing/founder-480.webp 480w, /landing/founder.webp 1080w" sizes="(min-width: 1024px) 340px, 85vw" alt="The founder of GSU Connect, standing on a road in a white shirt" width={1080} height={1440} className="aspect-[4/5] w-full object-cover" loading="lazy" decoding="async" />
             </div>
             <figcaption className="absolute inset-x-0 bottom-3 text-center font-serif text-[15px] italic text-ink-3">
               Founder, GSU Connect
@@ -320,13 +316,13 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
 ];
 
 export function FAQ() {
-  const [open, setOpen] = useState<number | null>(0);
+  const [closed, setClosed] = useState<Set<number>>(() => new Set());
   return (
     <section id="faq" className="bg-paper px-5 py-24 sm:py-32">
       <SectionTitle eyebrow="Questions" title={<>What people <span className="italic">ask first.</span></>} />
       <div className="mx-auto mt-14 max-w-3xl space-y-3">
         {FAQS.map((f, i) => {
-          const on = open === i;
+          const on = !closed.has(i);
           return (
             <Reveal key={f.q} delay={Math.min(i, 4) * 0.04}>
               <div
@@ -336,7 +332,7 @@ export function FAQ() {
                 )}
               >
                 <button
-                  onClick={() => setOpen(on ? null : i)}
+                  onClick={() => setClosed((previous) => { const next = new Set(previous); on ? next.add(i) : next.delete(i); return next; })}
                   aria-expanded={on}
                   aria-controls={`faq-panel-${i}`}
                   className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
@@ -354,7 +350,7 @@ export function FAQ() {
                   {on && (
                     <motion.div
                       id={`faq-panel-${i}`}
-                      initial={{ height: 0, opacity: 0 }}
+                      initial={false}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.4, ease: EASE }}
@@ -393,12 +389,15 @@ export function FinalCTA({
   return (
     <section ref={ref} id="join" className="relative isolate overflow-hidden bg-night px-5 py-28 text-white sm:py-40">
       <motion.img
-        src={campusWide}
+        src="/landing/campus.webp"
         alt=""
         aria-hidden
-        width={1672}
-        height={941}
+        width={1600}
+        height={900}
+        srcSet="/landing/campus-800.webp 800w, /landing/campus.webp 1600w"
+        sizes="100vw"
         loading="lazy"
+        decoding="async"
         style={{ y: bgY }}
         className="absolute inset-x-0 -top-[10%] -z-20 h-[120%] w-full object-cover"
       />
@@ -491,6 +490,7 @@ function CopySupportEmail() {
 }
 
 export function Footer({ platform }: { platform: Platform }) {
+  const phone = usePhoneDevice();
   const rows: Array<[string, string]> = [
     ['Support', EMAILS.support],
     ['Founder', EMAILS.founder],
@@ -519,7 +519,7 @@ export function Footer({ platform }: { platform: Platform }) {
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.privacyUrl}>Privacy policy</a>
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.termsUrl}>Terms of use</a>
             <a className="inline-flex min-h-[44px] items-center hover:text-white" href={SITE.deleteUrl}>Delete account</a>
-            {platform === 'desktop' && !isPhoneDevice() && (
+            {platform === 'desktop' && !phone && (
               <a className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-white" href={SITE.webAppUrl}>
                 <Globe size={14} /> Web app
               </a>
@@ -544,7 +544,7 @@ export function Footer({ platform }: { platform: Platform }) {
             <CopySupportEmail />
           </div>
         </div>
-        <p className="mt-12 text-[12.5px] text-white/40">© {new Date().getFullYear()} GSU Connect. Made in Gombe, between lectures.</p>
+        <p className="mt-12 text-[12.5px] text-white/40">© GSU Connect. Made in Gombe, between lectures.</p>
       </div>
     </footer>
   );
@@ -583,7 +583,7 @@ export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk:
     <AnimatePresence>
       {show && (
         <motion.div
-          initial={{ y: 120, opacity: 0 }}
+          initial={false}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 120, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 260, damping: 28 }}
@@ -636,7 +636,7 @@ export function ImageGuide() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            initial={false}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.97 }}
             transition={{ duration: 0.3, ease: EASE }}

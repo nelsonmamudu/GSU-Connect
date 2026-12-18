@@ -19,9 +19,9 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
-import iconUrl from '../assets/icon.png';
+const iconUrl = '/landing/icon.png';
 import { SITE } from '../lib/config';
-import { isIosInAppBrowser, isPhoneDevice, useInstallPrompt, useMediaQuery, type ApkInfo, type Platform } from '../lib/hooks';
+import { useInAppBrowser, usePhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
 import { PlatformSwitch } from './Controls';
 import { Phone } from './Phone';
 import { AppIcon, EASE, SectionTitle, Reveal, btnGhost, btnPrimary, cx } from './ui';
@@ -71,7 +71,7 @@ function StepList({ steps, active, onPick, ms }: { steps: StepDef[]; active: num
               <AnimatePresence initial={false}>
                 {on && (
                   <motion.div
-                    initial={{ height: 0, opacity: 0 }}
+                    initial={false}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.4, ease: EASE }}
@@ -84,7 +84,7 @@ function StepList({ steps, active, onPick, ms }: { steps: StepDef[]; active: num
               {on && (
                 <motion.span
                   key={`bar-${active}`}
-                  initial={{ scaleX: 0 }}
+                  initial={false}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: ms / 1000, ease: 'linear' }}
                   className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-gradient-to-r from-brand to-gold"
@@ -127,7 +127,7 @@ function AndroidScreen({ step, apk }: { step: number; apk: ApkInfo }) {
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15">
                   <motion.div
                     className="h-full rounded-full bg-mint"
-                    initial={{ width: '0%' }}
+                    initial={false}
                     animate={{ width: '100%' }}
                     transition={{ duration: 2.4, ease: 'easeInOut' }}
                   />
@@ -152,13 +152,13 @@ function AndroidScreen({ step, apk }: { step: number; apk: ApkInfo }) {
                 <span className="text-[12.5px] font-semibold">Allow from this source</span>
                 <motion.span
                   className="relative block h-6 w-11 rounded-full"
-                  initial={{ backgroundColor: '#c5cbc7' }}
+                  initial={false}
                   animate={{ backgroundColor: '#0a7a4f' }}
                   transition={{ delay: 1, duration: 0.3 }}
                 >
                   <motion.i
                     className="absolute top-[3px] block h-[18px] w-[18px] rounded-full bg-white shadow"
-                    initial={{ left: 3 }}
+                    initial={false}
                     animate={{ left: 23 }}
                     transition={{ delay: 1, type: 'spring', stiffness: 400, damping: 22 }}
                   />
@@ -194,7 +194,7 @@ function AndroidScreen({ step, apk }: { step: number; apk: ApkInfo }) {
           )}
           {step === 3 && (
             <div className="mt-8 rounded-[28px] bg-[#e9efeb] p-6 text-center text-ink">
-              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="relative mx-auto w-fit">
+              <motion.div initial={false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }} className="relative mx-auto w-fit">
                 <AppIcon size={70} />
                 <span className="absolute -bottom-1.5 -right-1.5 grid h-7 w-7 place-items-center rounded-full bg-brand-2 text-white ring-4 ring-[#e9efeb]">
                   <Check size={16} strokeWidth={3.5} />
@@ -326,9 +326,9 @@ function IosScreen({ step }: { step: number }) {
               <AnimatePresence>
                 {step === 2 && (
                   <>
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/30" />
+                    <motion.div initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/30" />
                     <motion.div
-                      initial={{ y: '100%' }}
+                      initial={false}
                       animate={{ y: 0 }}
                       exit={{ y: '100%' }}
                       transition={{ type: 'spring', stiffness: 220, damping: 28 }}
@@ -374,7 +374,7 @@ function IosScreen({ step }: { step: number }) {
                   <div key={c} className="mx-auto h-[46px] w-[46px] rounded-[12px] opacity-90" style={{ background: c }} />
                 ))}
                 <motion.div
-                  initial={{ scale: 0, rotate: -20 }}
+                  initial={false}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', stiffness: 260, damping: 13, delay: 0.25 }}
                   className="relative mx-auto"
@@ -399,7 +399,7 @@ function IosScreen({ step }: { step: number }) {
 
 function IosPanel({ phoneScale, run }: { phoneScale: number; run: boolean }) {
   const [copied, setCopied] = useState(false);
-  const inApp = typeof navigator !== 'undefined' && isIosInAppBrowser();
+  const inApp = useInAppBrowser();
   const steps: StepDef[] = [
     {
       title: 'Open gsuconnect.com in Safari',
@@ -474,6 +474,7 @@ function IosPanel({ phoneScale, run }: { phoneScale: number; run: boolean }) {
 /* ---------------- Desktop ---------------- */
 
 function DesktopPanel() {
+  const phone = usePhoneDevice();
   const { canInstall, install } = useInstallPrompt();
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr]">
@@ -485,12 +486,12 @@ function DesktopPanel() {
           It runs in Chrome, Edge, Safari and Firefox. Open it here, or scan the code and set it up on your phone.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          {!isPhoneDevice() && (
+          {!phone && (
             <a href={SITE.webAppUrl} className={btnPrimary}>
               <Globe size={19} /> Open the web app
             </a>
           )}
-          {!isPhoneDevice() && canInstall && (
+          {!phone && canInstall && (
             <button onClick={install} className={btnGhost}>
               <MonitorDown size={19} /> Install app
             </button>
@@ -574,8 +575,7 @@ export function Install({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '-20% 0px -20% 0px' });
-  const wide = useMediaQuery('(min-width: 1024px)');
-  const phoneScale = wide ? 0.95 : 0.85;
+  const phoneScale = 0.85;
 
   return (
     <section id="install" className="relative bg-white px-5 py-24 sm:py-32">
@@ -614,7 +614,7 @@ export function Install({
           <AnimatePresence mode="wait">
             <motion.p
               key={platform + (platform === detected)}
-              initial={{ opacity: 0, y: 6 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className="flex items-center gap-2 text-[13.5px] font-medium text-ink-3"
@@ -636,7 +636,7 @@ export function Install({
           <AnimatePresence mode="wait">
             <motion.div
               key={platform}
-              initial={{ opacity: 0, y: 24 }}
+              initial={false}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: 0.45, ease: EASE }}

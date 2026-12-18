@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Activity, Check, ChevronLeft, ChevronRight, Compass, Library, MessageCircle } from 'lucide-react';
-import { useMediaQuery } from '../lib/hooks';
 import { AppScreen, type ScreenKey } from './AppScreens';
 import { Phone } from './Phone';
 import { Eyebrow, cx } from './ui';
@@ -49,9 +48,7 @@ const STEPS: Array<{
 
 export function Showcase() {
   const stripRef = useRef<HTMLDivElement>(null);
-  const desktopPointer = useMediaQuery('(hover: hover) and (pointer: fine)');
-  const wide = useMediaQuery('(min-width: 1024px)');
-  const phoneScale = wide ? 0.9 : 0.82;
+  const phoneScale = 0.82;
   const [active, setActive] = useState(0);
 
   const goTo = (index: number) => {
@@ -164,16 +161,14 @@ export function Showcase() {
             ))}
           </div>
 
-          {desktopPointer && (
-            <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 lg:flex">
               <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Previous panel" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
                 <ChevronLeft size={19} />
               </button>
               <button type="button" onClick={() => goTo(active + 1)} disabled={active === STEPS.length - 1} aria-label="Next panel" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-default disabled:opacity-35">
                 <ChevronRight size={19} />
               </button>
-            </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

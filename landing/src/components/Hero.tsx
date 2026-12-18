@@ -10,7 +10,6 @@ import {
 } from 'motion/react';
 import { BadgeCheck, MessageCircle } from 'lucide-react';
 import type { ApkInfo, Platform } from '../lib/hooks';
-import { useMediaQuery } from '../lib/hooks';
 import { AppScreen } from './AppScreens';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { Phone } from './Phone';
@@ -41,7 +40,7 @@ function Slip({
   return (
     <motion.div className={cx('absolute', className)} style={{ x, y }}>
       <motion.div
-        initial={{ opacity: 0, scale: 0.7, rotate: rot * 3, y: 30 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, rotate: rot, y: 0 }}
         transition={{ delay, duration: 0.9, ease: EASE }}
       >
@@ -73,24 +72,18 @@ export function Hero({
   onGetIt: (p: Platform) => void;
 }) {
   const reduce = useReducedMotion();
-  const big = useMediaQuery('(min-width: 1024px)');
-  const extraWide = useMediaQuery('(min-width: 1280px)');
-  const mid = useMediaQuery('(min-width: 640px)');
-  const scale = big ? (extraWide ? 1 : 0.82) : mid ? 0.88 : 0.74;
+  const scale = 0.82;
 
   const ref = useRef<HTMLElement>(null);
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 80, damping: 16 });
   const sy = useSpring(my, { stiffness: 80, damping: 16 });
-  const rotateY = useTransform(sx, [-1, 1], [-16, 16]);
-  const rotateX = useTransform(sy, [-1, 1], [10, -10]);
   const discX = useTransform(sx, [-1, 1], [22, -22]);
   const discY = useTransform(sy, [-1, 1], [14, -14]);
 
   // The phone slowly turns as you scroll past the hero.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const scrollTurn = useTransform(scrollYProgress, [0, 1], [0, -22]);
   const scrollLift = useTransform(scrollYProgress, [0, 1], [0, 60]);
 
   const onMove = (e: React.PointerEvent) => {
@@ -121,7 +114,7 @@ export function Hero({
       <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-6">
         <div className="text-center lg:text-left">
           <motion.div
-            initial={{ opacity: 0, y: 10, rotate: -6 }}
+            initial={false}
             animate={{ opacity: 1, y: 0, rotate: -2 }}
             transition={{ duration: 0.8, ease: EASE }}
             className="flex justify-center lg:justify-start"
@@ -150,7 +143,7 @@ export function Hero({
                     strokeWidth="5"
                     strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
-                    initial={reduce ? false : { pathLength: 0 }}
+                    initial={false}
                     animate={{ pathLength: 1 }}
                     transition={{ delay: 1.1, duration: 0.9, ease: EASE }}
                   />
@@ -160,7 +153,7 @@ export function Hero({
           </h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 24 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.5, ease: EASE }}
             className="mx-auto mt-7 max-w-xl text-[clamp(1.05rem,1.6vw,1.28rem)] leading-relaxed text-ink-2 lg:mx-0"
@@ -170,7 +163,7 @@ export function Hero({
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.62, ease: EASE }}
             className="mt-9 flex flex-col items-center gap-4 lg:items-start"
@@ -186,7 +179,7 @@ export function Hero({
           </motion.div>
 
           <motion.p
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
             transition={{ delay: 1, duration: 1 }}
             className="mx-auto mt-9 max-w-md border-l-2 border-gold pl-4 text-left text-[14.5px] leading-relaxed text-ink-2 lg:mx-0"
@@ -197,7 +190,7 @@ export function Hero({
         </div>
 
         {/* 3D stage */}
-        <div className="relative mx-auto flex w-full justify-center py-6" style={{ perspective: 1500 }}>
+        <div className="relative mx-auto flex w-full justify-center py-6" >
           {/* flat gold disc and ring, the same shapes as the connect card */}
           <motion.div
             aria-hidden
@@ -205,7 +198,7 @@ export function Hero({
             className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[min(92vw,470px)] -translate-x-1/2 -translate-y-1/2"
           >
             <motion.div
-              initial={{ scale: 0.6, opacity: 0 }}
+              initial={false}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 1.3, delay: 0.15, ease: EASE }}
               className="h-full w-full rounded-full bg-gold"
@@ -214,17 +207,16 @@ export function Hero({
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 70, rotateY: -28, rotateX: 12 }}
-            animate={{ opacity: 1, y: 0, rotateY: 0, rotateX: 0 }}
+            initial={false}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.3, delay: 0.2, ease: EASE }}
-            style={{ transformStyle: 'preserve-3d' }}
             className="relative"
           >
             <motion.div
-              style={reduce ? undefined : { transformPerspective: 1400, rotateX, rotateY, y: scrollLift, transformStyle: 'preserve-3d' }}
+              style={{ y: scrollLift }}
               className="relative"
             >
-              <motion.div style={reduce ? undefined : { rotateZ: scrollTurn }}>
+              <motion.div>
                 <div className="animate-float-slow">
                   <Phone scale={scale}>
                     <AppScreen screen="pulse" />
@@ -248,14 +240,14 @@ export function Hero({
               </Slip>
 
               <Slip sx={sx} sy={sy} depth={24} rot={-2} delay={1.4} className="-left-2 bottom-[10%] hidden xl:block xl:left-0" tone="bg-gold-soft">
-                <div className="font-mono text-[10.5px] uppercase tracking-wide text-gold-ink">Deadline · tomorrow</div>
-                <div className="mt-1 text-[14px] font-semibold leading-snug">CSC 305 assignment, 11:59 PM</div>
+                <div className="font-mono text-[10.5px] uppercase tracking-wide text-gold-ink">Campus · Today</div>
+                <div className="mt-1 text-[14px] font-semibold leading-snug">See your timetable and classes</div>
               </Slip>
             </motion.div>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
             transition={{ delay: 1.9, duration: 0.8 }}
             className="absolute -top-12 right-2 hidden xl:block"

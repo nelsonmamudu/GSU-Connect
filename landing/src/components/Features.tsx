@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { BadgeCheck, Download, EyeOff, Lock, Sparkles } from 'lucide-react';
-import campusPapers from '../assets/campus-papers.jpg';
 import { EASE, HandNote, Reveal, SampleTag, SectionTitle, Tilt3D, cx } from './ui';
 
 /** One entry on the timeline: a time, a plain title, a sentence or two, and something you can poke. */
@@ -20,7 +19,7 @@ function Moment({
 }) {
   return (
     <motion.article
-      initial={{ opacity: 0, y: 44 }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
       transition={{ duration: 0.9, ease: EASE }}
@@ -135,7 +134,7 @@ function TypingBubbles() {
       {msgs.map((m, i) => (
         <motion.div
           key={i}
-          initial={{ opacity: 0, y: 14, scale: 0.9 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: true }}
           transition={{ delay: 0.5 + i * 0.55, duration: 0.5, ease: EASE }}
@@ -153,7 +152,7 @@ function TypingBubbles() {
         </motion.div>
       ))}
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={false}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true }}
         transition={{ delay: 2.3 }}
@@ -251,7 +250,7 @@ export function Features() {
               ].map((n, i) => (
                 <motion.div
                   key={n.h}
-                  initial={{ opacity: 0, y: 50, rotate: 0 }}
+                  initial={false}
                   whileInView={{ opacity: 1, y: i * 58, rotate: n.r }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + i * 0.18, duration: 0.8, ease: EASE }}
@@ -304,12 +303,15 @@ export function Features() {
           demo={
             <div className="relative min-h-[300px] overflow-hidden rounded-[24px] bg-night text-white ring-1 ring-black/10 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]">
               <img
-                src={campusPapers}
+                src="/landing/papers.webp"
                 alt="A stack of past exam papers and a calculator on a library table"
-                width={1408}
-                height={768}
+                width={1200}
+                height={655}
+                srcSet="/landing/papers-600.webp 600w, /landing/papers.webp 1200w"
+                sizes="(min-width: 1024px) 50vw, 100vw"
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="lazy"
+                decoding="async"
               />
               <SampleTag n={3} label="Library" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
@@ -318,7 +320,7 @@ export function Features() {
                   {['PHY 102 · 2019/20 exam.pdf', 'MTH 301 handout.pdf', 'GST 111 notes.pdf'].map((f, i) => (
                     <motion.span
                       key={f}
-                      initial={{ opacity: 0, y: 14 }}
+                      initial={false}
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true }}
                       transition={{ delay: 0.4 + i * 0.12 }}
@@ -397,7 +399,7 @@ export function Features() {
               {['A', 'M', 'H', 'Z', 'I'].map((n, i) => (
                 <motion.div
                   key={n}
-                  initial={{ opacity: 0, scale: 0.4 }}
+                  initial={false}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.2 + i * 0.09, type: 'spring', stiffness: 260, damping: 16 }}
@@ -425,7 +427,7 @@ export function Features() {
               {[14, 24, 34, 46].map((h, i) => (
                 <motion.i
                   key={h}
-                  initial={{ scaleY: 0 }}
+                  initial={false}
                   whileInView={{ scaleY: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0.3 + i * 0.12, ease: EASE, duration: 0.6 }}

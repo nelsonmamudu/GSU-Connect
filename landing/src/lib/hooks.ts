@@ -152,6 +152,20 @@ export function isPhoneDevice(): boolean {
   return /Android|iPhone|iPod/i.test(navigator.userAgent);
 }
 
+/** Hydration-safe device signal: server and first client render both start false. */
+export function usePhoneDevice(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => setPhone(isPhoneDevice()), []);
+  return phone;
+}
+
+/** Hydration-safe in-app browser signal for install instructions. */
+export function useInAppBrowser(): boolean {
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isIosInAppBrowser()), []);
+  return inApp;
+}
+
 export function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

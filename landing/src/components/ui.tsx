@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS } from '../lib/config';
-import iconUrl from '../assets/icon.png';
+const iconUrl = '/landing/icon.png';
 
 export const EASE = [0.2, 0.9, 0.25, 1] as const;
 
@@ -12,19 +12,16 @@ export function cx(...c: Array<string | false | null | undefined>) {
 export function Reveal({
   children,
   delay = 0,
-  y = 28,
   className,
 }: {
   children: ReactNode;
   delay?: number;
-  y?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y }}
+      initial={false}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-70px' }}
       transition={{ duration: 0.8, delay, ease: EASE }}
@@ -46,7 +43,6 @@ export function Rise({
   className?: string;
   inView?: boolean;
 }) {
-  const reduce = useReducedMotion();
   const anim = inView
     ? { whileInView: { y: 0 }, viewport: { once: true, margin: '-60px' } }
     : { animate: { y: 0 } };
@@ -54,7 +50,7 @@ export function Rise({
     <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
       <motion.span
         className={cx('block', className)}
-        initial={reduce ? false : { y: '112%' }}
+        initial={false}
         {...anim}
         transition={{ duration: 1, delay, ease: EASE }}
       >
@@ -99,6 +95,7 @@ export function AppIcon({ size = 40, className }: { size?: number; className?: s
       width={size}
       height={size}
       draggable={false}
+      fetchPriority="high"
       className={cx('select-none', className)}
       style={{ width: size, height: size, borderRadius: size * 0.225 }}
     />
