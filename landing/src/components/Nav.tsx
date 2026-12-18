@@ -7,7 +7,6 @@ import { AppIcon, cx } from './ui';
 
 const LINKS = [
   { id: 'problem', label: 'Why' },
-  { id: 'showcase', label: 'The app' },
   { id: 'card', label: 'Connect card' },
   { id: 'features', label: 'A Tuesday' },
   { id: 'install', label: 'Install' },
@@ -97,10 +96,10 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
               window.scrollTo({ top: 0, behavior: 'smooth' });
               history.replaceState(null, '', location.pathname + location.search);
             }}
-            className="inline-flex min-h-[44px] items-center gap-2.5"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 max-[380px]:gap-1.5"
           >
             <AppIcon size={34} />
-            <span className="text-[17px] font-bold tracking-tight">
+            <span className="text-[17px] font-bold tracking-tight max-[380px]:text-[14px]">
               GSU<span className="text-brand">connect</span>
             </span>
           </a>
@@ -131,14 +130,14 @@ export function Nav({ platform, onGetIt }: { platform: Platform; onGetIt: (p: Pl
               <a
                 href={SITE.apkUrl}
                 download
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45] max-[380px]:gap-1 max-[380px]:px-2.5 max-[380px]:text-[12px]"
               >
                 <Download size={15} /> Get the app
               </a>
             ) : (
               <button
                 onClick={() => onGetIt(platform)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#096b45] max-[380px]:gap-1 max-[380px]:px-2.5 max-[380px]:text-[12px]"
               >
                 {platform === 'ios' ? <Apple size={15} /> : <Monitor size={15} />}
                 {platform === 'ios' ? 'Add to iPhone' : 'Get the app'}

@@ -110,8 +110,8 @@ function PulseScreen() {
   return (
     <>
       <Header />
-      <div className="no-scrollbar flex gap-3 overflow-hidden px-4 pb-2 pt-1">
-        {['You', 'Amina', 'Musa', 'Hauwa', 'Zainab'].map((n, i) => (
+      <div className="no-scrollbar flex items-start justify-between gap-1.5 overflow-hidden px-4 pb-2 pt-1">
+        {['You', 'Amina', 'Musa'].map((n, i) => (
           <div key={n} className="flex flex-col items-center gap-1">
             <div
               className="rounded-full p-[2.5px]"
@@ -133,6 +133,10 @@ function PulseScreen() {
             <span className="text-[8.5px] font-medium text-ink-3">{n}</span>
           </div>
         ))}
+        <div className="flex shrink-0 flex-col items-center gap-1 pt-[2.5px]">
+          <div className="grid h-[43px] w-[43px] place-items-center rounded-full bg-brand/10 text-[11px] font-bold text-brand ring-1 ring-brand/15">+3</div>
+          <span className="text-[8.5px] font-medium text-ink-3">more</span>
+        </div>
       </div>
 
       <div className="space-y-2.5 px-3 pt-1">
@@ -167,7 +171,7 @@ function PulseScreen() {
               <div className="text-[8.5px] text-ink-3">300 level · 28m</div>
             </div>
           </div>
-          <p className="mt-2 text-[11px] leading-snug">
+          <p className="mt-2 break-words text-[11px] leading-snug">
             Anyone with the BCH 301 past questions? Will trade you my organic chem notes.
           </p>
           <div className="mt-2 flex gap-4 border-t border-black/[0.06] pt-2 text-[9.5px] font-semibold text-ink-3">

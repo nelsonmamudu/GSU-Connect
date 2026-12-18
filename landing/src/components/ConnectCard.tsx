@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { BadgeCheck, RotateCw, Share2, ShieldCheck, Sparkles } from 'lucide-react';
+import { useMediaQuery } from '../lib/hooks';
 import { AppIcon, Eyebrow, HandNote, Reveal, btnGold, btnGhostDark } from './ui';
 
 /** Deterministic, symmetric "member mark" so the same member always gets the same pattern. */
@@ -30,7 +31,13 @@ function MemberMark({ seed }: { seed: string }) {
 
 export function ConnectCardSection() {
   const reduce = useReducedMotion();
+  const hoverPointer = useMediaQuery('(hover: hover) and (pointer: fine)');
   const [flipped, setFlipped] = useState(false);
+  const [hasFlipped, setHasFlipped] = useState(false);
+  const toggleFlip = () => setFlipped((current) => {
+    setHasFlipped(true);
+    return !current;
+  });
 
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -45,7 +52,7 @@ export function ConnectCardSection() {
   const foil = useMotionTemplate`linear-gradient(115deg, transparent 30%, rgba(246,185,26,0.32) 45%, rgba(75,224,160,0.22) 52%, transparent 68%) ${foilPos}% 0 / 260% 100%`;
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduce) return;
+    if (reduce || !hoverPointer || e.pointerType !== 'mouse') return;
     const r = e.currentTarget.getBoundingClientRect();
     mx.set((e.clientX - r.left) / r.width - 0.5);
     my.set((e.clientY - r.top) / r.height - 0.5);
@@ -104,7 +111,7 @@ export function ConnectCardSection() {
           </Reveal>
           <Reveal delay={0.24}>
             <div className="mt-8 flex justify-center lg:justify-start">
-              <button onClick={() => setFlipped((f) => !f)} className={flipped ? btnGhostDark : btnGold}>
+              <button onClick={toggleFlip} aria-pressed={flipped} className={flipped ? btnGhostDark : btnGold}>
                 <RotateCw size={18} className={flipped ? '' : 'transition-transform duration-500 group-hover:rotate-180'} />
                 Flip the card
               </button>
@@ -114,46 +121,51 @@ export function ConnectCardSection() {
 
         {/* the card */}
         <Reveal y={50} className="flex flex-col items-center">
-          <div style={{ perspective: 1600 }} className="w-[min(88vw,440px)] animate-float-slow">
+          <div style={{ perspective: 1400 }} className="w-[min(88vw,440px)]">
             <motion.div
               onPointerMove={onMove}
               onPointerLeave={onLeave}
-              onClick={() => setFlipped((f) => !f)}
+              onClick={toggleFlip}
               role="button"
               tabIndex={0}
-              aria-label="Connect card. Press to flip."
-              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setFlipped((f) => !f))}
-              style={reduce ? undefined : { rotateX: tiltX, rotateY: tiltY, transformStyle: 'preserve-3d' }}
+              aria-pressed={flipped}
+              aria-label={flipped ? 'Connect card back. Press to flip to the front.' : 'Connect card front. Press to flip to the back.'}
+              onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggleFlip())}
+              style={hoverPointer && !reduce ? { rotateX: tiltX, rotateY: tiltY, transformStyle: 'preserve-3d' } : { transformStyle: 'preserve-3d' }}
               className="relative aspect-[1.586] w-full cursor-pointer select-none touch-manipulation"
             >
               {/* two cards underneath, pushed back in depth */}
               <div
                 aria-hidden
                 className="absolute inset-0 rounded-[26px] bg-[#0f5a3f] ring-1 ring-white/15"
-                style={{ transform: 'translateZ(-60px) translate(26px, 24px) rotate(5deg)' }}
+                style={{ transform: hoverPointer ? 'translateZ(-60px) translate(22px, 20px) rotate(4deg)' : 'translateZ(-40px)' }}
               />
               <div
                 aria-hidden
                 className="absolute inset-0 rounded-[26px] bg-[#16805a] ring-1 ring-white/20"
-                style={{ transform: 'translateZ(-30px) translate(-16px, 14px) rotate(-3deg)' }}
+                style={{ transform: hoverPointer ? 'translateZ(-25px) translate(-12px, 10px) rotate(-2deg)' : 'translateZ(-20px)' }}
               />
 
               <motion.div
                 className="preserve-3d absolute inset-0"
                 animate={{ rotateY: flipped ? 180 : 0 }}
-                transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 70, damping: 15, mass: 0.9 }}
+                transition={reduce ? { duration: 0 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 style={{ transformStyle: 'preserve-3d' }}
               >
                 {/* FRONT */}
                 <div
                   className={`${face} bg-gradient-to-br from-[#0e5a3d] via-brand to-[#0b3d2e] p-6 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/25 sm:p-7`}
-                  style={reduce && flipped ? { visibility: 'hidden' } : undefined}
+                  style={{ visibility: flipped ? 'hidden' : 'visible' }}
                 >
                   <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full border-[18px] border-gold/90" />
                   <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/20" />
                   <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_0%_100%,rgba(255,255,255,0.14),transparent_60%)]" />
-                  <motion.div className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ background: glare }} />
-                  <motion.div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: foil }} />
+                  {hoverPointer && (
+                    <>
+                      <motion.div className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ background: glare }} />
+                      <motion.div className="pointer-events-none absolute inset-0 mix-blend-soft-light" style={{ background: foil }} />
+                    </>
+                  )}
 
                   <div className="relative flex h-full flex-col justify-between">
                     <div className="flex items-center gap-2.5">
@@ -182,19 +194,19 @@ export function ConnectCardSection() {
                 {/* BACK */}
                 <div
                   className={`${face} bg-white p-5 text-ink shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-black/10 sm:p-6`}
-                  style={{ transform: 'rotateY(180deg)', ...(reduce && !flipped ? { visibility: 'hidden' } : {}) }}
+                  style={{ transform: 'rotateY(180deg)', visibility: flipped ? 'visible' : 'hidden' }}
                 >
                   <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand via-brand-2 to-gold" />
-                  <div className="flex h-full items-center gap-5">
-                    <div className="aspect-square h-[62%] shrink-0 rounded-2xl bg-brand-soft p-3 ring-1 ring-brand/15 sm:h-[68%]">
+                  <div className="flex h-full min-w-0 items-center gap-3 sm:gap-5">
+                    <div className="aspect-square w-[30%] max-w-[112px] shrink-0 rounded-2xl bg-brand-soft p-2.5 ring-1 ring-brand/15 sm:p-3">
                       <MemberMark seed="amina-yusuf-7F3A92K1" />
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-serif text-[clamp(1.4rem,5vw,2rem)] font-medium italic leading-tight">Share to connect.</p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-brand">
-                        <BadgeCheck size={14} /> Verified member
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-serif text-[clamp(1rem,4.4vw,2rem)] font-medium italic leading-tight">Share to connect.</p>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[clamp(0.68rem,2.8vw,0.82rem)] font-semibold leading-tight text-brand">
+                        <BadgeCheck size={14} className="shrink-0" /> Verified member
                       </p>
-                      <p className="mt-3 text-[10.5px] leading-snug text-ink-3">
+                      <p className="mt-2 break-words text-[clamp(0.58rem,2.35vw,0.68rem)] leading-snug text-ink-3 sm:mt-3">
                         Not an official GSU ID. Independent, student-built community.
                       </p>
                     </div>
@@ -204,12 +216,15 @@ export function ConnectCardSection() {
             </motion.div>
           </div>
 
-          <div className="mt-12 flex flex-col items-center gap-2">
-            <HandNote tone="light" arrow="up-right" rotate={-3}>
-              go on, flip it
-            </HandNote>
-            <div className="flex items-center gap-2 text-[13.5px] text-white/55">
-              <Sparkles size={15} className="text-gold" /> Tap the card, or move your cursor over it
+          <div className="mt-8 flex flex-col items-center gap-2 sm:mt-12">
+            {!hasFlipped && (
+              <HandNote tone="light" arrow="up-right" rotate={-3}>
+                go on, flip it
+              </HandNote>
+            )}
+            <div className="flex items-center gap-2 text-center text-[13.5px] text-white/55">
+              <Sparkles size={15} className="shrink-0 text-gold" />
+              {hoverPointer ? 'Move your cursor over it to tilt, or click to flip.' : flipped ? 'Tap to flip back' : 'Tap the card to flip'}
             </div>
           </div>
         </Reveal>

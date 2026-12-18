@@ -284,6 +284,10 @@ const FAQS: Array<{ q: string; a: ReactNode }> = [
     a: 'When you open the app it checks for a newer release and shows an update banner. Android always asks you to confirm the install, so nothing updates silently.',
   },
   {
+    q: 'Can I use it on a computer?',
+    a: 'Yes. Open the web app in your browser, and you can install it from Chrome or Edge like an app.',
+  },
+  {
     q: 'I have an iPhone. Can I still use it?',
     a: 'Yes. Open gsuconnect.com in Safari (or Chrome or Edge), tap Share, choose Add to Home Screen and leave “Open as Web App” on. It then opens full-screen like any other app.',
   },
@@ -560,7 +564,7 @@ export function StickyCTA({ platform, apk, onGetIt }: { platform: Platform; apk:
   }, []);
 
   useEffect(() => {
-    const targets = ['showcase', 'install', 'join'].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const targets = ['install', 'join'].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     const seen = new Set<string>();
     const io = new IntersectionObserver(
       (entries) => {
