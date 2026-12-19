@@ -47,8 +47,8 @@ export interface SignUpInput {
 export const CONSENT_REQUIRED_MESSAGE =
   'Please confirm you are 18 or older and accept the Terms of Use and Privacy Policy.';
 
-/** Used only if app_settings.policy_version could not be fetched. */
-export const SIGNUP_POLICY_FALLBACK_VERSION = '2026-11-22';
+/** Empty until the server supplies the policy currently being accepted. */
+export const SIGNUP_POLICY_FALLBACK_VERSION = '';
 
 /**
  * Maps an auth-server sign-up failure to app copy. Duplicate phone or recovery
@@ -350,8 +350,8 @@ export async function signUpUser(input: SignUpInput): Promise<AppUser> {
   if (input.ageConfirmed !== true || input.termsAccepted !== true) {
     throw new Error(CONSENT_REQUIRED_MESSAGE);
   }
-  const policyVersion =
-    (input.policyVersion || '').trim() || SIGNUP_POLICY_FALLBACK_VERSION;
+  const policyVersion = (input.policyVersion || '').trim();
+  if (!policyVersion) throw new Error('Unable to load the current policy. Please refresh and try again.');
   if (
     cleanRecoveryEmail.length < 5 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanRecoveryEmail)

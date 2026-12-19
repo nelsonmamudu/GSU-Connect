@@ -5,13 +5,14 @@ import {replayChain} from '../supabase/tests/chain/run-chain.mjs';
 test('notice expiry privileges and active account search', async () => {
  const {db}=await replayChain(); const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  try {
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
   await db.exec(`alter table public.profiles add column if not exists faculty text;
     insert into auth.users(id,email,raw_user_meta_data) values
-    ('${id(901)}','n901@example.invalid','{"full_name":"Synthetic Actor","recovery_email":"n901@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-    ('${id(902)}','n902@example.invalid','{"full_name":"Synthetic Live","recovery_email":"n902@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-    ('${id(903)}','n903@example.invalid','{"full_name":"Synthetic NoSession","recovery_email":"n903@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-    ('${id(904)}','n904@example.invalid','{"full_name":"Synthetic Expired","recovery_email":"n904@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-    ('${id(905)}','n905@example.invalid','{"full_name":"Synthetic OldSession","recovery_email":"n905@example.invalid","age_confirmed":true,"terms_accepted":true}');
+    ('${id(901)}','n901@example.invalid','{"full_name":"Synthetic Actor","recovery_email":"n901@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+    ('${id(902)}','n902@example.invalid','{"full_name":"Synthetic Live","recovery_email":"n902@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+    ('${id(903)}','n903@example.invalid','{"full_name":"Synthetic NoSession","recovery_email":"n903@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+    ('${id(904)}','n904@example.invalid','{"full_name":"Synthetic Expired","recovery_email":"n904@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+    ('${id(905)}','n905@example.invalid','{"full_name":"Synthetic OldSession","recovery_email":"n905@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
     update public.profiles set status='approved' where id::text like '00000000-0000-4000-8000-00000000090%';
     update public.profiles set expires_at=now()-interval '1 day' where id='${id(904)}';
     insert into auth.sessions(id,user_id,not_after) values

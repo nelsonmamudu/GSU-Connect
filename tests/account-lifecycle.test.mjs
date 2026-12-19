@@ -6,12 +6,12 @@ test('account deletion covers owned anonymous content and queues owned media, pr
   const {db}=await replayChain();
   const u='00000000-0000-4000-8000-000000000111', other='00000000-0000-4000-8000-000000000112';
   try {
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
     // The captured chain baseline omits this column that exists on staging.
     await db.exec('alter table public.profiles add column if not exists faculty text');
     await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values
-      ('00000000-0000-4000-8000-00000000dead','deleted@gsuconnect.invalid','{"full_name":"Deleted account","recovery_email":"deleted@gsuconnect.invalid","age_confirmed":true,"terms_accepted":true}'),
-      ('${u}','synthetic-111@example.invalid','{"full_name":"Synthetic User","recovery_email":"synthetic-111@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-      ('${other}','synthetic-112@example.invalid','{"full_name":"Synthetic Other","recovery_email":"synthetic-112@example.invalid","age_confirmed":true,"terms_accepted":true}');
+      ('${u}','synthetic-111@example.invalid','{"full_name":"Synthetic User","recovery_email":"synthetic-111@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+      ('${other}','synthetic-112@example.invalid','{"full_name":"Synthetic Other","recovery_email":"synthetic-112@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
       update public.profiles set status='approved', expires_at=null where id in ('${u}','${other}');
       update public.profiles set role='class_rep' where id='${u}';
       select set_config('request.jwt.claims','{"sub":"${u}","role":"authenticated"}',false);
@@ -52,9 +52,10 @@ test('expired anonymisation clears requested fields and leaves active profiles u
   const {db}=await replayChain();
   const u='00000000-0000-4000-8000-000000000211', other='00000000-0000-4000-8000-000000000212';
   try {
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
     await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values
-    ('${u}','synthetic-211@example.invalid','{"full_name":"Synthetic Expired","recovery_email":"synthetic-211@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-    ('${other}','synthetic-212@example.invalid','{"full_name":"Synthetic Active","recovery_email":"synthetic-212@example.invalid","age_confirmed":true,"terms_accepted":true}');
+    ('${u}','synthetic-211@example.invalid','{"full_name":"Synthetic Expired","recovery_email":"synthetic-211@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+    ('${other}','synthetic-212@example.invalid','{"full_name":"Synthetic Active","recovery_email":"synthetic-212@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
     insert into storage.objects(bucket_id,name,owner_id) values ('id-cards','${u}/proof.jpg','${u}');
     update public.profiles set expires_at=now()-interval '100 days',matric_no='synthetic-matric',staff_id='synthetic-staff',photo_url='https://media.gsuconnect.com/avatars/${u}/avatar.jpg',avatar_id='synthetic',id_card_path='${u}/proof.jpg',study_courses=array['SYN101'],study_bio='synthetic',department='synthetic',level='100',grad_year=2020 where id='${u}';`);
     assert.equal((await db.query('select public.anonymize_expired_accounts() as n')).rows[0].n,1);

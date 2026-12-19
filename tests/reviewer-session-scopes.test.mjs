@@ -7,10 +7,11 @@ test('review sessions, cohort boundary, invites and grant scope fail closed', as
  const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
  const actor=async n=>db.exec(`select set_config('request.jwt.claims','{"sub":"${id(n)}","role":"authenticated","session_id":"${id(n+100)}"}',false)`);
  try {
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
   // Replay baseline has an older role constraint; staging supports dept_admin.
   await db.exec("alter table public.profiles add column if not exists faculty text; alter table public.profiles drop constraint profiles_role_check; alter table public.profiles add constraint profiles_role_check check (role in ('student','staff','lecturer','class_rep','dept_helper','admin','dept_admin'))");
   for (const [n,role,status,dept,level] of [[501,'class_rep','approved','CS','200'],[502,'student','pending','CS','200'],[503,'student','pending','CS','300'],[504,'student','pending','Arts','200'],[505,'dept_admin','approved','CS','200'],[506,'student','approved','Arts','200'],[507,'student','approved','CS','200']]) {
-   await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${id(n)}','synthetic-${n}@example.invalid','{"full_name":"Synthetic ${n}","recovery_email":"synthetic-${n}@example.invalid","age_confirmed":true,"terms_accepted":true}');
+   await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${id(n)}','synthetic-${n}@example.invalid','{"full_name":"Synthetic ${n}","recovery_email":"synthetic-${n}@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
     update public.profiles set role='${role}',status='${status}',department='${dept}',level='${level}',matric_no='SYN-${n}' where id='${id(n)}';
     insert into auth.sessions(id,user_id) values ('${id(n+100)}','${id(n)}');`);
   }

@@ -238,3 +238,161 @@ create function extensions.crypt(pw text, salt text) returns text
   language sql immutable as $$ select 'x' || md5(salt || pw) $$;
 create function extensions.gen_salt(algo text) returns text
   language sql immutable as $$ select 'salt' $$;
+
+create schema if not exists phase1_private;
+-- Production baseline rate-limit tables (private-schema objects omitted from the
+-- public snapshot). Helpers are restored below from their historical migration.
+create table if not exists phase1_private.rate_limit_config(bucket text primary key,max_hits integer not null,window_seconds integer not null);
+create table if not exists phase1_private.rate_limits(bucket text not null,key text not null,window_start timestamptz not null default now(),hits integer not null default 1,primary key(bucket,key));
+create table if not exists phase1_private.rate_limit_secret(id boolean primary key default true,salt text not null);
+insert into phase1_private.rate_limit_secret(id,salt) values(true,'synthetic-chain-test-salt') on conflict do nothing;
+
+create or replace function phase1_private.rate_limit_bump(
+  p_bucket text,
+  p_key    text,
+  p_window integer
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_hits integer;
+  v_now  timestamptz := now();
+begin
+  insert into phase1_private.rate_limits as rl (bucket, key, window_start, hits)
+  values (p_bucket, p_key, v_now, 1)
+  -- Constraint name, not a column list: a column list would be ambiguous with
+  -- the `bucket` column inside plpgsql.
+  on conflict on constraint rate_limits_pkey do update
+    set hits = case
+                 when rl.window_start + make_interval(secs => p_window) <= v_now then 1
+                 else rl.hits + 1
+               end,
+        window_start = case
+                         when rl.window_start + make_interval(secs => p_window) <= v_now then v_now
+                         else rl.window_start
+                       end
+  returning rl.hits into v_hits;
+
+  return v_hits;
+end;
+$fn$;
+
+revoke all on function phase1_private.rate_limit_bump(text, text, integer)
+  from public, anon, authenticated;
+
+-- Replaces the one-argument version from 20261125. The trigger function
+-- phase1_private.support_requests_rate_limit() keeps calling it with one
+-- argument, which now resolves to the NULL subject default.
+drop function if exists phase1_private.hit_rate_limit(text);
+
+
+create or replace function phase1_private.hit_rate_limit(
+  p_bucket  text,
+  p_subject text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_max          integer;
+  v_window       integer;
+  v_ceil_bucket  text := p_bucket || '_ip';
+  v_ceil_max     integer;
+  v_ceil_window  integer;
+  v_subject      text := nullif(lower(btrim(coalesce(p_subject, ''))), '');
+  v_ip           text;
+  v_fwd          text;
+  v_parts        text[];
+  v_salt         text;
+  v_key          text;
+  v_hits         integer;
+begin
+  select c.max_hits, c.window_seconds
+    into v_max, v_window
+  from phase1_private.rate_limit_config c
+  where c.bucket = p_bucket;
+
+  -- Unknown bucket: fail open rather than silently blocking a caller.
+  if v_max is null then
+    return;
+  end if;
+
+  select c.max_hits, c.window_seconds
+    into v_ceil_max, v_ceil_window
+  from phase1_private.rate_limit_config c
+  where c.bucket = v_ceil_bucket;
+
+  if v_ceil_max is null then
+    v_ceil_bucket := null;
+  end if;
+
+  begin
+    v_ip := btrim(coalesce(
+      (current_setting('request.headers', true))::jsonb ->> 'cf-connecting-ip',
+      ''));
+  exception when others then
+    v_ip := '';
+  end;
+
+  if v_ip = '' then
+    begin
+      v_fwd := coalesce(
+        (current_setting('request.headers', true))::jsonb ->> 'x-forwarded-for',
+        '');
+    exception when others then
+      v_fwd := '';
+    end;
+
+    if v_fwd <> '' then
+      v_parts := string_to_array(v_fwd, ',');
+      v_ip := btrim(v_parts[array_length(v_parts, 1)]);
+    end if;
+  end if;
+
+  if v_ip = '' then
+    v_ip := 'unknown';
+  end if;
+
+  select s.salt into v_salt from phase1_private.rate_limit_secret s where s.id;
+
+  -- (a) the pair: this IP and this identifier, both hashed into one key.
+  if v_subject is null then
+    -- Single per-IP bucket (support_requests_insert).
+    v_key := encode(sha256(convert_to(coalesce(v_salt, '') || '|' || v_ip, 'UTF8')), 'hex');
+  else
+    v_key := encode(sha256(convert_to(
+      coalesce(v_salt, '') || '|' || v_ip || '|' || v_subject, 'UTF8')), 'hex');
+  end if;
+
+  v_hits := phase1_private.rate_limit_bump(p_bucket, v_key, v_window);
+
+  if v_hits > v_max then
+    raise exception 'RATE_LIMITED' using errcode = 'P0001';
+  end if;
+
+  -- (b) the per-IP ceiling, when this bucket has one configured.
+  if v_ceil_bucket is not null then
+    v_key := encode(sha256(convert_to(coalesce(v_salt, '') || '|' || v_ip, 'UTF8')), 'hex');
+    v_hits := phase1_private.rate_limit_bump(v_ceil_bucket, v_key, v_ceil_window);
+
+    if v_hits > v_ceil_max then
+      raise exception 'RATE_LIMITED' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- Opportunistic retention: drop counters older than a day a small
+  -- percentage of the time, so no separate cron job is needed.
+  if random() < 0.01 then
+    delete from phase1_private.rate_limits rlx
+     where rlx.window_start < now() - interval '1 day';
+  end if;
+end;
+$fn$;
+-- Signup-consent table exists in production but was absent from the older
+-- captured public-schema baseline.
+create table if not exists phase1_private.signup_consent(user_id uuid primary key, age_confirmed_at timestamptz, terms_accepted_at timestamptz, policy_version text);

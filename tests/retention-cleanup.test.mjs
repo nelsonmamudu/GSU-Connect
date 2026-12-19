@@ -6,7 +6,8 @@ test('retention preserves recent, open and unresolved-age records and queues kno
  const {db}=await replayChain();
  const u='00000000-0000-4000-8000-000000000341',cdn='https://media.gsuconnect.com/';
  try {
-  await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${u}','retention-341@example.invalid','{"full_name":"Synthetic Retention","recovery_email":"retention-341@example.invalid","age_confirmed":true,"terms_accepted":true}');
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
+  await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${u}','retention-341@example.invalid','{"full_name":"Synthetic Retention","recovery_email":"retention-341@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
    insert into public.client_errors(kind,message,created_at) values ('error','old',now()-interval '91 days'),('error','new',now()-interval '89 days');
    insert into public.funnel_events(event,user_id,session_id,created_at) values ('old','${u}','s',now()-interval '181 days'),('new','${u}','s',now()-interval '179 days');
    insert into public.notifications(id,user_id,kind,title,created_at) values ('00000000-0000-4000-8000-000000000342','${u}','system','old',now()-interval '91 days'),('00000000-0000-4000-8000-000000000343','${u}','system','new',now()-interval '89 days');

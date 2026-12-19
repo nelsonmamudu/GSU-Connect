@@ -7,11 +7,12 @@ test('owner feature lifecycles and protected fields', async () => {
  const a=id(701),b=id(702),c=id(703),session=id(801);
  const claim=async (u,s)=>db.exec(`select set_config('request.jwt.claims','{"sub":"${u}","role":"authenticated","session_id":"${s}"}',false)`);
  try {
+  await db.exec("insert into public.app_settings(key,value) values ('policy_version','2026-12-01') on conflict(key) do update set value=excluded.value");
   await db.exec(`alter table public.profiles add column if not exists faculty text;
    insert into auth.users(id,email,raw_user_meta_data) values
-   ('${a}','feature-a@example.invalid','{"full_name":"Synthetic A","recovery_email":"feature-a@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-   ('${b}','feature-b@example.invalid','{"full_name":"Synthetic B","recovery_email":"feature-b@example.invalid","age_confirmed":true,"terms_accepted":true}'),
-   ('${c}','feature-c@example.invalid','{"full_name":"Synthetic C","recovery_email":"feature-c@example.invalid","age_confirmed":true,"terms_accepted":true}');
+   ('${a}','feature-a@example.invalid','{"full_name":"Synthetic A","recovery_email":"feature-a@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+   ('${b}','feature-b@example.invalid','{"full_name":"Synthetic B","recovery_email":"feature-b@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}'),
+   ('${c}','feature-c@example.invalid','{"full_name":"Synthetic C","recovery_email":"feature-c@example.invalid","age_confirmed":true,"terms_accepted":true,"policy_version":"2026-12-01"}');
    update public.profiles set status='approved',role='class_rep',department='CS',level='200' where id='${a}';
    update public.profiles set status='approved',department='CS',level='200' where id in ('${b}','${c}');
    insert into auth.sessions(id,user_id) values ('${session}','${a}'),('${id(802)}','${b}'),('${id(803)}','${c}');
