@@ -3935,22 +3935,14 @@ export async function createAcademicResource(
     authorRole: appRoleToDbRole(author.dbRole || author.role),
   });
 
-  const scopeTier: ScopeTier = input.scopeTier || 'department';
   const { data, error } = await supabase.from('resources').insert({
-    id: crypto.randomUUID(),
     title: encodedTitle,
     department,
     level: input.level,
     course_code: courseCode,
-    downloads: 0,
     file_url: publicUrl,
     file_type: mimeType,
     uploaded_by: author.uid,
-    created_at: new Date().toISOString(),
-    scope_tier: scopeTier,
-    target_faculty: faculty,
-    target_department: department,
-    target_level: input.level === 'General' ? null : input.level,
   }).select('approval_status').single();
   if (error) throw new Error(error.message);
   emitTableSync('resources');
@@ -4150,15 +4142,12 @@ export async function createCalendarEvent(
   });
 
   const { error } = await supabase.from('events').insert({
-    id: crypto.randomUUID(),
-    created_by: author.uid,
     title,
     description: encodedDesc,
     department,
     venue,
     start_time: startIso,
     end_time: endIso,
-    created_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
   emitTableSync('events');
