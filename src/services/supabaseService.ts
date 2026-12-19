@@ -350,24 +350,6 @@ function extractPublicUrlObjectPath(
   }
 }
 
-/**
- * Best-effort storage cleanup after a row delete. Never throws: an orphaned
- * object is preferable to a failed delete of the owning row. Storage RLS
- * still applies (e.g. only the owner may remove chat-media objects).
- */
-async function removeStorageObjectBestEffort(
-  bucket: 'avatars' | 'chat-media' | 'chat-files' | 'resources',
-  objectPath: string | null
-): Promise<void> {
-  if (!objectPath) return;
-  try {
-    const { error } = await supabase.storage.from(bucket).remove([objectPath]);
-    if (error) console.warn(`Storage cleanup warning (${bucket}/${objectPath}):`, error.message);
-  } catch (err) {
-    console.warn('Storage cleanup warning:', err);
-  }
-}
-
 async function signPrivateObject(
   bucket: 'chat-files' | 'id-cards' | 'notice-attachments', storagePath: string
 ): Promise<string> {
@@ -3967,18 +3949,8 @@ export async function incrementResourceDownload(resourceId: string): Promise<voi
 
 export async function deleteAcademicResource(resourceId: string): Promise<void> {
   if (!resourceId) return;
-  const { data: existing } = await supabase
-    .from('resources')
-    .select('file_url')
-    .eq('id', resourceId)
-    .maybeSingle();
-  const objectPath = extractPublicUrlObjectPath(
-    (existing as { file_url?: string | null } | null)?.file_url,
-    'resources'
-  );
   const { error } = await supabase.from('resources').delete().eq('id', resourceId);
   if (error) throw new Error(error.message);
-  await removeStorageObjectBestEffort('resources', objectPath);
   emitTableSync('resources');
 }
 
@@ -4085,23 +4057,8 @@ export async function updateMarketplaceListing(
 
 export async function deleteMarketplaceListing(listingId: string): Promise<void> {
   if (!listingId) return;
-  const { data: existing } = await supabase
-    .from('marketplace_listings')
-    .select('images')
-    .eq('id', listingId)
-    .maybeSingle();
-  const images = Array.isArray((existing as { images?: unknown } | null)?.images)
-    ? ((existing as { images: unknown[] }).images as unknown[])
-    : [];
   const { error } = await supabase.from('marketplace_listings').delete().eq('id', listingId);
   if (error) throw new Error(error.message);
-  for (const image of images) {
-    if (typeof image !== 'string') continue;
-    await removeStorageObjectBestEffort(
-      'chat-media',
-      extractPublicUrlObjectPath(image, 'chat-media')
-    );
-  }
   emitTableSync('marketplace_listings');
 }
 
@@ -4348,24 +4305,8 @@ export async function markCampusStatusViewed(
 
 export async function deleteCampusStatus(statusId: string): Promise<void> {
   if (!statusId) return;
-  const { data: existing } = await supabase
-    .from('statuses')
-    .select('media_url')
-    .eq('id', statusId)
-    .maybeSingle();
-  // The bytes live in chat-media for rows written with the flag off and in
-  // chat-files for rows written with it on. Resolve both so a delete always
-  // takes the object with it, and never leaves a public copy behind.
-  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
-  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
-  const privatePath =
-    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
-      ? storedMedia
-      : null;
   const { error } = await supabase.from('statuses').delete().eq('id', statusId);
   if (error) throw new Error(error.message);
-  await removeStorageObjectBestEffort('chat-media', publicPath);
-  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('statuses');
 }
 
@@ -5068,6 +5009,14 @@ export async function createMoment(input: {
   if (error) throw new Error(error.message);
 }
 
+export async function deleteMoment(momentId: string): Promise<void> {
+  if (!momentId) throw new Error('Moment not found.');
+  const { data, error } = await supabase.from('moments').delete().eq('id', momentId).select('id');
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) throw new Error('Moment not deleted or not permitted.');
+  emitTableSync('moments');
+}
+
 /** Single post read for the pushed Post screen when opened from a shared ?post= link. */
 export async function fetchConfessionById(confessionId: string): Promise<CampusConfession | null> {
   if (!confessionId) return null;
@@ -5178,20 +5127,6 @@ export async function toggleConfessionUpvote(
 
 export async function deleteConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
-  // Read the media path first: once the row is gone there is nothing left to
-  // say which object belonged to it, and a private object left behind is
-  // exactly the retention gap the private bucket exists to close.
-  const { data: existing } = await supabase
-    .from('confessions')
-    .select('media_url')
-    .eq('id', confessionId)
-    .maybeSingle();
-  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
-  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
-  const privatePath =
-    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
-      ? storedMedia
-      : null;
   // Supabase deliberately returns no error when RLS filters a DELETE down to
   // zero rows. Request the deleted id so the client can distinguish success
   // from "not yours / already gone" instead of silently removing it locally.
@@ -5204,8 +5139,6 @@ export async function deleteConfession(confessionId: string): Promise<void> {
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
-  await removeStorageObjectBestEffort('chat-media', publicPath);
-  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('confessions');
 }
 
