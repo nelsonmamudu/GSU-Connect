@@ -30,7 +30,7 @@ const SETTINGS_PAGE_TITLES: Record<SettingsSubpage, string> = {
   about: 'About',
 };
 
-const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12';
+const VIEW_PADDING = 'mx-auto w-full max-w-[720px] px-4 pb-44 pt-1 min-[1000px]:pb-12';
 /**
  * The page/tab step of the one motion ladder in src/index.css. Read once per
  * transition so the pushed page, the layer underneath and the pop all move on
@@ -585,7 +585,10 @@ export function PushedShellLayer({
   return (
     <main
       aria-label="Detail screen"
-      className={`relative flex w-full flex-1 flex-col bg-transparent ${
+      // `gx-dock-clear` gives pushed screens (Me, Settings, Post …) the same
+      // dock clearance the stage main carries, so their last row scrolls
+      // clear of the floating tab bar instead of under it.
+      className={`gx-dock-clear relative flex w-full flex-1 flex-col bg-transparent ${
         nestedUnder ? 'min-h-[100dvh]' : ''
       }`}
       data-push-motion={motion.kind}
@@ -762,7 +765,7 @@ function PushedHeader({
         backLabel={`Back to ${noticeReturnTab === 'notifications' ? 'Notifications' : noticeReturnTab === 'search' ? 'Search' : noticeReturnTab === 'pulse' ? 'Pulse' : noticeReturnTab === 'settings' ? 'Settings' : 'Campus'}`}
         actions={<div className="glass ds-header-capsule">
           <button type="button" aria-label="Search notices" onClick={() => { haptic('light'); window.dispatchEvent(new Event('gsu:notice-search')); }} className="grid h-11 w-11 place-items-center rounded-full">
-            <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+            <Search className="h-[21px] w-[21px]" strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>}
       />

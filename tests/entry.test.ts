@@ -109,10 +109,13 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const returnTypeFix = readFileSync(new URL('../supabase/migrations/20261215_password_reset_account_return_types.sql', import.meta.url), 'utf8');
   const resetFallback = readFileSync(new URL('../supabase/migrations/20261247_password_reset_unverified_fallback.sql', import.meta.url), 'utf8');
 
+  // Zip copy pass (see tests/auth-welcome-layout.test.mjs): the identifier
+  // guidance now lives in the login/forgot subtitles and placeholders, and the
+  // recovery screen promises a link only conditionally.
   for (const copy of [
     'Welcome back. Use your matric number or email.',
     'Matric number or email',
-    'GSU/20/ENV/0142',
+    "ph: 'GSU/20/ENV/0142'",
     'Enter your matric number or email.',
     'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
     'If an account matches, we’ve sent a reset link to',
@@ -184,6 +187,13 @@ test('signup returns duplicate IDs to Details and offers proof or skip', () => {
   assert.match(screen, /Skip for now/);
   assert.match(screen, /onClick=\{\(\) => void submitSignup\(true\)\}/);
   assert.match(screen, /const file = skipProof \? null : idCardFile/);
+  // Completion is shown on the status gate, not the signup screen.
+  const gate = readFileSync(new URL('../src/components/StatusGateScreen.tsx', import.meta.url), 'utf8');
+  assert.match(gate, /Account created/);
+  assert.match(gate, /ID card added as proof/);
+  assert.match(gate, /Proof not uploaded yet/);
+  assert.match(gate, /Still pending — proof received\./);
+  assert.match(gate, /Not submitted — complete your proof to finish verification\./);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
   assert.match(screen, /clearSignupDraft\(\);[\s\S]*onSignupSessionState\?\.\('complete'\);[\s\S]*onSignupSessionState\?\.\('idle'\)/);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');

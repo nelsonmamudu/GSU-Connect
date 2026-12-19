@@ -10,7 +10,6 @@ import {
   Lock,
   Megaphone,
   PenLine,
-  QrCode,
   RotateCcw,
   Share2,
   Settings,
@@ -33,7 +32,7 @@ import { WEB_APP_ORIGIN } from '../lib/platform';
 import { haptic } from '../lib/haptics';
 import { RoleBadge } from './RoleBadge';
 import { useIsCurrentUserFounder } from '../hooks/useFounder';
-import { GlassSheet } from './ui/Glass';
+import { GlassSheet, usePrefersReducedMotion } from './ui/Glass';
 import { SectionTitle } from './ui/SectionTitle';
 import { IconTile, type IconTileTone } from './ui/IconTile';
 import { ListGroup, ListRow } from './ui/ListGroup';
@@ -56,6 +55,98 @@ const FAMILY_BADGE: Record<BadgeFamily, { icon: typeof BookOpen; tone: IconTileT
   consistency: { icon: Flame, tone: 'orange' },
   service: { icon: Megaphone, tone: 'purple' },
 };
+
+/** The gold disc tucked behind the member card's bottom-right corner. */
+const MEMBER_CARD_GOLD: React.CSSProperties = {
+  background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)',
+};
+
+/**
+ * Zip `memberCard` front: GSU Connect icon + title, white Verified pill
+ * (approved accounts), name, matric in mono, department · level, the
+ * bottom-left MEMBER cap and the shine sweep across the credential.
+ */
+function MemberCardFaceFront({ user }: { user: AppUser }) {
+  const identity = [user.department, formatCompactLevelLabel(user.level, user.is_alumni)]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div
+      className="relative h-full overflow-hidden rounded-[28px] p-5 text-left text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
+      style={{ background: 'linear-gradient(150deg, #0F6248, var(--brand-deep) 70%)' }}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-[96px] -right-[56px] h-[164px] w-[164px] rounded-full opacity-90"
+        style={MEMBER_CARD_GOLD}
+      />
+      {/* The zip's gloss pass: one light band sweeping the card face. */}
+      <span
+        aria-hidden="true"
+        className="gx-card-shine pointer-events-none absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+      />
+      <div className="relative z-[1] flex h-full flex-col">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <img
+              src="/icon.png"
+              alt=""
+              className="h-[22px] w-[22px] shrink-0 rounded-[6px] ring-1 ring-white/30"
+            />
+            <span className="truncate text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/90">
+              GSU Connect · Member
+            </span>
+          </span>
+          {user.status === 'approved' && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-[3px] text-[11px] font-bold text-[#0b6b4f]">
+              <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+              Verified
+            </span>
+          )}
+        </div>
+        <div className="mt-4 min-w-0 pr-[64px]">
+          <p className="truncate text-[21px] font-bold leading-tight tracking-[-0.01em]">
+            {user.fullName}
+          </p>
+          <p className="mt-1 truncate font-mono text-[14.5px] font-semibold tracking-[0.12em] text-white/90">
+            {user.idNumber}
+          </p>
+          {identity && <p className="mt-1 truncate text-[13px] text-white/90">{identity}</p>}
+        </div>
+        <div className="mt-auto pt-3">
+          <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/90">
+            MEMBER
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Zip `memberCard` back: "Share to connect" replaces the old QR claim —
+    there is no profile link or scanner in the product, so the real Share
+    card action (native share / clipboard) is how a connection happens. */
+function MemberCardFaceBack() {
+  return (
+    <div
+      className="relative h-full overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
+      style={{ background: 'linear-gradient(150deg, #0F6248, var(--brand-deep) 70%)' }}
+    >
+      <div className="relative z-[1] flex h-full flex-col items-center justify-center gap-2.5 px-4 text-center">
+        <p className="text-[24px] font-bold leading-tight">Share to connect</p>
+        <p className="max-w-[30ch] text-[13px] leading-snug text-white/85">
+          Send your GSU Connect card to a friend — the Share action does the rest.
+        </p>
+      </div>
+      <span
+        aria-hidden="true"
+        className="absolute bottom-3 left-0 right-0 z-[1] text-center text-[10px] font-semibold uppercase tracking-wider text-white/60"
+      >
+        GSU Connect · Member
+      </span>
+    </div>
+  );
+}
 
 interface ProfileViewProps {
   currentUser: AppUser;
@@ -112,6 +203,8 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [heroFlipped, setHeroFlipped] = useState(false);
+  const reduceMotion = usePrefersReducedMotion();
   const toast = useToast();
   const live = useRef(true);
   const shareLock = useRef(false);
@@ -240,43 +333,44 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
       </section>
 
       <section aria-label="Member card">
+        {/* Tapping the card flips it in place (zip memberCard); the sheet below
+            stays reachable from the "Open connect card" action. */}
         <button
           type="button"
-          onClick={openConnectCard}
-          aria-label="Open My connect card"
-          className="gx-press relative block w-full overflow-hidden rounded-[28px] p-5 text-left text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
-          style={{ background: 'linear-gradient(150deg, #0F6248, var(--brand-deep) 70%)' }}
+          onClick={() => {
+            haptic('light');
+            setHeroFlipped(f => !f);
+          }}
+          aria-label="Member card, tap to flip"
+          aria-pressed={heroFlipped}
+          className="gx-press relative block w-full rounded-[28px] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-focus [perspective:1000px]"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-[96px] -right-[56px] h-[164px] w-[164px] rounded-full opacity-90"
-            style={{ background: 'radial-gradient(circle at 35% 30%, #FFD766, var(--gold) 55%, #E0A000)' }}
-          />
-          <span className="relative z-[1] block">
-            <span className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-medium uppercase tracking-[0.1em] text-white/85">GSU Connect · Member</span>
-              <QrCode className="h-5 w-5 text-white/85" aria-hidden="true" />
-            </span>
-            <span className="mt-4 flex items-center gap-3 pr-[56px]">
-              <UserAvatar
-                name={currentUser.fullName}
-                photoURL={currentUser.photoURL}
-                avatarId={currentUser.avatarId}
-                size="chat"
-                className="!h-[52px] !w-[52px] shrink-0 ring-2 ring-white/25"
-                fallbackClassName="bg-white/15 text-white"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-[20px] font-bold leading-tight">{currentUser.fullName}</span>
-                <span className="mt-0.5 block break-words text-[13px] text-white/90">{[currentUser.department, levelLabel].filter(Boolean).join(' · ')}</span>
-              </span>
-            </span>
-            <span className="mt-4 block pr-[56px] font-mono text-[15px] tracking-[0.14em] text-white/90">{currentUser.idNumber}</span>
-          </span>
+          {reduceMotion ? (
+            heroFlipped ? (
+              <MemberCardFaceBack />
+            ) : (
+              <MemberCardFaceFront user={currentUser} />
+            )
+          ) : (
+            <div
+              className={`relative h-[216px] transition-transform duration-[var(--d-spring)] [transform-style:preserve-3d] [transition-timing-function:var(--spring)] ${
+                heroFlipped ? '[transform:rotateY(180deg)]' : ''
+              }`}
+            >
+              <div className="absolute inset-0 [backface-visibility:hidden]">
+                <MemberCardFaceFront user={currentUser} />
+              </div>
+              <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                <MemberCardFaceBack />
+              </div>
+            </div>
+          )}
         </button>
         <p className="mt-1.5 px-1 text-[12px] text-ink-3">Tap to flip &amp; share · not an official GSU ID.</p>
-        <div className="mt-1 flex justify-center">
-          <Button size="sm" variant="ghost" onClick={() => setShareOpen(true)}>
+        {/* Share is the main action: the card back promises "Share to
+            connect" and no profile link exists, so sharing leads. */}
+        <div className="mt-2 px-1">
+          <Button className="w-full" onClick={() => setShareOpen(true)}>
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share
           </Button>
@@ -287,7 +381,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         <button
           type="button"
           onClick={openConnectCard}
-          className="gx-press flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
+          className="gx-press flex h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink"
         >
           Open connect card
           <ChevronRight className="h-4 w-4" aria-hidden="true" />

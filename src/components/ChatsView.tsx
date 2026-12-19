@@ -3759,7 +3759,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 aria-label={chatBackLabel}
                 className="gx-press mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
               >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
                 {chatBackLabel}
               </button>
             </div>
@@ -3791,7 +3791,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                 className="gx-press relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full xl:hidden"
               >
                 <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
-                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+                  <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
                 </span>
               </button>
 
@@ -4921,7 +4921,7 @@ export const ChatsView: React.FC<ChatsViewProps> = ({
                                     )}
                                   </div>
                                   <p
-                                    className={`text-[12px] truncate mt-0.5 ${
+                                    className={`text-[12px] break-words mt-0.5 ${
                                       isMine
                                         ? 'text-on-brand/85'
                                         : 'text-ink-muted'

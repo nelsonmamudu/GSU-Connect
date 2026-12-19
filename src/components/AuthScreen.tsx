@@ -677,6 +677,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         const captchaToken = await challenge.consume();
         setSubmitStage('signing');
         await signInUser(idNumber, password, captchaToken);
+        // Release any leftover signup session-hold so THIS sign-in is applied
+        // immediately — a stuck hold used to swallow the session silently and
+        // leave the person on the sign-in screen with no message.
+        onSignupSessionState?.('idle');
         setLoginCooldown(0);
         setLoginLocked(false);
       } catch (err) {
@@ -848,17 +852,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const headerBack = mode !== 'welcome' ? (
     <div className="zip-hdr">
       <button type="button" className="zip-back glass hit-44" aria-label={backLabel} onClick={goBack}>
-        <ChevronLeft size={22} aria-hidden="true" />
+        <ChevronLeft size={22} strokeWidth={2.4} aria-hidden="true" />
       </button>
-      {mode !== 'signup' ? (
-        <h1
-          ref={mode === 'login' ? loginHeadingRef : forgotHeadingRef}
-          tabIndex={-1}
-          className="zip-nav-title"
-        >
-          {mode === 'login' ? 'Sign in' : 'Forgot password'}
-        </h1>
-      ) : null}
+      {/* Zip parity: Sign in / Forgot password use a 34px large title in the
+          body (below this back-only bar), matching the reference, instead of a
+          small centred nav title. */}
     </div>
   ) : null;
 
@@ -960,6 +958,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <form onSubmit={handleSubmit} noValidate className="auth-form">
               <div className="pad">
                 {offlinePill}
+                {/* Zip parity: 34px large title below the back bar. */}
+                <h1
+                  ref={loginHeadingRef}
+                  tabIndex={-1}
+                  className="t-title"
+                  style={{ outline: 'none', margin: '2px 4px 6px' }}
+                >
+                  Sign in
+                </h1>
                 <p className="t-body l2" style={{ margin: '-4px 2px 18px' }}>
                   Welcome back. Use your matric number or email.
                 </p>
@@ -1082,6 +1089,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               ) : (
                 <div className="pad" id="fg">
                   {offlinePill}
+                  {/* Zip parity: 34px large title below the back bar. */}
+                  <h1
+                    ref={forgotHeadingRef}
+                    tabIndex={-1}
+                    className="t-title"
+                    style={{ outline: 'none', margin: '2px 4px 6px' }}
+                  >
+                    Forgot password
+                  </h1>
                   <p className="t-body l2" style={{ margin: '-4px 2px 18px' }}>
                     Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.
                   </p>

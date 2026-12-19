@@ -993,7 +993,7 @@ const PushedChatInfoPage: React.FC<PushedChatInfoPageProps> = ({
                 <UserAvatar name={self ? 'You' : member.fullName} photoURL={member.userObj?.photoURL} avatarId={member.userObj?.avatarId} size="sm" roundedClass="rounded-full"  />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-ink">{self ? 'You' : member.fullName}</span>
-                  <span className="block truncate text-[11px] text-ink-2">{member.department}{member.level ? ` · ${formatCompactLevelLabel(member.level, member.isAlumni)}` : ''}</span>
+                  <span className="block break-words text-[11px] text-ink-2">{member.department}{member.level ? ` · ${formatCompactLevelLabel(member.level, member.isAlumni)}` : ''}</span>
                 </span>
                 <span className="shrink-0 rounded-full bg-fill px-2 py-1 text-[10px] font-semibold text-ink-2">{roleLabel(member.role)}</span>
               </button>;

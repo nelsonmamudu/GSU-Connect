@@ -16,6 +16,7 @@ import {
 import {
   AppUser,
   ChatThread,
+  DEFAULT_GSU_DEPARTMENTS,
   formatCompactLevelLabel,
   isUserOnline,
   ROLE_LABELS,
@@ -51,6 +52,21 @@ interface PeopleViewProps {
   onActiveFiltersChange?: (active: boolean) => void;
   variant?: 'zipExplore' | 'partners';
   onOpenStudyPartners?: () => void;
+}
+
+/**
+ * A member's faculty for directory filters: the profile's own `faculty` when
+ * present, otherwise the catalog faculty of their department. Staging profiles
+ * often leave `faculty` null while still carrying a department, which used to
+ * leave the Filters sheet with no faculty chips at all.
+ */
+function facultyOf(user: AppUser): string | null {
+  if (user.faculty) return user.faculty;
+  const department = (user.department || '').trim().toLowerCase();
+  if (!department) return null;
+  return (
+    DEFAULT_GSU_DEPARTMENTS.find((d) => d.name.trim().toLowerCase() === department)?.faculty ?? null
+  );
 }
 
 function formatOfflineLastSeen(diffMs: number): string {
@@ -211,7 +227,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
       })
       .filter((u) => {
         if (isPartners) return true;
-        if (facultyFilter !== 'All' && (u.faculty || '') !== facultyFilter) return false;
+        if (facultyFilter !== 'All' && facultyOf(u) !== facultyFilter) return false;
         if (!matchesDirectoryRole(u, roleFilter)) return false;
         // Level applies to the whole directory, not only the study-partners
         // list. It used to be checked inside that one branch, so the Filters
@@ -379,7 +395,11 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
               {[
                 { value: 'All', label: 'All' },
                 ...Array.from(
-                  new Set(approvedUsers.map((u) => u.faculty).filter((f): f is string => Boolean(f)))
+                  new Set(
+                    approvedUsers
+                      .map(facultyOf)
+                      .filter((f): f is string => Boolean(f))
+                  )
                 )
                   .sort()
                   .map((faculty) => ({ value: faculty, label: faculty })),
@@ -551,7 +571,7 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
         </div>
       ) : (
         <>
-        <div className={`${isPartners ? 'grp people-partners shadow-[0_0_0_0.5px_var(--line)]' : isZipExplore ? 'mx-4 shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
+        <div className={`${isPartners ? 'grp people-partners shadow-[0_0_0_0.5px_var(--line)]' : isZipExplore ? 'grp mx-4 shadow-[0_0_0_0.5px_var(--line)]' : 'ring-[0.5px] ring-line'} overflow-hidden rounded-[22px] bg-surface`}>
           {filteredUsers.map((person, rowIndex) => {
             const lastSeenMs = person.lastSeen?.toMillis() ?? null;
             const diffMs = lastSeenMs !== null ? Math.max(0, nowMs - lastSeenMs) : null;
@@ -613,7 +633,9 @@ export const PeopleView: React.FC<PeopleViewProps> = ({
                     </span>
                     {!isPartners && <RoleBadge role={person.role} founder={Boolean(founderUid && founderUid === person.uid)} />}
                   </span>
-                  <span className={`mt-0.5 block ${isZipExplore ? 'truncate whitespace-nowrap text-[13px] leading-[1.3]' : isPartners ? 'l2 t-foot break-words' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
+                  {/* Department · level wraps instead of truncating — the zip
+                      rows always show the member's full department and level. */}
+                  <span className={`mt-0.5 block ${isZipExplore ? 'break-words text-[13px] leading-[1.3]' : isPartners ? 'l2 t-foot break-words' : 'break-words text-[13px] leading-[1.3]'} text-ink-2`}>
                     {isPartners
                       ? `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}`
                       : `${person.department} · ${formatCompactLevelLabel(person.level, person.is_alumni)}${

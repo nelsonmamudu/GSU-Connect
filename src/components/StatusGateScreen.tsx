@@ -533,7 +533,9 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
             <b>{toTitleCase(user.fullName)}</b>
           </div>
           <div className="row">
-            <span className="grow l2">Matric</span>
+            {/* Staff sign-in numbers are STF/…; calling that field "Matric"
+                on the gate is what the staging audit flagged. */}
+            <span className="grow l2">{user.accountType === 'staff' ? 'Staff ID' : 'Matric'}</span>
             <b className="mono">{user.idNumber}</b>
           </div>
           <div className="row">

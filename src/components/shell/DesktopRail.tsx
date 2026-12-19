@@ -78,7 +78,7 @@ export const DesktopRail: React.FC<DesktopRailProps> = ({
                 className={`h-[22px] w-[22px] shrink-0 ${
                   active ? 'text-brand' : 'text-ink-3 group-hover:text-ink-2'
                 }`}
-                strokeWidth={active ? 2.1 : 1.8}
+                strokeWidth={active ? 2.4 : 2.2}
                 aria-hidden="true"
               />
               <span className="line-clamp-2 min-w-0 flex-1 break-words">{item.label}</span>

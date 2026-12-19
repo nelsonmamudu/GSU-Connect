@@ -410,9 +410,14 @@ export function mergeEngagement(
   };
 
   const badges = derived.badges.map((badge) => {
-    const unlocked = held.has(badge.id) || badge.unlocked;
-    if (unlocked) return { ...badge, unlocked: true, progress: 100 };
     const goal = streakGoals[badge.id];
+    // The lock rule and the progress ring must agree: re-derive the streak
+    // badges from the MERGED streak (server rows can be longer than the
+    // locally derived run), otherwise a locked Three-Day Flame could render a
+    // full 100% ring.
+    const streakUnlocked = goal !== undefined && streak.longest >= goal;
+    const unlocked = held.has(badge.id) || badge.unlocked || streakUnlocked;
+    if (unlocked) return { ...badge, unlocked: true, progress: 100 };
     const progress =
       goal !== undefined
         ? Math.min(100, Math.max(0, Math.round((streak.longest / goal) * 100)))

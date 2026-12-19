@@ -32,7 +32,7 @@ function deviceMemoryGb(): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
-/** Blueprint §15: ≤2 GB RAM drops Liquid Glass to solid paint immediately. */
+/** Blueprint §15: ≤2 GB RAM drops the SVG refraction lens (never the glass). */
 export function deviceHasLowMemory(): boolean {
   const memory = deviceMemoryGb();
   return typeof memory === 'number' && memory > 0 && memory <= 2;
@@ -105,6 +105,7 @@ function serverSnapshot(): string {
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { shouldReduceMotion } from './motionPref';
+import { applyDisplayPrefs } from './displayPrefs';
 
 export function useLiteMode(): {
   lite: boolean;
@@ -120,13 +121,18 @@ export function useLiteMode(): {
 }
 
 /**
- * Keeps `<html data-lite="on">` and `<html data-perf="low">` in sync so the
- * Liquid Glass solid fallbacks in styles/glass.css engage automatically.
+ * Keeps `<html data-lite="on">` and `<html data-perf="low">` in sync.
  *
- * Low perf latches on for the session when the device reports ≤2 GB RAM, or
+ * Low perf NEVER removes glass (the zip keeps translucent frosted glass on
+ * weak devices; solid is only ever a user choice). It only marks the session
+ * so styles/glass.css drops the expensive SVG refraction lens — the blur on
+ * bars, sheets and controls stays — and the tier is re-applied so Auto keeps
+ * reporting refract/frosted rather than solid.
+ *
+ * The flag latches on for the session when the device reports ≤2 GB RAM, or
  * when two consecutive 4-second windows (after a 3s cold-start warmup) each
- * have ≥8 frames longer than 50ms (sustained jank, not bundle-parse boot jank).
- * Latching (rather than toggling back and forth) avoids material flicker.
+ * have ≥8 frames longer than 50ms (sustained jank, not bundle-parse boot
+ * jank). Latching (rather than toggling back and forth) avoids flicker.
  */
 export function useGlassBudget(): void {
   const { lite } = useLiteMode();
@@ -136,8 +142,11 @@ export function useGlassBudget(): void {
     const root = document.documentElement;
     if (lite) root.dataset.lite = 'on';
     else delete root.dataset.lite;
-    if (deviceHasLowMemory() || jankLatched.current) root.dataset.perf = 'low';
+    const low = deviceHasLowMemory() || jankLatched.current;
+    const previous = root.dataset.perf;
+    if (low) root.dataset.perf = 'low';
     else delete root.dataset.perf;
+    if ((low ? 'low' : undefined) !== previous) applyDisplayPrefs();
   }, [lite]);
 
   useEffect(() => {
@@ -164,6 +173,9 @@ export function useGlassBudget(): void {
             if (jankyWindows >= 2) {
               jankLatched.current = true;
               root.dataset.perf = 'low';
+              // The tier is recomputed so Auto keeps its refract/frosted
+              // answer; only the SVG lens is dropped by the perf flag.
+              applyDisplayPrefs();
               return;
             }
           }
