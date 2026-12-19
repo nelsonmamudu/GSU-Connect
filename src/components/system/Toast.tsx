@@ -10,9 +10,9 @@ import { shouldReduceMotion } from '../../lib/motionPref';
  * "Copied", "Saved", "Invite sent". It never carries an action the student must
  * take, because it leaves on its own.
  *
- * Placed above the floating tab bar, never behind it, and it keeps out of the
- * safe area. Announced with `role="status"`, so a screen reader hears it without
- * losing focus.
+ * Top centre below the header (clear of the top-right capsule controls),
+ * glass, gone again after ~2.4s. Announced with `role="status"`, so a screen
+ * reader hears it without losing focus.
  */
 
 export type ToastTone = 'info' | 'success' | 'danger';
@@ -47,6 +47,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const timer = useRef<number | null>(null);
   const activeId = useRef<string | null>(null);
   const exitTimer = useRef<number | null>(null);
+  // Mirrors the LIVE toast (not the rendered state) so auto-dismiss never
+  // depends on a `dismiss` closure captured while `item` was still null —
+  // that stale capture is why toasts used to stay on screen for minutes.
+  const itemRef = useRef<ToastMessage | null>(null);
   const [exiting, setExiting] = useState(false);
 
   const clearTimer = useCallback(() => {
@@ -61,17 +65,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     activeId.current = null;
     clearTimer();
     if (exitTimer.current) window.clearTimeout(exitTimer.current);
-    if (!item) return;
+    if (!itemRef.current) return;
+    itemRef.current = null;
     setExiting(true);
     exitTimer.current = window.setTimeout(() => {
       setItem(null);
       setExiting(false);
       exitTimer.current = null;
     }, shouldReduceMotion() ? 0 : 300);
-  }, [clearTimer, item]);
+  }, [clearTimer]);
 
   const show = useCallback(
-    (text: string, tone: ToastTone = 'info', durationMs = 3200) => {
+    (text: string, tone: ToastTone = 'info', durationMs = 2400) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       // One toast at a time: a new message replaces the one already showing.
       clearTimer();
@@ -79,7 +84,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       exitTimer.current = null;
       setExiting(false);
       activeId.current = id;
+      itemRef.current = { id, text, tone };
       setItem({ id, text, tone });
+      // The timeout only needs the id: `dismiss(id)` re-checks the live
+      // activeId ref, so it works no matter which closure scheduled it.
       timer.current = window.setTimeout(() => {
         if (activeId.current === id) dismiss(id);
       }, durationMs);
@@ -108,7 +116,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           aria-live="polite"
           aria-atomic="true"
           className="pointer-events-none fixed inset-x-0 top-0 z-[65] flex flex-col items-center gap-2 px-4"
-          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+          // Below the 44px header row (and its top-right capsule controls) plus
+          // the safe-area notch, so the toast never covers them on phones.
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 52px)' }}
         >
           {item && (
             <div

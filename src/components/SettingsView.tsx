@@ -83,10 +83,17 @@ import { clearOfflineLibrary, useOfflineLibrary } from '../lib/offlineLibrary';
 import { readSavedPostIds } from '../lib/postEngagement';
 import { pluralise } from '../utils/pluralise';
 import {
+  ACCENT_SWATCHES,
+  applyAccentPrefs,
   DEFAULT_GLASS_LEVEL,
   glassLevelValueText,
+  readAccent,
+  readAccentTint,
+  setAccent,
+  setAccentTint,
   setGlassLevel,
   setGlassQuality,
+  type AccentChoice,
   type GlassQuality,
   setIncreaseContrast,
   setReduceMotion,
@@ -193,6 +200,10 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
   const { setting: liteSetting, setSetting: setLiteSetting } = useLiteMode();
   const offlineLibrary = useOfflineLibrary(currentUser.uid);
   const display = useDisplayPrefs();
+  // Appearance → Accent: four swatches plus the Clear→Tinted slider. Both
+  // write through displayPrefs and re-apply inline root vars immediately.
+  const [accent, setAccentState] = useState<AccentChoice>(readAccent);
+  const [accentTint, setAccentTintState] = useState<number>(readAccentTint);
   const [confirmClearOffline, setConfirmClearOffline] = useState(false);
   const [offlineClearNotice, setOfflineClearNotice] = useState<string | null>(null);
 
@@ -985,6 +996,51 @@ const SettingsViewBody: React.FC<SettingsViewProps> = ({
                 Not used while Reduce transparency or Increase contrast is on.
               </p>
             )}
+          </div>
+        </section>
+
+        <section>
+          <GroupLabel>Accent</GroupLabel>
+          <div className="gx-card space-y-3 rounded-[22px] bg-surface p-4 ring-[0.5px] ring-line">
+            <div role="group" aria-label="Accent colour" className="flex items-center justify-between gap-3">
+              {ACCENT_SWATCHES.map((swatch) => (
+                <button
+                  key={swatch.id}
+                  type="button"
+                  aria-label={`Accent ${swatch.label}`}
+                  aria-pressed={accent === swatch.id}
+                  onClick={() => {
+                    haptic('light');
+                    setAccentState(swatch.id);
+                    setAccent(swatch.id);
+                    applyAccentPrefs();
+                  }}
+                  className={`gx-press h-11 w-11 rounded-full ring-offset-2 ring-offset-bg transition ${
+                    accent === swatch.id ? 'ring-2 ring-brand' : 'ring-1 ring-line'
+                  }`}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] font-medium text-ink-2">Clear</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={accentTint}
+                aria-label="Accent tint"
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  setAccentTintState(value);
+                  setAccentTint(value);
+                  applyAccentPrefs();
+                }}
+                className="h-11 w-full cursor-pointer accent-[var(--brand-fill)]"
+              />
+              <span className="text-[13px] font-medium text-ink-2">Tinted</span>
+            </div>
           </div>
         </section>
 

@@ -17,9 +17,11 @@
  * Fallback tiers (§15):
  *   - Data Saver / 3G (`html[data-lite="on"]`): keeps translucent glass and the
  *     zero-network ambient wash (CSS costs no data); only drops specular sheen.
- *   - Low RAM ≤ 2GB or sustained slow frames (`html[data-perf="low"]`), OS
- *     reduced-transparency, and `@supports not (backdrop-filter)`: opaque paint,
- *     zero blur, contrast never depends on what scrolls underneath.
+ *   - Low RAM ≤ 2GB or sustained slow frames (`html[data-perf="low"]`): keeps
+ *     translucent glass too — only the expensive SVG refraction lens is dropped
+ *     (small lenses on mid-range Android, frosted fallback elsewhere).
+ *   - OS reduced-transparency and `@supports not (backdrop-filter)`: opaque
+ *     paint, zero blur, contrast never depends on what scrolls underneath.
  */
 
 /*
@@ -184,54 +186,14 @@ html[data-lite="on"] .glass-dark {
   background-image: none;
 }
 
-/* Tier 2 — Low-memory / sustained slow frames: opaque surfaces, no blur.
-   Keep the static .app-shell::before wash: a CSS gradient costs no GPU blur. */
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-perf="low"] .glass-rail,
-html[data-perf="low"] .glass-pill,
-html[data-perf="low"] .glass-strong,
-html[data-perf="low"] .glass-sheet,
-html[data-perf="low"] .gx-sheet,
-html[data-perf="low"] .glass-pop,
-html[data-perf="low"] .glass-bar,
-html[data-perf="low"] .glass-dark {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background-image: none;
-}
-
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-perf="low"] .glass-rail,
-html[data-perf="low"] .glass-pill,
-html[data-perf="low"] .glass-strong,
-html[data-perf="low"] .glass-sheet,
-html[data-perf="low"] .gx-sheet,
-html[data-perf="low"] .glass-pop,
-html[data-perf="low"] .glass-bar {
-  background-color: var(--surface);
-}
-
-html[data-perf="low"] .glass,
-html[data-perf="low"] .glass-chrome,
-html[data-perf="low"] .glass-rail,
-html[data-perf="low"] .glass-pill {
-  box-shadow: inset 0 0 0 1px var(--line), var(--sh-card);
-}
-
+/* Tier 2 — Low-memory / sustained slow frames: the zip never strips glass.
+   It only downgrades the expensive SVG refraction lens (small lenses only on
+   mid-range Android, frosted fallback elsewhere): keep the blur on bars,
+   sheets and controls, drop the `url(#gx-glass-warp)` bend and the painted
+   `.gx-bend` copy. The static .app-shell::before wash stays too — a CSS
+   gradient costs no GPU blur. */
 html[data-perf="low"] {
-  --gx-glass-strong: var(--surface);
-}
-
-html[data-perf="low"] .glass-bar {
-  box-shadow: inset 0 -1px 0 var(--line);
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-html[data-perf="low"] .glass-dark {
-  background-color: #14181b;
+  --gx-warp: ;
 }
 
 /* Tier 3 — OS reduced-transparency: fully opaque, no wash. */

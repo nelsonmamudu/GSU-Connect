@@ -24,6 +24,13 @@ interface TabBarProps {
   campusAttention?: boolean;
   /** Immersive screens (chat thread, admin): slides out instead of unmounting. */
   hidden?: boolean;
+  /**
+   * True only while a ROOT tab pane is showing. The zip minimises on scroll
+   * only there (`!APP.stack.length`): a pushed screen (Settings → Appearance,
+   * Notifications, Saved, Timetable, …) keeps the full tab bar, because no tab
+   * is truly current and minimising would leave an empty glass pill.
+   */
+  minimisable?: boolean;
 }
 
 /**
@@ -41,6 +48,7 @@ export const TabBar: React.FC<TabBarProps> = ({
   unreadChats,
   campusAttention = false,
   hidden = false,
+  minimisable = false,
 }) => {
   const [minimised, setMinimised] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
@@ -78,7 +86,9 @@ export const TabBar: React.FC<TabBarProps> = ({
   }, [activeIndex]);
 
   useEffect(() => {
-    if (hidden) {
+    // Hidden or pushed screens (no root tab pane): the bar never collapses —
+    // minimising with no current tab would leave an empty 68px glass pill.
+    if (hidden || !minimisable) {
       setMinimised(false);
       return;
     }
@@ -114,7 +124,7 @@ export const TabBar: React.FC<TabBarProps> = ({
       document.removeEventListener('scroll', onScroll, true);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [hidden]);
+  }, [hidden, minimisable]);
 
   const startThumbDrag = (event: React.PointerEvent<HTMLElement>) => {
     if (minimised || event.button !== 0) return;
@@ -237,7 +247,8 @@ export const TabBar: React.FC<TabBarProps> = ({
                 }`}
               >
                 <span className="relative">
-                  <Icon className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
+                  {/* Zip parity: chrome tab icons at 2.2 stroke (was 1.9). */}
+                  <Icon className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
                   {badge > 0 && (
                     <span
                       aria-label={`${badge} unread ${badge === 1 ? 'message' : 'messages'}`}

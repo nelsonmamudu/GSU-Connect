@@ -513,7 +513,7 @@ const CreateGroupBody: React.FC<CreateGroupModalProps> = ({
     <section ref={pageRef} tabIndex={-1} aria-label="New group" className="w-full pb-8 outline-none">
       <div className="glass-bar sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)]">
         <header className="relative mx-auto flex h-11 max-w-[720px] items-center justify-between gap-2 px-[14px]">
-          <button type="button" aria-label="Back to Chats" data-shell-back={frozen ? undefined : "true"} onClick={onClose} className="gx-press grid h-11 w-11 place-items-center rounded-full"><span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand"><ChevronLeft className="h-5 w-5" aria-hidden="true" /></span></button>
+          <button type="button" aria-label="Back to Chats" data-shell-back={frozen ? undefined : "true"} onClick={onClose} className="gx-press grid h-11 w-11 place-items-center rounded-full"><span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand"><ChevronLeft className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" /></span></button>
           <div className="pointer-events-none absolute inset-x-[100px] text-center"><h1 className="truncate text-[17px] font-semibold leading-tight">New group</h1><p aria-live="polite" className="text-[11px] leading-tight text-ink-2">{selectedUids.length} selected</p></div>
           {createAction}
         </header>

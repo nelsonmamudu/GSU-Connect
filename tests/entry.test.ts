@@ -109,14 +109,14 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const returnTypeFix = readFileSync(new URL('../supabase/migrations/20261215_password_reset_account_return_types.sql', import.meta.url), 'utf8');
   const resetFallback = readFileSync(new URL('../supabase/migrations/20261247_password_reset_unverified_fallback.sql', import.meta.url), 'utf8');
 
+  // Zip copy pass (see tests/auth-welcome-layout.test.mjs): the identifier
+  // guidance now lives in the login/forgot subtitles and placeholders, and the
+  // recovery screen promises a link only conditionally.
   for (const copy of [
-    'Sign in with your Matric Number, Staff ID or email.',
-    'Matric Number, Staff ID or email',
-    // CH1: the placeholder doubles as forgiving-input guidance (example ID, or email).
-    'UG25/QAT/9101 or email',
-    'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.',
-    'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email. We’ll send a link to the recovery email on your account.',
-    'If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.',
+    'Welcome back. Use your matric number or email.',
+    'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
+    'If an account matches, we’ve sent a reset link to',
+    'ph: \'GSU/20/ENV/0142\'',
   ]) assert.ok(screen.includes(copy), copy);
   // The success screen must not promise an email unconditionally: the public
   // endpoint is deliberately identical whether or not a destination exists.
@@ -177,13 +177,18 @@ test('maskEmail stubs local part and host, keeps the TLD', () => {
 test('signup returns duplicate IDs to Details and has proof-sensitive completion copy', () => {
   const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(screen, /focusDuplicateIdRef\.current = true;[\s\S]*setStep\(1\);/);
-  assert.match(screen, /setFieldErrors\(\(current\) => \(\{ \.\.\.current, idNumber: message \}\)\)/);
+  assert.match(screen, /setFieldErrors\(\{ idNumber: message \}\)/);
   assert.match(screen, /idField\?\.focus\(\);[\s\S]*idField\?\.scrollIntoView/);
-  assert.match(screen, /Your proof is attached and your account is ready for review/);
-  assert.match(screen, /You created your account without uploaded proof/);
-  assert.match(screen, /Account created/);
+  // The completion panel moved to the status gate with proof-sensitive copy
+  // (the AuthScreen "Account created" screen was replaced by the zip gate).
+  const gate = readFileSync(new URL('../src/components/StatusGateScreen.tsx', import.meta.url), 'utf8');
+  assert.match(gate, /Account created/);
+  assert.match(gate, /ID card added as proof/);
+  assert.match(gate, /Proof not uploaded yet/);
+  assert.match(gate, /Still pending — proof received\./);
+  assert.match(gate, /Not submitted — complete your proof to finish verification\./);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
-  assert.match(screen, /setSignupComplete\([\s\S]*onSignupSessionState\?\.\('complete'\)/);
+  assert.match(screen, /onSignupSessionState\?\.\('complete'\)/);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
   assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);

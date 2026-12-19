@@ -1586,6 +1586,10 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 }
 
 /* Zip motion primitives. These are the only named keyframes in the app. */
+/* Member-card gloss pass: one light band sweeping the zip memberCard face.
+   Global reduced-motion rules in this file neutralise it automatically. */
+@keyframes cardShine { 0% { transform: translateX(-140%) skewX(-16deg); } 55%, 100% { transform: translateX(520%) skewX(-16deg); } }
+.gx-card-shine { animation: cardShine 3.4s ease-in-out infinite; }
 @keyframes shimmer { from { background-position: -200px 0; } to { background-position: 200px 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes squash { 0% { transform: scale(1); } 30% { transform: scaleX(1.2) scaleY(.86); } 60% { transform: scaleX(.94) scaleY(1.06); } 100% { transform: scale(1); } }

@@ -896,7 +896,8 @@ export const STUDENT_LEVELS: Exclude<AcademicLevel, 'Staff'>[] = [
   '300',
   '400',
   '500',
-  '600',
+  // No 600L choice: the campus level list is 100L–500L + Graduate (staging
+  // audit). Existing '600' rows still render via AcademicLevel/formatLevelLabel.
 ];
 
 /**

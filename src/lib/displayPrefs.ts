@@ -105,6 +105,100 @@ export function readReduceMotion(): boolean {
 
 export { shouldReduceMotion } from './motionPref';
 
+/* ── Appearance → Accent ──────────────────────────────────────────────────
+   Four swatches from the zip (default green), plus a Clear→Tinted slider
+   that only leans the soft accent surfaces toward the page background —
+   solid fills and text colours stay full-strength so contrast never dips.
+   Brand greens (`--brand*`), gold (`--gold*`) and warn colours are separate
+   tokens and are never recoloured by this preference. */
+
+export type AccentChoice = 'green' | 'blue' | 'violet' | 'rose';
+
+export const ACCENT_SWATCHES: ReadonlyArray<{ id: AccentChoice; label: string; hex: string }> = [
+  { id: 'green', label: 'Green', hex: '#0A7A4F' },
+  { id: 'blue', label: 'Blue', hex: '#0A66D8' },
+  { id: 'violet', label: 'Violet', hex: '#6B3FD4' },
+  { id: 'rose', label: 'Rose', hex: '#C23A5B' },
+];
+
+const ACCENT_KEY = 'gsu_accent_v1';
+const ACCENT_TINT_KEY = 'gsu_accent_tint_v1';
+export const ACCENT_PREFS_EVENT = 'gsu:accent-prefs-changed';
+
+/** Per-swatch ink/soft pair: light (ink on white AA) and dark (ink on dark
+    canvas AA); each pair clears 4.5:1 — see tests/palette.test.ts. */
+const ACCENT_PALETTES: Record<AccentChoice, { ink: string; soft: string; inkDark: string; softDark: string }> = {
+  green: { ink: '#075537', soft: '#DFF2EA', inkDark: '#4BE0A0', softDark: '#12271E' },
+  blue: { ink: '#0A56B8', soft: '#E1ECFC', inkDark: '#7FB2FF', softDark: '#101E33' },
+  violet: { ink: '#5B31C4', soft: '#EBE4FC', inkDark: '#A98CFF', softDark: '#1B1633' },
+  rose: { ink: '#A82A4B', soft: '#FBE6EC', inkDark: '#F08CA6', softDark: '#2E1620' },
+};
+
+function emitAccentPrefs(): void {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  window.dispatchEvent(new Event(ACCENT_PREFS_EVENT));
+}
+
+export function readAccent(): AccentChoice {
+  if (typeof localStorage === 'undefined') return 'green';
+  const stored = localStorage.getItem(ACCENT_KEY);
+  return ACCENT_SWATCHES.some((s) => s.id === stored) ? (stored as AccentChoice) : 'green';
+}
+
+export function setAccent(next: AccentChoice): void {
+  if (typeof localStorage !== 'undefined') localStorage.setItem(ACCENT_KEY, next);
+  emitAccentPrefs();
+}
+
+/** Slider value 0 (Clear) … 100 (Tinted, the default). */
+export function readAccentTint(): number {
+  if (typeof localStorage === 'undefined') return 100;
+  const stored = Number(localStorage.getItem(ACCENT_TINT_KEY));
+  if (Number.isFinite(stored) && stored >= 0 && stored <= 100) return stored;
+  return 100;
+}
+
+export function setAccentTint(next: number): void {
+  const value = Math.min(100, Math.max(0, Math.round(next)));
+  if (typeof localStorage !== 'undefined') localStorage.setItem(ACCENT_TINT_KEY, String(value));
+  emitAccentPrefs();
+}
+
+/** Blend `#rrggbb` toward `bg` by `t` (1 = keep a, 0 = pure bg). The Clear→
+    Tinted slider blends here in JS rather than with a CSS `color-mix`, which
+    the build's autoprefixer would duplicate behind an `@supports` pair. */
+function mixHex(a: string, bg: string, t: number): string {
+  if (t >= 1) return a;
+  const from = a.match(/^#[0-9a-f]{6}$/i)?.[0];
+  const to = bg.match(/^#[0-9a-f]{6}$/i)?.[0];
+  if (!from || !to || t <= 0) return t <= 0 && to ? to : a;
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const mixed = [0, 2, 4].map((i) => Math.round(ch(from, i) * t + ch(to, i) * (1 - t)));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Write the accent pair onto the root as inline vars. The `html.dark` class
+    decides ink/soft, so call this whenever the theme flips too. */
+export function applyAccentPrefs(): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const accent = readAccent();
+  const swatch = ACCENT_SWATCHES.find((s) => s.id === accent) ?? ACCENT_SWATCHES[0];
+  const palette = ACCENT_PALETTES[accent];
+  // `classList` may be absent in test DOM stubs; treat that as light theme.
+  const dark = root.classList?.contains('dark') === true;
+  const soft = dark ? palette.softDark : palette.soft;
+  const tint = readAccentTint() / 100;
+  const pageBg =
+    (typeof getComputedStyle === 'function'
+      ? getComputedStyle(root).getPropertyValue('--bg').trim()
+      : '') || (dark ? '#070a08' : '#f2f4f1');
+  root.style.setProperty('--accent', swatch.hex);
+  root.style.setProperty('--accent-ink', dark ? palette.inkDark : palette.ink);
+  root.style.setProperty('--accent-soft', mixHex(soft, pageBg, tint));
+  root.style.setProperty('--on-accent', '#FFFFFF');
+}
+
 export function applyDisplayPrefs(): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -124,8 +218,12 @@ export function applyDisplayPrefs(): void {
     (/Chrome\//.test(navigator.userAgent) || /Chromium/i.test(navigator.userAgent));
   const glassStyle = typeof document !== 'undefined' ? document.documentElement.style : null;
   const supportsBlur = Boolean(glassStyle && ('backdropFilter' in glassStyle || 'webkitBackdropFilter' in glassStyle));
+  // Solid is a USER choice (quality = Solid, Reduce transparency, high
+  // contrast) or a hard capability limit (no backdrop-filter). A slow device
+  // never forces solid: the zip keeps Auto on frosted glass there and only
+  // drops the expensive SVG refraction lens (see glass.css / useGlassBudget).
   const forceSolid = quality === 'solid' || reducedTransparency || highContrast ||
-    !supportsBlur || root.dataset.perf === 'low';
+    !supportsBlur;
   const effectiveTier = forceSolid
     ? 'solid'
     : quality === 'frosted'
@@ -149,6 +247,9 @@ export function applyDisplayPrefs(): void {
   }
   if (readReduceMotion()) root.dataset.reduceMotion = 'true';
   else delete root.dataset.reduceMotion;
+  // Accent rides along so any prefs write re-derives the ink/soft pair after
+  // a theme flip; the Settings accent controls call this directly on change.
+  applyAccentPrefs();
 }
 
 function writePref(key: string, value: string | null): void {

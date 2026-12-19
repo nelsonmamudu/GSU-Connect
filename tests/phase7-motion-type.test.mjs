@@ -125,12 +125,11 @@ test('Final §3.6 haptics: light on tab/chip, medium on send/check-in, warning o
   assert.match(haptics, /gsu:haptic/);
 });
 
-test('Reduce Transparency & low-perf tiers make bars and sheet footers truly opaque', () => {
+test('Reduce Transparency & Increase Contrast tiers make bars and sheet footers truly opaque', () => {
   const glassCss = stripComments(read('src/styles/glass.css'));
   for (const tier of [
     'html[data-reduce-transparency="true"]',
     'html[data-increase-contrast="true"]',
-    'html[data-perf="low"]',
     '@media (prefers-reduced-transparency: reduce)',
   ]) {
     const start = glassCss.indexOf(tier);
@@ -139,4 +138,28 @@ test('Reduce Transparency & low-perf tiers make bars and sheet footers truly opa
     assert.match(slice, /--gx-glass-strong:\s*var\(--surface\)/, `${tier} opaque sheet footer`);
     assert.match(slice, /mask-image:\s*none;/, `${tier} removes .glass-bar feather mask`);
   }
+});
+
+test('low-perf tier keeps translucent glass and only drops the SVG refraction lens', () => {
+  // The zip never turns a weak device solid: Auto stays refract/frosted and
+  // only the expensive url(#gx-glass-warp) bend is downgraded to plain blur.
+  const glassCss = stripComments(read('src/styles/glass.css'));
+  const start = glassCss.indexOf('html[data-perf="low"]');
+  assert.ok(start >= 0, 'html[data-perf="low"] tier exists');
+  // Just the perf-low rule itself (up to its closing brace).
+  const slice = glassCss.slice(start, glassCss.indexOf('}', start) + 1);
+  assert.match(slice, /--gx-warp:\s*;/, 'perf-low clears the warp token (plain blur)');
+  assert.doesNotMatch(slice, /backdrop-filter:\s*none/, 'perf-low must never remove the blur');
+  assert.doesNotMatch(slice, /background-color:\s*var\(--surface\)/, 'perf-low must never swap to solid paint');
+  assert.doesNotMatch(glassCss, /html\[data-perf="low"\][^{]*\{[^}]*backdrop-filter:\s*none/);
+
+  const displayPrefs = read('src/lib/displayPrefs.ts');
+  assert.doesNotMatch(
+    displayPrefs,
+    /forceSolid[\s\S]{0,200}dataset\.perf/,
+    'data-perf=low must not force the solid tier',
+  );
+
+  const liteMode = read('src/lib/liteMode.ts');
+  assert.match(liteMode, /applyDisplayPrefs\(\)/, 'perf changes re-apply display prefs so the tier updates');
 });

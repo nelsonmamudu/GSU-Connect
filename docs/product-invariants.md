@@ -13,29 +13,36 @@ The flippable **connect card** is a permanent signature of GSU Connect.
 
 ### Non-negotiable rules
 
-1. **Reachable from Profile → inline Member card hero or `My card`.** Profile
-   shows the Final §7.15 green/gold **Member card** hero preview with a
-   **`My card`** section action; Edit profile and Share stay in the hero above.
-2. **Full card lives in the `My connect card` 3D-flip sheet.** Tapping either the
-   inline Member card hero or **`My card`** opens a bottom sheet titled
-   **`My connect card`** holding the rotating front/back card. The inline preview
+1. **Reachable from Profile → inline Member card hero.** Profile
+   shows the Final §7.15 green/gold **Member card** hero preview; tapping the
+   hero **flips it in place** (tap-to-flip) and the **`Open connect card`**
+   action opens the full card. Edit profile and the primary **Share** action
+   stay in the hero area above; the `not an official GSU ID` disclaimer stays
+   on the hero caption.
+2. **Full card lives in the `My connect card` 3D-flip sheet.** The **`Open
+   connect card`** action opens a bottom sheet titled **`My connect card`**
+   holding the rotating front/back card (the sheet always starts on the front
+   face). The inline hero preview and its in-place flip
    must never replace or strand the 3D-flip sheet.
-3. **It rotates.** Tapping the card (or the **`Flip card`** button in the sheet)
+3. **It rotates.** Tapping the hero (or the **`Flip card`** button in the sheet)
    rotates it in 3D (`rotateY(180deg)`, `preserve-3d`, `backface-visibility`)
    between:
    - **Front — your details:** deep-green Harmattan credential with name,
      verified badge, department · level, and member ID.
-   - **Back — member mark:** white panel with the deterministic member mark,
-     `Share to connect.` (the real Share card action), verified member line when
-     the account is approved, and the independent-community disclaimer
+   - **Back — share:** the member-mark panel headlined `Share to connect.` —
+     there is no profile link or scanner in the product, so the real Share
+     action (native share / clipboard) is the connection path — plus the
+     verified member line when the account is approved and the
+     independent-community disclaimer
      (`Not an official GSU ID. Independent student-built community.`).
 4. **Reduced motion is honoured.** Under `prefers-reduced-motion: reduce`, flipping
    swaps front/back instantly with no 3D transition.
 5. **Shareable from the sheet.** The sheet keeps a **`Share card`** primary action
    (native share sheet where available, clipboard copy + confirmation toast
    otherwise).
-6. **Sheet opens on the front face.** Opening `My card` resets to the front so
-   the member always sees their name first.
+6. **Sheet opens on the front face.** Opening `My connect card` (via
+   **`Open connect card`**) resets to the front so the member always sees
+   their name first.
 
 ### Where it lives
 

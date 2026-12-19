@@ -75,13 +75,13 @@ function installMockDom(opts: { prefersMoreContrast?: boolean } = {}) {
   };
 }
 
-test('glass level defaults to 60, clamps 0..100, persists non-default values, and applies --glass-level (0..1)', () => {
+test('glass level defaults to 55, clamps 0..100, persists non-default values, and applies --glass-level (0..1)', () => {
   const { store, styleMap } = installMockDom();
 
-  assert.equal(DEFAULT_GLASS_LEVEL, 60);
-  assert.equal(readGlassLevel(), 60);
+  assert.equal(DEFAULT_GLASS_LEVEL, 55);
+  assert.equal(readGlassLevel(), 55);
   applyDisplayPrefs();
-  assert.equal(styleMap.get('--glass-level'), '0.6');
+  assert.equal(styleMap.get('--glass-level'), '0.55');
 
   setGlassLevel(0);
   assert.equal(readGlassLevel(), 0);
@@ -101,16 +101,16 @@ test('glass level defaults to 60, clamps 0..100, persists non-default values, an
   setGlassLevel(180);
   assert.equal(readGlassLevel(), 100);
 
-  // Invalid stored string falls back to 60.
+  // Invalid stored string falls back to the default (55).
   store.set('gsu_glass_level_v1', 'not-a-number');
-  assert.equal(readGlassLevel(), 60);
+  assert.equal(readGlassLevel(), 55);
 
-  // Resetting to 60 removes storage key and sets --glass-level back to 0.6.
-  setGlassLevel(60);
+  // Resetting to the default removes the storage key and re-applies it.
+  setGlassLevel(55);
   assert.equal(store.has('gsu_glass_level_v1'), false);
-  assert.equal(readGlassLevel(), 60);
-  assert.equal(styleMap.get('--glass-level'), '0.6');
-  assert.equal(glassLevelValueText(60), 'Balanced');
+  assert.equal(readGlassLevel(), 55);
+  assert.equal(styleMap.get('--glass-level'), '0.55');
+  assert.equal(glassLevelValueText(55), 'Balanced');
 });
 
 test('increase contrast inherits OS prefers-contrast: more until user stores explicit 1 or 0', () => {

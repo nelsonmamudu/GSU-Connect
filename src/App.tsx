@@ -57,6 +57,7 @@ import {
   HOME_TAB,
   PRIMARY_TABS,
   owningPrimaryTab,
+  resolveTabAlias,
   stepShellBack,
   type AppTab,
   type PrimaryTab,
@@ -64,6 +65,7 @@ import {
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
 import { shouldReduceMotion } from './lib/motionPref';
+import { applyAccentPrefs } from './lib/displayPrefs';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -200,7 +202,12 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
         <div className="min-h-screen app-shell flex items-center justify-center p-4">
           <div className="max-w-md w-full glass-hero p-6 text-center space-y-3">
             <h1 className="text-lg font-bold text-ink">Something went wrong</h1>
-            <p className="text-xs text-ink-body dark:text-ink-soft break-words">{this.state.message}</p>
+            {/* Plain, friendly copy only: the raw error string is internal
+                detail (it is reported to the crash log, never shown here). */}
+            <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
+              This screen hit an unexpected problem. Your account and data are
+              safe — reload the app to continue.
+            </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -475,6 +482,9 @@ function MainApp() {
     // The policy sheets in index.html and the native shell both read the
     // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;
+    // The accent ink/soft pair is theme-aware, so re-derive it after the
+    // dark class flips (Appearance → Accent writes the same vars inline).
+    applyAccentPrefs();
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -986,7 +996,11 @@ function MainApp() {
       unsub = m.subscribeToOwnProfile(
       authUid,
       (profile) => {
-        setCurrentUser(profile);
+        // An empty reload (a token-refresh race, or RLS momentarily hiding
+        // the row — which is how a suspended profile used to be dropped back
+        // to a silent sign-in screen) must never wipe a profile we already
+        // hold: the gates own status transitions, not an empty read.
+        setCurrentUser((previous) => profile ?? previous);
         setUserLoading(false);
         setProfileLoadError(null);
       },
@@ -1928,14 +1942,21 @@ function MainApp() {
     );
   }
 
-  // Signed in, but a read the app needs before it can trust the session failed.
-  // Neither case is a signed-out state: keep the session, explain the problem
-  // and let the person retry.
+  // Signed in, but a read the app needs before it can trust the session failed —
+  // or came back with no profile and no error at all (the row was not visible
+  // to this session, e.g. right after an account was suspended). Neither case
+  // is a signed-out state: keep the session, explain the problem and let the
+  // person retry. A sign-in must NEVER fall through to the plain sign-in form
+  // with no feedback.
+  const signedInWithoutProfile =
+    Boolean(authUser) && !currentUser && !userLoading && isOnline;
   const loadFailure =
-    authUser && !currentUser && profileLoadError
+    authUser && !currentUser && (profileLoadError || signedInWithoutProfile)
       ? {
           title: "We couldn't load your profile",
-          body: "You are still signed in, but GSU Connect couldn't fetch your details. This is usually a connection or server problem, and your account is safe.",
+          body: profileLoadError
+            ? "You are still signed in, but GSU Connect couldn't fetch your details. This is usually a connection or server problem, and your account is safe."
+            : "You are signed in, but GSU Connect couldn't see your profile just now. This is usually a connection or server problem, and your account is safe. Try again, or sign out and sign back in.",
         }
       : authUser && accountStatusError
         ? {
@@ -2071,6 +2092,12 @@ function MainApp() {
   }
 
   const activePrimaryTab = chatSettingsOwned ? 'chats' : owningPrimaryTab(activeTab);
+  // Scroll-minimise is a ROOT-tab-pane behaviour only (the zip guards it with
+  // `!APP.stack.length`): pushed screens — Settings drill-downs, Notifications,
+  // Saved, Timetable, … — keep the full tab bar even while the owning tab
+  // stays lit, so the bar can never collapse into an empty glass pill.
+  const rootTabPane =
+    !chatSettingsOwned && (PRIMARY_TABS as readonly string[]).includes(resolveTabAlias(activeTab));
   const adminOpen = Boolean(adminPanelOpen && hasAdminTab);
   const inChatThread = activeTab === 'chats' && activeChatId !== null;
 
@@ -2263,17 +2290,17 @@ function MainApp() {
         engagement.streak.current === 1 ? 'day' : 'days'
       }. Open Focus room`}
     >
-      <Flame className="h-[22px] w-[22px]" aria-hidden="true" />
+      <Flame className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
     </button>
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12';
   /* Campus grows on a wide screen: the hero is the page's one big object, so it
      needs width to read as a card and not as a phone column. Other tabs keep
      the 720px reading measure. */
   const campusViewPadding =
-    'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-[1040px] xl:px-6';
+    'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12 xl:max-w-[1040px] xl:px-6';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (activePrimaryTab ?? profileReturnTab);
@@ -2463,7 +2490,7 @@ function MainApp() {
                 aria-label="Search people and campus"
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
               >
-                <Search className="h-[22px] w-[22px]" aria-hidden="true" />
+                <Search className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
               </button>
             }
           />
@@ -2485,7 +2512,7 @@ function MainApp() {
                 aria-label="New chat"
                 className="gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill"
               >
-                <SquarePen className="h-[22px] w-[22px]" aria-hidden="true" />
+                <SquarePen className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
               </button>
             }
           />
@@ -2534,7 +2561,7 @@ function MainApp() {
                   exploreFiltersOpen || exploreFiltersActive ? 'text-brand' : 'text-ink'
                 }`}
               >
-                <SlidersHorizontal className="h-[22px] w-[22px]" aria-hidden="true" />
+                <SlidersHorizontal className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
                 {exploreFiltersActive && (
                   <span className="absolute right-[7px] top-[7px] h-2 w-2 rounded-full bg-brand" />
                 )}
@@ -2780,7 +2807,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>
@@ -2998,6 +3025,7 @@ function MainApp() {
         unreadChats={totalUnreadCount}
         campusAttention={hasUnreadAnnouncements}
         hidden={hideMobileTabBar}
+        minimisable={rootTabPane}
       />
 
       {createMounted && (

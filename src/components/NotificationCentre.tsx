@@ -192,9 +192,9 @@ const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ u
       className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill ${focusRing}`}
     >
       {unread > 0 ? (
-        <BellRing className="h-[22px] w-[22px]" aria-hidden="true" />
+        <BellRing className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
       ) : (
-        <Bell className="h-[22px] w-[22px]" aria-hidden="true" />
+        <Bell className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
       )}
       {unread > 0 && (
         <span
@@ -260,7 +260,7 @@ const NotificationsScreenBody: React.FC<NotificationsScreenProps> = ({
           </button>
         }
       />
-      <div className="mx-auto w-full max-w-[720px] px-4 pb-36 pt-1 min-[1000px]:pb-12">
+      <div className="mx-auto w-full max-w-[720px] px-4 pb-44 pt-1 min-[1000px]:pb-12">
         {actionNotice && <p role="alert" className="mb-3 rounded-[16px] bg-warn-bg p-3 text-[14px] text-warn">{actionNotice}</p>}
 
         {loading ? (
