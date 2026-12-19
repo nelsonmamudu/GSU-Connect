@@ -1,44 +1,25 @@
 #!/usr/bin/env node
-// Generate the public-function allow-list from the composed migration chain,
-// and check that the checked-in manifest, migration and rollback still agree.
-//
-//   node scripts/emit-function-grants.mjs --write   regenerate / fill in new functions
-//   node scripts/emit-function-grants.mjs --check   verify, exit 1 on drift
-//
-// The manifest is supabase/access/function-grants.json. It is the reviewed
-// artifact: one row per function in `public`, with the decision (may `anon` call
-// it, may a signed-in browser call it), the guard that makes that safe, and the
-// call sites that need it. The migration embeds the same lists, and `--check`
-// re-derives everything so the two cannot drift.
-//
-// The rule that makes this fail closed: a function that is not already in the
-// manifest gets NO client grant. It is listed under `questions`, so the author
-// adding it sees it, and turning it on is a manifest edit — a review. That is
-// the difference between this and 20261225, which granted whatever pg_proc
-// happened to contain.
-//
-// Two reviewed constants live in this file, and only one of them can widen the
-// surface: SIGNED_OUT_ALLOWED, the functions the signed-out screens call.
+// Maintain a reviewed current-chain public-function ACL manifest.
+// --write adds newly observed functions with no client grant; review any grant
+// explicitly before checking. --check compares every role against the replay.
+// Historical 20261259 migration and rollback are frozen and hash-checked;
+// later functions must never be backdated into those artifacts.
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { replayChain, repoRoot, migrationFiles } from '../supabase/tests/chain/run-chain.mjs';
+import { createHash } from 'node:crypto';
+import { replayChain, repoRoot } from '../supabase/tests/chain/run-chain.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.join(repoRoot, 'supabase', 'access', 'function-grants.json');
 const migrationName = '20261259_public_function_allow_list.sql';
 const migrationPath = path.join(repoRoot, 'supabase', 'migrations', migrationName);
 const rollbackPath = path.join(repoRoot, 'supabase', 'rollbacks', '20261259_public_function_allow_list_down.sql');
-const BEGIN = '-- BEGIN GENERATED ALLOW-LIST';
-const END = '-- END GENERATED ALLOW-LIST';
 
 // ---------------------------------------------------------------- reviewed ---
 // The signed-out surface. Every name here must also appear in `callSites` (the
 // emitter refuses to grant `anon` without one), and each is a screen that runs
 // before there is a session: resolve_login / identifier_available (authService),
 // list_departments / entry_config / session_end_year (sign-up pickers),
-// entry_invite_department (invite link, AuthScreen) and record_funnel_events
-// (the funnel, which is the whole point of being callable signed-out).
+// and entry_invite_department (invite link, AuthScreen).
 //
 // A function that is only ever reached through an Edge Function does not belong
 // here: Edge Functions hold a service_role key, so they never need anon.
@@ -49,7 +30,6 @@ const SIGNED_OUT_ALLOWED = new Set([
   'session_end_year',
   'entry_config',
   'entry_invite_department',
-  'record_funnel_events',
 ]);
 
 // Reviewed: not client API, revoked from anon and authenticated even though the
@@ -78,6 +58,8 @@ const INTERNAL = new Set([
   'award_campus_badge',
   'rls_auto_enable',
   // scheduled / queue workers
+  'claim_media_deletions',
+  'finish_media_deletion',
   'anonymize_expired_accounts',
   'entry_cleanup_batch',
   'entry_cleanup_batch_approved',
@@ -269,17 +251,14 @@ async function build() {
     let authenticated;
     let decidedBy;
     if (prior) {
-      anon = prior.anon && ev.callSites.length > 0;
+      anon = prior.anon && SIGNED_OUT_ALLOWED.has(name) && ev.callSites.length > 0;
       authenticated = prior.authenticated && !internal;
       decidedBy = 'reviewed manifest';
     } else {
-      // First sighting: deny by default. An existing function that the chain
-      // already grants keeps it only if the chain is why the app works today
-      // and it is not on the internal list — that is the bootstrap, and it is
-      // visible in the diff of this file's first commit.
-      authenticated = row.authenticated && !internal;
-      anon = row.anon && SIGNED_OUT_ALLOWED.has(name) && ev.callSites.length > 0 && !internal;
-      decidedBy = 'bootstrap from the chain';
+      // First sighting is denied until explicitly reviewed, even if the chain grants it.
+      authenticated = false;
+      anon = false;
+      decidedBy = 'new function denied pending review';
     }
     if (internal) {
       anon = false;
@@ -301,9 +280,7 @@ async function build() {
       viewReferenced: ev.viewHits,
       callSites: ev.callSites,
       guard: ev.guard,
-      // What the chain leaves before the allow-list runs. The file now sorts
-      // last and is part of the replay, so `final` already carries its effect;
-      // the rollback must restore the state one step earlier.
+      // Historical snapshot before 20261259; later functions have no historical entry.
       before: {
         anon: preAllowList?.get(row.signature)?.anon ?? row.anon,
         authenticated: preAllowList?.get(row.signature)?.authenticated ?? row.authenticated,
@@ -325,15 +302,13 @@ async function build() {
     version: 1,
     generatedBy: 'scripts/emit-function-grants.mjs',
     note:
-      'The reviewed allow-list for EXECUTE on public functions. Rendered into ' +
-      'supabase/migrations/20261259_public_function_allow_list.sql. A function that is ' +
-      'not marked here gets no client grant: that is the point.',
+      'Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.',
     chain: { migrations: files.length, functions: functions.length },
     rules: {
       anon: 'signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)',
       authenticated: 'signed-in browser; requires an rpc() call site or an RLS policy reference',
       serviceRole: 'preserved exactly as the chain leaves it; never widened by this file',
-      newFunctions: 'not in this file = no client grant, and listed under questions',
+      newFunctions: 'not in this file = no reviewed client grant; actual grants fail the check',
     },
     counts: {
       anon: functions.filter((f) => f.anon).length,
@@ -353,190 +328,15 @@ async function build() {
   return manifest;
 }
 
-// --------------------------------------------------------------- rendering ---
-const sqlLines = (items) =>
-  items.map((item, i) => `    '${item}'${i === items.length - 1 ? '' : ','}`).join('\n') + '\n';
-const sqlArrayBlock = (items) => (items.length ? `array[\n${sqlLines(items)}  ]` : 'array[]::text[]');
-
-function renderMigration(manifest) {
-  const anon = manifest.functions.filter((f) => f.anon).map((f) => f.signature);
-  const authenticated = manifest.functions.filter((f) => f.authenticated).map((f) => f.signature);
-  const serviceRole = manifest.functions.filter((f) => f.serviceRole).map((f) => f.signature);
-  const beforeAuthenticated = manifest.functions.filter((f) => f.before.authenticated).length;
-  const beforeAnon = manifest.functions.filter((f) => f.before.anon).length;
-
-  return `-- The public-function allow-list, and the proof that keeps it honest.
---
--- 20261225_anon_execute_lockdown.sql granted EXECUTE on every public function to
--- \`authenticated\` and revoked it from \`anon\`, with a six-name exception list.
--- Written as a deny-list over whatever pg_proc happened to contain, it granted
--- every function added afterwards by default and undid the explicit revokes from
--- 20261125_verified_recovery_email.sql. That is how ${manifest.chain.migrations} migrations
--- could compose into a state where request_recovery_email(uuid,text,text,text)
--- was callable by any signed-in account.
---
--- This file inverts the default. The client surface is an explicit list,
--- generated from supabase/access/function-grants.json (one row per function,
--- with its guard and its call sites), and everything else in \`public\` ends with
--- no client grant. A new function is not on the list until someone adds it to
--- the manifest, which is a review.
---
--- Rules this file establishes:
---   * no \`grant ... to public\` in supabase/migrations/;
---   * no dynamic grant loops (scripts/check-function-grants.mjs rejects them);
---   * trigger functions and internal workers are not client API;
---   * service_role keeps exactly what it holds, because revoking from PUBLIC
---     would otherwise silently take it from the Edge Functions;
---   * the file validates before it changes anything, and proves the final ACL
---     before it commits. A typo fails the migration, not the app.
---
--- It is convergent, not additive: it reads pg_proc, sets the final ACL, then
--- asserts it. Against the live database, which already carries the manual
--- revokes for the recovery and staff RPCs, it changes nothing.
---
--- Rollback: supabase/rollbacks/20261259_public_function_allow_list_down.sql,
--- which restores the grants the chain produced before this file: authenticated
--- on ${beforeAuthenticated} functions, anon on ${beforeAnon}.
-
--- BEGIN GENERATED ALLOW-LIST (from supabase/access/function-grants.json)
-do $allowlist$
-declare
-  anon_allowed text[] := ${sqlArrayBlock(anon)};
-  authenticated_allowed text[] := ${sqlArrayBlock(authenticated)};
-  service_role_kept text[] := ${sqlArrayBlock(serviceRole)};
-  fn record;
-  bad text[];
-begin
-  -- 1. Validate before changing anything.
-  select array_agg(name)
-    into bad
-    from unnest(anon_allowed || authenticated_allowed) as name
-   where to_regprocedure(name) is null;
-  if bad is not null then
-    raise exception 'allow-list names % that do not exist in public', bad;
-  end if;
-
-  -- 2. Converge: nothing outside the list keeps a client grant.
-  for fn in
-    select p.oid::regprocedure::text as sig,
-           has_function_privilege('service_role', p.oid, 'execute') as service_role_held
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public'
-       and p.prokind = 'f'
-  loop
-    execute format('revoke all on function %s from public, anon, authenticated', fn.sig);
-    if fn.service_role_held or fn.sig = any (service_role_kept) then
-      execute format('grant execute on function %s to service_role', fn.sig);
-    end if;
-    if fn.sig = any (anon_allowed) then
-      execute format('grant execute on function %s to anon', fn.sig);
-    end if;
-    if fn.sig = any (authenticated_allowed) then
-      execute format('grant execute on function %s to authenticated', fn.sig);
-    end if;
-  end loop;
-
-  -- 3. Prove it in the same transaction.
-  select array_agg(p.oid::regprocedure::text order by 1)
-    into bad
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public'
-     and p.prokind = 'f'
-     and p.oid::regprocedure::text <> all (anon_allowed || authenticated_allowed)
-     and (has_function_privilege('anon', p.oid, 'execute')
-       or has_function_privilege('authenticated', p.oid, 'execute'));
-  if bad is not null then
-    raise exception 'grant reconciliation failed: % still executable by a client role', bad;
-  end if;
-
-  select array_agg(name)
-    into bad
-    from unnest(anon_allowed) as name
-   where not has_function_privilege('anon', to_regprocedure(name), 'execute');
-  if bad is not null then
-    raise exception 'grant reconciliation failed: anon cannot execute %', bad;
-  end if;
-
-  select array_agg(name)
-    into bad
-    from unnest(authenticated_allowed) as name
-   where not has_function_privilege('authenticated', to_regprocedure(name), 'execute');
-  if bad is not null then
-    raise exception 'grant reconciliation failed: authenticated cannot execute %', bad;
-  end if;
-
-  -- 4. Nothing left on the default PUBLIC grant.
-  select array_agg(p.oid::regprocedure::text order by 1)
-    into bad
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public'
-     and p.prokind = 'f'
-     and coalesce(array_to_string(p.proacl, ''), '') = '';
-  if bad is not null then
-    raise exception 'grant reconciliation failed: % still carry the default PUBLIC grant', bad;
-  end if;
-end
-$allowlist$;
--- END GENERATED ALLOW-LIST
-
-comment on schema public is
-  'Client-callable functions are an explicit allow-list: supabase/access/function-grants.json, applied by ${migrationName}.';
-`;
-}
-
-function renderRollback(manifest) {
-  const anon = manifest.functions.filter((f) => f.before.anon).map((f) => f.signature);
-  const authenticated = manifest.functions.filter((f) => f.before.authenticated).map((f) => f.signature);
-  return `-- Rollback for ${migrationName}.
---
--- Restores the grants as the chain left them before the allow-list: authenticated
--- on ${authenticated.length} functions, anon on ${anon.length}, service_role untouched.
--- Grants only — no data change — so it is safe at any time.
---
--- This is not a return to 20261225's blanket grant. It re-grants the explicit
--- list the chain produced, which is what the app was running before the
--- allow-list was applied.
-
--- BEGIN GENERATED ALLOW-LIST (from supabase/access/function-grants.json)
-do $rollback$
-declare
-  anon_allowed text[] := ${sqlArrayBlock(anon)};
-  authenticated_allowed text[] := ${sqlArrayBlock(authenticated)};
-  fn record;
-begin
-  for fn in
-    select p.oid::regprocedure::text as sig
-      from pg_proc p
-      join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public'
-       and p.prokind = 'f'
-  loop
-    if fn.sig = any (anon_allowed) then
-      execute format('grant execute on function %s to anon', fn.sig);
-    end if;
-    if fn.sig = any (authenticated_allowed) then
-      execute format('grant execute on function %s to authenticated', fn.sig);
-    end if;
-  end loop;
-end
-$rollback$;
--- END GENERATED ALLOW-LIST
-`;
-}
-
 // --------------------------------------------------------------------- CLI ---
 const mode = process.argv.includes('--write') ? 'write' : 'check';
 const manifest = await build();
-const rendered = { migration: renderMigration(manifest), rollback: renderRollback(manifest) };
+// Historical SQL is immutable: do not backdate today’s functions into it.
+const historicalHashes = new Map([[migrationPath, '1e622cbed634ad941be3ef233e010e739d1bedda28101043079a8fa29a005bc0'], [rollbackPath, '91f8e963219431657c59e6205ff6a6d2e3b5f698d1ea9db3c1e1b45eeccb5136']]);
 
 if (mode === 'write') {
   mkdirSync(path.dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  writeFileSync(migrationPath, rendered.migration);
-  writeFileSync(rollbackPath, rendered.rollback);
   const c = manifest.counts;
   console.log(
     `wrote supabase/access/function-grants.json — ${manifest.chain.functions} functions: ` +
@@ -581,32 +381,23 @@ for (const fn of stored.functions) {
   }
 }
 
-for (const [file, expected] of [[migrationPath, rendered.migration], [rollbackPath, rendered.rollback]]) {
-  if (!existsSync(file)) {
-    problems.push(`${path.relative(repoRoot, file)} is missing`);
-    continue;
-  }
-  const actual = readFileSync(file, 'utf8');
-  if (actual === expected) continue;
-  const block = (text) => {
-    const start = text.indexOf(BEGIN);
-    const end = text.indexOf(END);
-    return start >= 0 && end > start ? text.slice(start, end) : null;
-  };
-  const a = block(actual);
-  const e = block(expected);
-  if (a && e && a !== e) {
-    const aLines = a.split('\n');
-    const eLines = e.split('\n');
-    const diff = [];
-    for (let i = 0; i < Math.max(aLines.length, eLines.length); i += 1) {
-      if (aLines[i] !== eLines[i]) diff.push(`    line ${i + 1}: ${aLines[i]}\n               -> ${eLines[i]}`);
-    }
-    problems.push(`${path.relative(repoRoot, file)}: generated allow-list is stale\n${diff.join('\n')}`);
-  } else {
-    problems.push(`${path.relative(repoRoot, file)}: differs from a fresh generation`);
+for (const [file, expected] of historicalHashes) {
+  if (!existsSync(file) || createHash('sha256').update(readFileSync(file)).digest('hex') !== expected) {
+    problems.push(`${path.relative(repoRoot, file)}: immutable historical artifact changed`);
   }
 }
+// Compare reviewed decisions with actual end-of-chain ACL, not the historical
+// allow-list. This catches both unexpected grants and silently lost privileges.
+const { db: auditDb, final: actual } = await replayChain();
+for (const row of stored.functions) {
+  const live = actual.get(row.signature);
+  if (!live) continue;
+  for (const [key, column] of [['anon','anon'], ['authenticated','authenticated'], ['serviceRole','service_role']]) {
+    if (row[key] !== live[column]) problems.push(`~ ${row.signature}: ${key} reviewed=${row[key]} chain=${live[column]}`);
+  }
+  if (live.acl === '') problems.push(`~ ${row.signature}: default PUBLIC ACL remains`);
+}
+await auditDb.close();
 
 if (problems.length) {
   console.error('function grants: drift');
@@ -615,7 +406,7 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `function grants: manifest, migration and rollback agree with the composed chain ` +
+  `function grants: reviewed current ACL matches the composed chain and historical artifacts are unchanged ` +
     `(${manifest.chain.functions} functions over ${manifest.chain.migrations} migrations; ` +
     `anon ${manifest.counts.anon}, authenticated ${manifest.counts.authenticated}, ` +
     `serviceRole ${manifest.counts.serviceRole}, no client grant ${manifest.counts.noClientGrant})`

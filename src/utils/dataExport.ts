@@ -52,6 +52,8 @@ export interface DataExportMessage {
 export interface MyDataExport {
   generatedAt: string;
   note: string;
+  excludedCategories: string[];
+  additionalCategories: Record<string, Array<Record<string, unknown>>>;
   counts: { notices: number; materials: number; messages: number };
   account: DataExportAccount;
   notices: DataExportNotice[];
@@ -100,6 +102,7 @@ export function buildMyDataExport(input: {
   notices: DataExportNotice[];
   materials: DataExportMaterial[];
   messages: DataExportMessage[];
+  extras?: Record<string, Array<Record<string, unknown>>>;
   generatedAt?: string;
 }): MyDataExport {
   return {
@@ -107,6 +110,23 @@ export function buildMyDataExport(input: {
     note:
       'This is a copy of the account details, notices, study materials and chat messages you created on GSU Connect. ' +
       'Photos, voice notes, documents and verification files are not included in this download; notice and material attachments are listed by link only.',
+    excludedCategories: [
+      'Deleted messages (removed from the visible message history and not restored by this export)',
+      'Other people’s identities, report targets, report details and moderation notes',
+      'Device tokens, session identifiers and device user agents',
+      'Status viewers and other people’s reactions',
+      'Private verification evidence, recovery secrets and authentication credentials',
+      'Rides and errands, GPA data, events, polls and notice acknowledgements',
+      'Calls, chat membership, chat invitations and messages sent by other people',
+      'Notifications, support requests, entry changes, referrals and vouches',
+      'Role grants, moderator decisions, staff verification and proof audits',
+      'Confession reports, review records and author-access audit logs',
+      'Account recovery records, lookup indexes, rate limits and security logs',
+      'Media asset metadata, cleanup queues, analytics and diagnostic records',
+      'Administrative configuration and other users’ account information',
+      'Photos, voice notes, documents and verification files',
+    ],
+    additionalCategories: input.extras || {},
     counts: {
       notices: input.notices.length,
       materials: input.materials.length,

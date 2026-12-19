@@ -1,0 +1,6 @@
+{
+  "_warning": "EXAMPLE ONLY. DO NOT DEPLOY OR MERGE INTO vercel.json until the safety gates in media-cleanup-staging.md are complete and the owner approves rollout.",
+  "crons": [
+    { "path": "/api/media-cleanup", "schedule": "0 3 * * *" }
+  ]
+}

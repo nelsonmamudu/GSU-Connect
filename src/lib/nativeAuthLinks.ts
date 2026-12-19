@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { isNativeAuthCallback } from './nativeAuthUrl';
 
 /** Scheme and path registered for the installed app; see AndroidManifest.xml. */
 export const NATIVE_AUTH_SCHEME = 'gsuconnect';
@@ -33,6 +34,10 @@ export async function handleNativeAuthLink(rawUrl: string): Promise<void> {
     window.dispatchEvent(new Event('gsu:recovery-email'));
     return;
   }
+
+  // Only the registered callback may install a session. Other links using
+  // this scheme (including recovery links) must never be treated as callbacks.
+  if (!isNativeAuthCallback(url, NATIVE_AUTH_SCHEME)) return;
 
   const params = new URLSearchParams(url.hash.replace(/^#/, '') || url.search);
   const accessToken = params.get('access_token');

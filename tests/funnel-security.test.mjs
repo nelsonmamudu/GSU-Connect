@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
+
+test('funnel RPC binds identity, denies anon and direct writes, validates and rate limits', async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create schema auth; create schema phase1_private;
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid', true),'')::uuid$$;
+    grant usage on schema auth to anon, authenticated;
+    create table public.funnel_events(id bigint generated always as identity primary key,event text not null,user_id uuid,session_id text,meta jsonb not null default '{}'::jsonb,dedupe_key text generated always as (case when session_id is null then null else event || ':' || session_id || ':' || coalesce(meta->>'step','') end) stored unique);
+    grant insert on public.funnel_events to authenticated; grant usage on sequence public.funnel_events_id_seq to authenticated;`);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261278_funnel_authenticated_limits.sql', import.meta.url), 'utf8'));
+  await db.exec(`set role anon;`);
+  await assert.rejects(db.exec(`select public.record_funnel_events('[]')`), /permission denied/);
+  await db.exec(`reset role; set role authenticated; set test.uid='00000000-0000-4000-8000-000000000001';`);
+  await assert.rejects(db.exec(`insert into public.funnel_events(event) values ('auth_view')`), /permission denied/);
+  await db.exec(`select public.record_funnel_events('[{"event":"auth_view","user_id":"00000000-0000-4000-8000-000000000002","session_id":"s1","meta":{}}]')`);
+  await assert.rejects(db.exec(`select public.record_funnel_events('[{"event":"bad"}]')`), /Invalid event/);
+  await assert.rejects(db.exec(`select public.record_funnel_events(jsonb_build_array(jsonb_build_object('event','auth_view','session_id',repeat('x',129))))`), /Invalid event/);
+  await assert.rejects(db.exec(`select public.record_funnel_events(jsonb_build_array(jsonb_build_object('event','auth_view','meta',jsonb_build_object('x',repeat('x',2049)))))`), /Invalid event/);
+  await assert.rejects(db.exec(`select public.record_funnel_events((select jsonb_agg('{}'::jsonb) from generate_series(1,51)))`), /Invalid funnel batch/);
+  await db.exec('reset role');
+  assert.equal((await db.query('select user_id::text from public.funnel_events')).rows[0].user_id, '00000000-0000-4000-8000-000000000001');
+  await db.exec(`update phase1_private.funnel_rate_limits set hits=120; set role authenticated;`);
+  await assert.rejects(db.exec(`select public.record_funnel_events('[]')`), /RATE_LIMITED/);
+  await db.exec(`reset role; create table auth.users(id uuid primary key); insert into auth.users values ('00000000-0000-4000-8000-000000000001');`);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261280_funnel_counter_lifecycle.sql', import.meta.url), 'utf8'));
+  await db.exec(`delete from auth.users where id='00000000-0000-4000-8000-000000000001'`);
+  assert.equal((await db.query('select count(*)::int n from phase1_private.funnel_rate_limits')).rows[0].n, 0);
+  await db.close();
+});

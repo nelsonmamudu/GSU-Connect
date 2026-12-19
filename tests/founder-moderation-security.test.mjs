@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
+
+test('founder moderation requires an active session, validates reasons, audits disclosures', async () => {
+  const db = new PGlite();
+  await db.exec(`create role authenticated; create role anon; create schema auth; create schema phase1_private;
+  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+  create function public.is_founder() returns boolean language sql stable as $$select current_setting('test.founder',true)='true'$$;
+  create function public.active_app_session() returns boolean language sql stable as $$select current_setting('test.session',true)='true'$$;
+  create table public.confessions(id uuid primary key,author_id uuid,content text,status text);
+  create table phase1_private.confession_reports(id uuid,post_id uuid,reason text,details text,status text,created_at timestamptz);
+  create table phase1_private.confession_author_access_log(confession_id uuid,reviewer_id uuid,reason text);
+  create table phase1_private.confession_comments(id uuid,post_id uuid,author_id uuid,body text,status text,created_at timestamptz,reviewed_by uuid,reviewed_at timestamptz);
+  create table phase1_private.confession_comment_reports(comment_id uuid,reason text);
+  create table phase1_private.confession_comment_reveals(comment_id uuid,admin_id uuid,reason text);
+  insert into public.confessions values ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000099','post','approved');
+  insert into phase1_private.confession_comments(id,post_id,author_id,body,status,created_at) values ('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000099','comment','pending',now());
+  set test.uid='00000000-0000-4000-8000-000000000010'; set test.session='true'; set test.founder='false';`);
+  await db.exec(await readFile(new URL('../supabase/migrations/20261279_founder_moderation_consistency.sql', import.meta.url), 'utf8'));
+  const actions = ["select * from public.list_confession_reports()", "select public.review_confession('00000000-0000-4000-8000-000000000001','approve')", "select public.reveal_confession_author('00000000-0000-4000-8000-000000000001','credible_threat')", "select * from public.list_anonymous_comment_review()", "select public.review_anonymous_comment('00000000-0000-4000-8000-000000000002','approve')", "select public.reveal_anonymous_comment_author('00000000-0000-4000-8000-000000000002','credible_threat')"];
+  for (const action of actions) await assert.rejects(db.exec(action), /Founder authorization required/);
+  await db.exec("set test.founder='true'; set test.session='false'");
+  for (const action of actions) await assert.rejects(db.exec(action), /Founder authorization required/);
+  await db.exec("set test.session='true'");
+  for (const action of ["select public.review_confession('00000000-0000-4000-8000-000000000001',null)","select public.review_anonymous_comment('00000000-0000-4000-8000-000000000002',null)","select public.reveal_confession_author('00000000-0000-4000-8000-000000000001',null)","select public.reveal_anonymous_comment_author('00000000-0000-4000-8000-000000000002',null)","select public.reveal_anonymous_comment_author('00000000-0000-4000-8000-000000000002','other')"]) await assert.rejects(db.exec(action), /decision|reason/i);
+  for (const action of actions) await db.exec(action);
+  assert.equal((await db.query('select count(*)::int n from phase1_private.confession_author_access_log')).rows[0].n, 1);
+  assert.equal((await db.query('select count(*)::int n from phase1_private.confession_comment_reveals')).rows[0].n, 1);
+  await db.close();
+});

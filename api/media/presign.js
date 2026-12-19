@@ -49,6 +49,12 @@ const DEFAULT_REGION = 'us-west-004';
 const DEFAULT_PUBLIC_BASE = 'https://media.gsuconnect.com';
 
 const MEDIA_BUCKETS = new Set(['avatars', 'chat-media', 'resources']);
+// The signed Content-Type is constrained here; direct-to-B2 PUTs still need an
+// enforcing ingestion layer for byte size and content signature validation.
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MEDIA_TYPES = [...IMAGE_TYPES, 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/webm', 'audio/wav', 'audio/x-m4a', 'application/pdf', 'video/mp4', 'video/webm', 'video/quicktime', 'video/ogg'];
+const DOCUMENT_TYPES = ['application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/x-zip-compressed'];
+const ALLOWED_TYPES = { avatars: new Set(IMAGE_TYPES), 'chat-media': new Set(MEDIA_TYPES), resources: new Set([...IMAGE_TYPES, ...DOCUMENT_TYPES]) };
 const MAX_NAME_LENGTH = 120;
 const MAX_PATH_LENGTH = 300;
 const MAX_SEGMENTS = 6;
@@ -375,8 +381,8 @@ export default async function handler(req, res) {
 
   // Signed verbatim: the upload must send exactly this value.
   const contentType = typeof body.contentType === 'string' ? body.contentType.trim() : '';
-  if (!CONTENT_TYPE_PATTERN.test(contentType)) {
-    return sendJson(res, 400, { error: 'A valid contentType is required' });
+  if (!CONTENT_TYPE_PATTERN.test(contentType) || !ALLOWED_TYPES[bucket].has(contentType)) {
+    return sendJson(res, 400, { error: 'Unsupported contentType for this bucket' });
   }
 
   const approval = await verifyApproval(session.auth, session.token);

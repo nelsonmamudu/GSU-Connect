@@ -1,5 +1,5 @@
 import {useTurnstile} from './Turnstile';
-import {updateRecoveryEmail} from '../services/authService';
+import {requestRecoveryEmailVerification} from '../services/authService';
 import {friendlyEntryError} from '../utils/entryErrors';
 import {prepareReviewProof} from '../utils/prepareReviewProof';
 import {proofFileName, proofTypes} from '../utils/proof';
@@ -320,11 +320,10 @@ const StatusGateScreenBody: React.FC<StatusGateScreenProps> = ({
     setSavingRecovery(true);
     setRecoveryError(null);
     try {
-      await updateRecoveryEmail(clean, recoveryPassword, await recoveryCheck.consume());
-      setRecoveryEmail(clean);
+      await requestRecoveryEmailVerification(clean, recoveryPassword, await recoveryCheck.consume());
       setEditingRecovery(false);
       setRecoveryPassword('');
-      setFeedback({ type: 'info', text: 'Recovery email updated.' });
+      setFeedback({ type: 'info', text: 'Check your new email to confirm the change.' });
     } catch (err) {
       setRecoveryError(friendlyEntryError(err, 'Failed to update recovery email.'));
     } finally {

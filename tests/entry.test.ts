@@ -114,9 +114,12 @@ test('authentication entry copy and identifier paths exclude phone and include v
   // recovery screen promises a link only conditionally.
   for (const copy of [
     'Welcome back. Use your matric number or email.',
+    'Matric number or email',
+    "ph: 'GSU/20/ENV/0142'",
+    'Enter your matric number or email.',
     'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
     'If an account matches, we’ve sent a reset link to',
-    'ph: \'GSU/20/ENV/0142\'',
+    'The link works once and expires in 30 minutes.',
   ]) assert.ok(screen.includes(copy), copy);
   // The success screen must not promise an email unconditionally: the public
   // endpoint is deliberately identical whether or not a destination exists.
@@ -174,13 +177,17 @@ test('maskEmail stubs local part and host, keeps the TLD', () => {
   assert.equal(maskEmail('not-an-email'), '•••');
 });
 
-test('signup returns duplicate IDs to Details and has proof-sensitive completion copy', () => {
+test('signup returns duplicate IDs to Details and offers proof or skip', () => {
   const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(screen, /focusDuplicateIdRef\.current = true;[\s\S]*setStep\(1\);/);
-  assert.match(screen, /setFieldErrors\(\{ idNumber: message \}\)/);
+  assert.match(screen, /setFieldErrors\(\(current\) => \(\{ \.\.\.current, idNumber: message \}\)\)/);
   assert.match(screen, /idField\?\.focus\(\);[\s\S]*idField\?\.scrollIntoView/);
-  // The completion panel moved to the status gate with proof-sensitive copy
-  // (the AuthScreen "Account created" screen was replaced by the zip gate).
+  assert.match(screen, /A reviewer approves every new account\. Adding proof now makes it faster\. You can skip this and add it later\./);
+  assert.match(screen, /proof \? 'Submit for review' : 'Submit without proof'/);
+  assert.match(screen, /Skip for now/);
+  assert.match(screen, /onClick=\{\(\) => void submitSignup\(true\)\}/);
+  assert.match(screen, /const file = skipProof \? null : idCardFile/);
+  // Completion is shown on the status gate, not the signup screen.
   const gate = readFileSync(new URL('../src/components/StatusGateScreen.tsx', import.meta.url), 'utf8');
   assert.match(gate, /Account created/);
   assert.match(gate, /ID card added as proof/);
@@ -188,7 +195,7 @@ test('signup returns duplicate IDs to Details and has proof-sensitive completion
   assert.match(gate, /Still pending — proof received\./);
   assert.match(gate, /Not submitted — complete your proof to finish verification\./);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
-  assert.match(screen, /onSignupSessionState\?\.\('complete'\)/);
+  assert.match(screen, /clearSignupDraft\(\);[\s\S]*onSignupSessionState\?\.\('complete'\);[\s\S]*onSignupSessionState\?\.\('idle'\)/);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
   assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);

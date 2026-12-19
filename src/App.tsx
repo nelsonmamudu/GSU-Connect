@@ -242,6 +242,9 @@ function ShellSkeleton({ label, rows = 4 }: { label: string; rows?: number }) {
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<SupabaseAuthUser | null>(null);
+  const authUserIdRef = useRef<string | undefined>(undefined);
+  authUserIdRef.current = authUser?.id;
+  const sessionCleanupRef = useRef<Promise<void> | null>(null);
   // A successful sign-up can emit SIGNED_IN before AuthScreen has rendered its
   // completion card. Hold that one session until “Sign in to continue” (or
   // Back) acknowledges the card; ordinary sign-ins still route immediately.
@@ -713,9 +716,19 @@ function MainApp() {
         // account could slip past the gate on a bad network: the check is
         // retried by the person instead, and nothing is marked as checked.
         setAccountStatus(null);
+        setAccountStatusCheckedUid(null);
+        setCurrentUser(null);
+        setGrantRoles([]);
+        setIsFounder(false);
         setAccountStatusError(
           err instanceof Error ? err.message : 'Your account status could not be loaded.',
         );
+        // Stop showing reviewer data immediately; the cleanup is scoped to the
+        // account captured by this check and must not clear a later sign-in.
+        const cleanup = import('./services/supabaseService')
+          .then((m) => m.clearReviewerSessionCache(authUser.id));
+        sessionCleanupRef.current = cleanup;
+        void cleanup.catch((cleanupError) => console.warn('Could not clear offline account data:', cleanupError));
       });
 
     return () => {
@@ -988,7 +1001,7 @@ function MainApp() {
   const authUid = authUser?.id;
   // 2. Real-time listener for current user's profile row
   useEffect(() => {
-    if (!authReady || !authUid) return;
+    if (!authReady || !authUid || accountStatusError) return;
     let active = true;
     let unsub: (() => void) | undefined;
     void import('./services/supabaseService').then((m) => {
@@ -1016,7 +1029,7 @@ function MainApp() {
       active = false;
       unsub?.();
     };
-  }, [authReady, authUid, profileReloadKey]);
+  }, [authReady, authUid, profileReloadKey, accountStatusError]);
 
   // 3. Live capability grants for this account. A failure just means no grants:
   // the stored role still governs, and the Access tab explains what is missing.
@@ -1042,8 +1055,24 @@ function MainApp() {
   };
 
   const retryAccountStatus = () => {
-    setAccountStatusError(null);
-    setAccountStatusCheckedUid(null);
+    const accountId = authUser?.id;
+    if (!accountId) return;
+    // Do not let retry rehydrate a reviewer until the old cache and offline
+    // data are actually cleared; retry cleanup if storage was unavailable.
+    void (sessionCleanupRef.current ?? Promise.resolve())
+      .catch(() => import('./services/supabaseService').then((m) => m.clearReviewerSessionCache(accountId)))
+      .then(() => {
+        if (authUserIdRef.current !== accountId) return;
+        sessionCleanupRef.current = null;
+        setProfileLoadError(null);
+        setUserLoading(true);
+        setAccountStatusError(null);
+        setAccountStatusCheckedUid(null);
+        setProfileReloadKey((key) => key + 1);
+      })
+      .catch(() => {
+        if (authUserIdRef.current === accountId) setAccountStatusError('Could not clear offline account data. Try again.');
+      });
   };
 
   const refreshOwnProfile = () => {
@@ -1922,7 +1951,7 @@ function MainApp() {
           <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               type="button"
-              onClick={refreshOwnProfile}
+              onClick={accountStatusError ? retryAccountStatus : refreshOwnProfile}
               className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
             >
               Retry
@@ -1983,7 +2012,7 @@ function MainApp() {
           <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               type="button"
-              onClick={authUser && !currentUser ? retryProfileLoad : retryAccountStatus}
+              onClick={accountStatusError ? retryAccountStatus : retryProfileLoad}
               className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
             >
               Try again

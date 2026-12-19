@@ -46,7 +46,8 @@ function request(body, auth = `Bearer ${TOKEN}`) {
 }
 
 function makeDeps(overrides = {}) {
-  const calls = { sent: [], disabled: [], pushed: [] };
+  const calls = { sent: [], disabled: [], pushed: [], states: [], noDevices: [] };
+  const state = new Map();
   const deps = {
     now: () => 1_800_000_000_000,
     serviceAccount: () => account,
@@ -57,7 +58,17 @@ function makeDeps(overrides = {}) {
         .filter(Boolean),
     loadDevices: async (userIds) => devices.filter((d) => userIds.includes(d.user_id)),
     disableDevices: async (tokens) => calls.disabled.push(...tokens),
-    markPushed: async (ids) => calls.pushed.push(...ids),
+    prepareDevice: async () => {},
+    claimDevice: async (id, token) => {
+      const key = `${id}:${token}`;
+      if (state.get(key) === 'delivered' || state.get(key) === 'permanent_failure') return null;
+      state.set(key, 'processing'); return 'lease';
+    },
+    finishDevice: async (id, token, lease, result) => {
+      assert.equal(lease, 'lease'); state.set(`${id}:${token}`, result);
+      calls.states.push([id, token, result]); if (result === 'delivered') calls.pushed.push(id); return true;
+    },
+    markNoDevices: async (id) => calls.noDevices.push(id),
     fetch: async (url, init) => {
       if (String(url).includes('oauth2.googleapis.com')) {
         return new Response(JSON.stringify({ access_token: 'ya29.test' }), { status: 200 });
@@ -109,7 +120,9 @@ test('one message per device, and a user without a device is skipped', async () 
   assert.equal(body.sent, 1, 'u1 has one live device');
   assert.equal(body.failed, 1, 'and one token FCM no longer knows');
   assert.equal(body.skipped, 1, 'u2 has no registered device');
-  assert.deepEqual(calls.pushed.sort(), ['n1', 'n2']);
+  assert.deepEqual(calls.pushed, ['n1']);
+  assert.deepEqual(calls.noDevices, ['n2']);
+  assert.ok(calls.states.some(([id, token, result]) => id === 'n1' && token === 'dead-token' && result === 'permanent_failure'));
 });
 
 test('an unregistered device token is disabled, not retried forever', async () => {
@@ -161,4 +174,25 @@ test('devices come from push_deliverable_devices(), never from the table directl
   assert.doesNotMatch(index, /push_devices\?user_id=/, 'the unfiltered table read is gone');
   // Dead-token retirement is unchanged (backlog), still a PATCH on the table.
   assert.match(index, /push_devices\?token=in\./);
+});
+
+
+test('ambiguous and failed FCM sends remain retryable, and a retry can deliver', async () => {
+  let attempts = 0;
+  const { deps, calls } = makeDeps({
+    loadDevices: async () => [{ user_id: 'u1', token: 'retry-token' }],
+    fetch: async (url) => {
+      if (String(url).includes('oauth2.googleapis.com')) return new Response(JSON.stringify({ access_token: 'test' }), { status: 200 });
+      attempts += 1;
+      if (attempts === 1) throw new Error('ambiguous network failure');
+      if (attempts === 2) return new Response('unavailable', { status: 503 });
+      if (attempts === 3) return new Response('{}', { status: 200 });
+      return new Response('{"name":"projects/x/messages/1"}', { status: 200 });
+    },
+  });
+  for (let i = 0; i < 4; i += 1) await handlePushSend(request({notification_ids:['n1']}), deps);
+  assert.deepEqual(calls.states.map(s => s[2]), ['retryable_failure','retryable_failure','retryable_failure','delivered']);
+  assert.deepEqual(calls.pushed, ['n1']);
+  await handlePushSend(request({notification_ids:['n1']}), deps);
+  assert.equal(attempts, 4, 'confirmed success is not resent');
 });

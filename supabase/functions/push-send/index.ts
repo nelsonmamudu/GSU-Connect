@@ -66,13 +66,15 @@ Deno.serve(async (req) => {
           body: JSON.stringify({ enabled: false }),
         });
       },
-      markPushed: async (ids) => {
-        if (ids.length === 0) return;
-        await rest(`notifications?id=in.(${ids.join(',')})`, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify({ pushed_at: new Date().toISOString() }),
-        });
+      prepareDevice: async (notificationId, token) => {
+        await rest('rpc/prepare_push_device', { method: 'POST', body: JSON.stringify({ p_notification: notificationId, p_token: token }) });
+      },
+      claimDevice: async (notificationId, token) =>
+        await rest<string>('rpc/claim_push_device', { method: 'POST', body: JSON.stringify({ p_notification: notificationId, p_token: token }) }),
+      finishDevice: async (notificationId, token, lease, state) =>
+        (await rest<boolean>('rpc/finish_push_device', { method: 'POST', body: JSON.stringify({ p_notification: notificationId, p_token: token, p_lease: lease, p_state: state }) })) ?? false,
+      markNoDevices: async (notificationId) => {
+        await rest('rpc/mark_push_no_devices', { method: 'POST', body: JSON.stringify({ p_notification: notificationId }) });
       },
     });
   } catch (error) {

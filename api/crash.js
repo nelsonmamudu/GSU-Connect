@@ -16,7 +16,6 @@ import { applyCors } from './_lib/cors.js';
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_MESSAGE = 300;
-const MAX_STACK = 4000;
 const MAX_ROUTE = 120;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = 20;
@@ -100,8 +99,16 @@ export default async function handler(req, res) {
 
   const body = readBody(req);
   if (!body) return res.status(204).end();
-  const message = text(body.message, MAX_MESSAGE);
-  if (!message) return res.status(204).end();
+  const rawMessage = text(body.message, MAX_MESSAGE);
+  if (!rawMessage) return res.status(204).end();
+  const kind = ['error','rejection','render','push'].includes(body.kind) ? body.kind : 'error';
+  const names = new Set(['Error','TypeError','RangeError','ReferenceError','SyntaxError','URIError','EvalError','Unknown error']);
+  const gate = /^push:gate permission=(default|denied|granted) api=(\?|\d{1,2})$/.exec(rawMessage);
+  const token = /^push:token reason=(timeout|registrationError|register) waited=15000ms$/.exec(rawMessage);
+  const rpc = /^push:rpc code=(42501|23514|PGRST301|\?)(?:\s|$)/.exec(rawMessage);
+  const family = /^push:(gate|token|rpc|downgrade|plugin|fcm)(?:\s|$)/.exec(rawMessage);
+  const diagnostic = gate ? `push:gate permission=${gate[1]} api=${gate[2]}` : token ? `push:token reason=${token[1]} waited=15000ms` : rpc ? `push:rpc code=${rpc[1]}` : family ? `push:${family[1]}` : 'push:unknown';
+  const message = kind === 'push' ? diagnostic : (names.has(rawMessage) ? rawMessage : 'Unknown error');
 
   const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '')
     .trim()
@@ -125,11 +132,11 @@ export default async function handler(req, res) {
 
   const payload = {
     message,
-    stack: text(body.stack, MAX_STACK),
-    route: cleanRoute(body.route),
-    release: text(body.release, 64),
-    kind: text(body.kind, 32),
-    user_agent: text(body.userAgent || req.headers['user-agent'], 300),
+    stack: null,
+    route: ['/', '/feed', '/chats', '/settings', '/profile'].includes(cleanRoute(body.route)) ? cleanRoute(body.route) : '/',
+    release: /^(?:dev|[a-f0-9]{7,40})$/i.test(body.release || '') ? body.release : 'unknown',
+    kind,
+    user_agent: null,
   };
 
   try {

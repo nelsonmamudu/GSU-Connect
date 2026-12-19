@@ -266,7 +266,7 @@ export function diffGrants(previous, current) {
  * { file, changes } for the grants that file introduced or removed. Throws on
  * the first migration that does not apply — never skips one.
  */
-export async function replayChain({ onFile } = {}) {
+export async function replayChain({ onFile, stopAfter } = {}) {
   const db = new PGlite();
   await db.exec(readFileSync(shellPath, 'utf8'));
   await applyBaseline(db);
@@ -282,10 +282,8 @@ export async function replayChain({ onFile } = {}) {
   // or asserts on pre-snapshot state (20261128_graduation_class_config refuses
   // to run against a signup trigger it does not recognise).
   const PRELUDE = ['20261125_unified_scoped_approval_queue.sql'];
-  // The allow-list is numbered above every migration it must see, so it now
-  // applies in filename order like `supabase db push` does. The snapshot taken
-  // just before it is kept: the manifest's `before` column and the rollback
-  // describe the state one step earlier, not the allow-listed state.
+  // Keep the historical pre-allow-list snapshot separate from the final ACL:
+  // later migrations may create functions or change grants.
   const ALLOW_LIST = '20261259_public_function_allow_list.sql';
   const files = [
     ...PRELUDE.filter((f) => migrationFiles().includes(f)),
@@ -334,6 +332,7 @@ export async function replayChain({ onFile } = {}) {
     history.push({ file, changes, collided });
     previous = current;
     if (onFile) onFile(file, changes, collided);
+    if (file === stopAfter) break;
   }
 
   return { db, files, final: previous, history, collisions, preAllowList };
@@ -381,8 +380,10 @@ if (isMain) {
       console.log(`${row.signature.padEnd(72)} ${roles}${row.acl === '' ? '  [PUBLIC DEFAULT]' : ''}`);
     }
   }
-  if (history.length !== files.length) {
-    console.error('history is shorter than the file list');
+  // History includes the baseline snapshot as its first entry, followed by one
+  // entry per replayed file. Check both the length and exact file order.
+  if (history.length !== files.length + 1 || files.some((file, i) => history[i + 1]?.file !== file)) {
+    console.error('history does not match the baseline and replayed file list');
     process.exit(1);
   }
   await db.close();

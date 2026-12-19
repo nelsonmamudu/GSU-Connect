@@ -47,7 +47,10 @@ export interface PushDeps {
   loadNotifications: (ids: string[]) => Promise<NotificationRow[]>;
   loadDevices: (userIds: string[]) => Promise<DeviceRow[]>;
   disableDevices: (tokens: string[]) => Promise<void>;
-  markPushed: (ids: string[]) => Promise<void>;
+  prepareDevice: (notificationId: string, token: string) => Promise<void>;
+  claimDevice: (notificationId: string, token: string) => Promise<string | null>;
+  finishDevice: (notificationId: string, token: string, lease: string, state: 'delivered' | 'retryable_failure' | 'permanent_failure') => Promise<boolean>;
+  markNoDevices: (notificationId: string) => Promise<void>;
 }
 
 const b64url = (input: string | Uint8Array): string => {
@@ -174,6 +177,14 @@ export async function handlePushSend(req: Request, deps: PushDeps): Promise<Resp
     tokensByUser.set(device.user_id, list);
   }
 
+  // Persist every known recipient before any external send; otherwise a crash
+  // after the first success could make the remaining devices disappear.
+  for (const notification of notifications) {
+    const tokens = tokensByUser.get(notification.user_id) ?? [];
+    if (tokens.length === 0) await deps.markNoDevices(notification.id);
+    for (const token of tokens) await deps.prepareDevice(notification.id, token);
+  }
+
   // One OAuth token for the whole batch.
   const assertion = await signServiceAccountJwt(account, deps.now());
   const tokenResponse = await deps.fetch('https://oauth2.googleapis.com/token', {
@@ -201,29 +212,32 @@ export async function handlePushSend(req: Request, deps: PushDeps): Promise<Resp
       continue;
     }
     for (const token of tokens) {
-      const response = await deps.fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(buildFcmPayload(notification, token, 'https://gsuconnect.com')),
-      });
-      if (response.ok) {
-        sent += 1;
-        continue;
-      }
-      failed += 1;
-      if (response.status === 404 || response.status === 400) {
-        // UNREGISTERED / INVALID_ARGUMENT for a token that no longer exists.
-        const text = await response.text().catch(() => '');
-        if (/UNREGISTERED|INVALID_ARGUMENT|registration token/i.test(text)) deadTokens.push(token);
-      }
+      const lease = await deps.claimDevice(notification.id, token);
+      if (!lease) continue;
+      let state: 'delivered' | 'retryable_failure' | 'permanent_failure' = 'retryable_failure';
+      try {
+        const response = await deps.fetch(endpoint, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(buildFcmPayload(notification, token, 'https://gsuconnect.com')),
+        });
+        if (response.ok) {
+          const result = await response.json().catch(() => null) as { name?: unknown } | null;
+          if (typeof result?.name === 'string' && result.name.length > 0) { state = 'delivered'; sent += 1; }
+          else failed += 1;
+        } else {
+          failed += 1;
+          const text = await response.text().catch(() => '');
+          if (response.status === 404 && /UNREGISTERED/i.test(text)) {
+            state = 'permanent_failure'; deadTokens.push(token);
+          }
+        }
+      } catch { failed += 1; }
+      await deps.finishDevice(notification.id, token, lease, state);
     }
   }
 
   if (deadTokens.length > 0) await deps.disableDevices([...new Set(deadTokens)]);
-  await deps.markPushed(notifications.map((n) => n.id));
 
   return json(200, { sent, failed, skipped });
 }

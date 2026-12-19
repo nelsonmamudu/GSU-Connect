@@ -1,10 +1,8 @@
 // The composed-chain grant audit.
 //
 // supabase/access/function-grants.json is the reviewed allow-list. This test
-// applies the whole migration chain in a scratch database (run-chain.mjs),
-// including the allow-list, and asserts that the resulting ACL is exactly the
-// manifest — not approximately, and not only for the functions someone
-// remembered to check.
+// checks the final ACL against the current manifest, then independently replays
+// through 20261259 to test its original allow-list and rollback at that point.
 //
 // It also proves the one premise the allow-list rests on: that a trigger body
 // the client role cannot execute still fires. If that ever stops being true,
@@ -15,9 +13,8 @@ import { readFileSync } from 'node:fs';
 import { replayChain, snapshot, firstGrantOf, repoRoot } from './chain/run-chain.mjs';
 import path from 'node:path';
 
-const manifest = JSON.parse(
-  readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants.json'), 'utf8')
-);
+const currentManifest = JSON.parse(readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants.json'), 'utf8'));
+const historicalManifest = JSON.parse(readFileSync(path.join(repoRoot, 'supabase', 'access', 'function-grants-20261259.json'), 'utf8'));
 const migration = readFileSync(
   path.join(repoRoot, 'supabase', 'migrations', '20261259_public_function_allow_list.sql'),
   'utf8'
@@ -58,9 +55,20 @@ function unexpectedGrants(history, current, allowed) {
 }
 
 export async function testFunctionGrants() {
-  const { db, files, history, preAllowList } = await replayChain();
-  // The chain now ends with the allow-list, so the state to compare against is
-  // the snapshot taken just before it ran.
+  const current = await replayChain();
+  const reviewed = new Map(currentManifest.functions.map(f => [f.signature, f]));
+  assert.equal(current.final.size, reviewed.size, 'every current function must be reviewed');
+  for (const [sig, actual] of current.final) {
+    const decision = reviewed.get(sig);
+    assert.ok(decision, `${sig}: missing current grant decision`);
+    assert.equal(actual.anon, decision.anon, `${sig}: current anon`);
+    assert.equal(actual.authenticated, decision.authenticated, `${sig}: current authenticated`);
+    assert.equal(actual.service_role, decision.serviceRole, `${sig}: current service_role`);
+  }
+  await current.db.close();
+  const { db, files, history, preAllowList } = await replayChain({ stopAfter: '20261259_public_function_allow_list.sql' });
+  const manifest = { ...historicalManifest, functions: historicalManifest.functions.filter(f => preAllowList.has(f.signature)) };
+  // The historical test stops at 20261259; its pre-state is separate from the final ACL.
   const before = preAllowList;
   const allowed = new Set(
     manifest.functions.filter((f) => f.anon).map((f) => `anon:${f.signature}`).concat(

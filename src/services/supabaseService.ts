@@ -1,3 +1,4 @@
+import { collectExportPages } from './exportPagination';
 import {proofFileName} from '../utils/proof';
 import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
 import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
@@ -347,24 +348,6 @@ function extractPublicUrlObjectPath(
     return objectPath ? decodeURIComponent(objectPath) : null;
   } catch {
     return objectPath || null;
-  }
-}
-
-/**
- * Best-effort storage cleanup after a row delete. Never throws: an orphaned
- * object is preferable to a failed delete of the owning row. Storage RLS
- * still applies (e.g. only the owner may remove chat-media objects).
- */
-async function removeStorageObjectBestEffort(
-  bucket: 'avatars' | 'chat-media' | 'chat-files' | 'resources',
-  objectPath: string | null
-): Promise<void> {
-  if (!objectPath) return;
-  try {
-    const { error } = await supabase.storage.from(bucket).remove([objectPath]);
-    if (error) console.warn(`Storage cleanup warning (${bucket}/${objectPath}):`, error.message);
-  } catch (err) {
-    console.warn('Storage cleanup warning:', err);
   }
 }
 
@@ -1612,6 +1595,7 @@ export async function toggleBlockUser(
 }
 
 const profileCache = new Map<string, AppUser>();
+let profileCacheGeneration = 0;
 
 function cacheUsers(users: AppUser[]): void {
   for (const u of users) {
@@ -1729,6 +1713,16 @@ function removeCachedOwnProfile(uid: string): void {
   }
 }
 
+/** Clear reviewer data when the server cannot confirm the current session. */
+export async function clearReviewerSessionCache(uid: string): Promise<void> {
+  // Clear the whole in-memory map: it also contains applicants loaded by reviewers.
+  profileCacheGeneration += 1;
+  profileCache.clear();
+  removeCachedOwnProfile(uid);
+  const { clearOfflineLibrary, isOfflineLibrarySupported } = await import('../lib/offlineLibrary');
+  if (isOfflineLibrarySupported()) await clearOfflineLibrary(uid);
+}
+
 export interface OwnProfileLoad {
   /** The profile we can show: the server row, or the last good copy on disk. */
   profile: AppUser | null;
@@ -1742,6 +1736,7 @@ export interface OwnProfileLoad {
  */
 export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
   if (!uid) return { profile: null, error: null };
+  const generation = profileCacheGeneration;
   try {
     const [{ data: profileRow, error }, { data: memberRows }] = await withTimeout(
       Promise.all([
@@ -1753,6 +1748,7 @@ export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
           .eq('is_pinned', true),
       ]),
     );
+    if (generation !== profileCacheGeneration) return { profile: null, error: 'Session changed.' };
     if (error) {
       return {
         profile: readCachedOwnProfile(uid),
@@ -1771,6 +1767,7 @@ export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
     writeCachedOwnProfile(mapped);
     return { profile: mapped, error: null };
   } catch (err) {
+    if (generation !== profileCacheGeneration) return { profile: null, error: 'Session changed.' };
     return {
       profile: readCachedOwnProfile(uid),
       error: err instanceof Error ? err.message : 'Your profile could not be loaded.',
@@ -2007,31 +2004,24 @@ export async function requestOwnAccountDeletion(
  */
 export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExport> {
   const uid = currentUser.uid;
+  // Follow every page, with a unique secondary order so equal timestamps do
+  // not reshuffle between requests. This is not a database snapshot: activity
+  // during export may still change the result.
+  const allPages = async (table: 'announcements' | 'resources' | 'messages', columns: string, ownerColumn: string) => {
+    const rows = await collectExportPages(async (from, to) => {
+      let query = supabase.from(table).select(columns).eq(ownerColumn, uid);
+      if (table === 'messages') query = query.eq('is_deleted', false);
+      const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+      if (error) throw new Error(error.message || 'Could not prepare your data.');
+      return (data || []) as unknown as Array<Record<string, unknown>>;
+    });
+    return { data: rows, error: null };
+  };
   const [profileRes, noticesRes, materialsRes, messagesRes] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('full_name, role, status, matric_no, staff_id, department, level, email, phone, grad_year, is_alumni, created_at')
-      .eq('id', uid)
-      .maybeSingle(),
-    supabase
-      .from('announcements')
-      .select('title, body, audience_kind, audience_value, status, created_at, decided_by_name, decided_at, decline_reason')
-      .eq('author_id', uid)
-      .order('created_at', { ascending: false })
-      .limit(500),
-    supabase
-      .from('resources')
-      .select('title, course_code, department, level, file_type, downloads, created_at, file_url')
-      .eq('uploaded_by', uid)
-      .order('created_at', { ascending: false })
-      .limit(500),
-    supabase
-      .from('messages')
-      .select('chat_id, content, media_type, file_name, created_at, is_deleted')
-      .eq('sender_id', uid)
-      .eq('is_deleted', false)
-      .order('created_at', { ascending: false })
-      .limit(2000),
+    supabase.from('profiles').select('full_name, role, status, matric_no, staff_id, department, level, email, phone, grad_year, is_alumni, created_at').eq('id', uid).maybeSingle(),
+    allPages('announcements', 'title, body, audience_kind, audience_value, status, created_at, decided_by_name, decided_at, decline_reason', 'author_id'),
+    allPages('resources', 'title, course_code, department, level, file_type, downloads, created_at, file_url', 'uploaded_by'),
+    allPages('messages', 'chat_id, content, media_type, file_name, created_at, is_deleted', 'sender_id'),
   ]);
 
   const failed = [profileRes.error, noticesRes.error, materialsRes.error, messagesRes.error].find(
@@ -2039,6 +2029,16 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
   );
   if (failed) throw new Error(failed.message || 'Could not prepare your data.');
 
+  const categories = ['marketplace', 'statuses', 'moments', 'confessions', 'comments', 'reports', 'confession_votes', 'poll_votes', 'reactions', 'notification_preferences', 'devices', 'consent'] as const;
+  const sections = await Promise.all(categories.map(async (category) => {
+    const rows = await collectExportPages(async (from, to) => {
+      const { data, error } = await supabase.rpc('export_own_category', { p_category: category, p_offset: from, p_limit: to - from + 1 });
+      if (error) throw new Error(error.message || 'Could not prepare your data.');
+      return (data || []) as Array<Record<string, unknown>>;
+    });
+    return [category, rows] as const;
+  }));
+  const extras = Object.fromEntries(sections);
   const profile = (profileRes.data || null) as Record<string, unknown> | null;
   const text = (value: unknown): string => (typeof value === 'string' ? value : '');
   const num = (value: unknown): number => {
@@ -2051,11 +2051,9 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
     new Set(messageRows.map((row) => text(row.chat_id)).filter(Boolean))
   );
   const chatNames = new Map<string, string>();
-  if (chatIds.length > 0) {
-    const { data: chatRows } = await supabase
-      .from('chats')
-      .select('id, name')
-      .in('id', chatIds.slice(0, 1000));
+  for (let i = 0; i < chatIds.length; i += 500) {
+    const { data: chatRows, error } = await supabase.from('chats').select('id, name').in('id', chatIds.slice(i, i + 500));
+    if (error) throw new Error(error.message || 'Could not prepare your data.');
     (chatRows || []).forEach((row: Record<string, unknown>) => {
       const id = text(row.id);
       if (id) chatNames.set(id, text(row.name) || 'Chat');
@@ -2063,6 +2061,7 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
   }
 
   return buildMyDataExport({
+    extras,
     account: {
       name: text(profile?.full_name) || currentUser.fullName,
       role: text(profile?.role) || currentUser.role,
@@ -2216,6 +2215,10 @@ export async function updateOwnStudyProfile(
 export async function getMyAccountStatus(): Promise<MyAccountStatus> {
   // The lifecycle gate must never hang: a timeout rejects like a server error,
   // and the caller shows its retry screen instead of guessing a status.
+  const session = await withTimeout(supabase.rpc('active_app_session'));
+  if (session.error || session.data !== true) {
+    throw new Error('Your session could not be confirmed. Please retry.');
+  }
   const { data, error } = await withTimeout(supabase.rpc('get_my_account_status'));
   if (error) {
     throw new Error(error.message);
@@ -3935,22 +3938,14 @@ export async function createAcademicResource(
     authorRole: appRoleToDbRole(author.dbRole || author.role),
   });
 
-  const scopeTier: ScopeTier = input.scopeTier || 'department';
   const { data, error } = await supabase.from('resources').insert({
-    id: crypto.randomUUID(),
     title: encodedTitle,
     department,
     level: input.level,
     course_code: courseCode,
-    downloads: 0,
     file_url: publicUrl,
     file_type: mimeType,
     uploaded_by: author.uid,
-    created_at: new Date().toISOString(),
-    scope_tier: scopeTier,
-    target_faculty: faculty,
-    target_department: department,
-    target_level: input.level === 'General' ? null : input.level,
   }).select('approval_status').single();
   if (error) throw new Error(error.message);
   emitTableSync('resources');
@@ -3967,18 +3962,8 @@ export async function incrementResourceDownload(resourceId: string): Promise<voi
 
 export async function deleteAcademicResource(resourceId: string): Promise<void> {
   if (!resourceId) return;
-  const { data: existing } = await supabase
-    .from('resources')
-    .select('file_url')
-    .eq('id', resourceId)
-    .maybeSingle();
-  const objectPath = extractPublicUrlObjectPath(
-    (existing as { file_url?: string | null } | null)?.file_url,
-    'resources'
-  );
   const { error } = await supabase.from('resources').delete().eq('id', resourceId);
   if (error) throw new Error(error.message);
-  await removeStorageObjectBestEffort('resources', objectPath);
   emitTableSync('resources');
 }
 
@@ -4085,23 +4070,8 @@ export async function updateMarketplaceListing(
 
 export async function deleteMarketplaceListing(listingId: string): Promise<void> {
   if (!listingId) return;
-  const { data: existing } = await supabase
-    .from('marketplace_listings')
-    .select('images')
-    .eq('id', listingId)
-    .maybeSingle();
-  const images = Array.isArray((existing as { images?: unknown } | null)?.images)
-    ? ((existing as { images: unknown[] }).images as unknown[])
-    : [];
   const { error } = await supabase.from('marketplace_listings').delete().eq('id', listingId);
   if (error) throw new Error(error.message);
-  for (const image of images) {
-    if (typeof image !== 'string') continue;
-    await removeStorageObjectBestEffort(
-      'chat-media',
-      extractPublicUrlObjectPath(image, 'chat-media')
-    );
-  }
   emitTableSync('marketplace_listings');
 }
 
@@ -4175,15 +4145,12 @@ export async function createCalendarEvent(
   });
 
   const { error } = await supabase.from('events').insert({
-    id: crypto.randomUUID(),
-    created_by: author.uid,
     title,
     description: encodedDesc,
     department,
     venue,
     start_time: startIso,
     end_time: endIso,
-    created_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
   emitTableSync('events');
@@ -4348,24 +4315,8 @@ export async function markCampusStatusViewed(
 
 export async function deleteCampusStatus(statusId: string): Promise<void> {
   if (!statusId) return;
-  const { data: existing } = await supabase
-    .from('statuses')
-    .select('media_url')
-    .eq('id', statusId)
-    .maybeSingle();
-  // The bytes live in chat-media for rows written with the flag off and in
-  // chat-files for rows written with it on. Resolve both so a delete always
-  // takes the object with it, and never leaves a public copy behind.
-  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
-  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
-  const privatePath =
-    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
-      ? storedMedia
-      : null;
   const { error } = await supabase.from('statuses').delete().eq('id', statusId);
   if (error) throw new Error(error.message);
-  await removeStorageObjectBestEffort('chat-media', publicPath);
-  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('statuses');
 }
 
@@ -4911,7 +4862,7 @@ export async function createConfession(
 
   const { error } = await supabase.from('confessions').insert({
     id: crypto.randomUUID(),
-    author_id: author.uid,
+    // The database derives author_id from the authenticated session.
     content,
     status: initialStatus,
     created_at: nowIso,
@@ -5068,6 +5019,14 @@ export async function createMoment(input: {
   if (error) throw new Error(error.message);
 }
 
+export async function deleteMoment(momentId: string): Promise<void> {
+  if (!momentId) throw new Error('Moment not found.');
+  const { data, error } = await supabase.from('moments').delete().eq('id', momentId).select('id');
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data) || data.length !== 1) throw new Error('Moment not deleted or not permitted.');
+  emitTableSync('moments');
+}
+
 /** Single post read for the pushed Post screen when opened from a shared ?post= link. */
 export async function fetchConfessionById(confessionId: string): Promise<CampusConfession | null> {
   if (!confessionId) return null;
@@ -5178,20 +5137,6 @@ export async function toggleConfessionUpvote(
 
 export async function deleteConfession(confessionId: string): Promise<void> {
   if (!confessionId) throw new Error('Post not found.');
-  // Read the media path first: once the row is gone there is nothing left to
-  // say which object belonged to it, and a private object left behind is
-  // exactly the retention gap the private bucket exists to close.
-  const { data: existing } = await supabase
-    .from('confessions')
-    .select('media_url')
-    .eq('id', confessionId)
-    .maybeSingle();
-  const storedMedia = (existing as { media_url?: string | null } | null)?.media_url;
-  const publicPath = extractPublicUrlObjectPath(storedMedia, 'chat-media');
-  const privatePath =
-    storedMedia && PRIVATE_CAMPUS_MEDIA && !/^https?:\/\//i.test(storedMedia)
-      ? storedMedia
-      : null;
   // Supabase deliberately returns no error when RLS filters a DELETE down to
   // zero rows. Request the deleted id so the client can distinguish success
   // from "not yours / already gone" instead of silently removing it locally.
@@ -5204,8 +5149,6 @@ export async function deleteConfession(confessionId: string): Promise<void> {
   if (!Array.isArray(data) || data.length !== 1) {
     throw new Error('This post was not deleted. It may already be gone, or you may not have permission.');
   }
-  await removeStorageObjectBestEffort('chat-media', publicPath);
-  if (privatePath) await removeStorageObjectBestEffort('chat-files', privatePath);
   emitTableSync('confessions');
 }
 
@@ -5847,8 +5790,6 @@ export function subscribeToWorkspaceData(
   };
 
   const refreshAnnouncements = async () => {
-    // A pending request nobody decided within 7 days expires; authors see why.
-    await supabase.rpc('expire_stale_notices');
     const { data, error } = await supabase
       .from('announcements')
       .select('*')

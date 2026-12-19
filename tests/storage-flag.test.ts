@@ -49,11 +49,12 @@ test('status photos and moments use the switch; notices use their native-safe bu
   );
 });
 
-test('deleting a status removes the object from whichever bucket holds it', () => {
+test('deleting a status deletes the row without directly deleting its media', () => {
   const fn = service.slice(service.indexOf('export async function deleteCampusStatus'));
   const body = fn.slice(0, fn.indexOf('\nexport '));
-  assert.match(body, /removeStorageObjectBestEffort\('chat-media', publicPath\)/);
-  assert.match(body, /removeStorageObjectBestEffort\('chat-files', privatePath\)/);
+  assert.match(body, /supabase\.from\('statuses'\)\.delete\(\)\.eq\('id', statusId\)/);
+  assert.match(body, /if \(error\) throw new Error\(error\.message\)/);
+  assert.doesNotMatch(body, /removeStorageObjectBestEffort\s*\(/);
 });
 
 test('display resolution is identity when the flag is off', async () => {

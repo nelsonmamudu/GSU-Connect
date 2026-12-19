@@ -39,7 +39,7 @@ jobs:
       - name: Install Strix
         if: steps.secrets.outputs.ready == 'true'
         run: |
-          curl -sSL https://strix.ai/install | bash
+          curl -fsSL https://strix.ai/install | VERSION=1.8.1 bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run Strix quick scan

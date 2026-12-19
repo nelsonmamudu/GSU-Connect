@@ -357,3 +357,14 @@ test('accepts a matching project/key pair', async () => {
     stub.restore();
   }
 });
+
+test('rejects a MIME type outside the target bucket allowlist', async () => {
+  configure(); const stub = stubFetch();
+  try {
+    for (const body of [
+      {...UPLOAD, contentType:'text/html'},
+      {...UPLOAD, contentType:'application/pdf'},
+      {...UPLOAD, bucket:'resources', contentType:'application/octet-stream'},
+    ]) assert.equal((await call({body})).statusCode,400);
+  } finally {stub.restore();}
+});
