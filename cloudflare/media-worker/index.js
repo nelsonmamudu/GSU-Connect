@@ -67,6 +67,7 @@ function createHeadResponse(response) {
   // Same header policy as the body path: no ETag (it fingerprints versions).
   const headers = new Headers(response.headers);
   headers.delete('ETag');
+  headers.set('X-Content-Type-Options', 'nosniff');
   return new Response(null, {
     headers,
     status: response.status,
@@ -112,7 +113,15 @@ export default {
 
     const path = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
 
-    if (isDenied(path)) {
+    // The cache and the upstream must enforce the same guard, including keys
+    // whose slash or prefix characters were percent-encoded in the request.
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(path);
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+    if (isDenied(path) || isDenied(decodedPath)) {
       return new Response('Not found', { status: 404 });
     }
 
@@ -127,7 +136,11 @@ export default {
     const cacheKey = cache ? new Request(url.toString(), { method: 'GET' }) : null;
     if (cache && cacheKey) {
       const hit = await cache.match(cacheKey);
-      if (hit) return hit;
+      if (hit) {
+        const cached = new Response(hit.body, hit);
+        cached.headers.set('X-Content-Type-Options', 'nosniff');
+        return cached;
+      }
     }
 
     const rcloneDownload = String(env.RCLONE_DOWNLOAD) === 'true';
@@ -202,6 +215,7 @@ export default {
       // is stripped before caching rather than only on the way out.
       const cacheable = new Response(response.body, response);
       cacheable.headers.delete('ETag');
+      cacheable.headers.set('X-Content-Type-Options', 'nosniff');
       cacheable.headers.set('Cache-Control', `public, max-age=${ttl}`);
       ctx.waitUntil(cache.put(cacheKey, cacheable.clone()));
       cacheable.headers.set('X-GSU-Cache', 'MISS');
