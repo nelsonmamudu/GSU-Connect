@@ -3,7 +3,7 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 85,
+    "migrations": 86,
     "functions": 199
   },
   "rules": {

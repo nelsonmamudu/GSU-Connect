@@ -1,5 +1,5 @@
-// The queue is not wired to producers or a scheduler yet. Do not enable this
-// endpoint until ownership, object-reference and key-reuse checks are complete.
+// Only one narrow message producer is wired; no scheduler is active. Do not
+// enable this endpoint until object-reference and key-reuse checks are complete.
 import { createClient } from '@supabase/supabase-js';
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { timingSafeEqual } from 'node:crypto';
