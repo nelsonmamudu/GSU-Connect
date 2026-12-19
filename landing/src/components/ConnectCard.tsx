@@ -70,7 +70,7 @@ export function ConnectCardSection() {
       flipY.set(flipped ? 180 : 0);
       return;
     }
-    const controls = animate(flipY, flipped ? 180 : 0, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
+    const controls = animate(flipY, flipped ? 180 : 0, { type: 'spring', stiffness: 70, damping: 15, mass: 0.9 });
     return () => controls.stop();
   }, [flipped, reduce, flipY]);
   const isBackShowing = (angle: number) => {
@@ -156,12 +156,12 @@ export function ConnectCardSection() {
               <div
                 aria-hidden
                 className="absolute inset-0 rounded-[26px] bg-[#0f5a3f] ring-1 ring-white/15"
-                style={{ transform: hoverPointer ? 'translateZ(-60px) translate(22px, 20px) rotate(4deg)' : 'translateZ(-40px)' }}
+                style={{ transform: 'translateZ(-60px) translate(26px, 24px) rotate(5deg)' }}
               />
               <div
                 aria-hidden
                 className="absolute inset-0 rounded-[26px] bg-[#16805a] ring-1 ring-white/20"
-                style={{ transform: hoverPointer ? 'translateZ(-25px) translate(-12px, 10px) rotate(-2deg)' : 'translateZ(-20px)' }}
+                style={{ transform: 'translateZ(-30px) translate(-16px, 14px) rotate(-3deg)' }}
               />
 
               <motion.div

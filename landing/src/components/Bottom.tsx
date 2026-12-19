@@ -109,14 +109,15 @@ export function Community() {
 /* ---------------- Founder note ---------------- */
 
 export function Founder() {
+  const reduce = useReducedMotion();
   return (
     <section id="founder" className="relative bg-paper-2 px-5 py-24 sm:py-28">
       <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <Reveal y={40} className="mx-auto w-full max-w-[340px]">
           <motion.figure
-            whileHover={{ rotate: 0, y: -4 }}
-            initial={false}
-            transition={{ type: 'spring', stiffness: 200, damping: 18 }}
+            initial={{ rotate: -3 }}
+            whileHover={reduce ? undefined : { rotate: 0, y: -4 }}
+            transition={reduce ? undefined : { type: 'spring', stiffness: 200, damping: 18 }}
             className="relative rounded-[6px] bg-white p-3 pb-12 shadow-[0_34px_60px_-28px_rgba(11,61,46,0.6)] ring-1 ring-black/[0.06]"
           >
             <span className="tape absolute -top-3 left-6 h-6 w-20 -rotate-6" />
