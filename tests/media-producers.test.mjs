@@ -30,15 +30,16 @@ test('content deletes and avatar replacement enqueue owned objects transactional
     insert into public.marketplace_listings values (1,'${u}',array['${cdn}chat-media/${u}/m.jpg']);
     insert into public.announcements values (1,'${u}','${u}/notice.pdf');
     insert into storage.objects values ('notice-attachments','${u}/notice.pdf',null,'${u}');
-    insert into public.moments values (1,'${u}','${cdn}chat-media/${u}/video.mp4','${cdn}chat-media/${u}/poster.jpg');
+    insert into public.moments values (1,'${u}','${cdn}chat-media/${u}/video.mp4','${cdn}chat-media/${u}/poster.jpg'), (2,'${u}','${cdn}chat-media/${u}/other-video.mp4','${cdn}chat-media/${u}/poster-thumb.jpg');
     insert into public.profiles values ('${u}','${cdn}avatars/${u}/avatar.jpg');
     insert into public.media_assets values ('chat-media/${u}/shared.jpg','${u}','chat-media','chat-media/${u}/shared-thumb.jpg'),('chat-media/${u}/poster.jpg','${u}','chat-media','chat-media/${u}/poster-thumb.jpg');
-    delete from public.confessions where id in (1,2); delete from public.statuses where id=1; delete from public.resources; delete from public.marketplace_listings; delete from public.announcements; delete from public.moments; update public.profiles set photo_url=null;
+    delete from public.confessions where id in (1,2); delete from public.statuses where id=1; delete from public.resources; delete from public.marketplace_listings; delete from public.announcements; delete from public.moments where id=1; update public.profiles set photo_url=null;
   `);
   const jobs=(await db.query('select provider,bucket,object_key,next_attempt_at>now() as deferred from phase1_private.media_deletion_queue order by object_key')).rows;
   for (const name of ['c.jpg','shared.jpg','shared-thumb.jpg','s.jpg','r.pdf','m.jpg','notice.pdf','video.mp4','poster.jpg','poster-thumb.jpg','avatar.jpg']) assert.ok(jobs.some(j=>j.object_key===`${u}/${name}`),name);
   assert.equal(jobs.find(j=>j.object_key.endsWith('/shared.jpg')).deferred,true);
   assert.equal(jobs.find(j=>j.object_key.endsWith('/shared-thumb.jpg')).deferred,true);
+  assert.equal(jobs.find(j=>j.object_key.endsWith('/poster-thumb.jpg')).deferred,true);
   assert.equal(jobs.find(j=>j.object_key.endsWith('/notice.pdf')).provider,'supabase');
   const claim=(await db.query('select * from public.claim_media_deletions(1)')).rows[0];
   assert.equal((await db.query(`select public.media_deletion_preflight(${claim.id},'${claim.lease_id}') as allowed`)).rows[0].allowed,false);

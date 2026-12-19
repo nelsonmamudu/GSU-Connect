@@ -77,3 +77,43 @@ test('HTTP worker stays disabled even in production with valid credentials', asy
     if (previousEnvironment === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = previousEnvironment;
   }
 });
+
+test('duplicate enqueue and overlapping claim calls yield a single lease in PGlite', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec('create role anon; create role authenticated; create role service_role; create schema phase1_private;');
+    for (const file of ['20261281_media_deletion_queue.sql', '20261282_media_queue_expired_leases.sql']) {
+      await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+    }
+    await db.exec("select phase1_private.enqueue_media_deletion('b2','avatars','owner/same.jpg'); select phase1_private.enqueue_media_deletion('b2','avatars','owner/same.jpg');");
+    const results = await Promise.all([db.query('select * from public.claim_media_deletions(1)'), db.query('select * from public.claim_media_deletions(1)')]);
+    assert.deepEqual(results.map(result => result.rows.length).sort(), [0, 1]);
+    assert.equal((await db.query('select count(*)::int n from phase1_private.media_deletion_queue')).rows[0].n, 1);
+  } finally {
+    await db.close();
+  }
+});
+
+test('denied preflight never calls either provider when a reference appears during the check', async () => {
+  const key = 'owner/new-reference.jpg';
+  const references = new Set();
+  let deleted = 0;
+  let finished;
+  const db = {
+    rpc: async (name, args) => {
+      if (name === 'claim_media_deletions') return { data: [{ id: 1, lease_id: 'lease', provider: 'b2', bucket: 'chat-media', object_key: key }] };
+      if (name === 'media_deletion_preflight') {
+        references.add(key); // Simulate a concurrent reference before preflight returns.
+        return { data: false }; // Current migration deliberately denies every key.
+      }
+      finished = args;
+      return { data: true };
+    },
+    storage: { from: () => ({ remove: async () => { deleted++; return { error: null }; } }) },
+  };
+  const result = await drainMediaQueue(db, async () => { deleted++; });
+  assert.equal(references.has(key), true);
+  assert.equal(deleted, 0);
+  assert.equal(finished.p_success, false);
+  assert.deepEqual(result, { completed: 0, failed: 1 });
+});
