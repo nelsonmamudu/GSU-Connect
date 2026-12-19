@@ -4911,7 +4911,7 @@ export async function createConfession(
 
   const { error } = await supabase.from('confessions').insert({
     id: crypto.randomUUID(),
-    author_id: author.uid,
+    // The database derives author_id from the authenticated session.
     content,
     status: initialStatus,
     created_at: nowIso,
