@@ -10,7 +10,11 @@
  *   MOCK_PORT=54322 node qa-harness/mock-supabase.mjs
  */
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const __dir = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.MOCK_PORT || 54321);
 /** Whose session the app should boot with. Set by the capture script. */
 let persona = process.env.MOCK_PERSONA || 'student';
@@ -201,6 +205,11 @@ const statuses = [
   { id: 's2', user_id: 'u-fatima', content: 'Moot court this Friday.', bg_color: '#1d4ed8', created_at: iso(200), expires_at: day(1), viewed_by: [] },
 ];
 
+const momentsList = [
+  { id: 'mom-1', author_id: 'u-ibrahim', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-1.webm`, poster_url: null, duration_seconds: 6, created_at: iso(20), expires_at: day(1) },
+  { id: 'mom-2', author_id: 'u-fatima', media_url: `http://127.0.0.1:${PORT}/__moment/mock-moment-2.webm`, poster_url: null, duration_seconds: 6, created_at: iso(65), expires_at: day(1) },
+];
+
 const appSettings = [
   { key: 'allowed_email_domain', value: 'gsu.edu.ng' },
   { key: 'current_session_end_year', value: '2027' },
@@ -244,7 +253,7 @@ const TABLE = {
   message_reports: () => reports,
   marketplace_listings: () => [],
   rides_errands: () => [],
-  moments: () => [],
+  moments: () => momentsList,
   calls: () => [],
   role_grants: () => [],
   account_recovery: () => [],
@@ -518,6 +527,37 @@ const server = createServer(async (req, res) => {
   if (path === '/__signup-feedback') {
     signupFeedback = body || null;
     return json(res, 200, { ok: true });
+  }
+
+  if (path.startsWith('/__moment/')) {
+    const fname = path.replace('/__moment/', '').replace(/[^a-zA-Z0-9._-]/g, '');
+    if (!['mock-moment-1.webm', 'mock-moment-2.webm'].includes(fname)) {
+      res.writeHead(404); res.end('not found'); return;
+    }
+    const buf = readFileSync(join(__dir, fname));
+    const range = req.headers.range;
+    if (range) {
+      const [s, e] = range.replace(/bytes=/, '').split('-');
+      const start = parseInt(s, 10) || 0;
+      const end = e ? parseInt(e, 10) : buf.length - 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${buf.length}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        'Content-Type': 'video/webm',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(buf.subarray(start, end + 1));
+    } else {
+      res.writeHead(200, {
+        'Content-Length': buf.length,
+        'Content-Type': 'video/webm',
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+      });
+      res.end(buf);
+    }
+    return;
   }
 
   /* ---- Auth ---- */

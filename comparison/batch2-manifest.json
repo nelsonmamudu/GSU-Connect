@@ -1,0 +1,682 @@
+{
+  "batchId": "batch2",
+  "batchLabel": "Batch 2 of 5",
+  "batchTitle": "Pulse Feed, Moments, Whispers & Post Interactions",
+  "batchDescription": "Side-by-side comparison of the Pulse feed (For you / My dept / Whispers), Moments stories & camera, inline/sheet composers, poll voting, event RSVP, double-tap likes, long-press context menus, post threads, share & report sheets.",
+  "rows": [
+    {
+      "id": "01-pulse-foryou",
+      "title": "Pulse · For You Feed (Light)",
+      "diffSummary": "Original B uses rounded card blocks with a coral Live bar; Original A/Refined/Final/Current use edge-to-edge rows with pinned official cards and Moments rail.",
+      "summary": "Main social feed after signing in.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/01-pulse-foryou.jpg",
+          "title": "Pulse (Orig A)",
+          "note": "Stories rail, For you/My dept/Whispers segmented control, inline compose bar, and pinned notice."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Coral radar + cards",
+          "image": "shots/batch2/origB/01-pulse-foryou.jpg",
+          "title": "Pulse (Orig B)",
+          "note": "Coral Live CSC 301 radar pill, 64px Moments strip, and rounded surface feed cards."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/01-pulse-foryou.jpg",
+          "title": "Pulse (Refined)",
+          "note": "Glass radar banner, 60px Moments rail, segmented tabs, and edge-to-edge hairline rows."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/01-pulse-foryou.jpg",
+          "title": "Pulse (Final)",
+          "note": "Liquid-glass header capsule, pull-to-refresh indicator, pinned Official notice, and Moments."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/01-pulse-foryou.jpg",
+          "title": "GSU Connect Pulse",
+          "note": "Live Pulse with Moments strip, For you / My dept / Whispers tabs, official notice, and feed."
+        }
+      }
+    },
+    {
+      "id": "02-pulse-foryou-dark",
+      "title": "Pulse · For You Feed (Dark Theme)",
+      "diffSummary": "All 5 builds support dark theme across the Pulse feed, swapping ambient tint, cards, and glass contrast.",
+      "summary": "Pulse feed rendered in dark mode.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/02-pulse-foryou-dark.jpg",
+          "title": "Dark Pulse (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/02-pulse-foryou-dark.jpg",
+          "title": "Dark Pulse (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/02-pulse-foryou-dark.jpg",
+          "title": "Dark Pulse (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/02-pulse-foryou-dark.jpg",
+          "title": "Dark Pulse (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/02-pulse-foryou-dark.jpg",
+          "title": "Dark Pulse (Current)"
+        }
+      }
+    },
+    {
+      "id": "03-pulse-mydept",
+      "title": "Pulse · My Dept Segment",
+      "diffSummary": "Clicking \"My dept\" filters the feed to the user’s department and official notices.",
+      "summary": "Department-scoped Pulse feed.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/03-pulse-mydept.jpg",
+          "title": "My dept (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/03-pulse-mydept.jpg",
+          "title": "My dept (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/03-pulse-mydept.jpg",
+          "title": "My dept (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/03-pulse-mydept.jpg",
+          "title": "My dept (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/03-pulse-mydept.jpg",
+          "title": "My dept (Current)"
+        }
+      }
+    },
+    {
+      "id": "04-pulse-whispers",
+      "title": "Pulse · Whispers (Anonymous Room)",
+      "diffSummary": "Original B & Current App wrap Whispers in a dark container with category filter chips; Final & Orig A use purple-dark Whisper quote cards; Refined keeps light chrome with dark purple cards.",
+      "summary": "Anonymous campus room with moderation notice.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/04-pulse-whispers.jpg",
+          "title": "Whispers (Orig A)",
+          "note": "Info row + serif purple Whisper cards."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Dark room + chips",
+          "image": "shots/batch2/origB/04-pulse-whispers.jpg",
+          "title": "Whispers (Orig B)",
+          "note": "Dedicated #13171a dark container with category chips and heat counter."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/04-pulse-whispers.jpg",
+          "title": "Whispers (Refined)",
+          "note": "Inline Whisper cards inside light feed."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/04-pulse-whispers.jpg",
+          "title": "Whispers (Final)",
+          "note": "Moderation banner + dark purple serif cards."
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Categories + 7d TTL",
+          "image": "shots/batch2/current/04-pulse-whispers.jpg",
+          "title": "Whispers (Current)",
+          "note": "Category tabs, moderation disclaimer, and anonymous cards."
+        }
+      }
+    },
+    {
+      "id": "05-whisper-composer",
+      "title": "Whispers · Anonymous Composer",
+      "diffSummary": "Original B adds Whisper category chips inside the composer; Final & Current lock identity to Anonymous; Refined has an Anonymous switch.",
+      "summary": "Composing an anonymous whisper.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/05-whisper-composer.jpg",
+          "title": "Whisper composer (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "+ Category pills",
+          "image": "shots/batch2/origB/05-whisper-composer.jpg",
+          "title": "Whisper composer (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/05-whisper-composer.jpg",
+          "title": "Whisper composer (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/05-whisper-composer.jpg",
+          "title": "Whisper composer (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/05-whisper-composer.jpg",
+          "title": "Whisper composer (Current)"
+        }
+      }
+    },
+    {
+      "id": "06-moments-viewer-slide1",
+      "title": "Moments · Story Viewer (Slide 1)",
+      "diffSummary": "All 5 builds open a full-screen 24h Moment viewer with progress bars, author header, and reply bar.",
+      "summary": "Opening a classmate’s Moment from the top rail.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/06-moments-viewer-slide1.jpg",
+          "title": "Moment viewer (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/06-moments-viewer-slide1.jpg",
+          "title": "Moment viewer (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/06-moments-viewer-slide1.jpg",
+          "title": "Moment viewer (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/06-moments-viewer-slide1.jpg",
+          "title": "Moment viewer (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/06-moments-viewer-slide1.jpg",
+          "title": "Moment viewer (Current)"
+        }
+      }
+    },
+    {
+      "id": "07-moments-viewer-slide2",
+      "title": "Moments · Slide Advance & Heart Reaction",
+      "diffSummary": "Tapping the right side of the viewer advances to slide 2 and reacts.",
+      "summary": "Advancing Moments slides and reacting.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/07-moments-viewer-slide2.jpg",
+          "title": "Slide 2 + heart (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/07-moments-viewer-slide2.jpg",
+          "title": "Slide 2 (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/07-moments-viewer-slide2.jpg",
+          "title": "Slide 2 + react (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/07-moments-viewer-slide2.jpg",
+          "title": "Slide 2 + heart pop (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/07-moments-viewer-slide2.jpg",
+          "title": "Slide 2 + appreciate (Current)"
+        }
+      }
+    },
+    {
+      "id": "08-moments-camera",
+      "title": "Moments · Add Moment / Camera Cover",
+      "diffSummary": "Original B opens a text-and-color Moment composer sheet; Original A, Refined, Final & Current open a full-screen camera viewfinder.",
+      "summary": "Tapping \"+ Your moment\" on the Moments rail.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/08-moments-camera.jpg",
+          "title": "Camera cover (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Text sheet instead",
+          "image": "shots/batch2/origB/08-moments-camera.jpg",
+          "title": "New moment sheet (Orig B)",
+          "note": "Text input + 5 background gradient swatches."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/08-moments-camera.jpg",
+          "title": "Camera cover (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/08-moments-camera.jpg",
+          "title": "Camera cover (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/08-moments-camera.jpg",
+          "title": "Camera to Moment (Current)"
+        }
+      }
+    },
+    {
+      "id": "09-moments-camera-preview",
+      "title": "Moments · Captured Preview & Audience",
+      "diffSummary": "Original A, Refined, and Final offer a post-shutter audience preview (\"My dept\", \"Everyone\"); Current records/uploads live media directly.",
+      "summary": "Preview state after tapping shutter.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/09-moments-camera-preview.jpg",
+          "title": "Preview + audience (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No camera shutter flow (uses text-swatch sheet in row 08)."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/09-moments-camera-preview.jpg",
+          "title": "Preview + Retake (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/09-moments-camera-preview.jpg",
+          "title": "Flash + Share to dept (Final)"
+        },
+        "current": {
+          "status": "missing",
+          "note": "Requires live WebRTC/MediaDevices capture or file upload in sandboxed headless browser."
+        }
+      }
+    },
+    {
+      "id": "10-post-composer-text",
+      "title": "Pulse · Post Composer (Typed)",
+      "diffSummary": "Final uses a full-height sheet with 500-char counter & audience menu; Orig A/B/Refined/Current use 280–500-char sheets with audience chips.",
+      "summary": "Writing a new Pulse post.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/10-post-composer-text.jpg",
+          "title": "Composer (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/10-post-composer-text.jpg",
+          "title": "Composer (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/10-post-composer-text.jpg",
+          "title": "Composer (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/10-post-composer-text.jpg",
+          "title": "Composer (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/10-post-composer-text.jpg",
+          "title": "Composer (Current)"
+        }
+      }
+    },
+    {
+      "id": "11-post-composer-submitted",
+      "title": "Pulse · Post Published Live",
+      "diffSummary": "All 5 builds prepend the new post immediately to the top of Pulse.",
+      "summary": "Feed state right after submitting a post.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/11-post-composer-submitted.jpg",
+          "title": "Published (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/11-post-composer-submitted.jpg",
+          "title": "Published (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/11-post-composer-submitted.jpg",
+          "title": "Published (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/11-post-composer-submitted.jpg",
+          "title": "Published (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/11-post-composer-submitted.jpg",
+          "title": "Published (Current)"
+        }
+      }
+    },
+    {
+      "id": "12-poll-before-vote",
+      "title": "Post Interaction · Poll Before Voting",
+      "diffSummary": "Polls show tappable option rows; results stay hidden until voted in Orig A/B/Refined/Final (or show live counts in Current).",
+      "summary": "Initial state of an in-feed poll.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/12-poll-before-vote.jpg",
+          "title": "Poll (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/12-poll-before-vote.jpg",
+          "title": "Poll (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/12-poll-before-vote.jpg",
+          "title": "Poll (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/12-poll-before-vote.jpg",
+          "title": "Poll (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/12-poll-before-vote.jpg",
+          "title": "Poll (Current)"
+        }
+      }
+    },
+    {
+      "id": "13-poll-after-vote",
+      "title": "Post Interaction · Poll After Voting",
+      "diffSummary": "Voting animates horizontal percentage bars and highlights the selected choice with a checkmark.",
+      "summary": "Poll state after clicking an option.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/13-poll-after-vote.jpg",
+          "title": "Voted (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/13-poll-after-vote.jpg",
+          "title": "Voted (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/13-poll-after-vote.jpg",
+          "title": "Voted (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/13-poll-after-vote.jpg",
+          "title": "Voted (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/13-poll-after-vote.jpg",
+          "title": "Voted (Current)"
+        }
+      }
+    },
+    {
+      "id": "14-event-rsvp",
+      "title": "Post Interaction · Event Card RSVP",
+      "diffSummary": "All 5 builds embed inline Pulse event cards with 1-tap RSVP → Going / I’m going; Current App also syncs the RSVP to the Campus calendar.",
+      "summary": "Tapping RSVP / I’m going on an event post.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/14-event-rsvp.jpg",
+          "title": "Going (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/14-event-rsvp.jpg",
+          "title": "Going (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/14-event-rsvp.jpg",
+          "title": "Going (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/14-event-rsvp.jpg",
+          "title": "Going (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/14-event-rsvp.jpg",
+          "title": "Going (Current)"
+        }
+      }
+    },
+    {
+      "id": "15-post-like-doubletap",
+      "title": "Post Interaction · Double-Tap Heart & Like",
+      "diffSummary": "Orig A, Orig B, Final & Current pop an animated heart on double-tap while incrementing the like count; Refined increments the like count but pushes Post detail on double-tap.",
+      "summary": "Double-tap-to-like gesture on feed media.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/15-post-like-doubletap.jpg",
+          "title": "Double-tap (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/15-post-like-doubletap.jpg",
+          "title": "Double-tap (Orig B)"
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Pushes Post detail",
+          "image": "shots/batch2/refined/15-post-like-doubletap.jpg",
+          "title": "Double-tap (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/15-post-like-doubletap.jpg",
+          "title": "Double-tap (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/15-post-like-doubletap.jpg",
+          "title": "Double-tap (Current)"
+        }
+      }
+    },
+    {
+      "id": "16-post-longpress-menu",
+      "title": "Post Interaction · Long-Press / Context Menu",
+      "diffSummary": "Orig A, Refined, Final & Current show an anchored glass context menu on long-press/overflow (Current highlights the post card in a frosted spotlight); Orig B has no per-post menu.",
+      "summary": "Long-pressing or opening More on a Pulse post.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/16-post-longpress-menu.jpg",
+          "title": "Context menu (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No long-press or overflow menu on Pulse post cards."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/16-post-longpress-menu.jpg",
+          "title": "Long-press menu (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/16-post-longpress-menu.jpg",
+          "title": "Context menu (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "badge": "Spotlight card",
+          "image": "shots/batch2/current/16-post-longpress-menu.jpg",
+          "title": "Long-press menu (Current)"
+        }
+      }
+    },
+    {
+      "id": "17-post-detail-thread",
+      "title": "Post Detail · Thread & Replies",
+      "diffSummary": "Original B opens comments in a modal bottom sheet; Original A, Refined, Final & Current push a full Post thread screen.",
+      "summary": "Opening a post to read replies.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/17-post-detail-thread.jpg",
+          "title": "Post screen (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Bottom sheet",
+          "image": "shots/batch2/origB/17-post-detail-thread.jpg",
+          "title": "Comments sheet (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/17-post-detail-thread.jpg",
+          "title": "Post screen (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/17-post-detail-thread.jpg",
+          "title": "Post screen (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/17-post-detail-thread.jpg",
+          "title": "Post screen (Current)"
+        }
+      }
+    },
+    {
+      "id": "18-post-reply-sent",
+      "title": "Post Detail · Reply Submitted",
+      "diffSummary": "All 5 builds append the new reply immediately in the thread/sheet.",
+      "summary": "Thread state after sending a reply.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/18-post-reply-sent.jpg",
+          "title": "Reply added (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch2/origB/18-post-reply-sent.jpg",
+          "title": "Reply added (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/18-post-reply-sent.jpg",
+          "title": "Reply added (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/18-post-reply-sent.jpg",
+          "title": "Reply added (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/18-post-reply-sent.jpg",
+          "title": "Reply added (Current)"
+        }
+      }
+    },
+    {
+      "id": "19-post-share-sheet",
+      "title": "Post Interaction · Share Sheet",
+      "diffSummary": "Orig A, Refined, Final & Current present an in-app Share sheet with classmate avatars + Copy link; Orig B only shows a toast.",
+      "summary": "Tapping Share on a post.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/19-post-share-sheet.jpg",
+          "title": "Share sheet (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "note": "Tapping Share triggers a toast (\"Sent to a chat\") with no Share sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/19-post-share-sheet.jpg",
+          "title": "Share sheet (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/19-post-share-sheet.jpg",
+          "title": "Share sheet (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/19-post-share-sheet.jpg",
+          "title": "Share sheet (Current)"
+        }
+      }
+    },
+    {
+      "id": "20-post-report-sheet",
+      "title": "Post Interaction · Report Sheet",
+      "diffSummary": "Orig A, Refined, Final & Current provide a structured moderation report sheet; Orig B has no post report flow.",
+      "summary": "Opening Report from a post menu.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch2/origA/20-post-report-sheet.jpg",
+          "title": "Report sheet (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "note": "No post report sheet implemented."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch2/refined/20-post-report-sheet.jpg",
+          "title": "Report sheet (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch2/final/20-post-report-sheet.jpg",
+          "title": "Report sheet (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch2/current/20-post-report-sheet.jpg",
+          "title": "Report sheet (Current)"
+        }
+      }
+    }
+  ]
+}
