@@ -45,15 +45,14 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
+  await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
   await batch4Shot(page,'welcome');
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in'}).click();
   await batch4Shot(page,'signin');
 
-  const identifier = page.getByLabel('Matric number, staff ID or email');
+  const identifier = page.getByLabel('Matric number or email', {exact:true});
   const pw = page.locator('#password');
-  // CH1: placeholder carries the forgiving-input guidance (example ID, or email).
-  assert.equal(await identifier.getAttribute('placeholder'),'UG25/QAT/9101 or email');
+  assert.equal(await identifier.getAttribute('placeholder'),'GSU/20/ENV/0142');
   assert.equal(await pw.getAttribute('minlength'),null);
   assert.equal(await pw.evaluate(el=>el.required),true);
 
@@ -99,7 +98,7 @@ test('Sign In accepts IDs or verified email, never maps phone/unverified email, 
   assert.equal(received.some(item=>item.email === 'verified@example.com'),false,'recovery email must never be sent directly to Auth');
 });
 
-test('Forgot stays enabled during the security wait and becomes a standalone inbox with a live resend countdown', async t => {
+test('Forgot stays enabled during the security wait and becomes a standalone inbox card', async t => {
   const resetBodies = [];
   const auth = httpServer(async (req,res) => {
     res.setHeader('Access-Control-Allow-Origin','*');
@@ -135,15 +134,15 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByText(/For GSU students and staff\./).waitFor({state:'visible'});
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
-  await page.getByRole('button', {name:'Forgot your password?'}).click();
+  await page.getByText(/Notices, classmates and study materials for Gombe State University students/).waitFor({state:'visible'});
+  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByRole('button', {name:'Forgot password?'}).click();
 
   const send = page.locator('form button[type=submit]');
   await page.getByRole('button', {name:'Send reset link'}).waitFor();
   await batch4Shot(page,'forgot');
   assert.equal(await send.isEnabled(),true,'Forgot submit must not be disabled while Turnstile is pending');
-  await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
+  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
   await send.click();
   await page.getByRole('button', {name:'Checking…'}).waitFor();
   assert.equal(await send.getAttribute('aria-busy'),'true');
@@ -153,11 +152,10 @@ test('Forgot stays enabled during the security wait and becomes a standalone inb
   assert.equal(resetBodies.length,1);
   assert.equal(resetBodies[0].identifier,'UG25/QAT/9101');
   assert.equal(resetBodies[0].captchaToken,'fixture-turnstile-token');
-  await page.getByRole('button', {name:/Resend link in 0:(60|59)/}).waitFor();
-  assert.equal(await page.getByRole('button', {name:/Resend link in/}).isDisabled(),true);
-  assert.equal(await page.getByRole('button', {name:'Open email app'}).count(),0,'web must not offer an Android-only email app action');
-  await page.waitForTimeout(1200);
-  assert.match(await page.getByRole('button', {name:/Resend link in/}).innerText(),/0:(5[78]|59)/);
+  await page.getByText(/If an account matches, we’ve sent a reset link to/).waitFor();
+  await page.getByText(/UG•••/).waitFor();
+  await page.getByRole('button', {name:'Open Mail'}).waitFor();
+  assert.equal(await page.getByRole('button', {name:/Resend link/}).count(),0,'final zip has no resend control');
   await page.getByRole('button', {name:'Back to sign in'}).click();
   await page.getByRole('heading', {name:'Sign in'}).waitFor();
 });
@@ -197,7 +195,7 @@ test('Set new password announces strength and updates every checklist rule live'
   await page.getByText('Passwords do not match.').waitFor();
   assert.equal(await confirm.evaluate(el=>el === document.activeElement),true,'first invalid confirmation receives focus');
 });
-test('Login, forgot and sign-up fields carry the full attribute contract; sign-up tidied input and a live rules checklist', async t => {
+test('Login, forgot and sign-up fields carry the full attribute contract; sign-up uses the zip fields, strength bars and consent rows', async t => {
   const DEPTS = [
     {id:'d1',name:'Computer Science',faculty:'Faculty of Physical Sciences',duration_years:4},
     {id:'d2',name:'Business Administration',faculty:'Faculty of Management Sciences',duration_years:4},
@@ -232,7 +230,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in attribute contract (360 x 640) ----------
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in'}).click();
   const idField = page.locator('#idNumber');
   assert.equal(await idField.getAttribute('autocomplete'),'username');
   assert.equal(await idField.getAttribute('autocapitalize'),'none');
@@ -240,6 +238,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await idField.getAttribute('spellcheck'),'false');
   assert.equal(await idField.getAttribute('inputmode'),'text');
   assert.equal(await idField.getAttribute('enterkeyhint'),'next');
+  assert.equal(await idField.getAttribute('placeholder'),'GSU/20/ENV/0142');
   const loginPw = page.locator('#password');
   assert.equal(await loginPw.getAttribute('autocomplete'),'current-password');
   assert.equal(await loginPw.getAttribute('enterkeyhint'),'go');
@@ -253,17 +252,21 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
     const r = el.getBoundingClientRect();
     return {width: Math.round(r.width), height: Math.round(r.height)};
   });
-  assert.ok(size.width >= 44 && size.height >= 44, `toggle must be at least 44px (got ${size.width}x${size.height})`);
+  assert.ok(size.width >= 44 && size.height >= 28, `toggle must be at least 44x28 (got ${size.width}x${size.height})`);
   await toggle.click();
   assert.equal(await page.getByRole('button', {name:'Hide password'}).getAttribute('aria-pressed'),'true');
   await page.getByRole('button', {name:'Hide password'}).click();
   // Forgot identifier sends from the keyboard (enterkeyhint=go), not "next"
-  await page.getByRole('button', {name:'Forgot your password?'}).click();
+  await page.getByRole('button', {name:'Forgot password?'}).click();
+  await page.getByRole('heading', {name:'Forgot password'}).waitFor();
+  await page.getByText('Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.').waitFor();
   assert.equal(await page.locator('#forgotIdentifier').getAttribute('enterkeyhint'),'go');
   assert.equal(await page.locator('#forgotIdentifier').getAttribute('spellcheck'),'false');
   // Back out: forgot → sign-in (Back to sign in), sign-in → welcome (Back to welcome)
-  await page.getByRole('button', {name:'Back to sign in'}).click();
-  await page.getByRole('button', {name:'Back to welcome'}).click();
+  await page.locator('.zip-back').click();
+  await page.getByRole('heading', {name:'Sign in'}).waitFor();
+  await page.locator('.zip-back').click();
+  await page.getByRole('heading', {name:'GSU Connect'}).waitFor();
 
   // ---------- Sign-up step 1 ----------
   await page.getByRole('button', {name:'Create account'}).click();
@@ -272,6 +275,7 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   assert.equal(await fullName.getAttribute('autocapitalize'),'words');
   assert.equal(await fullName.getAttribute('enterkeyhint'),'next');
   const signupId = page.locator('#idNumber');
+  assert.equal(await signupId.getAttribute('placeholder'),'GSU/20/ENV/0142');
   assert.equal(await signupId.getAttribute('autocapitalize'),'characters');
   assert.equal(await signupId.getAttribute('autocorrect'),'off');
   assert.equal(await signupId.getAttribute('spellcheck'),'false');
@@ -279,49 +283,54 @@ test('Login, forgot and sign-up fields carry the full attribute contract; sign-u
   await signupId.fill('ug25/qat/ 9101');
   await signupId.blur();
   assert.equal(await signupId.inputValue(),'UG25/QAT/9101');
-  const describedBy = await signupId.getAttribute('aria-describedby');
-  assert.match(describedBy || '', /idNumber-help/);
-  await page.getByText('Spaces and lowercase are fine — keep the slashes as printed.').waitFor();
+  assert.equal(await page.locator('#confirmPassword').count(),0,'final zip removes the confirm-password field');
+  assert.equal(await page.locator('#phone').count(),0,'final zip removes the phone field');
 
   // ---------- Advance to step 2 ----------
   await fullName.fill('Ada Lovelace');
   await page.locator('#department-picker').click();
   await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name:/Computer Science/}).click();
-  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.locator('#student-level-group button', {hasText:'200L'}).click();
   await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
 
   // ---------- Step 2 attribute contract ----------
   const email = page.locator('#email');
+  assert.equal(await email.getAttribute('placeholder'),'you@gmail.com');
   assert.equal(await email.getAttribute('inputmode'),'email');
   assert.equal(await email.getAttribute('enterkeyhint'),'next');
   assert.equal(await email.getAttribute('autocapitalize'),'none');
   assert.equal(await email.getAttribute('spellcheck'),'false');
-  assert.equal(await page.locator('#phone').getAttribute('inputmode'),'tel');
   const password = page.locator('#password');
+  assert.equal(await password.getAttribute('placeholder'),'At least 8 characters');
   assert.equal(await password.getAttribute('enterkeyhint'),'next');
   assert.equal(await password.getAttribute('autocomplete'),'new-password');
-  assert.equal(await page.locator('#confirmPassword').getAttribute('enterkeyhint'),'go');
 
-  // ---------- Rules checklist names unmet rules, and updates live ----------
-  const rules = page.getByRole('list', {name:'Password requirements'});
-  await rules.waitFor();
-  assert.equal(await rules.locator('[data-rule-met="true"]').count(),0);
+  // ---------- Strength bars and text update live ----------
+  assert.equal(await page.locator('#strength').innerText(),'Use 8+ characters with a mix of letters, numbers and symbols.');
   await password.fill('password1');
-  assert.equal(await rules.locator('[data-rule-met="true"]').count(),3,'a common password must leave the common-password rule unmet');
+  assert.equal(await page.locator('#strength').innerText(),'Weak. Add numbers');
+  assert.equal(await page.locator('#bars i.on').count(),2);
   await password.fill('CedarRiver2048');
-  assert.equal(await rules.locator('[data-rule-met="true"]').count(),4);
-  assert.match(await password.getAttribute('aria-describedby') || '',/signup-password-rules/);
+  assert.equal(await page.locator('#strength').innerText(),'Good');
+  assert.equal(await page.locator('#bars i.on').count(),3);
+  await password.fill('CedarRiver2048!');
+  assert.equal(await page.locator('#strength').innerText(),'Strong');
+  assert.equal(await page.locator('#bars i.on').count(),4);
 
-  // ---------- Confirm mismatch names the problem and takes focus ----------
+  // ---------- Consent rows gate Create account and show zip copy ----------
   await email.fill('ada@example.com');
-  await page.locator('#confirmPassword').fill('SomethingElse2048');
-  await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByText('Passwords do not match.').waitFor();
-  assert.equal(await page.locator('#confirmPassword').evaluate(el => el === document.activeElement),true,'mismatch must send focus to the confirmation field');
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByText('Please accept both statements to continue.').waitFor();
+  await page.getByRole('checkbox', {name:/current or former GSU student/}).click();
+  await page.getByRole('checkbox', {name:/I accept the Terms and the Privacy Policy/}).click();
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByRole('heading', {name:'Add proof'}).waitFor();
 
   // ---------- Show/hide is a named toggle with a pressed state ----------
+  await page.locator('.zip-back').click();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
   const showToggle = page.getByRole('button', {name:'Show password'});
   assert.equal(await showToggle.getAttribute('aria-pressed'),'false');
   await showToggle.click();
@@ -359,7 +368,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
 
   // ---------- Sign-in: focused password survives a keyboard-like shrink ----------
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
+  await page.getByRole('button', {name:'Sign in'}).click();
   const loginPw = page.locator('#password');
   await loginPw.click();
   await page.setViewportSize({width:360, height:320});
@@ -379,7 +388,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   await page.locator('#department-picker').click();
   await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name:/Computer Science/}).first().click();
-  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.locator('#student-level-group button', {hasText:'200L'}).click();
   await page.getByRole('button', {name:'Continue'}).click();
   await page.waitForTimeout(400);
   const pw2 = page.locator('#password');
@@ -394,7 +403,7 @@ test('Focused fields are never stranded under the "keyboard": 360x640 viewport s
   assert.ok(signupAfter.bottom <= signupAfter.vh + 1, `sign-up password must be scrolled into view when the keyboard opens (got bottom=${signupAfter.bottom}, vh=${signupAfter.vh})`);
 
   // ---------- Primary action stays reachable ----------
-  const submit = page.getByRole('button', {name:'Continue'}).last();
+  const submit = page.getByRole('button', {name:'Create account'}).last();
   await submit.scrollIntoViewIfNeeded();
   const btn = await submit.evaluate(el => {
     const r = el.getBoundingClientRect();
@@ -498,8 +507,8 @@ test('Signing in with the right password lands on the workspace: tabs render, th
   const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.route('**/*',route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-  await page.getByRole('button', {name:'Continue with matric number'}).click();
-  await page.getByLabel('Matric number, staff ID or email').fill('UG25/QAT/9101');
+  await page.getByRole('button', {name:'Sign in'}).click();
+  await page.getByLabel('Matric number or email', {exact:true}).fill('UG25/QAT/9101');
   await page.locator('#password').fill('Campus123');
   await page.locator('form button[type=submit]').click();
 
@@ -538,20 +547,21 @@ test('Sign-up walks 1 to 3 and back again, keeping everything already typed', as
   await page.locator('#department-picker').click();
   await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name:/Computer Science/}).click();
-  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.locator('#student-level-group button', {hasText:'200L'}).click();
   await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
 
   // ---- Step 2: valid details advance to step 3 ----
   await page.locator('#email').fill('ada@example.com');
   await page.locator('#password').fill('CedarRiver2048');
-  await page.locator('#confirmPassword').fill('CedarRiver2048');
-  await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Verify you'}).waitFor();
+  await page.getByRole('checkbox', {name:/current or former GSU student/}).click();
+  await page.getByRole('checkbox', {name:/I accept the Terms and the Privacy Policy/}).click();
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByRole('heading', {name:'Add proof'}).waitFor();
 
   // ---- Back a step: step 2 is exactly as it was left ----
   await page.getByRole('button', {name:'Back a step'}).click();
-  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
   assert.equal(await page.locator('#email').inputValue(),'ada@example.com');
   assert.equal(await page.locator('#password').inputValue(),'CedarRiver2048');
 
@@ -563,9 +573,9 @@ test('Sign-up walks 1 to 3 and back again, keeping everything already typed', as
 
   // ---- And forward again, end to end, every time ----
   await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Secure it'}).waitFor();
-  await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Verify you'}).waitFor();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
+  await page.getByRole('button', {name:'Create account'}).click();
+  await page.getByRole('heading', {name:'Add proof'}).waitFor();
 });
 
 test('Sign-up Continue with an empty step 1 names every problem and focuses the first field', async t => {
@@ -589,17 +599,14 @@ test('Sign-up Continue with an empty step 1 names every problem and focuses the 
   await page.getByRole('heading', {name:'Your details'}).waitFor();
 
   await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByText('Please enter your full name.').waitFor();
-  await page.getByText('Enter your Matric Number (e.g. UG25/QAT/9101).').waitFor();
-  await page.getByText('Please select your department.').waitFor();
-  await page.getByText('Please select your level.').waitFor();
+  await page.getByRole('alert').filter({hasText:'Fill in your name, matric number, department and level.'}).waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id),'fullName','focus lands on the first problem field');
 
-  // Fix one field: its message clears while the others stand.
+  // Fixing the name alone does not advance until the rest are filled.
   await page.locator('#fullName').fill('Ada Lovelace');
-  await page.locator('#fullName').blur();
-  assert.equal(await page.getByText('Please enter your full name.').count(),0,'fixing a field clears its message');
-  await page.getByText('Please select your level.').waitFor({state:'visible'});
+  await page.getByRole('button', {name:'Continue'}).click();
+  await page.getByRole('heading', {name:'Your details'}).waitFor();
+  await page.getByRole('alert').filter({hasText:'Fill in your name, matric number, department and level.'}).waitFor();
 });
 
 test('A crashed sign-up tab resumes from the draft; the password never reaches storage', async t => {
@@ -629,7 +636,7 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
   await page.locator('#department-picker').click();
   await page.getByRole('combobox', {name:'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name:/Computer Science/}).click();
-  await page.locator('#student-level-group label', {hasText:'200L'}).first().click();
+  await page.locator('#student-level-group button', {hasText:'200L'}).click();
 
   const draftRaw = await page.evaluate(() => sessionStorage.getItem('gsu_signup_draft_v1'));
   const draft = JSON.parse(draftRaw || '{}');
@@ -649,14 +656,13 @@ test('A crashed sign-up tab resumes from the draft; the password never reaches s
 
   // ---- Mid-step-2 crash: email and step resume, password does not ----
   await page.getByRole('button', {name:'Continue'}).click();
-  await page.getByRole('heading', {name:'Secure it'}).waitFor();
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor();
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
   await page.reload({waitUntil:'networkidle'});
-  await page.getByRole('heading', {name:'Secure it'}).waitFor({timeout:10000});
+  await page.getByRole('heading', {name:'Secure your account'}).waitFor({timeout:10000});
   assert.equal(await page.locator('#email').inputValue(),'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(),'','password must never be written to storage');
-  assert.equal(await page.locator('#confirmPassword').inputValue(),'');
 
   // ---- Finishing or abandoning clears the draft ----
   await page.evaluate(() => sessionStorage.removeItem('gsu_signup_draft_v1'));

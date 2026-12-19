@@ -122,7 +122,7 @@ test('prototype fidelity: real feed, Library and Chats controls', async t => {
     await t.test(`Chats filter strip at ${JSON.stringify(settings)}`,async t=>{
       const page=await pageFor(t,settings);
       await page.goto(base);
-      await page.getByRole('button',{name:'Continue with matric number',exact:true}).click();
+      await page.getByRole('button',{name:'Sign in',exact:true}).click();
       await page.locator('#idNumber').fill('UG25/QAT/9101');
       await page.locator('#password').fill('Campus123');
       await page.locator('form button[type=submit]').click();
