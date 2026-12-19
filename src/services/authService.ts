@@ -190,13 +190,7 @@ export async function uploadIdCardFile(uid: string, file: File, kind?:'email'|'i
   }
 
   onAttach?.();
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({
-      id_card_path: storagePath,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', uid).in('status',['pending','rejected']).select('id').single();
+  const { error: updateError } = await supabase.rpc('attach_own_proof', { p_path: storagePath });
 
   if (updateError) {
     throw new Error('Could not attach proof. Please try again.');

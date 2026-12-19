@@ -90,7 +90,9 @@ test('a Buffer body is parsed, so the report actually reaches the database', asy
     assert.equal(res.statusCode, 204);
     assert.equal(calls.length, 1, 'the insert was attempted');
     assert.equal(calls[0].url, 'https://project.supabase.co/rest/v1/client_errors');
-    assert.equal(calls[0].body.message, 'rendered badly');
+    assert.equal(calls[0].body.message, 'Unknown error');
+    assert.equal(calls[0].body.stack, null);
+    assert.equal(calls[0].body.user_agent, null);
     assert.equal(calls[0].body.kind, 'render');
     // Query strings carry tokens; they must not be recorded.
     assert.equal(calls[0].body.route, '/chats');

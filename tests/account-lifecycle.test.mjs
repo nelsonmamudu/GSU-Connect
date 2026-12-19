@@ -33,6 +33,7 @@ test('account deletion covers owned anonymous content and queues owned media, pr
     await assert.rejects(db.exec(`select phase1_private.delete_own_account('${other}')`), /only delete your own account/i);
     await db.exec('select phase1_private.delete_own_account()');
     assert.equal((await db.query(`select count(*)::int n from auth.users where id='${u}'`)).rows[0].n,0);
+    assert.equal((await db.query(`select count(*)::int n from phase1_private.consent_events where user_id='${u}'`)).rows[0].n,0);
     assert.equal((await db.query(`select count(*)::int n from auth.users where id='${other}'`)).rows[0].n,1);
     assert.equal((await db.query(`select count(*)::int n from public.confessions where id='00000000-0000-4000-8000-000000000121'`)).rows[0].n,0);
     assert.equal((await db.query(`select count(*)::int n from public.confessions where id='00000000-0000-4000-8000-000000000122'`)).rows[0].n,1);

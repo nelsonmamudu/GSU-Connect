@@ -51,7 +51,8 @@ test('a crash report carries the route but never its query string', () => {
     assert.equal(sent.length, 1);
     assert.equal(sent[0].url, '/api/crash');
     assert.equal(sent[0].body.route, '/feed');
-    assert.equal(sent[0].body.message, 'boom');
+    assert.equal(sent[0].body.message, 'Error');
+    assert.equal(sent[0].body.stack, undefined);
     assert.equal(sent[0].body.kind, 'error');
     // No query string, no URL, no token.
     assert.ok(!JSON.stringify(sent[0].body).includes('secret-token'));
@@ -62,7 +63,8 @@ test('a rejection with a non-Error reason is still describable', () => {
   withBrowser((sent) => {
     reportCrash('rejection', { nope: true });
     assert.equal(sent.length, 1);
-    assert.match(String(sent[0].body.message), /nope/);
+    assert.equal(sent[0].body.message, 'Unknown error');
+    assert.ok(!JSON.stringify(sent[0].body).includes('nope'));
   });
 });
 
@@ -85,4 +87,15 @@ test('global handlers are installed once and report to the endpoint', () => {
     if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
     else delete (globalThis as { window?: unknown }).window;
   }
+});
+
+test('private values in exception messages and stacks never leave the client', () => {
+  withBrowser((sent) => {
+    const error = new TypeError('email someone@example.test token private123');
+    error.stack = 'TypeError private123 https://example.test/private123:10:2';
+    reportCrash('error', error);
+    assert.equal(sent[0].body.message, 'TypeError');
+    assert.ok(!JSON.stringify(sent[0].body).includes('private123'));
+    assert.ok(!JSON.stringify(sent[0].body).includes('someone@example.test'));
+  });
 });

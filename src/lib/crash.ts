@@ -4,8 +4,8 @@
 // rejection. React render crashes come through the error boundary, which calls
 // `reportCrash` directly.
 //
-// What leaves the phone: the message, a trimmed stack, the route without its
-// query string, the release, and the user agent. What never leaves it: names,
+// What leaves the phone: an allowlisted error class, coarse route and release.
+// Arbitrary exception messages and stacks are never transmitted. What never leaves it: names,
 // ids, message text, tokens, or anything the user typed. The endpoint refuses
 // large bodies, and the client stops after a handful of reports per session so a
 // crash loop cannot become a bandwidth problem on a metered connection.
@@ -29,27 +29,32 @@ let sent = 0;
  */
 export type CrashKind = 'error' | 'rejection' | 'render' | 'push';
 
+const ERROR_NAMES = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError']);
+const ROUTES = new Set(['/', '/feed', '/chats', '/settings', '/profile']);
 function route(): string {
   if (typeof location === 'undefined') return '';
-  return location.pathname;
+  return ROUTES.has(location.pathname) ? location.pathname : '/';
 }
-
+function safeDiagnostic(message: string): string {
+  const gate = /^push:gate permission=(default|denied|granted) api=(\?|\d{1,2})$/.exec(message);
+  if (gate) return `push:gate permission=${gate[1]} api=${gate[2]}`;
+  const token = /^push:token reason=(timeout|registrationError|register) waited=15000ms$/.exec(message);
+  if (token) return `push:token reason=${token[1]} waited=15000ms`;
+  const rpc = /^push:rpc code=(42501|23514|PGRST301|\?)(?:\s|$)/.exec(message);
+  if (rpc) return `push:rpc code=${rpc[1]}`;
+  return /^push:(gate|token|rpc|downgrade|plugin|fcm)(?:\s|$)/.exec(message)?.[0].trim() ?? 'push:unknown';
+}
 function describe(error: unknown): { message: string; stack?: string } {
-  if (error instanceof Error) {
-    return { message: error.message || error.name, stack: error.stack };
-  }
-  if (typeof error === 'string') return { message: error };
-  try {
-    return { message: JSON.stringify(error).slice(0, 300) };
-  } catch {
-    return { message: 'Unprintable error' };
-  }
+  // Exception messages and stack frames can contain arbitrary user input,
+  // URLs, identifiers and tokens. Do not try to redact free text heuristically.
+  const name = error instanceof Error ? error.name : '';
+  return { message: ERROR_NAMES.has(name) ? name : 'Unknown error' };
 }
 
 function post(
   kind: CrashKind,
   message: string,
-  stack: string | undefined,
+  _stack: string | undefined,
   counted: boolean
 ): boolean {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return false;
@@ -73,11 +78,12 @@ function post(
       keepalive: true,
       body: JSON.stringify({
         kind,
-        message,
-        stack,
+        message: kind === 'push'
+          ? safeDiagnostic(message)
+          : (ERROR_NAMES.has(message) ? message : 'Unknown error'),
+        stack: undefined,
         route: route(),
-        release: RELEASE,
-        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+        release: /^(?:dev|[a-f0-9]{7,40})$/i.test(RELEASE) ? RELEASE : 'unknown',
       }),
     }).catch(() => undefined);
   } catch {

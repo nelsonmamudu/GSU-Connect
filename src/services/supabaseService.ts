@@ -1,3 +1,4 @@
+import { collectExportPages } from './exportPagination';
 import {proofFileName} from '../utils/proof';
 import { buildMyDataExport, readMessageText, type MyDataExport } from '../utils/dataExport';
 import { normalizeGpaState, type StoredGpaState } from '../utils/gpaState';
@@ -2003,31 +2004,24 @@ export async function requestOwnAccountDeletion(
  */
 export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExport> {
   const uid = currentUser.uid;
+  // Follow every page, with a unique secondary order so equal timestamps do
+  // not reshuffle between requests. This is not a database snapshot: activity
+  // during export may still change the result.
+  const allPages = async (table: 'announcements' | 'resources' | 'messages', columns: string, ownerColumn: string) => {
+    const rows = await collectExportPages(async (from, to) => {
+      let query = supabase.from(table).select(columns).eq(ownerColumn, uid);
+      if (table === 'messages') query = query.eq('is_deleted', false);
+      const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+      if (error) throw new Error(error.message || 'Could not prepare your data.');
+      return (data || []) as unknown as Array<Record<string, unknown>>;
+    });
+    return { data: rows, error: null };
+  };
   const [profileRes, noticesRes, materialsRes, messagesRes] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('full_name, role, status, matric_no, staff_id, department, level, email, phone, grad_year, is_alumni, created_at')
-      .eq('id', uid)
-      .maybeSingle(),
-    supabase
-      .from('announcements')
-      .select('title, body, audience_kind, audience_value, status, created_at, decided_by_name, decided_at, decline_reason')
-      .eq('author_id', uid)
-      .order('created_at', { ascending: false })
-      .limit(500),
-    supabase
-      .from('resources')
-      .select('title, course_code, department, level, file_type, downloads, created_at, file_url')
-      .eq('uploaded_by', uid)
-      .order('created_at', { ascending: false })
-      .limit(500),
-    supabase
-      .from('messages')
-      .select('chat_id, content, media_type, file_name, created_at, is_deleted')
-      .eq('sender_id', uid)
-      .eq('is_deleted', false)
-      .order('created_at', { ascending: false })
-      .limit(2000),
+    supabase.from('profiles').select('full_name, role, status, matric_no, staff_id, department, level, email, phone, grad_year, is_alumni, created_at').eq('id', uid).maybeSingle(),
+    allPages('announcements', 'title, body, audience_kind, audience_value, status, created_at, decided_by_name, decided_at, decline_reason', 'author_id'),
+    allPages('resources', 'title, course_code, department, level, file_type, downloads, created_at, file_url', 'uploaded_by'),
+    allPages('messages', 'chat_id, content, media_type, file_name, created_at, is_deleted', 'sender_id'),
   ]);
 
   const failed = [profileRes.error, noticesRes.error, materialsRes.error, messagesRes.error].find(
@@ -2035,6 +2029,16 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
   );
   if (failed) throw new Error(failed.message || 'Could not prepare your data.');
 
+  const categories = ['marketplace', 'statuses', 'moments', 'confessions', 'comments', 'reports', 'confession_votes', 'poll_votes', 'reactions', 'notification_preferences', 'devices', 'consent'] as const;
+  const sections = await Promise.all(categories.map(async (category) => {
+    const rows = await collectExportPages(async (from, to) => {
+      const { data, error } = await supabase.rpc('export_own_category', { p_category: category, p_offset: from, p_limit: to - from + 1 });
+      if (error) throw new Error(error.message || 'Could not prepare your data.');
+      return (data || []) as Array<Record<string, unknown>>;
+    });
+    return [category, rows] as const;
+  }));
+  const extras = Object.fromEntries(sections);
   const profile = (profileRes.data || null) as Record<string, unknown> | null;
   const text = (value: unknown): string => (typeof value === 'string' ? value : '');
   const num = (value: unknown): number => {
@@ -2047,11 +2051,9 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
     new Set(messageRows.map((row) => text(row.chat_id)).filter(Boolean))
   );
   const chatNames = new Map<string, string>();
-  if (chatIds.length > 0) {
-    const { data: chatRows } = await supabase
-      .from('chats')
-      .select('id, name')
-      .in('id', chatIds.slice(0, 1000));
+  for (let i = 0; i < chatIds.length; i += 500) {
+    const { data: chatRows, error } = await supabase.from('chats').select('id, name').in('id', chatIds.slice(i, i + 500));
+    if (error) throw new Error(error.message || 'Could not prepare your data.');
     (chatRows || []).forEach((row: Record<string, unknown>) => {
       const id = text(row.id);
       if (id) chatNames.set(id, text(row.name) || 'Chat');
@@ -2059,6 +2061,7 @@ export async function fetchMyDataExport(currentUser: AppUser): Promise<MyDataExp
   }
 
   return buildMyDataExport({
+    extras,
     account: {
       name: text(profile?.full_name) || currentUser.fullName,
       role: text(profile?.role) || currentUser.role,

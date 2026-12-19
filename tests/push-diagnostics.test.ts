@@ -95,18 +95,18 @@ test('token: register() rejection reads as itself', () => {
 
 // --- RPC --------------------------------------------------------------------
 
-test('rpc: carries the message and the SQLSTATE', () => {
+test('rpc: carries the SQLSTATE without the message', () => {
   reset();
   assert.equal(hasReported('rpc'), false);
   reportRpcFailure(Object.assign(new Error('Sign in to enable push'), { code: '42501' }));
   assert.equal(sent.length, 1);
-  assert.match(sent[0].message, /^push:rpc code=42501 message=Sign in to enable push$/);
+  assert.match(sent[0].message, /^push:rpc code=42501$/);
 });
 
 test('rpc: a missing code still reports, as ?', () => {
   reset();
   reportRpcFailure(new Error('Failed to fetch'));
-  assert.match(sent[0].message, /code=\? message=Failed to fetch/);
+  assert.match(sent[0].message, /^push:rpc code=\?$/);
 });
 
 test('rpc: a long token-shaped string is redacted before it leaves the phone', () => {
@@ -114,15 +114,14 @@ test('rpc: a long token-shaped string is redacted before it leaves the phone', (
   const leak = 'a'.repeat(60);
   reportRpcFailure(new Error(`invalid JWT ${leak}`));
   assert.doesNotMatch(sent[0].message, new RegExp(leak));
-  assert.match(sent[0].message, /\[redacted\]/);
-  assert.match(sent[0].message, /invalid JWT/);
+  assert.doesNotMatch(sent[0].message, /invalid JWT/);
 });
 
 test('rpc: a PostgREST-shaped plain object is read, not ignored', () => {
   reset();
   assert.doesNotThrow(() => reportRpcFailure({ code: 'PGRST301', message: 'expired' }));
   assert.equal(sent.length, 1);
-  assert.match(sent[0].message, /code=PGRST301 message=expired/);
+  assert.match(sent[0].message, /^push:rpc code=PGRST301$/);
 });
 
 // --- the wiring itself ------------------------------------------------------
