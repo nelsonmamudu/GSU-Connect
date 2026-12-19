@@ -49,3 +49,7 @@ check; the current client refuses signup when the setting cannot be loaded.
    clean up the synthetic records. Do not send to real users as a test.
 6. Leave the cron job paused. Review the backlog, credentials, logs and the
    owner's separate approval before any later decision to resume scheduling.
+
+## Retry correction (20261311)
+
+Staging migration 20261311 counts each device claim, including an expired lease, and terminates after five attempts. Retry delays are one minute, five minutes, thirty minutes and two hours. A notification with no enabled devices is marked permanently failed without setting `pushed_at`. Staging dispatch remains paused; do not activate it until the matching worker deployment and safeguards above are reviewed.

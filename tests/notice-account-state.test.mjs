@@ -21,13 +21,15 @@ test('notice expiry privileges and active account search', async () => {
     set role authenticated;`);
   await assert.rejects(db.exec('select public.expire_stale_notices()'),/permission denied/);
   const rows=(await db.query("select full_name from public.search_people('Synthetic')")).rows;
-  assert.deepEqual(rows.map(x=>x.full_name),['Synthetic Live']);
+  assert.deepEqual(rows.map(x=>x.full_name),['Synthetic Live','Synthetic NoSession','Synthetic OldSession']);
+  await db.exec(`select set_config('request.jwt.claims','{"sub":"${id(903)}","role":"authenticated"}',false);`);
+  await assert.rejects(db.query("select full_name from public.search_people('Synthetic')"), /Approved account required/);
   await db.exec(`reset role;
     create temporary table notice_fixture(id uuid,approval_status text,scope_tier text,audience_kind text,title text,body text,author_id uuid,target_faculty text,target_department text,target_level text);
     create trigger fixture_notice after insert on notice_fixture for each row execute function public.notify_approved_notice();
     insert into notice_fixture(id,approval_status,scope_tier,title,body,author_id) values ('${id(920)}','approved','global','Synthetic Notice','Body','${id(901)}');`);
   const recipients=(await db.query(`select user_id from public.notifications where entity_id='${id(920)}' order by user_id`)).rows;
-  assert.deepEqual(recipients.map(x=>x.user_id),[id(902)]);
+  assert.deepEqual(recipients.map(x=>x.user_id),[id(902),id(903),id(905)]);
   await db.exec('set role service_role; select public.expire_stale_notices(); reset role;');
  } finally {await db.close();}
 });

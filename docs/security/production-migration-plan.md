@@ -44,6 +44,7 @@ Apply only through an owner-approved release process, after isolated rehearsal, 
 | 20261308 | Own-data export categories; check grants, privacy exclusions and pagination. Offset pagination is not a transactional snapshot. |
 | 20261309 | Supabase Storage bucket size/MIME limits; inventory existing and permitted client uploads and preserve public CDN flags. These do not validate direct B2 bytes. |
 | 20261310 | Require active session for proof RPC; test current and expired sessions and coordinate the updated client. |
+| 20261311 | Search and notice recipients may be signed out but must remain approved and unexpired; callers still need an active approved session. Push devices receive a five-attempt cap and bounded backoff; no-device outcomes are terminal. Review retry state, legacy delivery rows and matching worker before any separate activation. |
 
 After each group compare intended definitions and ACLs to actual catalog, run owner-approved synthetic functional checks, and monitor errors. If a checkpoint fails, halt; use reviewed, object-specific rollback or forward correction after assessing client impact. Do not erase ledger rows or queued records to conceal a failure. Keep provider worker undeployed and unscheduled until fencing, all producers, isolated-provider tests and rollout approval are complete.
 
