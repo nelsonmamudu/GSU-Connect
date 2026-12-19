@@ -7,13 +7,13 @@ alter table public.confessions alter column author_id set default auth.uid();
 -- existing per-column grants before granting the public feed projection.
 revoke select, insert, update on public.confessions from public, anon, authenticated;
 revoke select (id, content, status, author_id, created_at, post_as, author_name,
-  expires_at, media_url, media_type, upvotes, author_department, poll_question,
+  expires_at, media_url, media_type, author_department, poll_question,
   poll_options, poll_ends_at, audience) on public.confessions from public, anon, authenticated;
 revoke insert (id, content, status, author_id, created_at, post_as, author_name,
-  expires_at, media_url, media_type, upvotes, author_department, poll_question,
+  expires_at, media_url, media_type, author_department, poll_question,
   poll_options, poll_ends_at, audience) on public.confessions from public, anon, authenticated;
 revoke update (id, content, status, author_id, created_at, post_as, author_name,
-  expires_at, media_url, media_type, upvotes, author_department, poll_question,
+  expires_at, media_url, media_type, author_department, poll_question,
   poll_options, poll_ends_at, audience) on public.confessions from public, anon, authenticated;
 
 grant select (id, content, status, created_at, post_as, author_name,
@@ -44,8 +44,7 @@ begin
        or new.expires_at is distinct from old.expires_at
        or new.media_url is distinct from old.media_url
        or new.media_type is distinct from old.media_type
-       or new.audience is distinct from old.audience
-       or new.upvotes is distinct from old.upvotes then
+       or new.audience is distinct from old.audience then
       raise exception 'Confession updates require moderator authority' using errcode = '42501';
     end if;
   end if;

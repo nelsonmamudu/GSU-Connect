@@ -16,7 +16,7 @@ test('feed cannot select author identity and direct writes cannot choose or chan
       create table public.confessions (
         id uuid primary key, content text not null, status text, author_id uuid, created_at timestamptz,
         post_as text, author_name text, expires_at timestamptz, media_url text, media_type text,
-        upvotes uuid[], author_department text, poll_question text, poll_options jsonb,
+        author_department text, poll_question text, poll_options jsonb,
         poll_ends_at timestamptz, audience text default 'everyone'
       );
       create table phase1_private.confession_reports(id uuid,post_id uuid,reason text,details text,status text,created_at timestamptz);
@@ -29,7 +29,7 @@ test('feed cannot select author identity and direct writes cannot choose or chan
     assert.equal((await db.query('select id,content,status from public.confessions')).rows.length, 1);
     await assert.rejects(db.query('select author_id from public.confessions'), /permission denied/i);
     await assert.rejects(db.query("insert into public.confessions(id,content,author_id) values ('00000000-0000-0000-0000-000000000003','x','00000000-0000-0000-0000-000000000004')"), /permission denied/i);
-    for (const field of ['author_id','upvotes','media_url','media_type','audience']) {
+    for (const field of ['author_id','media_url','media_type','audience']) {
       await assert.rejects(db.query(`update public.confessions set ${field} = ${field}`), /permission denied/i);
     }
     await assert.rejects(db.query("update public.confessions set content = 'changed'"), /moderator authority/i);

@@ -381,8 +381,10 @@ if (isMain) {
       console.log(`${row.signature.padEnd(72)} ${roles}${row.acl === '' ? '  [PUBLIC DEFAULT]' : ''}`);
     }
   }
-  if (history.length !== files.length) {
-    console.error('history is shorter than the file list');
+  // History includes the baseline snapshot as its first entry, followed by one
+  // entry per replayed file. Check both the length and exact file order.
+  if (history.length !== files.length + 1 || files.some((file, i) => history[i + 1]?.file !== file)) {
+    console.error('history does not match the baseline and replayed file list');
     process.exit(1);
   }
   await db.close();
