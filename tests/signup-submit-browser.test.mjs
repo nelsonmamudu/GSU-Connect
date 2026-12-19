@@ -48,6 +48,7 @@ function signupDouble() {
     lookups: [],
     signups: [],
     profilePatches: [],
+    proofAttachments: [],
     checkProfile: profileRow({id_card_path: 'u-new/verification.png'}),
     profile: profileRow({id_card_path: 'u-new/verification.png'}),
   };
@@ -90,6 +91,13 @@ function signupDouble() {
     }
     if (req.method === 'POST' && url === '/rest/v1/rpc/check_own_entry') {
       return res.end(JSON.stringify(state.checkProfile));
+    }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/attach_own_proof') {
+      const {p_path} = JSON.parse(body || '{}');
+      state.proofAttachments.push(p_path);
+      state.profile.id_card_path = p_path;
+      state.checkProfile.id_card_path = p_path;
+      return res.end('null');
     }
     if (req.method === 'POST' && url === '/rest/v1/rpc/list_departments') return res.end(JSON.stringify(DEPTS));
     if (req.method === 'POST' && url === '/rest/v1/rpc/session_end_year') return res.end('2027');
@@ -201,8 +209,9 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   assert.ok(!JSON.stringify(request.data).includes('CedarRiver2048'), 'the password never rides along in metadata');
 
   // The proof was stored against the new account id.
-  assert.equal(state.profilePatches.length, 1, 'the id_card_path patch was applied');
-  assert.match(String(state.profilePatches[0].id_card_path), /^u-new\//);
+  assert.equal(state.profilePatches.length, 0, 'proof is not attached through a profile patch');
+  assert.equal(state.proofAttachments.length, 1, 'the proof attachment RPC was called');
+  assert.match(String(state.proofAttachments[0]), /^u-new\//);
 
   // No secret reaches storage in the browser.
   const persisted = await page.evaluate(() => {
@@ -237,6 +246,7 @@ test('Step 3 submit with the proof upload failing still creates the account and 
   await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signups.length, 1);
   assert.equal(state.profilePatches.length, 0, 'the id_card_path patch must not be applied on a failed upload');
+  assert.equal(state.proofAttachments.length, 0, 'the proof RPC must not be called on a failed upload');
   await page.getByText(/Account created\. Proof not submitted: Upload failed\./).waitFor({state: 'visible', timeout: 10000});
   await page.getByRole('button', {name: 'Edit my details'}).click();
   await page.getByRole('button', {name: 'Add proof'}).waitFor({state: 'visible'});

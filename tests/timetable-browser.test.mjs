@@ -149,7 +149,7 @@ test('Timetable layout and schedule composition',async t=>{
   });
   await t.test('calendar mode retains date selection and personal event types',async t=>{
     const page=await pageFor(t,{query:'?calendar'});await page.getByText('December 2026',{exact:true}).waitFor();
-    await page.getByRole('button',{name:/Friday.*11 December/}).click();
+    await page.getByRole('gridcell',{name:/Friday.*11 December/}).click();
     await page.getByRole('button',{name:'Add to schedule',exact:true}).click();const dialog=sheet(page);
     assert.equal(await dialog.getByLabel('Date',{exact:true}).inputValue(),'2026-12-11');
     assert.equal(await dialog.getByRole('button',{name:'Event',exact:true}).getAttribute('aria-pressed'),'true');
