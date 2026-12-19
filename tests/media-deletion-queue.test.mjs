@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { drainMediaQueue, createB2Remover } from '../api/media-cleanup.js';
+import { S3Client } from '@aws-sdk/client-s3';
+
+test('queue leases, rejects stale acknowledgements, retries and terminates', async () => {
+  const db = new PGlite();
+  await db.exec('create role anon; create role authenticated; create role service_role; create schema phase1_private;');
+  await db.exec(await readFile(new URL('../supabase/migrations/20261281_media_deletion_queue.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261282_media_queue_expired_leases.sql', import.meta.url), 'utf8'));
+  await db.exec("select phase1_private.enqueue_media_deletion('b2','avatars','a/file.jpg'); select phase1_private.enqueue_media_deletion('b2','avatars','a/file.jpg');");
+  assert.equal((await db.query('select count(*)::int n from phase1_private.media_deletion_queue')).rows[0].n,1);
+  await db.exec('set role anon');
+  await assert.rejects(db.exec('select * from public.claim_media_deletions(1)'), /permission denied/);
+  await db.exec('reset role; set role service_role');
+  const job = (await db.query('select * from public.claim_media_deletions(1)')).rows[0];
+  assert.equal((await db.query('select * from public.claim_media_deletions(1)')).rows.length,0);
+  assert.equal((await db.query(`select public.finish_media_deletion(${job.id},'00000000-0000-4000-8000-000000000001',true) ok`)).rows[0].ok,false);
+  assert.equal((await db.query(`select public.finish_media_deletion(${job.id},'${job.lease_id}',false) ok`)).rows[0].ok,true);
+  await db.exec('reset role');
+  const retry=(await db.query('select state,attempts,next_attempt_at>now() delayed from phase1_private.media_deletion_queue')).rows[0];
+  assert.deepEqual(retry,{state:'pending',attempts:1,delayed:true});
+  await db.exec("update phase1_private.media_deletion_queue set attempts=9,next_attempt_at=now(); set role service_role");
+  const tenth=(await db.query('select * from public.claim_media_deletions(1)')).rows[0];
+  await db.exec(`select public.finish_media_deletion(${tenth.id},'${tenth.lease_id}',false); reset role`);
+  assert.equal((await db.query('select state from phase1_private.media_deletion_queue')).rows[0].state,'dead');
+  await db.exec("update phase1_private.media_deletion_queue set state='leased', lease_id=gen_random_uuid(), lease_until=now()-interval '1 minute', attempts=10, finished_at=null; set role service_role;");
+  assert.equal((await db.query('select * from public.claim_media_deletions(1)')).rows.length,0);
+  await db.exec('reset role');
+  assert.equal((await db.query('select state from phase1_private.media_deletion_queue')).rows[0].state,'dead');
+  await db.close();
+});
+
+test('worker selects provider, retries failures and refuses unsafe queue entries', async () => {
+  const jobs=[{id:1,provider:'b2',bucket:'avatars',object_key:'owner/file.jpg',lease_id:'a'}, {id:2,provider:'supabase',bucket:'chat-files',object_key:'owner/file.jpg',lease_id:'b'}, {id:3,provider:'b2',bucket:'avatars',object_key:'../bad',lease_id:'c'}, {id:4,provider:'b2',bucket:'chat-media',object_key:'owner/failed',lease_id:'d'}];
+  const finished=[]; const deleted=[];
+  const db={rpc:async(name,args)=>name==='claim_media_deletions'?{data:jobs}:{data:(finished.push(args),true)}, storage:{from:bucket=>({remove:async paths=>(deleted.push([bucket,...paths]),{error:null})})}};
+  const result=await drainMediaQueue(db,async key=>{if(key.endsWith('/failed')) throw new Error('network');deleted.push(key)});
+  assert.deepEqual(result,{completed:2,failed:2});
+  assert.deepEqual(deleted,['avatars/owner/file.jpg',['chat-files','owner/file.jpg']]);
+  assert.deepEqual(finished.map(x=>x.p_success),[true,true,false,false]);
+});
+
+test('B2 deletion sends a signed S3 DELETE without real network access', async () => {
+  let request;
+  const client = new S3Client({ region: 'us-west-004', endpoint: 'https://s3.example.invalid', forcePathStyle: true, credentials: { accessKeyId: 'test-key', secretAccessKey: 'test-secret' }, requestHandler: { handle: async req => { request = req; return { response: { statusCode: 204, headers: {}, body: undefined } }; } } });
+  await createB2Remover(client, 'isolated-bucket')('avatars/synthetic/test.jpg');
+  assert.equal(request.method, 'DELETE');
+  assert.equal(request.path, '/isolated-bucket/avatars/synthetic/test.jpg');
+  assert.match(request.headers.authorization, /^AWS4-HMAC-SHA256 /);
+  client.destroy();
+});

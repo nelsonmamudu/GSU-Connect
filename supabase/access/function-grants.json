@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 83,
-    "functions": 197
+    "migrations": 85,
+    "functions": 199
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -15,9 +15,9 @@
   "counts": {
     "anon": 6,
     "authenticated": 137,
-    "serviceRole": 131,
-    "noClientGrant": 60,
-    "internal": 44,
+    "serviceRole": 133,
+    "noClientGrant": 62,
+    "internal": 46,
     "questions": 0,
     "overloads": 0
   },
@@ -700,6 +700,26 @@
       "question": null
     },
     {
+      "signature": "claim_media_deletions(integer)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": null
+    },
+    {
       "signature": "claim_review_decision_emails(integer)",
       "anon": false,
       "authenticated": false,
@@ -1352,6 +1372,26 @@
       "before": {
         "anon": false,
         "authenticated": true
+      },
+      "question": null
+    },
+    {
+      "signature": "finish_media_deletion(bigint,uuid,boolean)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": true,
+      "decidedBy": "internal (reviewed)",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
       },
       "question": null
     },

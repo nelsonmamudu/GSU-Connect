@@ -58,6 +58,8 @@ const INTERNAL = new Set([
   'award_campus_badge',
   'rls_auto_enable',
   // scheduled / queue workers
+  'claim_media_deletions',
+  'finish_media_deletion',
   'anonymize_expired_accounts',
   'entry_cleanup_batch',
   'entry_cleanup_batch_approved',
