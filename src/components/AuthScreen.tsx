@@ -627,7 +627,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       ) {
         focusDuplicateIdRef.current = true;
         setDuplicateIdError(message);
-        setFieldErrors({ idNumber: message });
+        setFieldErrors((current) => ({ ...current, idNumber: message }));
         setStep(1);
       }
     } finally {

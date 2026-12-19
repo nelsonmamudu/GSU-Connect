@@ -33,6 +33,18 @@ Apply only through an owner-approved release process, after isolated rehearsal, 
 | 20261288–89 | Queue known account uploads, delete funnel rows; inspect user deletion paths, unsupported uploads and row dependencies. No provider deletion. |
 | 20261290 | Adds server-managed resolution clock, bounded retention function and **inactive** daily 03:15 UTC cron. Before any separate activation review candidate counts, legal holds, owner-approved periods and legacy rows; unresolved/previously resolved reports with unknown resolution timestamps are retained. Unrecognized or unqueueable media rows remain. Inspect and alert on backlog. |
 
+
+| 20261291–96 | Recovery/expiration audit, review-session and scope guards, actor binding and active-session expiry. Compare live founder binding and moderation predicates, retain transactional serious-reason audits, and rehearse denied and founder-authorized paths. |
+| 20261297–98 | Feature write guards and resource moderation preservation. Compare policies and trigger ordering; test affected legitimate and denied writes. |
+| 20261299 | Notice account-state and expiry behavior; review the separate notice expiry plan and cron effects. |
+| 20261300–01 | Signup policy version and identifier rate limiting; coordinate published policy version, client release and limiter configuration. |
+| 20261302–05 | Per-device push delivery, retry/backoff and fair rate limiting. Deployment deliberately pauses push; follow `../push-delivery-rollout.md`, verify worker and secrets before separate activation. Staging push remains paused. |
+| 20261306 | Profile column allowlist and proof attachment RPC; release updated client together, compare stronger production guard and preserve all proof storage policies. Old clients can fail to attach proof. |
+| 20261307 | Append-only consent events and verified policy hash registry; establish exact published bytes and owner verification before recording a hash. Do not invent or backfill one. |
+| 20261308 | Own-data export categories; check grants, privacy exclusions and pagination. Offset pagination is not a transactional snapshot. |
+| 20261309 | Supabase Storage bucket size/MIME limits; inventory existing and permitted client uploads and preserve public CDN flags. These do not validate direct B2 bytes. |
+| 20261310 | Require active session for proof RPC; test current and expired sessions and coordinate the updated client. |
+
 After each group compare intended definitions and ACLs to actual catalog, run owner-approved synthetic functional checks, and monitor errors. If a checkpoint fails, halt; use reviewed, object-specific rollback or forward correction after assessing client impact. Do not erase ledger rows or queued records to conceal a failure. Keep provider worker undeployed and unscheduled until fencing, all producers, isolated-provider tests and rollout approval are complete.
 
 ## Specific catalog drift gates
@@ -54,4 +66,4 @@ After each group compare intended definitions and ACLs to actual catalog, run ow
 
 ## Staging retention operational notes
 
-Migration 20261290 is applied to staging and the `gsu-retention-cleanup` cron is disabled. Synthetic rollback tests ran against a prechecked empty set of real eligible rows. Existing resolved reports lack a trustworthy resolution clock, so they are intentionally retained indefinitely unless separately reviewed; future transitions to `resolved` start the 180-day clock. Each invocation processes at most 500 per category by default (hard maximum 1000), with `SKIP LOCKED`; unsupported media rows are left intact and may create a backlog. Owner approval, monitoring and reviewed activation are required before scheduling actual deletion. The separate provider worker remains disabled and undeployed.
+Migration 20261290 is applied to staging and the `gsu-retention-cleanup` cron is enabled daily at 03:15 UTC; production activation remains separately gated. Synthetic rollback tests ran against a prechecked empty set of real eligible rows. Existing resolved reports lack a trustworthy resolution clock, so they are intentionally retained indefinitely unless separately reviewed; future transitions to `resolved` start the 180-day clock. Each invocation processes at most 500 per category by default (hard maximum 1000), with `SKIP LOCKED`; unsupported media rows are left intact and may create a backlog. Owner approval, monitoring and reviewed activation are required before production scheduling. The separate provider worker remains disabled and undeployed.
