@@ -564,26 +564,6 @@ export async function requestPasswordReset(identifier: string, captchaToken?: st
 }
 
 /**
- * Updates the signed-in user's recovery email (used in Profile settings).
- * The current password is required because password-reset links are sent to
- * this address — changing it must prove fresh knowledge of the password.
- */
-export async function updateRecoveryEmail(
-  newEmail: string,
-  currentPassword: string, captchaToken?: string
-): Promise<void> {
-  const clean = newEmail.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-    throw new Error('Please enter a valid email address.');
-  }
-  await verifyOwnPassword(currentPassword, 'updating your recovery email',captchaToken);
-  const { error } = await supabase.rpc('set_recovery_email', { new_email: clean });
-  if (error) {
-    throw new Error(error.message);
-  }
-}
-
-/**
  * Starts verification of a NEW recovery inbox. Re-checks the current password
  * (fresh Turnstile token expected from the caller), then asks the
  * `recovery-email` function to send a single-use link to the new address.
