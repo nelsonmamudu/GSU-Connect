@@ -1,1 +1,95 @@
-LyoqCiAqIFNpbmdsZSBwbGFjZSB0byBlZGl0IGV2ZXJ5IGxpbms, nB1bWJlciwgZW1haWwgYW5kIHN3aXRjaCB1c2VkIGJ5IHRoZSBsYW5kaW5nIHBhZ2UuCiAqIFRoZSBQREYgcmVwb3J0IChHU1UtQ29ubmVjdC1VcGdyYWRlLVJlcG9ydC5wZGYpIGV4cGxhaW5zIGVhY2ggdmFsdWUuCiAqLwpleHBvcnQgY29uc3QgRU1BSUxTID0gewogIHN1cHBvcnQ6ICdzdXBwb3J0QGdzdWNvbm5lY3QuY29tJywKICBmb3VuZGVyOiAnZm91bmRlckBtYWlsLmdzdWNvbm5lY3QuY29tJywKICBsZWdhbDogJ2xlZ2FsQG1haWwuZ3N1Y29ubmVjdC5jb20nLAogIHByaXZhY3k6ICdwcml2YWN5QG1haWwuZ3N1Y29ubmVjdC5jb20nLAogIHNlY3VyaXR5OiAnc2VjdXJpdHlAbWFpbC5nc3Vjb25uZWN0LmNvbScsCn0gYXMgY29uc3Q7CgpleHBvcnQgY29uc3QgU0lURSA9IHsKICBuYW1lOiAnR1NVIENvbm5lY3QnLAogIC8qKiBXaGVyZSB0aGlzIGxhbmRpbmcgcGFnZSBsaXZlcyAodXNlZCBmb3IgdGhlIFFSIGNvZGUgb24gZGVza3RvcCkuICovCiAgbGFuZGluZ1VybDogJ2h0dHBzOi8vZ3N1Y29ubmVjdC5jb20vZG93bmxvYWQnLAogIC8qKgogICAqIFRoZSB3ZWIgYXBwJ3MgZnJvbnQgZG9vci4gVGhlIHByb3h5IGxldHMgZGVza3RvcCBVQXMgdGhyb3VnaCBvbiB0aGlzCiAgICogcXVlcnksIHNvICJPcGVuIHdlYiBhcHAiIGFuZCAiU2lnbiBpbiIgbGFuZCBzdHJhaWdodCBpbiB0aGUgYXBwLgogICAqIE9ubHkgb2ZmZXJlZCB0byBkZXNrdG9wIHZpc2l0b3JzOiBwaG9uZXMgYWx3YXlzIGdldCB0aGlzIHBhZ2UgYW5kIHJlYWNoCiAgICogdGhlIGFwcCB0aHJvdWdoIHRoZSBpbnN0YWxsZWQgQVBLIG9yIHRoZSBIb21lIFNjcmVlbiBhcHAuCiAgICovCiAgd2ViQXBwVXJsOiAnaHR0cHM6Ly9nc3Vjb25uZWN0LmNvbS8/YXBwPXdlYicsCiAgLyoqIE1vdmluZyBhbGlhcyB0aGF0IGFsd2F5cyBzZXJ2ZXMgdGhlIG5ld2VzdCBzaWduZWQgQVBLLiAqLwogIGFwa1VybDogJ2h0dHBzOi8vZ2l0aHViLmNvbS9uZWxzb25tYW11ZHUvR1NVLUNvbm5lY3QvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2dzdS1jb25uZWN0LmFwaycsCiAgcmVsZWFzZXNBcGk6ICdodHRwczovL2FwaS5naXRodWIuY29tL3JlcG9zL25lbHNvbm1hbXVkdS9HU1UtQ29ubmVjdC9yZWxlYXNlcz9wZXJfcGFnZT0xMCcsCiAgcmVsZWFzZXNQYWdlOiAnaHR0cHM6Ly9naXRodWIuY29tL25lbHNvbm1hbXVkdS9HU1UtQ29ubmVjdC9yZWxlYXNlcycsCiAgLyoqIFNob3duIGlmIEdpdEh1YiBjYW4ndCBiZSByZWFjaGVkIChyYXRlIGxpbWl0LCBvZmZsaW5lLi4uKS4gVXBkYXRlIG9uIGVhY2ggcmVsZWFzZS4gKi8KICBmYWxsYmFjazogeyB2ZXJzaW9uOiAnMS4wLjE2Jywgc2l6ZU1iOiAxMSwgbWluQW5kcm9pZDogJzcuMCcgfSwKICBzdXBwb3J0RW1haWw6IEVNQUlMUy5zdXBwb3J0LAogIHByaXZhY3lVcmw6ICdodHRwczovL2dzdWNvbm5lY3QuY29tL3ByaXZhY3knLAogIHRlcm1zVXJsOiAnaHR0cHM6Ly9nc3Vjb25uZWN0LmNvbS90ZXJtcycsCiAgZGVsZXRlVXJsOiAnaHR0cHM6Ly9nc3Vjb25uZWN0LmNvbS9kZWxldGUtYWNjb3VudCcsCiAgZ2l0aHViOiAnaHR0cHM6Ly9naXRodWIuY29tL25lbHNvbm1hbXVkdS9HU1UtQ29ubmVjdCcsCn0gYXMgY29uc3Q7CgovKioKICogQ29weXJpZ2h0IHllYXIgaW4gdGhlIGZvb3Rlci4gQSBjb25maWcgY29uc3RhbnQgKG5vdCBgbmV3IERhdGUoKWAgaW4gcmVuZGVyKQogKiBzbyB0aGUgcHJlcmVuZGVyZWQgSFRNTCBpcyBzdGFibGU6IHRoZSBzYW1lIHZhbHVlIHNoaXBzIGluIHRoZSBzZXJ2ZXIgbWFya3VwCiAqIGFuZCBhZnRlciBoeWRyYXRpb24uIEJ1bXAgaXQgd2hlbiB0aGUgeWVhciBjaGFuZ2VzLgogKi8KZXhwb3J0IGNvbnN0IENPUFlSSUdIVF9ZRUFSID0gMjAyNjsKCi8qKgogKiBXaGlsZSB0cnVlLCBldmVyeSBzYW1wbGUgaW1hZ2UgY2FycmllcyBhIHNtYWxsICJTYW1wbGUgaW1hZ2UgI24iIHRhZyB0aGF0CiAqIG1hdGNoZXMgdGhlIG51bWJlcmluZyBpbiB0aGUgUERGIHJlcG9ydC4gU2V0IHRvIGZhbHNlIGJlZm9yZSBsYXVuY2guCiAqLwpleHBvcnQgY29uc3QgU0hPV19QTEFDRUhPTERFUl9UQUdTID0gZmFsc2U7CgovKioKICogRXZlcnkgc2FtcGxlIGltYWdlIG9uIHRoZSBwYWdlLCBhbmQgd2hhdCB0byByZXBsYWNlIGl0IHdpdGguCiAqIFRoZSB0YWdzIG9uIHRoZSBpbWFnZXMgYW5kIHRoZSAiSW1hZ2Ugbm90ZXMiIHBhbmVsIGJvdGggcmVhZCBmcm9tIHRoaXMgbGlzdC4KICogVG8gc3dhcCBvbmUsIG92ZXJ3cml0ZSB0aGUgZmlsZSBpbiBzcmMvYXNzZXRzLyB3aXRoIGEgbmV3IG9uZSBvZiB0aGUgc2FtZSBuYW1lLgogKi8KZXhwb3J0IGNvbnN0IFBMQUNFSE9MREVSUzogQXJyYXk8ewogIG46IG51bWJlcjsKICB3aGVyZTogc3RyaW5nOwogIGZpbGU6IHN0cmluZzsKICBmaW5kOiBzdHJpbmc7CiAgcmF0aW86IHN0cmluZzsKICBhbmNob3I6IHN0cmluZzsKfT4gPSBbCiAgewogICAgbjogMSwKICAgIHdoZXJlOiAnQnVpbHQgb24gY2FtcHVzIChsYXJnZSBwb2xhcm9pZCknLAogICAgZmlsZTogJ3BsYWNlaG9sZGVyLWNvbW11bml0eS5qcGcnLAogICAgZmluZDogJ0EgY2FuZGlkIHBob3RvIG9mIDMgdG8gNSByZWFsIEdTVSBzdHVkZW50cyBsYXVnaGluZyBvciBjaGF0dGluZyB0b2dldGhlciwgaWRlYWxseSB3aXRoIHNvbWVvbmUgaG9sZGluZyBhIHBob25lLiBOYXR1cmFsIGxpZ2h0LCBub3QgcG9zZWQuJywKICAgIHJhdGlvOiAnUG9ydHJhaXQgNDo1LCBhdCBsZWFzdCAxMDAwIMOXIDEyNTAgcHgnLAogICAgYW5jaG9yOiAnY29tbXVuaXR5JywKICB9LAogIHsKICAgIG46IDIsCiAgICB3aGVyZTogJ0J1aWx0IG9uIGNhbXB1cyAoc21hbGwgcG9sYXJvaWQpJywKICAgIGZpbGU6ICdwbGFjZWhvbGRlci1zdHVkZW50cy5qcGcnLAogICAgZmluZDogJ09uZSBzdHVkZW50IHNtaWxpbmcgYXQgdGhlIGNhbWVyYSB3aGlsZSB1c2luZyB0aGVpciBwaG9uZSwgc29tZXdoZXJlIHJlY29nbmlzYWJsZSBhdCBHU1UgKHN0ZXBzLCBhIGNvcnJpZG9yLCB1bmRlciBhIHRyZWUpLicsCiAgICByYXRpbzogJ1NxdWFyZSAxOjEsIGF0IGxlYXN0IDkwMCDDlyA5MDAgcHgnLAogICAgYW5jaG9yOiAnY29tbXVuaXR5JywKICB9LAogIHsKICAgIG46IDMsCiAgICB3aGVyZTogJ0EgZGF5IG9uIGNhbXB1cywgMTM6MzAgKHN0dWR5IGxpYnJhcnkpJywKICAgIGZpbGU6ICdjYW1wdXMtcGFwZXJzLmpwZycsCiAgICBmaW5kOiAnQSByZWFsIHBob3RvIG9mIHBhc3QgcXVlc3Rpb25zIG9yIGxlY3R1cmUgaGFuZG91dHMgb24gYSBkZXNrIGluIHRoZSBHU1UgbGlicmFyeSBvciBhIGxlY3R1cmUgaGFsbC4gUGVuLCBjYWxjdWxhdG9yIGFuZCBhIGJpdCBvZiBtZXNzIG1ha2UgaXQgZmVlbCB0cnVlLicsCiAgICByYXRpbzogJ0xhbmRzY2FwZSAxNjo5LCBhdCBsZWFzdCAxNjAwIMOXIDkwMCBweCcsCiAgICBhbmNob3I6ICdmZWF0dXJlcycsCiAgfSwKICB7CiAgICBuOiA1LAogICAgd2hlcmU6ICdGaW5hbCBjYWxsIHRvIGFjdGlvbiAoZnVsbC13aWR0aCBiYWNrZHJvcCknLAogICAgZmlsZTogJ3NhbXBsZS1jYW1wdXMuanBnJywKICAgIGZpbmQ6ICdBIHdpZGUgZ29sZGVuLWhvdXIgc2hvdCBvZiB0aGUgR1NVIGNhbXB1cyB3aXRoIHN0dWRlbnRzIHdhbGtpbmc6IGEgbWFpbiB3YWxrd2F5LCBmYWN1bHR5IGJ1aWxkaW5nIG9yIHRoZSBnYXRlLiBJdCBzaXRzIGJlaGluZCBhIGRhcmsgZ3JlZW4gdGludC4nLAogICAgcmF0aW86ICdMYW5kc2NhcGUgMTY6OSwgYXQgbGVhc3QgMjAwMCDDlyAxMTI1IHB4JywKICAgIGFuY2hvcjogJ2pvaW4nLAogIH0sCl07Cg==
+/**
+ * Single place to edit every link, number, email and switch used by the landing page.
+ * The PDF report (GSU-Connect-Upgrade-Report.pdf) explains each value.
+ */
+export const EMAILS = {
+  support: 'support@gsuconnect.com',
+  founder: 'founder@mail.gsuconnect.com',
+  legal: 'legal@mail.gsuconnect.com',
+  privacy: 'privacy@mail.gsuconnect.com',
+  security: 'security@mail.gsuconnect.com',
+} as const;
+
+export const SITE = {
+  name: 'GSU Connect',
+  /** Where this landing page lives (used for the QR code on desktop). */
+  landingUrl: 'https://gsuconnect.com/download',
+  /**
+   * The web app's front door. The proxy lets desktop UAs through on this
+   * query, so "Open web app" and "Sign in" land straight in the app.
+   * Only offered to desktop visitors: phones always get this page and reach
+   * the app through the installed APK or the Home Screen app.
+   */
+  webAppUrl: 'https://gsuconnect.com/?app=web',
+  /** Moving alias that always serves the newest signed APK. */
+  apkUrl: 'https://github.com/nelsonmamudu/GSU-Connect/releases/latest/download/gsu-connect.apk',
+  releasesApi: 'https://api.github.com/repos/nelsonmamudu/GSU-Connect/releases?per_page=10',
+  releasesPage: 'https://github.com/nelsonmamudu/GSU-Connect/releases',
+  /** Shown if GitHub can't be reached (rate limit, offline...). Update on each release. */
+  fallback: { version: '1.0.16', sizeMb: 11, minAndroid: '7.0' },
+  supportEmail: EMAILS.support,
+  privacyUrl: 'https://gsuconnect.com/privacy',
+  termsUrl: 'https://gsuconnect.com/terms',
+  deleteUrl: 'https://gsuconnect.com/delete-account',
+  github: 'https://github.com/nelsonmamudu/GSU-Connect',
+} as const;
+
+/**
+ * Copyright year in the footer. A config constant (not `new Date()` in render)
+ * so the prerendered HTML is stable: the same value ships in the server markup
+ * and after hydration. Bump it when the year changes.
+ */
+export const COPYRIGHT_YEAR = 2026;
+
+/**
+ * While true, every sample image carries a small "Sample image #n" tag that
+ * matches the numbering in the PDF report. Set to false before launch.
+ */
+export const SHOW_PLACEHOLDER_TAGS = false;
+
+/**
+ * Every sample image on the page, and what to replace it with.
+ * The tags on the images and the "Image notes" panel both read from this list.
+ * To swap one, overwrite the file in src/assets/ with a new one of the same name.
+ */
+export const PLACEHOLDERS: Array<{
+  n: number;
+  where: string;
+  file: string;
+  find: string;
+  ratio: string;
+  anchor: string;
+}> = [
+  {
+    n: 1,
+    where: 'Built on campus (large polaroid)',
+    file: 'placeholder-community.jpg',
+    find: 'A candid photo of 3 to 5 real GSU students laughing or chatting together, ideally with someone holding a phone. Natural light, not posed.',
+    ratio: 'Portrait 4:5, at least 1000 × 1250 px',
+    anchor: 'community',
+  },
+  {
+    n: 2,
+    where: 'Built on campus (small polaroid)',
+    file: 'placeholder-students.jpg',
+    find: 'One student smiling at the camera while using their phone, somewhere recognisable at GSU (steps, a corridor, under a tree).',
+    ratio: 'Square 1:1, at least 900 × 900 px',
+    anchor: 'community',
+  },
+  {
+    n: 3,
+    where: 'A day on campus, 13:30 (study library)',
+    file: 'campus-papers.jpg',
+    find: 'A real photo of past questions or lecture handouts on a desk in the GSU library or a lecture hall. Pen, calculator and a bit of mess make it feel true.',
+    ratio: 'Landscape 16:9, at least 1600 × 900 px',
+    anchor: 'features',
+  },
+  {
+    n: 5,
+    where: 'Final call to action (full-width backdrop)',
+    file: 'sample-campus.jpg',
+    find: 'A wide golden-hour shot of the GSU campus with students walking: a main walkway, faculty building or the gate. It sits behind a dark green tint.',
+    ratio: 'Landscape 16:9, at least 2000 × 1125 px',
+    anchor: 'join',
+  },
+];
