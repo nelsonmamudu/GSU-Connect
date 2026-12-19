@@ -118,7 +118,7 @@
     var(--bg);
 }
 
-:where(.auth-zip, .gate-zip) button {
+:where(.auth-zip, .gate-zip) button:not(.dept-picker *) {
   font: inherit;
   color: inherit;
   background: none;
@@ -128,7 +128,7 @@
   text-align: inherit;
 }
 
-:where(.auth-zip, .gate-zip) input {
+:where(.auth-zip, .gate-zip) input:not(.dept-picker *) {
   font: inherit;
   color: inherit;
 }
@@ -150,23 +150,6 @@
 .gate-zip .tinted { color: var(--tint-text); }
 .auth-zip .b,
 .gate-zip .b { font-weight: 600; }
-
-.auth-zip .t-title,
-.gate-zip .t-title,
-.auth-zip .t-t2,
-.gate-zip .t-t2,
-.auth-zip .t-head,
-.gate-zip .t-head,
-.auth-zip .t-body,
-.gate-zip .t-body,
-.auth-zip .t-sub,
-.gate-zip .t-sub,
-.auth-zip .t-foot,
-.gate-zip .t-foot,
-.auth-zip .t-cap,
-.gate-zip .t-cap {
-  margin: 0;
-}
 
 .auth-zip .t-title { font-size: calc(34px * var(--ts)); line-height: 1.12; font-weight: 700; letter-spacing: -0.028em; }
 .auth-zip .t-t2,
@@ -244,7 +227,7 @@
   font-weight: 600;
   color: var(--label2);
 }
-.inset .f input {
+.inset .f input:not(.dept-picker *) {
   border: 0;
   outline: 0;
   background: none;
@@ -354,8 +337,9 @@ html.dark .seg .th { background: #3a413e; }
   height: 0.5px;
   background: var(--sep);
 }
-.row .grow { flex: 1 1 auto; min-width: max-content; }
-.row b { text-align: right; }
+.row .grow { flex: 1 1 auto; min-width: 0; }
+.gate-zip .grp .row .grow { min-width: max-content; }
+.gate-zip .grp .row b { text-align: right; }
 .itile {
   width: 32px;
   height: 32px;

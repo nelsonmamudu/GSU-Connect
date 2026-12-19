@@ -161,7 +161,7 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
   };
 
   return (
-    <div ref={containerRef} className={`relative ${inset ? 'min-w-0 flex-1' : 'space-y-2'}`}>
+    <div ref={containerRef} className={`dept-picker relative ${inset ? 'min-w-0 flex-1' : 'space-y-2'}`}>
       <button
         id={id}
         ref={triggerRef}
