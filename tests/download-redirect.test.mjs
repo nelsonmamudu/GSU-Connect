@@ -537,6 +537,14 @@ test('the built landing page is server-rendered, complete without JavaScript, an
   assert.match(faqSource, /aria-controls=\{`faq-panel-\$\{i\}`\}/);
   assert.match(faqSource, /id=\{`faq-panel-\$\{i\}`\}[\s\S]*?aria-hidden=\{!on\}[\s\S]*?inert=\{!on\}/);
   assert.doesNotMatch(faqSource, /\{on && \(\s*<motion\.div[\s\S]*?id=\{`faq-panel-/);
+  // Single-open accordion: tapping a question opens it and closes the rest,
+  // tapping the open question closes it (the original zip's behaviour).
+  assert.match(
+    faqSource,
+    /previous\.has\(i\)\s*\? new Set\(everyone\.filter\(\(k\) => k !== i\)\)\s*: new Set\(everyone\)/,
+    'the FAQ must open one question at a time'
+  );
+  assert.doesNotMatch(faqSource, /on \? next\.add\(i\) : next\.delete\(i\)/, 'the multi-open toggle must stay gone');
 
   const appSource = read('landing/src/App.tsx');
   const hydration = read('landing/src/lib/hydration.ts');

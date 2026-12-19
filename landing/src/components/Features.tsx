@@ -22,7 +22,7 @@ function Moment({
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: '-80px' });
   const controls = useHydratedEntrance({
-    from: { opacity: 0, y: 42 },
+    from: { opacity: 0, y: 44 },
     to: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE } },
     active: inView,
   });
@@ -133,7 +133,7 @@ function GpaDemo() {
 
 function TypingMessage({ message, index, active }: { message: { me: boolean; t: string; n?: string }; index: number; active: boolean }) {
   const controls = useHydratedEntrance({
-    from: { opacity: 0, y: 18, scale: 0.94 },
+    from: { opacity: 0, y: 14, scale: 0.9 },
     to: { opacity: 1, y: 0, scale: 1, transition: { delay: 0.5 + index * 0.55, duration: 0.5, ease: EASE } },
     active,
   });

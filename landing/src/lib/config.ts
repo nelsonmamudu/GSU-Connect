@@ -35,6 +35,13 @@ export const SITE = {
 } as const;
 
 /**
+ * Copyright year in the footer. A config constant (not `new Date()` in render)
+ * so the prerendered HTML is stable: the same value ships in the server markup
+ * and after hydration. Bump it when the year changes.
+ */
+export const COPYRIGHT_YEAR = 2026;
+
+/**
  * While true, every sample image carries a small "Sample image #n" tag that
  * matches the numbering in the PDF report. Set to false before launch.
  */
