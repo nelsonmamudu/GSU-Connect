@@ -22,6 +22,7 @@ test('direct Auth never waits on a client-only challenge; server-verified reset 
       if(req.method()==='POST')calls.push({path:url.pathname,data:req.postDataJSON()});
       if(url.pathname==='/auth/v1/signup')return route.fulfill({status:400,json:{message:'test signup refused'}});
       if(url.pathname==='/auth/v1/token')return route.fulfill({status:400,json:{message:'Invalid login credentials'}});
+      if(url.pathname==='/rest/v1/rpc/identifier_available')return route.fulfill({json:true});
       return route.fulfill({json:url.pathname.endsWith('password-reset')?{ok:true}:null});
     }
     return route.abort();
