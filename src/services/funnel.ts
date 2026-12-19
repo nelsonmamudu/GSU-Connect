@@ -79,6 +79,11 @@ export const funnel: FunnelBuffer = createFunnelBuffer({
   // the analytics table grants no reads to ordinary accounts, and PostgREST's
   // upsert would need one.
   send: async (batch) => {
+    // The server no longer accepts anonymous funnel writes. Discard signed-out
+    // batches rather than persisting a queue that can never be submitted.
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!data.session) return;
     const { error } = await supabase.rpc('record_funnel_events', {
       events: batch.map(toRow),
     });
