@@ -131,7 +131,6 @@
 :where(.auth-zip, .gate-zip) input {
   font: inherit;
   color: inherit;
-  letter-spacing: inherit;
 }
 
 .auth-zip .pad,
@@ -356,7 +355,7 @@ html.dark .seg .th { background: #3a413e; }
   background: var(--sep);
 }
 .row .grow { flex: 1 1 auto; min-width: max-content; }
-.row b { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.row b { text-align: right; }
 .itile {
   width: 32px;
   height: 32px;
@@ -461,7 +460,6 @@ html.dark .seg .th { background: #3a413e; }
   height: 4px;
   border-radius: 2px;
   background: var(--fill2);
-  transition: background 0.3s;
 }
 
 /* ---- review gates ------------------------------------------------------- */
@@ -476,8 +474,8 @@ html.dark .seg .th { background: #3a413e; }
   gap: 10px;
 }
 .gate-hero .seal {
-  width: 62px;
-  height: 62px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -513,7 +511,7 @@ html.dark .seg .th { background: #3a413e; }
 }
 .tline .st.ok i { background: var(--tint2); }
 .tline .st.now i { background: var(--gold); }
-.gate-zip .card {
+:is(.gate-zip, .auth-zip) .card {
   background: var(--card);
   border-radius: 22px;
   box-shadow: 0 0 0 0.5px var(--sep);
