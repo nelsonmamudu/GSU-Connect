@@ -51,26 +51,18 @@
   flex: none;
 }
 .auth-zip .zip-back {
-  width: 40px;
-  height: 40px;
+  /* Zip parity: 42px green round back button (was 40px). The pale green
+     fill sits over the glass blur, matching the reference's frosted circle. */
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--tint-text);
+  /* --tint at 14% (hex alpha keeps it to one declaration; the minifier would
+     otherwise emit a whole @supports wrapper + fallback for color-mix). */
+  background: #0a7a4f24;
   flex: none;
-}
-.auth-zip .zip-nav-title {
-  position: absolute;
-  left: 70px;
-  right: 70px;
-  text-align: center;
-  font-weight: 600;
-  font-size: 17px;
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  outline: none;
 }
 .auth-zip .auth-form {
   display: flex;
@@ -118,7 +110,13 @@
     var(--bg);
 }
 
-:where(.auth-zip, .gate-zip) button:not(.dept-picker *) {
+/* Default button chrome for the zip screens. Kept at element specificity
+   (0,0,1) — the `:where()` inside `:not()` contributes nothing — so every
+   component class in here (.chip, .row, .seg button, .inline-link, .btn …)
+   wins over the reset and keeps its own background, border and padding.
+   The earlier (0,1,1) form beat single-class .chip/.row and rendered the
+   level chips and consent/proof rows as bare text. */
+:where(.auth-zip, .gate-zip) button:not(:where(.dept-picker *)) {
   font: inherit;
   color: inherit;
   background: none;

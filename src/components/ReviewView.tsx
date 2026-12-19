@@ -111,7 +111,7 @@ const ReviewViewBody: React.FC<ReviewViewProps> = ({
       ? [currentUser.level]
       : isGraduateLevel(user.level)
         ? [user.level]
-        : ['100', '200', '300', '400', '500', '600', graduationLevelLabel()];
+        : ['100', '200', '300', '400', '500', graduationLevelLabel()];
 
   const needsLevel = (user: AppUser) =>
     user.accountType !== 'staff' && user.requestedRole !== 'lecturer';

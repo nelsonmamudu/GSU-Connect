@@ -5,7 +5,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import { type AppUser } from '../../types';
+import { type AppUser, formatCompactLevelLabel } from '../../types';
 import { getCachedDmChatId, openOrCreateDmChat } from '../../services/supabaseService';
 import { haptic } from '../../lib/haptics';
 import { GlassSheet } from '../ui/Glass';
@@ -182,8 +182,9 @@ export const NewChatSheet: React.FC<NewChatSheetProps> = ({
                   </span>
                   <RoleBadge role={person.role} showStudent={false} compact />
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] leading-[1.2] text-ink-2">
-                  {person.department}
+                {/* Full department · level, wrapped — never ellipsised. */}
+                <span className="mt-0.5 block break-words text-[13px] leading-[1.2] text-ink-2">
+                  {person.department}{person.level ? ` · ${formatCompactLevelLabel(person.level, person.is_alumni)}` : ''}
                 </span>
               </span>
               {newChatBusyUid === person.uid ? (

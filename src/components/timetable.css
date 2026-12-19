@@ -149,7 +149,9 @@
 }
 
 .tt-screen .btn-tinted {
-  color: var(--brand-fill);
+  /* --brand-fill (#0a7a4f) on tint-bg is ~2.3:1 in dark mode; --tint-text
+     (#4be0a0) is the readable label colour on the same tinted surface. */
+  color: var(--tint-text);
   background: var(--tint-bg);
 }
 

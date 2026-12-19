@@ -45,6 +45,7 @@
     "test:phase7": "node --test tests/phase7-motion-type.test.mjs",
     "test:motion-time": "tsx --test tests/css-time.test.ts",
     "test:auth-layout": "node --test tests/auth-welcome-layout.test.mjs",
+    "test:audit-fixes": "tsx --test tests/audit-fixes.test.ts",
     "test:modals": "node --test tests/modal-semantics.test.mjs",
     "test:connect-card": "tsx --test tests/connect-card.test.ts",
     "test:touch-targets": "node --test tests/touch-targets.test.mjs",

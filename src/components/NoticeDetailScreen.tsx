@@ -38,7 +38,7 @@ export function NoticeDetailScreen({
     <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Notice detail" className="notice-detail-screen">
       <div className="notice-detail-frame">
         <header className="notice-detail-header glass-bar">
-          <button type="button" onClick={onBack} aria-label="Back to notice board" className="notice-header-back hit-44"><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" onClick={onBack} aria-label="Back to notice board" className="notice-header-back hit-44"><ChevronLeft strokeWidth={2.4} aria-hidden="true" /></button>
           <h2>{title}</h2>
           {actions}
         </header>

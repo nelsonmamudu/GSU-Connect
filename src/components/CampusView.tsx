@@ -348,19 +348,24 @@ const CampusViewBody: React.FC<CampusViewProps> = ({
               <p className="hero-no-class">Your next class will appear here when it’s on your timetable.</p>
             )}
             <div className="hero-actions">
-              <button
-                type="button"
-                className="hero-action-primary min-h-[44px]"
-                disabled={!nextClass}
-                aria-label={nextClass ? `Check in to ${nextClass.courseCode || nextClass.title}` : 'Check in'}
-                onClick={() => {
-                  haptic('light');
-                  setCheckinOpen(true);
-                }}
-              >
-                <QrCode aria-hidden="true" />
-                <span className="hero-action-label">Check in</span>
-              </button>
+              {nextClass ? (
+                <button
+                  type="button"
+                  className="hero-action-primary min-h-[44px]"
+                  aria-label={`Check in to ${nextClass.courseCode || nextClass.title}`}
+                  onClick={() => {
+                    haptic('light');
+                    setCheckinOpen(true);
+                  }}
+                >
+                  <QrCode aria-hidden="true" />
+                  <span className="hero-action-label">Check in</span>
+                </button>
+              ) : (
+                <p className="hero-no-class" data-testid="checkin-no-class">
+                  No class to check in right now
+                </p>
+              )}
               {classChat && onOpenChat && (
                 <button
                   type="button"

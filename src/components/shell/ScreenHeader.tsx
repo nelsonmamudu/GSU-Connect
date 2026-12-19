@@ -165,7 +165,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                 className={`gx-press grid h-11 w-11 shrink-0 place-items-center rounded-full ${focusRing}`}
               >
                 <span className="glass grid h-[42px] w-[42px] place-items-center rounded-full text-brand">
-                  <ChevronLeft className="h-[22px] w-[22px]" aria-hidden="true" />
+                  {/* Zip parity: chrome back chevron at 2.4 stroke. */}
+                  <ChevronLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
                 </span>
               </button>
             ) : null}
@@ -224,7 +225,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
                               aria-hidden="true"
                               className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink"
                             >
-                              <Bell className="h-[22px] w-[22px]" />
+                              <Bell className="h-[22px] w-[22px]" strokeWidth={2.4} />
                             </span>
                           }
                         >

@@ -174,16 +174,21 @@ export const DepartmentPicker: React.FC<DepartmentPickerProps> = ({
           : 'w-full min-h-[48px] px-4 rounded-[16px] border border-line bg-surface hover:border-line-strong text-left text-[14px] flex items-center justify-between gap-2 focus:outline-none focus:border-brand focus:ring-2 focus:ring-focus/20 transition-colors cursor-pointer'}
       >
         <span className={`min-w-0 truncate ${inset ? (!value && !isOtherMode ? 'text-ink-3' : 'text-ink') : 'text-ink font-medium'}`}>
+          {/* In "Other" mode the custom input below owns the value — the
+              trigger keeps a static label so the selected department is
+              never shown twice. */}
           {isOtherMode
-            ? (inset ? (value || 'Other department') : 'Other (Custom department)')
-                          : matchedItem
-                ? matchedItem.name
-                : value || (inset ? 'Choose department' : 'Select department')}
+            ? (inset ? 'Other department' : 'Other (Custom department)')
+            : matchedItem
+              ? matchedItem.name
+              : value || (inset ? 'Choose department' : 'Select department')}
         </span>
+        {/* Zip parity: 18px right-side chevron at 2.4 stroke (was 16px/2). */}
         <ChevronDown
-          className={`w-4 h-4 text-ink-muted dark:text-ink-muted shrink-0 transition-transform ${
+          className={`h-[18px] w-[18px] text-ink-muted dark:text-ink-muted shrink-0 transition-transform ${
             open ? 'rotate-180' : ''
           }`}
+          strokeWidth={2.4}
         />
       </button>
 

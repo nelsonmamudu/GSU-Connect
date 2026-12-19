@@ -7,6 +7,7 @@ import {listCommentCounts} from '../services/anonymousComments';
 import {
   ArrowLeft,
   BarChart3,
+  Bookmark,
   Check,
   Eye,
   EyeOff,
@@ -64,6 +65,7 @@ import {
   type PostPoll,
 } from '../lib/postPolls';
 import { GlassSheet } from './ui/Glass';
+import { AnchoredActions } from './ui/AnchoredActions';
 import { Chip } from './ui/Chip';
 import { SheetPicker } from './ui/SheetPicker';
 import { WEB_APP_ORIGIN } from '../lib/platform';
@@ -76,6 +78,7 @@ import { RoleBadge } from './RoleBadge';
 import { UserAvatar } from './UserAvatar';
 import { avatarGradientClass } from '../lib/avatarGradient';
 import { haptic } from '../lib/haptics';
+import { readPostReactions, readSavedPostIds, setPostReaction, toggleSavedPost } from '../lib/postEngagement';
 import { pluralise } from '../utils/pluralise';
 import { LAUNCH_SCOPE } from '../config/launchScope';
 import { usePermissions } from '../config/permissions';
@@ -151,6 +154,9 @@ const REPORT_REASONS = [
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 /** Only read for pre-20261244 `[[poll]]` rows; new polls vote on the server. */
 const LEGACY_VOTE_KEY = 'gsu_feed_poll_votes';
+/** Zip action-menu emoji tray (per-device reactions — see postEngagement). */
+// emoji-allow: user-content — presets users tap to react, not interface chrome.
+const POST_REACTION_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🙏'];
 
 function readLegacyVotes(): Record<string, number> {
   try {
@@ -308,6 +314,15 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   const [reportedIds, setReportedIds] = useState<Record<string, true>>({});
   const [menuError, setMenuError] = useState<string | null>(null);
   const [menuPost, setMenuPost] = useState<CampusConfession | null>(null);
+  /** Zip long-press / right-click menu: the card it opened from (the anchor)
+   *  plus the post, kept apart so closing never re-anchors mid-exit. */
+  const [anchoredPost, setAnchoredPost] = useState<CampusConfession | null>(null);
+  const [anchoredAnchor, setAnchoredAnchor] = useState<HTMLElement | null>(null);
+  const [anchoredDeleteConfirm, setAnchoredDeleteConfirm] = useState(false);
+  const [postReactions, setPostReactions] = useState<Record<string, string>>({});
+  const postPressTimer = useRef<number | null>(null);
+  const postPressStart = useRef<{ x: number; y: number } | null>(null);
+  const postPressFired = useRef(false);
   /**
    * Posts the student asked not to see again, kept for this session.
    *
@@ -772,7 +787,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   };
 
   const handleDelete = async (postId: string) => {
-    if (!isAdmin || actionLocks.current.has('delete')) return;
+    // Authors may delete their own posts (RLS allows it); admins may delete
+    // any. The anchored long-press menu and the options sheet share this path.
+    if ((!isAdmin && !myPostIds.has(postId)) || actionLocks.current.has('delete')) return;
     actionLocks.current.add('delete');
     setMenuError(null);
     setDeletingId(postId);
@@ -783,6 +800,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       setMySubmissions((prev) => prev.filter((item) => item.id !== postId));
       setConfirmDeleteId(null);
       setMenuPost(null);
+      setAnchoredPost(null);
+      setAnchoredAnchor(null);
+      setAnchoredDeleteConfirm(false);
     } catch (err) {
       if (!live.current) return;
       setMenuError('Could not delete this post. It may be gone or you may not have permission.');
@@ -798,6 +818,83 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     haptic('light');
     setShareTarget(post);
   };
+
+  /* ---- Zip long-press / right-click post menu ------------------------------
+   * A press that rests for ~430ms (or a right-click) on a feed card opens the
+   * anchored glass menu; 9px of travel cancels the press so scrolling the feed
+   * never trips it. Interactive descendants (the ··· button, likes, links)
+   * keep their own taps — the gesture only claims plain card surface. */
+  const closeAnchoredMenu = useCallback(() => {
+    setAnchoredPost(null);
+    setAnchoredAnchor(null);
+    setAnchoredDeleteConfirm(false);
+  }, []);
+
+  const openAnchoredPostMenu = useCallback((card: Element) => {
+    const postId = card.getAttribute('data-post-card');
+    if (!postId) return;
+    const post = [...confessions, ...mySubmissions].find((p) => p.id === postId);
+    if (!post) return;
+    haptic('selection');
+    setPostReactions(readPostReactions(currentUser.uid));
+    setAnchoredAnchor(card as HTMLElement);
+    setAnchoredPost(post);
+  }, [confessions, mySubmissions, currentUser.uid]);
+
+  const clearPostPressTimer = () => {
+    if (postPressTimer.current !== null) {
+      window.clearTimeout(postPressTimer.current);
+      postPressTimer.current = null;
+    }
+  };
+
+  const postMenuTargetFrom = (target: EventTarget | null): Element | null => {
+    const element = target instanceof Element ? target : null;
+    if (!element) return null;
+    if (element.closest('button, a, input, textarea, select, [role="button"], [role="menu"], [role="dialog"]')) return null;
+    return element.closest('[data-post-card]');
+  };
+
+  const onFeedPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const card = postMenuTargetFrom(event.target);
+    if (!card) return;
+    postPressStart.current = { x: event.clientX, y: event.clientY };
+    postPressFired.current = false;
+    clearPostPressTimer();
+    postPressTimer.current = window.setTimeout(() => {
+      postPressTimer.current = null;
+      postPressFired.current = true;
+      openAnchoredPostMenu(card);
+    }, 430);
+  };
+
+  const onFeedPointerMove = (event: React.PointerEvent) => {
+    const start = postPressStart.current;
+    if (!start || postPressFired.current) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 9) {
+      clearPostPressTimer();
+    }
+  };
+
+  const endFeedPostPress = () => {
+    if (!postPressFired.current) clearPostPressTimer();
+    postPressStart.current = null;
+  };
+
+  const onFeedContextMenu = (event: React.MouseEvent) => {
+    const card = postMenuTargetFrom(event.target);
+    if (!card) return;
+    event.preventDefault();
+    openAnchoredPostMenu(card);
+  };
+
+  useEffect(
+    () => () => {
+      if (postPressTimer.current !== null) window.clearTimeout(postPressTimer.current);
+    },
+    []
+  );
 
   const castLegacyVote = (postId: string, optionIndex: number) => {
     haptic('selection');
@@ -1071,6 +1168,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-whisper={post.id}
+          data-post-card={post.id}
           className={`${fullBleedFeed ? 'mx-4 my-3 ' : ''}relative overflow-hidden rounded-[26px] bg-[radial-gradient(120%_90%_at_20%_0%,#3a2a66,#14101f_70%)] px-5 pb-[14px] pt-[22px] text-[#f3eeff] shadow-[0_12px_30px_rgba(40,20,90,0.3)]`}
         >
           <span
@@ -1144,6 +1242,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
         <article
           key={post.id}
           data-pulse-post={post.id}
+          data-post-card={post.id}
           className="border-b-[0.5px] border-line bg-surface px-4 pb-1.5 pt-3.5"
         >
           <div className="flex items-start gap-3">
@@ -1156,7 +1255,9 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-nowrap items-center gap-1.5">
-                <p className="min-w-0 max-w-[160px] flex-1 truncate text-[17px] font-semibold leading-tight text-ink">
+                {/* Full author name: no fixed cap — the name fills the row and
+                    only ellipsises at extreme widths where the badges need room. */}
+                <p className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-tight text-ink">
                   {post.authorName || 'GSU Student'}
                 </p>
                 {authorRole ? (
@@ -1284,6 +1385,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
       return (
         <article
           key={post.id}
+          data-post-card={post.id}
           className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br p-5 text-white shadow-card ${SHOUT_THEMES[hue % SHOUT_THEMES.length]}`}
         >
           <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15" />
@@ -1349,6 +1451,7 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
     return (
       <article
         key={post.id}
+        data-post-card={post.id}
         className="relative overflow-hidden rounded-[22px] bg-surface shadow-[0_0_0_0.5px_var(--line)]"
       >
         <DoubleTapHeart
@@ -1609,7 +1712,14 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
   };
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      onPointerDown={onFeedPointerDown}
+      onPointerMove={onFeedPointerMove}
+      onPointerUp={endFeedPostPress}
+      onPointerCancel={endFeedPostPress}
+      onContextMenu={onFeedContextMenu}
+    >
       {LAUNCH_SCOPE.anonymousComments && commentReviewOpen && canUnmaskAuthor && <AnonymousCommentReview />}
 
       {/* Zip Pulse composer row: avatar, campus prompt, and media shortcut in a full-width surface row. */}
@@ -2188,6 +2298,217 @@ const ConfessionsViewBody: React.FC<ConfessionsViewProps> = ({
           </fieldset>
         </form>
       </GlassSheet>
+
+      {/* Zip anchored glass action menu: long-press (~430ms, 9px cancel) or
+          right-click on a feed card. Lifted copy + emoji tray + actions; the
+          ··· button keeps its sheet. */}
+      <AnchoredActions
+        open={Boolean(anchoredPost)}
+        onClose={closeAnchoredMenu}
+        anchor={anchoredAnchor}
+        label="Post actions"
+      >
+        {anchoredPost && (
+          <div className="glass-pop w-full max-w-full overflow-hidden rounded-[20px]">
+            {/* Lifted post copy */}
+            <div className="border-b border-line px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3">
+                {anchoredPost.category}
+              </p>
+              <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words text-[13.5px] leading-snug text-ink">
+                {anchoredPost.text || anchoredPost.poll?.question || 'Open to read this post.'}
+              </p>
+              {menuError && (
+                <p role="alert" className="mt-2 rounded-[10px] bg-danger-bg p-2 text-[12.5px] text-danger">
+                  {menuError}
+                </p>
+              )}
+            </div>
+            {/* Emoji / reaction tray — stored on this device (see postEngagement). */}
+            <div
+              className="flex items-center gap-1 border-b border-line px-2.5 py-2"
+              role="group"
+              aria-label="React to this post"
+            >
+              {POST_REACTION_EMOJIS.map((emoji) => {
+                const active = postReactions[anchoredPost.id] === emoji;
+                return (
+                  // target-allow: compact zip reaction tray (36px circles at 40px pitch)
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`React with ${emoji}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      haptic('light');
+                      try {
+                        setPostReactions(setPostReaction(currentUser.uid, anchoredPost.id, emoji));
+                      } catch (error) {
+                        showToastNote(error instanceof Error ? error.message : 'Could not save on this device.');
+                      }
+                    }}
+                    className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[17px] leading-none transition-transform active:scale-90 ${
+                      active ? 'bg-tint-bg ring-1 ring-brand' : 'hover:bg-sunken'
+                    }`}
+                  >
+                    {emoji}
+                  </button>
+                );
+              })}
+            </div>
+            {/* Actions */}
+            <div className="min-w-0">
+              {anchoredPost.status === 'approved' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    openPostDetail(anchoredPost.id);
+                    closeAnchoredMenu();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+                >
+                  <span className="min-w-0 flex-1 break-words">
+                    {LAUNCH_SCOPE.anonymousComments || anchoredPost.postAs === 'named'
+                      ? 'Open post & comments'
+                      : 'Open full post'}
+                  </span>
+                  <Eye className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                </button>
+              )}
+              {anchoredPost.status === 'approved' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleShare(anchoredPost);
+                    closeAnchoredMenu();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+                >
+                  <span className="min-w-0 flex-1 break-words">Share post</span>
+                  <Share2 className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${WEB_APP_ORIGIN}/?post=${anchoredPost.id}`;
+                  void (async () => {
+                    try {
+                      await navigator.clipboard.writeText(url);
+                      if (live.current) showToastNote('Link copied');
+                    } catch {
+                      if (live.current) showToastNote('Could not copy link on this device.');
+                    }
+                  })();
+                  closeAnchoredMenu();
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+              >
+                <span className="min-w-0 flex-1 break-words">Copy link</span>
+                <Link2 className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={readSavedPostIds(currentUser.uid).has(anchoredPost.id)}
+                onClick={() => {
+                  haptic('light');
+                  try {
+                    const nowSaved = toggleSavedPost(currentUser.uid, anchoredPost.id);
+                    showToastNote(nowSaved ? 'Saved on this device' : 'Removed from saved on this device');
+                  } catch (error) {
+                    showToastNote(error instanceof Error ? error.message : 'Could not save on this device.');
+                  }
+                  closeAnchoredMenu();
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+              >
+                <span className="min-w-0 flex-1 break-words">
+                  {readSavedPostIds(currentUser.uid).has(anchoredPost.id)
+                    ? 'Remove bookmark'
+                    : 'Save post'}
+                </span>
+                <Bookmark className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              </button>
+              {/* Not interested sits above Report as the softer, reversible choice. */}
+              <button
+                type="button"
+                onClick={() => {
+                  const hidden = anchoredPost;
+                  closeAnchoredMenu();
+                  setNotInterestedIds((prev) => new Set(prev).add(hidden.id));
+                  haptic('light');
+                  setBannerNote('Post hidden for this session.');
+                  setUndoNotInterestedId(hidden.id);
+                  window.setTimeout(() => {
+                    setBannerNote((cur) => (cur === 'Post hidden for this session.' ? null : cur));
+                    setUndoNotInterestedId((cur) => (cur === hidden.id ? null : cur));
+                  }, 5000);
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken"
+              >
+                <span className="min-w-0 flex-1 break-words">Not interested</span>
+                <EyeOff className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              </button>
+              {!myPostIds.has(anchoredPost.id) && (
+                <button
+                  type="button"
+                  disabled={Boolean(reportedIds[anchoredPost.id])}
+                  onClick={() => {
+                    setReportError(null);
+                    setReportReason(REPORT_REASONS[0]);
+                    setReportTarget(anchoredPost);
+                    closeAnchoredMenu();
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-4 border-b border-line px-4 py-3 text-left text-[15px] leading-[1.2] text-ink hover:bg-sunken disabled:opacity-50"
+                >
+                  <span className="min-w-0 flex-1 break-words">
+                    {reportedIds[anchoredPost.id] ? 'Reported' : 'Report post'}
+                  </span>
+                  <Flag className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                </button>
+              )}
+              {(isAdmin || myPostIds.has(anchoredPost.id)) &&
+                (anchoredDeleteConfirm ? (
+                  <div className="space-y-2 px-4 py-3">
+                    <p className="text-[12.5px] font-medium text-danger">
+                      Delete this post for everyone? This cannot be undone.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(deletingId)}
+                        onClick={() => setAnchoredDeleteConfirm(false)}
+                        className="gx-chip min-h-[44px] flex-1 text-xs font-semibold text-ink-soft"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingId === anchoredPost.id}
+                        onClick={() => void handleDelete(anchoredPost.id)}
+                        className="min-h-[44px] flex-1 rounded-full bg-danger text-xs font-semibold text-danger-on disabled:opacity-60"
+                      >
+                        {deletingId === anchoredPost.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      haptic('warning');
+                      setAnchoredDeleteConfirm(true);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-4 px-4 py-3 text-left text-[15px] leading-[1.2] text-danger hover:bg-coral-soft"
+                  >
+                    <span className="min-w-0 flex-1 break-words">Delete post</span>
+                    <Trash2 className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
+      </AnchoredActions>
 
       {/* Post options sheet */}
       <GlassSheet

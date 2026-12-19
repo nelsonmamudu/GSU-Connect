@@ -762,7 +762,7 @@ function PushedHeader({
         backLabel={`Back to ${noticeReturnTab === 'notifications' ? 'Notifications' : noticeReturnTab === 'search' ? 'Search' : noticeReturnTab === 'pulse' ? 'Pulse' : noticeReturnTab === 'settings' ? 'Settings' : 'Campus'}`}
         actions={<div className="glass ds-header-capsule">
           <button type="button" aria-label="Search notices" onClick={() => { haptic('light'); window.dispatchEvent(new Event('gsu:notice-search')); }} className="grid h-11 w-11 place-items-center rounded-full">
-            <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+            <Search className="h-[21px] w-[21px]" strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>}
       />

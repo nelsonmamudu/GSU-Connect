@@ -281,7 +281,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [cohortNotice, setCohortNotice] = useState('');
   const [draftLevels,setDraftLevels]=useState<Record<string,string>>({});
   const levelChoices = (user: AppUser) => currentUser.role === 'class_rep' ? [currentUser.level]
-    : isGraduateLevel(user.level) ? [user.level] : ['100','200','300','400','500','600',graduationLevelLabel()];
+    : isGraduateLevel(user.level) ? [user.level] : ['100','200','300','400','500',graduationLevelLabel()];
   const selectedLevel = (user: AppUser) => draftLevels[user.uid] ?? (user.status !== 'pending' && levelChoices(user).includes(user.level) ? user.level : '');
   const confirmLevel = async (user: AppUser) => {
     const level = selectedLevel(user);

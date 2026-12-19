@@ -126,7 +126,7 @@ test('Final sweep: remaining schedule, notice, card and shell routes', async t =
     await row.waitFor({state:'detached'});assert.equal(state.writes.length,2);
   });
   await t.test('native card share serializes and an account change discards its late error',async t=>{
-    const {p}=await pageFor(t,{fixture:'people-accounts',query:''});await button(p,'My card').click();let d=dialog(p,'My connect card');await d.waitFor();
+    const {p}=await pageFor(t,{fixture:'people-accounts',query:''});await button(p,'Open connect card').click();let d=dialog(p,'My connect card');await d.waitFor();
     await p.evaluate(()=>{window.cardShareCalls=0;Object.defineProperty(navigator,'share',{configurable:true,value:()=>{window.cardShareCalls++;return new Promise((_,reject)=>{window.rejectCardShare=reject;});}});});
     await button(d,'Share card').evaluate(e=>{e.click();e.click();});assert.equal(await p.evaluate(()=>window.cardShareCalls),1);await back(p);assert.equal(await d.count(),1);
     await button(p,'Switch fixture account').evaluate(e=>e.click());await d.waitFor({state:'detached'});

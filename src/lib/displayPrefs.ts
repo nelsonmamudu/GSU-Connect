@@ -124,8 +124,12 @@ export function applyDisplayPrefs(): void {
     (/Chrome\//.test(navigator.userAgent) || /Chromium/i.test(navigator.userAgent));
   const glassStyle = typeof document !== 'undefined' ? document.documentElement.style : null;
   const supportsBlur = Boolean(glassStyle && ('backdropFilter' in glassStyle || 'webkitBackdropFilter' in glassStyle));
+  // Solid is a USER choice (quality = Solid, Reduce transparency, high
+  // contrast) or a hard capability limit (no backdrop-filter). A slow device
+  // never forces solid: the zip keeps Auto on frosted glass there and only
+  // drops the expensive SVG refraction lens (see glass.css / useGlassBudget).
   const forceSolid = quality === 'solid' || reducedTransparency || highContrast ||
-    !supportsBlur || root.dataset.perf === 'low';
+    !supportsBlur;
   const effectiveTier = forceSolid
     ? 'solid'
     : quality === 'frosted'

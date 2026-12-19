@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 
 const SAVED_PREFIX = 'gsu_post_saved_v1:';
 const REPOST_PREFIX = 'gsu_post_reposts_v1:';
+// Per-device emoji reactions on Pulse posts. Server-side post reactions would
+// need a new RPC (confessions UPDATE is admin-only), so like bookmarks this
+// stays on-device and honest about it.
+const REACTIONS_PREFIX = 'gsu_post_reactions_v1:';
 const EVENT = 'gsu:post-engagement';
 
 function readSet(key: string): Set<string> {
@@ -38,6 +42,45 @@ export function toggleSavedPost(uid: string, postId: string): boolean {
   if (nowSaved) next.add(postId); else next.delete(postId);
   writeSet(key, next);
   return nowSaved;
+}
+
+/** postId → emoji for this device's viewer. */
+export function readPostReactions(uid: string): Record<string, string> {
+  try {
+    const raw = window.localStorage.getItem(`${REACTIONS_PREFIX}${uid}`);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string'
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Set (or, with the same emoji or `null`, clear) this device's reaction on a
+ * post. Mirrors `toggleSavedPost`: quota failures throw so the caller can say
+ * the truth instead of claiming a save.
+ */
+export function setPostReaction(
+  uid: string,
+  postId: string,
+  emoji: string | null
+): Record<string, string> {
+  if (!uid || !postId) throw new Error('Could not save on this device. Check browser storage and try again.');
+  const next = readPostReactions(uid);
+  if (emoji === null || next[postId] === emoji) delete next[postId];
+  else next[postId] = emoji;
+  try {
+    window.localStorage.setItem(`${REACTIONS_PREFIX}${uid}`, JSON.stringify(next));
+  } catch {
+    throw new Error('Could not save on this device. Check browser storage and try again.');
+  }
+  window.dispatchEvent(new CustomEvent(EVENT));
+  return next;
 }
 
 export function formatCompactCount(n: number): string {

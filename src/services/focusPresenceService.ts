@@ -56,9 +56,20 @@ export async function setOwnFocusPresence(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * One subscription per caller. `supabase.channel(name)` REUSES an existing
+ * channel with the same topic, and adding `postgres_changes` callbacks to an
+ * already-subscribed channel throws ("cannot add postgres_changes callbacks
+ * … after subscribe()"), which crashed the Focus room whenever Campus was
+ * mounted underneath it. Every mount therefore gets its own fresh topic, so
+ * `.on()` always runs on a new channel and unmounts clean up independently.
+ */
+let focusChannelSeq = 0;
+
 export function subscribeToFocusPresence(onChange: () => void): () => void {
+  focusChannelSeq += 1;
   const channel = supabase
-    .channel('campus-focus-presence')
+    .channel(`campus-focus-presence-${focusChannelSeq}`)
     .on('postgres_changes', {
       event: '*',
       schema: 'public',

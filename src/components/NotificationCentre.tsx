@@ -192,9 +192,9 @@ const NotificationBellBody: React.FC<{ uid: string; onOpen: () => void }> = ({ u
       className={`gx-press relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-fill ${focusRing}`}
     >
       {unread > 0 ? (
-        <BellRing className="h-[22px] w-[22px]" aria-hidden="true" />
+        <BellRing className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
       ) : (
-        <Bell className="h-[22px] w-[22px]" aria-hidden="true" />
+        <Bell className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden="true" />
       )}
       {unread > 0 && (
         <span
