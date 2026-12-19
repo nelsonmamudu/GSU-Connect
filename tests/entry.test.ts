@@ -110,13 +110,13 @@ test('authentication entry copy and identifier paths exclude phone and include v
   const resetFallback = readFileSync(new URL('../supabase/migrations/20261247_password_reset_unverified_fallback.sql', import.meta.url), 'utf8');
 
   for (const copy of [
-    'Sign in with your Matric Number, Staff ID or email.',
-    'Matric Number, Staff ID or email',
-    // CH1: the placeholder doubles as forgiving-input guidance (example ID, or email).
-    'UG25/QAT/9101 or email',
-    'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email.',
-    'Enter your Matric Number (e.g. UG25/QAT/9101), Staff ID or email. We’ll send a link to the recovery email on your account.',
-    'If a recovery inbox is on file for what you entered, a reset link is on its way. It expires in 1 hour — check spam if you don’t see it. If nothing arrives in ten minutes, no link could be sent; contact support and we will reset it for you.',
+    'Welcome back. Use your matric number or email.',
+    'Matric number or email',
+    'GSU/20/ENV/0142',
+    'Enter your matric number or email.',
+    'Enter your matric number or email. We’ll send a reset link to the verified recovery email on your account.',
+    'If an account matches, we’ve sent a reset link to',
+    'The link works once and expires in 30 minutes.',
   ]) assert.ok(screen.includes(copy), copy);
   // The success screen must not promise an email unconditionally: the public
   // endpoint is deliberately identical whether or not a destination exists.
@@ -174,16 +174,18 @@ test('maskEmail stubs local part and host, keeps the TLD', () => {
   assert.equal(maskEmail('not-an-email'), '•••');
 });
 
-test('signup returns duplicate IDs to Details and has proof-sensitive completion copy', () => {
+test('signup returns duplicate IDs to Details and offers proof or skip', () => {
   const screen = readFileSync(new URL('../src/components/AuthScreen.tsx', import.meta.url), 'utf8');
   assert.match(screen, /focusDuplicateIdRef\.current = true;[\s\S]*setStep\(1\);/);
   assert.match(screen, /setFieldErrors\(\(current\) => \(\{ \.\.\.current, idNumber: message \}\)\)/);
   assert.match(screen, /idField\?\.focus\(\);[\s\S]*idField\?\.scrollIntoView/);
-  assert.match(screen, /Your proof is attached and your account is ready for review/);
-  assert.match(screen, /You created your account without uploaded proof/);
-  assert.match(screen, /Account created/);
+  assert.match(screen, /A reviewer approves every new account\. Adding proof now makes it faster\. You can skip this and add it later\./);
+  assert.match(screen, /proof \? 'Submit for review' : 'Submit without proof'/);
+  assert.match(screen, /Skip for now/);
+  assert.match(screen, /onClick=\{\(\) => void submitSignup\(true\)\}/);
+  assert.match(screen, /const file = skipProof \? null : idCardFile/);
   assert.match(screen, /onSignupSessionState\?\.\('submitting'\)/);
-  assert.match(screen, /setSignupComplete\([\s\S]*onSignupSessionState\?\.\('complete'\)/);
+  assert.match(screen, /clearSignupDraft\(\);[\s\S]*onSignupSessionState\?\.\('complete'\);[\s\S]*onSignupSessionState\?\.\('idle'\)/);
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /user && holdSignupSessionRef\.current[\s\S]*deferredSignupUserRef\.current = user[\s\S]*return;/);
   assert.match(app, /holdSignupSessionRef\.current = false;[\s\S]*setAuthUser\(deferredUser\)/);
