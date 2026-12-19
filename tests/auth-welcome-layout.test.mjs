@@ -19,87 +19,118 @@ test('brand cap uses shared gold tassel geometry in React and asset generator', 
   assert.match(paths, /export const BRAND_TASSEL_PATH/);
   assert.match(cap, /BRAND_TASSEL_PATH/);
   assert.match(cap, /var\(--gold, #f6b91a\)/);
-  assert.match(auth, /<BrandCap /);
-  assert.doesNotMatch(auth, /GraduationCap/);
+  assert.doesNotMatch(auth, /<BrandCap |GraduationCap/);
+  assert.match(auth, /src="\/icon\.png"/);
   assert.match(gen, /BRAND_TASSEL_PATH/);
 });
 
-test('Welcome hero tiles flow without overlap and CTAs never cover copy', () => {
+test('Welcome matches the final zip: floating glass cards, hero and copy', () => {
   const auth = read('src/components/AuthScreen.tsx');
-  const css = read('src/index.css');
+  const css = read('src/styles/auth-flow.css');
 
-  const welcome = auth.slice(
-    auth.indexOf('function WelcomeStack'),
-    auth.indexOf('export const AuthScreen')
-  );
-  assert.match(welcome, /grid w-full grid-cols-2/);
-  assert.doesNotMatch(welcome, /\btop-\[/, 'tiles must not be absolutely stacked');
-  assert.doesNotMatch(welcome, /Ibrahim|CSC 205|2m ago|12:24|ENV 203/, 'no invented sample data on Welcome');
-
-  assert.doesNotMatch(auth, /pb-\[248px\]/);
-  assert.doesNotMatch(auth, /fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-\[460px\]/);
-  assert.match(auth, /Privacy Policy\s*<\/a>\./, 'no stray space before the period');
+  assert.match(auth, /className="welcome-hero"/);
+  assert.match(auth, /className="welcome-float glass"/);
+  assert.equal((auth.match(/className="welcome-float glass"/g) || []).length, 3);
+  for (const copy of [
+    'Registry',
+    'Registration closes 19 Dec',
+    'Ibrahim',
+    'Lab report template is up',
+    'CSC 205',
+    'Lecture Hall B · 19 min',
+    'Your classmates are already here',
+    'GSU Connect',
+    'Notices, classmates and study materials for Gombe State University students, in one calm place.',
+    'Create account',
+    'Sign in',
+    'Independent, student-built. Not affiliated with, endorsed by or operated by Gombe State University.',
+    'data-sheet="terms"',
+    'data-sheet="privacy"',
+  ]) {
+    assert.ok(auth.includes(copy), `Welcome must include zip copy: ${copy}`);
+  }
+  for (const old of [
+    'Your campus. Your people.',
+    'Campus life, connected.',
+    'For GSU students and staff.',
+    'Continue with matric number',
+    'Staff or lecturer sign in',
+    'WelcomeStack',
+    'Sign in with email',
+  ]) {
+    assert.ok(!auth.includes(old), `old Welcome copy must be gone: ${old}`);
+  }
+  assert.match(css, /\.welcome-float \{[\s\S]*?animation: drift 7s/);
+  assert.match(css, /\.welcome-icon \{[\s\S]*?animation: drift 8s/);
+  assert.match(auth, /data-lens|welcome-icon/);
+  assert.doesNotMatch(auth, /data-lens/);
 });
 
-test('Welcome leads with who it is for and keeps all sign-in paths reachable', () => {
+test('Welcome leads with GSU Connect and keeps both actions reachable', () => {
   const auth = read('src/components/AuthScreen.tsx');
   const returning = read('src/lib/returningUser.ts');
 
-  assert.match(auth, /For GSU students and staff\./);
   assert.ok(
-    auth.indexOf('For GSU students and staff.') < auth.indexOf('Continue with matric number'),
-    'community line must come before the primary action'
+    auth.indexOf('GSU Connect') < auth.indexOf('Create account'),
+    'title comes before the primary action'
   );
   assert.ok(
-    auth.indexOf('Continue with matric number') < auth.indexOf('Staff or lecturer sign in'),
-    'student action comes before the quieter staff path'
+    auth.indexOf('Create account') < auth.indexOf("switchMode('login')"),
+    'Create account comes before Sign in'
   );
-  assert.match(auth, /Create account/);
-  assert.match(auth, /Sign in with email/);
-  assert.match(auth, /Staff or lecturer sign in/);
   assert.match(auth, /isReturningUser\(\) \? 'login' : 'welcome'/);
   assert.match(returning, /const KEY = 'gsu_returning'/);
   assert.match(read('src/App.tsx'), /rememberReturningUser\(\)/);
 });
 
-test('role segmented control and level choices are Apple pills', () => {
+test('sign-up uses the zip segmented control, level chips and strength bars', () => {
   const auth = read('src/components/AuthScreen.tsx');
-  const css = read('src/index.css');
+  const css = read('src/styles/auth-flow.css');
 
-  assert.match(auth, /rounded-full px-3 text-\[14px\]/);
-  assert.match(auth, /justify-center gap-1 rounded-full px-3/);
-  assert.match(css, /\.gx-role-seg \{[\s\S]*?border-radius: 9999px;/);
-  assert.match(css, /\.gx-role-seg > button\[aria-pressed="true"\] \{\s*border-radius: 9999px;/);
+  assert.match(auth, /className="seg"/);
+  assert.match(auth, /aria-selected=/);
+  assert.match(auth, /className="chip hit-44"/);
+  assert.match(auth, /100L/);
+  assert.match(auth, /500L/);
+  assert.match(auth, /Graduate/);
+  assert.match(auth, /className="bars4"/);
+  assert.match(css, /\.seg \{[\s\S]*?border-radius: 14px;/);
+  assert.match(css, /\.chip\[aria-pressed="true"\]/);
+  assert.doesNotMatch(auth.slice(0, auth.indexOf('export const SetPasswordScreen')), /gx-role-seg|gx-inset-group|gx-step-bar/);
 });
 
-test('inset placeholders fit narrow phones and consent links open policy sheets', () => {
+test('inset placeholders and policy buttons match the zip', () => {
   const auth = read('src/components/AuthScreen.tsx');
-  const css = read('src/index.css');
+  const css = read('src/styles/auth-flow.css');
 
   for (const ph of [
-    // CH1: the placeholder doubles as forgiving-input guidance (example ID or email).
-    'placeholder="UG25/QAT/9101 or email"',
-    'placeholder="0803 123 4567"',
-    'placeholder="Repeat password"',
+    "ph: 'GSU/20/ENV/0142'",
+    "ph: 'Your password'",
+    "ph: 'As on your ID card'",
+    "ph: 'you@gmail.com'",
+    "ph: 'At least 8 characters'",
   ]) {
-    assert.ok(auth.includes(ph), `missing compact placeholder ${ph}`);
+    assert.ok(auth.includes(ph), `missing zip placeholder ${ph}`);
   }
-  for (const clipped of [
-    'UG21/CS/1001 or you@gmail.com',
-    'Optional · 0803 123 4567',
-    'Create account and add proof later',
+  for (const old of [
+    'Sign in with your Matric Number, Staff ID or email.',
+    'Welcome back. Sign in to continue to GSU Connect.',
+    'New here? Create account',
+    'Rate-limited and encrypted connection',
+    'Use your legal name as on your record.',
+    'Account type',
+    'Lecturer or Staff',
+    'LEVEL · 2025/2026',
+    'Class of 2026',
+    'Already have an account? Sign in',
     '-my-3',
   ]) {
-    assert.ok(!auth.includes(clipped), `clipping/negative-margin pattern returned: ${clipped}`);
+    assert.ok(!auth.includes(old), `old auth copy must be gone: ${old}`);
   }
-  assert.doesNotMatch(
-    auth,
-    /onClick=\{\(e\) => e\.stopPropagation\(\)\}/,
-    'stopping propagation blocks index.html [data-sheet] delegation'
-  );
-  assert.match(auth, /gx-policy-link inline-flex min-h-\[44px\] items-center/);
-  assert.match(css, /\.gx-policy-link::after/);
-  assert.doesNotMatch(css, /box-shadow: inset 0 0 0 2px var\(--color-focus\)/);
+  assert.match(auth, /data-sheet="terms"/);
+  assert.match(auth, /data-sheet="privacy"/);
+  assert.match(css, /\.inset \.f label/);
+  assert.match(css, /\.inset \.f\.err/);
 });
 
 test('visible scrollbars are desktop fine-pointer only', () => {
@@ -136,34 +167,29 @@ test('auth and status screens reset scroll on screen change', () => {
   const gate = read('src/components/StatusGateScreen.tsx');
   assert.match(auth, /scrollContainerRef\.current\?\.scrollTo\(\{ top: 0, left: 0 \}\)/);
   assert.match(gate, /window\.scrollTo\(0, 0\)/);
-  assert.match(gate, /isPending && !showPickers/);
+  assert.match(gate, /signOutConfirm/);
   assert.doesNotMatch(gate, /break-all font-mono/);
   assert.doesNotMatch(gate, /-my-3/);
 });
 
-test('sign-in form contains the error shake and narrow-phone children without body clipping', () => {
+test('sign-in form keeps the error shake, viewport reveal and width-bounded children', () => {
   const auth = read('src/components/AuthScreen.tsx');
   const turnstile = read('src/components/Turnstile.tsx');
-  const css = read('src/index.css');
+  const css = read('src/styles/auth-flow.css');
 
-  assert.match(auth, /gx-auth-scroll flex min-h-0 min-w-0 flex-1 flex-col/);
-  assert.match(auth, /formSafeAreaX/);
-  assert.match(auth, /paddingLeft: 'calc\(env\(safe-area-inset-left, 0px\) \+ 7px\)'/);
+  assert.match(auth, /className=\{\`inset \$\{shake \? 'shake' : ''\}\`\}/);
+  assert.match(auth, /visualViewport/);
+  assert.match(auth, /onAnimationEnd=\{\(\) => setShake\(false\)\}/);
   assert.doesNotMatch(auth, /-mx-1 empty:hidden/, 'Turnstile wrapper must not add 8px outside the form');
   assert.ok(
     (auth.match(/className="w-full min-w-0 max-w-full empty:hidden"/g) || []).length >= 2,
-    'both Turnstile slots must be width-bounded'
+    'Turnstile slots must be width-bounded'
   );
   assert.match(turnstile, /className="w-full min-w-0 max-w-full"/);
-  assert.match(
-    css,
-    /\.gx-auth-scroll \{[\s\S]*?margin-inline: -7px;[\s\S]*?overflow-x: hidden;[\s\S]*?overflow-x: clip;/
-  );
-  const label = css.slice(css.indexOf('.gx-inset-label {'), css.indexOf('@media (min-width: 400px)', css.indexOf('.gx-inset-label {')));
-  assert.doesNotMatch(label, /^\s*width: 82px;/m, 'fixed label width clips large Android text');
-  assert.match(label, /min-width: 82px;/);
-  assert.match(label, /max-width: 60%;/);
-  assert.match(label, /overflow-wrap: anywhere;/);
+  assert.match(css, /\.inset \{[\s\S]*?border-radius: 22px;/);
+  assert.match(css, /\.auth-zip \.shake,[\s\S]*?animation: shake/);
+  const flow = auth.slice(0, auth.indexOf('export const SetPasswordScreen'));
+  assert.doesNotMatch(flow, /gx-auth-scroll|gx-inset-group|gx-role-seg|gx-step-bar|gx-policy-link/);
 });
 
 test('Terms and Privacy sheets are summary-first and keep the full legal wording', () => {

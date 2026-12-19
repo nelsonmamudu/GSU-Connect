@@ -237,7 +237,7 @@ test('Explore discovery, launch-safe previews, filters, Search and Create',async
   });
 
   async function signedIn(t,settings={}){
-    const page=await pageFor(t,settings);await page.goto(base);await page.getByRole('button',{name:'Continue with matric number',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
+    const page=await pageFor(t,settings);await page.goto(base);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.locator('#idNumber').fill('UG25/QAT/9101');await page.locator('#password').fill('Campus123');await page.locator('form button[type=submit]').click();
     await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Explore',exact:true}).click();await sections(page).waitFor();return page;
   }
 

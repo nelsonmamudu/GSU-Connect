@@ -146,19 +146,21 @@ async function fillStep1(page) {
   await page.locator('#department-picker').click();
   await page.getByRole('combobox', {name: 'Search department or faculty'}).fill('Computer');
   await page.getByRole('option', {name: /Computer Science/}).click();
-  await page.locator('#student-level-group label', {hasText: '200L'}).first().click();
+  await page.locator('#student-level-group button', {hasText: '200L'}).click();
   await batch4Shot(page,'signup-details');
   await page.getByRole('button', {name: 'Continue'}).click();
-  await page.getByRole('heading', {name: 'Secure it'}).waitFor();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
 }
 
 async function fillStep2(page) {
   await page.locator('#email').fill('amina@example.com');
   await page.locator('#password').fill('CedarRiver2048');
-  await page.locator('#confirmPassword').fill('CedarRiver2048');
+  await page.getByRole('checkbox', {name: /current or former GSU student/}).click();
+  await page.getByRole('checkbox', {name: /I accept the Terms and the Privacy Policy/}).click();
   await batch4Shot(page,'signup-secure');
-  await page.getByRole('button', {name: 'Continue'}).click();
-  await page.getByRole('heading', {name: 'Verify you'}).waitFor();
+  await page.getByRole('button', {name: 'Create account'}).click();
+  await page.getByRole('heading', {name: 'Add proof'}).waitFor();
+  await page.getByText('A reviewer approves every new account. Adding proof now makes it faster. You can skip this and add it later.').waitFor();
   await batch4Shot(page,'signup-proof');
 }
 
@@ -173,14 +175,12 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
-  await page.locator('input[type="file"]').first().setInputFiles({name: 'id-card.png', mimeType: 'image/png', buffer: PROOF_PNG});
-  await page.getByRole('button', {name: 'Remove'}).waitFor({timeout: 10000});
-  await page.getByRole('checkbox', {name: /I am 18 or older/}).click();
-  await page.getByRole('checkbox', {name: /I agree to the/}).click();
-  await page.getByRole('button', {name: 'Create account', exact: true}).click();
+  await page.getByRole('button', {name: /ID card/}).click();
+  await page.locator('#proof-file').setInputFiles({name: 'id-card.png', mimeType: 'image/png', buffer: PROOF_PNG});
+  await page.getByRole('button', {name: 'Submit for review'}).click();
 
-  // The completion card appears; the session is real but the route is deferred.
-  await page.getByRole('heading', {name: 'Account created'}).waitFor({state: 'visible', timeout: 10000});
+  // The new account lands straight on the pending review gate.
+  await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signups.length, 1, 'exactly one sign-up request');
   const request = state.signups[0];
   assert.equal(request.email, 'ug25qat9101@gsuconnect.app');
@@ -218,10 +218,6 @@ test('Step 3 submit with a proof file creates the account and lands on the pendi
   assert.ok(!persisted.includes('CedarRiver2048'), 'the password must never be written to storage');
   assert.ok(!JSON.parse(await page.evaluate(() => sessionStorage.getItem('gsu_signup_draft_v1') || '{}')).password, 'the resumable draft carries no password');
 
-  // Onwards: the deferred session is released and the pending gate shows the
-  // proof that was attached.
-  await page.getByRole('button', {name: 'Sign in to continue'}).click();
-  await page.getByRole('heading', {name: 'Waiting for Approval'}).waitFor({state: 'visible', timeout: 10000});
   await batch4Shot(page,'gate-proof-received');
 });
 
@@ -233,21 +229,17 @@ test('Step 3 submit with the proof upload failing still creates the account and 
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
-  await page.locator('input[type="file"]').first().setInputFiles({name: 'id-card.png', mimeType: 'image/png', buffer: PROOF_PNG});
-  await page.getByRole('button', {name: 'Remove'}).waitFor({timeout: 10000});
-  await page.getByRole('checkbox', {name: /I am 18 or older/}).click();
-  await page.getByRole('checkbox', {name: /I agree to the/}).click();
-  await page.getByRole('button', {name: 'Create account', exact: true}).click();
+  await page.getByRole('button', {name: /ID card/}).click();
+  await page.locator('#proof-file').setInputFiles({name: 'id-card.png', mimeType: 'image/png', buffer: PROOF_PNG});
+  await page.getByRole('button', {name: 'Submit for review'}).click();
 
-  // The account is created anyway; the proof never made it, and the app says so.
-  await page.getByRole('heading', {name: 'Account created'}).waitFor({state: 'visible', timeout: 10000});
+  // The account is created anyway; the proof never made it, and the gate says so.
+  await page.getByRole('heading', {name: 'Your account is in review'}).waitFor({state: 'visible', timeout: 10000});
   assert.equal(state.signups.length, 1);
   assert.equal(state.profilePatches.length, 0, 'the id_card_path patch must not be applied on a failed upload');
-
-  await page.getByRole('button', {name: 'Sign in to continue'}).click();
-  await page.getByRole('heading', {name: 'Finish Verification'}).waitFor({state: 'visible', timeout: 10000});
-  await page.getByText('Upload proof to enter the review queue.').waitFor({state: 'visible', timeout: 10000});
-  await page.getByRole('button', {name: 'Choose photo or PDF'}).waitFor({state: 'visible'});
+  await page.getByText(/Account created\. Proof not submitted: Upload failed\./).waitFor({state: 'visible', timeout: 10000});
+  await page.getByRole('button', {name: 'Edit my details'}).click();
+  await page.getByRole('button', {name: 'Add proof'}).waitFor({state: 'visible'});
 });
 
 test('Step 3 submit with a duplicate Matric Number returns to step 1 and focuses the ID field', async t => {
@@ -256,9 +248,7 @@ test('Step 3 submit with a duplicate Matric Number returns to step 1 and focuses
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
-  await page.getByRole('checkbox', {name: /I am 18 or older/}).click();
-  await page.getByRole('checkbox', {name: /I agree to the/}).click();
-  await page.getByRole('button', {name: 'Create account', exact: true}).click();
+  await page.getByRole('button', {name: 'Submit without proof'}).click();
 
   await page.getByRole('heading', {name: 'Your details'}).waitFor({state: 'visible', timeout: 10000});
   await page.getByText('An account with this Matric Number / Staff ID already exists. Try signing in instead.').first().waitFor({state: 'visible', timeout: 5000});
@@ -273,16 +263,14 @@ test('Step 3 submit while offline shows a clear message and keeps every typed va
   const {page, base} = await launchApp(t, handler);
   await reachStep3(page, base);
 
-  await page.getByRole('checkbox', {name: /I am 18 or older/}).click();
-  await page.getByRole('checkbox', {name: /I agree to the/}).click();
-  await page.getByRole('button', {name: 'Create account', exact: true}).click();
+  await page.getByRole('button', {name: 'Submit without proof'}).click();
 
   await page.getByText('Network error. Please check your internet connection and try again.').waitFor({state: 'visible', timeout: 10000});
-  assert.equal(await page.getByRole('heading', {name: 'Verify you'}).count(), 1, 'the person stays on step 3');
+  assert.equal(await page.getByRole('heading', {name: 'Add proof'}).count(), 1, 'the person stays on step 3');
 
   // Data kept: back a step, and everything typed is still there.
   await page.getByRole('button', {name: 'Back a step'}).click();
-  await page.getByRole('heading', {name: 'Secure it'}).waitFor();
+  await page.getByRole('heading', {name: 'Secure your account'}).waitFor();
   assert.equal(await page.locator('#email').inputValue(), 'amina@example.com');
   assert.equal(await page.locator('#password').inputValue(), 'CedarRiver2048', 'the password is kept in memory, never in storage');
   await page.getByRole('button', {name: 'Back a step'}).click();

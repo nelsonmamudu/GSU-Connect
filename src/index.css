@@ -10,6 +10,7 @@
 @import "./styles/tokens.css";
 @import "./styles/glass.css";
 @import "./styles/system.css";
+@import "./styles/auth-flow.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -464,7 +465,6 @@ html.dark {
 .glass-card,
 .glass-panel,
 .gx-card,
-.gx-group,
 .neo-tile {
   position: relative;
   background: var(--color-surface);
@@ -482,47 +482,14 @@ html.dark {
   border-radius: 22px;
 }
 
-/* The prototype's feed cards sit flat on the canvas: a hairline separates them,
-   not a shadow. Opt in per card so dialogs and sheets keep their depth. */
-.gx-flat {
-  box-shadow: none;
-}
-
-/*
- * The app bar: the prototype's green chrome on phones. At md and up the rail
- * already carries the brand, so the bar goes back to the neutral workspace
- * surface. Unlayered on purpose so it beats the surface utilities on the
- * element itself.
- */
-/*
- * Phones open on the prototype's own header: the logo, the GSUconnect
- * wordmark, then the round search and bell buttons. No green bar, no page
- * title — the prototype names the screen in the body instead.
- */
-@media (width < 48rem) {
-  .gx-appbar {
-    background: transparent;
-    border-color: transparent;
-  }
-  .gx-appbar .gx-appbar-soft > button {
-    border-radius: 999px;
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-line);
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-  }
-}
-
 .glass-panel,
-.gx-group,
 .neo-tile,
 .glass-card {
   border-radius: 22px;
 }
 
-/* A card nested in a card reads as a sunken/fill block, never a second shadow. */
-:is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile)
-  :is(.glass-card, .glass-panel, .gx-card, .gx-group, .neo-tile) {
+:is(.glass-card, .glass-panel, .gx-card, .neo-tile)
+  :is(.glass-card, .glass-panel, .gx-card, .neo-tile) {
   background: var(--color-sunken);
   box-shadow: none;
 }
@@ -667,137 +634,6 @@ html.dark {
   color: var(--color-brand);
 }
 
-/* A count glued to a section caption without stealing its weight. */
-.gx-section-count {
-  margin-inline-start: 0.4rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--color-ink-muted);
-}
-
-/*
- * The action bar under a social post.
- *
- * Three equal tap targets, hairline separated, that lift on press. It is the
- * tactile row that makes a Gist feel postable rather than readable.
- */
-.gx-action-bar {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  border-top: 1px solid var(--color-line);
-}
-
-.gx-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 42px;
-  border-radius: 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-ink-muted);
-  transition:
-    color 150ms var(--spring),
-    background-color 150ms var(--spring);
-}
-
-.gx-action:hover {
-  background: var(--color-sunken);
-  color: var(--color-ink-soft);
-}
-
-.gx-action:active {
-  transform: scale(0.97);
-}
-
-.gx-action[data-active='true'] {
-  color: var(--color-brand);
-}
-
-/* A hairline between actions, without a drawn border on the first one. */
-.gx-action + .gx-action {
-  box-shadow: inset 1px 0 0 var(--color-line);
-}
-
-/* ---- Status cards -------------------------------------------------------- */
-
-/*
- * The gate screens (pending / rejected / suspended) and the ID card share one
- * idea: a semantic band at the top, an icon seal, and body content that never
- * competes with the headline. Depth comes from a solid surface and a hairline —
- * the tint is the only signal, so it must stay legible in both themes.
- */
-.gx-status-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  box-shadow: var(--gx-shadow);
-}
-
-/* The semantic band. Drawn as a pseudo-element so the card keeps its padding. */
-.gx-status-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 4px;
-  background: var(--gx-status-tone, var(--color-brand));
-}
-
-.gx-status-banner {
-  border-radius: 14px;
-  padding: 0.75rem 0.875rem;
-  background: var(--gx-status-wash, var(--color-brand-subtle));
-  color: var(--gx-status-ink, var(--color-brand));
-  border: 1px solid color-mix(in srgb, var(--gx-status-tone, var(--color-brand)) 28%, transparent);
-}
-
-/* The seal: one circular icon plate, sized once and reused by every gate. */
-.gx-status-seal {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: var(--gx-status-wash, var(--color-brand-subtle));
-  color: var(--gx-status-ink, var(--color-brand));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gx-status-tone, var(--color-brand)) 24%, transparent);
-}
-
-/*
- * The digital student card.
- *
- * A real credential reads as a document, not a widget: a fixed header strip,
- * a monospaced identifier, and a metadata grid on a hairline-separated row.
- */
-.gx-id-card {
-  border-radius: 16px;
-  border: 1px solid var(--color-line);
-  background:
-    linear-gradient(
-      168deg,
-      color-mix(in srgb, var(--color-brand) 7%, var(--color-surface)) 0%,
-      var(--color-surface) 46%
-    );
-  overflow: hidden;
-}
-
-/* A faint guilloche, the way a printed credential carries pattern. */
-.gx-id-card-pattern {
-  background-image: repeating-linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--color-brand) 9%, transparent) 0px,
-    color-mix(in srgb, var(--color-brand) 9%, transparent) 1px,
-    transparent 1px,
-    transparent 9px
-  );
-}
-
 /* ---- Wells: inputs, selects, inset panels -------------------------------- */
 
 .glass-field {
@@ -828,8 +664,6 @@ textarea::placeholder {
 .glass-hero,
 .glass-toggle,
 .glass-chip,
-.gx-chrome,
-.gx-capsule,
 .gx-chip {
   position: relative;
   background: var(--color-surface);
@@ -862,8 +696,7 @@ textarea::placeholder {
   border-color: var(--color-success-line);
 }
 
-.glass-pop,
-.gx-capsule {
+.glass-pop {
   border-radius: 16px;
 }
 
@@ -940,14 +773,6 @@ textarea::placeholder {
 
 /* ---- Grouped lists ------------------------------------------------------ */
 
-.gx-group {
-  overflow: hidden;
-}
-
-.gx-group > * + * {
-  border-top: 1px solid var(--color-line);
-}
-
 .gx-row {
   position: relative;
   display: flex;
@@ -976,20 +801,6 @@ textarea::placeholder {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-ink-muted);
-}
-
-.gx-rail {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-}
-
-.gx-rail::-webkit-scrollbar {
-  display: none;
 }
 
 /*
@@ -1154,17 +965,6 @@ html.dark .chip-selected {
 }
 
 
-
-.gx-hero-fade::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 70%;
-  border-radius: inherit;
-  background: linear-gradient(to bottom, transparent, var(--color-surface) 78%);
-  pointer-events: none;
-}
-
 /* ---- Density ------------------------------------------------------------ */
 
 [data-density="compact"] .gx-row {
@@ -1175,11 +975,6 @@ html.dark .chip-selected {
 [data-density="compact"] .gx-post-body {
   font-size: 0.875rem;
   line-height: 1.45;
-}
-
-[data-density="compact"] .gx-post {
-  padding: 0.75rem 0.875rem;
-  gap: 0.5rem;
 }
 
 /* ---- Hub tiles ---------------------------------------------------------- */
@@ -1259,15 +1054,6 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
 }
 @starting-style {
   .gx-sheet-enter { transform: translateY(100%); }
-}
-
-.gx-pane-enter {
-  opacity: 1;
-  transform: none;
-  transition: opacity 260ms ease-out, transform 260ms ease-out;
-}
-@starting-style {
-  .gx-pane-enter { opacity: 0; transform: scale(.985); }
 }
 
 .gx-push-enter { will-change: transform; }
@@ -1353,104 +1139,9 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
     opacity: 0;
   }
 
-  :root[data-text-scale='xl'] .gx-action-row,
-  :root[data-text-scale='ax1'] .gx-action-row,
-  :root[data-text-scale='ax2'] .gx-action-row,
-  :root[data-text-scale='ax3'] .gx-action-row,
-  :root[data-text-scale='ax4'] .gx-action-row,
-  :root[data-text-scale='ax5'] :is(.gx-action-row, .gx-sheet-footer > .flex) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  :root[data-text-scale='xl'] .gx-action-row > *,
-  :root[data-text-scale='ax1'] .gx-action-row > *,
-  :root[data-text-scale='ax2'] .gx-action-row > *,
-  :root[data-text-scale='ax3'] .gx-action-row > *,
-  :root[data-text-scale='ax4'] .gx-action-row > *,
-  :root[data-text-scale='ax5'] :is(.gx-action-row, .gx-sheet-footer > .flex) > * {
-    width: 100%;
-  }
 }
 
-/* ---- Final §7.17 Signed-out & verification gates ------------------------ */
-
-.gx-logo-mark {
-  display: grid;
-  place-items: center;
-  width: 92px;
-  height: 92px;
-  border-radius: 30px;
-  color: #ffffff;
-  background: linear-gradient(145deg, #12a56c, #0b3d2e);
-  box-shadow:
-    0 14px 30px rgba(10, 122, 79, 0.36),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-}
-
-.gx-welcome-stack .gx-logo-mark {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  box-shadow:
-    0 8px 18px rgba(10, 122, 79, 0.28),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-}
-
-/* Large text: one feature per row so a long label never forces sideways
-   scroll inside the Welcome scroller. */
-:root[data-text-scale='xl'] .gx-welcome-features,
-:root[data-text-scale='ax1'] .gx-welcome-features,
-:root[data-text-scale='ax2'] .gx-welcome-features,
-:root[data-text-scale='ax3'] .gx-welcome-features,
-:root[data-text-scale='ax4'] .gx-welcome-features,
-:root[data-text-scale='ax5'] .gx-welcome-features {
-  grid-template-columns: 1fr;
-}
-
-/* Shorter phones (≤760px viewport height): tighten the Welcome hero so the
-   heading, copy and both CTAs fit on one screen without squeezing text. */
-@media (max-height: 760px) and (max-width: 1023px) {
-  .gx-welcome-stack .gx-logo-mark {
-    width: 44px;
-    height: 44px;
-    border-radius: 15px;
-  }
-
-  .gx-welcome-stack .gx-logo-mark > svg {
-    width: 28px;
-    height: 28px;
-  }
-}
-
-.gx-step-bar {
-  display: flex;
-  gap: 6px;
-}
-
-.gx-step-bar > span {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--fill-2);
-  transition: background-color 220ms var(--spring);
-}
-
-.gx-step-bar > span[data-on="true"] {
-  background: #12a56c;
-}
-
-/* Auth screens: the form/scroll column must never pan sideways. The 7px
-   gutter (added in formSafeAreaX) absorbs the ±7px invalid-credentials shake,
-   and the negative margin keeps content in its original position and width.
-   Nothing is clipped at rest, and every child fits or wraps. */
-.gx-auth-scroll {
-  max-width: calc(100% + 14px);
-  margin-inline: -7px;
-  overflow-x: hidden;
-  overflow-x: clip;
-  overscroll-behavior-x: none;
-}
+/* ---- Verification inset groups ------------------------------------------ */
 
 .gx-inset-group {
   overflow: hidden;
@@ -1526,19 +1217,6 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   pointer-events: none;
 }
 
-/* Inline policy links inside sentences: expand the tap target invisibly instead
-   of using min-h-[44px] + negative margins (which overlapped the next line). */
-.gx-policy-link {
-  position: relative;
-  border-radius: 6px;
-}
-
-.gx-policy-link::after {
-  content: "";
-  position: absolute;
-  inset: -9px -4px;
-}
-
 .gx-err-text {
   padding: 8px 16px 10px;
   font-size: 0.8125rem;
@@ -1548,116 +1226,6 @@ html.dark .scrim-soft { background: rgba(0, 0, 0, 0.55); }
   background: rgba(255, 59, 48, 0.05);
 }
 
-
-
-
-
-/* Status gate hero card: 14% semantic wash + solid 56px icon squircle. */
-.gx-gate-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 22px;
-  background: var(--surface);
-  box-shadow: 0 0 0 0.5px var(--gx-hairline);
-}
-
-.gx-gate-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--gate-tone, var(--gold));
-  opacity: 0.14;
-  pointer-events: none;
-}
-
-.dark .gx-gate-hero::before {
-  opacity: 0.18;
-}
-
-.gx-gate-seal {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  color: #ffffff;
-  background: var(--gate-tone, var(--gold));
-}
-
-.gx-gate-eyebrow {
-  color: var(--gate-ink, var(--color-warn));
-}
-
-/* Vertical review timeline (Final §7.17 Pending). */
-.gx-tline {
-  position: relative;
-  display: flex;
-  gap: 12px;
-  padding-bottom: 18px;
-}
-
-.gx-tline:last-child {
-  padding-bottom: 4px;
-}
-
-.gx-tline::before {
-  content: "";
-  position: absolute;
-  left: 12px;
-  top: 26px;
-  bottom: 0;
-  width: 2px;
-  background: var(--gx-hairline);
-}
-
-.gx-tline:last-child::before {
-  display: none;
-}
-
-.gx-tline-dot {
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 9999px;
-  background: var(--fill-2);
-  color: #ffffff;
-}
-
-.gx-tline-dot[data-state="done"] {
-  background: #12a56c;
-}
-
-.gx-tline-dot[data-state="current"] {
-  background: var(--gold);
-  color: #3a2a00;
-}
-
-/* Segmented account-type picker that keeps <button aria-pressed> semantics. */
-.gx-role-seg {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9999px;
-  background: var(--fill);
-}
-
-.gx-role-seg > button[aria-pressed="true"] {
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.12),
-    0 0 0 0.5px rgba(0, 0, 0, 0.04);
-}
-
-.dark .gx-role-seg > button[aria-pressed="true"] {
-  background: #3a413e;
-}
 
 .auth-rise { animation: rise 430ms var(--out) both; }
 
@@ -1936,7 +1504,7 @@ html[data-reduce-motion="true"] *::after {
   scroll-behavior: auto !important;
 }
 
-html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
+html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .neo-tile, .press):active,
 html[data-reduce-motion="true"] .glass-lift:hover {
   transform: none;
 }
@@ -1960,7 +1528,7 @@ html[data-reduce-motion="true"] .glass-lift:hover {
   :root *::after {
     scroll-behavior: auto !important;
   }
-  :root :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab, .neo-tile, .press):active,
+  :root :is(button, [role="button"], a, .gx-press, .gx-press-sm, .neo-tile, .press):active,
   :root .glass-lift:hover {
     transform: none;
   }
@@ -1970,14 +1538,10 @@ html[data-increase-contrast="true"] :is(
   .glass-card,
   .glass-panel,
   .gx-card,
-  .gx-group,
   .neo-tile,
-  .gx-id-card,
   .glass-hero,
   .glass-toggle,
   .glass-chip,
-  .gx-chrome,
-  .gx-capsule,
   .gx-chip,
   .lg,
   .glass-sheet,
@@ -2000,14 +1564,10 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
     .glass-card,
     .glass-panel,
     .gx-card,
-    .gx-group,
     .neo-tile,
-    .gx-id-card,
     .glass-hero,
     .glass-toggle,
     .glass-chip,
-    .gx-chrome,
-    .gx-capsule,
     .gx-chip,
     .lg,
     .glass-sheet,
@@ -2042,14 +1602,11 @@ html[data-increase-contrast="true"] :is(.gx-seg, .gx-tabbar) {
 .gx-shimmer { background-image: linear-gradient(90deg,var(--fill) 25%,var(--fill-2) 37%,var(--fill) 63%); background-size: 400% 100%; animation: shimmer 1.4s linear infinite; }
 .gx-pulse-dot { animation: pulseDot 1.2s ease-out infinite; }
 .gx-spin { animation: spin .8s linear infinite; }
-.gx-shake { animation: shake .45s var(--out); }
 .gx-typing-pulse { animation: pulseDot 1.2s ease-out infinite; }
 .gx-heart-pop { animation: heart 900ms var(--out) both; transform-origin: center; }
 .gx-menu-pop { animation: menuPop 420ms var(--spring) both; }
 .gx-emoji-pop { animation: menuPop 450ms var(--spring) both; }
 .gx-alert-pop { animation: menuPop 450ms var(--spring) both; transform-origin: center; }
-.gx-toast-enter { animation: toastIn 500ms var(--spring) both; }
-.gx-toast-exit { animation: toastOut 300ms ease-in both; }
 .press { transition: transform .3s var(--spring), opacity .2s, background .2s; }
 
 .noscroll { scrollbar-width: none; }
@@ -2149,7 +1706,7 @@ html[data-reduce-motion="true"] *::after {
   transition-timing-function: linear !important;
   scroll-behavior: auto !important;
 }
-html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm, .gx-tab):active,
+html[data-reduce-motion="true"] :is(button, [role="button"], a, .gx-press, .gx-press-sm):active,
 html[data-reduce-motion="true"] .glass-lift:hover {
   transform: none;
 }
