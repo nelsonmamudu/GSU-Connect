@@ -1,40 +1,16 @@
 # Proof deletion — design and runbook (Batch 1)
 
-Status: **prepared, not applied.** Nothing in this document has been run against production.
+Status: **repository configuration described below; live deployment and cleanup success have not been verified in this session.**
 
-## Why deletion does not happen today
+## Current repository behaviour
 
-Three separate things are off, and all three must be fixed before a single file is deleted:
+`vercel.json` schedules `GET /api/proof-cleanup` daily at 03:00 UTC. The handler requires `CRON_SECRET` and refuses to run outside production; it does **not** have the old unconditional production 503 gate. It deletes only approved queued proofs and verified orphans, then acknowledges successful deletions. A preview is intentionally blocked even if a secret is present.
 
-1. `api/proof-cleanup.js` (Vercel) returns **503** whenever `VERCEL_ENV === 'production'`, and
-   `vercel.json` has `"crons": []`, so nothing ever calls it.
-2. The queue trigger `phase1_private.notify_proof_worker` is **disabled** (`tgenabled = 'D'`).
-3. There is no scheduler at all: `cron.job` contains only `anonymize-expired-daily`.
-
-The queue *does* still fill at approval — `phase1_private.entry_changed` (trigger `entry_changed`,
-enabled) inserts the approved account's `id-cards` objects into `phase1_private.proof_cleanup`,
-and `clear_id_card_on_approval` (BEFORE UPDATE) blanks `profiles.id_card_path`. Net effect today:
-the applicant loses the link, the object stays in storage forever, and the queue row sits there.
-
-### Who added the 503 gate, and why
-
-`git log -S "Proof cleanup is paused"` → **eaf0235**, `nelsonmamudu`, 2026-11-19 21:47 UTC,
-"Ship live-data review polish with cleanup scheduling disabled" — 60 seconds after `d7f0ac4`
-preserved the release docs. The reason is recorded in `docs/phase1-cutover-record.md`:
-
-> Vault URL and random token provisioned. Hosted pg_net grants PUBLIC read access to its request
-> queue; an attempted privilege restriction did not take effect and was rolled back. Follow-up
-> migration `20261123` disabled the notification trigger and rotated the token. Proof jobs remain
-> durable. Use the daily worker only after securely setting Vercel production CRON_SECRET…
-
-So the freeze is a **deliberate security pause**: the approval-time dispatch went through `pg_net`,
-whose `net.http_request_queue` is readable by `anon`/`authenticated` on hosted projects, and the
-queue row carries the bearer token in its headers. Rather than leak a credential, they stopped
-dispatching.
+The old production 503 statement and empty-cron description referred to a historical pause after `pg_net` request headers were found readable. Do not infer the live scheduler, queue, bucket, or worker health from repository configuration alone. Confirm deployment environment, secret scope, scheduler status and queue behaviour before claiming deletion is operational. No proof-cleanup success path was run against staging: the handler explicitly refuses non-production execution.
 
 ## Scheduler choice (Batch 1b)
 
-**Vercel Cron, once daily** → `GET /api/proof-cleanup`, authenticated by `CRON_SECRET`.
+**Repository configuration: Vercel Cron, once daily** → `GET /api/proof-cleanup`, authenticated by `CRON_SECRET`.
 Vercel Hobby allows **2 cron jobs, at most one run per day** (sub-daily schedules are rejected at
 deploy), so the window is "within 24 hours", which the UI now states.
 
@@ -77,8 +53,7 @@ drop table if exists phase1_private.proof_audit;
 ```
 
 Removing the `crons` entry from `vercel.json` stops the schedule immediately. No existing
-object is dropped or altered by the migration, so rollback restores the current behaviour exactly
-(queue fills, nothing deletes).
+object is dropped or altered by the migration, so rollback changes database behaviour and must be reviewed against the current live state before use.
 
 ## Dry run (read-only, run 2026-11-19)
 

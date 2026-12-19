@@ -7,6 +7,7 @@ import {reportEntryIssue} from './entryFeedback';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { isNativeShell } from '../lib/platform';
+import { clearOfflineLibrary, isOfflineLibrarySupported } from '../lib/offlineLibrary';
 import { startLocalPushTeardown, teardownPushForSignOut } from '../lib/pushState';
 import {
   AcademicLevel,
@@ -735,23 +736,34 @@ export async function completePasswordChange(): Promise<{ othersRevoked: boolean
 }
 
 export async function signOutUser(scope: 'local' | 'global' = 'global'): Promise<void> {
-  // Push first, while the session can still turn this device's row off. Bounded
-  // (about 3 s) and never throws; anything unfinished is retried at next launch.
+  // Capture the owner before sign-out removes the session. Do not let a failed
+  // identity read prevent remote revocation or local auth cleanup.
+  let ownerId: string | undefined;
+  let cleanupError: unknown;
+  if (isOfflineLibrarySupported()) {
+    try {
+      const { data, error } = await withTimeout(supabase.auth.getSession(), 3000);
+      if (error) throw error;
+      ownerId = data.session?.user.id;
+    } catch (error) {
+      cleanupError = error;
+    }
+  }
   await teardownPushForSignOut();
   try {
-    // Before any local key is dropped: the sb-*-auth-token is what lets the
-    // server call below revoke this session remotely. The old order cleared it
-    // first, so a signed-out phone kept a live server session behind it.
     const { error } = await supabase.auth.signOut({ scope });
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
   } finally {
-    // Local cleanup always runs — including when the call above fails or the
-    // error is thrown — so the phone ends up clean either way.
-    clearCachedWorkspaceStorage();
-    clearAuthLocalState();
+    try {
+      if (ownerId) await clearOfflineLibrary(ownerId);
+    } catch (error) {
+      cleanupError = error;
+    } finally {
+      clearCachedWorkspaceStorage();
+      clearAuthLocalState();
+    }
   }
+  if (cleanupError) throw new Error('Signed out, but offline library cleanup could not be completed.');
 }
 
 /** How long the first session read may take before the app shows Welcome. */
