@@ -13,16 +13,18 @@ export function cx(...c: Array<string | false | null | undefined>) {
 export function Reveal({
   children,
   delay = 0,
+  y = 28,
   className,
 }: {
   children: ReactNode;
   delay?: number;
+  y?: number;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-70px' });
   const controls = useHydratedEntrance({
-    from: { opacity: 0, y: 24 },
+    from: { opacity: 0, y },
     to: { opacity: 1, y: 0, transition: { duration: 0.8, delay, ease: EASE } },
     active: inView,
   });
@@ -49,7 +51,7 @@ export function Rise({
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: '-60px' });
   const controls = useHydratedEntrance({
-    from: { y: '110%' },
+    from: { y: '112%' },
     to: { y: 0, transition: { duration: 1, delay, ease: EASE } },
     active: inView ? isInView : true,
   });

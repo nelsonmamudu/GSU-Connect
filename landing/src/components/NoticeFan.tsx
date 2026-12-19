@@ -12,7 +12,7 @@ const NOTICES = [
 
 function NoticeCard({ notice, index, active }: { notice: (typeof NOTICES)[number]; index: number; active: boolean }) {
   const controls = useHydratedEntrance({
-    from: { opacity: 0, y: -20, rotate: 0 },
+    from: { opacity: 0, y: 50, rotate: 0 },
     to: {
       opacity: 1,
       y: index * 58,

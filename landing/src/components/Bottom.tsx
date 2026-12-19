@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { Apple, Code2, Download, Globe, ImageIcon, Mail, Plus, ScrollText, ShieldCheck, Trash2, X } from 'lucide-react';
-import { EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
+import { COPYRIGHT_YEAR, EMAILS, PLACEHOLDERS, SHOW_PLACEHOLDER_TAGS, SITE } from '../lib/config';
 import { usePhoneDevice, scrollToId, type ApkInfo, type Platform } from '../lib/hooks';
 import { CtaMeta, PlatformSwitch, SmartCTA } from './Controls';
 import { AppIcon, EASE, Eyebrow, HandNote, Reveal, SampleTag, SectionTitle, cx } from './ui';
@@ -112,7 +112,7 @@ export function Founder() {
   return (
     <section id="founder" className="relative bg-paper-2 px-5 py-24 sm:py-28">
       <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <Reveal className="mx-auto w-full max-w-[340px]">
+        <Reveal y={40} className="mx-auto w-full max-w-[340px]">
           <motion.figure
             whileHover={{ rotate: 0, y: -4 }}
             initial={false}
@@ -343,7 +343,16 @@ export function FAQ() {
                 )}
               >
                 <button
-                  onClick={() => setClosed((previous) => { const next = new Set(previous); on ? next.add(i) : next.delete(i); return next; })}
+                  onClick={() =>
+                    // Single-open, like the original: tapping a closed question opens it
+                    // and closes the rest; tapping the open question closes it.
+                    setClosed((previous) => {
+                      const everyone = FAQS.map((_, k) => k);
+                      return previous.has(i)
+                        ? new Set(everyone.filter((k) => k !== i))
+                        : new Set(everyone);
+                    })
+                  }
                   aria-expanded={on}
                   aria-controls={`faq-panel-${i}`}
                   className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
@@ -552,7 +561,7 @@ export function Footer({ platform }: { platform: Platform }) {
             <CopySupportEmail />
           </div>
         </div>
-        <p className="mt-12 text-[12.5px] text-white/40">© GSU Connect. Made in Gombe, between lectures.</p>
+        <p className="mt-12 text-[12.5px] text-white/40">© {COPYRIGHT_YEAR} GSU Connect. Made in Gombe, between lectures.</p>
       </div>
     </footer>
   );

@@ -120,8 +120,8 @@ export function ConnectCardSection() {
         </div>
 
         {/* the card */}
-        <Reveal className="flex flex-col items-center">
-          <div style={{ perspective: 1400 }} className="w-[min(88vw,440px)]">
+        <Reveal y={50} className="flex flex-col items-center">
+          <div style={{ perspective: 1400 }} className="w-[min(88vw,440px)] animate-float-slow">
             <motion.div
               onPointerMove={onMove}
               onPointerLeave={onLeave}

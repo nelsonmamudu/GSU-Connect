@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 const iconUrl = '/landing/icon.png';
 import { SITE } from '../lib/config';
-import { useInAppBrowser, usePhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
+import { useInAppBrowser, useMediaQuery, usePhoneDevice, useInstallPrompt, type ApkInfo, type Platform } from '../lib/hooks';
 import { PlatformSwitch } from './Controls';
 import { Phone } from './Phone';
 import { AppIcon, EASE, SectionTitle, Reveal, btnGhost, btnPrimary, cx } from './ui';
@@ -575,7 +575,10 @@ export function Install({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '-20% 0px -20% 0px' });
-  const phoneScale = 0.85;
+  // Server HTML and the first client render stay at the small scale; the real
+  // breakpoint is measured after hydration so the prerender never disagrees.
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const phoneScale = wide ? 0.95 : 0.85;
 
   return (
     <section id="install" className="relative bg-white px-5 py-24 sm:py-32">
