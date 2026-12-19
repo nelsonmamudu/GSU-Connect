@@ -26,7 +26,7 @@ export const SITE = {
   releasesApi: 'https://api.github.com/repos/nelsonmamudu/GSU-Connect/releases?per_page=10',
   releasesPage: 'https://github.com/nelsonmamudu/GSU-Connect/releases',
   /** Shown if GitHub can't be reached (rate limit, offline...). Update on each release. */
-  fallback: { version: '1.0.15', sizeMb: 11, minAndroid: '7.0' },
+  fallback: { version: '1.0.16', sizeMb: 11, minAndroid: '7.0' },
   supportEmail: EMAILS.support,
   privacyUrl: 'https://gsuconnect.com/privacy',
   termsUrl: 'https://gsuconnect.com/terms',
