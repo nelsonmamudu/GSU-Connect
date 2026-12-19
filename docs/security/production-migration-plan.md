@@ -28,8 +28,21 @@ Apply only through an owner-approved release process, after isolated rehearsal, 
 | 20261280 | Cascade funnel counters on auth-user deletion; precheck orphan rows before validation. |
 | 20261281–82 | Queue and expired lease handling; verify grants and synthetic queue tests. No provider deletion or scheduling. |
 | 20261283–84 | Narrow message enqueue and interim reference preflight only; no safe concurrent deletion guarantee. Validate production table/column/function definitions and storage catalog. Keep worker disabled. |
+| 20261285 | Content/avatar producer triggers and fail-closed preflight; inventory B2 and private legacy media, trigger order, shared references, object ownership, and all existing producers. No physical deletes. |
+| 20261286–87 | Account cleanup and random surrogate profile email; the existing anonymize cron starts using the replacement function immediately. Halt until impacts, legal retention, expired-profile candidate counts and execution timing are reviewed; test auth email and remaining content behavior. |
+| 20261288–89 | Queue known account uploads, delete funnel rows; inspect user deletion paths, unsupported uploads and row dependencies. No provider deletion. |
+| 20261290 | Adds server-managed resolution clock, bounded retention function and **inactive** daily 03:15 UTC cron. Before any separate activation review candidate counts, legal holds, owner-approved periods and legacy rows; unresolved/previously resolved reports with unknown resolution timestamps are retained. Unrecognized or unqueueable media rows remain. Inspect and alert on backlog. |
 
 After each group compare intended definitions and ACLs to actual catalog, run owner-approved synthetic functional checks, and monitor errors. If a checkpoint fails, halt; use reviewed, object-specific rollback or forward correction after assessing client impact. Do not erase ledger rows or queued records to conceal a failure. Keep provider worker undeployed and unscheduled until fencing, all producers, isolated-provider tests and rollout approval are complete.
+
+## Specific catalog drift gates
+
+- Compare `guard_id_card_path()` and insert companion definitions, trigger attachment and proof object ownership; 20261276 fixes backslash/path handling on staging. Preserve `entry_proof_*` and `elevated_proof_read` storage policies and exercise them as affected roles.
+- Production avatars bucket is reportedly public; staging is private. Keep production setting unchanged until legacy URLs and CDN compatibility are inventoried and an owner approves a separate change. `resources` policies also reportedly differ; compare the full `storage.objects` policy set and bucket flags before release.
+- Check table **and column** grants plus effective RLS for app_settings: staging exposes only three keys to anon/authenticated while authenticated writes remain `is_admin()`-gated; do not replace existing production privileges without checking consumers. Verify support path: direct INSERT is revoked from browsers on staging; verify the shipped mailto support route and any separately deployed support handler before promotion; no support-request API implementation was found in this checkout.
+- Inspect profile table and column UPDATE privileges, all permissive and restrictive policies, trigger guards, and each protected field. Owner reports production's guard is stronger; never overwrite it with a weaker staging definition. Compare founder/session binding and moderation predicates, not merely function grants.
+- 20261271's corrected version has no `confessions.upvotes`; validate vote counts through `confession_upvotes` and `confession_upvote_counts`. Staging's legacy column is not a production prerequisite and must not be dropped there without a separate dependency/rollback review.
+- Compare default ACL owner, extensions, cron, PostgREST schemas, service-role permissions and deployment secrets. Staging could not alter `supabase_admin` default ACL. Release must halt for any unexplained difference or missing precondition; this list cannot claim completeness until production read-only inventory is available.
 
 ## Owner decisions and follow-ups
 
@@ -38,3 +51,7 @@ After each group compare intended definitions and ACLs to actual catalog, run ow
 - Approve retention periods and any changed deletion wording; establish backup, restore, provider versioning and legal-hold requirements.
 - Arrange a separate test bucket and scoped test credentials and approve operational worker rollout only after end-to-end safeguards are complete; see `media-cleanup-staging.md`.
 - Arrange the privileged staging default-ACL correction with the database owner; verify PostgREST exposure and leaked-password protection.
+
+## Staging retention operational notes
+
+Migration 20261290 is applied to staging and the `gsu-retention-cleanup` cron is disabled. Synthetic rollback tests ran against a prechecked empty set of real eligible rows. Existing resolved reports lack a trustworthy resolution clock, so they are intentionally retained indefinitely unless separately reviewed; future transitions to `resolved` start the 180-day clock. Each invocation processes at most 500 per category by default (hard maximum 1000), with `SKIP LOCKED`; unsupported media rows are left intact and may create a backlog. Owner approval, monitoring and reviewed activation are required before scheduling actual deletion. The separate provider worker remains disabled and undeployed.
