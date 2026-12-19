@@ -26,6 +26,10 @@ export async function drainMediaQueue(db, removeB2) {
         item.object_key.length <= 1024 && !item.object_key.startsWith('/') &&
         !item.object_key.includes('..') && !item.object_key.includes('\\');
       if (!validKey) throw new Error('invalid key');
+      // Fail closed if the lease expired, references remain, or the database
+      // does not yet support this bucket's reference model.
+      const preflight = await db.rpc('media_deletion_preflight', { p_id: item.id, p_lease: item.lease_id });
+      if (preflight.error || preflight.data !== true) throw new Error('deletion not cleared');
       if (item.provider === 'b2' && allowedB2.has(item.bucket)) {
         await removeB2(`${item.bucket}/${item.object_key}`);
       } else if (item.provider === 'supabase' && allowedSupabase.has(item.bucket)) {

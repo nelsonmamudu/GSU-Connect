@@ -3,8 +3,8 @@
   "generatedBy": "scripts/emit-function-grants.mjs",
   "note": "Reviewed current-chain EXECUTE decisions; historical migration 20261259 is frozen separately. A new client grant requires explicit review.",
   "chain": {
-    "migrations": 86,
-    "functions": 199
+    "migrations": 87,
+    "functions": 200
   },
   "rules": {
     "anon": "signed-out browser; requires a call site that runs before sign-in (SIGNED_OUT_ALLOWED in the emitter)",
@@ -15,14 +15,19 @@
   "counts": {
     "anon": 6,
     "authenticated": 137,
-    "serviceRole": 133,
-    "noClientGrant": 62,
+    "serviceRole": 134,
+    "noClientGrant": 63,
     "internal": 46,
-    "questions": 0,
+    "questions": 1,
     "overloads": 0
   },
   "overloads": [],
-  "questions": [],
+  "questions": [
+    {
+      "signature": "media_deletion_preflight(bigint,uuid)",
+      "question": "no guard recognised in the body — needs a human"
+    }
+  ],
   "functions": [
     {
       "signature": "accept_chat_invite(uuid)",
@@ -2585,6 +2590,26 @@
         "authenticated": true
       },
       "question": null
+    },
+    {
+      "signature": "media_deletion_preflight(bigint,uuid)",
+      "anon": false,
+      "authenticated": false,
+      "serviceRole": true,
+      "definer": true,
+      "triggerOnly": false,
+      "takesAccountId": false,
+      "internal": false,
+      "decidedBy": "new function denied pending review",
+      "policyReferenced": [],
+      "viewReferenced": [],
+      "callSites": [],
+      "guard": "UNREVIEWED",
+      "before": {
+        "anon": false,
+        "authenticated": false
+      },
+      "question": "no guard recognised in the body — needs a human"
     },
     {
       "signature": "my_chat_invites()",

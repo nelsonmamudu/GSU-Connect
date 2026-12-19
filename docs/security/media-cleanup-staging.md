@@ -12,3 +12,9 @@ Before wiring producers, define and test authorization and shared-reference rule
 4. Review and set monitoring for `dead` jobs, lease expiration and queue age. Deploy and schedule only after integration and authorization tests pass and the owner approves operational rollout.
 
 Current local tests use PGlite plus a mocked Supabase adapter and a mocked S3 HTTP transport, exercising an AWS-signed DELETE; staging SQL tests use rolled-back synthetic queue rows only. They do not prove real Supabase Storage or B2 deletion.
+
+## Partial chat reference check (20261284)
+
+Staging migration 20261284 defers a shared chat-file job and adds a service-role-only preflight; the local worker refuses deletion when preflight fails or is unavailable. This is **not a concurrency or key-reuse safeguard**: another reference or overwrite can occur after the preflight and before the provider delete, and the reference inventory is incomplete. Do not deploy, schedule, or invoke the worker until an atomic fencing/generation design covers every relevant writer and provider. The other requested producers and original/thumbnail handling remain unimplemented. The preflight is an interim conservative check, not authorization to delete objects.
+
+A rollback-only staging synthetic test covered a shared chat attachment and preflight denial. Local mock tests cover preflight denial and the queue; no real provider deletes were attempted.

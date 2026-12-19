@@ -36,7 +36,7 @@ test('queue leases, rejects stale acknowledgements, retries and terminates', asy
 test('worker selects provider, retries failures and refuses unsafe queue entries', async () => {
   const jobs=[{id:1,provider:'b2',bucket:'avatars',object_key:'owner/file.jpg',lease_id:'a'}, {id:2,provider:'supabase',bucket:'chat-files',object_key:'owner/file.jpg',lease_id:'b'}, {id:3,provider:'b2',bucket:'avatars',object_key:'../bad',lease_id:'c'}, {id:4,provider:'b2',bucket:'chat-media',object_key:'owner/failed',lease_id:'d'}];
   const finished=[]; const deleted=[];
-  const db={rpc:async(name,args)=>name==='claim_media_deletions'?{data:jobs}:{data:(finished.push(args),true)}, storage:{from:bucket=>({remove:async paths=>(deleted.push([bucket,...paths]),{error:null})})}};
+  const db={rpc:async(name,args)=>name==='claim_media_deletions'?{data:jobs}:name==='media_deletion_preflight'?{data:true}:{data:(finished.push(args),true)}, storage:{from:bucket=>({remove:async paths=>(deleted.push([bucket,...paths]),{error:null})})}};
   const result=await drainMediaQueue(db,async key=>{if(key.endsWith('/failed')) throw new Error('network');deleted.push(key)});
   assert.deepEqual(result,{completed:2,failed:2});
   assert.deepEqual(deleted,['avatars/owner/file.jpg',['chat-files','owner/file.jpg']]);
@@ -51,4 +51,12 @@ test('B2 deletion sends a signed S3 DELETE without real network access', async (
   assert.equal(request.path, '/isolated-bucket/avatars/synthetic/test.jpg');
   assert.match(request.headers.authorization, /^AWS4-HMAC-SHA256 /);
   client.destroy();
+});
+
+test('worker never deletes if reference preflight is denied or unavailable', async () => {
+  const jobs=[{id:1,provider:'supabase',bucket:'chat-files',object_key:'chat/held.jpg',lease_id:'a'}];
+  let removals=0;const finished=[];
+  const db={rpc:async(name,args)=>name==='claim_media_deletions'?{data:jobs}:name==='media_deletion_preflight'?{data:false}:{data:(finished.push(args),true)},storage:{from:()=>({remove:async()=>{removals++;return {error:null}}})}};
+  assert.deepEqual(await drainMediaQueue(db,async()=>{removals++}),{completed:0,failed:1});
+  assert.equal(removals,0);assert.equal(finished[0].p_success,false);
 });
