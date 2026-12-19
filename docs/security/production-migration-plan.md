@@ -1,0 +1,40 @@
+# Production migration plan — draft, not authorization to deploy
+
+Production was not queried or modified in this session. This plan is a review checklist, not evidence that the production schema matches the local replay. Stop if a prerequisite fails; never repair the ledger by inventing entries, replay old files wholesale, or deploy the cleanup worker as part of this plan.
+
+## Preconditions
+
+1. Capture production schema, owners, grants, policies, triggers, bucket configuration, migration ledger and definitions of every affected function **read-only**; compare with staging and the exact SQL reviewed at release. Resolve duplicate historical migration versions and production-only entries individually as described in `migration-reconciliation.md`. Run the chain and grant checks against a representative isolated production-schema clone with synthetic data. The repository baseline is not proof of live compatibility.
+2. Confirm actual `confessions` columns. Production has no `confessions.upvotes`: the corrected 20261271 and 20261277 must not depend on it; vote relations are `confession_upvotes` and `confession_upvote_counts`. Do not replay 20261116/17 merely to resolve drift. Never apply the original staging-only 20261271 draft (hash in reconciliation document).
+3. Coordinate client release: 20261271 changes confession column grants and derives author server-side; 20261278 disables anonymous funnel writes. Test older clients, admin clients, reporter inserts, the proof policies and deep links. Verify founder and moderation policy with the owner. Collect owner-approved rollback definitions for affected live objects; do not roll back by restoring staging-only definitions. Verify backups and a recovery procedure with the owner without running a restore here.
+4. Compare migration versions and hashes against the target ledger and catalog. If an object or ledger entry already exists with different semantics, stop and prepare an additive reviewed reconciliation; the queue migrations contain non-idempotent creates. Do not modify staging history to disguise its corrected draft.
+
+## Review order and checkpoints
+
+Apply only through an owner-approved release process, after isolated rehearsal, in order and with transaction boundaries and recorded migration versions. This is a proposed grouping, not a blanket recommendation to execute.
+
+| Version | Effect and checkpoint |
+|---|---|
+| 20261270 | RLS follow-up: inspect effective policies, owner-only status updates and proof/resource policies before and after. |
+| 20261271 | Confession identity/column grants and review projection; verify client compatibility and no dependency on the absent legacy column. |
+| 20261272 | Founder branch of `is_admin`; compare live production definition first, ensuring no loss of stronger protections. |
+| 20261273 | Private-schema privileges; inventory server and client consumers and exposed schemas before revocation. |
+| 20261274 | Status update trigger; verify owner/admin and immutable field behavior. |
+| 20261275 | Settings projection and support write revocation; check deployed clients and current policy composition. |
+| 20261276 | ID-card path guards; test inserts, updates, ownership and existing objects. |
+| 20261277 | Reassert column-free confession update guard, reconciling the staging draft; compare function definition before and after. |
+| 20261278 | Authenticated-only funnel ingestion, bounds and limits; coordinate signed-out behavior and client deployment. |
+| 20261279 | Interim active-founder-only confession/comment moderation and serious-reason audited reveal; confirm owner accepts narrower access and test denial and audit atomically. |
+| 20261280 | Cascade funnel counters on auth-user deletion; precheck orphan rows before validation. |
+| 20261281–82 | Queue and expired lease handling; verify grants and synthetic queue tests. No provider deletion or scheduling. |
+| 20261283–84 | Narrow message enqueue and interim reference preflight only; no safe concurrent deletion guarantee. Validate production table/column/function definitions and storage catalog. Keep worker disabled. |
+
+After each group compare intended definitions and ACLs to actual catalog, run owner-approved synthetic functional checks, and monitor errors. If a checkpoint fails, halt; use reviewed, object-specific rollback or forward correction after assessing client impact. Do not erase ledger rows or queued records to conceal a failure. Keep provider worker undeployed and unscheduled until fencing, all producers, isolated-provider tests and rollout approval are complete.
+
+## Owner decisions and follow-ups
+
+- Approve the moderation access model, safe founder staging verification, and production read-only inventory access.
+- Confirm release sequencing for legacy clients and anonymous funnel loss; review settings and support consumers.
+- Approve retention periods and any changed deletion wording; establish backup, restore, provider versioning and legal-hold requirements.
+- Arrange a separate test bucket and scoped test credentials and approve operational worker rollout only after end-to-end safeguards are complete; see `media-cleanup-staging.md`.
+- Arrange the privileged staging default-ACL correction with the database owner; verify PostgREST exposure and leaked-password protection.

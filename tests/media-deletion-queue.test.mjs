@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { drainMediaQueue, createB2Remover } from '../api/media-cleanup.js';
+import handler, { drainMediaQueue, createB2Remover } from '../api/media-cleanup.js';
 import { S3Client } from '@aws-sdk/client-s3';
 
 test('queue leases, rejects stale acknowledgements, retries and terminates', async () => {
@@ -59,4 +59,21 @@ test('worker never deletes if reference preflight is denied or unavailable', asy
   const db={rpc:async(name,args)=>name==='claim_media_deletions'?{data:jobs}:name==='media_deletion_preflight'?{data:false}:{data:(finished.push(args),true)},storage:{from:()=>({remove:async()=>{removals++;return {error:null}}})}};
   assert.deepEqual(await drainMediaQueue(db,async()=>{removals++}),{completed:0,failed:1});
   assert.equal(removals,0);assert.equal(finished[0].p_success,false);
+});
+
+
+test('HTTP worker stays disabled even in production with valid credentials', async () => {
+  const previous = process.env.CRON_SECRET;
+  const previousEnvironment = process.env.VERCEL_ENV;
+  process.env.CRON_SECRET = 'synthetic-cron-secret';
+  process.env.VERCEL_ENV = 'production';
+  try {
+    const response = { code: 0, body: null, setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+    await handler({ method: 'GET', headers: { authorization: 'Bearer synthetic-cron-secret' } }, response);
+    assert.equal(response.code, 503);
+    assert.match(response.body.error, /disabled/);
+  } finally {
+    if (previous === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = previous;
+    if (previousEnvironment === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = previousEnvironment;
+  }
 });

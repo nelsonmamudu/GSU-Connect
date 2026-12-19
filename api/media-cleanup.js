@@ -52,7 +52,16 @@ export default async function handler(req, res) {
   const expected = Buffer.from(`Bearer ${secret}`);
   const actual = Buffer.from(req.headers.authorization || '');
   if (!secret || actual.length !== expected.length || !timingSafeEqual(actual, expected)) return res.status(401).json({ error: 'Unauthorized' });
-  if (blockedOutsideProduction()) return res.status(503).json({ error: 'Cleanup unavailable outside production' });
+  // This endpoint is shipped with the app, even without a cron. A shared
+  // reference may be created after preflight and keys can be overwritten.
+  // An environment variable must not accidentally enable destructive work.
+  return res.status(503).json({ error: 'Media cleanup disabled pending safety review' });
+}
+
+// Reserved for the future reviewed worker deployment, not reachable from the
+// HTTP handler above. Do not expose until provider-safe fencing is implemented.
+export async function runConfiguredMediaCleanup() {
+  if (blockedOutsideProduction()) throw new Error('Cleanup unavailable outside production');
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const serviceKey = process.env.GSU_SUPABASE_SECRET_KEY;
   const accessKeyId = process.env.B2_WRITE_ACCESS_KEY_ID;
@@ -60,7 +69,7 @@ export default async function handler(req, res) {
   const bucket = process.env.B2_BUCKET_NAME;
   const endpoint = process.env.B2_ENDPOINT;
   const region = process.env.B2_REGION;
-  if (!url || !serviceKey) return res.status(503).json({ error: 'Cleanup not configured' });
+  if (!url || !serviceKey) throw new Error('Cleanup not configured');
   try {
     const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const s3 = accessKeyId && secretAccessKey && bucket && endpoint && region
@@ -68,8 +77,8 @@ export default async function handler(req, res) {
       : null;
     const removeB2 = s3 ? createB2Remover(s3, bucket) : async () => { throw new Error('B2 not configured'); };
     const result = await drainMediaQueue(db, removeB2);
-    return res.status(result.failed ? 503 : 200).json(result);
+    return result;
   } catch {
-    return res.status(503).json({ error: 'Cleanup incomplete; queue retained' });
+    throw new Error('Cleanup incomplete; queue retained');
   }
 }
