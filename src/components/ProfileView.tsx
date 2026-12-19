@@ -123,34 +123,27 @@ function MemberCardFaceFront({ user }: { user: AppUser }) {
   );
 }
 
-/** Zip `memberCard` back: QR mark, "Scan to connect" and the one-tap line. */
-function MemberCardFaceBack({ user }: { user: AppUser }) {
-  // Deterministic decorative member mark from the user's ID (not a live QR credential).
-  const seed = [...`${user.uid}:${user.idNumber}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** Zip `memberCard` back: "Share to connect" replaces the old QR claim —
+    there is no profile link or scanner in the product, so the real Share
+    card action (native share / clipboard) is how a connection happens. */
+function MemberCardFaceBack() {
   return (
     <div
       className="relative h-full overflow-hidden rounded-[28px] p-5 text-white shadow-[0_18px_36px_rgba(11,61,46,0.3)]"
       style={{ background: 'linear-gradient(150deg, #0F6248, var(--brand-deep) 70%)' }}
     >
-      <div className="relative z-[1] flex h-full flex-col items-center justify-center text-center">
-        <div
-          aria-hidden="true"
-          className="grid h-[92px] w-[92px] shrink-0 grid-cols-6 gap-[3px] rounded-xl bg-white p-2 ring-1 ring-white/25"
-        >
-          {Array.from({ length: 36 }, (_, i) => (
-            <span
-              key={i}
-              className={`rounded-[2px] ${
-                ((seed >>> (i % 24)) + i * 7 + (i % 5)) % 3 === 0 ? 'bg-[#14181b]' : 'bg-[#14181b]/10'
-              }`}
-            />
-          ))}
-        </div>
-        <p className="mt-3 text-[17px] font-bold">Scan to connect</p>
-        <p className="mt-1 max-w-[30ch] text-[12.5px] leading-snug text-white/85">
-          Anyone with GSU Connect can add you in one tap.
+      <div className="relative z-[1] flex h-full flex-col items-center justify-center gap-2.5 px-4 text-center">
+        <p className="text-[24px] font-bold leading-tight">Share to connect</p>
+        <p className="max-w-[30ch] text-[13px] leading-snug text-white/85">
+          Send your GSU Connect card to a friend — the Share action does the rest.
         </p>
       </div>
+      <span
+        aria-hidden="true"
+        className="absolute bottom-3 left-0 right-0 z-[1] text-center text-[10px] font-semibold uppercase tracking-wider text-white/60"
+      >
+        GSU Connect · Member
+      </span>
     </div>
   );
 }
@@ -354,7 +347,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         >
           {reduceMotion ? (
             heroFlipped ? (
-              <MemberCardFaceBack user={currentUser} />
+              <MemberCardFaceBack />
             ) : (
               <MemberCardFaceFront user={currentUser} />
             )
@@ -368,14 +361,16 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
                 <MemberCardFaceFront user={currentUser} />
               </div>
               <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                <MemberCardFaceBack user={currentUser} />
+                <MemberCardFaceBack />
               </div>
             </div>
           )}
         </button>
         <p className="mt-1.5 px-1 text-[12px] text-ink-3">Tap to flip &amp; share · not an official GSU ID.</p>
-        <div className="mt-1 flex justify-center">
-          <Button size="sm" variant="ghost" onClick={() => setShareOpen(true)}>
+        {/* Share is the main action: the card back promises "Share to
+            connect" and no profile link exists, so sharing leads. */}
+        <div className="mt-2 px-1">
+          <Button className="w-full" onClick={() => setShareOpen(true)}>
             <Share2 className="h-4 w-4" aria-hidden="true" />
             Share
           </Button>
@@ -386,7 +381,7 @@ const ProfileViewBody: React.FC<ProfileViewProps> = ({
         <button
           type="button"
           onClick={openConnectCard}
-          className="gx-press flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-brand"
+          className="gx-press flex h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[14px] font-semibold text-ink"
         >
           Open connect card
           <ChevronRight className="h-4 w-4" aria-hidden="true" />

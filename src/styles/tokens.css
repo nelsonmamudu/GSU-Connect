@@ -146,6 +146,16 @@
   --gold-ink: #7a5200;
   --on-gold: #0b0f0d;
 
+  /* Appearance → Accent (default = the green swatch, aliased to the brand
+     fill so the two never drift). displayPrefs writes these inline per the
+     user's choice; the Clear→Tinted slider blends `--accent-soft` toward
+     the page background inside applyAccentPrefs (JS), so the soft surfaces
+     lean without a CSS color-mix. Brand greens and gold stay fixed. */
+  --accent: var(--brand-fill);
+  --accent-ink: #075537;
+  --accent-soft: #dff2ea;
+  --on-accent: var(--on-brand);
+
   /* Red — system alerts/badges, cancelled class, urgent radar only. */
   --red: #ff3b30;
   --coral: #ff3b30;
@@ -248,6 +258,11 @@ html.dark {
   --gold-ink: #ffd45e;
   --on-gold: #0b0f0d;
 
+  /* Accent ink/soft flip for the dark canvas; the fill and on-accent
+     white text stay the same as :root (inherited). */
+  --accent-ink: var(--brand-ink);
+  --accent-soft: #12271e;
+
   --red: #ff3b30;
   --coral: #ff453a;
   --coral-soft: #2c1715;
@@ -341,60 +356,6 @@ html.dark[data-increase-contrast="true"] {
   }
 }
 
-.force-light {
-  --bg: #f2f4f1;
-  --surface: #ffffff;
-  --sunken: #f4f6f3;
-  --ink: #0b0f0d;
-  --ink-2: #3c4043;
-  --ink-3: #596066;
-  --line: rgba(60, 60, 67, 0.13);
-  --line-strong: rgba(60, 60, 67, 0.24);
-  --fill: rgba(120, 120, 128, 0.12);
-  --fill-2: rgba(120, 120, 128, 0.2);
-  --brand: #0a7a4f;
-  --brand-fill: #0a7a4f;
-  --brand-fill-hover: #096b45;
-  --tint-2: #12a56c;
-  --brand-soft: #e5f0ea;
-  --brand-ink: #075e3b;
-  --brand-deep: #0b3d2e;
-  --on-brand: #ffffff;
-  --tint-bg: rgba(10, 122, 79, 0.11);
-  --gold: #f6b91a;
-  --gold-soft: #fdf3d3;
-  --gold-ink: #7a5200;
-  --on-gold: #0b0f0d;
-  --red: #ff3b30;
-  --coral: #ff3b30;
-  --coral-soft: #fdecea;
-  --coral-ink: #b42318;
-  --sky: #0a84ff;
-  --sky-soft: #e7f1fe;
-  --sky-ink: #0b5fcc;
-  --pink: #ff2d55;
-  --pink-soft: #fdeaf0;
-  --pink-ink: #b81d43;
-  --glass-fill: rgba(255, 255, 255, calc(0.38 + var(--glass-level, 0.6) * 0.30));
-  --glass-fill-strong: rgba(255, 255, 255, calc(0.75 + var(--glass-level, 0.6) * 0.15));
-  --glass-bar-fill: rgba(250, 251, 250, calc(0.88 + var(--glass-level, 0.6) * 0.10));
-  --glass-edge: rgba(255, 255, 255, 0.7);
-  --glass-top: rgba(255, 255, 255, 0.95);
-  --glass-shadow:
-    0 10px 30px rgba(10, 40, 25, 0.13),
-    0 2px 6px rgba(10, 40, 25, 0.05);
-  --glass-sheen: linear-gradient(
-    120deg,
-    rgba(255, 255, 255, 0.35) 0%,
-    rgba(255, 255, 255, 0) 32%,
-    rgba(255, 255, 255, 0) 70%,
-    rgba(255, 255, 255, 0.14) 100%
-  );
-  --wash:
-    radial-gradient(120% 46% at 0% 0%, rgba(10, 122, 79, 0.15), transparent 62%),
-    radial-gradient(90% 40% at 100% 0%, rgba(246, 185, 26, 0.18), transparent 62%);
-}
-
 /*
  * Tailwind 4 theme mapping. `inline` keeps var(--…) indirection so toggling
  * `.dark` swaps every surface, ink, tint and glass token in one place.
@@ -477,14 +438,17 @@ html.dark[data-increase-contrast="true"] {
   --color-ink-body: var(--ink-2);
   --color-ink-muted: var(--ink-3);
   --color-mute: var(--ink-3);
+  /* The accent family is user-chosen (Appearance → Accent): it resolves to
+     `--accent*` in `:root`/`html.dark`, never to gold — gold and warn stay
+     brand-fixed. Text roles keep their names: `text-accent-deep` is the
+     readable ink, `bg-accent` the fill, `text-on-accent` what sits on it. */
   --color-hi: var(--gold);
   --color-hi-soft: var(--gold-soft);
-  --color-accent: var(--gold);
-  --color-accent-deep: var(--gold-ink);
-  --color-accent-subtle: var(--gold-soft);
-  --color-accent-line: color-mix(in srgb, var(--gold) 45%, transparent);
-  --color-on-accent: var(--on-gold);
-  --color-accent-on-brand: var(--gold);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-ink);
+  --color-accent-subtle: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-accent-on-brand: var(--on-accent);
 
   --color-violet: var(--ink-2);
   --color-violet-subtle: var(--sunken);

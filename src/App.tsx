@@ -65,6 +65,7 @@ import {
 import type { ThemePreference } from './components/SettingsView';
 import { useGlassBudget } from './lib/liteMode';
 import { shouldReduceMotion } from './lib/motionPref';
+import { applyAccentPrefs } from './lib/displayPrefs';
 import type { PushedRoutesProps } from './components/shell/PushedRoutes';
 import { haptic } from './lib/haptics';
 import { DesktopRail } from './components/shell/DesktopRail';
@@ -481,6 +482,9 @@ function MainApp() {
     // The policy sheets in index.html and the native shell both read the
     // explicit choice, so write it down as well as applying the class.
     root.dataset.theme = theme;
+    // The accent ink/soft pair is theme-aware, so re-derive it after the
+    // dark class flips (Appearance → Accent writes the same vars inline).
+    applyAccentPrefs();
     if (!themeChosenRef.current) return;
     try {
       localStorage.setItem('gsu_theme', theme);
@@ -2291,12 +2295,12 @@ function MainApp() {
   );
 
   const showPrimary = (tab: PrimaryTab) => visitedTabs.has(tab) || activeTab === tab;
-  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12';
+  const viewPadding = 'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12';
   /* Campus grows on a wide screen: the hero is the page's one big object, so it
      needs width to read as a card and not as a phone column. Other tabs keep
      the 720px reading measure. */
   const campusViewPadding =
-    'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-[1040px] xl:px-6';
+    'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12 xl:max-w-[1040px] xl:px-6';
   const stageTab: PrimaryTab | null = adminOpen
     ? null
     : (activePrimaryTab ?? profileReturnTab);
@@ -2803,7 +2807,7 @@ function MainApp() {
               className={
                 activeChatId
                   ? 'w-full flex-1 xl:px-6 xl:py-4'
-                  : 'mx-auto w-full max-w-[720px] px-4 pb-36 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
+                  : 'mx-auto w-full max-w-[720px] px-4 pb-44 min-[1000px]:pb-12 xl:max-w-6xl xl:px-6'
               }
             >
               <React.Suspense fallback={<ShellSkeleton label="Loading chats…" rows={8} />}>

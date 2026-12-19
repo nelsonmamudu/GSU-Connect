@@ -1,8 +1,10 @@
 // The palette guardrail.
 //
-// Harmattan Gold (#ffb400) is a fill, never a text colour on white: the readable
-// version is gold-ink / accent-deep. Every accent ships as fill + soft tint +
-// ink on that tint. This resolves the real custom-property graph across
+// The accent family (fill + soft tint + ink) is user-chosen via Appearance →
+// Accent; the default resolves to the zip's green swatch (#0A7A4F). A fill is
+// never a text colour on white — the readable version is the ink role
+// (accent-deep). Gold stays a brand-fixed fill (never text) for deadlines,
+// streaks and the sun motif. This resolves the real custom-property graph across
 // src/styles/tokens.css (following var(--…) aliases in both light and dark) and
 // fails if any text token or tint pairing drops below WCAG AA.
 
@@ -98,9 +100,12 @@ function sources(dir: string, found: { path: string; text: string }[] = []) {
   return found;
 }
 
-test('gold is a fill and never carries text', () => {
+test('the accent fill is a fill and never carries text', () => {
   const fill = token('accent');
-  assert.ok(contrast(fill, '#ffffff') < 2, 'the gold fill is expected to be too light for text');
+  // Default Appearance accent = the zip's green swatch (displayPrefs can
+  // repoint `--accent` inline, but the shipped default is green in both themes).
+  assert.equal(fill, '#0a7a4f', 'the default accent fill is the green swatch');
+  assert.equal(token('accent', 'dark'), '#0a7a4f', 'the solid accent fill never turns neon in dark mode');
 
   const offenders = sources(join(root, 'src')).filter(({ text }) =>
     // `text-accent` / `text-gold` as a class on a light surface is a trap; use
@@ -111,26 +116,27 @@ test('gold is a fill and never carries text', () => {
   assert.deepEqual(
     offenders.map(({ path }) => path.replace(root, '')),
     [],
-    'text-accent/text-gold resolves to the gold fill; use text-gold-ink',
+    'text-accent/text-gold would paint body copy in a fill colour; use the ink roles',
   );
 });
 
-test('the hero gold clears AA on the deep-green hero', () => {
+test('the on-accent text clears AA on the deep-green hero', () => {
   const ratio = contrast(token('accent-on-brand'), token('brand-deep'));
   assert.equal(token('brand-deep'), '#0b3d2e');
   assert.ok(ratio >= 4.5, `accent-on-brand on the hero is ${ratio.toFixed(2)}`);
 });
 
-test('text on the gold fill stays dark in both themes', () => {
+test('text on the accent fill stays white in both themes', () => {
   const fill = token('accent');
   for (const theme of ['light', 'dark'] as const) {
+    assert.equal(token('on-accent', theme), '#ffffff');
     const ratio = contrast(token('on-accent', theme), fill);
     assert.ok(ratio >= 4.5, `${theme} on-accent on the fill is ${ratio.toFixed(2)}`);
   }
 
   assert.ok(
-    contrast(token('ink', 'dark'), fill) < 2,
-    'sanity: dark-theme ink really would fail on the gold fill, which is why on-accent exists',
+    contrast(token('ink'), fill) < 4.5,
+    'sanity: light-theme body ink would fail on the fill, which is why on-accent exists',
   );
 });
 
