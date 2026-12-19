@@ -205,6 +205,7 @@ const appSettings = [
   { key: 'allowed_email_domain', value: 'gsu.edu.ng' },
   { key: 'current_session_end_year', value: '2027' },
   { key: 'graduation_class_year', value: '2026' },
+  { key: 'policy_version', value: '2026-12-01' },
 ];
 
 const notifications = [
@@ -325,6 +326,7 @@ const rpcResults = {
   identifier_available: true,
   resolve_login: null,
   get_my_account_status: { status: 'active', is_alumni: false, is_exempt: false, verify_deadline: null },
+  active_app_session: true,
   check_own_entry: null,
   elevated_workspace_access: ['founder', 'admin'].includes(persona),
   founder_account: ['founder', 'admin'].includes(persona) ? 'u-me' : null,
@@ -565,15 +567,25 @@ const server = createServer(async (req, res) => {
   if (path === '/auth/v1/logout') return json(res, 204);
   if (path === '/auth/v1/recover') return json(res, 200, {});
   if (path === '/auth/v1/signup') {
+    const email = body?.email || 'ug25qat9101@gsuconnect.app';
     return json(res, 200, {
-      id: 'u-new',
-      email: body?.email,
-      aud: 'authenticated',
-      role: 'authenticated',
-      created_at: new Date().toISOString(),
-      app_metadata: { provider: 'email', providers: ['email'] },
-      user_metadata: {},
-      identities: [],
+      access_token: 'local-access-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: 'local-refresh-token',
+      user: {
+        id: 'u-me',
+        email,
+        aud: 'authenticated',
+        role: 'authenticated',
+        email_confirmed_at: new Date().toISOString(),
+        confirmed_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        app_metadata: { provider: 'email', providers: ['email'] },
+        user_metadata: body?.data || {},
+        identities: [],
+      },
     });
   }
   if (path.startsWith('/auth/v1/')) return json(res, 200, {});

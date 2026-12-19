@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GSU Connect — 5-Interface Side-by-Side Comparison</title>
+<style>
+  :root{--bg:#f4f6f4;--card:#fff;--ink:#0b120e;--muted:#58655e;--line:rgba(11,18,14,.1);--brand:#0a7a4f;--brandBg:rgba(10,122,79,.1);--warn:#b45309;--warnBg:rgba(245,158,11,.14);--miss:#64748b;--missBg:rgba(100,116,139,.1)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  header h1{margin:0;font-size:17px;font-weight:700}
+  header .sub{font-size:12px;color:var(--muted)}
+  .controls{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .controls input{height:34px;border-radius:999px;border:1px solid var(--line);padding:0 14px;font-size:13px;width:210px}
+  .pill{height:32px;border-radius:999px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .batchbar{background:#fff;border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:8px;overflow-x:auto}
+  .bnav{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .bnav.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .bnav span{opacity:.75;font-weight:500;margin-left:4px}
+  main{max-width:1760px;margin:0 auto;padding:20px}
+  .batch-head{display:flex;justify-content:space-between;align-items:flex-end;margin:8px 0 18px;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+  .eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
+  .batch-head h2{margin:4px 0 4px;font-size:24px}
+  .batch-head p{margin:0;color:var(--muted);font-size:14px}
+  .batch-count{font-size:13px;font-weight:600;color:var(--muted)}
+  .cmp-row{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:20px;box-shadow:0 4px 18px rgba(0,0,0,.04)}
+  .row-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .row-head h3{display:inline;margin:0;font-size:18px}
+  .row-num{display:inline-block;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;margin-right:8px;vertical-align:1px}
+  .row-diff-pill{font-size:12px;font-weight:600;background:var(--brandBg);color:var(--brand);padding:5px 12px;border-radius:999px;max-width:680px}
+  .row-desc{margin:0 0 14px;font-size:13.5px;color:var(--muted)}
+  .grid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  @media(max-width:1200px){.grid5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .col{border:1px solid var(--line);border-radius:14px;background:#fafbfa;display:flex;flex-direction:column;overflow:hidden}
+  .col.hide{display:none}
+  .col-top{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+  .ver-name{font-size:12.5px;font-weight:700}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+  .badge.cell-ok{background:var(--brandBg);color:var(--brand)}
+  .badge.cell-diff{background:var(--warnBg);color:var(--warn)}
+  .badge.cell-missing{background:var(--missBg);color:var(--miss)}
+  .shot-box{padding:8px;background:#e9ece9;display:flex;align-items:center;justify-content:center;min-height:320px}
+  .shot-box img{width:100%;height:auto;max-height:540px;object-fit:contain;border-radius:12px;cursor:zoom-in;box-shadow:0 4px 16px rgba(0,0,0,.12);background:#fff}
+  .na-box{padding:20px 12px;text-align:center;color:var(--muted)}
+  .na-icon{font-size:28px;font-weight:700;opacity:.45}
+  .na-title{font-size:13px;font-weight:700;margin-top:4px;color:var(--ink)}
+  .na-note{font-size:12px;margin-top:6px;line-height:1.4}
+  .cell-note{padding:8px 10px 10px;font-size:12px;line-height:1.38;color:var(--muted);border-top:1px solid var(--line);background:#fff;flex:1}
+  .cell-sub{font-weight:700;color:var(--ink);margin-bottom:2px}
+  .cell-note p{margin:0}
+  .lightbox{position:fixed;inset:0;z-index:100;background:rgba(10,15,12,.82);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .lightbox.open{display:flex}
+  .lightbox img{max-width:92vw;max-height:82vh;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+  .lightbox .cap{color:#fff;margin-top:12px;font-size:14px;max-width:760px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>GSU Connect — 5-Interface Side-by-Side Comparison</h1>
+    <div class="sub">18 scenarios · 18 with cross-build differences · Click any screenshot to zoom</div>
+  </div>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Filter screens or notes…">
+    <button class="pill on" data-col="origA">Original A</button><button class="pill on" data-col="origB">Original B</button><button class="pill on" data-col="refined">Refined</button><button class="pill on" data-col="final">Final</button><button class="pill on" data-col="current">GSU Connect</button>
+  </div>
+</header>
+<div class="batchbar"><button class="bnav on" data-batch="batch1">Entry, Authentication &amp; Account Verification Gates <span>18</span></button></div>
+<main>
+    <section class="batch-sec" id="sec-batch1" data-batch-sec="batch1">
+      <div class="batch-head">
+        <div>
+          <div class="eyebrow">Batch 1 of 5</div>
+          <h2>Entry, Authentication &amp; Account Verification Gates</h2>
+          <p>Side-by-side comparison of signed-out onboarding, legal sheets, sign-in states, password recovery, 3-step account creation, and pending/rejected/suspended gates.</p>
+        </div>
+        <div class="batch-count">18 scenarios compared</div>
+      </div>
+      
+          <article class="cmp-row" data-diff="1" data-q="welcome / landing screen first screen a signed-out student sees. compares branding, disclaimer placement, and entry buttons.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">01-welcome</span>
+                <h3>Welcome / Landing Screen</h3>
+              </div>
+              <div class="row-diff-pill">Visual hierarchy &amp; entry CTAs shift from card collage (Orig B / Refined) to floating glass notices + dual doors (Orig A / Final / Current).</div>
+            </div>
+            <p class="row-desc">First screen a signed-out student sees. Compares branding, disclaimer placement, and entry buttons.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Floating cards</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/01-welcome.jpg" alt="Original A — Welcome / Landing Screen" data-zoom="shots/batch1/origA/01-welcome.jpg" data-cap="Original A · Welcome / Landing Screen: Green campus badge + 3 floating glass preview cards. Primary CTA: Create account; secondary: Sign in.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">GSU Connect + 3 glass floats</div>
+                <p>Green campus badge + 3 floating glass preview cards. Primary CTA: Create account; secondary: Sign in.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Photo collage</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origB/01-welcome.jpg" alt="Original B — Welcome / Landing Screen" data-zoom="shots/batch1/origB/01-welcome.jpg" data-cap="Original B · Welcome / Landing Screen: 3 tilted photo cards + &quot;3,204 students online&quot; pill. CTAs: &quot;Continue with matric number&quot; &amp; &quot;I’m staff or an alumnus&quot; (no separate Sign up).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Photo cards + live count</div>
+                <p>3 tilted photo cards + &quot;3,204 students online&quot; pill. CTAs: &quot;Continue with matric number&quot; &amp; &quot;I’m staff or an alumnus&quot; (no separate Sign up).</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">Gradient cards</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/01-welcome.jpg" alt="Refined — Welcome / Landing Screen" data-zoom="shots/batch1/refined/01-welcome.jpg" data-cap="Refined · Welcome / Landing Screen: Colored gradient cards (no photos) + &quot;1,204 students online&quot;. Reintroduces &quot;Create an account&quot; button.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Gradient floats + 1,204 online</div>
+                <p>Colored gradient cards (no photos) + &quot;1,204 students online&quot;. Reintroduces &quot;Create an account&quot; button.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Avatars + icon</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/01-welcome.jpg" alt="Final — Welcome / Landing Screen" data-zoom="shots/batch1/final/01-welcome.jpg" data-cap="Final · Welcome / Landing Screen: Combines floating glass cards, app icon, overlapping classmate avatars, and clickable Terms/Privacy links.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Refined floats + classmate faces</div>
+                <p>Combines floating glass cards, app icon, overlapping classmate avatars, and clickable Terms/Privacy links.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Live app</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/01-welcome.jpg" alt="GSU Connect — Welcome / Landing Screen" data-zoom="shots/batch1/current/01-welcome.jpg" data-cap="GSU Connect · Welcome / Landing Screen: Production welcome screen with campus previews, Create account / Sign in, and in-app legal links.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">GSU Connect Welcome</div>
+                <p>Production welcome screen with campus previews, Create account / Sign in, and in-app legal links.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="welcome · dark theme dark theme rendering on the signed-out welcome screen.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">02-welcome-dark</span>
+                <h3>Welcome · Dark Theme</h3>
+              </div>
+              <div class="row-diff-pill">Original B has no pre-login dark toggle; Original A, Refined, Final, and Current App support dark welcome surfaces.</div>
+            </div>
+            <p class="row-desc">Dark theme rendering on the signed-out Welcome screen.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/02-welcome-dark.jpg" alt="Original A — Welcome · Dark Theme" data-zoom="shots/batch1/origA/02-welcome-dark.jpg" data-cap="Original A · Welcome · Dark Theme: Deep forest-black canvas with dark translucent glass cards.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Dark wash</div>
+                <p>Deep forest-black canvas with dark translucent glass cards.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No dark mode toggle on the Welcome screen (dark theme toggle only appears inside Profile after sign-in).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No dark mode toggle on the Welcome screen (dark theme toggle only appears inside Profile after sign-in).</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/02-welcome-dark.jpg" alt="Refined — Welcome · Dark Theme" data-zoom="shots/batch1/refined/02-welcome-dark.jpg" data-cap="Refined · Welcome · Dark Theme: Dark background with glowing gradient cards and glass pill.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Dark canvas</div>
+                <p>Dark background with glowing gradient cards and glass pill.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/02-welcome-dark.jpg" alt="Final — Welcome · Dark Theme" data-zoom="shots/batch1/final/02-welcome-dark.jpg" data-cap="Final · Welcome · Dark Theme: Dark #070A08 canvas with luminous dark-glass notification cards.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Dark Liquid Glass</div>
+                <p>Dark #070A08 canvas with luminous dark-glass notification cards.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/02-welcome-dark.jpg" alt="GSU Connect — Welcome · Dark Theme" data-zoom="shots/batch1/current/02-welcome-dark.jpg" data-cap="GSU Connect · Welcome · Dark Theme: Production dark theme applied via html.dark token set.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Dark Welcome</div>
+                <p>Production dark theme applied via html.dark token set.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="legal / privacy policy sheet tapping privacy policy / terms on the welcome screen before signing up.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">03-legal-privacy</span>
+                <h3>Legal / Privacy Policy Sheet</h3>
+              </div>
+              <div class="row-diff-pill">Original B &amp; Refined have non-interactive footer text; Original A, Final &amp; Current App open in-app sheets.</div>
+            </div>
+            <p class="row-desc">Tapping Privacy Policy / Terms on the Welcome screen before signing up.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Combined sheet</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/03-legal-privacy.jpg" alt="Original A — Legal / Privacy Policy Sheet" data-zoom="shots/batch1/origA/03-legal-privacy.jpg" data-cap="Original A · Legal / Privacy Policy Sheet: Opens a combined legal bottom sheet over Welcome.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Terms &amp; Privacy sheet</div>
+                <p>Opens a combined legal bottom sheet over Welcome.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Footer text (&quot;Who runs this · Privacy · Help&quot;) is static non-clickable text.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Footer text (&quot;Who runs this · Privacy · Help&quot;) is static non-clickable text.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Footer links (&quot;Who runs this · Privacy · Help&quot;) are styled bold spans with no click handler.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Footer links (&quot;Who runs this · Privacy · Help&quot;) are styled bold spans with no click handler.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Dedicated sheet</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/03-legal-privacy.jpg" alt="Final — Legal / Privacy Policy Sheet" data-zoom="shots/batch1/final/03-legal-privacy.jpg" data-cap="Final · Legal / Privacy Policy Sheet: Dedicated Privacy Policy sheet (separate from Terms) with clear retention &amp; moderation disclosures.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Privacy Policy sheet</div>
+                <p>Dedicated Privacy Policy sheet (separate from Terms) with clear retention &amp; moderation disclosures.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Dedicated sheet</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/03-legal-privacy.jpg" alt="GSU Connect — Legal / Privacy Policy Sheet" data-zoom="shots/batch1/current/03-legal-privacy.jpg" data-cap="GSU Connect · Legal / Privacy Policy Sheet: In-app Privacy Policy sheet accessible prior to registration.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Privacy Policy modal</div>
+                <p>In-app Privacy Policy sheet accessible prior to registration.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign in · default form initial empty state of the sign in screen.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">04-signin-empty</span>
+                <h3>Sign In · Default Form</h3>
+              </div>
+              <div class="row-diff-pill">Original A includes a Face ID button; Original B has a pre-typed format hint; Final adds a prototype shortcuts card.</div>
+            </div>
+            <p class="row-desc">Initial empty state of the Sign In screen.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">+ Face ID</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/04-signin-empty.jpg" alt="Original A — Sign In · Default Form" data-zoom="shots/batch1/origA/04-signin-empty.jpg" data-cap="Original A · Sign In · Default Form: Grouped inset ID + Password fields, Forgot password?, Sign in CTA, and &quot;Sign in with Face ID&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Sign in + Face ID</div>
+                <p>Grouped inset ID + Password fields, Forgot password?, Sign in CTA, and &quot;Sign in with Face ID&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Pre-filled hint</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origB/04-signin-empty.jpg" alt="Original B — Sign In · Default Form" data-zoom="shots/batch1/origB/04-signin-empty.jpg" data-cap="Original B · Sign In · Default Form: Only Matric number + Password; shows &quot;Looks right. Example: 22/CS/0412&quot; helper under input.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Welcome back</div>
+                <p>Only Matric number + Password; shows &quot;Looks right. Example: 22/CS/0412&quot; helper under input.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/04-signin-empty.jpg" alt="Refined — Sign In · Default Form" data-zoom="shots/batch1/refined/04-signin-empty.jpg" data-cap="Refined · Sign In · Default Form: Separate rounded cards for Matric/Staff ID and Password, Forgot password?, and tip note.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Welcome back</div>
+                <p>Separate rounded cards for Matric/Staff ID and Password, Forgot password?, and tip note.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/04-signin-empty.jpg" alt="Final — Sign In · Default Form" data-zoom="shots/batch1/final/04-signin-empty.jpg" data-cap="Final · Sign In · Default Form: iOS grouped inset fields (#si-id / #si-pw), right-aligned Forgot password?, plus prototype shortcuts box.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Sign in (grouped inset)</div>
+                <p>iOS grouped inset fields (#si-id / #si-pw), right-aligned Forgot password?, plus prototype shortcuts box.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/04-signin-empty.jpg" alt="GSU Connect — Sign In · Default Form" data-zoom="shots/batch1/current/04-signin-empty.jpg" data-cap="GSU Connect · Sign In · Default Form: Production sign-in form accepting matric number, staff ID, or verified email.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Live Sign in</div>
+                <p>Production sign-in form accepting matric number, staff ID, or verified email.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign in · filled + show password form filled with credentials and password visibility toggled on.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">05-signin-filled</span>
+                <h3>Sign In · Filled + Show Password</h3>
+              </div>
+              <div class="row-diff-pill">All 5 builds include an eye icon to toggle password visibility while typing.</div>
+            </div>
+            <p class="row-desc">Form filled with credentials and password visibility toggled ON.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/05-signin-filled.jpg" alt="Original A — Sign In · Filled + Show Password" data-zoom="shots/batch1/origA/05-signin-filled.jpg" data-cap="Original A · Sign In · Filled + Show Password: Eye-off icon active, plaintext password visible inside grouped row.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Password revealed</div>
+                <p>Eye-off icon active, plaintext password visible inside grouped row.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origB/05-signin-filled.jpg" alt="Original B — Sign In · Filled + Show Password" data-zoom="shots/batch1/origB/05-signin-filled.jpg" data-cap="Original B · Sign In · Filled + Show Password: Eye toggle reveals password in rounded surface field.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Password revealed</div>
+                <p>Eye toggle reveals password in rounded surface field.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/05-signin-filled.jpg" alt="Refined — Sign In · Filled + Show Password" data-zoom="shots/batch1/refined/05-signin-filled.jpg" data-cap="Refined · Sign In · Filled + Show Password: Password revealed; 8+ char password ready to submit.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Password revealed</div>
+                <p>Password revealed; 8+ char password ready to submit.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/05-signin-filled.jpg" alt="Final — Sign In · Filled + Show Password" data-zoom="shots/batch1/final/05-signin-filled.jpg" data-cap="Final · Sign In · Filled + Show Password: Floating field label stays visible above entered text with eye-off toggle.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Password revealed</div>
+                <p>Floating field label stays visible above entered text with eye-off toggle.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/05-signin-filled.jpg" alt="GSU Connect — Sign In · Filled + Show Password" data-zoom="shots/batch1/current/05-signin-filled.jpg" data-cap="GSU Connect · Sign In · Filled + Show Password: Password visible with production field styling.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Password revealed</div>
+                <p>Password visible with production field styling.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign in · field validation (empty id) behavior when submitting or blurring with an empty identifier field.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">06-signin-validation</span>
+                <h3>Sign In · Field Validation (Empty ID)</h3>
+              </div>
+              <div class="row-diff-pill">Original B skips validation completely; Original A, Refined, Final &amp; Current flag empty fields inline.</div>
+            </div>
+            <p class="row-desc">Behavior when submitting or blurring with an empty identifier field.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/06-signin-validation.jpg" alt="Original A — Sign In · Field Validation (Empty ID)" data-zoom="shots/batch1/origA/06-signin-validation.jpg" data-cap="Original A · Sign In · Field Validation (Empty ID): Highlights ID row in red and prints &quot;Enter your matric number, staff ID or email.&quot;">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Red field + helper</div>
+                <p>Highlights ID row in red and prints &quot;Enter your matric number, staff ID or email.&quot;</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No validation check — tapping Sign in with empty fields immediately enters the &quot;Checking you in…&quot; screen.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No validation check — tapping Sign in with empty fields immediately enters the &quot;Checking you in…&quot; screen.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/06-signin-validation.jpg" alt="Refined — Sign In · Field Validation (Empty ID)" data-zoom="shots/batch1/refined/06-signin-validation.jpg" data-cap="Refined · Sign In · Field Validation (Empty ID): Red inset ring and inline red helper under ID input on blur.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Blur validation</div>
+                <p>Red inset ring and inline red helper under ID input on blur.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/06-signin-validation.jpg" alt="Final — Sign In · Field Validation (Empty ID)" data-zoom="shots/batch1/final/06-signin-validation.jpg" data-cap="Final · Sign In · Field Validation (Empty ID): Shakes the grouped inset card, turns ID row red, and shows error message below.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Shake + red border</div>
+                <p>Shakes the grouped inset card, turns ID row red, and shows error message below.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/06-signin-validation.jpg" alt="GSU Connect — Sign In · Field Validation (Empty ID)" data-zoom="shots/batch1/current/06-signin-validation.jpg" data-cap="GSU Connect · Sign In · Field Validation (Empty ID): Displays inline validation error immediately when identifier is left empty.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Inline validation</div>
+                <p>Displays inline validation error immediately when identifier is left empty.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign in · submitting / busy state feedback while credentials are being verified.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">07-signin-busy</span>
+                <h3>Sign In · Submitting / Busy State</h3>
+              </div>
+              <div class="row-diff-pill">Original B navigates to a full-screen &quot;Checking you in…&quot; view; the other 4 keep the user on the form with a busy button.</div>
+            </div>
+            <p class="row-desc">Feedback while credentials are being verified.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/07-signin-busy.jpg" alt="Original A — Sign In · Submitting / Busy State" data-zoom="shots/batch1/origA/07-signin-busy.jpg" data-cap="Original A · Sign In · Submitting / Busy State: Button switches to muted busy style reading &quot;Signing in…&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Busy CTA</div>
+                <p>Button switches to muted busy style reading &quot;Signing in…&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-diff">Full-screen step</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origB/07-signin-busy.jpg" alt="Original B — Sign In · Submitting / Busy State" data-zoom="shots/batch1/origB/07-signin-busy.jpg" data-cap="Original B · Sign In · Submitting / Busy State: Replaces the form with a dedicated progress-bar screen (&quot;Confirming your student status…&quot;).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Checking you in…</div>
+                <p>Replaces the form with a dedicated progress-bar screen (&quot;Confirming your student status…&quot;).</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/07-signin-busy.jpg" alt="Refined — Sign In · Submitting / Busy State" data-zoom="shots/batch1/refined/07-signin-busy.jpg" data-cap="Refined · Sign In · Submitting / Busy State: Button enters busy state with &quot;Signing in…&quot; label.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Button spinner</div>
+                <p>Button enters busy state with &quot;Signing in…&quot; label.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/07-signin-busy.jpg" alt="Final — Sign In · Submitting / Busy State" data-zoom="shots/batch1/final/07-signin-busy.jpg" data-cap="Final · Sign In · Submitting / Busy State: Button embeds an animated SVG spinner beside &quot;Signing in&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Spinner + disabled CTA</div>
+                <p>Button embeds an animated SVG spinner beside &quot;Signing in&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/07-signin-busy.jpg" alt="GSU Connect — Sign In · Submitting / Busy State" data-zoom="shots/batch1/current/07-signin-busy.jpg" data-cap="GSU Connect · Sign In · Submitting / Busy State: Submit button disables and shows loading indicator until auth endpoint responds.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Production busy CTA</div>
+                <p>Submit button disables and shows loading indicator until auth endpoint responds.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="sign in · wrong credentials error error feedback when password/id is rejected.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">08-signin-error</span>
+                <h3>Sign In · Wrong Credentials Error</h3>
+              </div>
+              <div class="row-diff-pill">Original B never errors; Final &amp; Current render a banner card while Original A &amp; Refined use inline red text.</div>
+            </div>
+            <p class="row-desc">Error feedback when password/ID is rejected.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/08-signin-error.jpg" alt="Original A — Sign In · Wrong Credentials Error" data-zoom="shots/batch1/origA/08-signin-error.jpg" data-cap="Original A · Sign In · Wrong Credentials Error: Group shakes and shows red error text below fields.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Shake + inline error</div>
+                <p>Group shakes and shows red error text below fields.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No wrong-credentials error state; any submission transitions into Pulse after 1.4s.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No wrong-credentials error state; any submission transitions into Pulse after 1.4s.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/08-signin-error.jpg" alt="Refined — Sign In · Wrong Credentials Error" data-zoom="shots/batch1/refined/08-signin-error.jpg" data-cap="Refined · Sign In · Wrong Credentials Error: Tinted red box with alert icon above Sign in button.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Soft red alert pill</div>
+                <p>Tinted red box with alert icon above Sign in button.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Error banner</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/08-signin-error.jpg" alt="Final — Sign In · Wrong Credentials Error" data-zoom="shots/batch1/final/08-signin-error.jpg" data-cap="Final · Sign In · Wrong Credentials Error: Highlights both fields red, shakes card, and adds generic anti-enumeration error banner.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Red banner + both fields</div>
+                <p>Highlights both fields red, shakes card, and adds generic anti-enumeration error banner.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/08-signin-error.jpg" alt="GSU Connect — Sign In · Wrong Credentials Error" data-zoom="shots/batch1/current/08-signin-error.jpg" data-cap="GSU Connect · Sign In · Wrong Credentials Error: Vague error preventing account enumeration (&quot;wrong password, unknown ID, or unverified email&quot;).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Generic auth error</div>
+                <p>Vague error preventing account enumeration (&quot;wrong password, unknown ID, or unverified email&quot;).</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="forgot password starting password recovery from sign in.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">09-forgot</span>
+                <h3>Forgot Password</h3>
+              </div>
+              <div class="row-diff-pill">Original B’s &quot;Forgot password?&quot; button has no click handler; all other 4 have dedicated reset screens.</div>
+            </div>
+            <p class="row-desc">Starting password recovery from Sign in.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/09-forgot.jpg" alt="Original A — Forgot Password" data-zoom="shots/batch1/origA/09-forgot.jpg" data-cap="Original A · Forgot Password: Single ID input + &quot;Send reset link&quot; CTA; mentions 1-hour expiry.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Reset password</div>
+                <p>Single ID input + &quot;Send reset link&quot; CTA; mentions 1-hour expiry.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">&quot;Forgot password?&quot; button renders on Sign in but has no onClick handler.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>&quot;Forgot password?&quot; button renders on Sign in but has no onClick handler.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/09-forgot.jpg" alt="Refined — Forgot Password" data-zoom="shots/batch1/refined/09-forgot.jpg" data-cap="Refined · Forgot Password: Reuses Sign in screen layout with password field hidden.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Reset password</div>
+                <p>Reuses Sign in screen layout with password field hidden.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/09-forgot.jpg" alt="Final — Forgot Password" data-zoom="shots/batch1/final/09-forgot.jpg" data-cap="Final · Forgot Password: Grouped inset ID input + &quot;Send reset link&quot;; specifies recovery email.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Forgot password</div>
+                <p>Grouped inset ID input + &quot;Send reset link&quot;; specifies recovery email.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/09-forgot.jpg" alt="GSU Connect — Forgot Password" data-zoom="shots/batch1/current/09-forgot.jpg" data-cap="GSU Connect · Forgot Password: Production password-reset request screen (#forgotIdentifier).">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Forgot password</div>
+                <p>Production password-reset request screen (#forgotIdentifier).</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="forgot password · reset link sent post-submission confirmation screen for password reset.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">10-forgot-sent</span>
+                <h3>Forgot Password · Reset Link Sent</h3>
+              </div>
+              <div class="row-diff-pill">Original A &amp; Final show a dedicated confirmation card/icon; Refined swaps text in place; Current shows live confirmation.</div>
+            </div>
+            <p class="row-desc">Post-submission confirmation screen for password reset.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/10-forgot-sent.jpg" alt="Original A — Forgot Password · Reset Link Sent" data-zoom="shots/batch1/origA/10-forgot-sent.jpg" data-cap="Original A · Forgot Password · Reset Link Sent: Large mail icon empty-state view + &quot;Back to sign in&quot; button.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Check your inbox</div>
+                <p>Large mail icon empty-state view + &quot;Back to sign in&quot; button.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No password reset flow implemented.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No password reset flow implemented.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/10-forgot-sent.jpg" alt="Refined — Forgot Password · Reset Link Sent" data-zoom="shots/batch1/refined/10-forgot-sent.jpg" data-cap="Refined · Forgot Password · Reset Link Sent: Minimal confirmation message + &quot;Back to sign in&quot; secondary button.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Check your inbox</div>
+                <p>Minimal confirmation message + &quot;Back to sign in&quot; secondary button.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">Masked email</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/10-forgot-sent.jpg" alt="Final — Forgot Password · Reset Link Sent" data-zoom="shots/batch1/final/10-forgot-sent.jpg" data-cap="Final · Forgot Password · Reset Link Sent: Shows masked recovery address (a•••@gmail.com), 30-min expiry, &quot;Open Mail&quot;, and &quot;Back to sign in&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Check your inbox card</div>
+                <p>Shows masked recovery address (a•••@gmail.com), 30-min expiry, &quot;Open Mail&quot;, and &quot;Back to sign in&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/10-forgot-sent.jpg" alt="GSU Connect — Forgot Password · Reset Link Sent" data-zoom="shots/batch1/current/10-forgot-sent.jpg" data-cap="GSU Connect · Forgot Password · Reset Link Sent: Live confirmation state after submitting forgot-password request.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Reset confirmation</div>
+                <p>Live confirmation state after submitting forgot-password request.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create account · step 1 (student) first step of the 3-step registration wizard for students.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">11-signup-step1-student</span>
+                <h3>Create Account · Step 1 (Student)</h3>
+              </div>
+              <div class="row-diff-pill">Major structural shift: Original A starts with Proof; Refined skips Student/Staff split; Final &amp; Current start with Details + Student/Staff.</div>
+            </div>
+            <p class="row-desc">First step of the 3-step registration wizard for students.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Proof first</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/11-signup-step1-student.jpg" alt="Original A — Create Account · Step 1 (Student)" data-zoom="shots/batch1/origA/11-signup-step1-student.jpg" data-cap="Original A · Create Account · Step 1 (Student): Starts with Student/Staff segment + ID card / Admission letter / Vouch + file dropzone.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 1: Verification proof</div>
+                <p>Starts with Student/Staff segment + ID card / Admission letter / Vouch + file dropzone.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Create account flow in Original B (Welcome routes directly to Sign in).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Create account flow in Original B (Welcome routes directly to Sign in).</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">No role split</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/11-signup-step1-student.jpg" alt="Refined — Create Account · Step 1 (Student)" data-zoom="shots/batch1/refined/11-signup-step1-student.jpg" data-cap="Refined · Create Account · Step 1 (Student): Simple 3-row picker (ID card, Admission letter, Colleague vouch); tapping a row advances.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 1: How will we verify you?</div>
+                <p>Simple 3-row picker (ID card, Admission letter, Colleague vouch); tapping a row advances.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Details first</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/11-signup-step1-student.jpg" alt="Final — Create Account · Step 1 (Student)" data-zoom="shots/batch1/final/11-signup-step1-student.jpg" data-cap="Final · Create Account · Step 1 (Student): Student/Staff segment, Full name, Matric, searchable Department sheet trigger, and Level chips.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 1: Your details</div>
+                <p>Student/Staff segment, Full name, Matric, searchable Department sheet trigger, and Level chips.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Details + Role</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/11-signup-step1-student.jpg" alt="GSU Connect — Create Account · Step 1 (Student)" data-zoom="shots/batch1/current/11-signup-step1-student.jpg" data-cap="GSU Connect · Create Account · Step 1 (Student): Role path (Student vs Staff) followed by full name, matric number, department picker, and level.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 1: Student details</div>
+                <p>Role path (Student vs Staff) followed by full name, matric number, department picker, and level.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create account · step 1 (staff) staff / lecturer path during registration step 1.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">12-signup-step1-staff</span>
+                <h3>Create Account · Step 1 (Staff)</h3>
+              </div>
+              <div class="row-diff-pill">Original A, Final, and Current App differentiate Staff onboarding; Refined has no Staff option in Sign up.</div>
+            </div>
+            <p class="row-desc">Staff / Lecturer path during registration step 1.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/12-signup-step1-staff.jpg" alt="Original A — Create Account · Step 1 (Staff)" data-zoom="shots/batch1/origA/12-signup-step1-staff.jpg" data-cap="Original A · Create Account · Step 1 (Staff): Switches proof options to &quot;GSU staff email (@gsu.edu.ng)&quot; or &quot;Colleague vouch&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Staff verification</div>
+                <p>Switches proof options to &quot;GSU staff email (@gsu.edu.ng)&quot; or &quot;Colleague vouch&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">&quot;I’m staff or an alumnus&quot; on Welcome opens the same matric Sign in form.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>&quot;I’m staff or an alumnus&quot; on Welcome opens the same matric Sign in form.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Sign up Step 1 has no Student vs. Staff role selector.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Sign up Step 1 has no Student vs. Staff role selector.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/12-signup-step1-staff.jpg" alt="Final — Create Account · Step 1 (Staff)" data-zoom="shots/batch1/final/12-signup-step1-staff.jpg" data-cap="Final · Create Account · Step 1 (Staff): Toggles Step 1 role segment to Staff.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Staff details</div>
+                <p>Toggles Step 1 role segment to Staff.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/12-signup-step1-staff.jpg" alt="GSU Connect — Create Account · Step 1 (Staff)" data-zoom="shots/batch1/current/12-signup-step1-staff.jpg" data-cap="GSU Connect · Create Account · Step 1 (Staff): Student / Staff segmented pill switches Step 1 to Staff ID and Department or office.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Staff path (Step 1)</div>
+                <p>Student / Staff segmented pill switches Step 1 to Staff ID and Department or office.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create account · step 2 second step of registration across the builds.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">13-signup-step2</span>
+                <h3>Create Account · Step 2</h3>
+              </div>
+              <div class="row-diff-pill">Original A &amp; Refined put personal details in Step 2; Final &amp; Current put recovery email, password strength, and consent checkboxes in Step 2.</div>
+            </div>
+            <p class="row-desc">Second step of registration across the builds.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Details in step 2</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/13-signup-step2.jpg" alt="Original A — Create Account · Step 2" data-zoom="shots/batch1/origA/13-signup-step2.jpg" data-cap="Original A · Create Account · Step 2: Full name, Matric no., Department &lt;select&gt;, and Level segmented control.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 2: Your details</div>
+                <p>Full name, Matric no., Department &lt;select&gt;, and Level segmented control.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Create account wizard.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Create account wizard.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">Details in step 2</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/13-signup-step2.jpg" alt="Refined — Create Account · Step 2" data-zoom="shots/batch1/refined/13-signup-step2.jpg" data-cap="Refined · Create Account · Step 2: Pre-filled sample inputs for Name, Matric, Department, and Level.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 2: Your details</div>
+                <p>Pre-filled sample inputs for Name, Matric, Department, and Level.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Security in step 2</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/13-signup-step2.jpg" alt="Final — Create Account · Step 2" data-zoom="shots/batch1/final/13-signup-step2.jpg" data-cap="Final · Create Account · Step 2: Recovery email, password with 4-bar strength meter, and 2 required consent checkboxes.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 2: Secure your account</div>
+                <p>Recovery email, password with 4-bar strength meter, and 2 required consent checkboxes.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Security in step 2</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/13-signup-step2.jpg" alt="GSU Connect — Create Account · Step 2" data-zoom="shots/batch1/current/13-signup-step2.jpg" data-cap="GSU Connect · Create Account · Step 2: Recovery email, password with 4-bar strength meter, and 2 required 18+ / Terms consent checkboxes.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 2: Secure your account</div>
+                <p>Recovery email, password with 4-bar strength meter, and 2 required 18+ / Terms consent checkboxes.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create account · step 3 final step of registration before submission.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">14-signup-step3</span>
+                <h3>Create Account · Step 3</h3>
+              </div>
+              <div class="row-diff-pill">Original A ends with security; Refined ends with summary review; Final &amp; Current end with skippable proof.</div>
+            </div>
+            <p class="row-desc">Final step of registration before submission.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">Security step</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/14-signup-step3.jpg" alt="Original A — Create Account · Step 3" data-zoom="shots/batch1/origA/14-signup-step3.jpg" data-cap="Original A · Create Account · Step 3: Recovery email, password + 4-bar strength meter, and single Terms toggle.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 3: Secure it</div>
+                <p>Recovery email, password + 4-bar strength meter, and single Terms toggle.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No Create account wizard.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No Create account wizard.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-diff">Summary table</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/14-signup-step3.jpg" alt="Refined — Create Account · Step 3" data-zoom="shots/batch1/refined/14-signup-step3.jpg" data-cap="Refined · Create Account · Step 3: Read-only grouped summary of Name, Matric, Dept, Level, and Proof.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 3: Review and submit</div>
+                <p>Read-only grouped summary of Name, Matric, Dept, Level, and Proof.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Skippable proof</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/14-signup-step3.jpg" alt="Final — Create Account · Step 3" data-zoom="shots/batch1/final/14-signup-step3.jpg" data-cap="Final · Create Account · Step 3: Optional ID card / Admission letter / Colleague vouch with explicit &quot;Skip for now&quot; button.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 3: Add proof</div>
+                <p>Optional ID card / Admission letter / Colleague vouch with explicit &quot;Skip for now&quot; button.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Skippable proof</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/14-signup-step3.jpg" alt="GSU Connect — Create Account · Step 3" data-zoom="shots/batch1/current/14-signup-step3.jpg" data-cap="GSU Connect · Create Account · Step 3: Optional ID card / Admission letter / Colleague vouch with &quot;Submit without proof&quot; and &quot;Skip for now&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Step 3: Add proof</div>
+                <p>Optional ID card / Admission letter / Colleague vouch with &quot;Submit without proof&quot; and &quot;Skip for now&quot;.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="create account · post-submit transition screen shown immediately after submitting step 3 of registration.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">15-signup-complete</span>
+                <h3>Create Account · Post-Submit Transition</h3>
+              </div>
+              <div class="row-diff-pill">All 4 builds with sign-up transition straight from Step 3 submission into the Pending Review gate (no separate intermediate confirmation card).</div>
+            </div>
+            <p class="row-desc">Screen shown immediately after submitting Step 3 of registration.</p>
+            <div class="grid5">
+            <div class="col cell-missing" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Transitions directly from Step 3 into the Pending Review gate (see row 16).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Transitions directly from Step 3 into the Pending Review gate (see row 16).</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">No sign-up flow.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>No sign-up flow.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Submits straight to the Pending gate with a brief toast (&quot;Account created · sent for review&quot;).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Submits straight to the Pending gate with a brief toast (&quot;Account created · sent for review&quot;).</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Submits straight to the Pending gate with a confirmation toast (see row 16).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Submits straight to the Pending gate with a confirmation toast (see row 16).</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Auto-signs in</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/15-signup-complete.jpg" alt="GSU Connect — Create Account · Post-Submit Transition" data-zoom="shots/batch1/current/15-signup-complete.jpg" data-cap="GSU Connect · Create Account · Post-Submit Transition: Auto-signs in after Step 3 and opens &quot;Your account is in review&quot; with Account created checked.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Post-submit → In review</div>
+                <p>Auto-signs in after Step 3 and opens &quot;Your account is in review&quot; with Account created checked.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="verification gate · pending review what an unapproved student sees after signing up or signing in.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">16-gate-pending</span>
+                <h3>Verification Gate · Pending Review</h3>
+              </div>
+              <div class="row-diff-pill">All except Original B provide a Pending gate with a step timeline; Final adds &quot;Ask a classmate to vouch&quot;.</div>
+            </div>
+            <p class="row-desc">What an unapproved student sees after signing up or signing in.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/16-gate-pending.jpg" alt="Original A — Verification Gate · Pending Review" data-zoom="shots/batch1/origA/16-gate-pending.jpg" data-cap="Original A · Verification Gate · Pending Review: Gold card + 3-step timeline + Check status / Correct my details / Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Under review</div>
+                <p>Gold card + 3-step timeline + Check status / Correct my details / Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Not built as an interactive screen in Original B (appears only in Blueprint notes).</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Not built as an interactive screen in Original B (appears only in Blueprint notes).</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/16-gate-pending.jpg" alt="Refined — Verification Gate · Pending Review" data-zoom="shots/batch1/refined/16-gate-pending.jpg" data-cap="Refined · Verification Gate · Pending Review: Floating hourglass icon + 4-step checklist + Correct my details / Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Checking your details</div>
+                <p>Floating hourglass icon + 4-step checklist + Correct my details / Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-diff" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-diff">+ Vouch CTA</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/16-gate-pending.jpg" alt="Final — Verification Gate · Pending Review" data-zoom="shots/batch1/final/16-gate-pending.jpg" data-cap="Final · Verification Gate · Pending Review: 4-step timeline, account summary rows, Edit details, &quot;Ask a classmate to vouch&quot;, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">In review + Vouch option</div>
+                <p>4-step timeline, account summary rows, Edit details, &quot;Ask a classmate to vouch&quot;, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/16-gate-pending.jpg" alt="GSU Connect — Verification Gate · Pending Review" data-zoom="shots/batch1/current/16-gate-pending.jpg" data-cap="GSU Connect · Verification Gate · Pending Review: Live pending gate with status timeline, correction sheet, and sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Pending verification</div>
+                <p>Live pending gate with status timeline, correction sheet, and sign out.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="verification gate · registration rejected screen shown when a reviewer rejects a registration.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">17-gate-rejected</span>
+                <h3>Verification Gate · Registration Rejected</h3>
+              </div>
+              <div class="row-diff-pill">Original A includes an inline file replacement dropzone; Refined, Final &amp; Current show reviewer reason + resubmit flow.</div>
+            </div>
+            <p class="row-desc">Screen shown when a reviewer rejects a registration.</p>
+            <div class="grid5">
+            <div class="col cell-diff" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-diff">+ Inline upload</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/17-gate-rejected.jpg" alt="Original A — Verification Gate · Registration Rejected" data-zoom="shots/batch1/origA/17-gate-rejected.jpg" data-cap="Original A · Verification Gate · Registration Rejected: Red reason card, inline file upload dropzone, Resubmit, Correct details, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Not approved + dropzone</div>
+                <p>Red reason card, inline file upload dropzone, Resubmit, Correct details, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Not built as an interactive screen in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Not built as an interactive screen in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/17-gate-rejected.jpg" alt="Refined — Verification Gate · Registration Rejected" data-zoom="shots/batch1/refined/17-gate-rejected.jpg" data-cap="Refined · Verification Gate · Registration Rejected: Red alert icon, reviewer note in body copy, &quot;Fix and resubmit&quot;, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Registration not approved</div>
+                <p>Red alert icon, reviewer note in body copy, &quot;Fix and resubmit&quot;, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/17-gate-rejected.jpg" alt="Final — Verification Gate · Registration Rejected" data-zoom="shots/batch1/final/17-gate-rejected.jpg" data-cap="Final · Verification Gate · Registration Rejected: Dedicated reviewer reason card, account summary, &quot;Correct details and resubmit&quot;, and &quot;Appeal&quot;.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Not approved + Appeal</div>
+                <p>Dedicated reviewer reason card, account summary, &quot;Correct details and resubmit&quot;, and &quot;Appeal&quot;.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/17-gate-rejected.jpg" alt="GSU Connect — Verification Gate · Registration Rejected" data-zoom="shots/batch1/current/17-gate-rejected.jpg" data-cap="GSU Connect · Verification Gate · Registration Rejected: Live rejected gate displaying reviewer note and resubmission path.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Registration rejected</div>
+                <p>Live rejected gate displaying reviewer note and resubmission path.</p>
+              </div>
+            </div></div>
+          </article>
+          <article class="cmp-row" data-diff="1" data-q="verification gate · account suspended screen shown when an account is suspended.">
+            <div class="row-head">
+              <div>
+                <span class="row-num">18-gate-suspended</span>
+                <h3>Verification Gate · Account Suspended</h3>
+              </div>
+              <div class="row-diff-pill">Original A &amp; Final display the suspension reason &amp; duration/appeal; Refined &amp; Current focus on reason + support contact.</div>
+            </div>
+            <p class="row-desc">Screen shown when an account is suspended.</p>
+            <div class="grid5">
+            <div class="col cell-ok" data-ver="origA">
+              <div class="col-top">
+                <span class="ver-name">Original A</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/origA/18-gate-suspended.jpg" alt="Original A — Verification Gate · Account Suspended" data-zoom="shots/batch1/origA/18-gate-suspended.jpg" data-cap="Original A · Verification Gate · Account Suspended: Grey lock hero, Reason card with end date, &quot;Appeal this decision&quot;, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Account suspended</div>
+                <p>Grey lock hero, Reason card with end date, &quot;Appeal this decision&quot;, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-missing" data-ver="origB">
+              <div class="col-top">
+                <span class="ver-name">Original B</span>
+                <span class="badge cell-missing">Not in this build</span>
+              </div>
+              <div class="shot-box">
+                <div class="na-box"><div class="na-icon">—</div><div class="na-title">Not implemented</div><div class="na-note">Not built as an interactive screen in Original B.</div></div>
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub"></div>
+                <p>Not built as an interactive screen in Original B.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="refined">
+              <div class="col-top">
+                <span class="ver-name">Refined</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/refined/18-gate-suspended.jpg" alt="Refined — Verification Gate · Account Suspended" data-zoom="shots/batch1/refined/18-gate-suspended.jpg" data-cap="Refined · Verification Gate · Account Suspended: Red ban icon, calm explanation, &quot;Email support&quot;, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Account suspended</div>
+                <p>Red ban icon, calm explanation, &quot;Email support&quot;, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="final">
+              <div class="col-top">
+                <span class="ver-name">Final</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/final/18-gate-suspended.jpg" alt="Final — Verification Gate · Account Suspended" data-zoom="shots/batch1/final/18-gate-suspended.jpg" data-cap="Final · Verification Gate · Account Suspended: Grey lock hero, Reason card, account details, &quot;Contact support&quot;, and Sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Account suspended</div>
+                <p>Grey lock hero, Reason card, account details, &quot;Contact support&quot;, and Sign out.</p>
+              </div>
+            </div>
+            <div class="col cell-ok" data-ver="current">
+              <div class="col-top">
+                <span class="ver-name">GSU Connect</span>
+                <span class="badge cell-ok">Present</span>
+              </div>
+              <div class="shot-box">
+                <img loading="lazy" src="shots/batch1/current/18-gate-suspended.jpg" alt="GSU Connect — Verification Gate · Account Suspended" data-zoom="shots/batch1/current/18-gate-suspended.jpg" data-cap="GSU Connect · Verification Gate · Account Suspended: Live suspended gate reading lifecycle RPC with support contact and sign out.">
+              </div>
+              <div class="cell-note">
+                <div class="cell-sub">Account suspended</div>
+                <p>Live suspended gate reading lifecycle RPC with support contact and sign out.</p>
+              </div>
+            </div></div>
+          </article>
+    </section></main>
+<div class="lightbox" id="lb"><img id="lb-img" alt=""><div class="cap" id="lb-cap"></div></div>
+<script>
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();document.querySelectorAll('.cmp-row').forEach(r=>{r.style.display=!s||r.dataset.q.includes(s)?'':'none'})});
+document.querySelectorAll('[data-col]').forEach(b=>b.addEventListener('click',()=>{b.classList.toggle('on');const on=b.classList.contains('on');document.querySelectorAll('.col[data-ver="'+b.dataset.col+'"]').forEach(c=>c.classList.toggle('hide',!on))}));
+document.querySelectorAll('.bnav').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.bnav').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.getElementById('sec-'+b.dataset.batch)?.scrollIntoView({behavior:'smooth'})}));
+const lb=document.getElementById('lb'),lbi=document.getElementById('lb-img'),lbc=document.getElementById('lb-cap');
+document.addEventListener('click',e=>{const img=e.target.closest('img[data-zoom]');if(img){lbi.src=img.dataset.zoom;lbc.textContent=img.dataset.cap;lb.classList.add('open')}else if(e.target.closest('#lb'))lb.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open')});
+</script>
+</body>
+</html>
