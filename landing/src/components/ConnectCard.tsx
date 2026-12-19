@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
+import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { BadgeCheck, RotateCw, Share2, ShieldCheck, Sparkles } from 'lucide-react';
 import { useMediaQuery } from '../lib/hooks';
 import { AppIcon, Eyebrow, HandNote, Reveal, btnGold, btnGhostDark } from './ui';
@@ -61,6 +61,24 @@ export function ConnectCardSection() {
     mx.set(0);
     my.set(0);
   };
+
+  // Swap the visible face when the card is edge-on, halfway through the turn,
+  // so one solid face always faces the viewer and a backface never shows through.
+  const flipY = useMotionValue(0);
+  useEffect(() => {
+    if (reduce) {
+      flipY.set(flipped ? 180 : 0);
+      return;
+    }
+    const controls = animate(flipY, flipped ? 180 : 0, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
+    return () => controls.stop();
+  }, [flipped, reduce, flipY]);
+  const isBackShowing = (angle: number) => {
+    const turned = ((angle % 360) + 360) % 360;
+    return turned > 90 && turned < 270;
+  };
+  const frontVisibility = useTransform(flipY, (angle) => (isBackShowing(angle) ? 'hidden' : 'visible'));
+  const backVisibility = useTransform(flipY, (angle) => (isBackShowing(angle) ? 'visible' : 'hidden'));
 
   const face = 'absolute inset-0 overflow-hidden rounded-[26px] backface-hidden';
 
@@ -148,14 +166,12 @@ export function ConnectCardSection() {
 
               <motion.div
                 className="preserve-3d absolute inset-0"
-                animate={{ rotateY: flipped ? 180 : 0 }}
-                transition={reduce ? { duration: 0 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                style={{ transformStyle: 'preserve-3d' }}
+                style={{ rotateY: flipY, transformStyle: 'preserve-3d' }}
               >
                 {/* FRONT */}
-                <div
+                <motion.div
                   className={`${face} bg-gradient-to-br from-[#0e5a3d] via-brand to-[#0b3d2e] p-6 shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/25 sm:p-7`}
-                  style={{ visibility: flipped ? 'hidden' : 'visible' }}
+                  style={{ visibility: frontVisibility }}
                 >
                   <div className="absolute -right-10 -top-10 h-44 w-44 rounded-full border-[18px] border-gold/90" />
                   <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-white/20" />
@@ -189,12 +205,12 @@ export function ConnectCardSection() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* BACK */}
-                <div
+                <motion.div
                   className={`${face} bg-white p-5 text-ink shadow-[0_40px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-black/10 sm:p-6`}
-                  style={{ transform: 'rotateY(180deg)', visibility: flipped ? 'visible' : 'hidden' }}
+                  style={{ transform: 'rotateY(180deg)', visibility: backVisibility }}
                 >
                   <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-brand via-brand-2 to-gold" />
                   <div className="flex h-full min-w-0 items-center gap-3 sm:gap-5">
@@ -211,7 +227,7 @@ export function ConnectCardSection() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               </motion.div>
             </motion.div>
           </div>
