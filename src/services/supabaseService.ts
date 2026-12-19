@@ -1594,6 +1594,7 @@ export async function toggleBlockUser(
 }
 
 const profileCache = new Map<string, AppUser>();
+let profileCacheGeneration = 0;
 
 function cacheUsers(users: AppUser[]): void {
   for (const u of users) {
@@ -1711,6 +1712,16 @@ function removeCachedOwnProfile(uid: string): void {
   }
 }
 
+/** Clear reviewer data when the server cannot confirm the current session. */
+export async function clearReviewerSessionCache(uid: string): Promise<void> {
+  // Clear the whole in-memory map: it also contains applicants loaded by reviewers.
+  profileCacheGeneration += 1;
+  profileCache.clear();
+  removeCachedOwnProfile(uid);
+  const { clearOfflineLibrary, isOfflineLibrarySupported } = await import('../lib/offlineLibrary');
+  if (isOfflineLibrarySupported()) await clearOfflineLibrary(uid);
+}
+
 export interface OwnProfileLoad {
   /** The profile we can show: the server row, or the last good copy on disk. */
   profile: AppUser | null;
@@ -1724,6 +1735,7 @@ export interface OwnProfileLoad {
  */
 export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
   if (!uid) return { profile: null, error: null };
+  const generation = profileCacheGeneration;
   try {
     const [{ data: profileRow, error }, { data: memberRows }] = await withTimeout(
       Promise.all([
@@ -1735,6 +1747,7 @@ export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
           .eq('is_pinned', true),
       ]),
     );
+    if (generation !== profileCacheGeneration) return { profile: null, error: 'Session changed.' };
     if (error) {
       return {
         profile: readCachedOwnProfile(uid),
@@ -1753,6 +1766,7 @@ export async function loadOwnProfile(uid: string): Promise<OwnProfileLoad> {
     writeCachedOwnProfile(mapped);
     return { profile: mapped, error: null };
   } catch (err) {
+    if (generation !== profileCacheGeneration) return { profile: null, error: 'Session changed.' };
     return {
       profile: readCachedOwnProfile(uid),
       error: err instanceof Error ? err.message : 'Your profile could not be loaded.',
@@ -2198,6 +2212,10 @@ export async function updateOwnStudyProfile(
 export async function getMyAccountStatus(): Promise<MyAccountStatus> {
   // The lifecycle gate must never hang: a timeout rejects like a server error,
   // and the caller shows its retry screen instead of guessing a status.
+  const session = await withTimeout(supabase.rpc('active_app_session'));
+  if (session.error || session.data !== true) {
+    throw new Error('Your session could not be confirmed. Please retry.');
+  }
   const { data, error } = await withTimeout(supabase.rpc('get_my_account_status'));
   if (error) {
     throw new Error(error.message);

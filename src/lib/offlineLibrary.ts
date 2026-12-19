@@ -89,6 +89,8 @@ export function isOfflineLibrarySupported(): boolean {
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+// Cancel downloads that began before a session invalidation.
+const ownerGeneration = new Map<string, number>();
 
 function openDb(): Promise<IDBDatabase> {
   if (!isOfflineLibrarySupported()) {
@@ -216,8 +218,10 @@ async function readOwnerRecords(ownerId: string): Promise<OfflineResourceRecord[
 }
 
 async function refreshSlice(ownerId: string): Promise<void> {
+  const generation = ownerGeneration.get(ownerId) ?? 0;
   try {
     const records = await readOwnerRecords(ownerId);
+    if (generation !== (ownerGeneration.get(ownerId) ?? 0)) return;
     const slice = getSlice(ownerId);
     slice.snapshot = metasToSnapshot(records.map(toMeta));
   } catch {
@@ -246,6 +250,10 @@ export async function saveResourceOffline(
   providedBlob?: Blob,
 ): Promise<OfflineResourceMeta> {
   if (!ownerId) throw new Error('Sign in to save files offline.');
+  const generation = ownerGeneration.get(ownerId) ?? 0;
+  const ensureCurrent = () => {
+    if (generation !== (ownerGeneration.get(ownerId) ?? 0)) throw new Error('The session changed before the file could be saved.');
+  };
   const blob = providedBlob ?? (await fetchResourceBlob(item.fileData));
   if (blob.size > OFFLINE_LIBRARY_MAX_BYTES) {
     throw new Error(
@@ -253,6 +261,7 @@ export async function saveResourceOffline(
     );
   }
   await ensureLoadedPromise(ownerId);
+  ensureCurrent();
   const slice = getSlice(ownerId);
   const existing = Object.values(slice.snapshot.entries);
   const evictIds = selectOfflineEvictions(existing, item.id, blob.size);
@@ -279,6 +288,7 @@ export async function saveResourceOffline(
   };
 
   const db = await openDb();
+  ensureCurrent();
   try {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     const store = tx.objectStore(STORE_NAME);
@@ -342,18 +352,23 @@ export async function removeOfflineResource(ownerId: string, id: string): Promis
 
 export async function clearOfflineLibrary(ownerId: string): Promise<void> {
   if (!ownerId) return;
+  ownerGeneration.set(ownerId, (ownerGeneration.get(ownerId) ?? 0) + 1);
   try {
-    const records = await readOwnerRecords(ownerId);
-    if (records.length > 0) {
-      const db = await openDb();
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      for (const record of records) store.delete(record.key);
-      await new Promise<void>((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error ?? new Error('Could not clear offline files.'));
-      });
-    }
+    const db = await openDb();
+    // One read-write transaction both finds and removes the owner's rows; a
+    // concurrent write either commits before this cursor or is cancelled by
+    // the generation check above. Other owners' saved files are untouched.
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const request = tx.objectStore(STORE_NAME).index(OWNER_INDEX).openCursor(IDBKeyRange.only(ownerId));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (cursor) { cursor.delete(); cursor.continue(); }
+    };
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Could not clear offline files.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Offline cleanup was cancelled.'));
+    });
   } finally {
     const slice = getSlice(ownerId);
     slice.snapshot = metasToSnapshot([]);
