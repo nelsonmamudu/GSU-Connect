@@ -1,0 +1,689 @@
+{
+  "batchId": "batch4",
+  "batchLabel": "Batch 4 of 5",
+  "batchTitle": "Campus Tab, Notice Board, Timetable, Calendar, Library, GPA & Focus",
+  "batchDescription": "Side-by-side comparison of Campus hero & class QR check-in, Notice Board scopes & detail acknowledgement, weekly Timetable & Add-to-schedule, Academic Calendar, Study Library & upload sheets, 5.0 GPA calculator, Study Partners, and Focus Room sprints.",
+  "generatedAt": "2026-12-20T03:11:30.949Z",
+  "rows": [
+    {
+      "id": "01-campus-root",
+      "title": "Campus Root (Hero, Today & Toolkit)",
+      "diffSummary": "Orig B pairs Next class hero + inline Timetable + single Notice board card + 2×2 toolkit; Orig A/Refined/Final/Current share Countdown hero, weekday selector, 6-door Do more grid, and study streak/Focus entry.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/01-campus-root.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/01-campus-root.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/01-campus-root.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/01-campus-root.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/01-campus-root.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig B pairs Next class hero + inline Timetable + single Notice board card + 2×2 toolkit; Orig A/Refined/Final/Current share Countdown hero, weekday selector, 6-door Do more grid, and study streak/Focus entry.",
+      "hasDifferences": true
+    },
+    {
+      "id": "02-campus-checkin-sheet",
+      "title": "Class Check-In Sheet",
+      "diffSummary": "Orig A, Refined & Current show QR scanner/frame + verified venue; Final replaces QR with a campus vector map + status segment (Holding/Late/Moved/Cancelled); absent in Orig B.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/02-campus-checkin-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No class QR/GPS check-in sheet in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/02-campus-checkin-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/02-campus-checkin-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/02-campus-checkin-sheet.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined & Current show QR scanner/frame + verified venue; Final replaces QR with a campus vector map + status segment (Holding/Late/Moved/Cancelled); absent in Orig B.",
+      "hasDifferences": true
+    },
+    {
+      "id": "03-campus-checkin-done",
+      "title": "Class Check-In Confirmed",
+      "diffSummary": "Orig A, Refined & Current flip the sheet to an in-place \"You’re checked in\" state block; Final closes the sheet and confirms via toast (\"Checked in. 32 classmates are here\").",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/03-campus-checkin-done.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No class check-in confirmation in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/03-campus-checkin-done.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch4/final/03-campus-checkin-done.jpg",
+          "note": "Closes check-in sheet and confirms via toast (\"Checked in. 32 classmates are here\") instead of an in-sheet success block."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/03-campus-checkin-done.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined & Current flip the sheet to an in-place \"You’re checked in\" state block; Final closes the sheet and confirms via toast (\"Checked in. 32 classmates are here\").",
+      "hasDifferences": true
+    },
+    {
+      "id": "04-notices-board",
+      "title": "Notice Board (All Scopes)",
+      "diffSummary": "All 5 builds filter notices by scope with search/mark-read; Current App adds official source badges, unread dots, and reviewer metadata.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/04-notices-board.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/04-notices-board.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/04-notices-board.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/04-notices-board.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/04-notices-board.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds filter notices by scope with search/mark-read; Current App adds official source badges, unread dots, and reviewer metadata.",
+      "hasDifferences": true
+    },
+    {
+      "id": "05-notices-filter-scope",
+      "title": "Notice Board: Department / Faculty Scope",
+      "diffSummary": "All 5 builds narrow notices to Department/Faculty scope via top pills.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/05-notices-filter-scope.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/05-notices-filter-scope.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/05-notices-filter-scope.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/05-notices-filter-scope.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/05-notices-filter-scope.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds narrow notices to Department/Faculty scope via top pills.",
+      "hasDifferences": true
+    },
+    {
+      "id": "06-notice-detail",
+      "title": "Notice Detail Screen",
+      "diffSummary": "Orig A, Refined, Final & Current push a dedicated Notice reading screen with serif headline, author role & share/save actions; Orig B expands notices inline in an accordion.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/06-notice-detail.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch4/origB/06-notice-detail.jpg",
+          "note": "Notices expand inline in an accordion card rather than pushing a Notice Detail screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/06-notice-detail.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/06-notice-detail.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/06-notice-detail.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current push a dedicated Notice reading screen with serif headline, author role & share/save actions; Orig B expands notices inline in an accordion.",
+      "hasDifferences": true
+    },
+    {
+      "id": "07-notice-acknowledged",
+      "title": "Notice Acknowledged State",
+      "diffSummary": "Orig A, Refined, Final & Current persist explicit \"Acknowledged\" confirmation + reader count; Orig B clears the unread dot on inline expand.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/07-notice-acknowledged.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch4/origB/07-notice-acknowledged.jpg",
+          "note": "Uses \"Mark all read\" + clearing unread dots instead of per-notice Acknowledge."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/07-notice-acknowledged.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "diff",
+          "image": "shots/batch4/final/07-notice-acknowledged.jpg",
+          "note": "Opening a notice marks it read and toggling Bookmark saves it; Final has no separate Acknowledge button."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/07-notice-acknowledged.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current persist explicit \"Acknowledged\" confirmation + reader count; Orig B clears the unread dot on inline expand.",
+      "hasDifferences": true
+    },
+    {
+      "id": "08-timetable-week",
+      "title": "Weekly Timetable (Mon–Fri)",
+      "diffSummary": "Orig A, Refined, Final & Current push a dedicated Timetable with weekday pills, timeline cards, and class-chat/reminder actions; Orig B embeds Today’s Timetable on Campus.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/08-timetable-week.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch4/origB/08-timetable-week.jpg",
+          "note": "No separate Timetable push screen; today’s classes live inline on Campus (scrolled down)."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/08-timetable-week.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/08-timetable-week.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/08-timetable-week.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current push a dedicated Timetable with weekday pills, timeline cards, and class-chat/reminder actions; Orig B embeds Today’s Timetable on Campus.",
+      "hasDifferences": true
+    },
+    {
+      "id": "09-timetable-day-switch",
+      "title": "Timetable: Switch Weekday",
+      "diffSummary": "All 5 builds update the class timeline when switching weekday pills (Mon–Fri; Orig B via 7-day Calendar strip).",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/09-timetable-day-switch.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch4/origB/09-timetable-day-switch.jpg",
+          "note": "Day switching lives on the Calendar 7-day strip rather than a standalone Timetable."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/09-timetable-day-switch.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/09-timetable-day-switch.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/09-timetable-day-switch.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds update the class timeline when switching weekday pills (Mon–Fri; Orig B via 7-day Calendar strip).",
+      "hasDifferences": true
+    },
+    {
+      "id": "10-schedule-add-sheet",
+      "title": "Add to Schedule Sheet",
+      "diffSummary": "Orig A, Refined, Final & Current open a personal/study block sheet from Timetable/Calendar +; absent in Orig B.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/10-schedule-add-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Add to schedule sheet in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/10-schedule-add-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/10-schedule-add-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/10-schedule-add-sheet.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current open a personal/study block sheet from Timetable/Calendar +; absent in Orig B.",
+      "hasDifferences": true
+    },
+    {
+      "id": "11-calendar-month",
+      "title": "Academic Calendar (Month / Week)",
+      "diffSummary": "Orig A, Refined, Final & Current render a full month grid with event-type dots; Orig B uses a 7-day Week 8 pill strip.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/11-calendar-month.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "diff",
+          "image": "shots/batch4/origB/11-calendar-month.jpg",
+          "note": "7-day \"Week 8\" strip instead of a full month calendar grid."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/11-calendar-month.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/11-calendar-month.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/11-calendar-month.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current render a full month grid with event-type dots; Orig B uses a 7-day Week 8 pill strip.",
+      "hasDifferences": true
+    },
+    {
+      "id": "12-calendar-day-events",
+      "title": "Calendar: Selected Day Events",
+      "diffSummary": "Selecting a scheduled day lists exams, deadlines, classes & RSVP/reminder actions across all 5 builds.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/12-calendar-day-events.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/12-calendar-day-events.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/12-calendar-day-events.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/12-calendar-day-events.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/12-calendar-day-events.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Selecting a scheduled day lists exams, deadlines, classes & RSVP/reminder actions across all 5 builds.",
+      "hasDifferences": true
+    },
+    {
+      "id": "13-library-all",
+      "title": "Study Library (Materials & Past Questions)",
+      "diffSummary": "All 5 builds list past questions, handouts & notes with search, type filters, and file metadata.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/13-library-all.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/13-library-all.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/13-library-all.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/13-library-all.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/13-library-all.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds list past questions, handouts & notes with search, type filters, and file metadata.",
+      "hasDifferences": true
+    },
+    {
+      "id": "14-library-filter-pastq",
+      "title": "Library: Past Questions Filter",
+      "diffSummary": "All 5 builds filter the Library down to Past Questions via category pills.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/14-library-filter-pastq.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/14-library-filter-pastq.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/14-library-filter-pastq.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/14-library-filter-pastq.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/14-library-filter-pastq.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds filter the Library down to Past Questions via category pills.",
+      "hasDifferences": true
+    },
+    {
+      "id": "15-library-upload-sheet",
+      "title": "Library: Upload / Share Material Sheet",
+      "diffSummary": "Orig A, Refined, Final & Current open an Upload/Share material sheet with course code & visibility scope; absent in Orig B.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/15-library-upload-sheet.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Upload / Share material sheet in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/15-library-upload-sheet.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/15-library-upload-sheet.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/15-library-upload-sheet.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current open an Upload/Share material sheet with course code & visibility scope; absent in Orig B.",
+      "hasDifferences": true
+    },
+    {
+      "id": "16-gpa-calculator",
+      "title": "GPA Calculator (5.0 Ring + Courses)",
+      "diffSummary": "All 5 builds compute CGPA on GSU’s 5.0 scale with a circular progress ring, unit steppers, and A–F grade pills.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/16-gpa-calculator.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/16-gpa-calculator.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/16-gpa-calculator.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/16-gpa-calculator.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/16-gpa-calculator.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds compute CGPA on GSU’s 5.0 scale with a circular progress ring, unit steppers, and A–F grade pills.",
+      "hasDifferences": true
+    },
+    {
+      "id": "17-gpa-grade-update",
+      "title": "GPA Calculator: Add Course / Grade Edit",
+      "diffSummary": "All 5 builds recalculate the GPA ring & standing live on grade edits or adding a course.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/17-gpa-grade-update.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/17-gpa-grade-update.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/17-gpa-grade-update.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/17-gpa-grade-update.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/17-gpa-grade-update.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds recalculate the GPA ring & standing live on grade edits or adding a course.",
+      "hasDifferences": true
+    },
+    {
+      "id": "18-study-partners",
+      "title": "Study Partners & Course Matching",
+      "diffSummary": "Orig A, Refined, Final & Current match classmates by shared courses with DM triggers; absent in Orig B.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/18-study-partners.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "missing",
+          "image": null,
+          "note": "No Study partners matching screen in Original B."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/18-study-partners.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/18-study-partners.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/18-study-partners.jpg",
+          "note": ""
+        }
+      },
+      "summary": "Orig A, Refined, Final & Current match classmates by shared courses with DM triggers; absent in Orig B.",
+      "hasDifferences": true
+    },
+    {
+      "id": "19-focus-room",
+      "title": "Focus Room (25-Min Study Sprint)",
+      "diffSummary": "All 5 builds launch a full-bleed dark Focus Room timer (25:00) with sprint modes or classmate presence.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/19-focus-room.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/19-focus-room.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/19-focus-room.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/19-focus-room.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/19-focus-room.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds launch a full-bleed dark Focus Room timer (25:00) with sprint modes or classmate presence.",
+      "hasDifferences": true
+    },
+    {
+      "id": "20-focus-timer-running",
+      "title": "Focus Room: Timer Running State",
+      "diffSummary": "All 5 builds tick down the live 25-minute timer (24:59) with active Pause/Resume controls.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch4/origA/20-focus-timer-running.jpg",
+          "note": ""
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch4/origB/20-focus-timer-running.jpg",
+          "note": ""
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch4/refined/20-focus-timer-running.jpg",
+          "note": ""
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch4/final/20-focus-timer-running.jpg",
+          "note": ""
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch4/current/20-focus-timer-running.jpg",
+          "note": ""
+        }
+      },
+      "summary": "All 5 builds tick down the live 25-minute timer (24:59) with active Pause/Resume controls.",
+      "hasDifferences": true
+    }
+  ]
+}
