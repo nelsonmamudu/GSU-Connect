@@ -29,8 +29,9 @@ test('campus uploads route through one switch, and the public bucket is the defa
   assert.match(body, /if \(!PRIVATE_CAMPUS_MEDIA\)/, 'flag-off branch must come first');
   assert.match(body, /uploadToStorageBucket\('chat-media'/);
   assert.match(body, /uploadToStorageBucket\('chat-files'/);
-  // Flag off stores the public URL; flag on stores the object path.
-  assert.match(body, /getPublicStorageUrl\('chat-media', path\)/);
+  // Flag off stores the final public URL returned by the upload; flag on stores the object path.
+  assert.match(body, /const publicUrl = await uploadToStorageBucket\('chat-media'/);
+  assert.match(body, /return \{ bucket: 'chat-media', stored: publicUrl \}/);
   assert.match(body, /return \{ bucket: 'chat-files', stored: path \}/);
 });
 
