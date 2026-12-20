@@ -50,6 +50,28 @@ export const CONSENT_REQUIRED_MESSAGE =
 /** Empty until the server supplies the policy currently being accepted. */
 export const SIGNUP_POLICY_FALLBACK_VERSION = '';
 
+/** Whether the signed-in user has accepted the current policy version. */
+export async function hasAcceptedCurrentPolicy(): Promise<boolean> {
+  const { data, error } = await withTimeout(supabase.rpc('has_accepted_current_policy'));
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+/** Records the signed-in approved user's own acceptance of the current policy. */
+export async function acceptCurrentPolicy(userId: string, policyVersion: string): Promise<void> {
+  const uid = (userId || '').trim();
+  const version = (policyVersion || '').trim();
+  if (!uid) throw new Error('Please sign in again to accept the policy.');
+  if (!version) throw new Error('Unable to load the current policy. Please refresh and try again.');
+  const { error } = await withTimeout(
+    supabase.rpc('accept_current_policy', {
+      p_user_id: uid,
+      p_policy_version: version,
+    }),
+  );
+  if (error) throw new Error(error.message);
+}
+
 /**
  * Maps an auth-server sign-up failure to app copy. Duplicate phone or recovery
  * email must not reveal that the value belongs to an existing account, so those

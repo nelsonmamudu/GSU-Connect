@@ -41,7 +41,7 @@ import {
 } from '../types';
 import { DepartmentPicker } from './DepartmentPicker';
 import { trackFunnel } from '../services/funnel';
-import { SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
+import { acceptCurrentPolicy, SIGNUP_POLICY_FALLBACK_VERSION } from '../services/authService';
 import { authBackDestination, useAndroidBack } from '../lib/backButton';
 import { withTimeout } from '../utils/timeout';
 import {
@@ -1434,6 +1434,178 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
             </form>
           )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Signed-in gate for existing accounts with no acceptance for the current
+ * policy. There was no reusable consent screen, so this copies the signup
+ * consent rows, copy and button styles exactly without changing CSS.
+ */
+export const PolicyReacceptanceScreen: React.FC<{
+  userId: string;
+  onAccepted: () => void;
+  onSignOut?: () => void;
+}> = ({ userId, onAccepted, onSignOut }) => {
+  useDisplayPrefs();
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [policyVersion, setPolicyVersion] = useState(SIGNUP_POLICY_FALLBACK_VERSION);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+    document.title = 'Terms and Privacy Policy — GSU Connect';
+    return () => {
+      document.title = 'GSU Connect';
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'policy_version')
+      .maybeSingle()
+      .then(({ data }) => {
+        const value = (data as { value?: unknown } | null)?.value;
+        if (active && typeof value === 'string' && value.trim()) setPolicyVersion(value.trim());
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submittingRef.current) return;
+    setError(null);
+    if (!ageConfirmed || !termsAccepted) {
+      setError('Please accept both statements to continue.');
+      return;
+    }
+    if (!policyVersion.trim()) {
+      setError('Unable to load the current policy. Please refresh and try again.');
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      await acceptCurrentPolicy(userId, policyVersion);
+      onAccepted();
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      setError(
+        /policy/i.test(raw)
+          ? 'Unable to load the current policy. Please refresh and try again.'
+          : formatAuthError(err),
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const errorLine = error ? (
+    <div className="err-t" role="alert">{error}</div>
+  ) : null;
+
+  return (
+    <div className="auth-zip">
+      <div className="scroll canvas">
+        <div className="auth-shell">
+          <form onSubmit={handleSubmit} noValidate className="auth-form">
+            <div className="step step-anim">
+              <h1 ref={headingRef} tabIndex={-1} className="t-title signup-title" style={{ outline: 'none' }}>
+                Terms and Privacy Policy
+              </h1>
+            </div>
+            <div className="pad">
+              <p className="t-body l2" style={{ margin: '-4px 2px 18px' }}>
+                Confirm both statements to continue using GSU Connect.
+              </p>
+              <div className="grp flush">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={ageConfirmed}
+                  className="row hit-44"
+                  style={{ alignItems: 'flex-start', textAlign: 'left' }}
+                  onClick={() => { haptic('light'); setAgeConfirmed((v) => !v); setError(null); }}
+                >
+                  <span
+                    className="rcheck"
+                    style={ageConfirmed
+                      ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
+                      : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
+                  >
+                    {ageConfirmed && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
+                  </span>
+                  <span className="t-sub" style={{ flex: 1 }}>
+                    I’m a current or former GSU student, graduate or staff member aged 18 or over.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={termsAccepted}
+                  className="row hit-44"
+                  style={{ alignItems: 'flex-start', textAlign: 'left' }}
+                  onClick={() => { haptic('light'); setTermsAccepted((v) => !v); setError(null); }}
+                >
+                  <span
+                    className="rcheck"
+                    style={termsAccepted
+                      ? { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, background: 'var(--tint2)', color: '#fff' }
+                      : { width: 24, height: 24, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', marginTop: 1, boxShadow: 'inset 0 0 0 1.8px var(--label3)' }}
+                  >
+                    {termsAccepted && <Check size={14} strokeWidth={3.4} aria-hidden="true" />}
+                  </span>
+                  <span className="t-sub" style={{ flex: 1 }}>
+                    I accept the Terms and the Privacy Policy.
+                  </span>
+                </button>
+              </div>
+              {/* target-allow: inline legal link in a sentence */}
+              <p className="t-cap l2 welcome-legal" style={{ marginTop: 12 }}>
+                By continuing you accept the{' '}
+                {/* target-allow: inline legal link in a sentence */}
+                <button type="button" className="inline-link" data-sheet="terms">Terms</button>
+                {' '}and{' '}
+                {/* target-allow: inline legal link in a sentence */}
+                <button type="button" className="inline-link" data-sheet="privacy">Privacy Policy</button>.
+              </p>
+              <div id="su-err">{errorLine}</div>
+            </div>
+            <div className="pad signup-cta">
+              <button
+                type="submit"
+                className="btn hit-44 p"
+                style={{ marginTop: 16, height: 54 }}
+                disabled={submitting}
+              >
+                {submitting ? 'Submitting…' : 'Continue'}
+              </button>
+              {onSignOut && (
+                <button
+                  type="button"
+                  className="btn hit-44 g"
+                  style={{ marginTop: 10, height: 54 }}
+                  disabled={submitting}
+                  onClick={onSignOut}
+                >
+                  Sign out
+                </button>
+              )}
+            </div>
+          </form>
         </div>
       </div>
     </div>
