@@ -40,6 +40,14 @@ export const UPLOAD_NETWORK_BLOCKED =
 export const UPLOAD_BAD_RESPONSE =
   'Uploads are not available right now. Please try again later.';
 
+/** The file is larger than the server-side limit for its bucket. */
+export const UPLOAD_TOO_LARGE =
+  'This file is larger than the limit for this upload.';
+
+/** The real file bytes do not match a type allowed for this bucket. */
+export const UPLOAD_UNSUPPORTED_TYPE =
+  'This file type is not allowed here.';
+
 export class UploadError extends Error {
   constructor(
     message: string,

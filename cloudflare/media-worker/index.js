@@ -9,10 +9,10 @@
 // Adapted from Backblaze's Apache-2.0/MIT sample
 // https://github.com/backblaze-b2-samples/cloudflare-b2 (index.js), with three
 // project-specific changes:
-//   1. A prefix guard that refuses `private/` and `id-cards/` keys. Those
-//      objects are NOT in this bucket (verification evidence stays in private
-//      Supabase Storage); the guard is a cheap backstop so a mistaken upload
-//      here could never be served publicly.
+//   1. A prefix guard that refuses `private/`, `id-cards/` and `quarantine/`
+//      keys. Verification evidence stays in private Supabase Storage and
+//      quarantine objects wait for /api/media/verify before promotion; the
+//      guard is a cheap backstop so neither can ever be served publicly.
 //   2. Optional edge caching via the Cache API, so repeat views cost one B2
 //      read instead of one per visitor.
 //   3. An explicit allowlist header so a misconfigured deployment cannot leak
@@ -44,11 +44,12 @@ const RANGE_RETRY_ATTEMPTS = 3;
 /**
  * Key prefixes that must never be reachable through this host.
  *
- * Backstop only: private evidence lives in Supabase Storage, not in this bucket,
- * so these prefixes cannot appear in normal operation. If an object with one of
- * them were ever uploaded here by mistake, the public CDN must not serve it.
+ * Quarantine objects are uploaded by the browser before verification and must
+ * never be served; private evidence lives in Supabase Storage, not in this
+ * bucket. If an object with one of these prefixes ever appears here, the public
+ * CDN must not serve it.
  */
-const DENIED_PREFIXES = ['private/', 'id-cards/'];
+const DENIED_PREFIXES = ['private/', 'id-cards/', 'quarantine/'];
 
 function filterHeaders(headers, env) {
   return new Headers(
@@ -63,11 +64,19 @@ function filterHeaders(headers, env) {
   );
 }
 
+function applyStoredHeaders(headers, sourceHeaders) {
+  // Content-Type always comes from the stored B2 object, never from a client
+  // guess or URL extension; nosniff stops the browser reinterpreting bytes.
+  const storedType = sourceHeaders.get('Content-Type');
+  headers.set('Content-Type', storedType || 'application/octet-stream');
+  headers.set('X-Content-Type-Options', 'nosniff');
+}
+
 function createHeadResponse(response) {
   // Same header policy as the body path: no ETag (it fingerprints versions).
   const headers = new Headers(response.headers);
   headers.delete('ETag');
-  headers.set('X-Content-Type-Options', 'nosniff');
+  applyStoredHeaders(headers, response.headers);
   return new Response(null, {
     headers,
     status: response.status,
@@ -138,7 +147,7 @@ export default {
       const hit = await cache.match(cacheKey);
       if (hit) {
         const cached = new Response(hit.body, hit);
-        cached.headers.set('X-Content-Type-Options', 'nosniff');
+        applyStoredHeaders(cached.headers, hit.headers);
         return cached;
       }
     }
@@ -215,7 +224,7 @@ export default {
       // is stripped before caching rather than only on the way out.
       const cacheable = new Response(response.body, response);
       cacheable.headers.delete('ETag');
-      cacheable.headers.set('X-Content-Type-Options', 'nosniff');
+      applyStoredHeaders(cacheable.headers, response.headers);
       cacheable.headers.set('Cache-Control', `public, max-age=${ttl}`);
       ctx.waitUntil(cache.put(cacheKey, cacheable.clone()));
       cacheable.headers.set('X-GSU-Cache', 'MISS');
@@ -224,7 +233,7 @@ export default {
 
     const passthrough = new Response(response.body, response);
     passthrough.headers.delete('ETag');
-    passthrough.headers.set('X-Content-Type-Options', 'nosniff');
+    applyStoredHeaders(passthrough.headers, response.headers);
     return passthrough;
   },
 };

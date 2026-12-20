@@ -34,8 +34,9 @@ test('People profiles and account settings batch',async t=>{
     await page.route('**/*',async route=>{
       const req=route.request(),path=new URL(req.url()).pathname;
       const send=(status,json)=>route.fulfill({status,json,headers:{'access-control-allow-origin':'*'}});
-      if(path==='/api/media/presign') {const body=req.postDataJSON();state.writes.push({path,body});return send(200,{uploadUrl:base+'/fixture-avatar-put',key:'avatars/'+body.path,publicUrl:base+'/fixture-avatar.jpg'});}
+      if(path==='/api/media/presign') {const body=req.postDataJSON();state.writes.push({path,body});return send(200,{uploadUrl:base+'/fixture-avatar-put',uploadToken:'fixture-token',contentType:body.contentType||'image/jpeg',method:'PUT',expiresIn:300});}
       if(path==='/fixture-avatar-put') {const bytes=req.postDataBuffer();state.writes.push({path,bytes:bytes.length,jpeg:bytes[0]===255&&bytes[1]===216});return route.fulfill({status:200,body:''});}
+      if(path==='/api/media/verify') return send(200,{key:'avatars/u-me/fixture-avatar.jpg',publicUrl:base+'/fixture-avatar.jpg',contentType:'image/jpeg',size:1});
       if(path.endsWith('/profiles')&&req.method()==='PATCH'){
         state.writes.push({path,body:req.postDataJSON()});if(state.writeDelay)await new Promise(r=>setTimeout(r,state.writeDelay));if(state.writeError)return send(400,{message:'Synthetic profile write failure'});
         // Supabase update(...).select('id') returns the confirmed rows, not null.

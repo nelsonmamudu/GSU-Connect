@@ -80,9 +80,9 @@ test('avatars, chat media and resources route through B2 while notice attachment
   assert.equal(usesB2MediaStorage('notice-attachments'), false);
 });
 
-test('profile and notice uploads use native-safe Supabase buckets', () => {
+test('profile and notice uploads route through their storage helpers', () => {
   const service = readFileSync(new URL('../src/services/supabaseService.ts', import.meta.url), 'utf8');
-  assert.match(service, /uploadToStorageBucket\('avatars'/);
+  assert.match(service, /uploadToStorageBucket\(\s*'avatars'/);
   assert.match(service, /uploadToStorageBucket\('notice-attachments'/);
   // Notice attachments are private: both stored object paths and legacy public
   // URLs resolve through noticeAttachmentUrlForDisplay to a short-lived signed
