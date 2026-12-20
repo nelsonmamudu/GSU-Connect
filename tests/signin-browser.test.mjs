@@ -479,6 +479,7 @@ test('Signing in with the right password lands on the workspace: tabs render, th
         confirmed_at:new Date().toISOString(), app_metadata:{provider:'email'}, user_metadata:{},
       }));
     }
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify({status:'active', is_alumni:false, is_exempt:false,
         verify_deadline:null, alumni_verified_at:null, expires_at:null}));

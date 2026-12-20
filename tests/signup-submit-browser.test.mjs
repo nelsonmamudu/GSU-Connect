@@ -85,6 +85,7 @@ function signupDouble() {
       }));
     }
     if (req.method === 'POST' && url.startsWith('/auth/v1/logout')) return res.writeHead(204).end();
+    if (req.method === 'POST' && url === '/rest/v1/rpc/active_app_session') return res.end('true');
     if (req.method === 'POST' && url === '/rest/v1/rpc/get_my_account_status') {
       return res.end(JSON.stringify(accountStatusRow()));
     }
