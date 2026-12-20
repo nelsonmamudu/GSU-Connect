@@ -27,7 +27,7 @@ const LazyPushPrepGate = lazyChunk(() =>
 const LazyPwaInstallGate = lazyChunk(() =>
   import('./components/PwaInstallGate').then((m) => ({ default: m.PwaInstallGate }))
 );
-import {completePasswordChange, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
+import {completePasswordChange, hasAcceptedCurrentPolicy, SESSION_STARTUP_TIMEOUT_MS, signOutUser, subscribeToAuthState} from './services/authService';
 import { rememberReturningUser } from './lib/returningUser';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from './lib/constants';
 import { syncSystemChrome } from './lib/systemChrome';
@@ -140,6 +140,9 @@ const LazyAuthScreen = lazyChunk(() =>
 );
 const LazySetPasswordScreen = lazyChunk(() =>
   import('./components/AuthScreen').then((m) => ({ default: m.SetPasswordScreen }))
+);
+const LazyPolicyReacceptanceScreen = lazyChunk(() =>
+  import('./components/AuthScreen').then((m) => ({ default: m.PolicyReacceptanceScreen }))
 );
 const LazyStatusGateScreen = lazyChunk(() =>
   import('./components/StatusGateScreen').then((m) => ({ default: m.StatusGateScreen }))
@@ -265,6 +268,9 @@ function MainApp() {
   const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [accountStatus, setAccountStatus] = useState<MyAccountStatus | null>(null);
   const [accountStatusCheckedUid, setAccountStatusCheckedUid] = useState<string | null>(null);
+  const [policyAccepted, setPolicyAccepted] = useState<boolean | null>(null);
+  const [policyCheckedUid, setPolicyCheckedUid] = useState<string | null>(null);
+  const [policyCheckError, setPolicyCheckError] = useState<string | null>(null);
   const [accountExpiredGate, setAccountExpiredGate] = useState(false);
   const [verifyingAlumni, setVerifyingAlumni] = useState(false);
   const [verifyAlumniError, setVerifyAlumniError] = useState<string | null>(null);
@@ -742,6 +748,41 @@ function MainApp() {
     currentUser?.status === 'approved' &&
     isAccountStatusReady &&
     accountStatus?.status !== 'expired';
+
+  // Policy acceptance gate. Runs after sign-in and on app load for approved,
+  // unexpired accounts; the database helper itself never blocks writes.
+  useEffect(() => {
+    setPolicyAccepted(null);
+    setPolicyCheckedUid(null);
+    setPolicyCheckError(null);
+  }, [authUser?.id]);
+
+  const policyStatusReady =
+    Boolean(authUser?.id) &&
+    currentUser?.status === 'approved' &&
+    isAccountStatusReady &&
+    ['active', 'alumni', 'verify_pending'].includes(accountStatus?.status ?? '');
+  useEffect(() => {
+    if (!policyStatusReady || !authUser?.id) return;
+    if (policyCheckedUid === authUser.id || policyCheckError) return;
+    let active = true;
+    void hasAcceptedCurrentPolicy()
+      .then((accepted) => {
+        if (!active) return;
+        setPolicyAccepted(accepted);
+        setPolicyCheckedUid(authUser.id);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPolicyAccepted(null);
+        setPolicyCheckError(
+          err instanceof Error ? err.message : 'Policy acceptance could not be checked.',
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [policyStatusReady, authUser, policyCheckedUid, policyCheckError]);
   const uid = currentUser?.uid;
   const conversationListState = useConversationListState(uid || '');
   useEffect(() => {
@@ -2118,6 +2159,70 @@ function MainApp() {
         </div>
       </div>
     );
+  }
+
+  if (policyCheckError) {
+    return (
+      <div className="min-h-screen app-shell flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md glass-hero p-7 sm:p-8 space-y-5 text-center shadow-resting">
+          <div className="w-16 h-16 rounded-3xl mx-auto flex items-center justify-center bg-warn-bg dark:bg-warn-bg/60 text-warn">
+            <AlertTriangle className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h1 ref={focusHeadingOnMount} tabIndex={-1} className="text-xl font-bold text-ink outline-none">
+              We couldn&apos;t confirm your policy acceptance
+            </h1>
+            <p className="text-sm text-ink-body dark:text-ink-soft leading-relaxed">
+              You are still signed in, but GSU Connect couldn&apos;t check whether you accepted the current Terms and Privacy Policy. Try again, or sign out and sign back in.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setPolicyCheckError(null);
+                setPolicyAccepted(null);
+                setPolicyCheckedUid(null);
+              }}
+              className="flex-1 min-h-[46px] rounded-2xl bg-brand hover:bg-brand-strong text-on-brand text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void signOutUser().catch(() => undefined);
+                setCurrentUser(null);
+              }}
+              className="flex-1 min-h-[46px] rounded-2xl border border-line hover:bg-sunken text-ink-soft text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (policyAccepted !== true) {
+    if (policyAccepted === false) {
+      return (
+        <React.Suspense fallback={<BootScreen />}>
+          <LazyPolicyReacceptanceScreen
+            userId={authUser.id}
+            onAccepted={() => {
+              setPolicyAccepted(true);
+              setPolicyCheckedUid(authUser.id);
+            }}
+            onSignOut={() => {
+              void signOutUser().catch(() => undefined);
+              setCurrentUser(null);
+            }}
+          />
+        </React.Suspense>
+      );
+    }
+    return <BootScreen />;
   }
 
   const activePrimaryTab = chatSettingsOwned ? 'chats' : owningPrimaryTab(activeTab);
