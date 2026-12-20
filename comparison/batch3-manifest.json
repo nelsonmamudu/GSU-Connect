@@ -1,0 +1,710 @@
+{
+  "batchId": "batch3",
+  "batchLabel": "Batch 3 of 5",
+  "batchTitle": "Chats, Swipe/Slide Gestures, Long-Press & Group Creation",
+  "batchDescription": "Side-by-side comparison of the Chats root, filter pills, bidirectional chat-row swipes, long-press context menus, delete confirmation, search, new chat & group creation, thread swipe-to-reply, message action trays, read receipts, attach sheets, voice notes, and chat info.",
+  "rows": [
+    {
+      "id": "01-chats-list-all",
+      "title": "Chats List (All + Pinned)",
+      "diffSummary": "Chats tab root showing pinned conversations, unread badges, and conversation list.",
+      "summary": "Chats tab root showing pinned conversations, unread badges, and conversation list.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/01-chats-list-all.jpg",
+          "title": "Chats List (All + Pinned) (Orig A)",
+          "note": "Horizontal pinned classrooms + Join class tile + list."
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "3-col grid",
+          "image": "shots/batch3/origB/01-chats-list-all.jpg",
+          "title": "Chats List (All + Pinned) (Orig B)",
+          "note": "3-column pinned cards above filters + Calls icon in header."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/01-chats-list-all.jpg",
+          "title": "Chats List (All + Pinned) (Refined)",
+          "note": "4-avatar pinned rail + swipeable grouped list + New group CTA."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/01-chats-list-all.jpg",
+          "title": "Chats List (All + Pinned) (Final)",
+          "note": "Live radar banner + pinned rail with glass unread bubbles."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/01-chats-list-all.jpg",
+          "title": "Chats List (All + Pinned) (Current)",
+          "note": "Pinned horizontal rail + filter chips + bidirectional SwipeRow list."
+        }
+      }
+    },
+    {
+      "id": "02-chats-filter-unread",
+      "title": "Chats Filter: Unread",
+      "diffSummary": "Filtering conversations down to threads with unread messages.",
+      "summary": "Filtering conversations down to threads with unread messages.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/02-chats-filter-unread.jpg",
+          "title": "Chats Filter: Unread (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/02-chats-filter-unread.jpg",
+          "title": "Chats Filter: Unread (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/02-chats-filter-unread.jpg",
+          "title": "Chats Filter: Unread (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/02-chats-filter-unread.jpg",
+          "title": "Chats Filter: Unread (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/02-chats-filter-unread.jpg",
+          "title": "Chats Filter: Unread (Current)",
+          "note": "Live unread count badge on Unread tab."
+        }
+      }
+    },
+    {
+      "id": "03-chats-filter-classes",
+      "title": "Chats Filter: Classes",
+      "diffSummary": "Classes filter isolating department and cohort class rooms.",
+      "summary": "Classes filter isolating department and cohort class rooms.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/03-chats-filter-classes.jpg",
+          "title": "Chats Filter: Classes (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/03-chats-filter-classes.jpg",
+          "title": "Chats Filter: Classes (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/03-chats-filter-classes.jpg",
+          "title": "Chats Filter: Classes (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/03-chats-filter-classes.jpg",
+          "title": "Chats Filter: Classes (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/03-chats-filter-classes.jpg",
+          "title": "Chats Filter: Classes (Current)"
+        }
+      }
+    },
+    {
+      "id": "04-chats-filter-groups",
+      "title": "Chats Filter: Groups",
+      "diffSummary": "Groups filter isolating custom study squads and project groups.",
+      "summary": "Groups filter isolating custom study squads and project groups.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/04-chats-filter-groups.jpg",
+          "title": "Chats Filter: Groups (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/04-chats-filter-groups.jpg",
+          "title": "Chats Filter: Groups (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/04-chats-filter-groups.jpg",
+          "title": "Chats Filter: Groups (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/04-chats-filter-groups.jpg",
+          "title": "Chats Filter: Groups (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/04-chats-filter-groups.jpg",
+          "title": "Chats Filter: Groups (Current)"
+        }
+      }
+    },
+    {
+      "id": "05-chats-swipe-left",
+      "title": "Chat Row Swipe Left (Actions)",
+      "diffSummary": "Swiping a conversation row left to reveal Mute, Archive, and Delete actions.",
+      "summary": "Swiping a conversation row left to reveal Mute, Archive, and Delete actions.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/05-chats-swipe-left.jpg",
+          "title": "Chat Row Swipe Left (Actions) (Orig A)",
+          "note": "CSS scroll-snap (.swipe) reveals Mute, Archive, Delete."
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Chat Row Swipe Left (Actions) (Orig B)",
+          "note": "Original B has no swipe-to-reveal gestures on chat rows."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/05-chats-swipe-left.jpg",
+          "title": "Chat Row Swipe Left (Actions) (Refined)",
+          "note": "Pointer-drag SwipeRow reveals Mute, Archive, Delete."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/05-chats-swipe-left.jpg",
+          "title": "Chat Row Swipe Left (Actions) (Final)",
+          "note": "Spring SwipeRow reveals Mute, Archive, Delete."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/05-chats-swipe-left.jpg",
+          "title": "Chat Row Swipe Left (Actions) (Current)",
+          "note": "SwipeRow reveals Mute, Archive, Delete with haptic snap."
+        }
+      }
+    },
+    {
+      "id": "06-chats-swipe-right",
+      "title": "Chat Row Swipe Right (Pin / Read)",
+      "diffSummary": "Bidirectional swipe right on a conversation row to reveal Pin and Read/Unread.",
+      "summary": "Bidirectional swipe right on a conversation row to reveal Pin and Read/Unread.",
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "title": "Chat Row Swipe Right (Pin / Read) (Orig A)",
+          "note": "Left-swipe only."
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Chat Row Swipe Right (Pin / Read) (Orig B)",
+          "note": "No swipe gestures."
+        },
+        "refined": {
+          "status": "missing",
+          "title": "Chat Row Swipe Right (Pin / Read) (Refined)",
+          "note": "Left-swipe only."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/06-chats-swipe-right.jpg",
+          "title": "Chat Row Swipe Right (Pin / Read) (Final)",
+          "note": "Swiping right reveals Pin + Mark Read."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/06-chats-swipe-right.jpg",
+          "title": "Chat Row Swipe Right (Pin / Read) (Current)",
+          "note": "Leading SwipeRow actions: Pin + Read/Unread."
+        }
+      }
+    },
+    {
+      "id": "07-chats-longpress-menu",
+      "title": "Chat Row Long-Press Menu",
+      "diffSummary": "Press-and-hold / context menu on a chat row for Pin, Read, Mute, Archive, and Delete.",
+      "summary": "Press-and-hold / context menu on a chat row for Pin, Read, Mute, Archive, and Delete.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/07-chats-longpress-menu.jpg",
+          "title": "Chat Row Long-Press Menu (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Chat Row Long-Press Menu (Orig B)",
+          "note": "Original B has no chat row context menu."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/07-chats-longpress-menu.jpg",
+          "title": "Chat Row Long-Press Menu (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/07-chats-longpress-menu.jpg",
+          "title": "Chat Row Long-Press Menu (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/07-chats-longpress-menu.jpg",
+          "title": "Chat Row Long-Press Menu (Current)",
+          "note": "AnchoredActions popover anchored to row."
+        }
+      }
+    },
+    {
+      "id": "08-chats-delete-confirm",
+      "title": "Delete Conversation Confirm",
+      "diffSummary": "Confirmation dialog explaining local removal vs other members keeping their copy.",
+      "summary": "Confirmation dialog explaining local removal vs other members keeping their copy.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/08-chats-delete-confirm.jpg",
+          "title": "Delete Conversation Confirm (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Delete Conversation Confirm (Orig B)",
+          "note": "No delete chat flow."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/08-chats-delete-confirm.jpg",
+          "title": "Delete Conversation Confirm (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/08-chats-delete-confirm.jpg",
+          "title": "Delete Conversation Confirm (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/08-chats-delete-confirm.jpg",
+          "title": "Delete Conversation Confirm (Current)",
+          "note": "DeleteConversationDialog hides chat locally."
+        }
+      }
+    },
+    {
+      "id": "09-chats-search-filter",
+      "title": "Chats Search / Live Filter",
+      "diffSummary": "Searching conversations by course code or person name (\"CSC\").",
+      "summary": "Searching conversations by course code or person name (\"CSC\").",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "Dedicated screen",
+          "image": "shots/batch3/origA/09-chats-search-filter.jpg",
+          "title": "Chats Search / Live Filter (Orig A)",
+          "note": "Pushes global Search screen."
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/09-chats-search-filter.jpg",
+          "title": "Chats Search / Live Filter (Orig B)",
+          "note": "Inline live filter in Chats list."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Dedicated screen",
+          "image": "shots/batch3/refined/09-chats-search-filter.jpg",
+          "title": "Chats Search / Live Filter (Refined)",
+          "note": "Pushes SearchScreen."
+        },
+        "final": {
+          "status": "diff",
+          "badge": "Dedicated screen",
+          "image": "shots/batch3/final/09-chats-search-filter.jpg",
+          "title": "Chats Search / Live Filter (Final)",
+          "note": "Pushes global Search screen."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/09-chats-search-filter.jpg",
+          "title": "Chats Search / Live Filter (Current)",
+          "note": "Inline search or dedicated search view filtering live threads."
+        }
+      }
+    },
+    {
+      "id": "10-chats-newchat-sheet",
+      "title": "New Chat Sheet",
+      "diffSummary": "Compose button opening New Chat picker with search, New group, and suggested people.",
+      "summary": "Compose button opening New Chat picker with search, New group, and suggested people.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/10-chats-newchat-sheet.jpg",
+          "title": "New Chat Sheet (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Toast only",
+          "image": "shots/batch3/origB/10-chats-newchat-sheet.jpg",
+          "title": "New Chat Sheet (Orig B)",
+          "note": "Shows toast without a sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/10-chats-newchat-sheet.jpg",
+          "title": "New Chat Sheet (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/10-chats-newchat-sheet.jpg",
+          "title": "New Chat Sheet (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/10-chats-newchat-sheet.jpg",
+          "title": "New Chat Sheet (Current)"
+        }
+      }
+    },
+    {
+      "id": "11-new-group-screen",
+      "title": "New Group Creation",
+      "diffSummary": "Empty New Group flow before entering name or selecting members.",
+      "summary": "Empty New Group flow before entering name or selecting members.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/11-new-group-screen.jpg",
+          "title": "New Group Creation (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "New Group Creation (Orig B)",
+          "note": "No New group creation flow."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/11-new-group-screen.jpg",
+          "title": "New Group Creation (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/11-new-group-screen.jpg",
+          "title": "New Group Creation (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/11-new-group-screen.jpg",
+          "title": "New Group Creation (Current)",
+          "note": "CreateGroupModal full-page flow."
+        }
+      }
+    },
+    {
+      "id": "12-new-group-selected",
+      "title": "New Group (Name + Members)",
+      "diffSummary": "New Group state with group name filled and classmates selected.",
+      "summary": "New Group state with group name filled and classmates selected.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/12-new-group-selected.jpg",
+          "title": "New Group (Name + Members) (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "New Group (Name + Members) (Orig B)",
+          "note": "No New group creation flow."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/12-new-group-selected.jpg",
+          "title": "New Group (Name + Members) (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/12-new-group-selected.jpg",
+          "title": "New Group (Name + Members) (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/12-new-group-selected.jpg",
+          "title": "New Group (Name + Members) (Current)"
+        }
+      }
+    },
+    {
+      "id": "13-thread-class-room",
+      "title": "Thread: Class Room",
+      "diffSummary": "Active class room conversation thread with glass header, bubbles, and composer.",
+      "summary": "Active class room conversation thread with glass header, bubbles, and composer.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/13-thread-class-room.jpg",
+          "title": "Thread: Class Room (Orig A)"
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/13-thread-class-room.jpg",
+          "title": "Thread: Class Room (Orig B)"
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/13-thread-class-room.jpg",
+          "title": "Thread: Class Room (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/13-thread-class-room.jpg",
+          "title": "Thread: Class Room (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/13-thread-class-room.jpg",
+          "title": "Thread: Class Room (Current)"
+        }
+      }
+    },
+    {
+      "id": "14-thread-swipe-reply",
+      "title": "Message Swipe-to-Reply",
+      "diffSummary": "Dragging a message bubble right to reveal the reply icon and quote the message.",
+      "summary": "Dragging a message bubble right to reveal the reply icon and quote the message.",
+      "cells": {
+        "origA": {
+          "status": "missing",
+          "title": "Message Swipe-to-Reply (Orig A)",
+          "note": "Reply via long-press menu only."
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Message Swipe-to-Reply (Orig B)",
+          "note": "No message swipe-to-reply."
+        },
+        "refined": {
+          "status": "missing",
+          "title": "Message Swipe-to-Reply (Refined)",
+          "note": "Reply via long-press menu only."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/14-thread-swipe-reply.jpg",
+          "title": "Message Swipe-to-Reply (Final)",
+          "note": "Spring slide reveals reply icon."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/14-thread-swipe-reply.jpg",
+          "title": "Message Swipe-to-Reply (Current)",
+          "note": "Touch swipe right reveals Reply badge and quotes message."
+        }
+      }
+    },
+    {
+      "id": "15-thread-msg-longpress",
+      "title": "Message Long-Press Menu",
+      "diffSummary": "Press-and-hold on a message bubble revealing emoji reaction bar and action menu.",
+      "summary": "Press-and-hold on a message bubble revealing emoji reaction bar and action menu.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/15-thread-msg-longpress.jpg",
+          "title": "Message Long-Press Menu (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Message Long-Press Menu (Orig B)",
+          "note": "No message action menu."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/15-thread-msg-longpress.jpg",
+          "title": "Message Long-Press Menu (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/15-thread-msg-longpress.jpg",
+          "title": "Message Long-Press Menu (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/15-thread-msg-longpress.jpg",
+          "title": "Message Long-Press Menu (Current)",
+          "note": "Fluent emoji reaction tray + AnchoredActions."
+        }
+      }
+    },
+    {
+      "id": "16-thread-reply-bar",
+      "title": "Active Reply Preview Bar",
+      "diffSummary": "Quoted reply banner docked above the thread message composer.",
+      "summary": "Quoted reply banner docked above the thread message composer.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/16-thread-reply-bar.jpg",
+          "title": "Active Reply Preview Bar (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Active Reply Preview Bar (Orig B)",
+          "note": "No interactive reply composer bar."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/16-thread-reply-bar.jpg",
+          "title": "Active Reply Preview Bar (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/16-thread-reply-bar.jpg",
+          "title": "Active Reply Preview Bar (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/16-thread-reply-bar.jpg",
+          "title": "Active Reply Preview Bar (Current)"
+        }
+      }
+    },
+    {
+      "id": "17-thread-msg-info",
+      "title": "Message Info (Read Receipts)",
+      "diffSummary": "Read, Delivered, and Sent timestamp sheet for an outgoing message.",
+      "summary": "Read, Delivered, and Sent timestamp sheet for an outgoing message.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/17-thread-msg-info.jpg",
+          "title": "Message Info (Read Receipts) (Orig A)"
+        },
+        "origB": {
+          "status": "missing",
+          "title": "Message Info (Read Receipts) (Orig B)",
+          "note": "No Message info sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/17-thread-msg-info.jpg",
+          "title": "Message Info (Read Receipts) (Refined)"
+        },
+        "final": {
+          "status": "missing",
+          "title": "Message Info (Read Receipts) (Final)",
+          "note": "Message info sheet omitted in Final prototype."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/17-thread-msg-info.jpg",
+          "title": "Message Info (Read Receipts) (Current)",
+          "note": "Synced room receipt status + explanation."
+        }
+      }
+    },
+    {
+      "id": "18-thread-attach-sheet",
+      "title": "Thread Attach Grid",
+      "diffSummary": "Attachment picker inside a conversation (Photo, Camera, File, Poll, Location/Event, Contact).",
+      "summary": "Attachment picker inside a conversation (Photo, Camera, File, Poll, Location/Event, Contact).",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/18-thread-attach-sheet.jpg",
+          "title": "Thread Attach Grid (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "Inline tray",
+          "image": "shots/batch3/origB/18-thread-attach-sheet.jpg",
+          "title": "Thread Attach Grid (Orig B)",
+          "note": "Expands inline row above composer instead of modal sheet."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/18-thread-attach-sheet.jpg",
+          "title": "Thread Attach Grid (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/18-thread-attach-sheet.jpg",
+          "title": "Thread Attach Grid (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/18-thread-attach-sheet.jpg",
+          "title": "Thread Attach Grid (Current)"
+        }
+      }
+    },
+    {
+      "id": "19-thread-voice-or-send",
+      "title": "Thread Voice Note / Recording",
+      "diffSummary": "Tapping the microphone control to record or send a voice note in thread.",
+      "summary": "Tapping the microphone control to record or send a voice note in thread.",
+      "cells": {
+        "origA": {
+          "status": "diff",
+          "badge": "Instant send",
+          "image": "shots/batch3/origA/19-thread-voice-or-send.jpg",
+          "title": "Thread Voice Note / Recording (Orig A)",
+          "note": "Tap immediately sends mock voice bubble."
+        },
+        "origB": {
+          "status": "ok",
+          "image": "shots/batch3/origB/19-thread-voice-or-send.jpg",
+          "title": "Thread Voice Note / Recording (Orig B)",
+          "note": "Inline Recording… 0:07 state."
+        },
+        "refined": {
+          "status": "diff",
+          "badge": "Instant send",
+          "image": "shots/batch3/refined/19-thread-voice-or-send.jpg",
+          "title": "Thread Voice Note / Recording (Refined)",
+          "note": "Tap immediately sends mock 0:07 voice bubble."
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/19-thread-voice-or-send.jpg",
+          "title": "Thread Voice Note / Recording (Final)",
+          "note": "Glass recording bar with Cancel & Send."
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/19-thread-voice-or-send.jpg",
+          "title": "Thread Voice Note / Recording (Current)",
+          "note": "Live MediaRecorder voice capture bar."
+        }
+      }
+    },
+    {
+      "id": "20-chat-info-screen",
+      "title": "Group / Contact Info",
+      "diffSummary": "Conversation info screen with Mute/Search actions, shared media, members, and safety controls.",
+      "summary": "Conversation info screen with Mute/Search actions, shared media, members, and safety controls.",
+      "cells": {
+        "origA": {
+          "status": "ok",
+          "image": "shots/batch3/origA/20-chat-info-screen.jpg",
+          "title": "Group / Contact Info (Orig A)"
+        },
+        "origB": {
+          "status": "diff",
+          "badge": "DM Profile only",
+          "image": "shots/batch3/origB/20-chat-info-screen.jpg",
+          "title": "Group / Contact Info (Orig B)",
+          "note": "DM header opens Profile; no Group Info screen."
+        },
+        "refined": {
+          "status": "ok",
+          "image": "shots/batch3/refined/20-chat-info-screen.jpg",
+          "title": "Group / Contact Info (Refined)"
+        },
+        "final": {
+          "status": "ok",
+          "image": "shots/batch3/final/20-chat-info-screen.jpg",
+          "title": "Group / Contact Info (Final)"
+        },
+        "current": {
+          "status": "ok",
+          "image": "shots/batch3/current/20-chat-info-screen.jpg",
+          "title": "Group / Contact Info (Current)",
+          "note": "GroupInfoDrawer with shared hub, members, mute & report."
+        }
+      }
+    }
+  ]
+}
