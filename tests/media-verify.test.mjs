@@ -1,0 +1,400 @@
+// POST /api/media/verify — real size/type validation, ownership and retry tests.
+//
+// Supabase Auth is stubbed and B2 is an in-memory fake that understands the
+// signed HEAD/GET/copy/DELETE requests the verify route issues. The tests never
+// touch real storage.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import presignHandler from '../api/media/presign.js';
+import verifyHandler from '../api/media/verify.js';
+import { BUCKET_LIMITS } from '../api/_lib/mediaPolicy.js';
+
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n');
+const TEXT = Buffer.from('this is only text pretending to be a png');
+
+function header(init, name) {
+  const headers = init.headers || {};
+  const wanted = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (String(key).toLowerCase() === wanted) return value;
+  }
+  return null;
+}
+
+class FakeB2 {
+  constructor() {
+    this.objects = new Map();
+    this.ops = [];
+    this.failNextDelete = false;
+  }
+
+  put(key, bytes, contentType = 'application/octet-stream', reportedSize = bytes.length) {
+    this.objects.set(key, {
+      bytes: Buffer.from(bytes),
+      contentType,
+      reportedSize,
+    });
+  }
+
+  keyFromUrl(url) {
+    const pathname = new URL(url).pathname;
+    const prefix = '/gsu-connect-media/';
+    if (!pathname.startsWith(prefix)) return null;
+    return decodeURIComponent(pathname.slice(prefix.length));
+  }
+
+  keyFromCopySource(source) {
+    const clean = String(source).replace(/^\/+/, '');
+    const prefix = 'gsu-connect-media/';
+    if (!clean.startsWith(prefix)) return null;
+    return decodeURIComponent(clean.slice(prefix.length));
+  }
+
+  async handle(url, init = {}) {
+    const method = String(init.method || 'GET').toUpperCase();
+    const key = this.keyFromUrl(url);
+    if (key === null) return null;
+
+    if (method === 'HEAD') {
+      const object = this.objects.get(key);
+      if (!object) return new Response(null, { status: 404 });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          'Content-Type': object.contentType,
+          'Content-Length': String(object.reportedSize ?? object.bytes.length),
+        },
+      });
+    }
+
+    if (method === 'GET') {
+      const object = this.objects.get(key);
+      if (!object) return new Response(null, { status: 404 });
+      const range = header(init, 'range');
+      let bytes = object.bytes;
+      if (range) {
+        const match = /bytes=(\d+)-(\d+)/.exec(String(range));
+        if (match) {
+          const start = Number(match[1]);
+          const end = Math.min(Number(match[2]), object.bytes.length - 1);
+          bytes = object.bytes.subarray(start, end + 1);
+        }
+      }
+      return new Response(bytes, {
+        status: range ? 206 : 200,
+        headers: { 'Content-Type': object.contentType },
+      });
+    }
+
+    if (method === 'PUT') {
+      const copySource = header(init, 'x-amz-copy-source');
+      if (copySource) {
+        const sourceKey = this.keyFromCopySource(copySource);
+        const source = sourceKey ? this.objects.get(sourceKey) : null;
+        if (!source) return new Response('', { status: 404 });
+        const contentType = header(init, 'content-type') || 'application/octet-stream';
+        this.ops.push({ type: 'copy', source: sourceKey, destination: key, contentType });
+        this.objects.set(key, {
+          bytes: source.bytes,
+          reportedSize: source.reportedSize,
+          contentType,
+        });
+        return new Response('<CopyObjectResult/>', { status: 200 });
+      }
+      return new Response('', { status: 400 });
+    }
+
+    if (method === 'DELETE') {
+      this.ops.push({ type: 'delete', key });
+      if (this.failNextDelete) {
+        this.failNextDelete = false;
+        return new Response('', { status: 500 });
+      }
+      this.objects.delete(key);
+      return new Response(null, { status: 204 });
+    }
+
+    return new Response('', { status: 405 });
+  }
+}
+
+function mockRes() {
+  return {
+    statusCode: 0,
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(code) { this.statusCode = code; return this; },
+    end(text) { this.body = text ? JSON.parse(text) : null; return this; },
+  };
+}
+
+function configure() {
+  process.env.VITE_SUPABASE_URL = 'https://browser.supabase.test';
+  process.env.VITE_SUPABASE_ANON_KEY = 'browser-anon';
+  process.env.B2_WRITE_ACCESS_KEY_ID = 'fixture-key-id';
+  process.env.B2_WRITE_SECRET_ACCESS_KEY = 'fixture-application-key';
+  process.env.B2_ENDPOINT = 'https://s3.us-west-004.backblazeb2.com';
+  process.env.B2_REGION = 'us-west-004';
+  process.env.B2_BUCKET_NAME = 'gsu-connect-media';
+  process.env.MEDIA_PUBLIC_BASE_URL = 'https://media.gsuconnect.com/';
+  delete process.env.VERCEL_ENV;
+}
+
+function stubFetch(b2, state = {}) {
+  const userByToken = state.userByToken || {
+    'owner-token': 'user-1',
+    'other-token': 'user-2',
+  };
+  const prior = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.includes('/auth/v1/user')) {
+      const authorization = header(init, 'authorization') || '';
+      const token = authorization.replace(/^Bearer\s+/i, '').trim();
+      const id = userByToken[token];
+      if (!id) return Response.json({ message: 'invalid token' }, { status: 401 });
+      return Response.json({ id, aud: 'authenticated' });
+    }
+    if (url.includes('/rest/v1/rpc/is_approved')) {
+      return Response.json(state.approved !== false);
+    }
+    if (url.includes('backblazeb2.com')) {
+      const response = await b2.handle(url, init);
+      if (response) return response;
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  return { restore: () => { globalThis.fetch = prior; } };
+}
+
+function tokenPayload(token) {
+  return JSON.parse(Buffer.from(String(token).split('.')[0], 'base64url').toString('utf8'));
+}
+
+async function presign(body, token = 'owner-token') {
+  const res = mockRes();
+  await presignHandler(
+    { method: 'POST', headers: { authorization: `Bearer ${token}` }, body },
+    res
+  );
+  return res;
+}
+
+async function verify(body, token = 'owner-token') {
+  const res = mockRes();
+  await verifyHandler(
+    { method: 'POST', headers: { authorization: `Bearer ${token}` }, body },
+    res
+  );
+  return res;
+}
+
+test('accepts a valid signature, promotes the object and cleans up quarantine', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: PNG.length,
+    });
+    assert.equal(signed.statusCode, 200);
+    const { quarantineKey, uploadToken } = signed.body;
+    const payload = tokenPayload(uploadToken);
+    b2.put(quarantineKey, PNG, 'image/png');
+
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 200);
+    const expectedKey = `${payload.fkey}.png`;
+    assert.equal(res.body.key, expectedKey);
+    assert.equal(res.body.publicUrl, `https://media.gsuconnect.com/${expectedKey}`);
+    assert.equal(res.body.contentType, 'image/png');
+    assert.equal(res.body.size, PNG.length);
+
+    const final = b2.objects.get(expectedKey);
+    assert.ok(final, 'final object exists');
+    assert.equal(final.contentType, 'image/png', 'copy sets Content-Type from the detected type');
+    assert.equal(b2.objects.has(quarantineKey), false, 'quarantine object deleted');
+    assert.ok(b2.ops.some((op) => op.type === 'copy' && op.source === quarantineKey && op.destination === expectedKey));
+    assert.ok(b2.ops.some((op) => op.type === 'delete' && op.key === quarantineKey));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects a token whose signature does not match', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: PNG.length,
+    });
+    b2.put(signed.body.quarantineKey, PNG, 'image/png');
+    const tampered = `${signed.body.uploadToken.slice(0, -1)}${signed.body.uploadToken.endsWith('A') ? 'B' : 'A'}`;
+    const res = await verify({ uploadToken: tampered });
+    assert.equal(res.statusCode, 400);
+    assert.equal(b2.ops.length, 0, 'no storage operation runs for a bad signature');
+    assert.ok(b2.objects.has(signed.body.quarantineKey));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects a detected type that is not allowed for the bucket and cleans up quarantine', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: TEXT.length,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, TEXT, 'image/png');
+
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 415);
+    assert.equal(b2.objects.has(quarantineKey), false, 'quarantine object deleted');
+    assert.equal(b2.ops.filter((op) => op.type === 'copy').length, 0);
+    assert.ok(b2.ops.some((op) => op.type === 'delete' && op.key === quarantineKey));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects an object whose real size exceeds the bucket limit', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: 100,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, PNG, 'image/png', BUCKET_LIMITS.avatars + 1);
+
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 413);
+    assert.equal(b2.objects.has(quarantineKey), false, 'quarantine object deleted');
+    assert.equal(b2.ops.filter((op) => op.type === 'copy').length, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects verification by another user', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: PNG.length,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, PNG, 'image/png');
+
+    const res = await verify({ uploadToken }, 'other-token');
+    assert.equal(res.statusCode, 403);
+    assert.equal(b2.ops.length, 0, 'another user cannot touch the owner key');
+    assert.ok(b2.objects.has(quarantineKey));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('rejects verify for a non-avatar bucket when the account is not approved', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const state = { approved: true };
+  const stub = stubFetch(b2, state);
+  try {
+    const signed = await presign({
+      filename: 'notes.pdf',
+      contentType: 'application/pdf',
+      bucket: 'resources',
+      size: PDF.length,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, PDF, 'application/pdf');
+    state.approved = false;
+
+    const res = await verify({ uploadToken });
+    assert.equal(res.statusCode, 403);
+    assert.equal(b2.ops.length, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a retry after a completed verify succeeds without a quarantine object', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.png',
+      contentType: 'image/png',
+      bucket: 'avatars',
+      size: PNG.length,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, PNG, 'image/png');
+
+    const first = await verify({ uploadToken });
+    assert.equal(first.statusCode, 200);
+    assert.equal(b2.objects.has(quarantineKey), false);
+
+    const second = await verify({ uploadToken });
+    assert.equal(second.statusCode, 200, 'quarantine is gone, final object exists');
+    assert.equal(second.body.key, first.body.key);
+    assert.equal(second.body.publicUrl, first.body.publicUrl);
+    assert.equal(second.body.contentType, 'image/png');
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a retry after a failed cleanup succeeds and leaves no quarantine object', async () => {
+  configure();
+  const b2 = new FakeB2();
+  const stub = stubFetch(b2);
+  try {
+    const signed = await presign({
+      filename: 'me.pdf',
+      contentType: 'application/pdf',
+      bucket: 'resources',
+      size: PDF.length,
+    });
+    const { quarantineKey, uploadToken } = signed.body;
+    b2.put(quarantineKey, PDF, 'application/pdf');
+    b2.failNextDelete = true;
+
+    const first = await verify({ uploadToken });
+    assert.equal(first.statusCode, 502, 'delete failure surfaces as a retryable server error');
+    assert.ok(b2.objects.has(quarantineKey), 'quarantine remains after failed delete');
+
+    const second = await verify({ uploadToken });
+    assert.equal(second.statusCode, 200);
+    assert.match(second.body.key, /^resources\/user-1\/[0-9a-f-]{36}\.pdf$/);
+    assert.equal(b2.objects.has(quarantineKey), false);
+    assert.ok(b2.objects.has(second.body.key));
+  } finally {
+    stub.restore();
+  }
+});

@@ -85,6 +85,9 @@
     "api/media/presign.js": {
       "maxDuration": 10
     },
+    "api/media/verify.js": {
+      "maxDuration": 10
+    },
     "api/proof-cleanup.js": {
       "maxDuration": 10
     }

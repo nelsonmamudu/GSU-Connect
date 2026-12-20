@@ -53,29 +53,40 @@ function mediaFileApi(
       try {
         const contentType = options?.contentType || body.type;
         const variants = await imageVariantsFor(body, contentType);
+        let uploadedKey: string;
         if (variants) {
-          await uploadMediaBlob(variants.medium, { bucket, path, contentType: 'image/jpeg' });
+          const medium = await uploadMediaBlob(variants.medium, {
+            bucket,
+            path,
+            contentType: 'image/jpeg',
+          });
           const thumbPath = thumbPathFor(path);
-          await uploadMediaBlob(variants.thumb, {
+          const thumb = await uploadMediaBlob(variants.thumb, {
             bucket,
             path: thumbPath,
             contentType: 'image/jpeg',
           });
+          uploadedKey = medium.key;
           recordMediaAsset(client, {
-            key: mediaObjectKey(bucket, path),
+            key: medium.key,
             bucket,
             width: variants.width,
             height: variants.height,
             bytes: variants.medium.size,
             blur: variants.blur,
-            thumbKey: mediaObjectKey(bucket, thumbPath),
+            thumbKey: thumb.key,
           });
         } else {
-          await uploadMediaBlob(body, { bucket, path, contentType });
+          const uploaded = await uploadMediaBlob(body, { bucket, path, contentType });
+          uploadedKey = uploaded.key;
         }
-        // Callers rebuild the CDN URL from this path via getPublicUrl().
+        // The server chose the final key; return that path so callers that
+        // rebuild the CDN URL with getPublicUrl() use the verified object.
+        const relative = uploadedKey.startsWith(`${bucket}/`)
+          ? uploadedKey.slice(bucket.length + 1)
+          : uploadedKey;
         return {
-          data: { path, fullPath: mediaObjectKey(bucket, path), id: mediaObjectKey(bucket, path) },
+          data: { path: relative, fullPath: uploadedKey, id: uploadedKey },
           error: null,
         };
       } catch (error) {
